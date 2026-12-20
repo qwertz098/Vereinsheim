@@ -48,3 +48,6 @@
 		header_up X-Vereinsheim-Site admin
 	}
 }
+
+# --- Optional sites of modules (e.g. caddy/mail.caddy, mounted by compose.mail.yaml); none: nothing happens -----------
+import /etc/caddy/sites/*.caddy

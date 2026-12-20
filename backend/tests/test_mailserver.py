@@ -1,0 +1,685 @@
+"""The module "mail": desired state from Vereinsheim's data, sync against a fake Stalwart (JMAP over a replaced
+transport, no container), idempotence, contact person changes, locking, secrets, fail-closed sender checks."""
+
+import base64
+import json
+import logging
+
+import pytest
+
+from app import mailrules, stalwart, worker
+
+SINGLETONS = {"MtaOutboundStrategy": {"route": stalwart.DEFAULT_ROUTE},
+              "MtaStageRcpt": {"script": stalwart.NO_SCRIPT}, "Bootstrap": {}}
+API_PASSWORD = "api-secret-not-for-logs-0123456789"
+RELAY_PASSWORD = "relay-secret-not-for-logs"
+
+
+class FakeStalwart:
+    """Enough of Stalwart's JMAP management API: x:<Object>/query, /get (with #ids), /set, actions."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, dict[str, dict]] = {}
+        self.singletons = json.loads(json.dumps(SINGLETONS))
+        self.next = 1
+        self.sets: list[tuple[str, dict]] = []
+        self.logins = {"admin": API_PASSWORD}
+        self.down = False
+        self.refuse: set[str] = set()  # object kinds whose /set fails
+        self.version = "1.3.1"
+
+    def add(self, obj: str, **fields) -> str:
+        oid = f"i{self.next}"
+        self.next += 1
+        self.objects.setdefault(obj, {})[oid] = {"id": oid, **fields}
+        return oid
+
+    def authorized(self, header: str) -> bool:
+        if not header.startswith("Basic "):
+            return False
+        user, _, password = base64.b64decode(header[6:]).decode().partition(":")
+        return self.logins.get(user) == password
+
+    def __call__(self, url, body, headers, timeout):
+        if self.down:
+            raise stalwart.MailServerError("mail_unreachable", "ConnectionRefusedError")
+        if not self.authorized(headers.get("Authorization", "")):
+            return 401, b""
+        if url == "http://mail:8080/jmap/session":
+            return 200, json.dumps({"capabilities": {"urn:stalwart:jmap": {"version": self.version}}}).encode()
+        assert url == "http://mail:8080/jmap/"
+        req = json.loads(body)
+        assert req["using"] == stalwart.USING
+        results: dict[str, dict] = {}
+        out = []
+        for method, args, tag in req["methodCalls"]:
+            obj, verb = method[2:].split("/")
+            answer = getattr(self, verb)(obj, args, results)
+            results[tag] = answer
+            out.append([method, answer, tag])
+        return 200, json.dumps({"methodResponses": out}).encode()
+
+    def query(self, obj, args, _):
+        items = list(self.objects.get(obj, {}).values())
+        for k, v in (args.get("filter") or {}).items():
+            items = [x for x in items if str(x.get(k)) == str(v)]
+        return {"ids": [x["id"] for x in items]}
+
+    def get(self, obj, args, results):
+        if obj in self.singletons:
+            return {"list": [{"id": "singleton", **self.singletons[obj]}]}
+        ids = args.get("ids")
+        if "#ids" in args:
+            ids = results[args["#ids"]["resultOf"]]["ids"]
+        return {"list": [json.loads(json.dumps(self.objects[obj][i])) for i in ids]}
+
+    def set(self, obj, args, _):
+        self.sets.append((obj, args))
+        if obj in self.refuse:
+            key = next(iter(args.get("create") or args.get("update") or {"x": 1}))
+            return {"notUpdated": {key: {"type": "invalidProperties", "description": "refused by the fake"}}}
+        answer: dict = {}
+        if obj in self.singletons:
+            self.singletons[obj].update(args["update"]["singleton"])
+            return {"updated": {"singleton": None}}
+        for key, fields in (args.get("create") or {}).items():
+            if obj == "Action":
+                answer.setdefault("created", {})[key] = {"id": "action"}
+                continue
+            if obj in ("Account", "MailingList") and fields["name"] in {
+                    x.get("name") for o in ("Account", "MailingList") for x in self.objects.get(o, {}).values()}:
+                answer.setdefault("notCreated", {})[key] = {"type": "alreadyExists"}
+                continue
+            oid = self.add(obj, **fields)
+            answer.setdefault("created", {})[key] = {"id": oid}
+            if obj == "Account":
+                self._login(oid)
+        for oid, fields in (args.get("update") or {}).items():
+            self.objects[obj][oid].update(fields)
+            answer.setdefault("updated", {})[oid] = None
+            if obj == "Account":
+                self._login(oid)
+        for oid in args.get("destroy") or []:
+            del self.objects[obj][oid]
+            answer.setdefault("destroyed", []).append(oid)
+        return answer
+
+    def _login(self, oid: str) -> None:
+        acc = self.objects["Account"][oid]
+        creds = stalwart.as_list(acc.get("credentials"))
+        domain = next(d["name"] for d in self.objects["Domain"].values() if d["id"] == acc["domainId"])
+        if creds:
+            self.logins[f"{acc['name']}@{domain}"] = creds[0]["secret"]
+
+    def named(self, obj: str, name: str) -> dict | None:
+        return next((x for x in self.objects.get(obj, {}).values() if x.get("name") == name), None)
+
+    def reloads(self) -> int:
+        return sum(1 for obj, _ in self.sets if obj == "Action")
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    server = FakeStalwart()
+    monkeypatch.setattr(stalwart, "TRANSPORT", [server])
+    monkeypatch.setattr(worker, "THROTTLE_SCALE", 0.0)
+    monkeypatch.setenv("VH_MAIL_WORKER", "0")
+    monkeypatch.setenv("VH_MAIL_ADMIN_PASSWORD", API_PASSWORD)
+    for name in ("VH_MAIL_API_URL", "VH_MAIL_DOMAIN", "VH_MAIL_HOST", "VH_SITE"):
+        monkeypatch.delenv(name, raising=False)
+    from app import mailcommands
+    mailcommands._STATUS.clear()
+    return server
+
+
+@pytest.fixture
+def mail(admin, fake):
+    assert admin.patch("/api/v1/club/modules", json={"mail": True}).json()["mail"] is True
+    r = admin.patch("/api/v1/mail/settings", json={
+        "domain": "tsv.example", "hostname": "mail.tsv.example", "outgoing": "relay",
+        "relay_host": "smtp.provider.example", "relay_user": "tsv", "relay_secret": RELAY_PASSWORD})
+    assert r.status_code == 200, r.text
+    return admin
+
+
+def member(client, first: str, email: str = "", **extra) -> int:
+    r = client.post("/api/v1/members", json={"first_name": first, "last_name": "Test", "email": email,
+                                              "joined_on": "2020-01-01", **extra})
+    assert r.status_code == 200, r.text
+    return r.json()["id"]
+
+
+def sync(client) -> dict:
+    r = client.post("/api/v1/mail/sync")
+    assert r.status_code == 200, r.text
+    assert worker.wait(10)
+    job = client.get(f"/api/v1/jobs/{r.json()['id']}").json()
+    assert job["status"] in ("done", "failed"), job
+    entry = client.get("/api/v1/mail/sync/log").json()["items"][0]
+    entry["job"] = job
+    return entry
+
+
+def names(entry: dict) -> list[str]:
+    return [f"{c['area']} {c['action']} {c['name']}" for c in entry["changes"]]
+
+
+# --- module, secrets, access -----------------------------------------------------------------------------------------
+
+def test_module_off_by_default(admin, fake):
+    assert admin.get("/api/v1/public/club/modules").json()["mail"] is False
+    r = admin.get("/api/v1/mail/status")
+    assert r.status_code == 409 and r.json()["code"] == "module_off"
+    assert admin.get("/api/v1/public/mail/autoconfig").status_code == 404
+
+
+def test_secrets_are_never_returned_or_logged(mail, fake, caplog):
+    caplog.set_level(logging.DEBUG)
+    out = mail.get("/api/v1/mail/settings").json()
+    assert out["relay_secret_set"] is True and "api_secret" not in json.dumps(out)
+    text = json.dumps(out)
+    assert API_PASSWORD not in text and RELAY_PASSWORD not in text
+    assert sync(mail)["ok"]
+    assert mail.get("/api/v1/mail/status").json()["server"] == "ready"
+    from app import db
+    from app.models import AuditLog, Setting
+    with db.session() as s:
+        details = " ".join(a.detail for a in s.query(AuditLog))
+        stored = " ".join(x.value for x in s.query(Setting))
+    assert "relay_secret" in details and RELAY_PASSWORD not in details
+    assert RELAY_PASSWORD not in stored  # encrypted
+    assert API_PASSWORD not in caplog.text and RELAY_PASSWORD not in caplog.text
+    route = fake.named("MtaRoute", stalwart.RELAY_ROUTE)
+    assert route["auth"]["secret"]["secret"] == RELAY_PASSWORD
+    assert RELAY_PASSWORD not in json.dumps(mail.get("/api/v1/mail/sync/log").json())
+
+
+def test_api_address_cannot_be_changed_in_the_app(mail):
+    r = mail.patch("/api/v1/mail/settings", json={"api_url": "http://evil.example"})
+    assert r.status_code == 422
+    assert mail.get("/api/v1/mail/settings").json()["api_url"] == "http://mail:8080"
+
+
+def test_short_recovery_password_is_refused(mail, fake, monkeypatch):
+    monkeypatch.setenv("VH_MAIL_ADMIN_PASSWORD", "short-password")
+    status = mail.get("/api/v1/mail/status").json()
+    assert status["server"] == "weak_secret" and "24" in status["server_text"]
+    r = mail.get("/api/v1/mail/sync/preview")
+    assert r.status_code == 409 and r.json()["code"] == "mail_weak_secret"
+
+
+def test_own_api_account_replaces_the_recovery_admin(mail, fake, monkeypatch):
+    sync(mail)
+    r = mail.post("/api/v1/mail/connect")
+    assert r.status_code == 200, r.text
+    assert r.json()["api_account"] == "vereinsheim-api@tsv.example"
+    account = fake.named("Account", "vereinsheim-api")
+    role = next(iter(fake.objects["Role"].values()))
+    assert stalwart.as_set(account["roles"]["roleIds"]) == {role["id"].lower()}
+    assert "sysmailinglistcreate" in stalwart.as_set(role["enabledPermissions"])
+    assert "sysaccountdestroy" in stalwart.as_set(role["enabledPermissions"])
+    # the recovery administrator is gone: Vereinsheim still works with its own account
+    monkeypatch.delenv("VH_MAIL_ADMIN_PASSWORD")
+    del fake.logins["admin"]
+    from app import mailcommands
+    mailcommands._STATUS.clear()
+    status = mail.get("/api/v1/mail/status").json()
+    assert status["server"] == "ready" and status["own_account"] is True
+    assert sync(mail)["ok"]
+    # its own account is not reported as an orphan mailbox
+    assert mail.get("/api/v1/mail/mailboxes").json()["orphans"] == []
+
+
+def test_wrong_credentials_and_unreachable(mail, fake):
+    fake.logins = {}
+    assert mail.get("/api/v1/mail/status").json()["server"] == "unauthorized"
+    entry = sync(mail)
+    assert entry["ok"] is False and entry["job"]["status"] == "failed"
+    assert entry["error"] and "refused" in entry["error"]
+    fake.down = True
+    from app import mailcommands
+    mailcommands._STATUS.clear()
+    assert mail.get("/api/v1/mail/status").json()["server"] == "unreachable"
+    r = mail.get("/api/v1/mail/sync/preview")
+    assert r.status_code == 502 and r.json()["code"] == "mail_unreachable"
+
+
+def test_repeated_failures_are_collapsed_and_back_off(mail, fake):
+    from datetime import UTC, datetime, timedelta
+
+    from app import db, mailserver
+    fake.down = True
+    sync(mail)
+    sync(mail)
+    log = mail.get("/api/v1/mail/sync/log").json()["items"]
+    assert len(log) == 1 and log[0]["repeats"] == 2
+    with db.session() as s:
+        state = mailserver.load_state(s)
+    assert state.failures == 2
+    now = datetime.fromisoformat(state.last_sync_at)
+    assert not mailserver._due(state, now + timedelta(minutes=14))
+    assert mailserver._due(state, now + timedelta(minutes=16))
+    assert mailrules.backoff_seconds(9) == 3600
+    assert mailserver._due(mailserver.MailState(), datetime.now(UTC))
+
+
+def test_mail_network_never_reaches_the_administration(client, monkeypatch):
+    from app import config
+    monkeypatch.setenv("VH_UNTRUSTED_NETS", "192.168.1.0/24")
+    config.settings.cache_clear()
+    r = client.get("/api/v1/mail/status", headers={"X-Vereinsheim-Site": "admin"})
+    assert r.status_code == 404
+    monkeypatch.setenv("VH_UNTRUSTED_NETS", "172.31.251.0/24")
+    config.settings.cache_clear()
+    assert client.get("/api/v1/mail/status").status_code == 401
+
+
+# --- sync -------------------------------------------------------------------------------------------------------------
+
+def test_sync_creates_everything_reloads_and_is_idempotent(mail, fake):
+    trainer = member(mail, "Tina", "tina@home.example")
+    kid = member(mail, "Kai", "", contacts=[{"kind": "guardian", "name": "Mama", "email": "mama@home.example"}])
+    group = mail.post("/api/v1/groups", json={"name": "U12 Jungs", "contact_member_id": trainer}).json()
+    mail.patch(f"/api/v1/members/{kid}", json={"groups": [{"group_id": group["id"], "role": "participant"}]})
+    mail.patch(f"/api/v1/members/{trainer}", json={"groups": [{"group_id": group["id"], "role": "coach"}]})
+    mail.patch("/api/v1/club/contacts", json={"contact_member_id": trainer})
+    gen = mail.post("/api/v1/mail/addresses/generate").json()["items"]
+    assert [a["local"] for a in gen] == ["abuse", "postmaster", "u12-jungs"]
+    assert gen[2]["recipients"] == ["tina@home.example"]
+    assert any("tina@home.example" in w for w in gen[2]["warnings"])  # forwards outside the domain
+    r = mail.post("/api/v1/mail/lists", json={"local": "gruppe-u12", "kind": "group", "ref_id": group["id"]})
+    assert r.status_code == 200, r.text
+    lst = r.json()["items"][0]
+    assert lst["recipients"] == 2 and lst["senders"] == ["tina@home.example"]
+
+    preview = mail.get("/api/v1/mail/sync/preview").json()
+    assert [c["area"] for c in preview["changes"]] == ["domain"]  # the rest needs the domain's id
+    entry = sync(mail)
+    assert entry["ok"], entry
+    assert entry["job"]["status"] == "done" and entry["job"]["done"] >= 5
+    assert fake.named("Domain", "tsv.example")
+    assert fake.reloads() == 1  # once, after the settings changed
+    u12 = fake.named("MailingList", "u12-jungs")
+    assert stalwart.as_set(u12["recipients"]) == {"tina@home.example"}
+    assert u12["description"].startswith(stalwart.MARKER)
+    assert stalwart.as_set(fake.named("MailingList", "gruppe-u12")["recipients"]) == \
+        {"tina@home.example", "mama@home.example"}
+    assert fake.singletons["MtaOutboundStrategy"]["route"] == stalwart.RELAY_ROUTE_EXPR
+    assert fake.singletons["MtaStageRcpt"]["script"] == stalwart.LIST_SCRIPT_EXPR
+    script = fake.named("SieveSystemScript", stalwart.LIST_SCRIPT)["contents"]
+    assert '"gruppe-u12@tsv.example"' in script and 'envelope :user "from" "tina"' in script
+    acme = next(iter(fake.objects["AcmeProvider"].values()))
+    assert acme["challengeType"] == "Http01"
+    assert fake.named("Domain", "tsv.example")["certificateManagement"]["acmeProviderId"] == acme["id"]
+
+    count = len(fake.sets)
+    assert mail.get("/api/v1/mail/sync/preview").json()["changes"] == []
+    assert sync(mail)["changes"] == []
+    assert len(fake.sets) == count
+    assert mail.get("/api/v1/mail/status").json()["pending_changes"] is False
+
+
+def test_lists_are_not_set_up_without_a_working_sender_check(mail, fake):
+    m = member(mail, "Tina", "tina@home.example")
+    mail.post("/api/v1/mail/lists", json={"local": "alle", "kind": "club"})
+    mail.post("/api/v1/mail/addresses", json={"local": "kasse", "kind": "function", "member_ids": [m]})
+    fake.refuse.add("Action")  # the reload fails
+    sync(mail)
+    assert fake.named("MailingList", "kasse")  # function addresses need no sender check
+    assert fake.named("MailingList", "alle") is None
+    log = mail.get("/api/v1/mail/sync/log").json()["items"][0]
+    assert not log["ok"] and any(f["action"] == "reload" for f in log["failed"])
+    # a script set up by hand at RCPT: the list stays away, with a warning
+    fake.refuse.clear()
+    fake.singletons["MtaStageRcpt"]["script"] = {"else": "'other'"}
+    warnings = mail.get("/api/v1/mail/sync/preview").json()["warnings"]
+    assert any("alle" in w for w in warnings)
+    sync(mail)
+    assert fake.named("MailingList", "alle") is None
+    fake.singletons["MtaStageRcpt"]["script"] = stalwart.NO_SCRIPT
+    sync(mail)
+    assert fake.named("MailingList", "alle")
+    # broken again later: the list that exists is removed (fail closed)
+    fake.singletons["MtaStageRcpt"]["script"] = {"else": "'other'"}
+    sync(mail)
+    assert fake.named("MailingList", "alle") is None
+
+
+def test_contact_person_change_follows(mail, fake):
+    anna = member(mail, "Anna", "anna@x.example")
+    bert = member(mail, "Bert", "bert@x.example")
+    mail.patch("/api/v1/club/contacts", json={"contact_member_id": anna, "deputy_member_id": bert})
+    r = mail.post("/api/v1/mail/addresses", json={"local": "vorstand", "kind": "club", "who": "both", "board": True})
+    assert r.json()["items"][0]["recipients"] == ["anna@x.example", "bert@x.example"]
+    sync(mail)
+    sync(mail)
+    carl = member(mail, "Carl", "carl@x.example")
+    mail.patch("/api/v1/club/contacts", json={"contact_member_id": carl})
+    assert mail.get("/api/v1/mail/status").json()["pending_changes"] is True
+    changes = mail.get("/api/v1/mail/sync/preview").json()["changes"]
+    assert [(c["area"], c["action"], c["name"]) for c in changes] == [("list", "update", "vorstand")]
+    sync(mail)
+    assert stalwart.as_set(fake.named("MailingList", "vorstand")["recipients"]) == {"carl@x.example", "bert@x.example"}
+
+
+def test_former_members_and_bad_addresses_are_left_out(mail, fake):
+    anna = member(mail, "Anna", "anna@x.example")
+    gone = member(mail, "Otto", "otto@x.example", left_on="2021-12-31")
+    bad = member(mail, "Bea", "bea@-x.example")
+    r = mail.post("/api/v1/mail/addresses", json={"local": "kasse", "kind": "function",
+                                                   "member_ids": [anna, gone, bad]})
+    item = r.json()["items"][0]
+    assert item["recipients"] == ["anna@x.example"]
+    assert any("Otto" in w for w in item["warnings"]) and any("Bea" in w for w in item["warnings"])
+
+
+def test_opt_out_is_respected_by_information_lists(mail, fake):
+    member(mail, "Anna", "anna@x.example")
+    member(mail, "Bert", "bert@x.example", info_opt_out=True)
+    mail.post("/api/v1/mail/lists", json={"local": "alle", "kind": "club"})
+    lst = mail.get("/api/v1/mail/lists").json()["items"][0]
+    assert lst["recipients"] == 1
+    mail.patch(f"/api/v1/mail/lists/{lst['id']}", json={"duty": True})
+    assert mail.get("/api/v1/mail/lists").json()["items"][0]["recipients"] == 2
+
+
+def test_function_without_anyone_is_not_created(mail, fake):
+    mail.post("/api/v1/mail/addresses", json={"local": "kasse", "kind": "function", "member_ids": []})
+    sync(mail)
+    assert fake.named("MailingList", "kasse") is None
+    warnings = mail.get("/api/v1/mail/sync/preview", headers={"Accept-Language": "de"}).json()["warnings"]
+    assert any("kasse@tsv.example" in w and "niemanden" in w for w in warnings)
+
+
+def test_removed_address_is_removed_and_foreign_objects_stay(mail, fake):
+    anna = member(mail, "Anna", "anna@x.example")
+    did = fake.add("Domain", name="tsv.example")
+    fake.add("MailingList", name="info", domainId=did, description="made by hand", recipients={"a@b.example": True})
+    a = mail.post("/api/v1/mail/addresses", json={"local": "kasse", "kind": "function", "member_ids": [anna]})
+    sync(mail)
+    assert fake.named("MailingList", "kasse")
+    mail.delete(f"/api/v1/mail/addresses/{a.json()['items'][0]['id']}")
+    sync(mail)
+    assert fake.named("MailingList", "kasse") is None
+    assert fake.named("MailingList", "info")  # not ours: untouched
+
+
+# --- mailboxes -------------------------------------------------------------------------------------------------------
+
+def test_mailbox_create_lock_password_delete(mail, fake):
+    vol = member(mail, "Vera", "vera@home.example")
+    sync(mail)
+    r = mail.post("/api/v1/mail/mailboxes", json={"member_id": vol, "local": "vera", "quota_mb": 100})
+    assert r.status_code == 200, r.text
+    password = r.json()["password"]
+    assert len(password) == 23 and r.json()["mailbox"]["on_server"] == "active"
+    account = fake.named("Account", "vera")
+    assert stalwart.as_list(account["credentials"])[0]["secret"] == password
+    assert account["quotas"] == {"maxDiskQuota": 100 * 1024 * 1024}
+    from app import db
+    from app.models import AuditLog, Setting
+    with db.session() as s:
+        assert password not in " ".join(x.value for x in s.query(Setting))
+        audit = list(s.query(AuditLog).filter(AuditLog.command == "mail_mailbox_create"))
+        assert password not in " ".join(x.detail for x in audit) and audit[0].target == str(vol)
+
+    mail.post("/api/v1/mail/addresses", json={"local": "jugend", "kind": "function", "member_ids": [vol]})
+    assert mail.get("/api/v1/mail/addresses").json()["items"][0]["recipients"] == ["vera@tsv.example"]
+
+    # locking acts on the server at once
+    out = mail.patch(f"/api/v1/mail/mailboxes/{vol}", json={"locked": True}).json()
+    assert out["items"][0]["on_server"] == "locked" and out["server_error"] == ""
+    assert stalwart.locked(fake.named("Account", "vera"))
+    # locked: the function address falls back to her own e-mail
+    assert mail.get("/api/v1/mail/addresses").json()["items"][0]["recipients"] == ["vera@home.example"]
+    out = mail.patch(f"/api/v1/mail/mailboxes/{vol}", json={"locked": False}).json()
+    assert out["items"][0]["on_server"] == "active"
+
+    # the server is away: the wish is kept and the answer says so
+    fake.down = True
+    out = mail.patch(f"/api/v1/mail/mailboxes/{vol}", json={"locked": True}).json()
+    assert out["items"][0]["locked"] is True and out["items"][0]["on_server"] == "unknown" and out["server_error"]
+    fake.down = False
+    sync(mail)
+    assert stalwart.locked(fake.named("Account", "vera"))
+
+    r = mail.post(f"/api/v1/mail/mailboxes/{vol}/password")
+    assert r.status_code == 200 and r.json()["password"] != password
+
+    r = mail.request("DELETE", f"/api/v1/mail/mailboxes/{vol}", json={"confirm": "vera"})
+    assert r.status_code == 400 and r.json()["code"] == "mail_confirm_delete"
+    assert fake.named("Account", "vera")
+    r = mail.request("DELETE", f"/api/v1/mail/mailboxes/{vol}", json={"confirm": "Vera@tsv.example"})
+    assert r.status_code == 200 and r.json()["items"] == []
+    assert fake.named("Account", "vera") is None
+
+
+def test_mailbox_create_adopts_and_orphans_can_be_removed(mail, fake):
+    vol = member(mail, "Vera", "vera@home.example")
+    sync(mail)
+    did = fake.named("Domain", "tsv.example")["id"]
+    fake.add("Account", name="vera", domainId=did, description=f"{stalwart.MARKER} member {vol}")
+    fake.add("Account", name="old", domainId=did, description=f"{stalwart.MARKER} member 99")
+    fake.add("MailingList", name="info", domainId=did, description="by hand", recipients={})
+    assert mail.get("/api/v1/mail/mailboxes").json()["orphans"] == ["old@tsv.example", "vera@tsv.example"]
+    r = mail.post("/api/v1/mail/mailboxes", json={"member_id": vol, "local": "vera"})
+    assert r.status_code == 200, r.text  # taken over
+    assert len([a for a in fake.objects["Account"].values() if a["name"] == "vera"]) == 1
+    other = member(mail, "Ines", "ines@home.example")
+    r = mail.post("/api/v1/mail/mailboxes", json={"member_id": other, "local": "info"})
+    assert r.status_code == 409 and r.json()["code"] == "mail_address_taken"
+    r = mail.request("DELETE", "/api/v1/mail/orphans", json={"local": "old", "confirm": "old@tsv.example"})
+    assert r.status_code == 200 and r.json()["orphans"] == []
+    assert fake.named("Account", "old") is None
+
+
+def test_password_link(mail, fake):
+    vol = member(mail, "Vera", "vera@home.example")
+    sync(mail)
+    mail.post("/api/v1/mail/mailboxes", json={"member_id": vol, "local": "vera"})
+    link = mail.post(f"/api/v1/mail/mailboxes/{vol}/link").json()
+    token = link["path"].split("#", 1)[1]
+    page = mail.post("/api/v1/public/mail/password/page", json={"token": token}).json()
+    assert page["address"] == "vera@tsv.example"
+    r = mail.post("/api/v1/public/mail/password", json={"token": token, "password": "short"})
+    assert r.status_code == 422
+    r = mail.post("/api/v1/public/mail/password", json={"token": token, "password": "my own long password"})
+    assert r.status_code == 200, r.text
+    assert stalwart.as_list(fake.named("Account", "vera")["credentials"])[0]["secret"] == "my own long password"
+    r = mail.post("/api/v1/public/mail/password", json={"token": token, "password": "another long password"})
+    assert r.status_code == 404  # once
+
+
+def test_sync_never_deletes_a_mailbox(mail, fake):
+    vol = member(mail, "Vera", "vera@home.example")
+    sync(mail)
+    mail.post("/api/v1/mail/mailboxes", json={"member_id": vol, "local": "vera"})
+    assert mail.delete(f"/api/v1/members/{vol}").status_code == 200
+    entry = sync(mail)
+    assert "account lock vera" in names(entry)
+    assert fake.named("Account", "vera") and stalwart.locked(fake.named("Account", "vera"))
+    box = mail.get("/api/v1/mail/mailboxes").json()["items"][0]
+    assert box["member_status"] == "deleted" and box["locked_effective"] is True
+    assert not any(obj == "Account" and args.get("destroy") for obj, args in fake.sets)
+
+
+def test_left_member_mailbox_is_locked(mail, fake):
+    vol = member(mail, "Vera", "vera@home.example")
+    sync(mail)
+    mail.post("/api/v1/mail/mailboxes", json={"member_id": vol, "local": "vera"})
+    mail.patch(f"/api/v1/members/{vol}", json={"left_on": "2021-12-31"})
+    sync(mail)
+    assert stalwart.locked(fake.named("Account", "vera"))
+
+
+def test_address_names_are_unique_and_reserved(mail, fake):
+    a = member(mail, "Anna", "anna@x.example")
+    assert mail.post("/api/v1/mail/addresses", json={"local": "vorstand", "kind": "club"}).status_code == 200
+    r = mail.post("/api/v1/mail/lists", json={"local": "Vorstand", "kind": "club"})
+    assert r.status_code == 409 and r.json()["code"] == "mail_address_taken"
+    assert mail.post("/api/v1/mail/lists", json={"local": "postmaster", "kind": "club"}).json()["code"] == \
+        "mail_reserved"
+    assert mail.post("/api/v1/mail/addresses", json={"local": "postmaster", "kind": "club"}).status_code == 200
+    assert mail.post("/api/v1/mail/addresses", json={"local": "a b", "kind": "club"}).status_code == 422
+    assert mail.post("/api/v1/mail/addresses", json={"local": "x", "kind": "group", "ref_id": 999}).status_code == 400
+    r = mail.post("/api/v1/mail/addresses", json={"local": "y", "kind": "function", "member_ids": [a, 999]})
+    assert r.status_code == 400
+    r = mail.post("/api/v1/mail/lists", json={"local": "z", "kind": "club", "extra_senders": [""]})
+    assert r.status_code == 422
+    mail.post("/api/v1/mail/addresses", json={"local": "vereinsheim", "kind": "club"})
+    r = mail.patch("/api/v1/mail/settings", json={"send_via_own": True})
+    assert r.status_code == 409 and r.json()["code"] == "mail_address_taken"
+
+
+def test_domain_from_env_is_read_only_and_host_differs_from_site(admin, fake, monkeypatch):
+    monkeypatch.setenv("VH_MAIL_DOMAIN", "club.example")
+    monkeypatch.setenv("VH_MAIL_HOST", "mail.club.example")
+    admin.patch("/api/v1/club/modules", json={"mail": True})
+    out = admin.get("/api/v1/mail/settings").json()
+    assert out["domain"] == "club.example" and out["domain_from_env"] is True
+    r = admin.patch("/api/v1/mail/settings", json={"domain": "other.example"})
+    assert r.status_code == 409 and r.json()["code"] == "mail_domain_from_env"
+    monkeypatch.setenv("VH_SITE", "mail.club.example")
+    r = admin.patch("/api/v1/mail/settings", json={"auto_sync": False})
+    assert r.status_code == 409 and r.json()["code"] == "mail_host_is_site"
+
+
+def test_direct_delivery_removes_relay_after_the_strategy(mail, fake):
+    sync(mail)
+    assert fake.named("MtaRoute", stalwart.RELAY_ROUTE)
+    mail.patch("/api/v1/mail/settings", json={"outgoing": "direct"})
+    changes = mail.get("/api/v1/mail/sync/preview").json()["changes"]
+    assert [(c["name"], c["action"]) for c in changes][:2] == [("outbound", "update"),
+                                                              (stalwart.RELAY_ROUTE, "delete")]
+    sync(mail)
+    assert fake.named("MtaRoute", stalwart.RELAY_ROUTE) is None
+    assert fake.singletons["MtaOutboundStrategy"]["route"] == stalwart.DEFAULT_ROUTE
+    mail.patch("/api/v1/mail/settings", json={"outgoing": "relay"})
+    sync(mail)
+    mail.patch("/api/v1/mail/settings", json={"relay_secret": "new-relay-secret"})
+    changes = mail.get("/api/v1/mail/sync/preview").json()["changes"]
+    assert [(c["area"], c["action"]) for c in changes] == [("route", "update")]
+    fake.refuse.add("MtaRoute")
+    sync(mail)
+    assert [(c["area"], c["action"]) for c in mail.get("/api/v1/mail/sync/preview").json()["changes"]] == \
+        [("route", "update")]  # not marked as sent while it failed
+    fake.refuse.clear()
+    sync(mail)
+    assert fake.named("MtaRoute", stalwart.RELAY_ROUTE)["auth"]["secret"]["secret"] == "new-relay-secret"
+
+
+def test_own_sending_account_and_transport(mail, fake):
+    from app import db, mailserver
+    with db.session() as s:
+        assert mailserver.mail_transport(s) is None
+        assert mailserver.mail_backup_note(s) == {"code": "mail_backup_note", "volumes": ["mail-data", "mail-etc"]}
+    mail.patch("/api/v1/mail/settings", json={"send_via_own": True})
+    sync(mail)
+    account = fake.named("Account", "vereinsheim")
+    with db.session() as s:
+        t = mailserver.mail_transport(s)
+    assert t is not None and t.host == "mail.tsv.example" and t.port == 465 and t.implicit_tls
+    assert t.user == "vereinsheim@tsv.example"
+    assert stalwart.as_list(account["credentials"])[0]["secret"] == t.password
+
+
+def test_status_version_warning(mail, fake):
+    sync(mail)
+    fake.version = "2.0.0"
+    from app import mailcommands
+    mailcommands._STATUS.clear()
+    assert "2.0.0" in mail.get("/api/v1/mail/status").json()["version_warning"]
+
+
+def test_dns_records_and_autoconfig(mail, fake):
+    sync(mail)
+    did = fake.named("Domain", "tsv.example")["id"]
+    fake.add("DkimSignature", **{"@type": "Dkim1Ed25519Sha256", "domainId": did, "selector": "v1-ed25519",
+                                 "publicKey": "AAAA", "stage": "active"})
+    out = mail.get("/api/v1/mail/dns").json()
+    kinds = {(r["type"], r["name"]) for r in out["records"]}
+    assert ("MX", "tsv.example") in kinds and ("TXT", "_dmarc.tsv.example") in kinds
+    assert ("TXT", "v1-ed25519._domainkey.tsv.example") in kinds
+    assert not any(r["type"] == "PTR" for r in out["records"])
+    mail.patch("/api/v1/mail/settings", json={"outgoing": "direct"})
+    assert any(r["type"] == "PTR" for r in mail.get("/api/v1/mail/dns").json()["records"])
+    mail.patch("/api/v1/club/look", json={"name": "TSV <&> Beispiel"})
+    r = mail.get("/api/v1/public/mail/autoconfig", params={"emailaddress": "vera@tsv.example"})
+    assert r.status_code == 200 and "<hostname>mail.tsv.example</hostname>" in r.text
+    assert "TSV &lt;&amp;&gt; Beispiel" in r.text
+
+
+def test_server_setup_sends_bootstrap(mail, fake):
+    assert mail.post("/api/v1/mail/setup").status_code == 200
+    boot = fake.singletons["Bootstrap"]
+    assert boot["defaultDomain"] == "tsv.example" and boot["requestTlsCertificate"] is False
+    assert boot["tracer"] == {"@type": "Stdout"}
+
+
+# --- pure rules ------------------------------------------------------------------------------------------------------
+
+def test_list_script_rules():
+    script = mailrules.list_script("club.example", {"b": {"S@y.example", "vorstand@club.example", "bad"},
+                                                    "a": set()})
+    assert script == mailrules.list_script("club.example", {"a": set(), "b": {"vorstand@club.example",
+                                                                             "s@y.example"}})
+    assert 'envelope :user "from" "s"' in script and 'envelope :domain "from" "y.example"' in script
+    own = mailrules.sender_condition("vorstand+x@club.example", "club.example")
+    assert '"vorstand"' in own and "authenticated_as" in own  # own domain only when signed in
+    assert "authenticated_as" not in mailrules.sender_condition("s@y.example", "club.example")
+    assert "550 5.7.1" in script
+    assert 'if envelope :is "to" "a@club.example" {' in script  # nobody may write
+    assert "ü" in mailrules.list_script("club.example", {"x": {"jürgen@y.example"}})
+
+
+def test_slug_and_addresses():
+    assert mailrules.slug("Fußball Ü30") == "fussball-ue30"
+    assert mailrules.slug("Jürgen Müller", ".") == "juergen.mueller"
+    assert mailrules.slug("!!!") == "x"
+    assert mailrules.valid_address("a@b.example") and not mailrules.valid_address("a@b")
+    assert mailrules.base_address("Anna+Training@X.example") == ("anna", "x.example")
+
+
+def test_wire_encoding():
+    assert stalwart.jlist(["a", "b"]) == {"0": "a", "1": "b"}
+    assert stalwart.as_list({"1": "b", "0": "a"}) == ["a", "b"]
+    assert stalwart.as_set({"a": True, "b": False}) == {"a"}
+    assert stalwart.as_set(["A"]) == {"a"}
+
+
+def test_messages_send_through_the_own_server(mail, fake, monkeypatch):
+    from app import messages, outbox
+
+    seen: list = []
+
+    class Smtp:
+        def __init__(self, cfg, password):
+            seen.append((cfg.smtp_host, cfg.smtp_port, cfg.smtp_security, cfg.smtp_user, password))
+
+        def send_message(self, msg):
+            seen.append(("from", str(msg["From"])))
+
+        def quit(self):
+            pass
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(outbox, "smtp_connect", Smtp)
+    monkeypatch.setattr(messages.TEST_THROTTLE, "attempt", lambda *_a, **_k: 0)
+    mail.patch("/api/v1/messages/settings", json={"smtp_host": "smtp.other.example",
+                                                  "sender_address": "info@x.example"})
+    r = mail.post("/api/v1/messages/settings/test", json={"channel": "email", "to": "a@b.example"})
+    assert r.status_code == 200, r.text
+    assert seen[0][:2] == ("smtp.other.example", 587)  # switch off: the SMTP account of the messages settings
+    seen.clear()
+    mail.patch("/api/v1/mail/settings", json={"send_via_own": True})
+    r = mail.post("/api/v1/messages/settings/test", json={"channel": "email", "to": "a@b.example"})
+    assert r.status_code == 200, r.text
+    from app import db, mailserver
+    with db.session() as s:
+        t = mailserver.mail_transport(s)
+    assert seen[0] == ("mail.tsv.example", 465, "tls", "vereinsheim@tsv.example", t.password)
+    assert "vereinsheim@tsv.example" in seen[1][1]
+    # the settings page still shows what is set there
+    assert mail.get("/api/v1/messages/settings").json()["smtp_host"] == "smtp.other.example"

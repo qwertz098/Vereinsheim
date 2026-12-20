@@ -42,6 +42,9 @@ class Settings:
     # VH_CONSENT_PREFILL: show members their earlier answers on a confirmation link; set, it decides instead of the
     # stored portal setting (None: the setting decides)
     consent_prefill: bool | None = None
+    # VH_UNTRUSTED_NETS: networks that never reach the administration, even inside VH_ADMIN_NETS (the mail
+    # container's network, compose.mail.yaml)
+    untrusted_nets: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = ()
 
 
     @property
@@ -119,6 +122,7 @@ def load() -> Settings:
         admin_login=os.environ.get("VH_ADMIN_LOGIN", "").strip(),
         admin_password=_admin_password(os.environ.get("VH_ADMIN_PASSWORD", "")),
         consent_prefill=_flag("VH_CONSENT_PREFILL") if os.environ.get("VH_CONSENT_PREFILL", "").strip() else None,
+        untrusted_nets=_nets(os.environ.get("VH_UNTRUSTED_NETS", "")),
     )
 
 

@@ -9,6 +9,7 @@ import re
 from typing import Any
 
 from .dates import shown
+from .i18n_mail import MAIL_MESSAGES
 
 LANGUAGES = ("en", "de")
 DEFAULT = "en"
@@ -961,6 +962,7 @@ _VALIDATION: dict[str, tuple[str, str | None]] = {
     "decimal_max_digits": ("val_amount", None), "string_type": ("val_text", None), "dict_type": ("val_object", None),
     "model_type": ("val_object", None), "model_attributes_type": ("val_object", None), "list_type": ("val_list", None),
 }
+MESSAGES.update(MAIL_MESSAGES)  # the texts of the module "mail"
 
 
 def lang_of(accept_language: str | None) -> str:

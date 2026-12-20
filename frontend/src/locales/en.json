@@ -28,7 +28,8 @@
     "fees": "Fees",
     "portal": "Sign-ups",
     "consents": "Consents",
-    "messages": "Messages"
+    "messages": "Messages",
+    "mail": "Mail"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -142,6 +143,10 @@
     "messages": {
       "name": "Messages",
       "text": "E-mails and WhatsApp messages to members, groups and parents."
+    },
+    "mail": {
+      "name": "Mail server",
+      "text": "The club's own mail server: function addresses, mailboxes for volunteers and distribution lists (needs compose.mail.yaml)."
     }
   },
   "members": {
@@ -484,7 +489,8 @@
       "cancelHint": "Items and file stay for the record; afterwards the period can be run again. Admission fees of the run are open again.",
       "cancelConfirm": "Cancel run",
       "listParts": "of which cash {cash} · direct debit {debit}",
-      "autoLater": "Later"
+      "autoLater": "Later",
+      "summary": "Can be collected: {0} ({1} payers); total {2}."
     }
   },
   "join": {
@@ -1025,5 +1031,216 @@
     "sendWithdraw": "Cancel before the start",
     "guardianName": "Name of the parent or guardian signing",
     "minorHint": "{0} is under 18: a parent or guardian cancels and signs."
+  },
+  "mail": {
+    "tabs": {
+      "overview": "Overview",
+      "addresses": "Function addresses",
+      "lists": "Lists",
+      "mailboxes": "Mailboxes",
+      "dns": "DNS",
+      "settings": "Settings"
+    },
+    "address": "Address",
+    "description": "Description",
+    "level": {
+      "club": "Club",
+      "department": "Department",
+      "group": "Group",
+      "function": "Board function (chosen people)"
+    },
+    "who": {
+      "contact": "Contact person",
+      "deputy": "Deputy",
+      "both": "Contact person and deputy"
+    },
+    "role": {
+      "participant": "Participants",
+      "coach": "Coaches",
+      "helper": "Helpers"
+    },
+    "action": {
+      "create": "Create",
+      "update": "Change",
+      "delete": "Remove",
+      "lock": "Lock",
+      "unlock": "Unlock"
+    },
+    "area": {
+      "domain": "domain",
+      "list": "address or list",
+      "account": "mailbox",
+      "route": "outgoing mail",
+      "script": "list senders",
+      "acme": "certificate"
+    },
+    "overview": {
+      "server": "Mail server",
+      "setupText": "Hands domain and server name to the new mail server. Then restart the mail container once (docker compose restart mail) and sync.",
+      "setup": "Set up mail server",
+      "lastSync": "Last sync",
+      "never": "never",
+      "failed": "failed",
+      "ok": "done",
+      "pending": "Vereinsheim's data changed since the last sync; the mail server follows within a minute or with “Sync now”.",
+      "version": "Built for Stalwart {0}.",
+      "sync": "Sync now",
+      "previewTitle": "What a sync would change",
+      "nothing": "Nothing: the mail server is up to date.",
+      "log": "Sync log",
+      "noLog": "No sync yet.",
+      "changeCount": "no changes | {n} change | {n} changes",
+      "ownAccountHint": "Vereinsheim still uses the recovery administrator of the mail server. Give it its own account with only the rights it needs:",
+      "backoff": "no failure | The last sync failed; the automatic sync tries again in 5 minutes. | The last {n} syncs failed; the automatic sync waits longer each time (up to an hour).",
+      "serverVersion": "server: {0}",
+      "syncing": "{0} of {1} changes …",
+      "times": "{0} times",
+      "auto": "automatic"
+    },
+    "addresses": {
+      "intro": "Addresses of roles, not of people: mail to vorstand{'@'}… or u12{'@'}… goes to whoever holds the role today. When the contact person changes, the forwarding follows.",
+      "add": "Add address",
+      "generate": "Add for all departments and groups",
+      "kind": "Goes to",
+      "who": "Whom",
+      "holders": "Add a person",
+      "board": "These people are the board (may write to every list)",
+      "boardTag": "board",
+      "reaches": "Role",
+      "goesTo": "Mail goes to",
+      "nobody": "nobody yet",
+      "none": "No function addresses yet.",
+      "confirmDelete": "Remove {0}? Mail to it will bounce after the next sync."
+    },
+    "lists": {
+      "intro": "A list reaches everyone of a group, department or the club, and the parents and other contacts who receive club messages. Only allowed senders may write to it.",
+      "add": "Add list",
+      "kind": "For",
+      "roles": "Who of the group",
+      "includeContacts": "Also contacts who receive club messages (parents)",
+      "mayWrite": "May write to the list",
+      "allowContacts": "Contact persons",
+      "allowBoard": "Board",
+      "allowMembers": "Everyone on the list",
+      "extra": "Further addresses (one per line)",
+      "reaches": "Reaches",
+      "people": "no address | {n} address | {n} addresses",
+      "senders": "May write",
+      "noSenders": "nobody",
+      "none": "No lists yet.",
+      "confirmDelete": "Remove the list {0}?",
+      "duty": "Obligatory: also reaches people who opted out of information messages",
+      "dutyTag": "obligatory"
+    },
+    "mailboxes": {
+      "intro": "A mailbox of its own for volunteers, on the phone by IMAP. Locked mailboxes keep their mail but nobody can sign in.",
+      "add": "New mailbox",
+      "member": "Member",
+      "quota": "Size (MB)",
+      "quotaDefault": "default",
+      "create": "Create mailbox",
+      "state": "State",
+      "locked": "locked",
+      "open": "active",
+      "lock": "Lock",
+      "unlock": "Unlock",
+      "newPassword": "New password",
+      "status": {
+        "left": "(left)",
+        "deleted": "(member deleted)"
+      },
+      "passwordOnce": "Password for {0}. It is shown only now; Vereinsheim does not keep it. Pass it on in person or by phone.",
+      "copy": "Copy",
+      "noted": "Noted",
+      "phone": "On the phone: add a mail account with the address and this password; server for incoming (IMAP) and outgoing mail: {0}.",
+      "none": "No mailboxes yet.",
+      "confirmPassword": "Give {0} a new password? The old one and app passwords stop working.",
+      "confirmDelete": "This deletes the mailbox with all its mail and cannot be undone. Type the address to confirm: {0}",
+      "size": "Size",
+      "server": {
+        "active": "active",
+        "locked": "locked",
+        "missing": "not there yet (next sync)",
+        "unknown": "not reachable"
+      },
+      "onServer": "on the server: {0}",
+      "lockedLeft": "locked because the member has left; unlock by switching off “lock mailboxes of members who have left” or as a member again",
+      "link": "Password link",
+      "linkOnce": "Link for {0} to choose the password (valid 7 days, once). It is shown only now; send it to the volunteer.",
+      "phoneTitle": "Settings for phones and mail programs",
+      "phoneServer": "Server (in and out)",
+      "phoneUser": "User name",
+      "phoneUserText": "the full e-mail address",
+      "phoneHint": "Most apps find these settings themselves once the address is typed. Changing the password in the app is not possible: use a new password link.",
+      "deleteForGood": "Delete for good",
+      "since": "since {0}",
+      "orphans": "On the server, not in Vereinsheim",
+      "orphansText": "Mailboxes Vereinsheim made earlier and no longer lists (e.g. after a failed attempt or a deleted entry). Create a mailbox with the same address to take one over, or delete it with its mail."
+    },
+    "dns": {
+      "intro": "Set these records at the provider of your domain. Mail reaches the club only when they are right; changes take up to a day.",
+      "type": "Type",
+      "name": "Name",
+      "value": "Value",
+      "zone": "The mail server's own view of the zone",
+      "noServer": "The mail server could not be asked; the DKIM records are missing until it answers.",
+      "notes": {
+        "a": "The address of this server (where the mail container runs).",
+        "spfRelay": "Replace <your provider> with the SPF include of your mail provider (their help pages name it).",
+        "spfDirect": "Mail leaves only from this server.",
+        "dmarc": "Start with p=none; once all mail arrives, p=quarantine.",
+        "autoconfig": "Mail apps find their settings by themselves.",
+        "ptr": "Set by the hosting provider of the server (reverse DNS); without it many providers refuse your mail.",
+        "dkim": "The signature key made by the mail server.",
+        "mx": "Mail for the domain goes to this server."
+      },
+      "wholeDomain": "The MX record sends ALL mail of the domain to this server. If the club already has mailboxes elsewhere (e.g. at its web host), use a subdomain for this server (post.<domain>) or move all mailboxes here. An existing SPF record is merged, not added a second time (only one v=spf1 per domain).",
+      "set": "Done",
+      "ip": "<this server's IP address>",
+      "provider": "<your provider>",
+      "check": "Tick each record once it is set. Check from any computer, e.g. nslookup -type=mx <domain> or an online DNS check; the DKIM record appears after the first sync."
+    },
+    "settings": {
+      "domain": "Domain",
+      "domainName": "Mail domain",
+      "hostname": "Name of the mail server",
+      "domainHint": "Better set in .env (VH_MAIL_DOMAIN, VH_MAIL_HOST): Caddy and the mail container need the same values.",
+      "outgoing": "Outgoing mail",
+      "relay": "Through the provider's mail server (recommended at home, on a NAS or without a fixed address)",
+      "direct": "Directly (rented server with fixed IP, reverse DNS and port 25 open)",
+      "relayHost": "Server",
+      "relayPort": "Port",
+      "relayTls": "Encryption",
+      "relayUser": "User",
+      "relaySecret": "Password",
+      "secretKept": "saved – type to replace",
+      "directHint": "Set the PTR record (DNS tab) at your hosting provider first.",
+      "behaviour": "Use",
+      "sendViaOwn": "Vereinsheim sends its own mail (messages, links, receipts) through this server instead of the SMTP account under Messages",
+      "senderLocal": "Sender address of Vereinsheim",
+      "defaultQuota": "Default mailbox size (MB, 0 = no limit)",
+      "lockWhenLeft": "Lock mailboxes of members who have left",
+      "autoSync": "Sync by itself after changes and every hour",
+      "access": "Access to the mail server",
+      "saved": "Saved.",
+      "fromEnv": "Set in .env (VH_MAIL_DOMAIN, VH_MAIL_HOST); change it there and run docker compose up -d. A new domain also needs new DNS records and the mailboxes' addresses change with it.",
+      "apiAt": "Management API: {0} (only in the container network; set by VH_MAIL_API_URL).",
+      "ownAccount": "Vereinsheim uses its own account {0} with only the rights it needs.",
+      "recovery": "Vereinsheim still uses the recovery administrator (VH_MAIL_ADMIN_PASSWORD). Make its own account, then remove STALWART_RECOVERY_ADMIN from compose.mail.yaml and run docker compose up -d.",
+      "connected": "Done. Now remove STALWART_RECOVERY_ADMIN from compose.mail.yaml (and VH_MAIL_ADMIN_PASSWORD from .env) and run docker compose up -d.",
+      "connect": "Make own account",
+      "renew": "Renew account password"
+    },
+    "copy": "Copy"
+  },
+  "mailPassword": {
+    "title": "Password for your club mailbox",
+    "intro": "Choose the password for {0}. Only you will know it; Vereinsheim does not keep it.",
+    "new": "New password (at least {0} characters)",
+    "again": "Password again",
+    "differ": "The two passwords differ.",
+    "save": "Save password",
+    "done": "Saved",
+    "doneText": "Sign in with {0} and your new password in your mail app."
   }
 }

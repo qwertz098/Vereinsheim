@@ -41,6 +41,7 @@ def load_commands() -> None:
     from . import consents as _consents  # noqa: F401
     from . import documents as _documents  # noqa: F401
     from . import feeruns as _feeruns  # noqa: F401
+    from . import mailcommands as _mailcommands  # noqa: F401
     from . import member_import as _member_import  # noqa: F401
     from . import members as _members  # noqa: F401
     from . import messages as _messages  # noqa: F401
@@ -82,6 +83,9 @@ def create_app() -> FastAPI:
         yield
         # stop sending at the next recipient and wait, so nothing is sent twice by a second process starting
         await asyncio.to_thread(worker.shutdown)
+    from .mailserver import start_background
+
+    start_background()
 
     # The reference for people is in the app (Settings › API); agents read /api/openapi.json. FastAPI's own pages
     # load their scripts from a CDN, which the CSP (and "works without internet") rules out.

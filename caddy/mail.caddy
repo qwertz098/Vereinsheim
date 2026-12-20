@@ -1,0 +1,24 @@
+# Only with the module "mail" (compose.mail.yaml mounts this file; the Caddyfile imports /etc/caddy/sites/*.caddy).
+
+# The mail server's own name, plain http only: Let's Encrypt checks Stalwart's certificate request here (HTTP-01);
+# Caddy itself needs no certificate for this name.
+http://{$VH_MAIL_HOST} {
+	handle /.well-known/acme-challenge/* {
+		reverse_proxy mail:8080
+	}
+	respond 404
+}
+
+# Mail client set-up (Thunderbird, K-9 and other apps ask autoconfig.<domain>); the answer comes from Vereinsheim's
+# public API. Everything else here is unknown.
+autoconfig.{$VH_MAIL_DOMAIN} {
+	import common
+	@config path /mail/config-v1.1.xml /.well-known/autoconfig/mail/config-v1.1.xml
+	handle @config {
+		rewrite * /api/v1/public/mail/autoconfig
+		reverse_proxy app:8000 {
+			header_up X-Vereinsheim-Site public
+		}
+	}
+	respond 404
+}

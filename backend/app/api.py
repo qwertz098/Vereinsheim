@@ -56,7 +56,8 @@ def in_admin_nets(ip: str) -> bool:
         return False
     if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped:
         addr = addr.ipv4_mapped
-    return any(addr in net for net in settings().admin_nets)
+    cfg = settings()
+    return any(addr in net for net in cfg.admin_nets) and not any(addr in net for net in cfg.untrusted_nets)
 
 
 def admin_reachable(request: Request) -> bool:

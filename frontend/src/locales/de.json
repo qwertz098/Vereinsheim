@@ -28,7 +28,8 @@
     "fees": "Beiträge",
     "portal": "Anmeldungen",
     "consents": "Zustimmungen",
-    "messages": "Nachrichten"
+    "messages": "Nachrichten",
+    "mail": "Mail"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -142,6 +143,10 @@
     "messages": {
       "name": "Nachrichten",
       "text": "E-Mails und WhatsApp-Nachrichten an Mitglieder, Gruppen und Eltern."
+    },
+    "mail": {
+      "name": "Mailserver",
+      "text": "Eigener Mailserver des Vereins: Funktionsadressen, Postfächer für Ehrenamtliche und Verteiler (braucht compose.mail.yaml)."
     }
   },
   "members": {
@@ -484,7 +489,8 @@
       "cancelHint": "Posten und Datei bleiben zur Nachweisführung erhalten; danach kann der Zeitraum neu gemacht werden. Aufnahmegebühren des Laufs sind wieder offen.",
       "cancelConfirm": "Stornieren",
       "listParts": "davon bar {cash} · per Lastschrift {debit}",
-      "autoLater": "Später"
+      "autoLater": "Später",
+      "summary": "Einziehbar: {0} ({1} Zahler); insgesamt {2}."
     }
   },
   "join": {
@@ -1025,5 +1031,216 @@
     "sendWithdraw": "Vor Beginn kündigen",
     "guardianName": "Name der unterschreibenden erziehungsberechtigten Person",
     "minorHint": "{0} ist unter 18: Ein Elternteil bzw. eine erziehungsberechtigte Person kündigt und unterschreibt."
+  },
+  "mail": {
+    "tabs": {
+      "overview": "Überblick",
+      "addresses": "Funktionsadressen",
+      "lists": "Verteiler",
+      "mailboxes": "Postfächer",
+      "dns": "DNS",
+      "settings": "Einstellungen"
+    },
+    "address": "Adresse",
+    "description": "Beschreibung",
+    "level": {
+      "club": "Verein",
+      "department": "Bereich",
+      "group": "Gruppe",
+      "function": "Vorstandsamt (gewählte Personen)"
+    },
+    "who": {
+      "contact": "Ansprechpartner",
+      "deputy": "Vertreter",
+      "both": "Ansprechpartner und Vertreter"
+    },
+    "role": {
+      "participant": "Teilnehmer",
+      "coach": "Übungsleiter",
+      "helper": "Helfer"
+    },
+    "action": {
+      "create": "Anlegen",
+      "update": "Ändern",
+      "delete": "Entfernen",
+      "lock": "Sperren",
+      "unlock": "Entsperren"
+    },
+    "area": {
+      "domain": "Domain",
+      "list": "Adresse oder Verteiler",
+      "account": "Postfach",
+      "route": "ausgehende Mails",
+      "script": "Absender der Verteiler",
+      "acme": "Zertifikat"
+    },
+    "overview": {
+      "server": "Mailserver",
+      "setupText": "Übergibt Domain und Servernamen an den neuen Mailserver. Danach den Mail-Container einmal neu starten (docker compose restart mail) und abgleichen.",
+      "setup": "Mailserver einrichten",
+      "lastSync": "Letzter Abgleich",
+      "never": "noch nie",
+      "failed": "fehlgeschlagen",
+      "ok": "erledigt",
+      "pending": "Die Daten in Vereinsheim haben sich seit dem letzten Abgleich geändert; der Mailserver folgt innerhalb einer Minute oder mit „Jetzt abgleichen“.",
+      "version": "Gebaut für Stalwart {0}.",
+      "sync": "Jetzt abgleichen",
+      "previewTitle": "Was ein Abgleich ändern würde",
+      "nothing": "Nichts: Der Mailserver ist auf dem Stand.",
+      "log": "Abgleich-Protokoll",
+      "noLog": "Noch kein Abgleich.",
+      "changeCount": "keine Änderung | {n} Änderung | {n} Änderungen",
+      "ownAccountHint": "Vereinsheim nutzt noch den Notfall-Administrator des Mailservers. Ein eigenes Konto mit nur den nötigen Rechten anlegen:",
+      "backoff": "kein Fehler | Der letzte Abgleich ist fehlgeschlagen; der automatische Abgleich versucht es in 5 Minuten wieder. | Die letzten {n} Abgleiche sind fehlgeschlagen; der automatische Abgleich wartet jedes Mal länger (bis zu einer Stunde).",
+      "serverVersion": "Server: {0}",
+      "syncing": "{0} von {1} Änderungen …",
+      "times": "{0}-mal",
+      "auto": "automatisch"
+    },
+    "addresses": {
+      "intro": "Adressen für Ämter, nicht für Personen: Mails an vorstand{'@'}… oder u12{'@'}… gehen an den, der das Amt heute hat. Wechselt der Ansprechpartner, folgt die Weiterleitung.",
+      "add": "Adresse hinzufügen",
+      "generate": "Für alle Bereiche und Gruppen anlegen",
+      "kind": "Geht an",
+      "who": "Wen",
+      "holders": "Person hinzufügen",
+      "board": "Diese Personen sind der Vorstand (dürfen an jeden Verteiler schreiben)",
+      "boardTag": "Vorstand",
+      "reaches": "Amt",
+      "goesTo": "Mails gehen an",
+      "nobody": "noch niemand",
+      "none": "Noch keine Funktionsadressen.",
+      "confirmDelete": "{0} entfernen? Mails daran kommen nach dem nächsten Abgleich zurück."
+    },
+    "lists": {
+      "intro": "Ein Verteiler erreicht alle einer Gruppe, eines Bereichs oder des Vereins, dazu Eltern und andere Kontakte, die Vereinsnachrichten bekommen. Schreiben dürfen nur erlaubte Absender.",
+      "add": "Verteiler hinzufügen",
+      "kind": "Für",
+      "roles": "Wer aus der Gruppe",
+      "includeContacts": "Auch Kontakte, die Vereinsnachrichten bekommen (Eltern)",
+      "mayWrite": "Dürfen an den Verteiler schreiben",
+      "allowContacts": "Ansprechpartner",
+      "allowBoard": "Vorstand",
+      "allowMembers": "Alle auf dem Verteiler",
+      "extra": "Weitere Adressen (eine je Zeile)",
+      "reaches": "Erreicht",
+      "people": "keine Adresse | {n} Adresse | {n} Adressen",
+      "senders": "Dürfen schreiben",
+      "noSenders": "niemand",
+      "none": "Noch keine Verteiler.",
+      "confirmDelete": "Verteiler {0} entfernen?",
+      "duty": "Pflicht: erreicht auch, wer Informationsnachrichten abbestellt hat",
+      "dutyTag": "Pflicht"
+    },
+    "mailboxes": {
+      "intro": "Ein eigenes Postfach für Ehrenamtliche, aufs Handy per IMAP. Gesperrte Postfächer behalten ihre Mails, aber niemand kann sich anmelden.",
+      "add": "Neues Postfach",
+      "member": "Mitglied",
+      "quota": "Größe (MB)",
+      "quotaDefault": "Vorgabe",
+      "create": "Postfach anlegen",
+      "state": "Zustand",
+      "locked": "gesperrt",
+      "open": "aktiv",
+      "lock": "Sperren",
+      "unlock": "Entsperren",
+      "newPassword": "Neues Passwort",
+      "status": {
+        "left": "(ausgetreten)",
+        "deleted": "(Mitglied gelöscht)"
+      },
+      "passwordOnce": "Passwort für {0}. Es wird nur jetzt gezeigt; Vereinsheim behält es nicht. Persönlich oder am Telefon weitergeben.",
+      "copy": "Kopieren",
+      "noted": "Notiert",
+      "phone": "Auf dem Handy: E-Mail-Konto mit der Adresse und diesem Passwort hinzufügen; Server für ein- (IMAP) und ausgehende Mails: {0}.",
+      "none": "Noch keine Postfächer.",
+      "confirmPassword": "{0} ein neues Passwort geben? Das alte und App-Passwörter gelten dann nicht mehr.",
+      "confirmDelete": "Das löscht das Postfach mit allen Mails und lässt sich nicht rückgängig machen. Zur Bestätigung die Adresse eintippen: {0}",
+      "size": "Größe",
+      "server": {
+        "active": "aktiv",
+        "locked": "gesperrt",
+        "missing": "noch nicht da (nächster Abgleich)",
+        "unknown": "nicht erreichbar"
+      },
+      "onServer": "auf dem Server: {0}",
+      "lockedLeft": "gesperrt, weil das Mitglied ausgetreten ist; entsperren über „Postfächer ausgetretener Mitglieder sperren“ ausschalten oder bei erneutem Eintritt",
+      "link": "Passwort-Link",
+      "linkOnce": "Link für {0} zum Wählen des Passworts (7 Tage gültig, einmal). Er wird nur jetzt gezeigt; an die Person schicken.",
+      "phoneTitle": "Einstellungen für Handys und Mailprogramme",
+      "phoneServer": "Server (ein und aus)",
+      "phoneUser": "Benutzername",
+      "phoneUserText": "die ganze E-Mail-Adresse",
+      "phoneHint": "Die meisten Apps finden diese Einstellungen selbst, sobald die Adresse eingetippt ist. Das Passwort in der App zu ändern geht nicht: dafür einen neuen Passwort-Link schicken.",
+      "deleteForGood": "Endgültig löschen",
+      "since": "seit {0}",
+      "orphans": "Auf dem Server, nicht in Vereinsheim",
+      "orphansText": "Postfächer, die Vereinsheim früher angelegt hat und nicht mehr führt (z. B. nach einem abgebrochenen Versuch oder einem gelöschten Eintrag). Ein Postfach mit derselben Adresse anlegen, um es zu übernehmen, oder es mit seinen Mails löschen."
+    },
+    "dns": {
+      "intro": "Diese Einträge beim Anbieter der Domain setzen. Mails erreichen den Verein nur, wenn sie stimmen; Änderungen brauchen bis zu einem Tag.",
+      "type": "Typ",
+      "name": "Name",
+      "value": "Wert",
+      "zone": "Die Zone aus Sicht des Mailservers",
+      "noServer": "Der Mailserver war nicht erreichbar; die DKIM-Einträge fehlen, bis er antwortet.",
+      "notes": {
+        "a": "Die Adresse dieses Servers (wo der Mail-Container läuft).",
+        "spfRelay": "<Ihr Anbieter> durch den SPF-Eintrag des Mail-Anbieters ersetzen (steht in dessen Hilfe).",
+        "spfDirect": "Mails gehen nur von diesem Server aus.",
+        "dmarc": "Mit p=none anfangen; wenn alle Mails ankommen, p=quarantine.",
+        "autoconfig": "Mail-Apps finden ihre Einstellungen selbst.",
+        "ptr": "Setzt der Hoster des Servers (Reverse DNS); ohne ihn lehnen viele Anbieter die Mails ab.",
+        "dkim": "Der Signaturschlüssel, den der Mailserver erzeugt hat.",
+        "mx": "Mails an die Domain gehen an diesen Server."
+      },
+      "wholeDomain": "Der MX-Eintrag schickt ALLE Mails der Domain an diesen Server. Hat der Verein schon Postfächer woanders (z. B. beim Webhoster), für diesen Server eine Subdomain nehmen (post.<domain>) oder alle Postfächer hierher umziehen. Einen vorhandenen SPF-Eintrag ergänzen, nicht doppelt anlegen (nur ein v=spf1 je Domain).",
+      "set": "Erledigt",
+      "ip": "<IP-Adresse dieses Servers>",
+      "provider": "<Ihr Anbieter>",
+      "check": "Jeden Eintrag abhaken, wenn er gesetzt ist. Prüfen von einem beliebigen Rechner, z. B. nslookup -type=mx <domain> oder ein Online-DNS-Check; der DKIM-Eintrag erscheint nach dem ersten Abgleich."
+    },
+    "settings": {
+      "domain": "Domain",
+      "domainName": "Maildomain",
+      "hostname": "Name des Mailservers",
+      "domainHint": "Besser in .env setzen (VH_MAIL_DOMAIN, VH_MAIL_HOST): Caddy und der Mail-Container brauchen dieselben Werte.",
+      "outgoing": "Ausgehende Mails",
+      "relay": "Über den Mailserver des Anbieters (empfohlen zu Hause, auf einem NAS oder ohne feste Adresse)",
+      "direct": "Direkt (gemieteter Server mit fester IP, Reverse DNS und offenem Port 25)",
+      "relayHost": "Server",
+      "relayPort": "Port",
+      "relayTls": "Verschlüsselung",
+      "relayUser": "Benutzer",
+      "relaySecret": "Passwort",
+      "secretKept": "gespeichert – zum Ersetzen eintippen",
+      "directHint": "Vorher den PTR-Eintrag (Reiter DNS) beim Hoster setzen lassen.",
+      "behaviour": "Nutzung",
+      "sendViaOwn": "Vereinsheim verschickt seine Mails (Nachrichten, Links, Quittungen) über diesen Server statt über das SMTP-Konto unter Nachrichten",
+      "senderLocal": "Absenderadresse von Vereinsheim",
+      "defaultQuota": "Vorgabe für Postfachgröße (MB, 0 = keine Grenze)",
+      "lockWhenLeft": "Postfächer ausgetretener Mitglieder sperren",
+      "autoSync": "Nach Änderungen und stündlich selbst abgleichen",
+      "access": "Zugang zum Mailserver",
+      "saved": "Gespeichert.",
+      "fromEnv": "Steht in .env (VH_MAIL_DOMAIN, VH_MAIL_HOST); dort ändern und docker compose up -d ausführen. Eine neue Domain braucht auch neue DNS-Einträge, und die Adressen der Postfächer ändern sich mit.",
+      "apiAt": "Verwaltungs-API: {0} (nur im Container-Netz; gesetzt über VH_MAIL_API_URL).",
+      "ownAccount": "Vereinsheim nutzt sein eigenes Konto {0} mit nur den nötigen Rechten.",
+      "recovery": "Vereinsheim nutzt noch den Notfall-Administrator (VH_MAIL_ADMIN_PASSWORD). Eigenes Konto anlegen, dann STALWART_RECOVERY_ADMIN aus compose.mail.yaml entfernen und docker compose up -d ausführen.",
+      "connected": "Erledigt. Jetzt STALWART_RECOVERY_ADMIN aus compose.mail.yaml (und VH_MAIL_ADMIN_PASSWORD aus .env) entfernen und docker compose up -d ausführen.",
+      "connect": "Eigenes Konto anlegen",
+      "renew": "Passwort des Kontos erneuern"
+    },
+    "copy": "Kopieren"
+  },
+  "mailPassword": {
+    "title": "Passwort für dein Vereinspostfach",
+    "intro": "Wähle das Passwort für {0}. Nur du kennst es; Vereinsheim behält es nicht.",
+    "new": "Neues Passwort (mindestens {0} Zeichen)",
+    "again": "Passwort wiederholen",
+    "differ": "Die beiden Passwörter sind verschieden.",
+    "save": "Passwort speichern",
+    "done": "Gespeichert",
+    "doneText": "Melde dich in deiner Mail-App mit {0} und deinem neuen Passwort an."
   }
 }

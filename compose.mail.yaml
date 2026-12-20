@@ -1,0 +1,69 @@
+# Optional module "mail": the club's own mail server (Stalwart, AGPL-3.0, its own container; decisions 2026-12-20).
+# Switch it on by naming both files, e.g. in .env:
+#   COMPOSE_FILE=compose.yaml:compose.mail.yaml        (Windows: COMPOSE_FILE=compose.yaml;compose.mail.yaml)
+# then `docker compose up -d` (also after every change of .env) and in the app Settings > Modules > Mail. Without
+# this file everything works as before (messages go out through an SMTP account).
+#
+# Addresses, mailboxes and lists come from Vereinsheim, which talks to Stalwart's management API (JMAP, port 8080)
+# over the network "mail" only; that port is never published. The mail container is on no other network: it cannot
+# reach Caddy's admin site, and the app refuses the administration to the whole network (VH_UNTRUSTED_NETS).
+# Published are the mail ports: 25 SMTP (other servers deliver to the club), 465 submission with TLS (phones and
+# Vereinsheim send), 993 IMAP with TLS. Port 587 (STARTTLS) is not used: Stalwart's default listeners and the
+# autoconfig answer use 465.
+# Certificates: Stalwart gets its own from Let's Encrypt with the HTTP-01 challenge, which Caddy passes on from
+# port 80 (caddy/mail.caddy). Back up the volumes mail-data and mail-etc like the volume data (docs/guide.md).
+services:
+  mail:
+    # Major version fixed: the data format belongs to it (conventions, section 2); v1 is Stalwart's stable line.
+    # After an upgrade within v1 start it once with STALWART_UPDATE_ROLE_PERMISSIONS=1 (new permissions for roles).
+    image: stalwartlabs/stalwart:v1
+    restart: unless-stopped
+    init: true
+    environment:
+      # Vereinsheim's first access to the management API (the recovery administrator Stalwart accepts in every mode).
+      # Set VH_MAIL_ADMIN_PASSWORD in .env (at least 24 random characters). Once Vereinsheim has its own account
+      # (Mail > Settings > Own account), remove this line and run `docker compose up -d`.
+      STALWART_RECOVERY_ADMIN: "admin:${VH_MAIL_ADMIN_PASSWORD:?set VH_MAIL_ADMIN_PASSWORD in .env}"
+      STALWART_PUBLIC_URL: "https://${VH_MAIL_HOST:?set VH_MAIL_HOST in .env}"
+    ports:
+      - "${VH_MAIL_BIND:-0.0.0.0}:25:25"
+      - "${VH_MAIL_BIND:-0.0.0.0}:465:465"
+      - "${VH_MAIL_BIND:-0.0.0.0}:993:993"
+    volumes:
+      - mail-etc:/etc/stalwart
+      - mail-data:/var/lib/stalwart
+    # No cap_drop: the image binds ports below 1024 and then switches its user itself (RUN_AS_USER).
+    security_opt: ["no-new-privileges:true"]
+    cpus: ${VH_MAIL_CPUS:-1}
+    mem_limit: ${VH_MAIL_MEM:-1g}
+    networks:
+      mail:
+        # The app sends through the mail server under its public name, so the certificate fits.
+        aliases: ["${VH_MAIL_HOST}"]
+    # Health check: in the image (/healthz/live on 443, then 8080).
+
+  app:
+    environment:
+      VH_MAIL_API_URL: http://mail:8080
+      # The mail container's network never reaches the administration, even though it is a private network.
+      VH_UNTRUSTED_NETS: ${VH_MAIL_NET:-172.31.251}.0/24
+    networks: [edge, mail]
+
+  caddy:
+    environment:
+      VH_MAIL_HOST: ${VH_MAIL_HOST}
+      VH_MAIL_DOMAIN: ${VH_MAIL_DOMAIN:?set VH_MAIL_DOMAIN in .env}
+    volumes:
+      - ./caddy/mail.caddy:/etc/caddy/sites/mail.caddy:ro
+    networks:
+      mail: {}
+
+networks:
+  mail:
+    ipam:
+      config:
+        - subnet: ${VH_MAIL_NET:-172.31.251}.0/24
+
+volumes:
+  mail-etc:
+  mail-data:

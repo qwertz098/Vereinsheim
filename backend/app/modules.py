@@ -15,6 +15,7 @@ MODULES: dict[str, bool] = {
     "portal": True,  # sign-up portal for new members and consents
     "attendance": True,  # attendance lists for coaches
     "messages": True,  # messages by e-mail and WhatsApp
+    "mail": False,  # the club's own mail server (Stalwart container, compose.mail.yaml)
 }
 
 Modules = create_model("Modules", **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]

@@ -109,6 +109,22 @@ def load_settings(s: Session) -> MessageSettings:
     return club_settings.load(s, "messages", MessageSettings)
 
 
+def sending_settings(s: Session) -> MessageSettings:
+    """The settings to send with. With the module "mail" and its switch "Vereinsheim sends through its own server"
+    on, e-mail goes through the club's own mail server (mailserver.mail_transport: its sending account, port 465
+    with TLS, its address as sender); otherwise through the SMTP account set here. The settings page keeps showing
+    what is set here."""
+    from . import mailserver
+
+    cfg = load_settings(s)
+    t = mailserver.mail_transport(s)
+    if t is None:
+        return cfg
+    return cfg.model_copy(update={"smtp_host": t.host, "smtp_port": t.port, "smtp_security": "tls",
+                                  "smtp_user": t.user, "smtp_password_enc": crypto.encrypt(t.password),
+                                  "sender_address": t.sender})
+
+
 def email_ready(cfg: MessageSettings) -> bool:
     return bool(cfg.smtp_host and cfg.sender_address)
 
@@ -247,7 +263,7 @@ def message_settings_test(ctx: Context, p: TestIn) -> Ok:
 
     worker.write(record)
     s = ctx.session
-    cfg = load_settings(s)
+    cfg = sending_settings(s)
     club = _club_name(s)
     try:
         if p.channel == "email":
@@ -474,7 +490,7 @@ def _used(people: list[Person]) -> set[str]:
 
 def _preview(s: Session, p: Compose, lang: str) -> tuple[Preview, list[Person]]:
     people, names = resolve(s, p.audience, p.route, p.kind, lang)
-    cfg = load_settings(s)
+    cfg = sending_settings(s)
     emails = {x.email.lower() for x in people if x.email}
     numbers = {x.whatsapp for x in people if x.whatsapp}
     channels = ROUTE_CHANNELS[p.route] if p.route != "whatsapp_else_email" else (_used(people) or {"whatsapp"})
@@ -722,7 +738,7 @@ def _footer_about(names: list[str], first: str) -> list[str]:
 def message_send(ctx: Context, p: Compose) -> MessageDetail:
     modules.require(ctx, "messages")
     s = ctx.session
-    cfg = load_settings(s)
+    cfg = sending_settings(s)
     preview, people = _preview(s, p, ctx.lang)
     _refuse(preview.warnings)
     used = _used(people)
@@ -795,7 +811,7 @@ def message_resume(ctx: Context, p: ResumeIn) -> MessageDetail:
             s.flush()
             return _detail(s, m, ctx.lang)
         raise CommandError("nothing_to_send", 409)
-    _refuse(_checks(load_settings(s), channels, m.subject, m.body))
+    _refuse(_checks(sending_settings(s), channels, m.subject, m.body))
     _start(ctx, m)
     s.flush()
     return _detail(s, m, ctx.lang)
@@ -954,7 +970,7 @@ def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) 
         r = s.get(MessageRecipient, rid)
         if r is None or r.status != "pending":
             return None
-        cfg = load_settings(s)
+        cfg = sending_settings(s)
         if r.channel == "email" and not email_ready(cfg):
             raise worker.JobFailed("email_not_set_up")
         if r.channel == "whatsapp" and not whatsapp_api_ready(cfg):
@@ -1004,7 +1020,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
         subject, body, reply_to, kind, fallback = m.subject, m.body, m.reply_to, m.kind, m.lang
         rows = list(s.execute(select(MessageRecipient.id, MessageRecipient.channel).where(
             MessageRecipient.message_id == m.id, MessageRecipient.status == "pending").order_by(MessageRecipient.id)))
-        cfg = load_settings(s)
+        cfg = sending_settings(s)
     mailer: outbox.Mailer | None = None
     cloud: outbox.WhatsAppCloud | None = None
     try:

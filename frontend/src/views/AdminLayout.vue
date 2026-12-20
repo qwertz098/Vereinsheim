@@ -44,6 +44,7 @@ async function logout(): Promise<void> {
         <RouterLink v-if="modules.portal" :to="{ name: 'portal' }">{{ t("nav.portal") }}</RouterLink>
         <RouterLink v-if="modules.messages" :to="{ name: 'messages' }">{{ t("nav.messages") }}</RouterLink>
         <RouterLink :to="{ name: 'consents' }">{{ t("nav.consents") }}</RouterLink>
+        <RouterLink v-if="modules.mail" :to="{ name: 'mail' }">{{ t("nav.mail") }}</RouterLink>
         <RouterLink :to="{ name: 'settings' }"><WbIcon name="settings" /> {{ t("nav.settings") }}</RouterLink>
       </nav>
       <span class="spacer" />

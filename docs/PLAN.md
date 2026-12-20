@@ -53,6 +53,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Aufnahmebestätigung an neue Mitglieder, Kündigungsbestätigung an Ex-Mitglieder.
 - Mitgliedschaftsbestätigung auf Anfrage.
 - Versand über ein Vereinspostfach, SMTP-Zugangsdaten konfigurierbar (Postfach noch offen).
+- Optional eigener Mailserver (Modul „Mail“, Stalwart im eigenen Container): Funktionsadressen, Postfächer für Ehrenamtliche, Verteiler und Versand für Vereinsheim, alles aus Vereinsheim heraus eingerichtet; ausgehend über das Relay des Anbieters oder direkt (ergänzt 20.12.2026).
 - WhatsApp als zweiter Kanal über die offizielle WhatsApp Cloud API (eigene Vereinsnummer): direkt an Mitglieder bzw. Kontakte und „an eine Gruppe“ als Einzelnachrichten an alle, die zugestimmt haben (ergänzt 20.12.2026).
 - WhatsApp auch ohne Vereinsnummer: Übungsleiter senden vom eigenen Handy, Vereinsheim bereitet Text und je Empfänger einen Link vor, der WhatsApp mit dem Text öffnet, mit Liste zum Abhaken; die Vereinsnummer ist optional (ergänzt 20.12.2026).
 - Nachrichten an Mitglieder, Gruppen, Bereiche oder den ganzen Verein mit Empfängervorschau, Versand im Hintergrund mit Fortschritt und Protokoll; Texte werden nach einer Aufbewahrungszeit gelöscht (ergänzt 20.12.2026).
@@ -189,5 +190,5 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 ## Noch offen
 
-- Vereinspostfach für den E-Mail-Versand.
+- Vereinspostfach für den E-Mail-Versand (mit dem Modul „Mail“ auch über den eigenen Server).
 - Bestätigung der Lizenz (AGPL angenommen).
