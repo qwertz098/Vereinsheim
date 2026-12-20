@@ -1,0 +1,14 @@
+import vue from "@vitejs/plugin-vue";
+import { defineConfig } from "vite";
+
+// In development the API runs on :8000 (uv run uvicorn app.main:create_app --factory); Vite forwards to it.
+export default defineConfig({
+  plugins: [vue()],
+  server: {
+    proxy: {
+      "/api": "http://127.0.0.1:8000",
+      "/health": "http://127.0.0.1:8000",
+    },
+  },
+  build: { sourcemap: false, chunkSizeWarningLimit: 600 },
+});

@@ -1,0 +1,94 @@
+{
+  "common": {
+    "language": "Language",
+    "save": "Save",
+    "saved": "Saved.",
+    "add": "Add",
+    "delete": "Delete",
+    "cancel": "Cancel"
+  },
+  "nav": {
+    "settings": "Settings",
+    "logout": "Sign out"
+  },
+  "home": {
+    "soon": "The club website will appear here.",
+    "admin": "Administration"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "home": "To the start page"
+  },
+  "login": {
+    "login": "Login",
+    "password": "Password",
+    "submit": "Sign in",
+    "unreachable": "The administration can only be reached through the club's VPN (WireGuard) or the local network. Switch on the VPN and reload the page."
+  },
+  "settings": {
+    "tabs": {
+      "look": "Club look",
+      "admins": "Administrators",
+      "tokens": "API tokens",
+      "account": "My account"
+    },
+    "look": {
+      "intro": "Name, colours and logo appear on the sign-up portal, the attendance lists, in e-mails and on the website.",
+      "name": "Club name",
+      "shortName": "Short name",
+      "primary": "Main colour",
+      "accent": "Second colour",
+      "chooseLogo": "Choose logo …",
+      "removeLogo": "Remove logo"
+    },
+    "admins": {
+      "login": "Login",
+      "name": "Name",
+      "email": "E-mail",
+      "password": "Password (at least 10 characters)",
+      "since": "Since",
+      "disabled": "disabled",
+      "enable": "Enable",
+      "disable": "Disable",
+      "setPassword": "New password",
+      "newPasswordFor": "New password for {0} (at least 10 characters):",
+      "confirmDelete": "Remove the administrator {0}? Their sign-ins and API tokens end at once.",
+      "add": "Add administrator",
+      "equalRights": "All administrators have the same rights for now."
+    },
+    "tokens": {
+      "intro": "API tokens let scripts and AI agents use every function of Vereinsheim, as the administrator who made the token. Send it as “Authorization: Bearer <token>”.",
+      "reference": "API reference",
+      "none": "No API tokens yet.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Excel import",
+      "owner": "Acts as",
+      "created": "Created",
+      "lastUsed": "Last used",
+      "create": "Create token",
+      "copyNow": "Copy the token now; it is not shown again:",
+      "confirmDelete": "Delete the token “{0}”? Whatever uses it stops working at once."
+    },
+    "account": {
+      "browserLanguage": "Language of the browser",
+      "password": "Change password",
+      "currentPassword": "Current password",
+      "newPassword": "New password (at least 10 characters)",
+      "changePassword": "Change password"
+    }
+  },
+  "errors": {
+    "offline": "The server cannot be reached. Check the connection and try again.",
+    "internal": "Something went wrong on the server.",
+    "not_found": "Not found.",
+    "invalid_input": "Please check the input.",
+    "unauthenticated": "Please sign in.",
+    "bad_login": "Login or password is wrong.",
+    "too_many_attempts": "Too many failed sign-ins. Please wait a few minutes.",
+    "csrf": "Request refused. Reload the page and try again.",
+    "weak_password": "The password needs at least {0} characters.",
+    "login_taken": "The login “{0}” is taken.",
+    "last_admin": "The last active administrator cannot be removed or disabled.",
+    "logo_too_large": "The logo may be at most {0}."
+  }
+}

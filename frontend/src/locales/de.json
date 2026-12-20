@@ -1,0 +1,94 @@
+{
+  "common": {
+    "language": "Sprache",
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "add": "Hinzufügen",
+    "delete": "Löschen",
+    "cancel": "Abbrechen"
+  },
+  "nav": {
+    "settings": "Einstellungen",
+    "logout": "Abmelden"
+  },
+  "home": {
+    "soon": "Hier erscheint die Homepage des Vereins.",
+    "admin": "Verwaltung"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "home": "Zur Startseite"
+  },
+  "login": {
+    "login": "Login",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "unreachable": "Die Verwaltung ist nur über das VPN des Vereins (WireGuard) oder das lokale Netz erreichbar. VPN einschalten und die Seite neu laden."
+  },
+  "settings": {
+    "tabs": {
+      "look": "Aussehen",
+      "admins": "Verwaltungsnutzer",
+      "tokens": "API-Tokens",
+      "account": "Mein Konto"
+    },
+    "look": {
+      "intro": "Name, Farben und Logo erscheinen im Aufnahmeportal, in den Anwesenheitslisten, in E-Mails und auf der Homepage.",
+      "name": "Vereinsname",
+      "shortName": "Kurzname",
+      "primary": "Hauptfarbe",
+      "accent": "Zweitfarbe",
+      "chooseLogo": "Logo wählen …",
+      "removeLogo": "Logo entfernen"
+    },
+    "admins": {
+      "login": "Login",
+      "name": "Name",
+      "email": "E-Mail",
+      "password": "Passwort (mindestens 10 Zeichen)",
+      "since": "Seit",
+      "disabled": "gesperrt",
+      "enable": "Entsperren",
+      "disable": "Sperren",
+      "setPassword": "Neues Passwort",
+      "newPasswordFor": "Neues Passwort für {0} (mindestens 10 Zeichen):",
+      "confirmDelete": "Verwaltungsnutzer {0} entfernen? Anmeldungen und API-Tokens enden sofort.",
+      "add": "Verwaltungsnutzer hinzufügen",
+      "equalRights": "Vorerst haben alle Verwaltungsnutzer dieselben Rechte."
+    },
+    "tokens": {
+      "intro": "Mit API-Tokens können Skripte und KI-Agenten jede Funktion von Vereinsheim nutzen, im Namen der Person, die das Token angelegt hat. Senden als „Authorization: Bearer <Token>“.",
+      "reference": "API-Referenz",
+      "none": "Noch keine API-Tokens.",
+      "name": "Name",
+      "namePlaceholder": "z. B. Excel-Übernahme",
+      "owner": "Handelt als",
+      "created": "Angelegt",
+      "lastUsed": "Zuletzt benutzt",
+      "create": "Token anlegen",
+      "copyNow": "Token jetzt kopieren, es wird nicht noch einmal angezeigt:",
+      "confirmDelete": "Token „{0}“ löschen? Was es benutzt, funktioniert sofort nicht mehr."
+    },
+    "account": {
+      "browserLanguage": "Sprache des Browsers",
+      "password": "Passwort ändern",
+      "currentPassword": "Aktuelles Passwort",
+      "newPassword": "Neues Passwort (mindestens 10 Zeichen)",
+      "changePassword": "Passwort ändern"
+    }
+  },
+  "errors": {
+    "offline": "Der Server ist nicht erreichbar. Verbindung prüfen und erneut versuchen.",
+    "internal": "Auf dem Server ist etwas schiefgegangen.",
+    "not_found": "Nicht gefunden.",
+    "invalid_input": "Bitte die Eingaben prüfen.",
+    "unauthenticated": "Bitte anmelden.",
+    "bad_login": "Login oder Passwort falsch.",
+    "too_many_attempts": "Zu viele fehlgeschlagene Anmeldungen. Bitte einige Minuten warten.",
+    "csrf": "Anfrage abgelehnt. Seite neu laden und erneut versuchen.",
+    "weak_password": "Das Passwort braucht mindestens {0} Zeichen.",
+    "login_taken": "Das Login „{0}“ ist schon vergeben.",
+    "last_admin": "Die letzte aktive Verwaltungsperson kann nicht entfernt oder gesperrt werden.",
+    "logo_too_large": "Das Logo darf höchstens {0} groß sein."
+  }
+}

@@ -1,0 +1,34 @@
+# Caddy in front of Vereinsheim. Nothing to edit here: VH_SITE in .env is the host name (a real domain gets a
+# Let's Encrypt certificate by itself; "localhost" uses Caddy's own certificate authority).
+# The public site passes only what strangers may use; the administration site listens on port 8443, which compose
+# publishes on VH_ADMIN_BIND (WireGuard/LAN) only. Both set X-Vereinsheim-Site, replacing whatever a client sent;
+# the server refuses the administration on the public site (backend/app/api.py, admin_reachable).
+
+(common) {
+	encode zstd gzip
+	header {
+		-Server
+	}
+}
+
+# --- Public: website, sign-up portal, attendance links ---------------------------------------------------------------
+{$VH_SITE} {
+	import common
+	header Strict-Transport-Security "max-age=31536000"
+	@blocked {
+		path /api/* /admin /admin/*
+		not path /api/v1/public/*
+	}
+	respond @blocked 404
+	reverse_proxy app:8000 {
+		header_up X-Vereinsheim-Site public
+	}
+}
+
+# --- Administration: only through the VPN or the LAN -----------------------------------------------------------------
+{$VH_SITE}:8443 {
+	import common
+	reverse_proxy app:8000 {
+		header_up X-Vereinsheim-Site admin
+	}
+}

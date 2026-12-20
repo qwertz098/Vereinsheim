@@ -1,0 +1,77 @@
+"""SQLite database: one file in the data volume, opened in WAL mode so reads go on while a fee run writes.
+
+The schema is versioned (conventions, section 5): `migrations.MIGRATIONS` brings any older file up to date at start,
+each step in its own transaction, and `PRAGMA user_version` holds the version reached.
+"""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+from sqlalchemy import Engine, create_engine, event
+from sqlalchemy.orm import Session, sessionmaker
+
+from . import migrations
+
+_engine: Engine | None = None
+_factory: sessionmaker[Session] | None = None
+_write_factory: sessionmaker[Session] | None = None
+
+
+def _on_connect(dbapi_conn, _record) -> None:
+    # pysqlite would commit DDL on its own; Vereinsheim opens its transactions itself (_on_begin), so a migration and
+    # every command are all or nothing (SQLAlchemy docs, "Serializable isolation / Savepoints / Transactional DDL").
+    dbapi_conn.isolation_level = None
+    cur = dbapi_conn.cursor()
+    cur.execute("PRAGMA foreign_keys = ON")
+    cur.execute("PRAGMA journal_mode = WAL")
+    cur.execute("PRAGMA synchronous = NORMAL")
+    cur.execute("PRAGMA busy_timeout = 5000")
+    cur.close()
+
+
+def _on_begin(conn) -> None:
+    # Write commands ask for IMMEDIATE (the write lock at the start, so two writers wait for each other through
+    # busy_timeout instead of one failing half-way); reads stay deferred and never wait in WAL mode.
+    mode = conn.get_execution_options().get("sqlite_begin", "DEFERRED")
+    conn.exec_driver_sql(f"BEGIN {mode}")
+
+
+def open_db(path: Path) -> Engine:
+    """Open (and create or migrate) the database at `path` and make it the one `session()` uses."""
+    global _engine, _factory, _write_factory
+    path.parent.mkdir(parents=True, exist_ok=True)
+    engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
+    event.listen(engine, "connect", _on_connect)
+    event.listen(engine, "begin", _on_begin)
+    migrations.migrate(engine)
+    if _engine is not None:
+        _engine.dispose()
+    _engine = engine
+    _factory = sessionmaker(engine, expire_on_commit=False)
+    _write_factory = sessionmaker(engine.execution_options(sqlite_begin="IMMEDIATE"), expire_on_commit=False)
+    return engine
+
+
+def engine() -> Engine:
+    if _engine is None:
+        raise RuntimeError("database not open")
+    return _engine
+
+
+@contextmanager
+def session(write: bool = False) -> Iterator[Session]:
+    """A session that commits when the block ends without an error and rolls back otherwise. `write=True` takes the
+    write lock at the first statement (see _on_begin)."""
+    factory = _write_factory if write else _factory
+    if factory is None:
+        raise RuntimeError("database not open")
+    s = factory()
+    try:
+        yield s
+        s.commit()
+    except BaseException:
+        s.rollback()
+        raise
+    finally:
+        s.close()

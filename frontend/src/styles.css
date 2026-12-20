@@ -1,0 +1,224 @@
+/* Vereinsheim's own look (plan: not bound to the Werkbank suite), built on the same calm tokens; the accent is the
+   club's colour (theme.ts). Mobile first: one column below 720 px. */
+:root {
+  --bg: #eef1f5;
+  --panel: #ffffff;
+  --panel2: #f5f7fa;
+  --line: #d5dbe3;
+  --fg: #1b2330;
+  --muted: #5d6878;
+  --accent: #1f6fd1;
+  --accent-soft: rgba(31, 111, 209, 0.12);
+  --on-accent: #ffffff;
+  --club-accent: #e0a24a;
+  --warn: #a86400;
+  --danger: #c0392b;
+  --ok: #2e7d4f;
+  --radius: 6px;
+  --radius-card: 10px;
+  --field-h: 36px;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--fg);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161d;
+    --panel: #1b212b;
+    --panel2: #222935;
+    --line: #323b49;
+    --fg: #e3e8ef;
+    --muted: #9aa5b5;
+    --warn: #e0a24a;
+    --danger: #ef6f62;
+    --ok: #5cc28a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  margin: 0 0 10px;
+}
+h1 {
+  font-size: 1.45rem;
+  font-weight: 600;
+}
+h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-top: 16px;
+}
+a {
+  color: var(--accent);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.muted {
+  color: var(--muted);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* fields */
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+}
+input:not([type="checkbox"], [type="radio"], [type="color"]),
+select,
+textarea {
+  width: 100%;
+  min-height: var(--field-h);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+label.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+label.field > :not(span) {
+  color: var(--fg);
+  font-size: 1rem;
+}
+label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px 10px;
+}
+
+/* buttons */
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--field-h);
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--fg);
+}
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+button.danger {
+  color: var(--danger);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* surfaces */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 16px;
+}
+.stack > * + * {
+  margin-top: 12px;
+}
+.note {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  margin: 8px 0;
+}
+.note.error {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+.note.ok {
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
+}
+
+/* tables become cards on phones */
+table.list {
+  width: 100%;
+  border-collapse: collapse;
+}
+table.list th,
+table.list td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+table.list th {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+@media (max-width: 719px) {
+  table.list thead {
+    display: none;
+  }
+  table.list tr {
+    display: block;
+    border-bottom: 1px solid var(--line);
+    padding: 6px 0;
+  }
+  table.list td {
+    display: block;
+    border: 0;
+    padding: 2px 8px;
+  }
+}

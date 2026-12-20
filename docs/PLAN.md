@@ -14,6 +14,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Jede Person wird einzeln geführt, auch jede Person einer Familienmitgliedschaft: Anschrift, Telefon, E-Mail und die nötigen SEPA-Angaben.
 - Mitgliedschaften in verschiedenen Vereinsbereichen bzw. Gruppen.
 - Familienmitgliedschaft: die ganze Familie zu einem eigenen Betrag.
+- Kontakte je Mitglied, z. B. Notfallkontakt und Erziehungsberechtigte (Eltern der Kinder), mit Name, Telefon und E-Mail (ergänzt 20.12.2026).
 
 ### Beiträge und SEPA
 
@@ -64,6 +65,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 
 - Einfaches Kassenbuch mit Ein- und Ausgaben und Saldo.
 - Belege als Scan bzw. PDF ablegen.
+- Ablage: ohne Docs in einem Ordner im Datenvolume; mit Docs über die App-Anbindung (ergänzt 20.12.2026).
 
 ### Exporte und Statistik
 

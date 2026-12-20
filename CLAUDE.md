@@ -1,0 +1,41 @@
+# Vereinsheim – notes for agents
+
+Follow the conventions in `qwertz098/Konventionen` (README). This file lists what is specific to this project and
+where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisions are in `docs/decisions.md`.
+
+- **What it is:** club management for a sports club: members and families, groups, fees with SEPA direct debit,
+  a sign-up portal, attendance lists, later coach payments, petty cash, exports, statistics and the club website.
+  AGPL-3.0.
+- **Layout:** `backend/` FastAPI app (`app/`, tests in `tests/`), `frontend/` Vue 3 + Vite + TypeScript, `caddy/`
+  the web server config, `scripts/` checks, `docs/` plan, decisions and the user guide.
+- **Language:** code, comments, commit messages, reference docs in English. UI and user guide default to English,
+  German is the first translation and always complete (English fallback). UI texts only through
+  `frontend/src/locales/*.json` (checked by `scripts/check-i18n.mjs`); server texts through `backend/app/i18n.py`.
+  Guide: `docs/<name>.md` and `docs/de/<name>.md`, updated together. Dates in the UI follow the language
+  (deviation, see decisions 2026-12-20); in the database, API and files ISO 8601.
+- **Dependencies:** newest versions, no pins in manifests (`uv.lock` and `package-lock.json` are committed); resolve
+  incompatibilities instead of pinning old versions. Licences MIT, Apache-2.0, BSD, ISC, Zlib only (fonts OFL),
+  checked by `scripts/check_licenses.py` (image build) and `frontend/scripts/check-licenses.mjs` (web build).
+  Exceptions: cffi (MIT-0, via cryptography); TypeScript comes as `@typescript/typescript6` because vue-tsc needs the
+  JavaScript API that TypeScript 7 does not have (decisions 2026-12-20).
+- **Containers:** `compose.yaml` runs everything; built image `${REGISTRY:-local}/vereinsheim-app:${TAG:-latest}`
+  (API and web app in one), plus Caddy. `start.bat` starts locally, `deploy.bat <host> <port>` pushes to the
+  registry, `deploy-verknuepfung.bat` makes the desktop shortcut. SQLite in the volume `data` (no database
+  container).
+- **Architecture:** every feature is a command in the registry (`backend/app/commands.py`, `@command`); the HTTP API
+  is generated from it (`app/api.py`, OpenAPI at `/api/docs`); the web app only calls these routes. Commands that
+  strangers may call (`access="public"` or `"link"`) live under `/public/`, administration commands never do;
+  Caddy's public site passes only `/api/v1/public/*`. Schema changes: a new entry in `app/migrations.py` plus the
+  ORM class in `app/models.py` (a test checks both agree). Settings that a club changes are stored settings
+  (`app/settings.py`), not code.
+- **Files:** receipts and generated files go through a file store interface; without Docs they land in a folder in
+  the data volume, Docs (qwertz098/Docs, app link) is the later second way (decisions 2026-12-20).
+- **Security:** the administration answers only through Caddy's admin site (port 8443, bound to WireGuard/LAN) and
+  from `VH_ADMIN_NETS`; IBANs are encrypted (`VH_DATA_KEY`, Fernet); tokens and links are stored as SHA-256 only;
+  pages send `Referrer-Policy: no-referrer` because links carry tokens.
+- **Performance:** must stay quick on a small server; long work (fee runs, mail to many) runs in the background with
+  progress, see the conventions README, section 6.
+- **Decisions:** `docs/decisions.md` (date, decision, reason; Kristian's words quoted).
+- **Before pushing:** `./ci.sh` (ruff, mypy, pytest; oxlint, vitest, i18n and licence checks, vue-tsc, vite build);
+  `./ci.sh image` also builds and starts the image. Check UI changes in the browser (Playwright), also at phone size.
+  CI runs by hand only.

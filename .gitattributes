@@ -1,0 +1,6 @@
+* text=auto
+# cmd.exe needs CRLF: with LF, labels and goto break in odd ways.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.sh  text eol=lf

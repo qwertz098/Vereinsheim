@@ -1,0 +1,35 @@
+# One image for Vereinsheim: API and the built web app. Multi-stage (Konventionen, section 3): Node, uv and build
+# tools stay in the build stages, the runtime image holds only the virtual environment, the code and the web files.
+
+FROM node:lts-alpine AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend ./
+RUN npm run build
+
+FROM python:3-slim AS build
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+WORKDIR /src
+COPY backend/pyproject.toml backend/uv.lock ./
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
+RUN uv sync --frozen --no-dev --no-cache
+COPY scripts/check_licenses.py /src/check_licenses.py
+# Licences of everything the server runs with (a failure stops the build).
+RUN /opt/venv/bin/python /src/check_licenses.py
+
+FROM python:3-slim AS runtime
+RUN useradd --system --uid 10001 --home /data vereinsheim \
+ && mkdir -p /data && chown vereinsheim /data
+COPY --from=build /opt/venv /opt/venv
+COPY LICENSE /usr/share/doc/vereinsheim/
+COPY backend/app /app/app
+COPY --from=web /web/dist /app/web
+ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 VH_DATA_DIR=/data VH_WEB_DIR=/app/web
+WORKDIR /app
+USER vereinsheim
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
+  CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+# Forwarded headers (the client's address) are trusted only from FORWARDED_ALLOW_IPS: Caddy's fixed address.
+CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]

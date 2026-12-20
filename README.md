@@ -2,11 +2,50 @@
 
 Open-source, mobile-friendly software for running a sports club (German: *Verein*): members and families, groups, membership fees with SEPA direct debit, a sign-up portal for new members, attendance lists for coaches, and later coach payments, petty cash, exports, statistics and a club website.
 
-Built to run on your own server with Docker. The administration area with bank data is reachable only via VPN; only the website, the sign-up portal and the attendance links are public.
+Built to run on your own server with Docker. The administration area with bank data is reachable only via VPN or the local network; only the website, the sign-up portal and the attendance links are public.
 
 ## Status
 
-The project is in planning; there is no code yet. The full plan (in German) with all features, decisions and stages is in [docs/PLAN.md](docs/PLAN.md). The project follows the conventions in [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen).
+Version 1 is being built. Done so far: sign-in for administrators, API tokens, the club's look (name, colours, logo), English and German. The full plan (in German) is in [docs/PLAN.md](docs/PLAN.md), decisions in [docs/decisions.md](docs/decisions.md). The project follows the conventions in [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen).
+
+## Quick start (Windows)
+
+Needs Git for Windows and Docker Desktop. Put `start.bat` in an empty folder and double-click it: it fetches the code, creates `.env` with a fresh data key and a first password (shown once), builds and starts everything and opens the administration at <https://localhost:8443/admin> (the browser asks once about Caddy's local certificate). Sign in as `admin` with the password shown.
+
+Other systems: `cp .env.example .env`, fill in `VH_DATA_KEY` and `VH_ADMIN_PASSWORD`, then `docker compose up -d --build`.
+
+## Configuration
+
+Everything is set in `.env`; [.env.example](.env.example) lists every key with an explanation. The important ones:
+
+| Key | Meaning |
+|---|---|
+| `VH_DATA_KEY` | Encrypts IBANs. Required. Keep a copy outside the server. |
+| `VH_ADMIN_LOGIN`, `VH_ADMIN_PASSWORD` | The first administrator, created on the first start. |
+| `VH_SITE` | Host name of the club's site; a real domain gets a Let's Encrypt certificate. |
+| `VH_PUBLIC_BIND` | Address of the public site (ports 80/443). |
+| `VH_ADMIN_BIND`, `VH_ADMIN_PORT` | Address and port of the administration: the server's WireGuard or LAN address. |
+| `VH_ADMIN_NETS` | Client networks that may use the administration (second line of defence). |
+
+## Deployment
+
+`deploy.bat <host> <port>` builds the image and pushes it to your Docker registry (`registry:2`) as `:latest` and `:<commit>`; `deploy-verknuepfung.bat` puts a shortcut for that on the desktop. On the server: the same `compose.yaml` and `caddy/Caddyfile`, a `.env` with `REGISTRY=<host>:<port>`, then `docker compose pull && docker compose up -d`.
+
+Two doors, both through Caddy: the public site on 80/443 passes only the website, the sign-up portal, the attendance links and `/api/v1/public/*`; the administration listens on port 8443, published only on `VH_ADMIN_BIND`. Bind that to the WireGuard or LAN address of the server, never to `0.0.0.0` on a server on the internet.
+
+**Small servers:** the app container gets four times Docker's default CPU weight, so clicks stay quick while background work runs; `VH_APP_CPUS` and `VH_APP_MEM` limit it (set `VH_APP_CPUS=1` on a one-core server).
+
+## API and AI agents
+
+Every function is a command with its own HTTP route, described at `/api/docs` (OpenAPI) on the administration site. Scripts and AI agents use an API token (Settings › API tokens) as `Authorization: Bearer <token>`; that is also the way to take over member data from Excel once, with an AI, without an import function of its own.
+
+## Development
+
+```sh
+cd backend && uv sync && VH_DEV=1 VH_ADMIN_LOGIN=admin VH_ADMIN_PASSWORD=admin-password uv run uvicorn app.main:create_app --factory --reload
+cd frontend && npm install && npm run dev      # http://localhost:5173, forwards /api to :8000
+./ci.sh                                        # every check before a push; ./ci.sh image also builds the image
+```
 
 ## License
 

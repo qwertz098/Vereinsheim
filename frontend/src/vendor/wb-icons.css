@@ -1,0 +1,75 @@
+/*
+ * wb-icons: the five icon styles of the Werkbank suite (convention "Icons", README section 5).
+ * Put data-icons="fine|accent|grey|colour|solid" on <html> (or any ancestor); without it the icons show "colour".
+ * Every style draws every line exactly 1 CSS px wide at every size (non-scaling stroke, 2 device pixels on HiDPI).
+ * Uses the scheme's --fg, --accent and --panel where they exist.
+ */
+:root {
+  --wb-hue-blue: #1f6fd1;
+  --wb-hue-orange: #d97a1e;
+  --wb-hue-green: #2e9e5b;
+  --wb-hue-violet: #7c5cc4;
+  --wb-hue-teal: #1e96b8;
+  --wb-hue-red: #d04848;
+  --wb-ico-fg: var(--fg, #1b2330);
+  --wb-ico-panel: var(--panel, #ffffff);
+}
+/* Never scaled: every icon is drawn 1:1 on its 24 grid. The drawings keep 3 px free all round, so the normal icon
+   takes 18 px in the layout and lets its free edge overlap the neighbours. Put it on a whole pixel (convention). */
+.wb-ico {
+  display: inline-block;
+  vertical-align: middle;
+  width: 24px;
+  height: 24px;
+  margin: -3px;
+  overflow: visible;
+  stroke-width: 1;
+}
+.wb-ico,
+.wb-ico * {
+  vector-effect: non-scaling-stroke;
+}
+/* Big buttons: 24 px, 1:1 on the grid. Never scale an icon to 30 px. */
+.wb-ico.wb-big {
+  margin: 0;
+}
+.wb-ico [class^='t-'] {
+  stroke: none;
+}
+.wb-ico .t-knob {
+  fill: var(--wb-ico-panel);
+}
+
+/* Colour (default): fine lines over a light tone of the tool group. */
+.wb-ico .t-blue { fill: color-mix(in srgb, var(--wb-hue-blue) 30%, transparent); }
+.wb-ico .t-orange { fill: color-mix(in srgb, var(--wb-hue-orange) 32%, transparent); }
+.wb-ico .t-green { fill: color-mix(in srgb, var(--wb-hue-green) 30%, transparent); }
+.wb-ico .t-violet { fill: color-mix(in srgb, var(--wb-hue-violet) 28%, transparent); }
+.wb-ico .t-teal { fill: color-mix(in srgb, var(--wb-hue-teal) 30%, transparent); }
+.wb-ico .t-red { fill: color-mix(in srgb, var(--wb-hue-red) 28%, transparent); }
+
+/* Fine: outline only, square corners. */
+[data-icons='fine'] .wb-ico [class^='t-']:not(.t-knob) { fill: none; }
+[data-icons='fine'] .wb-ico { stroke-linejoin: miter; }
+
+/* Accent: outline only, in the accent colour. */
+[data-icons='accent'] .wb-ico [class^='t-']:not(.t-knob) { fill: none; }
+[data-icons='accent'] .wb-ico { color: var(--accent, #1f6fd1); }
+
+/* Grey: outline over a light grey, no group colours. */
+[data-icons='grey'] .wb-ico [class^='t-']:not(.t-knob) { fill: color-mix(in srgb, var(--wb-ico-fg) 9%, transparent); }
+[data-icons='grey'] .wb-ico { stroke-linejoin: miter; }
+
+/* Solid: the group's colour as the body, lines in a dark tone of it (a light one in dark schemes, through --fg). */
+[data-icons='solid'] .wb-ico .t-blue { fill: color-mix(in srgb, var(--wb-hue-blue) 50%, var(--wb-ico-panel)); }
+[data-icons='solid'] .wb-ico .t-orange { fill: color-mix(in srgb, var(--wb-hue-orange) 50%, var(--wb-ico-panel)); }
+[data-icons='solid'] .wb-ico .t-green { fill: color-mix(in srgb, var(--wb-hue-green) 50%, var(--wb-ico-panel)); }
+[data-icons='solid'] .wb-ico .t-violet { fill: color-mix(in srgb, var(--wb-hue-violet) 50%, var(--wb-ico-panel)); }
+[data-icons='solid'] .wb-ico .t-teal { fill: color-mix(in srgb, var(--wb-hue-teal) 50%, var(--wb-ico-panel)); }
+[data-icons='solid'] .wb-ico .t-red { fill: color-mix(in srgb, var(--wb-hue-red) 50%, var(--wb-ico-panel)); }
+[data-icons='solid'] .wb-ico.h-blue { color: color-mix(in srgb, var(--wb-hue-blue) 62%, var(--wb-ico-fg)); }
+[data-icons='solid'] .wb-ico.h-orange { color: color-mix(in srgb, var(--wb-hue-orange) 62%, var(--wb-ico-fg)); }
+[data-icons='solid'] .wb-ico.h-green { color: color-mix(in srgb, var(--wb-hue-green) 62%, var(--wb-ico-fg)); }
+[data-icons='solid'] .wb-ico.h-violet { color: color-mix(in srgb, var(--wb-hue-violet) 62%, var(--wb-ico-fg)); }
+[data-icons='solid'] .wb-ico.h-teal { color: color-mix(in srgb, var(--wb-hue-teal) 62%, var(--wb-ico-fg)); }
+[data-icons='solid'] .wb-ico.h-red { color: color-mix(in srgb, var(--wb-hue-red) 62%, var(--wb-ico-fg)); }

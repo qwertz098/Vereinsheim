@@ -1,0 +1,91 @@
+<script setup lang="ts">
+import { useI18n } from "vue-i18n";
+import { useRouter } from "vue-router";
+
+import LanguageSwitch from "../components/LanguageSwitch.vue";
+import WbIcon from "../components/WbIcon.vue";
+import { me, signOut } from "../session";
+import { look } from "../theme";
+
+const { t } = useI18n();
+const router = useRouter();
+
+async function logout(): Promise<void> {
+  await signOut();
+  await router.replace({ name: "login" });
+}
+</script>
+
+<template>
+  <div class="admin">
+    <header class="top">
+      <RouterLink to="/admin" class="brand">
+        <img v-if="look.logo" :src="look.logo" alt="" />
+        <span>{{ look.short_name || look.name || "Vereinsheim" }}</span>
+      </RouterLink>
+      <nav>
+        <RouterLink :to="{ name: 'settings' }"><WbIcon name="settings" /> {{ t("nav.settings") }}</RouterLink>
+      </nav>
+      <span class="spacer" />
+      <LanguageSwitch />
+      <span class="who muted">{{ me?.name || me?.login }}</span>
+      <button type="button" :title="t('nav.logout')" @click="logout">{{ t("nav.logout") }}</button>
+    </header>
+    <main class="content">
+      <RouterView />
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 16px;
+  background: var(--panel);
+  border-bottom: 3px solid var(--accent);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--fg);
+  text-decoration: none;
+}
+.brand img {
+  height: 28px;
+}
+nav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  color: var(--fg);
+  text-decoration: none;
+}
+nav a.router-link-active {
+  background: var(--accent-soft);
+}
+.spacer {
+  flex: 1;
+}
+.content {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px;
+}
+@media (max-width: 719px) {
+  .who {
+    display: none;
+  }
+}
+</style>
