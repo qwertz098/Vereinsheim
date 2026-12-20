@@ -258,6 +258,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "not_rejoined": {
         "en": "This member has no earlier membership to go back to.",
         "de": "Dieses Mitglied hat keine frühere Mitgliedschaft, zu der es zurückgehen könnte.",
+    },
     "email_not_set_up": {
         "en": "E-mail is not set up yet (Messages › Settings: server and sender address).",
         "de": "E-Mail ist noch nicht eingerichtet (Nachrichten › Einstellungen: Server und Absenderadresse).",
