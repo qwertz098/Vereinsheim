@@ -20,7 +20,8 @@ from . import consents, crypto, documents, iban, links, modules
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, audit, command, input_error
 from .dates import age_on, today
-from .feeruns import fee_settings
+from .feeruns import creditor_address, fee_settings
+from .i18n import message
 from .members import ContactIn, Country, Day, MemberCreate, Phone, member_create
 from .models import Application, ConsentText, Member, PersonalLink, utcnow
 from .schemas import ById, Email, Empty, In, Language, Name, Ok, Out, ShortText
@@ -68,12 +69,13 @@ def join_link_create(ctx: Context, p: JoinLinkIn) -> JoinLinkMade:
 
 def cleanup(s: Session) -> None:
     """Delete what the portal no longer needs after the kept days (portal settings, default 90): sign-ups that were
-    never accepted, and sign-up links that were used, revoked or expired (their labels name people)."""
+    never accepted, and sign-up and cancellation links that were used, revoked or expired (their labels name
+    people)."""
     days = consents.portal_settings(s).keep_days
     limit = (datetime.now(UTC) - timedelta(days=days)).replace(microsecond=0).isoformat()
     for a in s.scalars(select(Application).where(Application.accepted_at.is_(None), Application.created_at < limit)):
         s.delete(a)
-    for link in s.scalars(select(PersonalLink).where(PersonalLink.kind == "join", or_(
+    for link in s.scalars(select(PersonalLink).where(PersonalLink.kind.in_(("join", "cancel")), or_(
             PersonalLink.used_at < limit, PersonalLink.revoked_at < limit, PersonalLink.expires_at < limit))):
         s.delete(link)
 
@@ -116,14 +118,24 @@ def join_link_delete(ctx: Context, p: ById) -> Ok:
 
 class Mandate(Out):
     creditor_name: str
+    creditor_address: str
     creditor_id: str
     mandate_text: str  # the mandate wording in the reader's language
+
+
+class WhatsApp(Out):
+    """The consent to messages by WhatsApp, worded for an adult (own phone) and for a parent or guardian (their
+    phone); the page shows one, and the application PDF prints exactly that one."""
+
+    adult: str
+    guardian: str
 
 
 class JoinPage(Out):
     club: str
     texts: list[consents.PublicText]
     mandate: Mandate | None  # set when the club collects fees by direct debit
+    whatsapp: WhatsApp | None  # set when the club sends messages (module "messages")
 
 
 MANDATE = {
@@ -154,7 +166,16 @@ def _mandate(s: Session, lang: str) -> Mandate | None:
     text = (MANDATE.get(lang) or MANDATE["en"]).format(creditor=f.creditor_name, creditor_id=f.creditor_id)
     if consents.portal_settings(s).return_fee_clause:
         text += RETURN_FEE.get(lang) or RETURN_FEE["en"]
-    return Mandate(creditor_name=f.creditor_name, creditor_id=f.creditor_id, mandate_text=text)
+    return Mandate(creditor_name=f.creditor_name, creditor_address=creditor_address(f), creditor_id=f.creditor_id,
+                   mandate_text=text)
+
+
+def _whatsapp(s: Session, lang: str) -> WhatsApp | None:
+    if not modules.enabled(s).get("messages"):
+        return None
+    club = club_settings.load(s, "look", club_settings.ClubLook).name
+    return WhatsApp(adult=message("whatsapp_consent_adult", lang, club),
+                    guardian=message("whatsapp_consent_guardian", lang, club))
 
 
 def _portal_on(s: Session) -> None:
@@ -170,7 +191,8 @@ def join_page(ctx: Context, p: links.TokenIn) -> JoinPage:
     _portal_on(s)
     links.resolve(s, "join", p.token, ctx.client_ip)
     look = club_settings.load(s, "look", club_settings.ClubLook)
-    return JoinPage(club=look.name, texts=consents.public_texts(s, ctx.lang), mandate=_mandate(s, ctx.lang))
+    return JoinPage(club=look.name, texts=consents.public_texts(s, ctx.lang), mandate=_mandate(s, ctx.lang),
+                    whatsapp=_whatsapp(s, ctx.lang))
 
 
 class JoinContact(In):
@@ -209,8 +231,14 @@ class JoinIn(links.TokenIn):
     mandate_agreed: bool = False
     answers: dict[int, bool] = {}  # consent text id -> agreed
     message: Annotated[str, StringConstraints(max_length=2000)] = ""  # a note to the board
-    whatsapp: bool = False  # agrees to club messages by WhatsApp (for a child: to the guardian's phone)
+    whatsapp: bool = False  # the signer agrees to club messages by WhatsApp (an adult: own phone; else theirs)
     signature: documents.SignatureIn | None = None  # drawn on screen; required
+    signed_by: Annotated[str, StringConstraints(max_length=200)] = ""  # who signs (for a child: a guardian); required
+    place: Annotated[str, StringConstraints(max_length=200)] = ""  # where it is signed; default the city
+    # The mandate needs the account holder's signature (Kristian, 2026-12-20: "Zweite Unterschrift"): the signer is
+    # the account holder, or the account holder signs too, in the same form.
+    holder_is_signer: bool = True
+    holder_signature: documents.SignatureIn | None = None
 
     @model_validator(mode="after")
     def _join_day(self) -> "JoinIn":
@@ -240,14 +268,20 @@ def join_submit(ctx: Context, p: JoinIn) -> Ok:
     except CommandError as exc:
         # The same sign-up sent again (the answer to the first send got lost): it arrived, say so.
         used = links.find(s, p.token)
-        if exc.code == "link_invalid" and used is not None and used.kind == "join" and used.used_at and s.scalar(
-                select(Application.id).where(Application.link_id == used.id, Application.submit_hash == digest)):
+        if exc.code == "link_invalid" and used is not None and used.kind == "join" and used.used_at and (
+                earlier := s.scalar(select(Application.id).where(Application.link_id == used.id,
+                                                                 Application.submit_hash == digest))):
+            ctx.audit_target = str(earlier)
             return Ok()
         raise
-    if _minor(p.person) and not any(c.kind == "guardian" for c in p.person.contacts):
+    minor = _minor(p.person)
+    if minor and not any(c.kind == "guardian" for c in p.person.contacts):
         raise CommandError("guardian_required", 400)
     if p.signature is None:
         raise CommandError("signature_required", 400)
+    signer = " ".join(p.signed_by.split())
+    if not signer:
+        raise CommandError("signer_required", 400, paths=["signed_by"])
     mandate = _mandate(s, ctx.lang)
     if p.iban:
         value = iban.normalise(p.iban)
@@ -257,16 +291,41 @@ def join_submit(ctx: Context, p: JoinIn) -> Ok:
             raise CommandError("account_holder_missing", 400)
         if mandate is not None and not p.mandate_agreed:
             raise CommandError("mandate_required", 400)
+        if p.holder_is_signer and _fold(p.account_holder) != _fold(signer):
+            raise CommandError("account_holder_not_signer", 400, paths=["account_holder"])
+        if not p.holder_is_signer and p.holder_signature is None:
+            raise CommandError("holder_signature_required", 400, paths=["holder_signature"])
     consents.check_answers(s, p.answers, ctx.lang, sign_up=True)
+    whatsapp = _whatsapp(s, ctx.lang)
+    phone = ""
+    if p.whatsapp and whatsapp is not None:  # the consent is the signer's, to the signer's own phone
+        phone = p.person.phone if not minor else next(
+            (c.phone for c in p.person.contacts if c.kind == "guardian" and _fold(c.name) == _fold(signer)), "")
+        if not phone:
+            raise CommandError("whatsapp_no_phone", 400, paths=["whatsapp"])
     data = p.model_dump(mode="json", exclude={"token"})
-    data["mandate_text"] = mandate.mandate_text if mandate and p.iban else ""  # the wording as shown
-    if _minor(p.person):  # a guardian declares for a child: consents and mandate are theirs
-        data["declared_by"] = next(c.name for c in p.person.contacts if c.kind == "guardian")
-    s.add(Application(link_id=link.id, display_name=f"{p.person.first_name} {p.person.last_name}",
-                      data_enc=crypto.encrypt(json.dumps(data, ensure_ascii=False)), submit_hash=digest))
+    f = fee_settings(s)
+    data |= {
+        "lang": ctx.lang, "minor": minor, "signed_by": signer,
+        "mandate_text": mandate.mandate_text if mandate and p.iban else "",  # the wording as shown
+        "creditor": {"name": f.creditor_name, "address": creditor_address(f), "id": f.creditor_id} if mandate else {},
+        "whatsapp": bool(phone), "whatsapp_phone": phone,
+        "whatsapp_text": (whatsapp.guardian if minor else whatsapp.adult) if phone and whatsapp else "",
+    }
+    if p.holder_is_signer:
+        data["holder_signature"] = None
+    application = Application(link_id=link.id, display_name=f"{p.person.first_name} {p.person.last_name}",
+                              data_enc=crypto.encrypt(json.dumps(data, ensure_ascii=False)), submit_hash=digest)
+    s.add(application)
     links.use(link)
+    s.flush()
     ctx.actor = links.actor(link)
+    ctx.audit_target = str(application.id)
     return Ok()
+
+
+def _fold(name: str) -> str:
+    return " ".join(name.casefold().split())
 
 
 # --- applications for the board --------------------------------------------------------------------------------------
@@ -399,10 +458,10 @@ class Accepted(Out):
 
 
 def _proof(data: dict) -> dict:
-    """What an accepted sign-up keeps as proof (until the PDF of step 4c): who declared what and when; the address and
-    the full IBAN are in the member now and are dropped here."""
-    keep = {k: data.get(k) for k in ("wants_to_join_on", "account_holder", "mandate_agreed", "mandate_text", "answers",
-                                      "message", "declared_by", "whatsapp", "signature")}
+    """What an accepted sign-up keeps besides the signed PDF (which holds the wording and the signatures): who
+    declared what and when; the address and the full IBAN are in the member now and are dropped here."""
+    keep = {k: data.get(k) for k in ("wants_to_join_on", "account_holder", "mandate_agreed", "answers", "message",
+                                      "signed_by", "holder_is_signer", "whatsapp", "lang")}
     keep["iban_masked"] = iban.masked(iban.normalise(data.get("iban", "")))
     return keep
 
@@ -422,10 +481,13 @@ def application_accept(ctx: Context, p: AcceptIn) -> Accepted:
     person = dict(data["person"])
     signed = a.created_at[:10]
     minor = age_on(date.fromisoformat(person["birth_date"]), date.fromisoformat(signed)) < 18
+    # WhatsApp: only the person who signed agreed, to their own phone (an adult member, or the guardian who signed)
     whatsapp = bool(data.get("whatsapp"))
+    signer = _fold(data.get("signed_by") or "")
     contacts = [ContactIn.model_validate({
         **c, "receives_messages": True,
-        "whatsapp_on": signed if whatsapp and minor and c["kind"] == "guardian" and c.get("phone") else None,
+        "whatsapp_on": signed if whatsapp and minor and c["kind"] == "guardian" and c.get("phone")
+        and _fold(c["name"]) == signer else None,
     }).model_dump(mode="json") for c in person.pop("contacts", [])]
     fields = {**person, "joined_on": joined.isoformat(), "contacts": contacts}
     if whatsapp and not minor and person.get("phone"):
@@ -444,12 +506,14 @@ def application_accept(ctx: Context, p: AcceptIn) -> Accepted:
     answers = {int(k): v for k, v in data.get("answers", {}).items()}
     known = set(s.scalars(select(ConsentText.id).where(ConsentText.id.in_(answers))))
     consents.record(s, member.id, {k: v for k, v in answers.items() if k in known}, "portal",
-                    recorded_by=data.get("declared_by") or "", at=a.created_at)
-    m = s.get(Member, member.id)
-    if m is not None:  # the signed application as PDF, with what was shown and answered then
-        pdf = documents.application_pdf(s, m, data, a.created_at, [(x.title, x.version, x.agreed) for x in _answered(
-            s, data.get("answers", {}), ctx.lang)], data.get("mandate_text", ""), ctx.lang)
-        documents.store(s, m, "application", documents.t(ctx.lang, "application_title"), pdf)
+                    recorded_by=data.get("signed_by", "") if minor else "",
+                    at=a.created_at)
+    # the signed application as PDF, in the signer's language, with what was shown and answered then
+    m = s.get_one(Member, member.id)
+    lang = data.get("lang") or ctx.lang
+    texts = [(x.title, x.version, x.agreed) for x in _answered(s, data.get("answers", {}), lang)]
+    pdf = documents.application_pdf(s, m, {**data, "lang": lang}, a.created_at, a.link_id, texts)
+    documents.store(s, m, "application", pdf)
     a.member_id, a.accepted_at = member.id, utcnow()
     a.data_enc = crypto.encrypt(json.dumps(_proof(data), ensure_ascii=False))
     return Accepted(id=a.id, member_id=member.id)

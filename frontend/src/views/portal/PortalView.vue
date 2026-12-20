@@ -4,6 +4,7 @@ import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import CopyLink from "../../components/CopyLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -54,7 +55,6 @@ const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean
 const open = ref<Detail | null>(null);
 const label = ref("");
 const fresh = ref("");
-const copied = ref(false);
 const joinedOn = ref("");
 const { error, busy, run } = useAction();
 const linkState = (l: Link) =>
@@ -77,15 +77,9 @@ const create = () =>
   run(async () => {
     const made = await api.post<Link>("/portal/links", { label: label.value });
     fresh.value = `${publicBase()}${made.path}`;
-    copied.value = false;
     label.value = "";
     await load();
   });
-
-async function copy(): Promise<void> {
-  await navigator.clipboard.writeText(fresh.value);
-  copied.value = true;
-}
 
 const revoke = (l: Link) => run(async () => { await api.post(`/portal/links/${l.id}/revoke`); await load(); });
 const forget = (l: Link) =>
@@ -128,11 +122,7 @@ onMounted(() => run(load));
         <input v-model="label" maxlength="200" :placeholder="t('portal.labelPlaceholder')" :aria-label="t('portal.label')" />
         <button class="primary" type="submit" :disabled="busy">{{ t("portal.make") }}</button>
       </div>
-      <div v-if="fresh" class="note ok">
-        <p>{{ t("portal.copyNow") }}</p>
-        <code class="link">{{ fresh }}</code>
-        <div class="actions"><button type="button" @click="copy">{{ copied ? t("portal.copied") : t("portal.copy") }}</button></div>
-      </div>
+      <CopyLink v-if="fresh" :link="fresh" :intro="t('portal.copyNow')" />
     </form>
 
     <section v-if="open" class="card stack">

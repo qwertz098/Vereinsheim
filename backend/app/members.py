@@ -16,10 +16,11 @@ from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, 
 from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from . import crypto, iban
+from . import crypto, iban, links
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, command
 from .dates import age_on, iso, parse, today
+from .feeruns import leaving_day
 from .models import (
     AdmissionFee,
     Department,
@@ -29,9 +30,11 @@ from .models import (
     Member,
     MemberContact,
     MemberDepartment,
+    MemberDocument,
     MemberGroup,
     MemberPeriod,
     SportGroup,
+    utcnow,
 )
 from .schemas import ById, Email, In, Language, Name, Ok, Out, ShortText
 
@@ -52,14 +55,15 @@ MandateRef = Annotated[str, StringConstraints(min_length=1, max_length=35, patte
 Gender = Literal["", "f", "m", "d"]
 ContactKind = Literal["guardian", "emergency", "other"]
 GroupRole = Literal["participant", "coach", "helper"]
-Status = Literal["upcoming", "active", "leaving", "left"]
+Status = Literal["upcoming", "active", "leaving", "left", "withdrawn"]
 
 
 # --- "current on a day": one definition for lists, counts and later the fee run -------------------------------------
 
 def member_current(day: str) -> ColumnElement[bool]:
-    """A member on `day`: joined on or before it, not yet left."""
-    return and_(Member.joined_on <= day, or_(Member.left_on.is_(None), Member.left_on >= day))
+    """A member on `day`: joined on or before it, not yet left, not withdrawn before the start."""
+    return and_(Member.joined_on <= day, or_(Member.left_on.is_(None), Member.left_on >= day),
+                Member.withdrawn_on.is_(None))
 
 
 def department_current(day: str) -> ColumnElement[bool]:
@@ -70,6 +74,8 @@ def department_current(day: str) -> ColumnElement[bool]:
 
 def status_of(m: Member, day: date) -> Status:
     d = day.isoformat()
+    if m.withdrawn_on is not None:
+        return "withdrawn"
     if m.joined_on > d:
         return "upcoming"
     if m.left_on is not None and m.left_on < d:
@@ -227,7 +233,9 @@ class MemberOut(Out):
     joined_on: date
     notice_on: date | None
     left_on: date | None
+    withdrawn_on: date | None  # withdrawn before the membership began: it never took effect
     status: Status
+    cancellation_id: int | None  # the signed cancellation (or withdrawal) behind notice_on/left_on/withdrawn_on
     earlier: list[PeriodOut]  # earlier memberships of someone who joined again, oldest first
     family: FamilyRef | None
     account_holder: str
@@ -282,7 +290,8 @@ def member_out(s: Session, m: Member) -> MemberOut:
         birth_date=parse(m.birth_date), age=_age(m, day), gender=m.gender, street=m.street, postcode=m.postcode,
         city=m.city, country=m.country, phone=m.phone, email=m.email, whatsapp_on=parse(m.whatsapp_on),
         info_opt_out=m.info_opt_out, language=m.language, joined_on=date.fromisoformat(m.joined_on),
-        notice_on=parse(m.notice_on), left_on=parse(m.left_on), status=status_of(m, day),
+        notice_on=parse(m.notice_on), left_on=parse(m.left_on), withdrawn_on=parse(m.withdrawn_on),
+        status=status_of(m, day), cancellation_id=cancellation_on_file(s, m),
         earlier=[PeriodOut(id=e.id, joined_on=date.fromisoformat(e.joined_on), notice_on=parse(e.notice_on),
                            left_on=date.fromisoformat(e.left_on)) for e in m.earlier],
         family=FamilyRef(id=family.id, name=family.name) if family else None,
@@ -506,7 +515,7 @@ def search_condition(q: str) -> ColumnElement[bool] | None:
 
 class MemberQuery(In):
     q: Annotated[str, StringConstraints(max_length=100)] = ""
-    status: Literal["current", "active", "leaving", "left", "upcoming", "all"] = "current"
+    status: Literal["current", "active", "leaving", "left", "upcoming", "withdrawn", "all"] = "current"
     department_id: int | None = None
     group_id: int | None = None
     role: GroupRole | None = None  # with group_id: only participants, coaches or helpers of that group
@@ -531,7 +540,9 @@ def _filtered(p: MemberQuery, day: str) -> Select[Any]:
     elif p.status == "left":
         query = query.where(Member.left_on < day)
     elif p.status == "upcoming":
-        query = query.where(Member.joined_on > day)
+        query = query.where(Member.joined_on > day, Member.withdrawn_on.is_(None))
+    elif p.status == "withdrawn":
+        query = query.where(Member.withdrawn_on.is_not(None))
     if p.department_id is not None:
         query = query.where(Member.id.in_(select(MemberDepartment.member_id).where(
             MemberDepartment.department_id == p.department_id, department_current(day))))
@@ -657,7 +668,13 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
     m = _load(s, p.id)
     joined = {0: m.joined_on} | {e.id: e.joined_on for e in m.earlier}
     departments = {d.id: (d.department_id, d.joined_on) for d in m.departments}
+    before = (m.notice_on, m.left_on)
     _apply(s, m, p)
+    if (m.notice_on, m.left_on) != before:
+        if cancellation_on_file(s, m, before[1]) is not None:  # one way only: take the cancellation back first
+            raise CommandError("cancellation_on_file", 409)
+        if m.left_on is not None:
+            links.revoke_open(s, "cancel", [m.id])
     if p.earlier is not None:
         _set_earlier(m, p.earlier)
     _default_mandate_ref(s, m)
@@ -782,6 +799,96 @@ def _charged_in(s: Session, m: Member) -> int | None:
         if any(x.get("member_id") == m.id for x in json.loads(lines)):
             return int(run_id)
     return None
+
+
+# --- cancelling ------------------------------------------------------------------------------------------------------
+# The membership side of a cancellation; documents.py makes and stores its PDF, cancellation.py has the commands.
+
+def cancellation_on_file(s: Session, m: Member, left_on: str | None = None) -> int | None:
+    """The signed cancellation or withdrawal behind the member's current leaving data (`left_on`: the leaving day to
+    match, default the member's), or None. A cancellation taken back, or one of an earlier membership, does not
+    count."""
+    doc = s.scalar(select(MemberDocument).where(
+        MemberDocument.member_id == m.id, MemberDocument.kind.in_(("cancellation", "withdrawal")))
+        .order_by(MemberDocument.id.desc()).limit(1))
+    if doc is None or doc.withdrawn_at is not None:
+        return None
+    if doc.kind == "withdrawal":
+        return doc.id if m.withdrawn_on is not None else None
+    wanted = m.left_on if left_on is None else left_on
+    return doc.id if wanted is not None and doc.left_on == wanted else None
+
+
+Outcome = Literal["leave", "withdraw"]
+
+
+def outcome_of(m: Member, notice_on: date) -> Outcome:
+    """A cancellation before the membership has begun is a withdrawal: the membership never takes effect (Kristian,
+    2026-12-20: "Als Rücktritt")."""
+    return "withdraw" if notice_on.isoformat() < m.joined_on else "leave"
+
+
+def cancel_membership(s: Session, m: Member, notice_on: date, left_on: date | None) -> tuple[Outcome, date | None]:
+    """Record a cancellation received on `notice_on`: the last day (default: the earliest by the notice rules), every
+    department membership ends with it; before the start a withdrawal instead (no last day, no fees). Open
+    cancellation links of the member stop working. Returns what happened and the last day."""
+    if m.withdrawn_on is not None:
+        raise CommandError("already_withdrawn", 409, m.withdrawn_on)
+    outcome = outcome_of(m, notice_on)
+    if outcome == "withdraw":
+        if left_on is not None:
+            raise CommandError("withdrawal_no_last_day", 400)
+        if m.left_on is not None:
+            raise CommandError("already_leaving", 409, m.left_on)
+        m.withdrawn_on = notice_on.isoformat()
+        links.revoke_open(s, "cancel", [m.id])
+        return outcome, None
+    left = left_on or leaving_day(s, notice_on)
+    if m.left_on is not None and m.left_on <= left.isoformat():
+        raise CommandError("already_leaving", 409, m.left_on)
+    if left.isoformat() < m.joined_on:
+        raise CommandError("left_before_joined", 400)
+    m.notice_on, m.left_on = notice_on.isoformat(), left.isoformat()
+    for d in m.departments:  # leaving the club ends every department membership with it
+        if d.left_on is None or d.left_on > m.left_on:
+            d.left_on = m.left_on
+    links.revoke_open(s, "cancel", [m.id])
+    return outcome, left
+
+
+def take_back_cancellation(s: Session, m: Member, by: str) -> MemberDocument:
+    """The member stays after all: notice and last day (or the withdrawal) are cleared, department memberships that
+    ended with the cancellation run on, and the document is marked as taken back (it stays as a record)."""
+    doc_id = cancellation_on_file(s, m)
+    doc = s.get(MemberDocument, doc_id) if doc_id is not None else None
+    if doc is None:
+        raise CommandError("no_cancellation", 409)
+    if doc.kind == "withdrawal":
+        m.withdrawn_on = None
+    else:
+        if m.left_on is not None and m.left_on < today().isoformat():
+            raise CommandError("already_left", 409, m.left_on)
+        for d in m.departments:
+            if d.left_on == m.left_on:
+                d.left_on = None
+        m.notice_on, m.left_on = None, None
+    doc.withdrawn_at, doc.withdrawn_by = utcnow(), by
+    return doc
+
+
+class LeavingIn(In):
+    notice_on: date
+
+
+class LeavingOut(Out):
+    left_on: date
+
+
+@command("member_leaving_date", "The last day of membership for a notice received on a day: by the notice period and "
+         "fee periods when the fees module is on, else the end of that month.", input=LeavingIn, output=LeavingOut,
+         method="GET", path="/members/leaving-date", tag="members")
+def member_leaving_date(ctx: Context, p: LeavingIn) -> LeavingOut:
+    return LeavingOut(left_on=leaving_day(ctx.session, p.notice_on))
 
 
 @command("member_bank_get", "The full bank data of a member. Every call is written to the audit log.", input=ById,

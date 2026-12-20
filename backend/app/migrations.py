@@ -105,6 +105,7 @@ CREATE TABLE member (
     joined_on TEXT NOT NULL,
     notice_on TEXT,
     left_on TEXT,
+    withdrawn_on TEXT,
     family_id INTEGER REFERENCES family(id) ON DELETE SET NULL,
     account_holder TEXT NOT NULL DEFAULT '',
     iban_enc TEXT NOT NULL DEFAULT '',
@@ -362,8 +363,13 @@ CREATE TABLE member_document (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
     kind TEXT NOT NULL,
-    title TEXT NOT NULL,
     file_id INTEGER NOT NULL REFERENCES stored_file(id) ON DELETE RESTRICT,
+    left_on TEXT,
+    link_id INTEGER REFERENCES personal_link(id) ON DELETE SET NULL,
+    submit_hash TEXT,
+    transliterated INTEGER NOT NULL DEFAULT 0,
+    withdrawn_at TEXT,
+    withdrawn_by TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
 CREATE INDEX ix_member_document_member ON member_document(member_id);

@@ -1,5 +1,5 @@
 // Shapes of the server's answers that several pages use.
-export type Status = "upcoming" | "active" | "leaving" | "left";
+export type Status = "upcoming" | "active" | "leaving" | "left" | "withdrawn";
 export type GroupRole = "participant" | "coach" | "helper";
 export type ContactKind = "guardian" | "emergency" | "other";
 
@@ -57,7 +57,9 @@ export interface Member {
   joined_on: string;
   notice_on: string | null;
   left_on: string | null;
+  withdrawn_on: string | null; // withdrawn before the membership began: it never took effect
   status: Status;
+  cancellation_id: number | null; // the signed cancellation behind notice_on/left_on/withdrawn_on
   earlier: { id: number; joined_on: string; notice_on: string | null; left_on: string }[];
   family: FamilyRef | null;
   account_holder: string;

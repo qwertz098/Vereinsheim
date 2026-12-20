@@ -66,6 +66,7 @@ class Context:
     lang: str = "en"
     client_ip: str = ""
     session_hash: str | None = None  # the caller's own sign-in session (cookie), kept when others are ended
+    audit_target: str | None = None  # set by a handler whose target is not the input's or answer's id
 
 
 @dataclass
@@ -142,7 +143,7 @@ def run(ctx: Context, name: str, payload: BaseModel | dict[str, Any]) -> Any:
             raise input_error(exc) from exc
     result = cmd.handler(ctx, data)
     if cmd.audit:
-        audit(ctx, name, _target(data, result), sorted(data.model_fields_set - {"id"}))
+        audit(ctx, name, ctx.audit_target or _target(data, result), sorted(data.model_fields_set - {"id"}))
     return result
 
 

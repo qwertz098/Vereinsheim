@@ -3,7 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 
-import { api } from "../../api";
+import { api, ApiError } from "../../api";
+import CopyLink from "../../components/CopyLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
 import { useAction } from "../../composables";
@@ -316,40 +317,84 @@ async function recordPaper(): Promise<void> {
 
 interface MemberDoc {
   id: number;
-  kind: "application" | "cancellation";
-  title: string;
+  kind: "application" | "cancellation" | "withdrawal"; // named in the reader's language here
   created_at: string;
+  transliterated: boolean;
+  withdrawn_at: string | null;
+  withdrawn_by: string;
+}
+interface LinkState {
+  open: boolean;
+  created_at: string | null;
+  expires_at: string | null;
 }
 const docs = ref<MemberDoc[]>([]);
-const cancelForm = ref<{ notice_on: string; left_on: string; via: "letter" | "email" | "oral"; reason: string } | null>(null);
+const cancelForm = ref<{ notice_on: string; left_on: string; via: "letter" | "email" | "oral"; reason: string; confirm: boolean } | null>(null);
+const cancelEarly = ref(""); // the earliest last day, when the one entered is earlier: confirm to keep it
 const cancelLink = ref("");
+const linkState = ref<LinkState | null>(null);
+const takeBackAsk = ref(false);
 
 async function loadDocs(): Promise<void> {
   docs.value = (await api.get<{ items: MemberDoc[] }>(`/members/${route.params.id}/documents`)).items;
+  linkState.value = modules.portal ? await api.get<LinkState>(`/members/${route.params.id}/cancel-link`) : null;
+}
+
+function startCancel(): void {
+  cancelForm.value = { notice_on: todayIso(), left_on: "", via: "letter", reason: "", confirm: false };
+  cancelEarly.value = "";
+  cancelLink.value = "";
 }
 
 async function cancelEntered(): Promise<void> {
   const f = cancelForm.value;
   if (!f) return;
-  const done = await run(async () => {
+  const ok = await run(async () => {
     await api.post(`/members/${route.params.id}/cancel`, { ...f, left_on: f.left_on || null });
     return true;
   });
-  if (done) {
+  if (ok) {
     cancelForm.value = null;
+    await run(load);
+  } else if (error.value instanceof ApiError && error.value.code === "cancel_early") {
+    cancelEarly.value = error.value.args[1] ?? "";
+  }
+}
+
+async function takeBackCancellation(): Promise<void> {
+  const ok = await run(async () => {
+    await api.post(`/members/${route.params.id}/cancel/withdraw`);
+    return true;
+  });
+  if (ok) {
+    takeBackAsk.value = false;
     await run(load);
   }
 }
 
 async function makeCancelLink(): Promise<void> {
   const r = await run(() => api.post<{ path: string }>(`/members/${route.params.id}/cancel-link`));
-  if (r) cancelLink.value = `${publicBase()}${r.path}`;
+  done.value = false; // a link is no saved change
+  if (r) {
+    cancelLink.value = `${publicBase()}${r.path}`;
+    await run(loadDocs);
+    done.value = false;
+  }
+}
+
+async function revokeCancelLink(): Promise<void> {
+  const r = await run(() => api.post<LinkState>(`/members/${route.params.id}/cancel-link/revoke`));
+  done.value = false;
+  if (r) {
+    linkState.value = r;
+    cancelLink.value = "";
+  }
 }
 
 async function suggestLeaving(): Promise<void> {
   const f = form.value;
   if (!f?.notice_on) return;
-  const r = await run(() => api.get<{ left_on: string }>("/fees/leaving-date", { notice_on: f.notice_on }));
+  const r = await run(() => api.get<{ left_on: string }>("/members/leaving-date", { notice_on: f.notice_on }));
   if (r) f.left_on = r.left_on;
   done.value = false;
 }
@@ -430,17 +475,19 @@ watch(
       <h2>{{ t("members.membership") }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("members.joinedOn") }}</span><input v-model="form.joined_on" type="date" required /></label>
-        <label class="field"><span>{{ t("members.noticeOn") }}</span><input v-model="form.notice_on" type="date" /></label>
-        <label class="field"><span>{{ t("members.leftOn") }}</span><input v-model="form.left_on" type="date" /></label>
+        <label class="field"><span>{{ t("members.noticeOn") }}</span><input v-model="form.notice_on" type="date" :readonly="!!loaded?.cancellation_id" /></label>
+        <label class="field"><span>{{ t("members.leftOn") }}</span><input v-model="form.left_on" type="date" :readonly="!!loaded?.cancellation_id" /></label>
         <label class="field">
           <span>{{ t("families.family") }}</span>
           <SearchSelect v-model="form.family_id" :options="families" :label="t('families.family')" placeholder="–" :clear-text="t('families.noFamily')" />
         </label>
       </div>
-      <div v-if="modules.fees && form.notice_on && !form.left_on" class="actions">
+      <p v-if="loaded?.withdrawn_on" class="note warn">{{ t("members.withdrawnNote", [formatDay(loaded.joined_on, locale), formatDay(loaded.withdrawn_on, locale)]) }}</p>
+      <p v-if="loaded?.cancellation_id" class="muted small">{{ t("members.cancellationOnFile") }}</p>
+      <div v-if="!loaded?.cancellation_id && form.notice_on && !form.left_on" class="actions">
         <button type="button" @click="suggestLeaving">{{ t("members.suggestLeaving") }}</button>
       </div>
-      <p v-if="form.left_on" class="muted">{{ t("members.leavingHint") }}</p>
+      <p v-if="form.left_on && !loaded?.cancellation_id" class="muted">{{ t("members.leavingHint") }}</p>
       <div v-if="loaded?.status === 'left'" class="actions rejoin">
         <label class="field">
           <span>{{ t("members.rejoinOn") }}</span>
@@ -487,13 +534,25 @@ watch(
           <button type="button" @click="undoAsk = false">{{ t("common.cancel") }}</button>
         </div>
       </div>
-      <div v-if="!isNew && !loaded?.left_on && !cancelForm" class="actions">
-        <button type="button" @click="cancelForm = { notice_on: todayIso(), left_on: '', via: 'letter', reason: '' }">{{ t("members.cancelEnter") }}</button>
-        <button v-if="modules.portal" type="button" @click="makeCancelLink">{{ t("members.cancelLink") }}</button>
+      <div v-if="!isNew && !loaded?.left_on && !loaded?.withdrawn_on && !cancelForm" class="actions">
+        <button type="button" @click="startCancel">{{ t("members.cancelEnter") }}</button>
+        <button v-if="modules.portal" type="button" :disabled="busy" @click="makeCancelLink">{{ t(linkState?.open ? "members.cancelLinkNew" : "members.cancelLink") }}</button>
       </div>
-      <p v-if="cancelLink" class="note ok">
-        {{ t("members.cancelLinkMade") }} <code class="link">{{ cancelLink }}</code>
+      <CopyLink v-if="cancelLink" :link="cancelLink" :intro="t('members.cancelLinkMade')" />
+      <p v-if="linkState?.open && !loaded?.left_on && !loaded?.withdrawn_on" class="muted small">
+        {{ t("members.cancelLinkOpen", [formatDay(linkState.created_at?.slice(0, 10), locale), formatDay(linkState.expires_at?.slice(0, 10), locale)]) }}
+        <button type="button" class="link" :disabled="busy" @click="revokeCancelLink">{{ t("members.cancelLinkRevoke") }}</button>
       </p>
+      <div v-if="loaded?.cancellation_id && !takeBackAsk" class="actions">
+        <button type="button" :disabled="busy || dirty" @click="takeBackAsk = true">{{ t("members.takeBack") }}</button>
+      </div>
+      <div v-if="takeBackAsk" class="inline-box">
+        <p>{{ t("members.takeBackHint") }}</p>
+        <div class="actions">
+          <button type="button" class="primary" :disabled="busy || dirty" @click="takeBackCancellation">{{ t("members.takeBackConfirm") }}</button>
+          <button type="button" @click="takeBackAsk = false">{{ t("common.cancel") }}</button>
+        </div>
+      </div>
       <div v-if="cancelForm" class="stack inline-form">
         <div class="fields">
           <label class="field"><span>{{ t("members.noticeOn") }}</span><input v-model="cancelForm.notice_on" type="date" required /></label>
@@ -509,6 +568,8 @@ watch(
           <label class="field"><span>{{ t("cancel.reason") }}</span><input v-model="cancelForm.reason" maxlength="1000" /></label>
         </div>
         <p class="muted small">{{ t("members.cancelHint") }}</p>
+        <p v-if="loaded && cancelForm.notice_on && cancelForm.notice_on < loaded.joined_on" class="note warn">{{ t("members.cancelWithdrawal", [formatDay(loaded.joined_on, locale)]) }}</p>
+        <label v-if="cancelEarly" class="check"><input v-model="cancelForm.confirm" type="checkbox" /> {{ t("members.cancelEarlyConfirm", [formatDay(cancelEarly, locale)]) }}</label>
         <div class="actions">
           <button class="primary" type="button" :disabled="busy || dirty" @click="cancelEntered">{{ t("members.cancelSave") }}</button>
           <button type="button" @click="cancelForm = null">{{ t("common.cancel") }}</button>
@@ -519,8 +580,10 @@ watch(
         <h3>{{ t("members.documents") }}</h3>
         <ul class="docs">
           <li v-for="d in docs" :key="d.id">
-            <a :href="`/api/v1/members/${route.params.id}/documents/${d.id}`">{{ d.title }}</a>
+            <a :href="`/api/v1/members/${route.params.id}/documents/${d.id}`" :class="{ struck: d.withdrawn_at }">{{ t(`members.docKind.${d.kind}`) }}</a>
             <span class="muted"> · {{ formatDay(d.created_at.slice(0, 10), locale) }}</span>
+            <span v-if="d.withdrawn_at" class="muted"> · {{ t("members.docWithdrawn", [formatDay(d.withdrawn_at.slice(0, 10), locale), d.withdrawn_by]) }}</span>
+            <span v-if="d.transliterated" class="warn-text"> · {{ t("members.docTransliterated") }}</span>
           </li>
         </ul>
       </template>
@@ -806,9 +869,11 @@ button.link {
   margin: 0;
   padding-left: 18px;
 }
-code.link {
-  word-break: break-all;
-  user-select: all;
+.struck {
+  text-decoration: line-through;
+}
+.warn-text {
+  color: var(--warn);
 }
 .head {
   display: flex;

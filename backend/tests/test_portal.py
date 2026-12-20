@@ -39,6 +39,7 @@ def test_whole_sign_up(admin):
     assert [t["title"] for t in page["texts"]] == ["Datenschutz", "Fotos"]
     assert "TSV" in page["mandate"]["mandate_text"] and "DE98ZZZ09999999999" in page["mandate"]["mandate_text"]
     body = {"token": token, "person": person(), "account_holder": "Eva Neu", "iban": IBAN, "signature": SIG,
+            "signed_by": "Eva Neu",
             "answers": {str(privacy["id"]): True, str(photos["id"]): False}}
     assert stranger.post("/api/v1/public/join/submit", json=body).json()["code"] == "mandate_required"
     body["mandate_agreed"] = True
@@ -65,7 +66,8 @@ def test_required_text_and_bad_tokens(admin):
     texts(admin)
     token = token_of(admin.post("/api/v1/portal/links", json={}).json())
     c = make_client()
-    r = c.post("/api/v1/public/join/submit", json={"token": token, "person": person(), "answers": {}, "signature": SIG})
+    r = c.post("/api/v1/public/join/submit", json={"token": token, "person": person(), "answers": {},
+                                                   "signature": SIG, "signed_by": "Eva Neu"})
     assert r.json()["code"] == "consent_required"
     assert c.post("/api/v1/public/join/page", json={"token": "x" * 43}).json()["code"] == "link_invalid"
 
@@ -123,7 +125,8 @@ def sign_up(admin, **body):
     privacy, photos = texts(admin)
     token = token_of(admin.post("/api/v1/portal/links", json={"label": "x"}).json())
     stranger = make_client()
-    full = {"token": token, "person": person(), "answers": {str(privacy["id"]): True}, "signature": SIG, **body}
+    full = {"token": token, "person": person(), "answers": {str(privacy["id"]): True}, "signature": SIG,
+            "signed_by": "Eva Neu", **body}
     r = stranger.post("/api/v1/public/join/submit", json=full)
     return stranger, full, r, privacy, photos
 
@@ -188,7 +191,7 @@ def test_required_text_message_in_the_readers_language(admin):
     privacy, _ = texts(admin)
     token = token_of(admin.post("/api/v1/portal/links", json={}).json())
     r = make_client().post("/api/v1/public/join/submit", json={"token": token, "person": person(), "answers": {},
-                                                               "signature": SIG},
+                                                               "signature": SIG, "signed_by": "Eva Neu"},
                            headers={"Accept-Language": "de"})
     assert r.json()["code"] == "consent_required" and "„Datenschutz“" in r.json()["detail"]
 

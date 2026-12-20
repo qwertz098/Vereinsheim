@@ -168,7 +168,8 @@
     "badge": {
       "leaving": "gave notice",
       "left": "former",
-      "upcoming": "joins later"
+      "upcoming": "joins later",
+      "withdrawn": "withdrawn"
     },
     "person": "Person",
     "firstName": "First name",
@@ -272,7 +273,7 @@
     "importBatchClear": "Show all",
     "cancelEnter": "Enter cancellation",
     "cancelLink": "Cancellation link for the member",
-    "cancelLinkMade": "Give this link to the member (valid 30 days, once):",
+    "cancelLinkMade": "Give this link to the member (valid 30 days, once). It is shown only now:",
     "cancelEarliest": "earliest possible",
     "cancelVia": "Received",
     "via": {
@@ -283,7 +284,25 @@
     "cancelHint": "Without a last day, the earliest day by the notice rules is taken. The cancellation is filed as a PDF.",
     "cancelSave": "Save cancellation",
     "documents": "Documents",
-    "saveFirst": "Save the changes first."
+    "saveFirst": "Save the changes first.",
+    "statusWithdrawn": "Withdrawn before the start",
+    "docKind": {
+      "application": "Membership application",
+      "cancellation": "Cancellation",
+      "withdrawal": "Withdrawal before the start"
+    },
+    "docWithdrawn": "taken back on {0} by {1}",
+    "docTransliterated": "a name is printed transliterated (script not in the PDF font); check it against the member's data",
+    "cancellationOnFile": "Notice day and last day come from the signed cancellation under Documents. To change them, take the cancellation back first.",
+    "withdrawnNote": "The membership was to begin on {0}; it was cancelled on {1} before it began and never took effect (no fees). The record stays for the documents.",
+    "cancelLinkNew": "New cancellation link",
+    "cancelLinkOpen": "An open cancellation link exists (made {0}, valid until {1}).",
+    "cancelLinkRevoke": "Stop it",
+    "takeBack": "Take the cancellation back",
+    "takeBackHint": "The member stays: notice day and last day are cleared, department memberships that ended with the cancellation run on. The document stays, marked as taken back.",
+    "takeBackConfirm": "Take back",
+    "cancelWithdrawal": "The membership begins on {0}: a cancellation before then is a withdrawal. The membership never takes effect, no fees are charged; no last day is set.",
+    "cancelEarlyConfirm": "Enter this last day anyway (the notice rules allow {0} at the earliest)"
   },
   "families": {
     "family": "Family",
@@ -360,7 +379,8 @@
       "runsAuto": "Make a draft automatically when a period has ended",
       "runsFrom": "From the period starting on",
       "runsFromHint": "For periods that start earlier Vereinsheim never makes a draft itself (they were settled before Vereinsheim). The start of the current period is suggested.",
-      "runsFromMissing": "Please give the period from which drafts are made automatically."
+      "runsFromMissing": "Please give the period from which drafts are made automatically.",
+      "creditorAddressHint": "The address appears on the mandate in signed applications and as the addressee of cancellations."
     },
     "rates": {
       "title": "Rates per period",
@@ -487,9 +507,17 @@
     "mandateAgreeGuardian": "I give this SEPA direct debit mandate (as parent or guardian, for the child's fees).",
     "sign": "Signature",
     "signGuardian": "Signature of the parent or guardian",
-    "signHint": "With your signature you apply for membership and, if you gave an IBAN, grant the mandate. The club keeps the application as a PDF.",
-    "whatsapp": "I agree that the club sends me messages by WhatsApp (to the phone number above).",
-    "whatsappGuardian": "I agree that the club sends messages about my child by WhatsApp to my phone number."
+    "signHint": "With your signature you apply for membership and, as account holder, grant the mandate if you gave an IBAN. The club keeps the application as a PDF. A signature on screen is not a handwritten signature on paper.",
+    "signer": "Name of the person signing",
+    "signerOther": "Someone else",
+    "signerName": "Name of the person signing",
+    "place": "Place (optional)",
+    "holderIsSigner": "I am the account holder",
+    "holderIsSignerHint": "Account holder: {0}",
+    "holderSign": "Signature of the account holder",
+    "holderSignHint": "The account holder signs here for the SEPA mandate, in this form, on this device.",
+    "creditor": "Creditor: {0}, {1}. Creditor identifier: {2}. Recurring payment.",
+    "signHintChild": "As parent or guardian you apply for membership of {0} with your signature and, as account holder, grant the mandate if you gave an IBAN. The club keeps the application as a PDF. A signature on screen is not a handwritten signature on paper."
   },
   "consents": {
     "required": "required",
@@ -974,15 +1002,28 @@
     "hint": "Sign in the field with finger, pen or mouse.",
     "done": "Signed.",
     "empty": "Signature field, empty",
-    "clear": "Clear"
+    "clear": "Clear",
+    "small": "Too small for a signature: please sign across the field.",
+    "full": "The field is full: further strokes are not recorded. Clear and sign again if the signature is incomplete.",
+    "typeInstead": "Cannot draw? Type your name",
+    "typedName": "Your name, typed as signature",
+    "typedConfirm": "I confirm that this typed name stands for my signature.",
+    "typedNote": "The PDF shows the typed name and says that it was typed instead of drawn.",
+    "drawInstead": "Draw the signature instead"
   },
   "cancel": {
     "title": "Cancel membership in {0}",
-    "intro": "Hello {0}, if you cancel today, you are a member until {1}.",
+    "intro": "Hello {0}, if you cancel today, the membership ends on {1}.",
     "reason": "Reason (optional)",
     "send": "Cancel membership",
-    "confirm": "Cancel your membership as of {0}?",
+    "confirm": "Cancel the membership as of {0}?",
     "doneTitle": "Cancelled",
-    "done": "Your cancellation has reached the club. You are a member until {0}."
+    "done": "Your cancellation has reached the club. The membership ends on {0}.",
+    "introWithdraw": "Hello {0}, the membership begins on {1}. If you cancel now, before it begins, it never takes effect: no fees and no admission fee.",
+    "confirmWithdraw": "Cancel the membership that was to begin on {0}?",
+    "doneWithdraw": "Your cancellation has reached the club. The membership that was to begin on {0} does not take effect.",
+    "sendWithdraw": "Cancel before the start",
+    "guardianName": "Name of the parent or guardian signing",
+    "minorHint": "{0} is under 18: a parent or guardian cancels and signs."
   }
 }

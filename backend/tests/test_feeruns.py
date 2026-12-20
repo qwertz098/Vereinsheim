@@ -48,8 +48,11 @@ def test_settings_validation(admin):
 
 
 def test_leaving_date(admin):
-    r = admin.get("/api/v1/fees/leaving-date", params={"notice_on": "2026-05-20"}).json()
+    r = admin.get("/api/v1/members/leaving-date", params={"notice_on": "2026-05-20"}).json()
     assert r["left_on"] == "2026-12-31"
+    admin.patch("/api/v1/club/modules", json={"fees": False})  # without fees: the end of the month
+    r = admin.get("/api/v1/members/leaving-date", params={"notice_on": "2026-05-20"}).json()
+    assert r["left_on"] == "2026-05-31"
 
 
 def test_run_draft_family_and_problems(admin):

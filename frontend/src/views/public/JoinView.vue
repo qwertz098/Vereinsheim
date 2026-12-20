@@ -18,7 +18,8 @@ import { EMAIL_PATTERN, PHONE_PATTERN, forgetLink, linkToken, loadDraft, saveDra
 interface Page {
   club: string;
   texts: PublicText[];
-  mandate: { creditor_name: string; creditor_id: string; mandate_text: string } | null;
+  mandate: { creditor_name: string; creditor_address: string; creditor_id: string; mandate_text: string } | null;
+  whatsapp: { adult: string; guardian: string } | null;
 }
 
 const KIND = "join";
@@ -36,6 +37,13 @@ const draft = reactive({
   message: "",
   whatsapp: false,
   signature: null as Signature | null,
+  // who signs: an adult signs for themselves (prefilled); for a child a guardian, or someone else by name
+  signer: "",
+  signerOther: false,
+  place: "",
+  // the mandate needs the account holder's signature: the signer, or the account holder signs here too
+  holderIsSigner: true,
+  holderSignature: null as Signature | null,
 });
 Object.assign(draft, loadDraft<typeof draft>(KIND) ?? {});
 watch(draft, () => saveDraft(KIND, draft), { deep: true });
@@ -46,9 +54,23 @@ const labels = computed<Record<string, string>>(() => {
   for (const k of ["first_name", "last_name", "birth_date", "street", "postcode", "city", "country", "phone", "email"])
     out[`person.${k}`] = t(`members.${{ first_name: "firstName", last_name: "lastName", birth_date: "birthDate" }[k] ?? k}`);
   for (const k of ["name", "phone", "email"]) out[`person.contacts.0.${k}`] = `${t("join.guardian")}: ${t(`members.${k}`)}`;
-  Object.assign(out, { account_holder: t("members.accountHolder"), iban: t("members.iban"), wants_to_join_on: t("join.joinOn"), message: t("join.message") });
+  Object.assign(out, {
+    account_holder: t("members.accountHolder"), iban: t("members.iban"), wants_to_join_on: t("join.joinOn"), message: t("join.message"),
+    signed_by: t("join.signer"), place: t("join.place"), whatsapp: "WhatsApp", signature: t("join.sign"), holder_signature: t("join.holderSign"),
+  });
   return out;
 });
+const fullName = () => `${draft.person.first_name} ${draft.person.last_name}`.trim();
+// the name under the signature: an adult's own name, a guardian's, or one typed in
+const signerName = computed(() => {
+  if (!isChild()) return draft.signer.trim() || fullName();
+  return draft.signerOther ? draft.signer.trim() : draft.guardian.name.trim();
+});
+// an adult's own name, kept in step with the name fields until changed by hand
+watch(fullName, (now, before) => {
+  if (!isChild() && (!draft.signer || draft.signer === before)) draft.signer = now;
+});
+const holderName = computed(() => (draft.holderIsSigner ? signerName.value : draft.bank.account_holder));
 const isChild = () => {
   if (!draft.person.birth_date) return false;
   const [y, m, d] = draft.person.birth_date.split("-").map(Number) as [number, number, number];
@@ -93,11 +115,18 @@ async function send(): Promise<void> {
       token,
       person: { ...person, language: currentLocale(), contacts },
       wants_to_join_on: draft.joinOn || null,
-      ...(bank.iban ? bank : {}),
+      ...(bank.iban
+        ? {
+            iban: bank.iban, mandate_agreed: bank.mandate_agreed, account_holder: holderName.value, holder_is_signer: draft.holderIsSigner,
+            holder_signature: draft.holderIsSigner ? null : draft.holderSignature,
+          }
+        : {}),
       answers: Object.fromEntries(Object.entries(answers).filter(([, v]) => v !== null)),
       message: draft.message,
       whatsapp: draft.whatsapp,
       signature: draft.signature,
+      signed_by: signerName.value,
+      place: draft.place || person.city,
     }),
   );
   if (!error.value) {
@@ -171,23 +200,47 @@ async function send(): Promise<void> {
         <h2>{{ t("join.mandateTitle") }}</h2>
         <p class="muted">{{ t("join.ibanOptional") }}</p>
         <div class="fields">
-          <label class="field"><span>{{ t("members.accountHolder") }}</span><input v-model="draft.bank.account_holder" :required="!!draft.bank.iban" maxlength="200" autocomplete="name" /></label>
           <label class="field"><span>{{ t("members.iban") }}</span><input v-model="draft.bank.iban" autocomplete="off" spellcheck="false" maxlength="42" placeholder="DE00 0000 0000 0000 0000 00" /></label>
         </div>
+        <label class="check"><input v-model="draft.holderIsSigner" type="checkbox" /> {{ t("join.holderIsSigner") }}</label>
+        <p v-if="draft.holderIsSigner" class="muted small">{{ t("join.holderIsSignerHint", [signerName || "…"]) }}</p>
+        <label v-else class="field"><span>{{ t("members.accountHolder") }}</span><input v-model="draft.bank.account_holder" :required="!!draft.bank.iban" maxlength="200" /></label>
         <p class="mandate">{{ page.mandate.mandate_text }}</p>
+        <p class="mandate">{{ t("join.creditor", [page.mandate.creditor_name, page.mandate.creditor_address || "–", page.mandate.creditor_id]) }}</p>
         <label class="check"><input v-model="draft.bank.mandate_agreed" type="checkbox" :required="!!draft.bank.iban" /> {{ t(isChild() ? "join.mandateAgreeGuardian" : "join.mandateAgree") }}</label>
+        <div v-if="draft.bank.iban && !draft.holderIsSigner" class="stack">
+          <SignaturePad v-model="draft.holderSignature" :label="t('join.holderSign')" :name="draft.bank.account_holder" />
+          <p class="muted small">{{ t("join.holderSignHint") }}</p>
+        </div>
       </section>
       <ConsentTexts :texts="page.texts" :answers="answers" />
       <section class="card stack">
-        <label class="check"><input v-model="draft.whatsapp" type="checkbox" /> {{ t(isChild() ? "join.whatsappGuardian" : "join.whatsapp") }}</label>
+        <label v-if="page.whatsapp" class="check"><input v-model="draft.whatsapp" type="checkbox" /> {{ isChild() ? page.whatsapp.guardian : page.whatsapp.adult }}</label>
         <label class="field"><span>{{ t("join.message") }}</span><textarea v-model="draft.message" rows="3" maxlength="2000" /></label>
       </section>
       <section class="card stack">
-        <SignaturePad v-model="draft.signature" :label="t(isChild() ? 'join.signGuardian' : 'join.sign')" />
-        <p class="muted small">{{ t("join.signHint") }}</p>
+        <div class="fields">
+          <label v-if="!isChild()" class="field">
+            <span>{{ t("join.signer") }}</span>
+            <input v-model="draft.signer" required maxlength="200" />
+          </label>
+          <template v-else>
+            <label class="field">
+              <span>{{ t("join.signer") }}</span>
+              <select v-model="draft.signerOther" required>
+                <option :value="false">{{ draft.guardian.name || t("join.guardian") }}</option>
+                <option :value="true">{{ t("join.signerOther") }}</option>
+              </select>
+            </label>
+            <label v-if="draft.signerOther" class="field"><span>{{ t("join.signerName") }}</span><input v-model="draft.signer" required maxlength="200" /></label>
+          </template>
+          <label class="field"><span>{{ t("join.place") }}</span><input v-model="draft.place" maxlength="200" :placeholder="draft.person.city" /></label>
+        </div>
+        <SignaturePad v-model="draft.signature" :label="t(isChild() ? 'join.signGuardian' : 'join.sign')" :name="signerName" />
+        <p class="muted small">{{ t(isChild() ? "join.signHintChild" : "join.signHint", [fullName() || "…"]) }}</p>
       </section>
       <ErrorNote :error="error" :labels="labels" />
-      <div class="actions"><button class="primary" type="submit" :disabled="busy || !draft.signature">{{ t("join.send") }}</button></div>
+      <div class="actions"><button class="primary" type="submit" :disabled="busy || !draft.signature || !signerName || (!!draft.bank.iban && !draft.holderIsSigner && !draft.holderSignature)">{{ t("join.send") }}</button></div>
     </form>
   </PublicFrame>
 </template>
@@ -196,5 +249,8 @@ async function send(): Promise<void> {
 .mandate {
   font-size: 0.9rem;
   color: var(--muted);
+}
+.small {
+  font-size: 0.85rem;
 }
 </style>

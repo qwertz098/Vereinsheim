@@ -79,6 +79,7 @@ onMounted(() =>
       <option value="leaving">{{ t("members.statusLeaving") }}</option>
       <option value="upcoming">{{ t("members.statusUpcoming") }}</option>
       <option value="left">{{ t("members.statusLeft") }}</option>
+      <option value="withdrawn">{{ t("members.statusWithdrawn") }}</option>
       <option value="all">{{ t("members.statusAll") }}</option>
     </select>
     <SearchSelect
@@ -118,7 +119,7 @@ onMounted(() =>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="m in rows" :key="m.id" :class="{ muted: m.status === 'left' }">
+        <tr v-for="m in rows" :key="m.id" :class="{ muted: m.status === 'left' || m.status === 'withdrawn' }">
           <td :data-label="t('members.no')" class="num">{{ m.member_no }}</td>
           <td>
             <RouterLink :to="{ name: 'member', params: { id: m.id } }">{{ m.last_name }}, {{ m.first_name }}</RouterLink>

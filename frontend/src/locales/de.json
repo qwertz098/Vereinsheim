@@ -168,7 +168,8 @@
     "badge": {
       "leaving": "gekündigt",
       "left": "ehemalig",
-      "upcoming": "tritt später ein"
+      "upcoming": "tritt später ein",
+      "withdrawn": "zurückgetreten"
     },
     "person": "Person",
     "firstName": "Vorname",
@@ -272,7 +273,7 @@
     "importBatchClear": "Alle zeigen",
     "cancelEnter": "Kündigung eintragen",
     "cancelLink": "Kündigungslink für das Mitglied",
-    "cancelLinkMade": "Diesen Link dem Mitglied geben (30 Tage gültig, einmal):",
+    "cancelLinkMade": "Diesen Link dem Mitglied geben (30 Tage gültig, einmal). Er wird nur jetzt gezeigt:",
     "cancelEarliest": "frühestmöglich",
     "cancelVia": "Eingang",
     "via": {
@@ -283,7 +284,25 @@
     "cancelHint": "Ohne letzten Tag gilt der frühestmögliche nach der Kündigungsfrist. Die Kündigung wird als PDF abgelegt.",
     "cancelSave": "Kündigung speichern",
     "documents": "Unterlagen",
-    "saveFirst": "Erst die Änderungen speichern."
+    "saveFirst": "Erst die Änderungen speichern.",
+    "statusWithdrawn": "Vor Beginn zurückgetreten",
+    "docKind": {
+      "application": "Aufnahmeantrag",
+      "cancellation": "Kündigung",
+      "withdrawal": "Rücktritt vor Beginn"
+    },
+    "docWithdrawn": "am {0} von {1} zurückgenommen",
+    "docTransliterated": "ein Name ist in Umschrift gedruckt (Schrift fehlt im PDF); mit den Daten des Mitglieds vergleichen",
+    "cancellationOnFile": "Kündigungseingang und letzter Tag stammen aus der unterschriebenen Kündigung unter Unterlagen. Zum Ändern erst die Kündigung zurücknehmen.",
+    "withdrawnNote": "Die Mitgliedschaft sollte am {0} beginnen; sie wurde am {1} vor Beginn gekündigt und ist nie wirksam geworden (keine Beiträge). Der Datensatz bleibt für die Unterlagen.",
+    "cancelLinkNew": "Neuer Kündigungslink",
+    "cancelLinkOpen": "Es gibt einen offenen Kündigungslink (erstellt {0}, gültig bis {1}).",
+    "cancelLinkRevoke": "Sperren",
+    "takeBack": "Kündigung zurücknehmen",
+    "takeBackHint": "Das Mitglied bleibt: Kündigungseingang und letzter Tag werden geleert, Bereichsmitgliedschaften, die mit der Kündigung endeten, laufen weiter. Das Dokument bleibt, als zurückgenommen markiert.",
+    "takeBackConfirm": "Zurücknehmen",
+    "cancelWithdrawal": "Die Mitgliedschaft beginnt am {0}: Eine Kündigung davor ist ein Rücktritt. Die Mitgliedschaft wird nie wirksam, es werden keine Beiträge berechnet; ein letzter Tag wird nicht gesetzt.",
+    "cancelEarlyConfirm": "Diesen letzten Tag trotzdem eintragen (die Kündigungsfrist erlaubt frühestens den {0})"
   },
   "families": {
     "family": "Familie",
@@ -360,7 +379,8 @@
       "runsAuto": "Automatisch als Entwurf erstellen, wenn ein Zeitraum zu Ende ist",
       "runsFrom": "Ab dem Zeitraum, der beginnt am",
       "runsFromHint": "Für Zeiträume, die früher beginnen, erstellt Vereinsheim nie selbst einen Entwurf (sie wurden vor Vereinsheim abgerechnet). Vorgeschlagen ist der Beginn des laufenden Zeitraums.",
-      "runsFromMissing": "Bitte angeben, ab welchem Zeitraum automatisch erstellt wird."
+      "runsFromMissing": "Bitte angeben, ab welchem Zeitraum automatisch erstellt wird.",
+      "creditorAddressHint": "Die Anschrift steht im Mandat der unterschriebenen Anträge und als Empfänger von Kündigungen."
     },
     "rates": {
       "title": "Beitragssätze je Zeitraum",
@@ -487,9 +507,17 @@
     "mandateAgreeGuardian": "Ich erteile dieses SEPA-Lastschriftmandat (als Elternteil bzw. Erziehungsberechtigte/r, für die Beiträge des Kindes).",
     "sign": "Unterschrift",
     "signGuardian": "Unterschrift eines Elternteils bzw. Erziehungsberechtigten",
-    "signHint": "Mit deiner Unterschrift beantragst du die Mitgliedschaft und erteilst, falls du eine IBAN angegeben hast, das Mandat. Der Verein bewahrt den Antrag als PDF auf.",
-    "whatsapp": "Ich bin einverstanden, dass mir der Verein Nachrichten per WhatsApp schickt (an die Telefonnummer oben).",
-    "whatsappGuardian": "Ich bin einverstanden, dass mir der Verein Nachrichten zu meinem Kind per WhatsApp an meine Telefonnummer schickt."
+    "signHint": "Mit der Unterschrift beantragst du die Mitgliedschaft und erteilst, wenn du eine IBAN angegeben hast, als Kontoinhaber/in das Mandat. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
+    "signer": "Name der unterschreibenden Person",
+    "signerOther": "Jemand anderes",
+    "signerName": "Name der unterschreibenden Person",
+    "place": "Ort (freiwillig)",
+    "holderIsSigner": "Ich bin Kontoinhaber/in",
+    "holderIsSignerHint": "Kontoinhaber/in: {0}",
+    "holderSign": "Unterschrift der Kontoinhaberin / des Kontoinhabers",
+    "holderSignHint": "Kontoinhaberin bzw. Kontoinhaber unterschreiben hier das SEPA-Mandat, in diesem Formular, auf diesem Gerät.",
+    "creditor": "Zahlungsempfänger: {0}, {1}. Gläubiger-Identifikationsnummer: {2}. Wiederkehrende Zahlung.",
+    "signHintChild": "Als Erziehungsberechtigte/r beantragst du mit der Unterschrift die Mitgliedschaft von {0} und erteilst, wenn du eine IBAN angegeben hast, als Kontoinhaber/in das Mandat. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier."
   },
   "consents": {
     "required": "Pflicht",
@@ -974,15 +1002,28 @@
     "hint": "Mit Finger, Stift oder Maus im Feld unterschreiben.",
     "done": "Unterschrieben.",
     "empty": "Unterschriftsfeld, leer",
-    "clear": "Löschen"
+    "clear": "Löschen",
+    "small": "Zu klein für eine Unterschrift: bitte über das Feld unterschreiben.",
+    "full": "Das Feld ist voll: Weitere Striche werden nicht aufgezeichnet. Wenn die Unterschrift unvollständig ist, löschen und neu unterschreiben.",
+    "typeInstead": "Zeichnen geht nicht? Namen tippen",
+    "typedName": "Dein Name, getippt als Unterschrift",
+    "typedConfirm": "Ich bestätige, dass dieser getippte Name für meine Unterschrift steht.",
+    "typedNote": "Das PDF zeigt den getippten Namen und vermerkt, dass er getippt statt gezeichnet wurde.",
+    "drawInstead": "Doch zeichnen"
   },
   "cancel": {
     "title": "Mitgliedschaft im {0} kündigen",
-    "intro": "Hallo {0}, wenn du heute kündigst, bist du Mitglied bis {1}.",
+    "intro": "Hallo {0}, wenn du heute kündigst, endet die Mitgliedschaft am {1}.",
     "reason": "Grund (freiwillig)",
     "send": "Mitgliedschaft kündigen",
     "confirm": "Mitgliedschaft zum {0} kündigen?",
     "doneTitle": "Gekündigt",
-    "done": "Deine Kündigung ist beim Verein angekommen. Du bist Mitglied bis {0}."
+    "done": "Deine Kündigung ist beim Verein angekommen. Die Mitgliedschaft endet am {0}.",
+    "introWithdraw": "Hallo {0}, die Mitgliedschaft beginnt am {1}. Wenn du jetzt, vor Beginn, kündigst, wird sie nie wirksam: keine Beiträge und keine Aufnahmegebühr.",
+    "confirmWithdraw": "Die Mitgliedschaft, die am {0} beginnen sollte, kündigen?",
+    "doneWithdraw": "Deine Kündigung ist beim Verein angekommen. Die Mitgliedschaft, die am {0} beginnen sollte, wird nicht wirksam.",
+    "sendWithdraw": "Vor Beginn kündigen",
+    "guardianName": "Name der unterschreibenden erziehungsberechtigten Person",
+    "minorHint": "{0} ist unter 18: Ein Elternteil bzw. eine erziehungsberechtigte Person kündigt und unterschreibt."
   }
 }

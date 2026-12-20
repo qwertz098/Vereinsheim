@@ -16,6 +16,10 @@ interface Settings {
   creditor_iban: string;
   creditor_bic: string;
   creditor_id: string;
+  creditor_street: string;
+  creditor_postcode: string;
+  creditor_city: string;
+  creditor_country: string;
   remittance: string;
   admission_from: string | null;
   auto_draft: boolean;
@@ -110,7 +114,12 @@ const save = () =>
         <label class="field"><span>{{ t("members.iban") }}</span><input v-model="form.creditor_iban" autocomplete="off" spellcheck="false" /></label>
         <label class="field"><span>BIC</span><input v-model="form.creditor_bic" maxlength="11" autocomplete="off" /></label>
         <label class="field"><span>{{ t("fees.settings.creditorId") }}</span><input v-model="form.creditor_id" maxlength="35" placeholder="DE98ZZZ09999999999" /></label>
+        <label class="field"><span>{{ t("members.street") }}</span><input v-model="form.creditor_street" maxlength="200" /></label>
+        <label class="field"><span>{{ t("members.postcode") }}</span><input v-model="form.creditor_postcode" maxlength="12" /></label>
+        <label class="field"><span>{{ t("members.city") }}</span><input v-model="form.creditor_city" maxlength="200" /></label>
+        <label class="field"><span>{{ t("members.country") }}</span><input v-model="form.creditor_country" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" /></label>
       </div>
+      <p class="muted">{{ t("fees.settings.creditorAddressHint") }}</p>
       <label class="field">
         <span>{{ t("fees.settings.remittance") }}</span>
         <input v-model="form.remittance" maxlength="140" />

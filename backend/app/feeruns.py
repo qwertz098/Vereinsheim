@@ -53,6 +53,11 @@ class FeeSettings(BaseModel):
     creditor_iban: str = ""
     creditor_bic: str = ""
     creditor_id: str = ""  # Gläubiger-Identifikationsnummer
+    # the creditor's address: printed on the mandate in the signed application
+    creditor_street: str = ""
+    creditor_postcode: str = ""
+    creditor_city: str = ""
+    creditor_country: str = "DE"
     remittance: str = "{club} {period} {names}"  # placeholders: see PLACEHOLDERS
     # admission fees are charged for joinings from this day on (None: no admission fees); earlier ones were settled
     # before Vereinsheim
@@ -77,6 +82,10 @@ class FeeSettingsUpdate(In):
     creditor_iban: Annotated[str, StringConstraints(max_length=42)] | None = None
     creditor_bic: Annotated[str, StringConstraints(max_length=11)] | None = None
     creditor_id: Annotated[str, StringConstraints(max_length=35)] | None = None
+    creditor_street: Annotated[str, StringConstraints(max_length=200)] | None = None
+    creditor_postcode: Annotated[str, StringConstraints(max_length=12)] | None = None
+    creditor_city: Annotated[str, StringConstraints(max_length=200)] | None = None
+    creditor_country: Annotated[str, StringConstraints(pattern=r"^[A-Za-z]{2}$")] | None = None
     remittance: Annotated[str, StringConstraints(min_length=1, max_length=140)] | None = None
     admission_from: date | None = None  # null: no admission fees
     auto_draft: bool | None = None
@@ -134,6 +143,8 @@ def fee_settings_update(ctx: Context, p: FeeSettingsUpdate) -> FeeSettingsOut:
         changes["creditor_id"] = changes["creditor_id"].replace(" ", "").upper()
         if sepa.creditor_id_problem(changes["creditor_id"]):
             raise CommandError("bad_creditor_id", 400, changes["creditor_id"])
+    if "creditor_country" in changes:
+        changes["creditor_country"] = changes["creditor_country"].upper()
     if "remittance" in changes and remittance_problem(changes["remittance"]):
         raise CommandError("bad_remittance", 400)
     updated = fee_settings(ctx.session).model_copy(update=changes)
@@ -141,21 +152,19 @@ def fee_settings_update(ctx: Context, p: FeeSettingsUpdate) -> FeeSettingsOut:
     return _settings_out(updated)
 
 
-class LeavingIn(In):
-    notice_on: date
+def leaving_day(s: Session, notice_on: date) -> date:
+    """The last day of membership for a notice received on `notice_on`: by the notice period and fee periods when the
+    fees module is on, else the end of that month."""
+    if modules.enabled(s).get(MODULE):
+        f = fee_settings(s)
+        return fees.earliest_leaving(notice_on, f.period_months, f.notice_weeks, f.year_start_month)
+    first_next = (notice_on.replace(day=1) + timedelta(days=32)).replace(day=1)
+    return first_next - timedelta(days=1)
 
 
-class LeavingOut(Out):
-    left_on: date
-
-
-@command("fee_leaving_date", "The last day of membership for a notice received on a day (notice period and fee "
-         "periods from the settings).", input=LeavingIn, output=LeavingOut, method="GET", path="/fees/leaving-date",
-         tag="fees")
-def fee_leaving_date(ctx: Context, p: LeavingIn) -> LeavingOut:
-    modules.require(ctx, MODULE)
-    f = fee_settings(ctx.session)
-    return LeavingOut(left_on=fees.earliest_leaving(p.notice_on, f.period_months, f.notice_weeks, f.year_start_month))
+def creditor_address(f: FeeSettings) -> str:
+    return ", ".join(x for x in (f.creditor_street, f"{f.creditor_postcode} {f.creditor_city}".strip(),
+                                 f.creditor_country if f.creditor_street or f.creditor_city else "") if x)
 
 
 # --- categories ------------------------------------------------------------------------------------------------------
@@ -434,8 +443,10 @@ class AdmissionDue:
 
 
 def _spans(m: Member) -> list[tuple[str, str]]:
-    """The memberships of a member, oldest first: the earlier ones and the current one (ISO days, inclusive)."""
-    return [(e.joined_on, e.left_on) for e in m.earlier] + [(m.joined_on, m.left_on or OPEN_END)]
+    """The memberships of a member, oldest first: the earlier ones and the current one (ISO days, inclusive). A
+    membership withdrawn before it began never took effect and is left out."""
+    current = [] if m.withdrawn_on is not None else [(m.joined_on, m.left_on or OPEN_END)]
+    return [(e.joined_on, e.left_on) for e in m.earlier] + current
 
 
 def _span_of(spans: list[tuple[str, str]], day: str) -> int | None:
@@ -451,6 +462,8 @@ def _joinings(m: Member) -> list[tuple[int | None, int, date]]:
     first: dict[tuple[int | None, int], str] = {(None, i): a for i, (a, _) in enumerate(spans)}
     for d in m.departments:
         which = _span_of(spans, d.joined_on)
+        if which is None and m.withdrawn_on is not None:
+            continue  # a department of the withdrawn membership: it never began
         key = (d.department_id, len(spans) - 1 if which is None else which)
         if key not in first or d.joined_on < first[key]:
             first[key] = d.joined_on
@@ -733,7 +746,9 @@ def _facts(s: Session, period: fees.Period) -> tuple[list[fees.MemberFacts], dic
     extra = {row.member_id: row for row in s.scalars(select(MemberFee).where(MemberFee.member_id.in_(ids)))}
     facts = [fees.MemberFacts(
         id=m.id, name=f"{m.first_name} {m.last_name}", joined_on=date.fromisoformat(m.joined_on),
-        left_on=parse(m.left_on), birth_date=parse(m.birth_date),
+        # withdrawn before it began: the current membership is empty (it ends the day before it starts)
+        left_on=date.fromisoformat(m.joined_on) - timedelta(days=1) if m.withdrawn_on else parse(m.left_on),
+        birth_date=parse(m.birth_date),
         category_id=extra[m.id].category_id if m.id in extra else None,
         exempt=bool(m.id in extra and extra[m.id].exempt), family_id=m.family_id,
         departments=tuple(deps.get(m.id, [])),

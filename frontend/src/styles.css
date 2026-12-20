@@ -170,6 +170,16 @@ button.primary,
 button.danger {
   color: var(--danger);
 }
+button.primary.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  button.primary.danger {
+    color: #12161d; /* the dark scheme's light red needs dark text */
+  }
+}
 button:disabled {
   opacity: 0.55;
   cursor: default;

@@ -8,6 +8,8 @@ language falls back to English. Another language is one more key per entry, noth
 import re
 from typing import Any
 
+from .dates import shown
+
 LANGUAGES = ("en", "de")
 DEFAULT = "en"
 
@@ -729,7 +731,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "doc_account_holder": {"en": "Account holder", "de": "Kontoinhaber/in"},
     "doc_iban": {"en": "IBAN", "de": "IBAN"},
     "doc_mandate_ref": {"en": "Mandate reference", "de": "Mandatsreferenz"},
-    "doc_signed_on": {"en": "Signed on", "de": "Erteilt am"},
+    "doc_signed_on": {"en": "Date and place of signing", "de": "Datum und Ort der Unterschrift"},
     "doc_consents": {"en": "Consents", "de": "Zustimmungen"},
     "doc_version": {"en": "version {0}", "de": "Fassung {0}"},
     "doc_agreed": {"en": "agreed", "de": "zugestimmt"},
@@ -741,14 +743,170 @@ MESSAGES: dict[str, dict[str, str]] = {
     "doc_left_on": {"en": "Member until", "de": "Mitglied bis"},
     "doc_received": {"en": "Received", "de": "Eingang"},
     "doc_via_link": {
-        "en": "signed on screen through the member’s personal link",
-        "de": "über den persönlichen Link, auf dem Bildschirm unterschrieben",
+        "en": "signed on screen through a personal link",
+        "de": "auf dem Bildschirm über einen persönlichen Link unterschrieben",
     },
     "doc_via_letter": {"en": "by letter", "de": "per Brief"},
     "doc_via_email": {"en": "by e-mail", "de": "per E-Mail"},
     "doc_via_oral": {"en": "orally", "de": "mündlich"},
     "doc_recorded_by": {"en": "Entered by", "de": "Eingetragen von"},
     "doc_reason": {"en": "Reason given", "de": "Angegebener Grund"},
+    "signer_required": {
+        "en": "Please enter the name of the person signing.",
+        "de": "Bitte den Namen der unterschreibenden Person eintragen.",
+    },
+    "account_holder_not_signer": {
+        "en": "The account holder is not the person signing. Untick “I am the account holder” and let the account "
+              "holder sign as well.",
+        "de": "Kontoinhaber/in ist nicht die unterschreibende Person. „Ich bin Kontoinhaber/in“ abwählen und "
+              "die Kontoinhaberin bzw. den Kontoinhaber mit unterschreiben lassen.",
+    },
+    "holder_signature_required": {
+        "en": "The account holder must sign the mandate as well.",
+        "de": "Kontoinhaberin bzw. Kontoinhaber müssen das Mandat ebenfalls unterschreiben.",
+    },
+    "whatsapp_no_phone": {
+        "en": "For messages by WhatsApp, the person signing needs a phone number in the form.",
+        "de": "Für Nachrichten per WhatsApp braucht die unterschreibende Person eine Telefonnummer im Formular.",
+    },
+    "whatsapp_consent_adult": {
+        "en": "I agree that {0} sends me club messages by WhatsApp to the phone number given above. I can withdraw "
+              "this at any time.",
+        "de": "Ich bin einverstanden, dass {0} mir Vereinsnachrichten per WhatsApp an die oben angegebene "
+              "Telefonnummer schickt. Ich kann das jederzeit widerrufen.",
+    },
+    "whatsapp_consent_guardian": {
+        "en": "I agree that {0} sends me club messages about my child by WhatsApp to my phone number given above. I "
+              "can withdraw this at any time.",
+        "de": "Ich bin einverstanden, dass {0} mir Vereinsnachrichten zu meinem Kind per WhatsApp an meine oben "
+              "angegebene Telefonnummer schickt. Ich kann das jederzeit widerrufen.",
+    },
+    "notice_future": {
+        "en": "The cancellation cannot have been received in the future.",
+        "de": "Die Kündigung kann nicht in der Zukunft eingegangen sein.",
+    },
+    "cancel_early": {
+        "en": "The last day {0} is earlier than the notice rules allow (earliest: {1}). Confirm to enter it anyway.",
+        "de": "Der letzte Tag {0} liegt vor dem, was die Kündigungsfrist erlaubt (frühestens {1}). Zum Eintragen "
+              "bitte bestätigen.",
+    },
+    "withdrawal_no_last_day": {
+        "en": "The membership has not begun yet: the cancellation withdraws it, there is no last day.",
+        "de": "Die Mitgliedschaft hat noch nicht begonnen: Die Kündigung ist ein Rücktritt, es gibt keinen letzten "
+              "Tag.",
+    },
+    "already_withdrawn": {
+        "en": "This membership was withdrawn before it began (on {0}).",
+        "de": "Von dieser Mitgliedschaft wurde vor Beginn zurückgetreten (am {0}).",
+    },
+    "cancellation_on_file": {
+        "en": "Notice day and last day come from a signed cancellation. Take the cancellation back first.",
+        "de": "Kündigungseingang und letzter Tag stammen aus einer unterschriebenen Kündigung. Erst die Kündigung "
+              "zurücknehmen.",
+    },
+    "no_cancellation": {
+        "en": "There is no cancellation to take back.",
+        "de": "Es gibt keine Kündigung zum Zurücknehmen.",
+    },
+    "already_left": {
+        "en": "The member left on {0}; take them in again with “Join again”.",
+        "de": "Das Mitglied ist am {0} ausgetreten; mit „Wieder eintreten“ neu aufnehmen.",
+    },
+    "doc_withdrawal_title": {
+        "en": "Withdrawal before the membership began", "de": "Rücktritt vor Beginn der Mitgliedschaft"},
+    "doc_withdrawal": {"en": "Withdrawal", "de": "Rücktritt"},
+    "doc_withdrawal_effect": {
+        "en": "The membership was to begin on {0}. It was cancelled before it began and does not take effect: no "
+              "fees and no admission fee are charged for it.",
+        "de": "Die Mitgliedschaft sollte am {0} beginnen. Sie wurde vor Beginn gekündigt und wird nicht wirksam: "
+              "Dafür werden weder Beiträge noch Aufnahmegebühr berechnet.",
+    },
+    "doc_addressee": {"en": "Addressed to", "de": "Empfänger"},
+    "doc_to": {"en": "To", "de": "An"},
+    "doc_message": {"en": "Message to the club", "de": "Nachricht an den Verein"},
+    "doc_creditor": {"en": "Creditor", "de": "Zahlungsempfänger"},
+    "doc_creditor_address": {"en": "Creditor’s address", "de": "Anschrift des Zahlungsempfängers"},
+    "doc_creditor_id": {"en": "Creditor identifier", "de": "Gläubiger-Identifikationsnummer"},
+    "doc_payment_type": {"en": "Type of payment", "de": "Zahlungsart"},
+    "doc_recurring": {"en": "Recurring payment", "de": "Wiederkehrende Zahlung"},
+    "doc_holder_signature": {"en": "Signature of the account holder", "de": "Unterschrift der Kontoinhaberin / des "
+                                                                            "Kontoinhabers"},
+    "doc_whatsapp_phone": {"en": "Phone number", "de": "Telefonnummer"},
+    "doc_declaration": {"en": "Declaration and signature", "de": "Erklärung und Unterschrift"},
+    "doc_declare_application": {
+        "en": "I apply for membership in {0}. The information above is correct.",
+        "de": "Ich beantrage die Mitgliedschaft in {0}. Die Angaben oben sind richtig.",
+    },
+    "doc_declare_application_minor": {
+        "en": "As parent or guardian I apply for membership of {1} in {0}. The information above is correct.",
+        "de": "Als Erziehungsberechtigte/r beantrage ich die Mitgliedschaft von {1} in {0}. Die Angaben oben sind "
+              "richtig.",
+    },
+    "doc_declare_covers": {
+        "en": "My signature below covers this application and the answers to the texts listed above, and the "
+              "WhatsApp consent where given.",
+        "de": "Meine Unterschrift unten gilt für diesen Antrag, die Antworten zu den oben aufgeführten Texten und, "
+              "falls gegeben, die Zustimmung zu WhatsApp.",
+    },
+    "doc_declare_covers_mandate": {
+        "en": "My signature below covers this application, the answers to the texts listed above, the WhatsApp "
+              "consent where given, and, as account holder, the SEPA direct debit mandate above.",
+        "de": "Meine Unterschrift unten gilt für diesen Antrag, die Antworten zu den oben aufgeführten Texten, "
+              "falls gegeben die Zustimmung zu WhatsApp und, als Kontoinhaber/in, das SEPA-Lastschriftmandat oben.",
+    },
+    "doc_declare_covers_holder": {
+        "en": "My signature below covers this application, the answers to the texts listed above and the WhatsApp "
+              "consent where given. The account holder signed the SEPA direct debit mandate above.",
+        "de": "Meine Unterschrift unten gilt für diesen Antrag, die Antworten zu den oben aufgeführten Texten und, "
+              "falls gegeben, die Zustimmung zu WhatsApp. Das SEPA-Lastschriftmandat oben hat die Kontoinhaberin bzw. "
+              "der Kontoinhaber unterschrieben.",
+    },
+    "doc_declare_cancellation": {
+        "en": "I cancel my membership in {0} with effect from the earliest possible date.",
+        "de": "Hiermit kündige ich meine Mitgliedschaft in {0} zum nächstmöglichen Zeitpunkt.",
+    },
+    "doc_declare_cancellation_minor": {
+        "en": "As parent or guardian I cancel the membership of {1} in {0} with effect from the earliest possible "
+              "date.",
+        "de": "Als Erziehungsberechtigte/r kündige ich die Mitgliedschaft von {1} in {0} zum nächstmöglichen "
+              "Zeitpunkt.",
+    },
+    "doc_declare_withdrawal": {
+        "en": "I cancel my membership in {0}, which was to begin on {2}, before it begins.",
+        "de": "Ich kündige meine Mitgliedschaft in {0}, die am {2} beginnen sollte, vor ihrem Beginn.",
+    },
+    "doc_declare_withdrawal_minor": {
+        "en": "As parent or guardian I cancel the membership of {1} in {0}, which was to begin on {2}, before it "
+              "begins.",
+        "de": "Als Erziehungsberechtigte/r kündige ich die Mitgliedschaft von {1} in {0}, die am {2} beginnen "
+              "sollte, vor ihrem Beginn.",
+    },
+    "doc_for": {"en": "for {0}", "de": "für {0}"},
+    "doc_signed_at": {"en": "Signed", "de": "Unterschrieben"},
+    "doc_way": {"en": "How", "de": "Wie"},
+    "doc_link": {"en": "Personal link", "de": "Persönlicher Link"},
+    "doc_typed_note": {
+        "en": "Name typed instead of a drawn signature; the person confirmed that it stands for their signature.",
+        "de": "Name getippt statt gezeichnet; die Person hat bestätigt, dass er für ihre Unterschrift steht.",
+    },
+    "doc_transliterated": {
+        "en": "Text in [brackets] is a Latin transliteration of characters this PDF cannot show; the original is "
+              "stored in Vereinsheim.",
+        "de": "Text in [eckigen Klammern] ist eine Umschrift in lateinischen Buchstaben für Zeichen, die dieses PDF "
+              "nicht darstellen kann; das Original ist in Vereinsheim gespeichert.",
+    },
+    "val_signature_empty": {"en": "please sign in the field", "de": "bitte im Feld unterschreiben"},
+    "val_signature_small": {
+        "en": "the signature is too small, please sign across the field",
+        "de": "die Unterschrift ist zu klein, bitte über das Feld unterschreiben"},
+    "val_signature_long": {
+        "en": "the signature has too many points, please clear and sign again",
+        "de": "die Unterschrift hat zu viele Punkte, bitte löschen und neu unterschreiben"},
+    "val_signature_both": {
+        "en": "either draw or type the name, not both", "de": "entweder zeichnen oder den Namen tippen, nicht beides"},
+    "val_signature_unconfirmed": {
+        "en": "please confirm that the typed name stands for your signature",
+        "de": "bitte bestätigen, dass der getippte Name für die Unterschrift steht"},
     "internal": {"en": "Something went wrong on the server.", "de": "Auf dem Server ist etwas schiefgegangen."},
     # --- what is wrong with one value (validation_text) ---
     "val_missing": {"en": "missing", "de": "fehlt"},
@@ -831,11 +989,9 @@ _DAY = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 def _shown(arg: Any, lang: str) -> Any:
     """A day (yyyy-mm-dd) as the app shows it in that language; anything else as it is. The `args` of an error keep
     the ISO form, so the app can use them as values."""
-    m = _DAY.match(arg) if isinstance(arg, str) else None
-    if m is None:
+    if not (isinstance(arg, str) and _DAY.match(arg)):
         return arg
-    y, mo, d = m.groups()
-    return f"{d}.{mo}.{y}" if lang == "de" else f"{mo}/{d}/{y}"
+    return shown(arg, lang)
 
 
 def validation_text(error: Any, lang: str) -> str:

@@ -124,6 +124,9 @@ class Member(Base):
     joined_on: Mapped[str]
     notice_on: Mapped[str | None] = mapped_column(default=None)  # the day the notice to leave came in
     left_on: Mapped[str | None] = mapped_column(default=None)  # the last day of membership
+    # withdrawn before the membership began (cancelled before joined_on): it never took effect, no fees, not a member
+    # on any day; the record stays for the documents (a later archive feature builds on it)
+    withdrawn_on: Mapped[str | None] = mapped_column(default=None)
     family_id: Mapped[int | None] = mapped_column(ForeignKey("family.id", ondelete="SET NULL"), default=None)
     account_holder: Mapped[str] = mapped_column(default="")
     iban_enc: Mapped[str] = mapped_column(default="")  # encrypted (crypto.py)
@@ -429,7 +432,12 @@ class MemberDocument(Base):
     __tablename__ = "member_document"
     id: Mapped[int] = mapped_column(primary_key=True)
     member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"))
-    kind: Mapped[str]  # application | cancellation
-    title: Mapped[str]
+    kind: Mapped[str]  # application | cancellation | withdrawal (cancelled before the membership began)
     file_id: Mapped[int] = mapped_column(ForeignKey("stored_file.id", ondelete="RESTRICT"))
+    left_on: Mapped[str | None] = mapped_column(default=None)  # a cancellation: the last day it set
+    link_id: Mapped[int | None] = mapped_column(ForeignKey("personal_link.id", ondelete="SET NULL"), default=None)
+    submit_hash: Mapped[str | None] = mapped_column(default=None)  # sent through a link: to answer a repeated send
+    transliterated: Mapped[bool] = mapped_column(default=False)  # names in a script the PDF font lacks
+    withdrawn_at: Mapped[str | None] = mapped_column(default=None)  # the cancellation was taken back
+    withdrawn_by: Mapped[str] = mapped_column(default="")
     created_at: Mapped[str] = mapped_column(default=utcnow)
