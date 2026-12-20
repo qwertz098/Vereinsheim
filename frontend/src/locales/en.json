@@ -8,11 +8,17 @@
     "cancel": "Cancel",
     "edit": "Edit",
     "repeatPassword": "Repeat password",
-    "passwordsDiffer": "The two passwords differ."
+    "passwordsDiffer": "The two passwords differ.",
+    "remove": "Remove",
+    "search": "Search",
+    "noHits": "Nothing found."
   },
   "nav": {
     "settings": "Settings",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "members": "Members",
+    "families": "Families",
+    "structure": "Structure"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -116,5 +122,123 @@
       "name": "Messages",
       "text": "E-mails and WhatsApp messages to members, groups and parents."
     }
+  },
+  "members": {
+    "new": "New member",
+    "back": "To the list",
+    "searchPlaceholder": "Name, number, place, e-mail …",
+    "status": "Status",
+    "statusCurrent": "Current members",
+    "statusActive": "Without notice",
+    "statusLeaving": "Gave notice",
+    "statusLeft": "Former members",
+    "statusAll": "All",
+    "allDepartments": "All departments",
+    "allGroups": "All groups",
+    "count": "{0} members",
+    "none": "No members found.",
+    "more": "Show more",
+    "no": "Member no.",
+    "noAuto": "next free number",
+    "name": "Name",
+    "born": "Born",
+    "city": "Place",
+    "contact": "Contact",
+    "badge": {
+      "leaving": "gave notice",
+      "left": "former"
+    },
+    "person": "Person",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "birthDate": "Date of birth",
+    "gender": "Gender",
+    "genders": {
+      "f": "female",
+      "m": "male",
+      "d": "diverse"
+    },
+    "addressContact": "Address and contact",
+    "street": "Street and number",
+    "postcode": "Postcode",
+    "country": "Country (DE, AT …)",
+    "phone": "Phone",
+    "email": "E-mail",
+    "whatsappConsent": "Agrees to messages by WhatsApp",
+    "membership": "Membership",
+    "joinedOn": "Joined on",
+    "noticeOn": "Notice received on",
+    "leftOn": "Member until",
+    "from": "From",
+    "until": "Until",
+    "addDepartment": "Add department",
+    "role": "Role",
+    "roles": {
+      "participant": "Participant",
+      "coach": "Coach",
+      "helper": "Helper"
+    },
+    "addGroup": "Add to a group …",
+    "contacts": "Contacts",
+    "contactsIntro": "Parents of children, emergency contacts and others to reach about this member.",
+    "contactKind": "Kind",
+    "kinds": {
+      "guardian": "Parent / guardian",
+      "emergency": "Emergency contact",
+      "other": "Other"
+    },
+    "relation": "Relation",
+    "relationHint": "e.g. mother",
+    "receivesMessages": "Gets club messages",
+    "addGuardian": "Add parent / guardian",
+    "addEmergency": "Add emergency contact",
+    "bank": "Bank and SEPA mandate",
+    "accountHolder": "Account holder",
+    "iban": "IBAN",
+    "mandateRef": "Mandate reference",
+    "mandateAuto": "set from the member number",
+    "mandateSigned": "Mandate signed on",
+    "ibanHint": "The IBAN is stored encrypted and shown masked. Type a new one to replace it.",
+    "showIban": "Show IBAN",
+    "removeIban": "Remove bank data",
+    "confirmRemoveIban": "Remove the IBAN of this member?",
+    "notes": "Notes",
+    "confirmDelete": "Delete {0} with all contacts and assignments? For someone who leaves, enter “Member until” instead."
+  },
+  "families": {
+    "family": "Family",
+    "new": "New family",
+    "intro": "A family membership brings members together, for example for a family rate. Each person stays a member of their own.",
+    "defaultName": "Family {0}",
+    "payer": "pays",
+    "addMember": "Add member",
+    "none": "No families yet.",
+    "confirmDelete": "Delete the family {0}? Its members stay members of the club."
+  },
+  "structure": {
+    "intro": "Departments and groups are optional: use both, only one of them, or none. Contact persons left empty are taken from the level above.",
+    "club": "Club",
+    "department": "Department",
+    "departments": "Departments",
+    "group": "Group",
+    "groups": "Groups",
+    "groupsWithout": "Groups without department",
+    "noDepartment": "No department",
+    "description": "Description",
+    "newGroup": "New group …",
+    "newDepartment": "New department …",
+    "addDepartment": "Add department",
+    "memberCount": "{0} members",
+    "groupCount": "{0} participants, {1} coaches",
+    "contact": "Contact person",
+    "deputy": "Deputy",
+    "nobody": "nobody yet",
+    "inherited": "{0} ({1})",
+    "from": {
+      "department": "from the department",
+      "club": "from the club"
+    },
+    "confirmDeleteDepartment": "Delete the department {0}?",
+    "confirmDeleteGroup": "Delete the group {0}? Its members stay in the club."
   }
 }

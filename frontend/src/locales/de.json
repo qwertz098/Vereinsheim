@@ -8,11 +8,17 @@
     "cancel": "Abbrechen",
     "edit": "Bearbeiten",
     "repeatPassword": "Passwort wiederholen",
-    "passwordsDiffer": "Die beiden Passwörter sind verschieden."
+    "passwordsDiffer": "Die beiden Passwörter sind verschieden.",
+    "remove": "Entfernen",
+    "search": "Suchen",
+    "noHits": "Nichts gefunden."
   },
   "nav": {
     "settings": "Einstellungen",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "members": "Mitglieder",
+    "families": "Familien",
+    "structure": "Struktur"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -116,5 +122,123 @@
       "name": "Nachrichten",
       "text": "E-Mails und WhatsApp-Nachrichten an Mitglieder, Gruppen und Eltern."
     }
+  },
+  "members": {
+    "new": "Neues Mitglied",
+    "back": "Zur Liste",
+    "searchPlaceholder": "Name, Nummer, Ort, E-Mail …",
+    "status": "Status",
+    "statusCurrent": "Aktuelle Mitglieder",
+    "statusActive": "Ungekündigt",
+    "statusLeaving": "Gekündigt",
+    "statusLeft": "Ehemalige",
+    "statusAll": "Alle",
+    "allDepartments": "Alle Bereiche",
+    "allGroups": "Alle Gruppen",
+    "count": "{0} Mitglieder",
+    "none": "Keine Mitglieder gefunden.",
+    "more": "Mehr anzeigen",
+    "no": "Mitgl.-Nr.",
+    "noAuto": "nächste freie Nummer",
+    "name": "Name",
+    "born": "Geboren",
+    "city": "Ort",
+    "contact": "Kontakt",
+    "badge": {
+      "leaving": "gekündigt",
+      "left": "ehemalig"
+    },
+    "person": "Person",
+    "firstName": "Vorname",
+    "lastName": "Nachname",
+    "birthDate": "Geburtsdatum",
+    "gender": "Geschlecht",
+    "genders": {
+      "f": "weiblich",
+      "m": "männlich",
+      "d": "divers"
+    },
+    "addressContact": "Anschrift und Kontakt",
+    "street": "Straße und Hausnummer",
+    "postcode": "PLZ",
+    "country": "Land (DE, AT …)",
+    "phone": "Telefon",
+    "email": "E-Mail",
+    "whatsappConsent": "Einverstanden mit Nachrichten per WhatsApp",
+    "membership": "Mitgliedschaft",
+    "joinedOn": "Eintritt am",
+    "noticeOn": "Kündigung eingegangen am",
+    "leftOn": "Mitglied bis",
+    "from": "Ab",
+    "until": "Bis",
+    "addDepartment": "Bereich hinzufügen",
+    "role": "Rolle",
+    "roles": {
+      "participant": "Teilnehmer",
+      "coach": "Übungsleiter",
+      "helper": "Helfer"
+    },
+    "addGroup": "Zu einer Gruppe hinzufügen …",
+    "contacts": "Kontakte",
+    "contactsIntro": "Eltern von Kindern, Notfallkontakte und andere, die zu diesem Mitglied erreichbar sein sollen.",
+    "contactKind": "Art",
+    "kinds": {
+      "guardian": "Eltern / Erziehungsberechtigte",
+      "emergency": "Notfallkontakt",
+      "other": "Sonstige"
+    },
+    "relation": "Beziehung",
+    "relationHint": "z. B. Mutter",
+    "receivesMessages": "Bekommt Vereinsnachrichten",
+    "addGuardian": "Elternteil hinzufügen",
+    "addEmergency": "Notfallkontakt hinzufügen",
+    "bank": "Bank und SEPA-Mandat",
+    "accountHolder": "Kontoinhaber",
+    "iban": "IBAN",
+    "mandateRef": "Mandatsreferenz",
+    "mandateAuto": "aus der Mitgliedsnummer",
+    "mandateSigned": "Mandat erteilt am",
+    "ibanHint": "Die IBAN wird verschlüsselt gespeichert und verdeckt angezeigt. Zum Ersetzen eine neue eintippen.",
+    "showIban": "IBAN anzeigen",
+    "removeIban": "Bankdaten entfernen",
+    "confirmRemoveIban": "Die IBAN dieses Mitglieds entfernen?",
+    "notes": "Notizen",
+    "confirmDelete": "{0} mit allen Kontakten und Zuordnungen löschen? Bei einem Austritt stattdessen „Mitglied bis“ eintragen."
+  },
+  "families": {
+    "family": "Familie",
+    "new": "Neue Familie",
+    "intro": "Eine Familienmitgliedschaft fasst Mitglieder zusammen, z. B. für einen Familienbeitrag. Jede Person bleibt eigenes Mitglied.",
+    "defaultName": "Familie {0}",
+    "payer": "zahlt",
+    "addMember": "Mitglied hinzufügen",
+    "none": "Noch keine Familien.",
+    "confirmDelete": "Familie {0} löschen? Ihre Mitglieder bleiben Mitglieder des Vereins."
+  },
+  "structure": {
+    "intro": "Bereiche und Gruppen sind optional: beides, nur eines davon oder keines. Leere Ansprechpartner kommen von der Ebene darüber.",
+    "club": "Verein",
+    "department": "Bereich",
+    "departments": "Bereiche",
+    "group": "Gruppe",
+    "groups": "Gruppen",
+    "groupsWithout": "Gruppen ohne Bereich",
+    "noDepartment": "Kein Bereich",
+    "description": "Beschreibung",
+    "newGroup": "Neue Gruppe …",
+    "newDepartment": "Neuer Bereich …",
+    "addDepartment": "Bereich hinzufügen",
+    "memberCount": "{0} Mitglieder",
+    "groupCount": "{0} Teilnehmer, {1} Übungsleiter",
+    "contact": "Ansprechpartner",
+    "deputy": "Vertretung",
+    "nobody": "noch niemand",
+    "inherited": "{0} ({1})",
+    "from": {
+      "department": "vom Bereich",
+      "club": "vom Verein"
+    },
+    "confirmDeleteDepartment": "Bereich {0} löschen?",
+    "confirmDeleteGroup": "Gruppe {0} löschen? Ihre Mitglieder bleiben im Verein."
   }
 }

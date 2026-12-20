@@ -14,6 +14,34 @@
 
 **Language:** the switch at the top changes the language at once and keeps it for your account.
 
+## Members
+
+### The member list
+
+*Members* shows today's members, including those who gave notice. Type in the search field and the list follows as you type: part of a name, the member number, place, e-mail or phone. Above the list you choose former members, all members, or one department or group; the address keeps the filter, so the back button and a reload show the same list.
+
+### Adding and changing a member
+
+*New member*: first name, last name and the joining date are enough; the member number is the next free one unless you type one. Everything else can follow later.
+
+- **Departments** (if your club has them) have their own from and until dates; fees will follow them.
+- **Groups:** a member can be in several groups, in each as participant, coach or helper.
+- **Contacts:** parents or guardians of children, emergency contacts and others, each with phone and e-mail. *Gets club messages* means messages to the member also go to this contact (for children: to the parents).
+- **WhatsApp:** tick it when the person agreed to messages by WhatsApp; the date of the agreement is kept.
+- **Bank and SEPA mandate:** account holder, IBAN, BIC, mandate reference and the date the mandate was signed. The IBAN is checked (country, length, check digits), stored encrypted and shown masked; *Show IBAN* shows it in full and is noted in the audit log. Type a new IBAN to replace it; *Remove bank data* deletes it. The mandate reference is taken from the member number unless you type one.
+
+**Leaving:** enter *Notice received on* and *Member until*. Until that day the member stays in the list marked *gave notice*, then moves to *Former members*. **Delete** is for someone entered by mistake, or whose data must go entirely.
+
+### Families
+
+A family brings members together, for example for a family rate; each person stays a member of their own. Under *Families* › *New family* add the members (search as you type) and mark who pays. Removing someone from the family keeps them in the club; deleting the family too.
+
+### Structure
+
+Departments and groups are optional: a club can use both, only groups, only departments, or neither. Under *Structure* you add, rename, move and delete them. A department that ever had members cannot be deleted (rename it instead); a group can, its members stay in the club.
+
+**Contact persons:** the club, each department and each group have a contact person and a deputy. What a level leaves empty comes from the level above, shown as "(from the department)" or "(from the club)". Pick a member by typing a name; ✕ empties it again, so the one from above applies.
+
 ## Settings
 
 ### Club look

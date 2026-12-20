@@ -144,11 +144,13 @@ button,
   cursor: pointer;
   text-decoration: none;
   color: var(--fg);
+  white-space: nowrap;
 }
 button:hover:not(:disabled) {
   border-color: var(--accent-text);
 }
-button.primary {
+button.primary,
+.button.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);

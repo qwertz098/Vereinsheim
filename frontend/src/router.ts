@@ -13,7 +13,11 @@ export const router = createRouter({
       component: () => import("./views/AdminLayout.vue"),
       meta: { admin: true },
       children: [
-        { path: "", redirect: { name: "settings" } },
+        { path: "", redirect: { name: "members" } },
+        { path: "members", name: "members", component: () => import("./views/members/MembersView.vue") },
+        { path: "members/:id", name: "member", component: () => import("./views/members/MemberEdit.vue") },
+        { path: "families", name: "families", component: () => import("./views/members/FamiliesView.vue") },
+        { path: "structure", name: "structure", component: () => import("./views/members/StructureView.vue") },
         { path: "settings/:tab?", name: "settings", component: () => import("./views/SettingsView.vue") },
       ],
     },

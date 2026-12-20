@@ -11,6 +11,7 @@ import os
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from cryptography.fernet import Fernet
 
@@ -35,6 +36,7 @@ class Settings:
     admin_nets: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]
     public_url: str
     admin_url: str
+    timezone: str
     admin_login: str
     admin_password: str
 
@@ -90,6 +92,14 @@ def _admin_password(value: str) -> str:
     return value
 
 
+def _timezone(name: str) -> str:
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ConfigError(f"VH_TIMEZONE: '{name}' is not a time zone (e.g. Europe/Berlin).") from exc
+    return name
+
+
 def load() -> Settings:
     """Read the environment. Raises ConfigError with a message for the operator."""
     dev = _flag("VH_DEV")
@@ -102,6 +112,7 @@ def load() -> Settings:
         admin_nets=_nets(os.environ.get("VH_ADMIN_NETS", DEFAULT_ADMIN_NETS)),
         public_url=os.environ.get("VH_PUBLIC_URL", "").strip().rstrip("/"),
         admin_url=os.environ.get("VH_ADMIN_URL", "").strip(),
+        timezone=_timezone(os.environ.get("VH_TIMEZONE", "").strip() or "Europe/Berlin"),
         admin_login=os.environ.get("VH_ADMIN_LOGIN", "").strip(),
         admin_password=_admin_password(os.environ.get("VH_ADMIN_PASSWORD", "")),
     )

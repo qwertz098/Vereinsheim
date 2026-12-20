@@ -24,6 +24,9 @@ async function logout(): Promise<void> {
         <span>{{ look.short_name || look.name || "Vereinsheim" }}</span>
       </RouterLink>
       <nav>
+        <RouterLink :to="{ name: 'members' }">{{ t("nav.members") }}</RouterLink>
+        <RouterLink :to="{ name: 'families' }">{{ t("nav.families") }}</RouterLink>
+        <RouterLink :to="{ name: 'structure' }">{{ t("nav.structure") }}</RouterLink>
         <RouterLink :to="{ name: 'settings' }"><WbIcon name="settings" /> {{ t("nav.settings") }}</RouterLink>
       </nav>
       <span class="spacer" />

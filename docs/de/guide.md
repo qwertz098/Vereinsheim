@@ -14,6 +14,34 @@
 
 **Sprache:** Der Umschalter oben wechselt die Sprache sofort und merkt sie sich für dein Konto.
 
+## Mitglieder
+
+### Die Mitgliederliste
+
+*Mitglieder* zeigt die heutigen Mitglieder, auch die gekündigten. Im Suchfeld folgt die Liste beim Tippen: ein Teil des Namens, die Mitgliedsnummer, Ort, E-Mail oder Telefon. Über der Liste wählst du Ehemalige, alle, oder einen Bereich bzw. eine Gruppe; die Adresse merkt sich den Filter, Zurück und Neuladen zeigen dieselbe Liste.
+
+### Mitglied anlegen und ändern
+
+*Neues Mitglied*: Vorname, Nachname und Eintrittsdatum genügen; die Mitgliedsnummer ist die nächste freie, wenn du keine eintippst. Alles andere kann später folgen.
+
+- **Bereiche** (wenn dein Verein welche hat) haben eigene Ab- und Bis-Daten; die Beiträge folgen ihnen.
+- **Gruppen:** Ein Mitglied kann in mehreren Gruppen sein, in jeder als Teilnehmer, Übungsleiter oder Helfer.
+- **Kontakte:** Eltern bzw. Erziehungsberechtigte von Kindern, Notfallkontakte und andere, jeweils mit Telefon und E-Mail. *Bekommt Vereinsnachrichten* heißt: Nachrichten an das Mitglied gehen auch an diesen Kontakt (bei Kindern: an die Eltern).
+- **WhatsApp:** abhaken, wenn die Person Nachrichten per WhatsApp zugestimmt hat; das Datum der Zustimmung wird gespeichert.
+- **Bank und SEPA-Mandat:** Kontoinhaber, IBAN, BIC, Mandatsreferenz und Datum des Mandats. Die IBAN wird geprüft (Land, Länge, Prüfziffern), verschlüsselt gespeichert und verdeckt angezeigt; *IBAN anzeigen* zeigt sie ganz und wird im Prüfprotokoll vermerkt. Zum Ersetzen eine neue IBAN eintippen; *Bankdaten entfernen* löscht sie. Die Mandatsreferenz entsteht aus der Mitgliedsnummer, wenn du keine eintippst.
+
+**Austritt:** *Kündigung eingegangen am* und *Mitglied bis* eintragen. Bis zu diesem Tag steht das Mitglied mit *gekündigt* in der Liste, danach unter *Ehemalige*. **Löschen** ist für versehentlich angelegte Mitglieder oder wenn die Daten ganz weg müssen.
+
+### Familien
+
+Eine Familie fasst Mitglieder zusammen, z. B. für einen Familienbeitrag; jede Person bleibt eigenes Mitglied. Unter *Familien* › *Neue Familie* die Mitglieder hinzufügen (Suche beim Tippen) und markieren, wer zahlt. Wer aus der Familie entfernt wird, bleibt im Verein; auch wenn die Familie gelöscht wird.
+
+### Struktur
+
+Bereiche und Gruppen sind optional: beides, nur Gruppen, nur Bereiche oder keines. Unter *Struktur* legst du sie an, benennst sie um, verschiebst und löschst sie. Ein Bereich, der jemals Mitglieder hatte, lässt sich nicht löschen (stattdessen umbenennen); eine Gruppe schon, ihre Mitglieder bleiben im Verein.
+
+**Ansprechpartner:** Der Verein, jeder Bereich und jede Gruppe haben einen Ansprechpartner und eine Vertretung. Was eine Ebene leer lässt, kommt von der Ebene darüber, angezeigt als „(vom Bereich)“ oder „(vom Verein)“. Ein Mitglied wählst du durch Tippen des Namens; ✕ leert das Feld wieder, dann gilt die Person von oben.
+
 ## Einstellungen
 
 ### Aussehen

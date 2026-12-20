@@ -14,6 +14,8 @@ dependencies = [
     "sqlalchemy>=2.1.10",
     "pydantic>=2.14.4",
     "cryptography>=51.0.1",
+    # time zone data for zoneinfo: slim images may lack the system copy
+    "tzdata>=2026.1",
 ]
 
 [dependency-groups]
@@ -51,3 +53,5 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# A deprecation in our own code fails the tests, so it is fixed while it is small.
+filterwarnings = ["error::DeprecationWarning:app"]

@@ -54,6 +54,100 @@ CREATE TABLE audit_log (
     detail TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX ix_audit_log_at ON audit_log(at);
+
+CREATE TABLE department (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    description TEXT NOT NULL DEFAULT '',
+    sort INTEGER NOT NULL DEFAULT 0,
+    contact_member_id INTEGER REFERENCES member(id) ON DELETE SET NULL,
+    deputy_member_id INTEGER REFERENCES member(id) ON DELETE SET NULL
+);
+
+CREATE TABLE sport_group (
+    id INTEGER PRIMARY KEY,
+    department_id INTEGER REFERENCES department(id) ON DELETE RESTRICT,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    sort INTEGER NOT NULL DEFAULT 0,
+    contact_member_id INTEGER REFERENCES member(id) ON DELETE SET NULL,
+    deputy_member_id INTEGER REFERENCES member(id) ON DELETE SET NULL
+);
+
+CREATE TABLE family (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    payer_member_id INTEGER REFERENCES member(id) ON DELETE SET NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE member (
+    id INTEGER PRIMARY KEY,
+    member_no TEXT UNIQUE,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    birth_date TEXT,
+    gender TEXT NOT NULL DEFAULT '',
+    street TEXT NOT NULL DEFAULT '',
+    postcode TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '',
+    country TEXT NOT NULL DEFAULT 'DE',
+    phone TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    whatsapp_on TEXT,
+    language TEXT NOT NULL DEFAULT '',
+    joined_on TEXT NOT NULL,
+    notice_on TEXT,
+    left_on TEXT,
+    family_id INTEGER REFERENCES family(id) ON DELETE SET NULL,
+    account_holder TEXT NOT NULL DEFAULT '',
+    iban_enc TEXT NOT NULL DEFAULT '',
+    iban_hint TEXT NOT NULL DEFAULT '',
+    bic TEXT NOT NULL DEFAULT '',
+    mandate_ref TEXT UNIQUE,
+    mandate_signed_on TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX ix_member_name ON member(last_name COLLATE NOCASE, first_name COLLATE NOCASE);
+CREATE INDEX ix_member_family ON member(family_id);
+CREATE INDEX ix_member_left ON member(left_on);
+
+CREATE TABLE member_department (
+    id INTEGER PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+    department_id INTEGER NOT NULL REFERENCES department(id) ON DELETE RESTRICT,
+    joined_on TEXT NOT NULL,
+    left_on TEXT
+);
+CREATE INDEX ix_member_department_member ON member_department(member_id);
+CREATE INDEX ix_member_department_department ON member_department(department_id);
+
+CREATE TABLE member_group (
+    member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+    group_id INTEGER NOT NULL REFERENCES sport_group(id) ON DELETE CASCADE,
+    role TEXT NOT NULL DEFAULT 'participant',
+    PRIMARY KEY (member_id, group_id)
+);
+CREATE INDEX ix_member_group_group ON member_group(group_id);
+
+CREATE TABLE member_contact (
+    id INTEGER PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL,
+    relation TEXT NOT NULL DEFAULT '',
+    phone TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    whatsapp_on TEXT,
+    receives_messages INTEGER NOT NULL DEFAULT 1,
+    notes TEXT NOT NULL DEFAULT '',
+    sort INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX ix_member_contact_member ON member_contact(member_id);
 """
 
 MIGRATIONS: list[str] = [V1]

@@ -50,6 +50,47 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "The module “{0}” is switched off (Settings › Modules).",
         "de": "Das Modul „{0}“ ist ausgeschaltet (Einstellungen › Module).",
     },
+    "name_taken": {"en": "The name “{0}” is taken.", "de": "Der Name „{0}“ ist schon vergeben."},
+    "department_in_use": {
+        "en": "The department still has {0} memberships (also former) and {1} groups. Rename it, or move the groups "
+              "and end the memberships first.",
+        "de": "Der Bereich hat noch {0} Mitgliedschaften (auch frühere) und {1} Gruppen. Umbenennen, oder erst die "
+              "Gruppen verschieben und die Mitgliedschaften beenden.",
+    },
+    "unknown_department": {"en": "There is no department {0}.", "de": "Es gibt keinen Bereich {0}."},
+    "unknown_group": {"en": "There is no group {0}.", "de": "Es gibt keine Gruppe {0}."},
+    "unknown_family": {"en": "There is no family {0}.", "de": "Es gibt keine Familie {0}."},
+    "unknown_member": {"en": "There is no member {0}.", "de": "Es gibt kein Mitglied {0}."},
+    "member_no_taken": {
+        "en": "The member number {0} is taken.", "de": "Die Mitgliedsnummer {0} ist schon vergeben."},
+    "mandate_ref_taken": {
+        "en": "The mandate reference {0} is taken.", "de": "Die Mandatsreferenz {0} ist schon vergeben."},
+    "bad_bic": {"en": "“{0}” is not a BIC.", "de": "„{0}“ ist keine BIC."},
+    "bad_iban_format": {"en": "“{0}” is not an IBAN.", "de": "„{0}“ ist keine IBAN."},
+    "bad_iban_country": {
+        "en": "{0}: SEPA direct debit does not reach this country.",
+        "de": "{0}: In dieses Land reicht die SEPA-Lastschrift nicht.",
+    },
+    "bad_iban_length": {
+        "en": "{0}: wrong length for this country.", "de": "{0}: falsche Länge für dieses Land."},
+    "bad_iban_checksum": {
+        "en": "{0}: the check digits do not fit, probably a typo.",
+        "de": "{0}: Die Prüfziffern passen nicht, wahrscheinlich ein Tippfehler.",
+    },
+    "left_before_joined": {
+        "en": "The leaving date is before the joining date.", "de": "Das Austrittsdatum liegt vor dem Eintritt."},
+    "notice_before_joined": {
+        "en": "The notice date is before the joining date.", "de": "Die Kündigung liegt vor dem Eintritt."},
+    "born_after_joined": {
+        "en": "The birth date is after the joining date.", "de": "Das Geburtsdatum liegt nach dem Eintritt."},
+    "account_holder_missing": {
+        "en": "With an IBAN the account holder is needed.", "de": "Zur IBAN gehört der Kontoinhaber."},
+    "payer_not_in_family": {
+        "en": "Who pays must be a member of the family.", "de": "Wer zahlt, muss zur Familie gehören."},
+    "data_key_wrong": {
+        "en": "The bank data cannot be read: VH_DATA_KEY is not the key it was saved with.",
+        "de": "Die Bankdaten sind nicht lesbar: VH_DATA_KEY ist nicht der Schlüssel, mit dem sie gespeichert wurden.",
+    },
     "internal": {"en": "Something went wrong on the server.", "de": "Auf dem Server ist etwas schiefgegangen."},
 }
 

@@ -1,0 +1,119 @@
+// Shapes of the server's answers that several pages use.
+export type Status = "active" | "leaving" | "left";
+export type GroupRole = "participant" | "coach" | "helper";
+export type ContactKind = "guardian" | "emergency" | "other";
+
+export interface FamilyRef {
+  id: number;
+  name: string;
+}
+
+export interface MemberRow {
+  id: number;
+  member_no: string | null;
+  first_name: string;
+  last_name: string;
+  birth_date: string | null;
+  age: number | null;
+  city: string;
+  phone: string;
+  email: string;
+  status: Status;
+  family: FamilyRef | null;
+  departments: string[];
+  iban_masked: string;
+}
+
+export interface Contact {
+  id?: number;
+  kind: ContactKind;
+  name: string;
+  relation: string;
+  phone: string;
+  email: string;
+  whatsapp_on: string | null;
+  receives_messages: boolean;
+  notes: string;
+}
+
+export interface Member {
+  id: number;
+  member_no: string | null;
+  first_name: string;
+  last_name: string;
+  birth_date: string | null;
+  age: number | null;
+  gender: string;
+  street: string;
+  postcode: string;
+  city: string;
+  country: string;
+  phone: string;
+  email: string;
+  whatsapp_on: string | null;
+  language: string;
+  joined_on: string;
+  notice_on: string | null;
+  left_on: string | null;
+  status: Status;
+  family: FamilyRef | null;
+  account_holder: string;
+  iban_masked: string;
+  has_iban: boolean;
+  bic: string;
+  mandate_ref: string | null;
+  mandate_signed_on: string | null;
+  notes: string;
+  departments: { department_id: number; department: string; joined_on: string; left_on: string | null }[];
+  groups: { group_id: number; group: string; role: GroupRole }[];
+  contacts: Contact[];
+}
+
+export interface PersonRef {
+  member_id: number;
+  name: string;
+  phone: string;
+  email: string;
+  source: "own" | "department" | "club";
+}
+
+export interface Contacts {
+  contact: PersonRef | null;
+  deputy: PersonRef | null;
+  own_contact_member_id: number | null;
+  own_deputy_member_id: number | null;
+}
+
+export interface Group {
+  id: number;
+  department_id: number | null;
+  name: string;
+  description: string;
+  sort: number;
+  members: number;
+  coaches: number;
+  contacts: Contacts;
+}
+
+export interface Department {
+  id: number;
+  name: string;
+  description: string;
+  sort: number;
+  members: number;
+  contacts: Contacts;
+  groups: Group[];
+}
+
+export interface Structure {
+  items: Department[];
+  groups_without_department: Group[];
+}
+
+export interface Family {
+  id: number;
+  name: string;
+  payer_member_id: number | null;
+  notes: string;
+  members: { id: number; first_name: string; last_name: string; status: Status }[];
+}
