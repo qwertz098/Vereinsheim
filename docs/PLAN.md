@@ -139,7 +139,7 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 - Werkbank-Look hell/dunkel mit IBM Plex Sans und JetBrains Mono (als woff2 eingebaut, ohne Internet), Icons aus `bausteine/wb-icons`, Mehrfachauswahl mit `bausteine/wb-multi` (z. B. Gruppen eines Mitglieds), einheitliche Feldabstände.
 - Menüband und Kopfleiste nach Suite-Vorbild höchstens für die Verwaltung am Rechner. Anwesenheitslisten und Aufnahmeportal sind fürs Handy und dürfen einen eigenen, schlanken Kopf haben (Konvention: Telefon-Oberflächen mit eigenem Kopf).
-- Datumsformat nach Konvention `yyyy-mm-dd`.
+- Datumsformat richtet sich nach der Sprache (i18n): Deutsch `20.12.2026`, Englisch nach englischer Locale. Abweichung von der Konvention `yyyy-mm-dd`, entschieden am 20.12.2026 (Kristian: „I18n“). Intern und in Dateien (Datenbank, API, SEPA-XML) bleibt es bei ISO 8601.
 
 ### Leistung
 
@@ -156,7 +156,6 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 ### Noch zu klären
 
-- Datumsformat: Die Konvention sagt überall `yyyy-mm-dd`. Für eine Vereinsoberfläche in Deutsch wäre `20.12.2026` üblicher. Ausnahme für die deutsche Oberfläche oder bei der Konvention bleiben?
 - Look der öffentlichen Homepage: Werkbank-Look oder eigene Vereinsfarben und Logo?
 
 ## Umsetzung in Stufen
