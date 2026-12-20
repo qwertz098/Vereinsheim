@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
+import BrandMark from "../components/BrandMark.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
+import MadeWith from "../components/MadeWith.vue";
 import { look } from "../theme";
 
 const { t } = useI18n();
@@ -10,12 +12,13 @@ const { t } = useI18n();
 <template>
   <main class="public">
     <header>
-      <img v-if="look.logo_url" :src="look.logo_url" alt="" class="logo" />
+      <BrandMark :size="48" />
       <h1>{{ look.name || "Vereinsheim" }}</h1>
       <LanguageSwitch />
     </header>
     <p class="muted">{{ t("home.soon") }}</p>
     <a :href="look.admin_url || '/admin'" class="admin-link">{{ t("home.admin") }}</a>
+    <MadeWith />
   </main>
 </template>
 
@@ -36,10 +39,6 @@ header {
 header h1 {
   flex: 1;
   margin: 0;
-}
-.logo {
-  height: 48px;
-  width: auto;
 }
 .admin-link {
   font-size: 0.9rem;

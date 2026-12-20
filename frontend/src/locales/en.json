@@ -62,7 +62,9 @@
       "primary": "Main colour",
       "accent": "Second colour",
       "chooseLogo": "Choose logo …",
-      "removeLogo": "Remove logo"
+      "removeLogo": "Remove logo",
+      "preview": "Preview",
+      "previewHint": "Without a logo of its own the club gets the Vereinsheim mark in its colours. The same picture becomes the browser tab icon and the app icon."
     },
     "admins": {
       "login": "Username",
@@ -487,5 +489,8 @@
     "prefill": "Confirmation links show the member's earlier answers (else only the first name)",
     "prefillForced": "Set by the server (VH_CONSENT_PREFILL); the switch here has no effect.",
     "keepDays": "Delete sign-ups not accepted after (days)"
+  },
+  "brand": {
+    "madeWith": "with Vereinsheim"
   }
 }

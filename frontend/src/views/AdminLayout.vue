@@ -3,7 +3,9 @@ import { onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
+import BrandMark from "../components/BrandMark.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
+import MadeWith from "../components/MadeWith.vue";
 import WbIcon from "../components/WbIcon.vue";
 import { loadModules, modules } from "../modules";
 import { me, signOut } from "../session";
@@ -23,7 +25,7 @@ async function logout(): Promise<void> {
   <div class="admin">
     <header class="top">
       <RouterLink to="/admin" class="brand">
-        <img v-if="look.logo_url" :src="look.logo_url" alt="" />
+        <BrandMark :size="28" />
         <span>{{ look.short_name || look.name || "Vereinsheim" }}</span>
       </RouterLink>
       <nav>
@@ -43,6 +45,7 @@ async function logout(): Promise<void> {
     <main class="content">
       <RouterView />
     </main>
+    <MadeWith />
   </div>
 </template>
 
@@ -63,9 +66,6 @@ async function logout(): Promise<void> {
   font-weight: 600;
   color: var(--fg);
   text-decoration: none;
-}
-.brand img {
-  height: 28px;
 }
 nav {
   display: flex;

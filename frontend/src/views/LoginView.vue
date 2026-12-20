@@ -5,7 +5,9 @@ import { useRoute, useRouter } from "vue-router";
 
 import { api, ApiError } from "../api";
 import ErrorNote from "../components/ErrorNote.vue";
+import BrandMark from "../components/BrandMark.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
+import MadeWith from "../components/MadeWith.vue";
 import { useAction } from "../composables";
 import { setUp, signIn } from "../session";
 import { look } from "../theme";
@@ -50,6 +52,7 @@ async function submit(): Promise<void> {
   <main class="login">
     <form class="card stack" @submit.prevent="submit">
       <div class="head">
+        <BrandMark :size="40" />
         <h1>{{ look.short_name || look.name || "Vereinsheim" }}</h1>
         <LanguageSwitch />
       </div>
@@ -90,6 +93,7 @@ async function submit(): Promise<void> {
         </button>
       </template>
     </form>
+    <MadeWith />
   </main>
 </template>
 
@@ -101,11 +105,11 @@ async function submit(): Promise<void> {
 }
 .head {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 8px;
 }
 .head h1 {
+  flex: 1;
   margin: 0;
 }
 </style>

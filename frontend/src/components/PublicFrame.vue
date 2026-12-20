@@ -1,17 +1,20 @@
 <script setup lang="ts">
-// The frame of every public page: club logo and name, language switch, the club's colour.
+// The frame of every public page: club mark (its logo or the Vereinsheim mark in its colours) and name, language switch, the club's colour.
 import { look } from "../theme";
+import BrandMark from "./BrandMark.vue";
 import LanguageSwitch from "./LanguageSwitch.vue";
+import MadeWith from "./MadeWith.vue";
 </script>
 
 <template>
   <main class="public">
     <header>
-      <img v-if="look.logo_url" :src="look.logo_url" alt="" class="logo" />
+      <BrandMark :size="44" />
       <strong class="name">{{ look.name || "Vereinsheim" }}</strong>
       <LanguageSwitch />
     </header>
     <slot />
+    <MadeWith />
   </main>
 </template>
 
@@ -32,9 +35,5 @@ header {
 .name {
   flex: 1;
   font-size: 1.2rem;
-}
-.logo {
-  height: 44px;
-  width: auto;
 }
 </style>

@@ -89,6 +89,7 @@ Name, Kurzname, zwei Farben und das Logo des Vereins. Sie erscheinen im Aufnahme
 
 - **Ändern:** bearbeiten und *Speichern*; gespeichert wird nur, was du geändert hast. **Logo entfernen:** *Logo entfernen*, dann *Speichern*.
 - Das Logo darf höchstens 200 KB groß sein (PNG, JPEG, WebP oder SVG).
+- **Dein Verein statt Vereinsheim:** Die App kommt als *Vereinsheim* mit eigenem Zeichen (ein Dach über drei Leuten). Name und Logo deines Vereins ersetzen es überall: Kopfzeile, Anmeldung, öffentliche Seiten, das Symbol im Browser-Tab und das App-Symbol auf dem Handy. Ohne eigenes Logo bekommt der Verein das Vereinsheim-Zeichen in seinen beiden Farben (die Zweitfarbe ist die Person in der Mitte). Die *Vorschau* zeigt das Zeichen so, wie es erscheinen wird, schon vor dem Speichern. Eine kleine Zeile „mit Vereinsheim“ bleibt unten auf den Seiten.
 
 ### Module
 

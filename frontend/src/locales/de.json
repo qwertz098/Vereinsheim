@@ -62,7 +62,9 @@
       "primary": "Hauptfarbe",
       "accent": "Zweitfarbe",
       "chooseLogo": "Logo wählen …",
-      "removeLogo": "Logo entfernen"
+      "removeLogo": "Logo entfernen",
+      "preview": "Vorschau",
+      "previewHint": "Ohne eigenes Logo bekommt der Verein das Vereinsheim-Zeichen in seinen Farben. Dasselbe Bild wird zum Symbol im Browser-Tab und zum App-Symbol."
     },
     "admins": {
       "login": "Benutzername",
@@ -487,5 +489,8 @@
     "prefill": "Bestätigungslinks zeigen die bisherigen Antworten des Mitglieds (sonst nur den Vornamen)",
     "prefillForced": "Vom Server festgelegt (VH_CONSENT_PREFILL); der Schalter hier wirkt nicht.",
     "keepDays": "Nicht angenommene Anmeldungen löschen nach (Tagen)"
+  },
+  "brand": {
+    "madeWith": "mit Vereinsheim"
   }
 }

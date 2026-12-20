@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import BrandMark from "../../components/BrandMark.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { changed, useAction } from "../../composables";
 import { applyLook, type ClubLook } from "../../theme";
@@ -22,6 +23,8 @@ const form = ref<Form | null>(null);
 const logoUrl = ref("");
 const newLogo = ref<string | null>(null); // a data URL to upload, "" to remove, null: unchanged
 const { busy, error, done, run } = useAction();
+// The logo as it will be after saving: the newly chosen one, none (removed) or the stored one.
+const previewLogo = computed(() => (newLogo.value === null ? logoUrl.value : newLogo.value));
 
 function fill(look: ClubLook): void {
   const values = { name: look.name, short_name: look.short_name, primary: look.primary, accent: look.accent };
@@ -82,15 +85,28 @@ async function save(): Promise<void> {
       </label>
     </div>
     <div class="logo-row">
-      <img v-if="newLogo || (newLogo === null && logoUrl)" :src="newLogo || logoUrl" alt="" />
+      <img v-if="previewLogo" :src="previewLogo" alt="" />
       <label class="button">
         {{ t("settings.look.chooseLogo") }}
         <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden @change="pickLogo" />
       </label>
-      <button v-if="newLogo || (newLogo === null && logoUrl)" type="button" @click="newLogo = ''">
+      <button v-if="previewLogo" type="button" @click="newLogo = ''">
         {{ t("settings.look.removeLogo") }}
       </button>
     </div>
+    <section class="preview stack" :aria-label="t('settings.look.preview')">
+      <h3>{{ t("settings.look.preview") }}</h3>
+      <div class="preview-bar" :style="{ borderBottomColor: form.primary }">
+        <BrandMark :size="28" :primary="form.primary" :accent="form.accent" :logo="previewLogo" />
+        <strong>{{ form.short_name || form.name || "Vereinsheim" }}</strong>
+      </div>
+      <div class="preview-icons">
+        <BrandMark :size="64" :primary="form.primary" :accent="form.accent" :logo="previewLogo" />
+        <BrandMark :size="32" :primary="form.primary" :accent="form.accent" :logo="previewLogo" />
+        <BrandMark :size="16" :primary="form.primary" :accent="form.accent" :logo="previewLogo" />
+      </div>
+      <p class="muted">{{ t("settings.look.previewHint") }}</p>
+    </section>
     <ErrorNote :error="error" />
     <p v-if="done" class="note ok">{{ t("common.saved") }}</p>
     <div class="actions">
@@ -113,6 +129,25 @@ async function save(): Promise<void> {
   border-radius: var(--radius);
   padding: 4px;
   background: #fff;
+}
+.preview h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: var(--radius);
+}
+.preview-icons {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
 }
 input[type="color"] {
   width: 64px;

@@ -89,6 +89,7 @@ Name, short name, two colours and the logo of the club. They appear on the sign-
 
 - **Change:** edit and *Save*; only what you changed is saved. **Remove the logo:** *Remove logo*, then *Save*.
 - The logo may be at most 200 KB (PNG, JPEG, WebP or SVG).
+- **Your club instead of Vereinsheim:** the app comes as *Vereinsheim* with its own mark (a roof over three people). Your club's name and logo replace it everywhere: page header, sign-in, public pages, the icon in the browser tab and the app icon on the phone. Without a logo of your own the club gets the Vereinsheim mark in its two colours (the second colour is the person in the middle). *Preview* shows the mark as it will appear, before you save. A small line "with Vereinsheim" stays at the foot of the pages.
 
 ### Modules
 

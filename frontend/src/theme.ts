@@ -2,6 +2,7 @@
 import { reactive } from "vue";
 
 import { api } from "./api";
+import { applyIcons } from "./brand";
 
 export interface ClubLook {
   name: string;
@@ -82,6 +83,7 @@ function paint(): void {
   root.setProperty("--on-accent", onColour(look.primary));
   root.setProperty("--accent-text", readable(look.primary, panel, fg));
   root.setProperty("--club-accent", look.accent);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", look.primary);
 }
 
 dark?.addEventListener("change", paint);
@@ -89,7 +91,8 @@ dark?.addEventListener("change", paint);
 export function applyLook(value: ClubLook): void {
   Object.assign(look, value);
   paint();
-  document.title = value.short_name || value.name;
+  applyIcons(look);
+  document.title = value.short_name || value.name || "Vereinsheim";
 }
 
 export async function loadLook(): Promise<ClubLook> {
