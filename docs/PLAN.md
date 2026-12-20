@@ -26,6 +26,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Einzug nachträglich nach Ende des Zeitraums, damit Ein- und Austritte feststehen.
 - Anteilige Beiträge bei Eintritt und Austritt; angefangene Zeiträume werden voll berechnet.
 - Die App erzeugt eine SEPA-Lastschriftdatei (XML, pain.008) für den Upload ins Online-Banking.
+- Rückmeldung „bezahlt“: von Hand und aus dem Kontoauszug (camt.053/054 oder CSV); offene Posten, Hinweis am Mitglied, Zahlungserinnerung, Rücklastschrift-Gebühr (ergänzt 20.12.2026).
 
 ### Mitgliederportal und Aufnahme
 
