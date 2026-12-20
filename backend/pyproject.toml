@@ -7,7 +7,10 @@ requires-python = ">=3.13"
 # Lower bounds only (conventions, section 2). Licences: MIT, Apache-2.0, BSD only (checked by scripts/check_licenses.py).
 dependencies = [
     "fastapi>=0.168",
-    "uvicorn[standard]>=0.56",
+    "uvicorn>=0.56",
+    # the fast event loop and HTTP parser of uvicorn, without the rest of its "standard" extra (file watcher, YAML)
+    "uvloop>=0.22; sys_platform != 'win32'",
+    "httptools>=0.7",
     "sqlalchemy>=2.1.10",
     "pydantic>=2.14.4",
     "cryptography>=51.0.1",
@@ -15,7 +18,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29",  # FastAPI's TestClient
+    "httpx2>=2.18",  # FastAPI's TestClient
     "pytest>=9.2",
     "ruff>=0.17.7",
     "mypy>=2.4.1",

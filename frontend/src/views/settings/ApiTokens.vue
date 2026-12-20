@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
+import { useAction } from "../../composables";
 
 interface Token {
   id: number;
@@ -17,40 +18,32 @@ const { t, d } = useI18n();
 const tokens = ref<Token[]>([]);
 const name = ref("");
 const fresh = ref<string | null>(null);
-const error = ref<unknown>(null);
+const { error, busy, run } = useAction();
 
 async function load(): Promise<void> {
   tokens.value = (await api.get<{ items: Token[] }>("/api-tokens")).items;
 }
 
-async function guarded(work: () => Promise<unknown>): Promise<void> {
-  error.value = null;
-  try {
-    await work();
-    await load();
-  } catch (err) {
-    error.value = err;
-  }
-}
-
 const create = () =>
-  guarded(async () => {
+  run(async () => {
     fresh.value = (await api.post<Token & { token: string }>("/api-tokens", { name: name.value })).token;
     name.value = "";
+    await load();
   });
 const remove = (tok: Token) =>
-  guarded(async () => {
+  run(async () => {
     if (confirm(t("settings.tokens.confirmDelete", [tok.name]))) await api.del(`/api-tokens/${tok.id}`);
+    await load();
   });
 
-onMounted(() => guarded(async () => undefined));
+onMounted(() => run(load));
 </script>
 
 <template>
   <div class="stack">
     <p class="muted">
       {{ t("settings.tokens.intro") }}
-      <a href="/api/docs" target="_blank" rel="noopener">{{ t("settings.tokens.reference") }}</a>
+      <RouterLink :to="{ name: 'settings', params: { tab: 'api' } }">{{ t("settings.tabs.api") }}</RouterLink>
     </p>
     <ErrorNote :error="error" />
     <div v-if="fresh" class="note ok">
@@ -71,10 +64,12 @@ onMounted(() => guarded(async () => undefined));
         </thead>
         <tbody>
           <tr v-for="tok in tokens" :key="tok.id">
-            <td>{{ tok.name }}</td>
-            <td>{{ tok.user_login }}</td>
-            <td class="num">{{ d(new Date(tok.created_at), "date") }}</td>
-            <td class="num">{{ tok.last_used_at ? d(new Date(tok.last_used_at), "datetime") : "–" }}</td>
+            <td :data-label="t('settings.tokens.name')">{{ tok.name }}</td>
+            <td :data-label="t('settings.tokens.owner')">{{ tok.user_login }}</td>
+            <td :data-label="t('settings.tokens.created')" class="num">{{ d(new Date(tok.created_at), "date") }}</td>
+            <td :data-label="t('settings.tokens.lastUsed')" class="num">
+              {{ tok.last_used_at ? d(new Date(tok.last_used_at), "datetime") : "–" }}
+            </td>
             <td><button type="button" class="danger" @click="remove(tok)">{{ t("common.delete") }}</button></td>
           </tr>
         </tbody>
@@ -83,9 +78,9 @@ onMounted(() => guarded(async () => undefined));
     <form class="card actions" @submit.prevent="create">
       <label class="field grow">
         <span>{{ t("settings.tokens.name") }}</span>
-        <input v-model="name" required :placeholder="t('settings.tokens.namePlaceholder')" />
+        <input v-model="name" required maxlength="200" :placeholder="t('settings.tokens.namePlaceholder')" />
       </label>
-      <button class="primary" type="submit">{{ t("settings.tokens.create") }}</button>
+      <button class="primary" type="submit" :disabled="busy">{{ t("settings.tokens.create") }}</button>
     </form>
   </div>
 </template>

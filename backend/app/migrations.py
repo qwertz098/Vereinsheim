@@ -1,10 +1,13 @@
 """Schema versions. Each entry brings the database from version i to i + 1 and runs in its own transaction.
 
 Rules: never change a migration that has been released; add a new one. `models.py` mirrors the result, and
-`tests/test_schema.py` checks that both agree. Until the first release (0.1.0) migration 1 is the whole schema.
+`tests/test_basics.py::test_schema_matches_models` checks that both agree. Until the first release (0.1.0)
+migration 1 is the whole schema (decisions 2026-12-20).
 """
 
-from sqlalchemy import Engine, text
+import sqlite3
+
+from sqlalchemy import Engine
 
 V1 = """
 CREATE TABLE setting (
@@ -70,12 +73,22 @@ def migrate(engine: Engine) -> int:
             "Start the newer version of Vereinsheim or restore a backup."
         )
     for target, script in enumerate(MIGRATIONS[version:], start=version + 1):
-        with engine.begin() as conn:
-            for statement in _statements(script):
-                conn.execute(text(statement))
+        with engine.execution_options(sqlite_begin="IMMEDIATE").begin() as conn:
+            for statement in statements(script):
+                conn.exec_driver_sql(statement)
             conn.exec_driver_sql(f"PRAGMA user_version = {target}")
     return len(MIGRATIONS)
 
 
-def _statements(script: str) -> list[str]:
-    return [s.strip() for s in script.split(";") if s.strip()]
+def statements(script: str) -> list[str]:
+    """The statements of a script, split where SQLite itself says a statement is complete (so a semicolon inside a
+    text literal or a trigger body does not cut it)."""
+    out, current = [], ""
+    for line in script.splitlines(keepends=True):
+        current += line
+        if sqlite3.complete_statement(current):
+            out.append(current.strip())
+            current = ""
+    if current.strip():
+        raise ValueError(f"incomplete SQL statement: {current.strip()[:60]}")
+    return out

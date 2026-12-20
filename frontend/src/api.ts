@@ -1,4 +1,6 @@
 // The only way the web app talks to the server: the command routes under /api/v1 (no logic here, conventions §5).
+// Error texts come from the server in the reader's language (Accept-Language); the app has its own only for errors
+// that never reach the server (offline).
 import { currentLocale } from "./i18n";
 
 export class ApiError extends Error {
@@ -7,12 +9,19 @@ export class ApiError extends Error {
     public code: string,
     message: string,
     public args: string[] = [],
+    public fields: string[] = [],
   ) {
     super(message);
   }
 }
 
 type Query = Record<string, string | number | boolean | undefined | null | (string | number)[]>;
+
+/** Called when the server says the sign-in is gone (401), except for the sign-in routes themselves. */
+const signedOutHandlers: (() => void)[] = [];
+export function whenSignedOut(handler: () => void): void {
+  signedOutHandlers.push(handler);
+}
 
 function withQuery(path: string, query?: Query): string {
   if (!query) return path;
@@ -40,12 +49,13 @@ export async function call<T>(method: string, path: string, body?: unknown, quer
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, "offline", "The server cannot be reached.");
+    throw new ApiError(0, "offline", "");
   }
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    const err = (data ?? {}) as { code?: string; detail?: string; args?: string[] };
-    throw new ApiError(response.status, err.code ?? "internal", err.detail ?? response.statusText, err.args ?? []);
+    const err = (data ?? {}) as { code?: string; detail?: string; args?: string[]; fields?: string[] };
+    if (response.status === 401 && !path.startsWith("/auth/")) signedOutHandlers.forEach((h) => h());
+    throw new ApiError(response.status, err.code ?? "internal", err.detail ?? "", err.args ?? [], err.fields ?? []);
   }
   return data as T;
 }

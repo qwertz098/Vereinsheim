@@ -60,14 +60,15 @@ export function setLocale(locale: Locale): void {
   }
 }
 
-/** The text for an API error: the app's own translation of its code, else the server's text. */
+/** The text for an error: the server's own text (already in the reader's language), else the app's text for errors
+ * that never reached the server, else a general one. */
 export function errorText(err: unknown): string {
   const t = i18n.global.t;
   if (err && typeof err === "object" && "code" in err) {
-    const e = err as { code: string; message: string; args?: string[] };
+    const e = err as { code: string; message?: string; args?: string[] };
+    if (e.message) return e.message;
     const key = `errors.${e.code}`;
     if (i18n.global.te(key)) return t(key, e.args ?? []);
-    return e.message;
   }
   return t("errors.internal");
 }

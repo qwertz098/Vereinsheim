@@ -1,34 +1,48 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
+import { api, ApiError } from "../api";
 import ErrorNote from "../components/ErrorNote.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
-import { signIn } from "../session";
+import { useAction } from "../composables";
+import { setUp, signIn } from "../session";
 import { look } from "../theme";
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
+const state = ref<"loading" | "login" | "setup" | "unreachable">("loading");
 const login = ref("");
+const name = ref("");
 const password = ref("");
-const busy = ref(false);
-const error = ref<unknown>(null);
-const unreachable = route.query.unreachable === "1";
+const repeat = ref("");
+const mismatch = ref(false);
+const { busy, error, run } = useAction();
+
+onMounted(async () => {
+  // Ask the server each time: the same page shows the sign-in on the administration site and a hint elsewhere.
+  try {
+    const { needs_setup } = await api.get<{ needs_setup: boolean }>("/auth/setup");
+    state.value = needs_setup ? "setup" : "login";
+  } catch (err) {
+    state.value = err instanceof ApiError && err.status === 404 ? "unreachable" : "login";
+  }
+});
+
+async function goOn(): Promise<void> {
+  const next = typeof route.query.next === "string" && route.query.next.startsWith("/admin") ? route.query.next : "/admin";
+  await router.replace(next);
+}
 
 async function submit(): Promise<void> {
-  busy.value = true;
-  error.value = null;
-  try {
-    await signIn(login.value, password.value);
-    const next = typeof route.query.next === "string" && route.query.next.startsWith("/admin") ? route.query.next : "/admin";
-    await router.replace(next);
-  } catch (err) {
-    error.value = err;
-  } finally {
-    busy.value = false;
-  }
+  mismatch.value = state.value === "setup" && password.value !== repeat.value;
+  if (mismatch.value) return;
+  await run(() =>
+    state.value === "setup" ? setUp(login.value, name.value, password.value) : signIn(login.value, password.value),
+  );
+  if (!error.value) await goOn();
 }
 </script>
 
@@ -39,18 +53,41 @@ async function submit(): Promise<void> {
         <h1>{{ look.short_name || look.name || "Vereinsheim" }}</h1>
         <LanguageSwitch />
       </div>
-      <p v-if="unreachable" class="note">{{ t("login.unreachable") }}</p>
-      <template v-else>
+      <template v-if="state === 'unreachable'">
+        <p class="note">{{ t("login.unreachable") }}</p>
+        <p v-if="look.admin_url">
+          {{ t("login.adminAt") }} <a :href="look.admin_url">{{ look.admin_url }}</a>
+        </p>
+      </template>
+      <template v-else-if="state !== 'loading'">
+        <p v-if="state === 'setup'" class="note">{{ t("login.setupIntro") }}</p>
         <label class="field">
           <span>{{ t("login.login") }}</span>
-          <input v-model="login" autocomplete="username" required autofocus />
+          <input v-model="login" autocomplete="username" required autofocus maxlength="200" />
+        </label>
+        <label v-if="state === 'setup'" class="field">
+          <span>{{ t("settings.admins.name") }}</span>
+          <input v-model="name" autocomplete="name" maxlength="200" />
         </label>
         <label class="field">
-          <span>{{ t("login.password") }}</span>
-          <input v-model="password" type="password" autocomplete="current-password" required />
+          <span>{{ state === "setup" ? t("settings.admins.password") : t("login.password") }}</span>
+          <input
+            v-model="password"
+            type="password"
+            :autocomplete="state === 'setup' ? 'new-password' : 'current-password'"
+            :minlength="state === 'setup' ? 10 : undefined"
+            required
+          />
         </label>
+        <label v-if="state === 'setup'" class="field">
+          <span>{{ t("common.repeatPassword") }}</span>
+          <input v-model="repeat" type="password" autocomplete="new-password" required />
+        </label>
+        <p v-if="mismatch" class="note error" role="alert">{{ t("common.passwordsDiffer") }}</p>
         <ErrorNote :error="error" />
-        <button class="primary" type="submit" :disabled="busy">{{ t("login.submit") }}</button>
+        <button class="primary" type="submit" :disabled="busy">
+          {{ state === "setup" ? t("login.setupSubmit") : t("login.submit") }}
+        </button>
       </template>
     </form>
   </main>
@@ -58,7 +95,7 @@ async function submit(): Promise<void> {
 
 <style scoped>
 .login {
-  max-width: 380px;
+  max-width: 400px;
   margin: 10vh auto;
   padding: 0 16px;
 }

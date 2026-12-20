@@ -4,39 +4,41 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { LOCALES } from "../../i18n";
-import { adopt, type Me, me } from "../../session";
+import { useAction } from "../../composables";
+import { type Locale, LOCALES, setLocale } from "../../i18n";
+import { type Me, me } from "../../session";
 
 const { t } = useI18n();
 const form = reactive({ name: me.value?.name ?? "", email: me.value?.email ?? "", language: me.value?.language ?? "" });
-const pw = reactive({ current_password: "", new_password: "" });
-const error = ref<unknown>(null);
-const saved = ref(false);
+const pw = reactive({ current_password: "", new_password: "", repeat: "" });
+const mismatch = ref(false);
+const { error, done, busy, run } = useAction();
 
-async function save(body: object): Promise<void> {
-  error.value = null;
-  saved.value = false;
-  try {
-    adopt(await api.patch<Me>("/me", body));
-    saved.value = true;
-  } catch (err) {
-    error.value = err;
+async function save(): Promise<void> {
+  const user = await run(() => api.patch<Me>("/me", form));
+  if (user) {
+    me.value = user;
+    if (user.language) setLocale(user.language as Locale);
   }
 }
 
 async function changePassword(): Promise<void> {
-  await save(pw);
-  if (saved.value) Object.assign(pw, { current_password: "", new_password: "" });
+  mismatch.value = pw.new_password !== pw.repeat;
+  if (mismatch.value) return;
+  const user = await run(() =>
+    api.patch<Me>("/me", { current_password: pw.current_password, new_password: pw.new_password }),
+  );
+  if (user) Object.assign(pw, { current_password: "", new_password: "", repeat: "" });
 }
 </script>
 
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <p v-if="saved" class="note ok">{{ t("common.saved") }}</p>
-    <form class="card stack" @submit.prevent="save(form)">
+    <p v-if="done" class="note ok">{{ t("common.saved") }}</p>
+    <form class="card stack" @submit.prevent="save">
       <div class="fields">
-        <label class="field"><span>{{ t("settings.admins.name") }}</span><input v-model="form.name" /></label>
+        <label class="field"><span>{{ t("settings.admins.name") }}</span><input v-model="form.name" maxlength="200" /></label>
         <label class="field"><span>{{ t("settings.admins.email") }}</span><input v-model="form.email" type="email" /></label>
         <label class="field">
           <span>{{ t("common.language") }}</span>
@@ -46,7 +48,7 @@ async function changePassword(): Promise<void> {
           </select>
         </label>
       </div>
-      <div class="actions"><button class="primary" type="submit">{{ t("common.save") }}</button></div>
+      <div class="actions"><button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button></div>
     </form>
     <form class="card stack" @submit.prevent="changePassword">
       <h2>{{ t("settings.account.password") }}</h2>
@@ -59,8 +61,16 @@ async function changePassword(): Promise<void> {
           <span>{{ t("settings.account.newPassword") }}</span>
           <input v-model="pw.new_password" type="password" autocomplete="new-password" minlength="10" required />
         </label>
+        <label class="field">
+          <span>{{ t("common.repeatPassword") }}</span>
+          <input v-model="pw.repeat" type="password" autocomplete="new-password" required />
+        </label>
       </div>
-      <div class="actions"><button class="primary" type="submit">{{ t("settings.account.changePassword") }}</button></div>
+      <p class="muted">{{ t("settings.account.otherDevices") }}</p>
+      <p v-if="mismatch" class="note error" role="alert">{{ t("common.passwordsDiffer") }}</p>
+      <div class="actions">
+        <button class="primary" type="submit" :disabled="busy">{{ t("settings.account.changePassword") }}</button>
+      </div>
     </form>
   </div>
 </template>

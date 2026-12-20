@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 
-import { access, loadMe, me } from "./session";
+import { whenSignedOut } from "./api";
+import { loadMe, me } from "./session";
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -24,5 +25,13 @@ router.beforeEach(async (to) => {
   if (!to.matched.some((r) => r.meta.admin)) return true;
   if (!me.value) await loadMe();
   if (me.value) return true;
-  return { name: "login", query: access.value === "unreachable" ? { unreachable: "1" } : { next: to.fullPath } };
+  return { name: "login", query: { next: to.fullPath } };
+});
+
+// The session ended while working (expired, signed out elsewhere): back to the sign-in, then to the same page.
+whenSignedOut(() => {
+  const current = router.currentRoute.value;
+  if (current.matched.some((r) => r.meta.admin)) {
+    void router.replace({ name: "login", query: { next: current.fullPath } });
+  }
 });

@@ -1,50 +1,67 @@
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { applyLook, type ClubLook, look } from "../../theme";
+import { changed, useAction } from "../../composables";
+import { applyLook, type ClubLook } from "../../theme";
+
+interface Form {
+  name: string;
+  short_name: string;
+  primary: string;
+  accent: string;
+}
 
 const { t } = useI18n();
-const form = reactive<ClubLook>({ ...look });
-const error = ref<unknown>(null);
-const saved = ref(false);
-const busy = ref(false);
 const MAX_LOGO_BYTES = 200 * 1024;
+// The form is filled from the server when the page opens, never from a copy that may still be loading.
+const loaded = ref<Form | null>(null);
+const form = ref<Form | null>(null);
+const logoUrl = ref("");
+const newLogo = ref<string | null>(null); // a data URL to upload, "" to remove, null: unchanged
+const { busy, error, done, run } = useAction();
+
+function fill(look: ClubLook): void {
+  const values = { name: look.name, short_name: look.short_name, primary: look.primary, accent: look.accent };
+  loaded.value = { ...values };
+  form.value = { ...values };
+  logoUrl.value = look.logo_url;
+  newLogo.value = null;
+}
+
+onMounted(() => run(async () => fill(await api.get<ClubLook>("/public/club/look"))));
 
 function pickLogo(event: Event): void {
   const file = (event.target as HTMLInputElement).files?.[0];
   error.value = null;
   if (!file) return;
   if (file.size > MAX_LOGO_BYTES) {
-    error.value = { code: "logo_too_large", message: "", args: ["200 KB"] };
+    error.value = { code: "logo_too_large", args: ["200 KB"] };
     return;
   }
   const reader = new FileReader();
   reader.addEventListener("load", () => {
-    form.logo = String(reader.result);
+    newLogo.value = String(reader.result);
   });
   reader.readAsDataURL(file);
 }
 
 async function save(): Promise<void> {
-  busy.value = true;
-  error.value = null;
-  saved.value = false;
-  try {
-    applyLook(await api.patch<ClubLook>("/club/look", form));
-    saved.value = true;
-  } catch (err) {
-    error.value = err;
-  } finally {
-    busy.value = false;
-  }
+  if (!form.value || !loaded.value) return;
+  const body: Record<string, unknown> = changed(loaded.value, form.value);
+  if (newLogo.value !== null) body.logo = newLogo.value;
+  await run(async () => {
+    const look = await api.patch<ClubLook>("/club/look", body);
+    applyLook(look);
+    fill(look);
+  });
 }
 </script>
 
 <template>
-  <form class="card stack" @submit.prevent="save">
+  <form v-if="form" class="card stack" @submit.prevent="save">
     <p class="muted">{{ t("settings.look.intro") }}</p>
     <div class="fields">
       <label class="field">
@@ -65,19 +82,22 @@ async function save(): Promise<void> {
       </label>
     </div>
     <div class="logo-row">
-      <img v-if="form.logo" :src="form.logo" alt="" />
+      <img v-if="newLogo || (newLogo === null && logoUrl)" :src="newLogo || logoUrl" alt="" />
       <label class="button">
         {{ t("settings.look.chooseLogo") }}
         <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden @change="pickLogo" />
       </label>
-      <button v-if="form.logo" type="button" @click="form.logo = ''">{{ t("settings.look.removeLogo") }}</button>
+      <button v-if="newLogo || (newLogo === null && logoUrl)" type="button" @click="newLogo = ''">
+        {{ t("settings.look.removeLogo") }}
+      </button>
     </div>
     <ErrorNote :error="error" />
-    <p v-if="saved" class="note ok">{{ t("common.saved") }}</p>
+    <p v-if="done" class="note ok">{{ t("common.saved") }}</p>
     <div class="actions">
       <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
     </div>
   </form>
+  <ErrorNote v-else :error="error" />
 </template>
 
 <style scoped>

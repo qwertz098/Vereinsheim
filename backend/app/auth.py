@@ -17,22 +17,26 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from . import config
 from .commands import CommandError, Context, NotFound, command
 from .models import AdminSession, AdminUser, ApiToken, utcnow
-from .schemas import ById, Email, Empty, In, Language, Name, Ok, Out, ShortText
+from .schemas import ById, Email, Empty, In, Language, Name, Ok, Out, Password, ShortText
 
-MIN_PASSWORD = 10
+MIN_PASSWORD = config.MIN_PASSWORD
 SESSION_DAYS = 30
 TOKEN_PREFIX = "vh_"  # noqa: S105 (a prefix that marks API tokens, not a secret)
 
 _SCRYPT = {"n": 2**15, "r": 8, "p": 1}
+# scrypt takes 32 MB per run: at most this many at once, so a burst of sign-ins cannot exhaust the container.
+_SCRYPT_SLOTS = threading.BoundedSemaphore(4)
 
 
 # --- passwords -------------------------------------------------------------------------------------------------------
 
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
-    digest = hashlib.scrypt(password.encode(), salt=salt, maxmem=64 * 1024 * 1024, **_SCRYPT)
+    with _SCRYPT_SLOTS:
+        digest = hashlib.scrypt(password.encode(), salt=salt, maxmem=64 * 1024 * 1024, **_SCRYPT)
     return "scrypt${n}${r}${p}${salt}${hash}".format(
         **_SCRYPT, salt=base64.b64encode(salt).decode(), hash=base64.b64encode(digest).decode())
 
@@ -71,61 +75,112 @@ def token_hash(token: str) -> str:
 # --- throttling of failed sign-ins -----------------------------------------------------------------------------------
 
 class Throttle:
-    """At most `limit` failures per key within `window` seconds; then the key waits until the oldest one expires.
-    Kept in memory: a restart forgives, which is fine for a club server with one process."""
+    """Counts failed attempts per key within `window` seconds; a key over its limit waits until its oldest attempt
+    leaves the window. Each attempt is counted *before* the password check and taken back on success, under one
+    lock, so parallel guesses cannot all slip through. Kept in memory: a restart forgives, which is fine for one
+    process on a club server."""
 
-    def __init__(self, limit: int = 5, window: float = 900.0):
-        self.limit, self.window = limit, window
-        self._fails: dict[str, list[float]] = {}
+    def __init__(self, window: float = 900.0):
+        self.window = window
+        self._hits: dict[str, list[float]] = {}
         self._lock = threading.Lock()
 
     def _recent(self, key: str, now: float) -> list[float]:
-        recent = [t for t in self._fails.get(key, []) if now - t < self.window]
+        recent = [t for t in self._hits.get(key, []) if now - t < self.window]
         if recent:
-            self._fails[key] = recent
+            self._hits[key] = recent
         else:
-            self._fails.pop(key, None)
+            self._hits.pop(key, None)
         return recent
 
-    def blocked(self, *keys: str) -> bool:
+    def attempt(self, limits: dict[str, int]) -> int:
+        """Count an attempt for every key; returns 0, or the seconds to wait if a key is over its limit (then
+        nothing is counted)."""
         now = time.monotonic()
         with self._lock:
-            return any(len(self._recent(k, now)) >= self.limit for k in keys)
+            waits = [int(self.window - (now - recent[0])) + 1
+                     for key, limit in limits.items() if len(recent := self._recent(key, now)) >= limit]
+            if waits:
+                return max(waits)
+            for key in limits:
+                self._hits.setdefault(key, []).append(now)
+            return 0
 
-    def fail(self, *keys: str) -> None:
-        now = time.monotonic()
+    def forgive(self, *keys: str) -> None:
+        """Take back the last attempt of each key (it succeeded)."""
         with self._lock:
-            for k in keys:
-                self._fails.setdefault(k, []).append(now)
+            for key in keys:
+                hits = self._hits.get(key)
+                if hits:
+                    hits.pop()
+                    if not hits:
+                        self._hits.pop(key, None)
 
-    def clear(self, *keys: str) -> None:
+    def clear(self) -> None:
         with self._lock:
-            for k in keys:
-                self._fails.pop(k, None)
+            self._hits.clear()
 
 
 THROTTLE = Throttle()
+# Per login few, per address more: several administrators may share one address (WireGuard masquerading, Docker
+# Desktop), and one of them typing wrong must not lock out the others.
+LOGIN_LIMIT, ADDRESS_LIMIT = 5, 30
+
+
+def check_password(password: str, stored: str, throttle_key: str, client_ip: str) -> bool:
+    """A throttled password check (sign-in, confirming the own password). Raises CommandError 429 when over limit."""
+    keys = {f"login:{throttle_key.lower()[:200]}": LOGIN_LIMIT, f"ip:{client_ip}": ADDRESS_LIMIT}
+    wait = THROTTLE.attempt(keys)
+    if wait:
+        raise CommandError("too_many_attempts", 429, (wait + 59) // 60, retry_after=wait)
+    with _SCRYPT_SLOTS:
+        ok = verify_password(password, stored)
+    if ok:
+        THROTTLE.forgive(*keys)
+    return ok
 
 
 # --- sign-in ---------------------------------------------------------------------------------------------------------
 
 def sign_in(s: Session, login: str, password: str, client_ip: str) -> tuple[AdminUser, str]:
     """Check login and password and open a session; returns the user and the session token for the cookie."""
-    keys = (f"ip:{client_ip}", f"login:{login.lower()}")
-    if THROTTLE.blocked(*keys):
-        raise CommandError("too_many_attempts", 429)
     user = s.scalar(select(AdminUser).where(AdminUser.login == login))
-    ok = verify_password(password, user.password_hash if user else _DUMMY_HASH)
+    ok = check_password(password, user.password_hash if user else _DUMMY_HASH, login, client_ip)
     if not user or not ok or user.disabled:
-        THROTTLE.fail(*keys)
         raise CommandError("bad_login", 401)
-    THROTTLE.clear(*keys)
+    return user, open_session(s, user)
+
+
+def open_session(s: Session, user: AdminUser) -> str:
     now = datetime.now(UTC)
     s.query(AdminSession).filter(AdminSession.expires_at < now.isoformat()).delete()
     token = new_token()
     s.add(AdminSession(token_hash=token_hash(token), user_id=user.id,
                        expires_at=(now + timedelta(days=SESSION_DAYS)).replace(microsecond=0).isoformat()))
-    return user, token
+    return token
+
+
+def end_sessions(s: Session, user_id: int, keep_hash: str | None = None) -> None:
+    """End the sign-ins of a user, except the one with `keep_hash` (the caller's own)."""
+    query = s.query(AdminSession).filter(AdminSession.user_id == user_id)
+    if keep_hash:
+        query = query.filter(AdminSession.token_hash != keep_hash)
+    query.delete()
+
+
+def has_admin(s: Session) -> bool:
+    return bool(s.scalar(select(func.count()).select_from(AdminUser)))
+
+
+def create_first_admin(s: Session, login: str, name: str, password: str) -> AdminUser:
+    """The first administrator (first-run page or VH_ADMIN_LOGIN/VH_ADMIN_PASSWORD); refused once there is one."""
+    if has_admin(s):
+        raise CommandError("already_set_up", 409)
+    check_new_password(password)
+    user = AdminUser(login=login, name=name or login, password_hash=hash_password(password))
+    s.add(user)
+    s.flush()
+    return user
 
 
 def sign_out(s: Session, token: str) -> None:
@@ -153,11 +208,11 @@ def user_of_api_token(s: Session, token: str) -> tuple[AdminUser, ApiToken] | No
 
 
 def ensure_first_admin(s: Session, login: str, password: str) -> bool:
-    """Create the first administrator from VH_ADMIN_LOGIN / VH_ADMIN_PASSWORD when there is none yet."""
-    if not login or not password or s.scalar(select(func.count()).select_from(AdminUser)):
+    """Create the first administrator from VH_ADMIN_LOGIN / VH_ADMIN_PASSWORD when there is none yet (for set-ups
+    by script; otherwise the first-run page of the administration does it)."""
+    if not login or not password or has_admin(s):
         return False
-    check_new_password(password)
-    s.add(AdminUser(login=login, name=login, password_hash=hash_password(password)))
+    create_first_admin(s, login, login, password)
     return True
 
 
@@ -202,19 +257,21 @@ class MeUpdate(In):
     name: ShortText | None = None
     email: Email | None = None
     language: Language | None = None
-    current_password: str | None = None
-    new_password: str | None = None
+    current_password: Password | None = None
+    new_password: Password | None = None
 
 
-@command("me_update", "Change your own name, e-mail, language or password (the password needs the current one).",
+@command("me_update", "Change your own name, e-mail, language or password. A new password needs the current one "
+         "and ends your sign-ins on other devices.",
          input=MeUpdate, output=UserOut, method="PATCH", path="/me", tag="admins")
 def me_update(ctx: Context, p: MeUpdate) -> UserOut:
     user = _actor_user(ctx)
     if p.new_password is not None:
-        if not verify_password(p.current_password or "", user.password_hash):
-            raise CommandError("bad_login", 400)
+        if not check_password(p.current_password or "", user.password_hash, user.login, ctx.client_ip):
+            raise CommandError("wrong_password", 400)
         check_new_password(p.new_password)
         user.password_hash = hash_password(p.new_password)
+        end_sessions(ctx.session, user.id, keep_hash=ctx.session_hash)
     for name in ("name", "email", "language"):
         value = getattr(p, name)
         if value is not None:
@@ -233,7 +290,7 @@ class UserCreate(In):
     login: Name
     name: ShortText = ""
     email: Email = ""
-    password: str
+    password: Password
 
 
 @command("admin_user_create", "Add an administrator.", input=UserCreate, output=UserOut, method="POST",
@@ -253,7 +310,7 @@ class UserUpdate(In):
     name: ShortText | None = None
     email: Email | None = None
     disabled: bool | None = None
-    password: str | None = None
+    password: Password | None = None
 
 
 @command("admin_user_update", "Change an administrator: name, e-mail, disable or enable, set a new password. "
@@ -263,6 +320,9 @@ def admin_user_update(ctx: Context, p: UserUpdate) -> UserOut:
     user = ctx.session.get(AdminUser, p.id)
     if user is None:
         raise NotFound()
+    if user.id == ctx.user_id and (p.password is not None or p.disabled):
+        # Own password only with the current one (me_update), and nobody disables themselves by accident.
+        raise CommandError("use_own_account", 409)
     if p.disabled and not user.disabled and _active_admins(ctx.session) <= 1:
         raise CommandError("last_admin", 409)
     if p.password is not None:
@@ -275,7 +335,7 @@ def admin_user_update(ctx: Context, p: UserUpdate) -> UserOut:
     if p.disabled is not None:
         user.disabled = p.disabled
     if p.password is not None or p.disabled:
-        ctx.session.query(AdminSession).filter(AdminSession.user_id == user.id).delete()
+        end_sessions(ctx.session, user.id)
     return user_out(user)
 
 
@@ -285,6 +345,8 @@ def admin_user_delete(ctx: Context, p: ById) -> Ok:
     user = ctx.session.get(AdminUser, p.id)
     if user is None:
         raise NotFound()
+    if user.id == ctx.user_id:
+        raise CommandError("use_own_account", 409)
     if not user.disabled and _active_admins(ctx.session) <= 1:
         raise CommandError("last_admin", 409)
     ctx.session.delete(user)

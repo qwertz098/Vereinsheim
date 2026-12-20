@@ -5,7 +5,10 @@
     "saved": "Saved.",
     "add": "Add",
     "delete": "Delete",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "repeatPassword": "Repeat password",
+    "passwordsDiffer": "The two passwords differ."
   },
   "nav": {
     "settings": "Settings",
@@ -20,16 +23,21 @@
     "home": "To the start page"
   },
   "login": {
-    "login": "Login",
+    "login": "Username",
     "password": "Password",
     "submit": "Sign in",
-    "unreachable": "The administration can only be reached through the club's VPN (WireGuard) or the local network. Switch on the VPN and reload the page."
+    "unreachable": "The administration can only be reached through the club's VPN (WireGuard) or the local network, at its own address.",
+    "adminAt": "The administration is at:",
+    "setupIntro": "Welcome! Create the first administrator. More can be added later under Settings › Administrators.",
+    "setupSubmit": "Create and sign in"
   },
   "settings": {
     "tabs": {
       "look": "Club look",
+      "modules": "Modules",
       "admins": "Administrators",
       "tokens": "API tokens",
+      "api": "API reference",
       "account": "My account"
     },
     "look": {
@@ -42,7 +50,7 @@
       "removeLogo": "Remove logo"
     },
     "admins": {
-      "login": "Login",
+      "login": "Username",
       "name": "Name",
       "email": "E-mail",
       "password": "Password (at least 10 characters)",
@@ -50,15 +58,15 @@
       "disabled": "disabled",
       "enable": "Enable",
       "disable": "Disable",
-      "setPassword": "New password",
-      "newPasswordFor": "New password for {0} (at least 10 characters):",
       "confirmDelete": "Remove the administrator {0}? Their sign-ins and API tokens end at once.",
       "add": "Add administrator",
-      "equalRights": "All administrators have the same rights for now."
+      "equalRights": "All administrators have the same rights for now.",
+      "editTitle": "Edit {0}",
+      "newPassword": "New password (leave empty to keep it)",
+      "newPasswordHint": "A new password ends this person's sign-ins on other devices."
     },
     "tokens": {
-      "intro": "API tokens let scripts and AI agents use every function of Vereinsheim, as the administrator who made the token. Send it as “Authorization: Bearer <token>”.",
-      "reference": "API reference",
+      "intro": "API tokens let scripts and AI agents use every function of Vereinsheim, as the administrator who made the token. Send it as “Authorization: Bearer <token>”. Every function is listed in the",
       "none": "No API tokens yet.",
       "name": "Name",
       "namePlaceholder": "e.g. Excel import",
@@ -74,21 +82,39 @@
       "password": "Change password",
       "currentPassword": "Current password",
       "newPassword": "New password (at least 10 characters)",
-      "changePassword": "Change password"
+      "changePassword": "Change password",
+      "otherDevices": "A new password ends your sign-ins on other devices."
+    },
+    "modules": {
+      "intro": "Switch off what your club does not use. Its data stays and is back when you switch it on again."
+    },
+    "api": {
+      "intro": "Every function of Vereinsheim is a command with its own address. Scripts and AI agents read the full description from",
+      "filter": "Search commands …",
+      "fields": "Fields (* required)"
     }
   },
   "errors": {
     "offline": "The server cannot be reached. Check the connection and try again.",
     "internal": "Something went wrong on the server.",
-    "not_found": "Not found.",
-    "invalid_input": "Please check the input.",
-    "unauthenticated": "Please sign in.",
-    "bad_login": "Login or password is wrong.",
-    "too_many_attempts": "Too many failed sign-ins. Please wait a few minutes.",
-    "csrf": "Request refused. Reload the page and try again.",
-    "weak_password": "The password needs at least {0} characters.",
-    "login_taken": "The login “{0}” is taken.",
-    "last_admin": "The last active administrator cannot be removed or disabled.",
     "logo_too_large": "The logo may be at most {0}."
+  },
+  "modules": {
+    "fees": {
+      "name": "Fees and SEPA",
+      "text": "Fee rates, fee runs and SEPA direct debit files."
+    },
+    "portal": {
+      "name": "Sign-up portal",
+      "text": "New members enter their data and give the SEPA mandate through a personal link."
+    },
+    "attendance": {
+      "name": "Attendance lists",
+      "text": "Coaches tick attendance on their phone."
+    },
+    "messages": {
+      "name": "Messages",
+      "text": "E-mails and WhatsApp messages to members, groups and parents."
+    }
   }
 }

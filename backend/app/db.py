@@ -33,7 +33,10 @@ def _on_connect(dbapi_conn, _record) -> None:
 def _on_begin(conn) -> None:
     # Write commands ask for IMMEDIATE (the write lock at the start, so two writers wait for each other through
     # busy_timeout instead of one failing half-way); reads stay deferred and never wait in WAL mode.
+    # Read sessions are read-only (query_only): a GET command that writes fails loudly instead of committing a change
+    # that bypassed the write lock and the audit log.
     mode = conn.get_execution_options().get("sqlite_begin", "DEFERRED")
+    conn.exec_driver_sql(f"PRAGMA query_only = {'ON' if mode == 'DEFERRED' else 'OFF'}")
     conn.exec_driver_sql(f"BEGIN {mode}")
 
 

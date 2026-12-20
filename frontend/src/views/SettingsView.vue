@@ -5,12 +5,21 @@ import { useRoute } from "vue-router";
 
 import AccountSettings from "./settings/AccountSettings.vue";
 import AdminUsers from "./settings/AdminUsers.vue";
+import ApiReference from "./settings/ApiReference.vue";
 import ApiTokens from "./settings/ApiTokens.vue";
 import LookSettings from "./settings/LookSettings.vue";
+import ModuleSettings from "./settings/ModuleSettings.vue";
 
 const { t } = useI18n();
 const route = useRoute();
-const tabs = { look: LookSettings, admins: AdminUsers, tokens: ApiTokens, account: AccountSettings } as const;
+const tabs = {
+  look: LookSettings,
+  modules: ModuleSettings,
+  admins: AdminUsers,
+  tokens: ApiTokens,
+  api: ApiReference,
+  account: AccountSettings,
+} as const;
 type Tab = keyof typeof tabs;
 const tab = computed<Tab>(() => {
   const value = route.params.tab;
@@ -20,13 +29,12 @@ const tab = computed<Tab>(() => {
 
 <template>
   <h1>{{ t("nav.settings") }}</h1>
-  <nav class="tabs" role="tablist">
+  <nav class="tabs" :aria-label="t('nav.settings')">
     <RouterLink
       v-for="(_, name) in tabs"
       :key="name"
       :to="{ name: 'settings', params: { tab: name } }"
-      role="tab"
-      :aria-selected="tab === name"
+      :aria-current="tab === name ? 'page' : undefined"
       :class="{ active: tab === name }"
     >
       {{ t(`settings.tabs.${name}`) }}

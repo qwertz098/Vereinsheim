@@ -15,6 +15,8 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Mitgliedschaften in verschiedenen Vereinsbereichen bzw. Gruppen.
 - Familienmitgliedschaft: die ganze Familie zu einem eigenen Betrag.
 - Kontakte je Mitglied, z. B. Notfallkontakt und Erziehungsberechtigte (Eltern der Kinder), mit Name, Telefon und E-Mail (ergänzt 20.12.2026).
+- Struktur frei: Verein → Bereiche → Gruppen, jede Ebene optional; Mitglieder in mehreren Gruppen als Teilnehmer, Übungsleiter oder Helfer; je Bereich und Gruppe Ansprechpartner und Vertreter, von oben geerbt und unten änderbar (ergänzt 20.12.2026).
+- Kontakte je Mitglied, z. B. Notfallkontakt und Erziehungsberechtigte (Eltern der Kinder), mit Name, Telefon und E-Mail (ergänzt 20.12.2026).
 
 ### Beiträge und SEPA
 
@@ -46,6 +48,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Aufnahmebestätigung an neue Mitglieder, Kündigungsbestätigung an Ex-Mitglieder.
 - Mitgliedschaftsbestätigung auf Anfrage.
 - Versand über ein Vereinspostfach, SMTP-Zugangsdaten konfigurierbar (Postfach noch offen).
+- WhatsApp als zweiter Kanal über die offizielle WhatsApp Cloud API (eigene Vereinsnummer): direkt an Mitglieder bzw. Kontakte und „an eine Gruppe“ als Einzelnachrichten an alle, die zugestimmt haben (ergänzt 20.12.2026).
 
 ### Anwesenheitslisten
 
@@ -53,6 +56,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Jeder Übungsleiter erhält einen persönlichen Link je Gruppe, als Lesezeichen oder App-Symbol speicherbar.
 - Sichtbar sind nur die Namen der Gruppe, keine Adressen, Telefonnummern oder Bankdaten. Nur Anwesenheit eintragbar, rückwirkend nur wenige Tage.
 - Der Vorstand kann Links jederzeit sperren und neu erzeugen, optional mit kurzer PIN.
+- Adressbuch der betreuten Gruppen fürs Telefon, Statistik zu eigenen Stunden und Mitgliedern; als installierbare Web-App (PWA), optional auch für Mitglieder (ergänzt 20.12.2026).
 
 ### Übungsleiter-Abrechnung
 
@@ -65,6 +69,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 
 - Einfaches Kassenbuch mit Ein- und Ausgaben und Saldo.
 - Belege als Scan bzw. PDF ablegen.
+- Ablage: ohne Docs in einem Ordner im Datenvolume; mit Docs über die App-Anbindung (ergänzt 20.12.2026).
 - Ablage: ohne Docs in einem Ordner im Datenvolume; mit Docs über die App-Anbindung (ergänzt 20.12.2026).
 
 ### Exporte und Statistik
@@ -161,7 +166,9 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 **Version 1:** Mitglieder und Familien, Gruppen, Beiträge mit SEPA-Datei, Mitgliederportal, Anwesenheitslisten.
 
-**Danach:** Übungsleiter-Abrechnung, Handkasse, Exporte, Statistik, Homepage, Datenschutz-Generator, Foto-Einwilligung.
+**Danach:** Übungsleiter-Abrechnung, Handkasse, Exporte, Statistik, Homepage, Datenschutz-Generator, Foto-Einwilligung, Wettkampfteilnahmen und Auswertungen, Trainingsplan mit Feedback und Statistik.
+
+**Alle Pakete optional** (ergänzt 20.12.2026): Kern ist die Mitgliederverwaltung; jedes andere Paket ist ein Modul, das sich in den Einstellungen ausschalten lässt. Eingabefelder suchen beim Tippen, wo es passt.
 
 ## Noch offen
 

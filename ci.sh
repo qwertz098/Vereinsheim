@@ -12,6 +12,10 @@ echo "== backend"
   uv run ruff check app tests
   uv run mypy
   uv run pytest -q
+  # licences of what the server ships (without the dev tools): a throwaway environment, like the image build
+  rm -rf /tmp/vereinsheim-licences
+  UV_PROJECT_ENVIRONMENT=/tmp/vereinsheim-licences uv sync --frozen --no-dev --quiet
+  /tmp/vereinsheim-licences/bin/python ../scripts/check_licenses.py
 )
 
 echo "== frontend"

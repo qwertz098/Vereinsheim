@@ -10,6 +10,8 @@
   --accent: #1f6fd1;
   --accent-soft: rgba(31, 111, 209, 0.12);
   --on-accent: #ffffff;
+  /* the club colour where it is text or a thin line: moved toward --fg until it reads (theme.ts) */
+  --accent-text: #1f6fd1;
   --club-accent: #e0a24a;
   --warn: #a86400;
   --danger: #c0392b;
@@ -62,7 +64,7 @@ h2 {
   margin-top: 16px;
 }
 a {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .num {
   font-variant-numeric: tabular-nums;
@@ -102,7 +104,7 @@ select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 1px;
 }
 label.field {
@@ -144,7 +146,7 @@ button,
   color: var(--fg);
 }
 button:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 button.primary {
   background: var(--accent);
@@ -207,9 +209,26 @@ table.list th {
   color: var(--muted);
   font-size: 0.85rem;
 }
+/* Touch screens: 40 px targets (conventions), 16 px text in fields so phones do not zoom in on focus. */
+@media (pointer: coarse) {
+  :root {
+    --field-h: 40px;
+  }
+  input:not([type="checkbox"], [type="radio"], [type="color"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 719px) {
   table.list thead {
     display: none;
+  }
+  table.list td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+    font-size: 0.85rem;
   }
   table.list tr {
     display: block;

@@ -94,6 +94,7 @@ if errorlevel 1 goto fail
 call :wait_health
 start "" "%APP_URL%"
 echo %APP_NAME% laeuft: %APP_URL%   ^(beenden: docker compose down^)
+echo Beim ersten Mal fragt die Seite nach Benutzername und Passwort fuer den ersten Verwaltungsnutzer.
 if not defined NO_PAUSE timeout /t 5 >nul
 exit /b 0
 
@@ -136,16 +137,18 @@ echo %APP_NAME% antwortet noch nicht ^(%HEALTH_URL%^), oeffne den Browser trotzd
 exit /b 0
 
 :fill_secrets
-rem The app does not start without VH_DATA_KEY. Fill an empty one (and an empty first administrator password) with
-rem random values from the system's cryptographic generator; the password is shown once.
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$f = '.env'; $t = Get-Content -Raw $f; $rng = [Security.Cryptography.RandomNumberGenerator]::Create();" ^
-  "function R($n) { $b = New-Object byte[] $n; $rng.GetBytes($b); [Convert]::ToBase64String($b).Replace('+','-').Replace('/','_') }" ^
-  "if ($t -match '(?m)^VH_DATA_KEY=\s*$') { $t = $t -replace '(?m)^VH_DATA_KEY=\s*$', ('VH_DATA_KEY=' + (R 32)); Write-Host 'VH_DATA_KEY angelegt. Bitte eine Kopie der .env sicher aufbewahren: ohne den Schluessel sind die IBANs nicht lesbar.' }" ^
-  "if ($t -match '(?m)^VH_ADMIN_PASSWORD=\s*$') { $p = (R 12).TrimEnd('='); $t = $t -replace '(?m)^VH_ADMIN_PASSWORD=\s*$', ('VH_ADMIN_PASSWORD=' + $p); Write-Host ('Erstes Passwort fuer den Login admin: ' + $p + '  (in der App unter Einstellungen > Mein Konto aendern)') }" ^
-  "Set-Content -NoNewline -Path $f -Value $t"
+rem The app does not start without VH_DATA_KEY. An empty one is filled with a random key from the system's
+rem cryptographic generator. The first administrator is made in the browser on the first visit.
+powershell -NoProfile -Command ^
+  "$f = '.env'; $t = Get-Content -Raw $f;" ^
+  "if ($t -match '(?m)^VH_DATA_KEY=[ \t]*\r?$') {" ^
+  "  $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b);" ^
+  "  $k = [Convert]::ToBase64String($b).Replace('+','-').Replace('/','_');" ^
+  "  $t = $t -replace '(?m)^VH_DATA_KEY=[ \t]*(\r?)$', ('VH_DATA_KEY=' + $k + '$1');" ^
+  "  Set-Content -NoNewline -Path $f -Value $t;" ^
+  "  Write-Host 'VH_DATA_KEY angelegt. Bitte eine Kopie der .env sicher aufbewahren: ohne den Schluessel sind die IBANs nicht lesbar.' }"
 if errorlevel 1 (
-  echo Die Schluessel in .env konnten nicht angelegt werden, siehe Meldung oben.
+  echo Der Schluessel in .env konnte nicht angelegt werden, siehe Meldung oben.
   exit /b 1
 )
 exit /b 0

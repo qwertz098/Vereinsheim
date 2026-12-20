@@ -3,11 +3,14 @@ is generated from it in `api.py`, and the web app only calls these routes, so pe
 use the same functions.
 
 Who may run a command is declared on it (`access`) and checked by the caller's transport before the handler runs:
-- `public`: anyone (health, the sign-in itself)
-- `admin`: a signed-in administrator or an API token, and only from the administration networks (VPN, LAN)
+- `public`: anyone (the club's look, later the website)
+- `admin`: a signed-in administrator or an API token, and only from the administration site (VPN, LAN)
 - `link`: the handler checks a personal link token itself (sign-up portal, attendance lists)
 
 Public and link commands live under `/public/`, administration commands never do (checked at registration).
+
+The audit log records who ran which command on what, and the names of the fields given, never their values: they
+hold addresses, bank data and passwords, which must neither sit in a second place nor outlive a deleted member.
 """
 
 import json
@@ -15,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from . import db
@@ -24,13 +27,10 @@ from .models import AuditLog
 
 Access = Literal["public", "admin", "link"]
 
-# Input fields that never go into the audit log, at any depth.
-SECRET_FIELDS = frozenset({"password", "new_password", "iban", "token", "pin", "secret"})
-
 
 class CommandError(Exception):
-    """An error for the caller: HTTP status, a machine-readable `code` (the web app translates by it) and the
-    arguments of its text. The English text is made from `i18n.MESSAGES`."""
+    """An error for the caller: HTTP status, a machine-readable `code` and the arguments of its text. The text is
+    made from `i18n.MESSAGES` in the caller's language; the web app shows it as it comes."""
 
     def __init__(self, code: str, status: int = 400, *args: Any, **extra: Any):
         super().__init__(message(code, "en", *args))
@@ -48,14 +48,33 @@ class NotFound(CommandError):
         super().__init__("not_found", 404)
 
 
+def input_error(exc: ValidationError) -> CommandError:
+    """A pydantic error of a command's input, as a CommandError that names the fields."""
+    problems = "; ".join(f"{'.'.join(str(x) for x in e.get('loc', ())) or 'input'}: {e.get('msg')}"
+                         for e in exc.errors())
+    fields = sorted({str(e["loc"][0]) for e in exc.errors() if e.get("loc")})
+    return CommandError("invalid_input", 422, problems, fields=fields)
+
+
 @dataclass
 class Context:
     session: Session
-    actor: str  # who acts, for the audit log: "admin:<login>", "token:<name>", "link:<kind>:<id>", "system"
+    actor: str  # who acts, for the audit log: "admin:<login>", "token:<name>@<login>", "link:<kind>:<id>", "system"
     via: str = "api"  # api | ui | cli | system
     user_id: int | None = None  # the administrator, if one acts
     lang: str = "en"
     client_ip: str = ""
+    session_hash: str | None = None  # the caller's own sign-in session (cookie), kept when others are ended
+
+
+@dataclass
+class FileResult:
+    """A command answer that is a file (the logo, later SEPA files): the HTTP layer sends the bytes as they are."""
+
+    content: bytes
+    media_type: str
+    etag: str
+    cache_seconds: int = 0
 
 
 @dataclass
@@ -63,12 +82,13 @@ class Command:
     name: str
     summary: str
     input: type[BaseModel]
-    output: type[BaseModel]
-    handler: Callable[[Context, Any], BaseModel]
+    output: type[BaseModel] | None  # None: the answer is a FileResult
+    handler: Callable[[Context, Any], Any]
     method: str
     path: str
     access: Access
     write: bool
+    audit: bool
     tags: list[str] = field(default_factory=list)
 
 
@@ -80,17 +100,18 @@ def command(
     summary: str,
     *,
     input: type[BaseModel],
-    output: type[BaseModel],
+    output: type[BaseModel] | None,
     method: str,
     path: str,
     access: Access = "admin",
     write: bool | None = None,
+    audit: bool | None = None,
     tag: str = "general",
 ):
     """Register the decorated function `handler(ctx, payload) -> output` as a command. `write` defaults to every
-    method but GET."""
+    method but GET; `audit` (an entry in the audit log) to `write`. Set `audit=True` on reads of sensitive data."""
 
-    def deco(fn: Callable[[Context, Any], BaseModel]) -> Callable[[Context, Any], BaseModel]:
+    def deco(fn: Callable[[Context, Any], Any]) -> Callable[[Context, Any], Any]:
         if name in REGISTRY:
             raise RuntimeError(f"duplicate command {name}")
         m = method.upper()
@@ -98,39 +119,44 @@ def command(
         # call lives there and nothing else does.
         if (access != "admin") != path.startswith("/public/"):
             raise RuntimeError(f"{name}: public and link commands go under /public/, administration ones never")
-        REGISTRY[name] = Command(name, summary, input, output, fn, m, path, access,
-                                 m != "GET" if write is None else write, [tag])
+        writes = m != "GET" if write is None else write
+        REGISTRY[name] = Command(name, summary, input, output, fn, m, path, access, writes,
+                                 writes if audit is None else audit, [tag])
         return fn
 
     return deco
 
 
-def run(ctx: Context, name: str, payload: BaseModel | dict[str, Any]) -> BaseModel:
-    """Run a command in the caller's session. Write commands get an audit log entry in the same transaction."""
+def run(ctx: Context, name: str, payload: BaseModel | dict[str, Any]) -> Any:
+    """Run a command in the caller's session; an audit entry goes into the same transaction."""
     cmd = REGISTRY[name]
-    data = payload if isinstance(payload, cmd.input) else cmd.input.model_validate(payload)
+    if isinstance(payload, cmd.input):
+        data = payload
+    else:
+        try:
+            data = cmd.input.model_validate(payload)
+        except ValidationError as exc:
+            raise input_error(exc) from exc
     result = cmd.handler(ctx, data)
-    if cmd.write:
-        ctx.session.add(AuditLog(actor=ctx.actor, command=name, target=_target(result),
-                                 detail=json.dumps(_without_secrets(data.model_dump(mode="json")), ensure_ascii=False)))
+    if cmd.audit:
+        audit(ctx, name, _target(data, result), sorted(data.model_fields_set - {"id"}))
     return result
 
 
-def run_new(ctx_fields: dict[str, Any], name: str, payload: BaseModel | dict[str, Any]) -> BaseModel:
+def run_new(name: str, payload: BaseModel | dict[str, Any], **ctx_fields: Any) -> Any:
     """Run a command in a session of its own (commit at the end): what the HTTP layer and the CLI call."""
     cmd = REGISTRY[name]
-    with db.session(write=cmd.write) as s:
+    with db.session(write=cmd.write or cmd.audit) as s:
         return run(Context(session=s, **ctx_fields), name, payload)
 
 
-def _target(result: BaseModel) -> str:
-    value = getattr(result, "id", None)
+def audit(ctx: Context, name: str, target: str = "", fields: list[str] | None = None) -> None:
+    ctx.session.add(AuditLog(actor=ctx.actor, command=name, target=target,
+                             detail=json.dumps({"fields": fields or []})))
+
+
+def _target(data: BaseModel, result: Any) -> str:
+    value = getattr(data, "id", None)
+    if value is None:
+        value = getattr(result, "id", None)
     return "" if value is None else str(value)
-
-
-def _without_secrets(value: Any) -> Any:
-    if isinstance(value, dict):
-        return {k: "***" if k in SECRET_FIELDS and v else _without_secrets(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_without_secrets(v) for v in value]
-    return value

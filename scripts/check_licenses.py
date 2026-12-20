@@ -6,40 +6,48 @@ import re
 import sys
 from importlib.metadata import distributions
 
-ALLOWED = {"MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "ISC", "Zlib", "PSF-2.0"}
+ALLOWED = {"MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"}
 CLASSIFIERS = {
     "License :: OSI Approved :: MIT License": "MIT",
     "License :: OSI Approved :: Apache Software License": "Apache-2.0",
     "License :: OSI Approved :: BSD License": "BSD-3-Clause",
     "License :: OSI Approved :: ISC License (ISCL)": "ISC",
     "License :: OSI Approved :: zlib/libpng License": "Zlib",
-    "License :: OSI Approved :: Python Software Foundation License": "PSF-2.0",
 }
 ALIASES = {"MIT License": "MIT", "Apache 2.0": "Apache-2.0", "Apache License 2.0": "Apache-2.0", "BSD": "BSD-3-Clause",
            "BSD License": "BSD-3-Clause", "Apache Software License": "Apache-2.0", "3-Clause BSD License": "BSD-3-Clause"}
 # Checked by hand: packages whose metadata names no licence in a form this script reads. Keep the reason.
 KNOWN: dict[str, str] = {
     # MIT-0: MIT without the attribution clause, more permissive than MIT; pulled in by cryptography. The same kind of
-    # exception the owner accepted for MiniERP (scramp, MIT-0) on 2026-12-02.
+    # exception the owner accepted for MiniERP (scramp, MIT-0) on 2026-12-02 (docs/decisions.md, 2026-12-20).
     "cffi": "MIT-0",
+}
+# Licences outside the list that are accepted with a reason (docs/decisions.md, 2026-12-20).
+ACCEPTED = {
+    # PSF-2.0: Python's own permissive licence (typing_extensions, part of pydantic's base).
+    "PSF-2.0",
 }
 # Tools of the environment itself, not shipped as part of the server's code.
 SKIP = {"pip", "setuptools", "wheel", "uv"}
 
 
-def licences(dist) -> set[str]:
+def licences(dist) -> tuple[set[str], bool]:
+    """The licences named in the metadata, and whether the package may be used under any one of them (an SPDX
+    expression of the form "A OR B" without AND or parentheses). Unknown classifiers count as unknown licences."""
     meta = dist.metadata
     found: set[str] = set()
-    expression = meta.get("License-Expression")
+    choice = False
+    expression = (meta.get("License-Expression") or "").strip()
     if expression:
-        found |= {p for p in re.split(r"\s+(?:OR|AND|WITH)\s+|[()]", expression) if p.strip()}
+        choice = " OR " in expression and " AND " not in expression and "(" not in expression
+        found |= {p.strip() for p in re.split(r"\s+(?:OR|AND|WITH)\s+|[()]", expression) if p.strip()}
     for c in meta.get_all("Classifier") or []:
-        if c in CLASSIFIERS:
-            found.add(CLASSIFIERS[c])
+        if c.startswith("License :: ") and c != "License :: OSI Approved":
+            found.add(CLASSIFIERS.get(c, c))
     text = (meta.get("License") or "").strip()
     if not found and text and "\n" not in text and len(text) < 60:
         found.add(ALIASES.get(text, text))
-    return {p.strip() for p in found}
+    return found, choice
 
 
 def main() -> int:
@@ -52,11 +60,9 @@ def main() -> int:
         count += 1
         if name in KNOWN:
             continue
-        found = licences(dist)
-        # "MIT AND Apache-2.0" needs all allowed; "MIT OR GPL" one. Metadata rarely says which, so all must be allowed
-        # unless an OR expression names an allowed one.
-        expression = dist.metadata.get("License-Expression") or ""
-        ok = bool(found) and (found <= ALLOWED or (" OR " in expression and bool(found & ALLOWED)))
+        found, choice = licences(dist)
+        allowed = ALLOWED | ACCEPTED
+        ok = bool(found) and (found <= allowed or (choice and bool(found & allowed)))
         if not ok:
             problems.append(f"{name} {dist.version}: {', '.join(sorted(found)) or 'no licence found'}")
     if problems:

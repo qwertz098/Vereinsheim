@@ -6,13 +6,15 @@ Built to run on your own server with Docker. The administration area with bank d
 
 ## Status
 
-Version 1 is being built. Done so far: sign-in for administrators, API tokens, the club's look (name, colours, logo), English and German. The full plan (in German) is in [docs/PLAN.md](docs/PLAN.md), decisions in [docs/decisions.md](docs/decisions.md). The project follows the conventions in [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen).
+Version 1 is being built. Done so far: sign-in for administrators with a first-run page, API tokens, the club's look (name, colours, logo), optional modules, English and German. The full plan (in German) is in [docs/PLAN.md](docs/PLAN.md), decisions in [docs/decisions.md](docs/decisions.md). The project follows the conventions in [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen).
 
 ## Quick start (Windows)
 
-Needs Git for Windows and Docker Desktop. Put `start.bat` in an empty folder and double-click it: it fetches the code, creates `.env` with a fresh data key and a first password (shown once), builds and starts everything and opens the administration at <https://localhost:8443/admin> (the browser asks once about Caddy's local certificate). Sign in as `admin` with the password shown.
+Needs Git for Windows and Docker Desktop. Put `start.bat` in an empty folder and double-click it: it fetches the code, creates `.env` with a fresh data key, builds and starts everything and opens the administration at <https://localhost:8443/admin> (the browser asks once about Caddy's local certificate). On the first visit the page asks for the first administrator's username and password.
 
-Other systems: `cp .env.example .env`, fill in `VH_DATA_KEY` and `VH_ADMIN_PASSWORD`, then `docker compose up -d --build`.
+Other systems: `cp .env.example .env`, fill in `VH_DATA_KEY`, then `docker compose up -d --build`.
+
+Forgotten password: `docker compose exec app python -m app.cli set-password <username>`.
 
 ## Configuration
 
@@ -21,10 +23,12 @@ Everything is set in `.env`; [.env.example](.env.example) lists every key with a
 | Key | Meaning |
 |---|---|
 | `VH_DATA_KEY` | Encrypts IBANs. Required. Keep a copy outside the server. |
-| `VH_ADMIN_LOGIN`, `VH_ADMIN_PASSWORD` | The first administrator, created on the first start. |
+| `VH_ADMIN_LOGIN`, `VH_ADMIN_PASSWORD` | Optional, for set-ups by script: the first administrator, created on the first start. |
 | `VH_SITE` | Host name of the club's site; a real domain gets a Let's Encrypt certificate. |
 | `VH_PUBLIC_BIND` | Address of the public site (ports 80/443). |
 | `VH_ADMIN_BIND`, `VH_ADMIN_PORT` | Address and port of the administration: the server's WireGuard or LAN address. |
+| `VH_ADMIN_URL` | The administration's address as people type it; the public site names it. |
+| `VH_HSTS` | `on` for a real domain (browsers keep to https), `off` for localhost. |
 | `VH_ADMIN_NETS` | Client networks that may use the administration (second line of defence). |
 
 ## Deployment
@@ -37,12 +41,12 @@ Two doors, both through Caddy: the public site on 80/443 passes only the website
 
 ## API and AI agents
 
-Every function is a command with its own HTTP route, described at `/api/docs` (OpenAPI) on the administration site. Scripts and AI agents use an API token (Settings › API tokens) as `Authorization: Bearer <token>`; that is also the way to take over member data from Excel once, with an AI, without an import function of its own.
+Every function is a command with its own HTTP route, described in `/api/openapi.json` and, for people, in the app under Settings › API reference. Scripts and AI agents use an API token (Settings › API tokens) as `Authorization: Bearer <token>`; that is also the way to take over member data from Excel once, with an AI, without an import function of its own.
 
 ## Development
 
 ```sh
-cd backend && uv sync && VH_DEV=1 VH_ADMIN_LOGIN=admin VH_ADMIN_PASSWORD=admin-password uv run uvicorn app.main:create_app --factory --reload
+cd backend && uv sync && VH_DEV=1 uv run uvicorn app.main:create_app --factory --reload   # first visit: set-up page
 cd frontend && npm install && npm run dev      # http://localhost:5173, forwards /api to :8000
 ./ci.sh                                        # every check before a push; ./ci.sh image also builds the image
 ```

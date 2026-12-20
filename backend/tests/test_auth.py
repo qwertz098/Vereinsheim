@@ -26,12 +26,29 @@ def test_unknown_login_same_answer(client):
     assert r.json()["code"] == "bad_login"
 
 
-def test_throttle(client):
+def test_throttle_per_login(client):
     for _ in range(5):
         client.post("/api/v1/auth/login", json={"login": "anna", "password": "wrong password"})
     r = client.post("/api/v1/auth/login", json=ADMIN)
     assert r.status_code == 429
     assert r.json()["code"] == "too_many_attempts"
+    assert 0 < int(r.headers["Retry-After"]) <= 900
+
+
+def test_others_behind_the_same_address_can_still_sign_in(client):
+    for i in range(5):
+        client.post("/api/v1/auth/login", json={"login": f"someone{i}", "password": "wrong password"})
+    assert client.post("/api/v1/auth/login", json=ADMIN).status_code == 200
+
+
+def test_success_does_not_count(client):
+    for _ in range(8):
+        assert client.post("/api/v1/auth/login", json=ADMIN).status_code == 200
+
+
+def test_long_login_refused(client):
+    r = client.post("/api/v1/auth/login", json={"login": "a" * 5000, "password": "x"})
+    assert r.status_code == 422
 
 
 def test_needs_sign_in(client):
@@ -63,6 +80,16 @@ def test_admin_only_from_admin_networks():
     assert outside.post("/api/v1/auth/login", json=ADMIN).status_code == 404
     assert outside.get("/api/v1/me").status_code == 404
     assert outside.get("/api/v1/public/club/look").status_code == 200
+
+
+def test_admin_needs_caddy_outside_development(monkeypatch, client):
+    from app import config
+
+    monkeypatch.setenv("VH_DEV", "0")
+    config.settings.cache_clear()
+    assert client.get("/api/v1/me").status_code == 404  # no X-Vereinsheim-Site: not through Caddy
+    r = client.get("/api/v1/me", headers={"X-Vereinsheim-Site": "admin"})
+    assert r.status_code == 401
 
 
 def test_admin_not_on_public_site(client):
@@ -110,36 +137,92 @@ def test_admin_users(admin):
     assert admin.delete(f"/api/v1/admin-users/{bernd}").status_code == 404
 
 
-def test_last_admin_stays(admin):
+def test_nobody_removes_themselves(admin):
     me = admin.get("/api/v1/me").json()["id"]
-    assert admin.patch(f"/api/v1/admin-users/{me}", json={"disabled": True}).json()["code"] == "last_admin"
-    assert admin.delete(f"/api/v1/admin-users/{me}").json()["code"] == "last_admin"
+    assert admin.patch(f"/api/v1/admin-users/{me}", json={"disabled": True}).json()["code"] == "use_own_account"
+    assert admin.delete(f"/api/v1/admin-users/{me}").json()["code"] == "use_own_account"
 
 
-def test_password_change_needs_current(admin):
+def test_last_active_admin_stays(admin):
+    bernd = admin.post("/api/v1/admin-users", json={"login": "bernd", "password": "long enough pass"}).json()["id"]
+    admin.patch(f"/api/v1/admin-users/{bernd}", json={"disabled": True})
+    me = admin.get("/api/v1/me").json()["id"]
+    # bernd signs in through another account is impossible; the rule is checked against the count of active ones
+    from app import db
+    from app.models import AdminUser
+
+    with db.session(write=True) as s:
+        s.get(AdminUser, bernd).disabled = False
+        s.get(AdminUser, me).disabled = False
+    c = make_client()
+    c.post("/api/v1/auth/login", json={"login": "bernd", "password": "long enough pass"})
+    c.headers["X-Vereinsheim"] = "1"
+    assert c.patch(f"/api/v1/admin-users/{me}", json={"disabled": True}).status_code == 200
+    assert admin.get("/api/v1/me").status_code == 401
+
+
+def test_password_change_needs_current_and_ends_other_sessions(admin):
+    other = make_client()
+    other.post("/api/v1/auth/login", json=ADMIN)
     r = admin.patch("/api/v1/me", json={"current_password": "wrong", "new_password": "a new long password"})
-    assert r.status_code == 400
+    assert r.json()["code"] == "wrong_password"
     r = admin.patch("/api/v1/me", json={"current_password": ADMIN["password"], "new_password": "a new long password"})
     assert r.status_code == 200
+    assert admin.get("/api/v1/me").status_code == 200  # this session stays
+    assert other.get("/api/v1/me").status_code == 401  # the others end
+
+
+def test_passwords_are_not_trimmed(admin):
+    admin.post("/api/v1/admin-users", json={"login": "dora", "password": " spaces count "})
+    c = make_client()
+    assert c.post("/api/v1/auth/login", json={"login": "dora", "password": "spaces count"}).status_code == 401
+    assert c.post("/api/v1/auth/login", json={"login": "dora", "password": " spaces count "}).status_code == 200
+
+
+def test_own_account_only_through_me(admin):
+    me = admin.get("/api/v1/me").json()["id"]
+    r = admin.patch(f"/api/v1/admin-users/{me}", json={"password": "another long password"})
+    assert r.json()["code"] == "use_own_account"
+
+
+def test_first_run_setup(monkeypatch):
+    from app import config
+
+    monkeypatch.delenv("VH_ADMIN_PASSWORD")
+    config.settings.cache_clear()
+    c = make_client()
+    assert c.get("/api/v1/auth/setup").json() == {"needs_setup": True}
+    r = c.post("/api/v1/auth/setup", json={"login": "erika", "name": "Erika", "password": "first long password"})
+    assert r.status_code == 200
+    assert c.get("/api/v1/me").json()["login"] == "erika"
+    assert c.get("/api/v1/auth/setup").json() == {"needs_setup": False}
+    again = make_client().post("/api/v1/auth/setup", json={"login": "eve", "password": "first long password"})
+    assert again.json()["code"] == "already_set_up"
 
 
 def test_unknown_field_is_an_error(admin):
     r = admin.patch("/api/v1/me", json={"nmae": "typo"})
     assert r.status_code == 422
     assert r.json()["code"] == "invalid_input"
+    assert r.json()["fields"] == ["nmae"]
 
 
-def test_audit_log_hides_secrets(admin):
+def test_audit_log_has_field_names_only(admin):
     from sqlalchemy import select
 
     from app import db
     from app.models import AuditLog
 
     admin.post("/api/v1/admin-users", json={"login": "carla", "password": "long enough pass"})
+    admin.patch("/api/v1/me", json={"name": "Anna", "current_password": ADMIN["password"],
+                                    "new_password": "another long password"})
     with db.session() as s:
-        row = s.scalars(select(AuditLog).where(AuditLog.command == "admin_user_create")).one()
-    assert "long enough pass" not in row.detail
-    assert row.actor == "admin:anna"
+        rows = {r.command: r for r in s.scalars(select(AuditLog))}
+    assert "long enough pass" not in rows["admin_user_create"].detail
+    assert rows["admin_user_create"].actor == "admin:anna"
+    assert ADMIN["password"] not in rows["me_update"].detail
+    assert "current_password" in rows["me_update"].detail
+    assert "sign_in" in rows
 
 
 def test_every_admin_command_refuses_strangers(client):

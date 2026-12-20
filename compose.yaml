@@ -38,12 +38,7 @@ services:
     cpus: ${VH_APP_CPUS:-2}
     mem_limit: ${VH_APP_MEM:-512m}
     networks: [edge]
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
+    # Health check: in the image (Dockerfile HEALTHCHECK).
 
   caddy:
     # Major version fixed: the Caddyfile syntax belongs to it.
@@ -51,6 +46,7 @@ services:
     restart: unless-stopped
     environment:
       VH_SITE: ${VH_SITE:-localhost}
+      VH_HSTS: ${VH_HSTS:-off}
     ports:
       - "${VH_PUBLIC_BIND:-127.0.0.1}:80:80"
       - "${VH_PUBLIC_BIND:-127.0.0.1}:443:443"

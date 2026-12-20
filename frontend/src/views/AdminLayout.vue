@@ -20,7 +20,7 @@ async function logout(): Promise<void> {
   <div class="admin">
     <header class="top">
       <RouterLink to="/admin" class="brand">
-        <img v-if="look.logo" :src="look.logo" alt="" />
+        <img v-if="look.logo_url" :src="look.logo_url" alt="" />
         <span>{{ look.short_name || look.name || "Vereinsheim" }}</span>
       </RouterLink>
       <nav>

@@ -1,7 +1,7 @@
 // The signed-in administrator. The session itself is an HttpOnly cookie the app never sees.
 import { ref } from "vue";
 
-import { api, ApiError } from "./api";
+import { api, ApiError, whenSignedOut } from "./api";
 import { type Locale, LOCALES, setLocale } from "./i18n";
 
 export interface Me {
@@ -15,18 +15,23 @@ export interface Me {
 }
 
 export const me = ref<Me | null>(null);
-/** "ok" | "signed-out" | "unreachable" (outside the administration networks: the server answers 404) */
+/** "ok"; "signed-out"; "unreachable" (outside the administration site or network: the server answers 404) */
 export const access = ref<"unknown" | "ok" | "signed-out" | "unreachable">("unknown");
 
-export function adopt(user: Me): void {
-  me.value = user;
-  access.value = "ok";
+whenSignedOut(() => {
+  me.value = null;
+  access.value = "signed-out";
+});
+
+/** The account's language counts at sign-in; after that the switch at the top decides (and saves to the account). */
+function useAccountLanguage(user: Me): void {
   if (user.language && user.language in LOCALES) setLocale(user.language as Locale);
 }
 
 export async function loadMe(): Promise<Me | null> {
   try {
-    adopt(await api.get<Me>("/me"));
+    me.value = await api.get<Me>("/me");
+    access.value = "ok";
   } catch (err) {
     me.value = null;
     access.value = err instanceof ApiError && err.status === 404 ? "unreachable" : "signed-out";
@@ -35,7 +40,15 @@ export async function loadMe(): Promise<Me | null> {
 }
 
 export async function signIn(login: string, password: string): Promise<void> {
-  adopt(await api.post<Me>("/auth/login", { login, password }));
+  const user = await api.post<Me>("/auth/login", { login, password });
+  me.value = user;
+  access.value = "ok";
+  useAccountLanguage(user);
+}
+
+export async function setUp(login: string, name: string, password: string): Promise<void> {
+  me.value = await api.post<Me>("/auth/setup", { login, name, password });
+  access.value = "ok";
 }
 
 export async function signOut(): Promise<void> {
@@ -44,5 +57,12 @@ export async function signOut(): Promise<void> {
   } finally {
     me.value = null;
     access.value = "signed-out";
+  }
+}
+
+export async function chooseLanguage(locale: Locale): Promise<void> {
+  setLocale(locale);
+  if (me.value && me.value.language !== locale) {
+    me.value = await api.patch<Me>("/me", { language: locale });
   }
 }

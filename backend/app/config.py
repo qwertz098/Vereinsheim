@@ -18,6 +18,7 @@ log = logging.getLogger("vereinsheim")
 
 # Private and local networks: the LAN, the WireGuard network of the stack and this machine. The administration with
 # bank data answers only to these (plan: "Nur über VPN").
+MIN_PASSWORD = 10
 DEFAULT_ADMIN_NETS = "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7"
 
 
@@ -33,14 +34,10 @@ class Settings:
     web_dir: Path | None
     admin_nets: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]
     public_url: str
-    language: str
+    admin_url: str
     admin_login: str
     admin_password: str
 
-    @property
-    def files_dir(self) -> Path:
-        """Where receipts and generated files land when no Docs is connected (the plain folder file store)."""
-        return self.data_dir / "files"
 
     @property
     def db_path(self) -> Path:
@@ -87,11 +84,16 @@ def _data_keys(raw: str, dev: bool) -> tuple[str, ...]:
     return keys
 
 
+def _admin_password(value: str) -> str:
+    if value and len(value) < MIN_PASSWORD:
+        raise ConfigError(f"VH_ADMIN_PASSWORD needs at least {MIN_PASSWORD} characters.")
+    return value
+
+
 def load() -> Settings:
     """Read the environment. Raises ConfigError with a message for the operator."""
     dev = _flag("VH_DEV")
     web = os.environ.get("VH_WEB_DIR", "").strip()
-    language = os.environ.get("VH_LANGUAGE", "en").strip().lower() or "en"
     return Settings(
         dev=dev,
         data_keys=_data_keys(os.environ.get("VH_DATA_KEY", ""), dev),
@@ -99,9 +101,9 @@ def load() -> Settings:
         web_dir=Path(web) if web else None,
         admin_nets=_nets(os.environ.get("VH_ADMIN_NETS", DEFAULT_ADMIN_NETS)),
         public_url=os.environ.get("VH_PUBLIC_URL", "").strip().rstrip("/"),
-        language=language,
+        admin_url=os.environ.get("VH_ADMIN_URL", "").strip(),
         admin_login=os.environ.get("VH_ADMIN_LOGIN", "").strip(),
-        admin_password=os.environ.get("VH_ADMIN_PASSWORD", ""),
+        admin_password=_admin_password(os.environ.get("VH_ADMIN_PASSWORD", "")),
     )
 
 

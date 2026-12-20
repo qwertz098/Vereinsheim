@@ -20,7 +20,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.delenv("VH_ADMIN_NETS", raising=False)
     monkeypatch.delenv("VH_WEB_DIR", raising=False)
     config.settings.cache_clear()
-    THROTTLE._fails.clear()
+    THROTTLE.clear()
     yield
     config.settings.cache_clear()
     if db._engine is not None:

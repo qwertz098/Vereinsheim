@@ -29,6 +29,8 @@ class ById(In):
     id: int
 
 
+# Passwords are taken as typed: never trimmed (a space at the end belongs to it), at most 1024 characters.
+Password = Annotated[str, StringConstraints(strip_whitespace=False, max_length=1024)]
 Name = Annotated[str, StringConstraints(min_length=1, max_length=200)]
 ShortText = Annotated[str, StringConstraints(max_length=200)]
 Email = Annotated[str, StringConstraints(max_length=254, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")]

@@ -10,12 +10,12 @@ const { t } = useI18n();
 <template>
   <main class="public">
     <header>
-      <img v-if="look.logo" :src="look.logo" alt="" class="logo" />
+      <img v-if="look.logo_url" :src="look.logo_url" alt="" class="logo" />
       <h1>{{ look.name || "Vereinsheim" }}</h1>
       <LanguageSwitch />
     </header>
     <p class="muted">{{ t("home.soon") }}</p>
-    <RouterLink to="/admin" class="admin-link">{{ t("home.admin") }}</RouterLink>
+    <a :href="look.admin_url || '/admin'" class="admin-link">{{ t("home.admin") }}</a>
   </main>
 </template>
 

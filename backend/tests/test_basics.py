@@ -12,7 +12,7 @@ from tests.conftest import make_client
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200
-    assert r.json()["status"] == "ok"
+    assert r.json() == {"status": "ok"}  # no version for strangers
 
 
 def test_security_headers(client):
@@ -23,19 +23,50 @@ def test_security_headers(client):
 
 def test_schema_matches_models(client):
     insp = inspect(db.engine())
-    tables = set(insp.get_table_names())
-    assert tables == set(Base.metadata.tables)
+    assert set(insp.get_table_names()) == set(Base.metadata.tables)
     for name, table in Base.metadata.tables.items():
-        assert {c["name"] for c in insp.get_columns(name)} == {c.name for c in table.columns}, name
+        columns = {c["name"]: c for c in insp.get_columns(name)}
+        assert set(columns) == {c.name for c in table.columns}, name
+        for col in table.columns:
+            if not col.primary_key:
+                assert columns[col.name]["nullable"] == col.nullable, f"{name}.{col.name} nullable"
+        fks = {(tuple(f["constrained_columns"]), f["referred_table"]) for f in insp.get_foreign_keys(name)}
+        assert fks == {((fk.parent.name,), fk.column.table.name) for fk in table.foreign_keys}, f"{name} foreign keys"
+        uniques = {tuple(u["column_names"]) for u in insp.get_unique_constraints(name)}
+        for col in table.columns:
+            if col.unique:
+                assert (col.name,) in uniques, f"{name}.{col.name} unique"
     assert migrations.current_version(db.engine()) == len(migrations.MIGRATIONS)
+
+
+def test_statements_respect_literals():
+    script = "CREATE TABLE a (x TEXT DEFAULT 'a;b');\nINSERT INTO a VALUES ('c;d');\n"
+    assert migrations.statements(script) == ["CREATE TABLE a (x TEXT DEFAULT 'a;b');", "INSERT INTO a VALUES ('c;d');"]
+
+
+def test_read_sessions_cannot_write(client):
+    from sqlalchemy.exc import OperationalError
+
+    from app.models import Setting
+
+    with pytest.raises(OperationalError, match="readonly"), db.session() as s:
+        s.add(Setting(key="x", value="1"))
+        s.flush()
 
 
 def test_newer_database_is_refused(tmp_path):
     engine = db.open_db(tmp_path / "x.sqlite3")
-    with engine.begin() as conn:
+    with engine.execution_options(sqlite_begin="IMMEDIATE").begin() as conn:
         conn.exec_driver_sql(f"PRAGMA user_version = {len(migrations.MIGRATIONS) + 1}")
     with pytest.raises(RuntimeError, match="schema version"):
         db.open_db(tmp_path / "x.sqlite3")
+
+
+def test_errors_also_carry_security_headers(client):
+    r = client.get("/api/v1/nothing")
+    assert r.status_code == 404
+    assert r.headers["Referrer-Policy"] == "no-referrer"
+    assert r.headers["Cache-Control"] == "no-store"
 
 
 def test_every_message_has_every_language():
@@ -58,6 +89,7 @@ def test_every_command_is_documented(client):
     for name, cmd in REGISTRY.items():
         assert name in ops
         assert cmd.summary.endswith((".", ")")), name
+    assert client.get("/api/docs").status_code != 200 or "cdn" not in client.get("/api/docs").text
 
 
 def test_production_needs_data_key(monkeypatch):
@@ -65,6 +97,12 @@ def test_production_needs_data_key(monkeypatch):
     monkeypatch.delenv("VH_DATA_KEY")
     config.settings.cache_clear()
     with pytest.raises(config.ConfigError, match="VH_DATA_KEY"):
+        config.load()
+
+
+def test_weak_first_password_is_a_config_error(monkeypatch):
+    monkeypatch.setenv("VH_ADMIN_PASSWORD", "short")
+    with pytest.raises(config.ConfigError, match="VH_ADMIN_PASSWORD"):
         config.load()
 
 

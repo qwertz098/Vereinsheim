@@ -23,13 +23,19 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   registry, `deploy-verknuepfung.bat` makes the desktop shortcut. SQLite in the volume `data` (no database
   container).
 - **Architecture:** every feature is a command in the registry (`backend/app/commands.py`, `@command`); the HTTP API
-  is generated from it (`app/api.py`, OpenAPI at `/api/docs`); the web app only calls these routes. Commands that
+  is generated from it (`app/api.py`, OpenAPI at `/api/openapi.json`, shown in the app under Settings › API
+  reference); the web app only calls these routes. Commands that
   strangers may call (`access="public"` or `"link"`) live under `/public/`, administration commands never do;
   Caddy's public site passes only `/api/v1/public/*`. Schema changes: a new entry in `app/migrations.py` plus the
   ORM class in `app/models.py` (a test checks both agree). Settings that a club changes are stored settings
   (`app/settings.py`), not code.
-- **Files:** receipts and generated files go through a file store interface; without Docs they land in a folder in
-  the data volume, Docs (qwertz098/Docs, app link) is the later second way (decisions 2026-12-20).
+- **Modules:** everything but the member list is an optional module (`app/modules.py`); a module's commands call
+  `modules.require(ctx, "<module>")` first, the app hides switched-off modules.
+- **Files (from step 3):** receipts and generated files will go through a file store interface; without Docs they
+  land in a folder in the data volume, Docs (qwertz098/Docs, app link) is the second way (decisions 2026-12-20).
+- **Audit log:** command, actor, target id and the names of the given fields, never values (`commands.audit`).
+- **Texts of errors** come only from `backend/app/i18n.py` (the server answers in the request's language); the web
+  app has its own only for errors that never reach the server.
 - **Security:** the administration answers only through Caddy's admin site (port 8443, bound to WireGuard/LAN) and
   from `VH_ADMIN_NETS`; IBANs are encrypted (`VH_DATA_KEY`, Fernet); tokens and links are stored as SHA-256 only;
   pages send `Referrer-Policy: no-referrer` because links carry tokens.

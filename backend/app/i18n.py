@@ -1,7 +1,8 @@
 """Texts the server makes itself: error messages and, later, e-mails and generated documents (conventions, section 1).
 
-English is the base, German the first translation and always complete (`tests/test_i18n.py`). A missing language falls
-back to English. Another language is one more key per entry, nothing else.
+English is the base, German the first translation and always complete (`tests/test_basics.py`). The web app shows
+these texts as they come (the request's Accept-Language picks the language), so they exist only here. A missing
+language falls back to English. Another language is one more key per entry, nothing else.
 """
 
 from typing import Any
@@ -11,29 +12,43 @@ DEFAULT = "en"
 
 MESSAGES: dict[str, dict[str, str]] = {
     "not_found": {"en": "Not found.", "de": "Nicht gefunden."},
-    "invalid_input": {"en": "Invalid input: {0}", "de": "Ungültige Eingabe: {0}"},
+    "invalid_input": {"en": "Please check the input: {0}", "de": "Bitte die Eingaben prüfen: {0}"},
     "unauthenticated": {"en": "Please sign in.", "de": "Bitte anmelden."},
-    "bad_login": {"en": "Login or password is wrong.", "de": "Login oder Passwort falsch."},
+    "bad_login": {"en": "Username or password is wrong.", "de": "Benutzername oder Passwort falsch."},
+    "wrong_password": {"en": "The current password is wrong.", "de": "Das aktuelle Passwort stimmt nicht."},
     "too_many_attempts": {
-        "en": "Too many failed sign-ins. Please wait a few minutes.",
-        "de": "Zu viele fehlgeschlagene Anmeldungen. Bitte einige Minuten warten.",
+        "en": "Too many failed attempts. Please try again in {0} minutes.",
+        "de": "Zu viele Fehlversuche. Bitte in {0} Minuten erneut versuchen.",
     },
     "csrf": {
-        "en": "Request refused: the header X-Vereinsheim is missing.",
-        "de": "Anfrage abgelehnt: Der Header X-Vereinsheim fehlt.",
+        "en": "Request refused. Reload the page and try again.",
+        "de": "Anfrage abgelehnt. Seite neu laden und erneut versuchen.",
     },
     "weak_password": {
         "en": "The password needs at least {0} characters.",
         "de": "Das Passwort braucht mindestens {0} Zeichen.",
     },
-    "login_taken": {"en": "The login “{0}” is taken.", "de": "Das Login „{0}“ ist schon vergeben."},
+    "login_taken": {"en": "The username “{0}” is taken.", "de": "Der Benutzername „{0}“ ist schon vergeben."},
     "last_admin": {
         "en": "The last active administrator cannot be removed or disabled.",
-        "de": "Die letzte aktive Verwaltungsperson kann nicht entfernt oder gesperrt werden.",
+        "de": "Der letzte aktive Verwaltungsnutzer kann nicht entfernt oder gesperrt werden.",
     },
-    "bad_colour": {
-        "en": "“{0}” is not a colour (#rrggbb).",
-        "de": "„{0}“ ist keine Farbe (#rrggbb).",
+    "use_own_account": {
+        "en": "Change your own password under My account; you cannot disable or remove yourself.",
+        "de": "Das eigene Passwort unter Mein Konto ändern; sich selbst sperren oder entfernen geht nicht.",
+    },
+    "already_set_up": {
+        "en": "There is already an administrator. Please sign in.",
+        "de": "Es gibt schon einen Verwaltungsnutzer. Bitte anmelden.",
+    },
+    "bad_logo": {
+        "en": "The logo must be a PNG, JPEG, WebP or SVG picture.",
+        "de": "Das Logo muss ein PNG-, JPEG-, WebP- oder SVG-Bild sein.",
+    },
+    "logo_too_large": {"en": "The logo may be at most {0}.", "de": "Das Logo darf höchstens {0} groß sein."},
+    "module_off": {
+        "en": "The module “{0}” is switched off (Settings › Modules).",
+        "de": "Das Modul „{0}“ ist ausgeschaltet (Einstellungen › Module).",
     },
     "internal": {"en": "Something went wrong on the server.", "de": "Auf dem Server ist etwas schiefgegangen."},
 }

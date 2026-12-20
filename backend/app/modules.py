@@ -1,0 +1,49 @@
+"""Optional parts of Vereinsheim (Kristian, 2026-12-20: "mache alle pakete optional"). The member list with
+families, departments and groups is the core; every module can be switched off, and then its commands refuse with
+409 `module_off` and the app hides it. New modules are added to MODULES with their default."""
+
+from pydantic import BaseModel, create_model
+from sqlalchemy.orm import Session
+
+from . import settings as club_settings
+from .commands import CommandError, Context, command
+from .schemas import Empty, In, Out
+
+# key: on by default
+MODULES: dict[str, bool] = {
+    "fees": True,  # fees, fee runs and SEPA direct debit
+    "portal": True,  # sign-up portal for new members and consents
+    "attendance": True,  # attendance lists for coaches
+    "messages": True,  # messages by e-mail and WhatsApp
+}
+
+Modules = create_model("Modules", **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]
+ModulesUpdate = create_model("ModulesUpdate", __base__=In,
+                             **{k: (bool | None, None) for k in MODULES})  # type: ignore[call-overload]
+ModulesOut = create_model("ModulesOut", __base__=Out, **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]
+
+
+def enabled(s: Session) -> dict[str, bool]:
+    stored: BaseModel = club_settings.load(s, "modules", Modules)
+    return stored.model_dump()
+
+
+def require(ctx: Context, module: str) -> None:
+    """Refuse when `module` is switched off. Every command of a module calls this first."""
+    if not enabled(ctx.session).get(module, False):
+        raise CommandError("module_off", 409, module)
+
+
+@command("club_modules", "Which optional modules are switched on (public: the app shows only those).", input=Empty,
+         output=ModulesOut, method="GET", path="/public/club/modules", access="public", tag="settings")
+def club_modules(ctx: Context, _: Empty) -> BaseModel:
+    return ModulesOut(**enabled(ctx.session))
+
+
+@command("club_modules_update", "Switch optional modules on or off. Data of a module switched off stays and is "
+         "back when it is switched on again.", input=ModulesUpdate, output=ModulesOut, method="PATCH",
+         path="/club/modules", tag="settings")
+def club_modules_update(ctx: Context, p: BaseModel) -> BaseModel:
+    current = club_settings.load(ctx.session, "modules", Modules)
+    club_settings.store(ctx.session, "modules", current.model_copy(update=p.model_dump(exclude_none=True)))
+    return ModulesOut(**enabled(ctx.session))

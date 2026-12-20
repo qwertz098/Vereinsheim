@@ -1,6 +1,7 @@
-"""HTTP API under /api/v1, generated from the command registry (one route per command, described in /api/docs).
+"""HTTP API under /api/v1, generated from the command registry (one route per command, described in
+/api/openapi.json and in the app under Settings › API).
 
-Every command route checks the command's `access` before its handler runs:
+Every command route checks the command's `access` before its input is even read:
 - `admin`: the request must come through Caddy's administration site and from an administration network
   (VH_ADMIN_NETS: LAN, WireGuard), else the route does not exist for it (404). Then a session cookie or an API
   token (`Authorization: Bearer vh_…`). With the cookie, changing requests need the header `X-Vereinsheim: 1`,
@@ -19,22 +20,29 @@ from fastapi import APIRouter, Body, Depends, FastAPI, Path, Query, Request, Res
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, ValidationError, create_model
+from pydantic import BaseModel, ConfigDict, create_model
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import auth, db
-from .commands import REGISTRY, Command, CommandError, run
+from .commands import REGISTRY, Command, CommandError, FileResult, audit, run_new
 from .commands import Context as CmdContext
 from .config import settings
-from .i18n import lang_of, message
-from .schemas import In, Ok
+from .i18n import lang_of
+from .models import ApiToken, utcnow
+from .schemas import In, Name, Ok, Password, ShortText
 
 log = logging.getLogger("vereinsheim")
 
 PREFIX = "/api/v1"
-COOKIE = "vh_session"
 CSRF_HEADER = "x-vereinsheim"
 SITE_HEADER = "x-vereinsheim-site"
 LAST_USED_EVERY = timedelta(hours=1)
+
+
+def cookie_name() -> str:
+    # __Host-: the browser takes this cookie only from this exact host over https, so the public site on the same
+    # host name cannot plant or overwrite it. Plain http in development cannot use the prefix.
+    return "vh_session" if settings().dev else "__Host-vh_session"
 
 
 def client_ip(request: Request) -> str:
@@ -54,8 +62,11 @@ def in_admin_nets(ip: str) -> bool:
 def admin_reachable(request: Request) -> bool:
     """The administration answers only on Caddy's administration site (VPN/LAN port) and only to clients from the
     administration networks. Caddy sets X-Vereinsheim-Site on every request it passes on (a client's own value is
-    replaced); without Caddy (development) only the network counts."""
-    return request.headers.get(SITE_HEADER, "admin") == "admin" and in_admin_nets(client_ip(request))
+    replaced). A request without it did not come through Caddy: refused, except in development (VH_DEV=1)."""
+    site = request.headers.get(SITE_HEADER)
+    if site is None and settings().dev:
+        site = "admin"
+    return site == "admin" and in_admin_nets(client_ip(request))
 
 
 def _bearer(request: Request) -> str:
@@ -70,48 +81,44 @@ class Caller(BaseModel):
     via: str
     user_id: int | None = None
     lang: str
+    client_ip: str
+    session_hash: str | None = None
 
 
 def _caller(request: Request, cmd_access: str, write: bool) -> Caller:
     lang = lang_of(request.headers.get("accept-language"))
+    ip = client_ip(request)
     if cmd_access != "admin":
-        return Caller(actor="public", via="api", lang=lang)
+        return Caller(actor="public", via="api", lang=lang, client_ip=ip)
     if not admin_reachable(request):
         raise CommandError("not_found", 404)
     token = _bearer(request)
+    touch: int | None = None
     with db.session() as s:
         if token:
             found = auth.user_of_api_token(s, token)
             if found is None:
                 raise CommandError("unauthenticated", 401)
             user, row = found
-            stale = row.last_used_at is None or row.last_used_at < (
-                datetime.now(UTC) - LAST_USED_EVERY).isoformat()
+            if row.last_used_at is None or row.last_used_at < (datetime.now(UTC) - LAST_USED_EVERY).isoformat():
+                touch = row.id
             caller = Caller(actor=f"token:{row.name}@{user.login}", via="api", user_id=user.id,
-                            lang=user.language or lang)
-            token_id = row.id if stale else None
+                            lang=user.language or lang, client_ip=ip)
         else:
-            cookie = request.cookies.get(COOKIE, "")
+            cookie = request.cookies.get(cookie_name(), "")
             session_user = auth.user_of_session(s, cookie) if cookie else None
             if session_user is None:
                 raise CommandError("unauthenticated", 401)
             if write and request.headers.get(CSRF_HEADER) != "1":
                 raise CommandError("csrf", 403)
             caller = Caller(actor=f"admin:{session_user.login}", via="ui", user_id=session_user.id,
-                            lang=session_user.language or lang)
-            token_id = None
-    if token_id is not None:
-        _touch_token(token_id)
+                            lang=lang, client_ip=ip, session_hash=auth.token_hash(cookie))
+    if touch is not None:
+        with db.session(write=True) as s:
+            used = s.get(ApiToken, touch)
+            if used is not None:
+                used.last_used_at = utcnow()
     return caller
-
-
-def _touch_token(token_id: int) -> None:
-    from .models import ApiToken, utcnow
-
-    with db.session(write=True) as s:
-        row = s.get(ApiToken, token_id)
-        if row is not None:
-            row.last_used_at = utcnow()
 
 
 def _path_params(path: str) -> list[str]:
@@ -126,129 +133,179 @@ def _model_without(model: type[BaseModel], names: list[str], suffix: str) -> typ
 
 def _endpoint(cmd: Command):
     """A FastAPI endpoint for `cmd` whose signature shows the path parameters, and the input as query (GET) or JSON
-    body (others), so the OpenAPI description is exact."""
+    body (others), so the OpenAPI description is exact. The command itself validates the input again (run)."""
     path_names = _path_params(cmd.path)
     rest = _model_without(cmd.input, path_names, "Body" if cmd.method != "GET" else "Query")
-    has_rest = bool(rest.model_fields)
 
     def who(request: Request) -> Caller:
         # A dependency, so FastAPI runs it before it validates the input: a stranger learns nothing about the input.
         return _caller(request, cmd.access, cmd.write)
 
-    async def endpoint(request: Request, _caller_: Caller, **kwargs: Any) -> Any:
-        caller = _caller_
+    async def endpoint(request: Request, caller_: Caller, **kwargs: Any) -> Any:
         payload: dict[str, Any] = {}
-        extra = kwargs.pop("_input", None)
-        if isinstance(extra, BaseModel):
-            payload.update(extra.model_dump(exclude_unset=True))
+        given = kwargs.pop("input_", None)
+        if isinstance(given, BaseModel):
+            payload.update(given.model_dump(exclude_unset=True))
         payload.update(kwargs)
-        return await run_in_threadpool(_run, cmd, caller, client_ip(request), payload)
+        result = await run_in_threadpool(run_new, cmd.name, payload, **caller_.model_dump())
+        if isinstance(result, FileResult):
+            return _file_response(request, result)
+        return result
 
     params = [inspect.Parameter("request", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=Request),
-              inspect.Parameter("_caller_", inspect.Parameter.POSITIONAL_OR_KEYWORD,
+              inspect.Parameter("caller_", inspect.Parameter.POSITIONAL_OR_KEYWORD,
                                 annotation=Annotated[Caller, Depends(who)])]
     for name in path_names:
         annotation = cmd.input.model_fields[name].annotation
         params.append(inspect.Parameter(name, inspect.Parameter.KEYWORD_ONLY,
                                         annotation=Annotated[annotation, Path()]))
-    if has_rest:
+    if rest.model_fields:
         marker = Query() if cmd.method == "GET" else Body()
-        default = inspect.Parameter.empty if any(f.is_required() for f in rest.model_fields.values()) else None
-        params.append(inspect.Parameter("_input", inspect.Parameter.KEYWORD_ONLY, default=default,
-                                        annotation=Annotated[rest | None if default is None else rest, marker]))
+        required = any(f.is_required() for f in rest.model_fields.values())
+        params.append(inspect.Parameter("input_", inspect.Parameter.KEYWORD_ONLY,
+                                        default=inspect.Parameter.empty if required else None,
+                                        annotation=Annotated[rest if required else rest | None, marker]))
     endpoint.__signature__ = inspect.Signature(params)  # type: ignore[attr-defined]
     endpoint.__name__ = cmd.name
     return endpoint
 
 
-def _run(cmd: Command, caller: Caller, ip: str, payload: dict[str, Any]) -> BaseModel:
-    with db.session(write=cmd.write) as s:
-        ctx = CmdContext(session=s, actor=caller.actor, via=caller.via, user_id=caller.user_id, lang=caller.lang,
-                         client_ip=ip)
-        return run(ctx, cmd.name, payload)
+def _file_response(request: Request, f: FileResult) -> Response:
+    etag = f'"{f.etag}"'
+    headers = {"ETag": etag, "Cache-Control": f"public, max-age={f.cache_seconds}" if f.cache_seconds else "no-cache"}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+    return Response(f.content, media_type=f.media_type, headers=headers)
 
 
 def command_router() -> APIRouter:
     router = APIRouter(prefix=PREFIX)
     for cmd in sorted(REGISTRY.values(), key=lambda c: c.name):
+        extra: dict[str, Any] = {}
+        if cmd.output is None:
+            extra["response_class"] = Response
         router.add_api_route(cmd.path, _endpoint(cmd), methods=[cmd.method], response_model=cmd.output,
-                             summary=cmd.summary, operation_id=cmd.name, tags=list[str | Enum](cmd.tags), name=cmd.name)
+                             summary=cmd.summary, operation_id=cmd.name, tags=list[str | Enum](cmd.tags),
+                             name=cmd.name, **extra)
     return router
 
 
-# --- sign-in and sign-out (not commands: they set the browser's cookie) -----------------------------------------------
+# --- sign-in, sign-out and first run (not commands: they set the browser's cookie) ------------------------------------
 
 class LoginIn(In):
-    login: str
-    password: str
+    login: Name
+    password: Password
+
+
+class SetupIn(In):
+    login: Name
+    name: ShortText = ""
+    password: Password
+
+
+class SetupState(BaseModel):
+    needs_setup: bool
+
+
+def _set_cookie(response: Response, token: str) -> None:
+    response.set_cookie(cookie_name(), token, max_age=auth.SESSION_DAYS * 86400, httponly=True,
+                        secure=settings().secure_cookies, samesite="strict", path="/")
+
+
+def _gate(request: Request) -> str:
+    if not admin_reachable(request):
+        raise CommandError("not_found", 404)
+    return client_ip(request)
 
 
 def auth_router() -> APIRouter:
     router = APIRouter(prefix=PREFIX + "/auth", tags=["admins"])
 
     @router.post("/login", response_model=auth.UserOut, summary="Sign in; sets the session cookie.")
-    async def login(request: Request, response: Response, body: LoginIn) -> auth.UserOut:
-        ip = client_ip(request)
-        if not admin_reachable(request):
-            raise CommandError("not_found", 404)
-
+    async def login(response: Response, body: LoginIn, ip: Annotated[str, Depends(_gate)]) -> auth.UserOut:
         def work() -> tuple[auth.UserOut, str]:
-            with db.session(write=True) as s:
-                user, token = auth.sign_in(s, body.login, body.password, ip)
-                return auth.user_out(user), token
+            try:
+                with db.session(write=True) as s:
+                    user, token = auth.sign_in(s, body.login, body.password, ip)
+                    audit(CmdContext(session=s, actor=f"admin:{user.login}"), "sign_in", str(user.id))
+                    return auth.user_out(user), token
+            except CommandError as exc:
+                if exc.code == "bad_login":
+                    with db.session(write=True) as s:
+                        audit(CmdContext(session=s, actor=f"ip:{ip}"), "sign_in_failed", body.login[:60])
+                raise
 
         user, token = await run_in_threadpool(work)
-        response.set_cookie(COOKIE, token, max_age=auth.SESSION_DAYS * 86400, httponly=True,
-                            secure=settings().secure_cookies, samesite="strict", path="/")
+        _set_cookie(response, token)
         return user
 
     @router.post("/logout", response_model=Ok, summary="Sign out; ends this session.")
     async def logout(request: Request, response: Response) -> Ok:
-        token = request.cookies.get(COOKIE, "")
+        token = request.cookies.get(cookie_name(), "")
         if token:
             def work() -> None:
                 with db.session(write=True) as s:
                     auth.sign_out(s, token)
 
             await run_in_threadpool(work)
-        response.delete_cookie(COOKIE, path="/", httponly=True, secure=settings().secure_cookies, samesite="strict")
+        response.delete_cookie(cookie_name(), path="/", httponly=True, secure=settings().secure_cookies,
+                               samesite="strict")
         return Ok()
+
+    @router.get("/setup", response_model=SetupState, summary="Whether the first administrator still has to be made.")
+    async def setup_state(_: Annotated[str, Depends(_gate)]) -> SetupState:
+        def work() -> bool:
+            with db.session() as s:
+                return not auth.has_admin(s)
+
+        return SetupState(needs_setup=await run_in_threadpool(work))
+
+    @router.post("/setup", response_model=auth.UserOut,
+                 summary="Create the first administrator and sign in. Only while there is none.")
+    async def setup(response: Response, body: SetupIn, ip: Annotated[str, Depends(_gate)]) -> auth.UserOut:
+        def work() -> tuple[auth.UserOut, str]:
+            with db.session(write=True) as s:
+                user = auth.create_first_admin(s, body.login, body.name, body.password)
+                audit(CmdContext(session=s, actor=f"admin:{user.login}"), "first_admin", str(user.id))
+                return auth.user_out(user), auth.open_session(s, user)
+
+        user, token = await run_in_threadpool(work)
+        _set_cookie(response, token)
+        return user
 
     return router
 
 
 # --- errors ----------------------------------------------------------------------------------------------------------
 
+def _error(request: Request, exc: CommandError) -> JSONResponse:
+    lang = lang_of(request.headers.get("accept-language"))
+    extra = {k: v for k, v in exc.extra.items() if k != "retry_after"}
+    body = {"detail": exc.text(lang), "code": exc.code, "args": [str(a) for a in exc.args_], **extra}
+    headers = {"Retry-After": str(exc.extra["retry_after"])} if "retry_after" in exc.extra else None
+    return JSONResponse(body, status_code=exc.status, headers=headers)
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(CommandError)
     async def command_error(request: Request, exc: CommandError) -> JSONResponse:
-        lang = lang_of(request.headers.get("accept-language"))
-        body = {"detail": exc.text(lang), "code": exc.code, "args": [str(a) for a in exc.args_], **exc.extra}
-        headers = {"Retry-After": "300"} if exc.status == 429 else None
-        return JSONResponse(body, status_code=exc.status, headers=headers)
+        return _error(request, exc)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
-        lang = lang_of(request.headers.get("accept-language"))
-        problems = "; ".join(f"{'.'.join(str(x) for x in e.get('loc', ())[1:])}: {e.get('msg')}" for e in exc.errors())
-        return JSONResponse({"detail": message("invalid_input", lang, problems), "code": "invalid_input",
-                             "errors": jsonable(exc.errors())}, status_code=422)
+        # Errors of the route's own input; FastAPI puts the location ("body", "query", "path") first.
+        errors = [tuple(e.get("loc", ()))[1:] for e in exc.errors()]
+        problems = "; ".join(f"{'.'.join(str(x) for x in loc) or 'input'}: {e.get('msg')}"
+                             for loc, e in zip(errors, exc.errors(), strict=True))
+        fields = sorted({str(loc[0]) for loc in errors if loc})
+        return _error(request, CommandError("invalid_input", 422, problems, fields=fields))
 
-    @app.exception_handler(ValidationError)
-    async def model_error(request: Request, exc: ValidationError) -> JSONResponse:
-        lang = lang_of(request.headers.get("accept-language"))
-        problems = "; ".join(f"{'.'.join(str(x) for x in e.get('loc', ()))}: {e.get('msg')}" for e in exc.errors())
-        return JSONResponse({"detail": message("invalid_input", lang, problems), "code": "invalid_input",
-                             "errors": jsonable(exc.errors())}, status_code=422)
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        return _error(request, CommandError("not_found" if exc.status_code in (404, 405) else "internal",
+                                            exc.status_code))
 
     @app.exception_handler(Exception)
     async def internal_error(request: Request, exc: Exception) -> JSONResponse:
         log.exception("unexpected error in %s %s", request.method, request.url.path)
-        lang = lang_of(request.headers.get("accept-language"))
-        return JSONResponse({"detail": message("internal", lang), "code": "internal"}, status_code=500)
-
-
-def jsonable(errors: Any) -> Any:
-    from fastapi.encoders import jsonable_encoder
-
-    return jsonable_encoder(errors, custom_encoder={Exception: str})
+        return _error(request, CommandError("internal", 500))

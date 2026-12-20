@@ -6,19 +6,22 @@ Start: `uvicorn app.main:create_app --factory` (the image does this). Settings c
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from . import __version__, api, auth, db
+from .commands import CommandError
 from .config import ConfigError, settings
 
 log = logging.getLogger("vereinsheim")
 
 # Pages that carry a personal token in their address must never pass it on (Referer), and no page may be framed.
+# Added in a pure ASGI middleware (SecurityHeaders), so error answers get them too.
 SECURITY_HEADERS = {
+    # 'unsafe-inline' for styles: Vue binds style attributes (theme colours); scripts stay strict.
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
                                "frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
     "Referrer-Policy": "no-referrer",
@@ -30,6 +33,7 @@ SECURITY_HEADERS = {
 def load_commands() -> None:
     """Import every module that registers commands (each registers itself once, on import)."""
     from . import auth as _auth  # noqa: F401
+    from . import modules as _modules  # noqa: F401
     from . import settings as _settings  # noqa: F401
     from . import system as _system  # noqa: F401
 
@@ -43,22 +47,22 @@ def create_app() -> FastAPI:
         raise SystemExit(2) from exc
     db.open_db(cfg.db_path)
     with db.session(write=True) as s:
-        if auth.ensure_first_admin(s, cfg.admin_login, cfg.admin_password):
-            log.info("created the first administrator '%s' from VH_ADMIN_LOGIN", cfg.admin_login)
+        try:
+            if auth.ensure_first_admin(s, cfg.admin_login, cfg.admin_password):
+                log.info("created the first administrator '%s' from VH_ADMIN_LOGIN", cfg.admin_login)
+        except CommandError as exc:
+            log.error("VH_ADMIN_LOGIN/VH_ADMIN_PASSWORD: %s", exc)
+            raise SystemExit(2) from exc
+        if auth.has_admin(s) and cfg.admin_password:
+            log.warning("VH_ADMIN_PASSWORD is still set; remove it from .env, it is only used for the first start.")
     load_commands()
 
-    app = FastAPI(title="Vereinsheim", version=__version__, docs_url="/api/docs", redoc_url=None,
+    # The reference for people is in the app (Settings › API); agents read /api/openapi.json. FastAPI's own pages
+    # load their scripts from a CDN, which the CSP (and "works without internet") rules out.
+    app = FastAPI(title="Vereinsheim", version=__version__, docs_url=None, redoc_url=None,
                   openapi_url="/api/openapi.json")
     app.add_middleware(GZipMiddleware, minimum_size=1024)
-
-    @app.middleware("http")
-    async def security_headers(request: Request, call_next):
-        response: Response = await call_next(request)
-        for name, value in SECURITY_HEADERS.items():
-            response.headers.setdefault(name, value)
-        if request.url.path.startswith("/api/"):
-            response.headers.setdefault("Cache-Control", "no-store")
-        return response
+    app.add_middleware(SecurityHeaders)
 
     api.install_error_handlers(app)
     app.include_router(api.auth_router())
@@ -72,7 +76,7 @@ def create_app() -> FastAPI:
         except Exception:
             log.exception("health check: database not reachable")
             return JSONResponse({"status": "error"}, status_code=503)
-        return JSONResponse({"status": "ok", "version": __version__})
+        return JSONResponse({"status": "ok"})
 
     if cfg.web_dir and cfg.web_dir.is_dir():
         mount_web(app, cfg.web_dir)
@@ -96,6 +100,33 @@ def mount_web(app: FastAPI, web_dir: Path) -> None:
         if path and candidate.is_file() and candidate.is_relative_to(root):
             return FileResponse(candidate)
         return FileResponse(index, headers={"Cache-Control": "no-cache"})
+
+
+class SecurityHeaders:
+    """Security headers on every answer, errors included; API answers are never cached."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        api_path = scope["path"].startswith("/api/")
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                present = {k.lower() for k, _ in headers}
+                for name, value in SECURITY_HEADERS.items():
+                    if name.lower().encode() not in present:
+                        headers.append((name.lower().encode(), value.encode()))
+                if api_path and b"cache-control" not in present:
+                    headers.append((b"cache-control", b"no-store"))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
 
 
 class ImmutableStatic(StaticFiles):
