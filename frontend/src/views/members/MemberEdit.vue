@@ -1,69 +1,78 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute, useRouter } from "vue-router";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
+import SearchSelect from "../../components/SearchSelect.vue";
 import { useAction } from "../../composables";
+import { formatDay, todayIso } from "../../dates";
 import { LOCALES } from "../../i18n";
+import { groupOptions } from "../../structure";
 import type { Contact, ContactKind, Family, GroupRole, Member, Structure } from "../../types";
 
-// Dates are "" in the form and null on the server; "" for a date the server had means: clear it.
+// In the form a date is "" when empty; the server gets null for it (null clears, a left-out field stays).
 const DATES = ["birth_date", "joined_on", "notice_on", "left_on", "mandate_signed_on", "whatsapp_on"] as const;
 const TEXTS = ["member_no", "first_name", "last_name", "gender", "street", "postcode", "city", "country", "phone",
   "email", "language", "account_holder", "bic", "mandate_ref", "notes"] as const;
+// Fields where "" means "none" on the server (null), not an empty text.
+const NULLABLE_TEXTS = new Set(["member_no", "mandate_ref"]);
+type ContactForm = Omit<Contact, "whatsapp_on"> & { whatsapp_on: string; consentWas: string };
 type Form = Record<(typeof DATES)[number] | (typeof TEXTS)[number], string> & {
-  family_id: string;
+  family_id: number | null;
   iban: string;
-  departments: { department_id: string; joined_on: string; left_on: string }[];
+  removeIban: boolean;
+  departments: { id: number | null; department_id: number | null; joined_on: string; left_on: string }[];
   groups: { group_id: number; role: GroupRole }[];
-  contacts: Contact[];
+  contacts: ContactForm[];
 };
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const isNew = computed(() => route.params.id === "new");
 const loaded = ref<Member | null>(null);
 const form = ref<Form | null>(null);
+const snapshot = ref("");
 const structure = ref<Structure | null>(null);
-const families = ref<Family[]>([]);
+const families = ref<{ id: number; label: string }[]>([]);
 const shownIban = ref("");
-const addGroup = ref("");
+const addGroup = ref<number | null>(null);
+const groups = groupOptions(structure);
 const { error, busy, done, run } = useAction();
-
-const allGroups = computed(() => [
-  ...(structure.value?.items.flatMap((dep) => dep.groups.map((g) => ({ id: g.id, label: `${dep.name} › ${g.name}` }))) ?? []),
-  ...(structure.value?.groups_without_department.map((g) => ({ id: g.id, label: g.name })) ?? []),
-]);
-const groupLabel = (id: number) => allGroups.value.find((g) => g.id === id)?.label ?? String(id);
-const today = () => new Date().toISOString().slice(0, 10);
+const groupLabel = (id: number) => groups.value.find((g) => g.id === id)?.label ?? String(id);
+const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== snapshot.value);
 
 function toForm(m: Member | null): Form {
   const f = {} as Form;
   for (const k of TEXTS) f[k] = m ? String(m[k] ?? "") : "";
   for (const k of DATES) f[k] = m ? (m[k] ?? "") : "";
   if (!m) {
-    f.joined_on = today();
+    f.joined_on = todayIso();
     f.country = "DE";
   }
-  f.family_id = m?.family ? String(m.family.id) : "";
+  f.family_id = m?.family?.id ?? null;
   f.iban = "";
-  f.departments = (m?.departments ?? []).map((x) => ({ department_id: String(x.department_id), joined_on: x.joined_on, left_on: x.left_on ?? "" }));
+  f.removeIban = false;
+  f.departments = (m?.departments ?? []).map((x) => ({ id: x.id, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on ?? "" }));
   f.groups = (m?.groups ?? []).map((g) => ({ group_id: g.group_id, role: g.role }));
-  f.contacts = (m?.contacts ?? []).map((c) => ({ ...c }));
+  f.contacts = (m?.contacts ?? []).map((c) => ({ ...c, whatsapp_on: c.whatsapp_on ?? "", consentWas: c.whatsapp_on ?? "" }));
   return f;
 }
 
-async function load(): Promise<void> {
-  [structure.value, families.value] = await Promise.all([
-    api.get<Structure>("/departments"),
-    api.get<{ items: Family[] }>("/families").then((r) => r.items),
-  ]);
-  loaded.value = isNew.value ? null : await api.get<Member>(`/members/${route.params.id}`);
-  form.value = toForm(loaded.value);
+function adopt(m: Member | null): void {
+  loaded.value = m;
+  form.value = toForm(m);
+  snapshot.value = JSON.stringify(form.value);
   shownIban.value = "";
+}
+
+async function load(): Promise<void> {
+  const [s, f] = await Promise.all([api.get<Structure>("/departments"), api.get<{ items: Family[] }>("/families")]);
+  structure.value = s;
+  families.value = f.items.map((x) => ({ id: x.id, label: x.name }));
+  adopt(isNew.value ? null : await api.get<Member>(`/members/${route.params.id}`));
 }
 
 onMounted(async () => {
@@ -71,32 +80,28 @@ onMounted(async () => {
   done.value = false; // "saved" only after saving, not after opening
 });
 
+/** What to send: on create every filled field, on update only what changed (null clears). */
 function body(): Record<string, unknown> {
   const f = form.value as Form;
-  const before = toForm(loaded.value);
+  const before = isNew.value ? null : toForm(loaded.value);
   const out: Record<string, unknown> = {};
-  const clear: string[] = [];
+  const changed = (k: keyof Form) => !before || JSON.stringify(f[k]) !== JSON.stringify(before[k]);
   for (const k of TEXTS) {
-    if (f[k] === before[k]) continue;
-    if ((k === "member_no" || k === "mandate_ref") && !f[k]) clear.push(k);
-    else out[k] = f[k];
+    if (!changed(k) || (!before && !f[k])) continue;
+    out[k] = f[k] === "" && NULLABLE_TEXTS.has(k) ? null : f[k];
   }
   for (const k of DATES) {
-    if (f[k] === before[k]) continue;
-    if (f[k]) out[k] = f[k];
-    else clear.push(k);
+    if (!changed(k) || (!before && !f[k])) continue;
+    out[k] = f[k] || null;
   }
-  if (f.family_id !== before.family_id) {
-    if (f.family_id) out.family_id = Number(f.family_id);
-    else clear.push("family_id");
-  }
+  if (changed("family_id") && (before || f.family_id !== null)) out.family_id = f.family_id;
   if (f.iban) out.iban = f.iban;
-  const deps = f.departments.map((x) => ({ department_id: Number(x.department_id), joined_on: x.joined_on, left_on: x.left_on || null }));
-  if (isNew.value || JSON.stringify(f.departments) !== JSON.stringify(before.departments)) out.departments = deps;
-  if (isNew.value || JSON.stringify(f.groups) !== JSON.stringify(before.groups)) out.groups = f.groups;
-  const contacts = f.contacts.map(({ id: _id, ...c }) => c);
-  if (isNew.value || JSON.stringify(f.contacts) !== JSON.stringify(before.contacts)) out.contacts = contacts;
-  if (clear.length && !isNew.value) out.clear = clear;
+  else if (f.removeIban) out.iban = null;
+  if (changed("departments"))
+    out.departments = f.departments.map((x) => ({ id: x.id ?? undefined, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on || null }));
+  if (changed("groups")) out.groups = f.groups;
+  if (changed("contacts"))
+    out.contacts = f.contacts.map(({ consentWas: _was, whatsapp_on, ...c }) => ({ ...c, whatsapp_on: whatsapp_on || null }));
   return out;
 }
 
@@ -105,47 +110,46 @@ async function save(): Promise<void> {
     isNew.value ? api.post<Member>("/members", body()) : api.patch<Member>(`/members/${route.params.id}`, body()),
   );
   if (!saved) return;
+  adopt(saved);
   if (isNew.value) await router.replace({ name: "member", params: { id: saved.id } });
-  loaded.value = saved;
-  form.value = toForm(saved);
-  shownIban.value = "";
 }
 
 async function remove(): Promise<void> {
-  if (!loaded.value || !confirm(t("members.confirmDelete", [`${loaded.value.first_name} ${loaded.value.last_name}`]))) return;
-  await run(() => api.del(`/members/${loaded.value?.id}`));
-  if (!error.value) await router.replace({ name: "members" });
+  const m = loaded.value;
+  if (!m || !confirm(t("members.confirmDelete", [`${m.first_name} ${m.last_name}`]))) return;
+  await run(() => api.del(`/members/${m.id}`));
+  if (!error.value) {
+    snapshot.value = JSON.stringify(form.value); // nothing left to lose
+    await router.replace({ name: "members" });
+  }
 }
 
 async function showIban(): Promise<void> {
   const bank = await run(() => api.get<{ iban: string }>(`/members/${route.params.id}/bank`));
   if (bank) shownIban.value = bank.iban;
-}
-
-async function removeIban(): Promise<void> {
-  if (!loaded.value || !confirm(t("members.confirmRemoveIban"))) return;
-  const id = loaded.value.id;
-  const saved = await run(() => api.patch<Member>(`/members/${id}`, { iban: "" }));
-  if (saved) {
-    loaded.value = saved;
-    form.value = toForm(saved);
-    shownIban.value = "";
-  }
+  done.value = false;
 }
 
 function addContact(kind: ContactKind): void {
-  form.value?.contacts.push({ kind, name: "", relation: "", phone: "", email: "", whatsapp_on: null, receives_messages: true, notes: "" });
+  form.value?.contacts.push({ kind, name: "", relation: "", phone: "", email: "", whatsapp_on: "", consentWas: "", receives_messages: true, notes: "" });
 }
 
-function pickGroup(): void {
-  const id = Number(addGroup.value);
+function pickGroup(id: number | null): void {
   if (id && form.value && !form.value.groups.some((g) => g.group_id === id)) form.value.groups.push({ group_id: id, role: "participant" });
-  addGroup.value = "";
+  addGroup.value = null;
 }
 
-function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): void {
-  target.whatsapp_on = on ? today() : "";
+/** Ticking keeps a consent date that was already there; a new consent is dated today. */
+function setConsent(target: { whatsapp_on: string; consentWas?: string }, on: boolean, was = ""): void {
+  target.whatsapp_on = on ? target.consentWas || was || todayIso() : "";
 }
+
+function warnOnLeave(event: BeforeUnloadEvent): void {
+  if (dirty.value) event.preventDefault();
+}
+window.addEventListener("beforeunload", warnOnLeave);
+onBeforeUnmount(() => window.removeEventListener("beforeunload", warnOnLeave));
+onBeforeRouteLeave(() => !dirty.value || confirm(t("common.discardChanges")));
 </script>
 
 <template>
@@ -156,14 +160,14 @@ function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): vo
     </h1>
     <RouterLink :to="{ name: 'members' }">{{ t("members.back") }}</RouterLink>
   </div>
-  <ErrorNote :error="error" />
+  <ErrorNote v-if="!form" :error="error" />
   <form v-if="form" class="stack" @submit.prevent="save">
     <section class="card stack">
       <h2>{{ t("members.person") }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("members.firstName") }}</span><input v-model="form.first_name" required maxlength="200" autocomplete="off" /></label>
         <label class="field"><span>{{ t("members.lastName") }}</span><input v-model="form.last_name" required maxlength="200" autocomplete="off" /></label>
-        <label class="field"><span>{{ t("members.birthDate") }}</span><input v-model="form.birth_date" type="date" /></label>
+        <label class="field"><span>{{ t("members.birthDate") }}</span><input v-model="form.birth_date" type="date" min="1900-01-01" max="2100-12-31" /></label>
         <label class="field">
           <span>{{ t("members.gender") }}</span>
           <select v-model="form.gender">
@@ -173,19 +177,22 @@ function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): vo
             <option value="d">{{ t("members.genders.d") }}</option>
           </select>
         </label>
-        <label class="field"><span>{{ t("members.no") }}</span><input v-model="form.member_no" maxlength="20" :placeholder="t('members.noAuto')" /></label>
+        <label class="field">
+          <span>{{ t("members.no") }}</span>
+          <input v-model="form.member_no" maxlength="20" pattern="[A-Za-z0-9./\-]+" :placeholder="t('members.noAuto')" />
+        </label>
       </div>
     </section>
 
     <section class="card stack">
       <h2>{{ t("members.addressContact") }}</h2>
       <div class="fields">
-        <label class="field"><span>{{ t("members.street") }}</span><input v-model="form.street" maxlength="200" /></label>
-        <label class="field"><span>{{ t("members.postcode") }}</span><input v-model="form.postcode" maxlength="12" inputmode="numeric" /></label>
-        <label class="field"><span>{{ t("members.city") }}</span><input v-model="form.city" maxlength="200" /></label>
-        <label class="field"><span>{{ t("members.country") }}</span><input v-model="form.country" maxlength="2" /></label>
-        <label class="field"><span>{{ t("members.phone") }}</span><input v-model="form.phone" type="tel" maxlength="40" /></label>
-        <label class="field"><span>{{ t("members.email") }}</span><input v-model="form.email" type="email" /></label>
+        <label class="field"><span>{{ t("members.street") }}</span><input v-model="form.street" maxlength="200" autocomplete="off" /></label>
+        <label class="field"><span>{{ t("members.postcode") }}</span><input v-model="form.postcode" maxlength="12" autocomplete="off" /></label>
+        <label class="field"><span>{{ t("members.city") }}</span><input v-model="form.city" maxlength="200" autocomplete="off" /></label>
+        <label class="field"><span>{{ t("members.country") }}</span><input v-model="form.country" maxlength="2" autocomplete="off" /></label>
+        <label class="field"><span>{{ t("members.phone") }}</span><input v-model="form.phone" type="tel" maxlength="40" autocomplete="off" /></label>
+        <label class="field"><span>{{ t("members.email") }}</span><input v-model="form.email" type="email" autocomplete="off" /></label>
         <label class="field">
           <span>{{ t("common.language") }}</span>
           <select v-model="form.language">
@@ -195,8 +202,8 @@ function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): vo
         </label>
       </div>
       <label class="check">
-        <input type="checkbox" :checked="!!form.whatsapp_on" @change="toggleWhatsapp(form, ($event.target as HTMLInputElement).checked)" />
-        {{ t("members.whatsappConsent") }}<span v-if="form.whatsapp_on" class="muted"> ({{ form.whatsapp_on }})</span>
+        <input type="checkbox" :checked="!!form.whatsapp_on" @change="setConsent(form, ($event.target as HTMLInputElement).checked, loaded?.whatsapp_on ?? '')" />
+        {{ t("members.whatsappConsent") }}<span v-if="form.whatsapp_on" class="muted"> ({{ formatDay(form.whatsapp_on, locale) }})</span>
       </label>
     </section>
 
@@ -208,12 +215,10 @@ function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): vo
         <label class="field"><span>{{ t("members.leftOn") }}</span><input v-model="form.left_on" type="date" /></label>
         <label class="field">
           <span>{{ t("families.family") }}</span>
-          <select v-model="form.family_id">
-            <option value="">–</option>
-            <option v-for="f in families" :key="f.id" :value="String(f.id)">{{ f.name }}</option>
-          </select>
+          <SearchSelect v-model="form.family_id" :options="families" :label="t('families.family')" placeholder="–" :clear-text="t('families.noFamily')" />
         </label>
       </div>
+      <p v-if="form.left_on" class="muted">{{ t("members.leavingHint") }}</p>
 
       <template v-if="structure?.items.length">
         <h3>{{ t("structure.departments") }}</h3>
@@ -221,7 +226,7 @@ function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): vo
           <label class="field">
             <span>{{ t("structure.department") }}</span>
             <select v-model="dep.department_id" required>
-              <option v-for="x in structure.items" :key="x.id" :value="String(x.id)">{{ x.name }}</option>
+              <option v-for="x in structure.items" :key="x.id" :value="x.id">{{ x.name }}</option>
             </select>
           </label>
           <label class="field"><span>{{ t("members.from") }}</span><input v-model="dep.joined_on" type="date" required /></label>
@@ -229,13 +234,13 @@ function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): vo
           <button type="button" class="danger" @click="form.departments.splice(i, 1)">{{ t("common.remove") }}</button>
         </div>
         <div>
-          <button type="button" @click="form.departments.push({ department_id: String(structure.items[0]?.id ?? ''), joined_on: form.joined_on || today(), left_on: '' })">
+          <button type="button" @click="form.departments.push({ id: null, department_id: structure.items[0]?.id ?? null, joined_on: form.joined_on || todayIso(), left_on: '' })">
             {{ t("members.addDepartment") }}
           </button>
         </div>
       </template>
 
-      <template v-if="allGroups.length">
+      <template v-if="groups.length">
         <h3>{{ t("structure.groups") }}</h3>
         <div v-for="(g, i) in form.groups" :key="g.group_id" class="group-line">
           <span>{{ groupLabel(g.group_id) }}</span>
@@ -246,17 +251,20 @@ function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): vo
           </select>
           <button type="button" class="danger" @click="form.groups.splice(i, 1)">{{ t("common.remove") }}</button>
         </div>
-        <select v-model="addGroup" :aria-label="t('members.addGroup')" @change="pickGroup">
-          <option value="">{{ t("members.addGroup") }}</option>
-          <option v-for="g in allGroups.filter((x) => !form?.groups.some((y) => y.group_id === x.id))" :key="g.id" :value="String(g.id)">{{ g.label }}</option>
-        </select>
+        <SearchSelect
+          :model-value="addGroup"
+          :options="groups.filter((x) => !form?.groups.some((y) => y.group_id === x.id))"
+          :label="t('members.addGroup')"
+          :placeholder="t('members.addGroup')"
+          @update:model-value="pickGroup"
+        />
       </template>
     </section>
 
     <section class="card stack">
       <h2>{{ t("members.contacts") }}</h2>
       <p class="muted">{{ t("members.contactsIntro") }}</p>
-      <div v-for="(c, i) in form.contacts" :key="i" class="contact">
+      <div v-for="(c, i) in form.contacts" :key="c.id ?? `new-${i}`" class="contact">
         <div class="fields">
           <label class="field">
             <span>{{ t("members.contactKind") }}</span>
@@ -266,15 +274,16 @@ function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): vo
               <option value="other">{{ t("members.kinds.other") }}</option>
             </select>
           </label>
-          <label class="field"><span>{{ t("members.name") }}</span><input v-model="c.name" required maxlength="200" /></label>
+          <label class="field"><span>{{ t("members.name") }}</span><input v-model="c.name" required maxlength="200" autocomplete="off" /></label>
           <label class="field"><span>{{ t("members.relation") }}</span><input v-model="c.relation" maxlength="200" :placeholder="t('members.relationHint')" /></label>
-          <label class="field"><span>{{ t("members.phone") }}</span><input v-model="c.phone" type="tel" maxlength="40" /></label>
-          <label class="field"><span>{{ t("members.email") }}</span><input v-model="c.email" type="email" /></label>
+          <label class="field"><span>{{ t("members.phone") }}</span><input v-model="c.phone" type="tel" maxlength="40" autocomplete="off" /></label>
+          <label class="field"><span>{{ t("members.email") }}</span><input v-model="c.email" type="email" autocomplete="off" /></label>
+          <label class="field"><span>{{ t("members.notes") }}</span><input v-model="c.notes" maxlength="4000" /></label>
         </div>
         <div class="contact-actions">
           <label class="check"><input v-model="c.receives_messages" type="checkbox" /> {{ t("members.receivesMessages") }}</label>
           <label class="check">
-            <input type="checkbox" :checked="!!c.whatsapp_on" @change="toggleWhatsapp(c, ($event.target as HTMLInputElement).checked)" />
+            <input type="checkbox" :checked="!!c.whatsapp_on" @change="setConsent(c, ($event.target as HTMLInputElement).checked)" />
             {{ t("members.whatsappConsent") }}
           </label>
           <button type="button" class="danger" @click="form.contacts.splice(i, 1)">{{ t("common.remove") }}</button>
@@ -283,16 +292,17 @@ function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): vo
       <div class="actions">
         <button type="button" @click="addContact('guardian')">{{ t("members.addGuardian") }}</button>
         <button type="button" @click="addContact('emergency')">{{ t("members.addEmergency") }}</button>
+        <button type="button" @click="addContact('other')">{{ t("members.addOther") }}</button>
       </div>
     </section>
 
     <section class="card stack">
       <h2>{{ t("members.bank") }}</h2>
       <div class="fields">
-        <label class="field"><span>{{ t("members.accountHolder") }}</span><input v-model="form.account_holder" maxlength="200" /></label>
+        <label class="field"><span>{{ t("members.accountHolder") }}</span><input v-model="form.account_holder" maxlength="200" autocomplete="off" /></label>
         <label class="field">
           <span>{{ t("members.iban") }}</span>
-          <input v-model="form.iban" autocomplete="off" spellcheck="false" :placeholder="loaded?.iban_masked || 'DE00 0000 0000 0000 0000 00'" />
+          <input v-model="form.iban" autocomplete="off" spellcheck="false" :placeholder="form.removeIban ? t('members.ibanRemoved') : loaded?.iban_masked || 'DE00 0000 0000 0000 0000 00'" />
         </label>
         <label class="field"><span>BIC</span><input v-model="form.bic" maxlength="11" autocomplete="off" /></label>
         <label class="field"><span>{{ t("members.mandateRef") }}</span><input v-model="form.mandate_ref" maxlength="35" :placeholder="t('members.mandateAuto')" /></label>
@@ -302,9 +312,8 @@ function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): vo
       <div v-if="loaded?.has_iban" class="actions">
         <button type="button" @click="showIban">{{ t("members.showIban") }}</button>
         <code v-if="shownIban">{{ shownIban }}</code>
-        <button type="button" class="danger" @click="removeIban">
-          {{ t("members.removeIban") }}
-        </button>
+        <button v-if="!form.removeIban" type="button" class="danger" @click="form.removeIban = true; form.iban = ''">{{ t("members.removeIban") }}</button>
+        <button v-else type="button" @click="form.removeIban = false">{{ t("members.keepIban") }}</button>
       </div>
     </section>
 
@@ -313,10 +322,18 @@ function toggleWhatsapp(target: { whatsapp_on: string | null }, on: boolean): vo
       <textarea v-model="form.notes" rows="3" maxlength="4000" />
     </section>
 
-    <p v-if="done" class="note ok">{{ t("common.saved") }}</p>
-    <div class="actions sticky">
-      <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
-      <button v-if="!isNew" type="button" class="danger" @click="remove">{{ t("common.delete") }}</button>
+    <section v-if="!isNew" class="card danger-zone">
+      <span class="muted">{{ t("members.deleteHint") }}</span>
+      <button type="button" class="danger" @click="remove">{{ t("members.delete") }}</button>
+    </section>
+
+    <div class="savebar">
+      <ErrorNote :error="error" />
+      <p v-if="done && !dirty" class="note ok">{{ t("common.saved") }}</p>
+      <div class="actions">
+        <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
+        <span v-if="dirty" class="muted">{{ t("common.unsaved") }}</span>
+      </div>
     </div>
   </form>
 </template>
@@ -362,10 +379,25 @@ h3 {
   flex-wrap: wrap;
   margin-top: 8px;
 }
-.sticky {
+.danger-zone {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.savebar {
   position: sticky;
   bottom: 0;
-  padding: 10px 0;
+  padding: 8px 0 12px;
   background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.savebar .actions {
+  margin-top: 0;
+  align-items: center;
+}
+form {
+  padding-bottom: 24px;
 }
 </style>

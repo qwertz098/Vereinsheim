@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The club's structure: departments, groups, and who is the contact person where. Every level is optional.
-import { onMounted, ref } from "vue";
+import { nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
@@ -16,6 +16,7 @@ const newDepartment = ref("");
 const newGroup = ref<Record<string, string>>({});
 const editing = ref<{ kind: "department" | "group"; id: number; name: string; description: string; department_id: string } | null>(null);
 const { error, run } = useAction();
+const editForm = ref<HTMLFormElement | null>(null);
 
 async function load(): Promise<void> {
   [structure.value, club.value] = await Promise.all([api.get<Structure>("/departments"), api.get<Contacts>("/club/contacts")]);
@@ -48,6 +49,7 @@ function startEdit(kind: "department" | "group", item: Department | Group): void
     description: item.description,
     department_id: "department_id" in item && item.department_id !== null ? String(item.department_id) : "",
   };
+  void nextTick(() => editForm.value?.scrollIntoView({ behavior: "smooth", block: "center" }));
 }
 
 const saveEdit = () =>
@@ -59,7 +61,7 @@ const saveEdit = () =>
       await api.patch(`/groups/${e.id}`, {
         name: e.name,
         description: e.description,
-        ...(e.department_id ? { department_id: Number(e.department_id) } : { no_department: true }),
+        department_id: e.department_id ? Number(e.department_id) : null,
       });
     editing.value = null;
   });
@@ -82,10 +84,10 @@ onMounted(() => run(load));
 
   <section v-if="club" class="card stack">
     <h2>{{ t("structure.club") }}</h2>
-    <ContactPersons :contacts="club" @change="(body) => setContacts('/club/contacts', body)" />
+    <ContactPersons :contacts="club" top @change="(body) => setContacts('/club/contacts', body)" />
   </section>
 
-  <form v-if="editing" class="card stack" @submit.prevent="saveEdit">
+  <form v-if="editing" ref="editForm" class="card stack" @submit.prevent="saveEdit">
     <h2>{{ editing.name }}</h2>
     <div class="fields">
       <label class="field"><span>{{ t("members.name") }}</span><input v-model="editing.name" required maxlength="200" /></label>

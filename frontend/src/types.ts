@@ -1,5 +1,5 @@
 // Shapes of the server's answers that several pages use.
-export type Status = "active" | "leaving" | "left";
+export type Status = "upcoming" | "active" | "leaving" | "left";
 export type GroupRole = "participant" | "coach" | "helper";
 export type ContactKind = "guardian" | "emergency" | "other";
 
@@ -64,7 +64,7 @@ export interface Member {
   mandate_ref: string | null;
   mandate_signed_on: string | null;
   notes: string;
-  departments: { department_id: number; department: string; joined_on: string; left_on: string | null }[];
+  departments: { id: number; department_id: number; department: string; joined_on: string; left_on: string | null }[];
   groups: { group_id: number; group: string; role: GroupRole }[];
   contacts: Contact[];
 }
@@ -116,4 +116,14 @@ export interface Family {
   payer_member_id: number | null;
   notes: string;
   members: { id: number; first_name: string; last_name: string; status: Status }[];
+}
+
+export interface MemberHit {
+  id: number;
+  member_no: string | null;
+  first_name: string;
+  last_name: string;
+  city: string;
+  status: Status;
+  family: FamilyRef | null;
 }

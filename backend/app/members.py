@@ -1,17 +1,22 @@
 """Members, their contacts, department memberships, groups and bank data; families.
 
+Update rules for every command here: a field left out stays as it is; a field given as null is cleared (refused for
+fields that must have a value); a given list replaces the old list, and list items with an `id` are kept and changed
+in place, so later records (fees, consents, attendance) can point at them.
+
 A member's IBAN is stored encrypted (crypto.py) and shown masked; the full IBAN only comes from `member_bank_get`,
 which is written to the audit log like a change.
 """
 
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import Field, StringConstraints, model_validator
-from sqlalchemy import Select, func, or_, select
+from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, model_validator
+from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from . import crypto, iban
+from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, command
 from .dates import age_on, iso, parse, today
 from .models import (
@@ -25,23 +30,57 @@ from .models import (
 )
 from .schemas import ById, Email, In, Language, Name, Ok, Out, ShortText
 
-Text = Annotated[str, StringConstraints(max_length=200)]
+
+def _plausible(d: date) -> date:
+    if not date(1900, 1, 1) <= d <= date(2100, 12, 31):
+        raise ValueError("date outside 1900–2100")
+    return d
+
+
+Day = Annotated[date, AfterValidator(_plausible)]
 LongText = Annotated[str, StringConstraints(max_length=4000)]
 Phone = Annotated[str, StringConstraints(max_length=40, pattern=r"^[0-9+()/ .-]*$")]
-Country = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}$", to_upper=True)]
-MandateRef = Annotated[str, StringConstraints(max_length=35, pattern=r"^[A-Za-z0-9+?/:().,' -]*$")]
+Country = Annotated[str, BeforeValidator(lambda v: v.strip().upper() if isinstance(v, str) else v),
+                    StringConstraints(pattern=r"^[A-Z]{2}$")]
+MemberNo = Annotated[str, StringConstraints(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9./-]+$")]
+MandateRef = Annotated[str, StringConstraints(min_length=1, max_length=35, pattern=r"^[A-Za-z0-9+?/:().,'-]+$")]
 Gender = Literal["", "f", "m", "d"]
 ContactKind = Literal["guardian", "emergency", "other"]
 GroupRole = Literal["participant", "coach", "helper"]
-Status = Literal["active", "leaving", "left"]
+Status = Literal["upcoming", "active", "leaving", "left"]
+
+
+# --- "current on a day": one definition for lists, counts and later the fee run -------------------------------------
+
+def member_current(day: str) -> ColumnElement[bool]:
+    """A member on `day`: joined on or before it, not yet left."""
+    return and_(Member.joined_on <= day, or_(Member.left_on.is_(None), Member.left_on >= day))
+
+
+def department_current(day: str) -> ColumnElement[bool]:
+    """A department membership on `day` (its own dates; they always lie within the member's, see _check)."""
+    return and_(MemberDepartment.joined_on <= day,
+                or_(MemberDepartment.left_on.is_(None), MemberDepartment.left_on >= day))
+
+
+def status_of(m: Member, day: date) -> Status:
+    d = day.isoformat()
+    if m.joined_on > d:
+        return "upcoming"
+    if m.left_on is not None and m.left_on < d:
+        return "left"
+    if m.left_on is not None or m.notice_on is not None:
+        return "leaving"
+    return "active"
 
 
 # --- inputs ----------------------------------------------------------------------------------------------------------
 
 class DepartmentMembershipIn(In):
+    id: int | None = None  # an existing row to keep and change
     department_id: int
-    joined_on: date
-    left_on: date | None = None
+    joined_on: Day
+    left_on: Day | None = None
 
     @model_validator(mode="after")
     def _order(self) -> "DepartmentMembershipIn":
@@ -56,65 +95,65 @@ class GroupMembershipIn(In):
 
 
 class ContactIn(In):
+    id: int | None = None  # an existing contact to keep and change
     kind: ContactKind
     name: Name
-    relation: Text = ""
+    relation: ShortText = ""
     phone: Phone = ""
     email: Email = ""
-    whatsapp_on: date | None = None
+    whatsapp_on: Day | None = None
     receives_messages: bool = True
     notes: LongText = ""
 
 
 class MemberFields(In):
-    """Fields shared by create and update. In an update, a field left out stays as it is; lists replace the whole
-    list when given."""
-
-    member_no: Annotated[str, StringConstraints(max_length=20)] | None = None
+    member_no: MemberNo | None = None
     first_name: Name | None = None
     last_name: Name | None = None
-    birth_date: date | None = None
+    birth_date: Day | None = None
     gender: Gender | None = None
-    street: Text | None = None
+    street: ShortText | None = None
     postcode: Annotated[str, StringConstraints(max_length=12)] | None = None
-    city: Text | None = None
+    city: ShortText | None = None
     country: Country | None = None
     phone: Phone | None = None
     email: Email | None = None
-    whatsapp_on: date | None = None
+    whatsapp_on: Day | None = None
     language: Language | None = None
-    joined_on: date | None = None
-    notice_on: date | None = None
-    left_on: date | None = None
+    joined_on: Day | None = None
+    notice_on: Day | None = None
+    left_on: Day | None = None
     family_id: int | None = None
-    account_holder: Text | None = None
+    account_holder: ShortText | None = None
     iban: Annotated[str, StringConstraints(max_length=42)] | None = Field(
-        default=None, description="Write only. \"\" removes it; the answer shows only a masked form.")
+        default=None, description="Write only; null or \"\" removes it. Answers show only a masked form.")
     bic: Annotated[str, StringConstraints(max_length=11)] | None = None
     mandate_ref: MandateRef | None = None
-    mandate_signed_on: date | None = None
+    mandate_signed_on: Day | None = None
     notes: LongText | None = None
-    departments: list[DepartmentMembershipIn] | None = None
-    groups: list[GroupMembershipIn] | None = None
+    departments: list[DepartmentMembershipIn] | None = Field(default=None, max_length=50)
+    groups: list[GroupMembershipIn] | None = Field(default=None, max_length=100)
     contacts: list[ContactIn] | None = Field(default=None, max_length=20)
 
 
 class MemberCreate(MemberFields):
     first_name: Name
     last_name: Name
-    joined_on: date
+    joined_on: Day
 
 
 class MemberUpdate(MemberFields):
     id: int
-    # Explicitly clear a date or the family: names of fields to set to empty (null), e.g. ["left_on"].
-    clear: list[Literal["birth_date", "notice_on", "left_on", "family_id", "mandate_signed_on", "whatsapp_on",
-                        "member_no", "mandate_ref"]] = []
+
+
+# Fields that must keep a value: null for them is an error, not "clear".
+REQUIRED = frozenset({"first_name", "last_name", "joined_on"})
 
 
 # --- outputs ---------------------------------------------------------------------------------------------------------
 
 class DepartmentMembershipOut(Out):
+    id: int
     department_id: int
     department: str
     joined_on: date
@@ -202,114 +241,167 @@ class MemberPage(Out):
 
 # --- helpers ---------------------------------------------------------------------------------------------------------
 
-def status_of(m: Member, day: date) -> Status:
-    if m.left_on is None:
-        return "active"
-    return "left" if m.left_on < day.isoformat() else "leaving"
-
-
 def _age(m: Member, day: date) -> int | None:
     birth = parse(m.birth_date)
     return age_on(birth, day) if birth else None
-
-
-def _family_ref(s: Session, family_id: int | None) -> FamilyRef | None:
-    f = s.get(Family, family_id) if family_id else None
-    return FamilyRef(id=f.id, name=f.name) if f else None
 
 
 def member_out(s: Session, m: Member) -> MemberOut:
     day = today()
     names = dict(s.execute(select(Department.id, Department.name)).all())
     group_names = dict(s.execute(select(SportGroup.id, SportGroup.name)).all())
+    family = s.get(Family, m.family_id) if m.family_id else None
     return MemberOut(
         id=m.id, member_no=m.member_no, first_name=m.first_name, last_name=m.last_name,
         birth_date=parse(m.birth_date), age=_age(m, day), gender=m.gender, street=m.street, postcode=m.postcode,
         city=m.city, country=m.country, phone=m.phone, email=m.email, whatsapp_on=parse(m.whatsapp_on),
         language=m.language, joined_on=date.fromisoformat(m.joined_on), notice_on=parse(m.notice_on),
-        left_on=parse(m.left_on), status=status_of(m, day), family=_family_ref(s, m.family_id),
+        left_on=parse(m.left_on), status=status_of(m, day),
+        family=FamilyRef(id=family.id, name=family.name) if family else None,
         account_holder=m.account_holder, iban_masked=m.iban_hint, has_iban=bool(m.iban_enc), bic=m.bic,
         mandate_ref=m.mandate_ref, mandate_signed_on=parse(m.mandate_signed_on), notes=m.notes,
-        departments=[DepartmentMembershipOut(department_id=d.department_id, department=names.get(d.department_id, ""),
+        departments=[DepartmentMembershipOut(id=d.id, department_id=d.department_id,
+                                             department=names.get(d.department_id, ""),
                                              joined_on=date.fromisoformat(d.joined_on), left_on=parse(d.left_on))
                      for d in m.departments],
         groups=[GroupMembershipOut(group_id=g.group_id, group=group_names.get(g.group_id, ""),
                                    role=g.role)
-                for g in sorted(m.groups, key=lambda g: group_names.get(g.group_id, "").lower())],
+                for g in sorted(m.groups, key=lambda g: group_names.get(g.group_id, "").casefold())],
         contacts=[ContactOut(id=c.id, kind=c.kind, name=c.name, relation=c.relation,
                              phone=c.phone, email=c.email, whatsapp_on=parse(c.whatsapp_on),
-                             receives_messages=c.receives_messages, notes=c.notes) for c in m.contacts],
+                             receives_messages=c.receives_messages, notes=c.notes)
+                  for c in m.contacts],
         created_at=m.created_at, updated_at=m.updated_at,
     )
 
 
 def _next_member_no(s: Session) -> str:
-    numbers = [int(n) for n in s.scalars(select(Member.member_no).where(Member.member_no.is_not(None)))
-               if n and n.isdigit()]
-    return str(max(numbers, default=0) + 1)
+    """One more than the highest number ever handed out (kept in the settings, so the number of a deleted member is
+    never given to someone else), and above every plain number typed by hand."""
+    counter = club_settings.load(s, "counters", club_settings.Counters)
+    typed = [int(n) for n in s.scalars(select(Member.member_no).where(Member.member_no.is_not(None)))
+             if n and n.isascii() and n.isdigit()]
+    value = max(counter.member_no, max(typed, default=0)) + 1
+    club_settings.store(s, "counters", club_settings.Counters(member_no=value))
+    return str(value)
 
 
 def _unique(s: Session, column, value: str | None, own_id: int | None, code: str) -> None:
     if not value:
         return
-    found = s.scalar(select(Member.id).where(column == value))
+    found = s.scalar(select(Member.id).where(func.lower(column) == value.lower()))
     if found is not None and found != own_id:
         raise CommandError(code, 409, value)
 
 
+def _default_mandate_ref(s: Session, m: Member) -> None:
+    """With bank data but no mandate reference: M-<member number> (numbers are never reused), else M-ID<id>."""
+    if not m.iban_enc or m.mandate_ref:
+        return
+    candidate = f"M-{m.member_no}" if m.member_no else f"M-ID{m.id}"
+    if s.scalar(select(Member.id).where(func.lower(Member.mandate_ref) == candidate.lower(), Member.id != m.id)):
+        candidate = f"M-ID{m.id}"
+    m.mandate_ref = candidate
+
+
+def _move_to_family(s: Session, m: Member, family_id: int | None) -> None:
+    """Set the member's family; the family they leave loses them as its payer."""
+    if m.family_id == family_id:
+        return
+    if m.family_id is not None:
+        old = s.get(Family, m.family_id)
+        if old is not None and old.payer_member_id == m.id:
+            old.payer_member_id = None
+    m.family_id = family_id
+
+
+SIMPLE = ("first_name", "last_name", "gender", "street", "postcode", "city", "country", "phone", "email",
+          "language", "account_holder", "notes")
+DATES = ("birth_date", "joined_on", "notice_on", "left_on", "mandate_signed_on", "whatsapp_on")
+
+
 def _apply(s: Session, m: Member, p: MemberFields) -> None:
-    """Write the given fields of `p` to `m` and check what depends on more than one field."""
-    simple = ("first_name", "last_name", "gender", "street", "postcode", "city", "country", "phone", "email",
-              "language", "account_holder", "notes")
-    for name in simple:
-        value = getattr(p, name)
-        if value is not None:
-            setattr(m, name, value)
-    for name in ("birth_date", "joined_on", "notice_on", "left_on", "mandate_signed_on", "whatsapp_on"):
-        value = getattr(p, name)
-        if value is not None:
-            setattr(m, name, value.isoformat())
-    if p.member_no is not None:
-        _unique(s, Member.member_no, p.member_no or None, m.id, "member_no_taken")
-        m.member_no = p.member_no or None
-    if p.mandate_ref is not None:
-        _unique(s, Member.mandate_ref, p.mandate_ref or None, m.id, "mandate_ref_taken")
-        m.mandate_ref = p.mandate_ref or None
-    if p.family_id is not None:
-        if s.get(Family, p.family_id) is None:
+    """Write the fields given in `p` to `m` (null clears)."""
+    given = p.model_fields_set
+    for name in given & REQUIRED:
+        if getattr(p, name) is None:
+            raise CommandError("required", 400, name)
+    for name in SIMPLE:
+        if name in given:
+            setattr(m, name, getattr(p, name) or ("DE" if name == "country" else ""))
+    for name in DATES:
+        if name in given:
+            setattr(m, name, iso(getattr(p, name)))
+    if "member_no" in given:
+        _unique(s, Member.member_no, p.member_no, m.id, "member_no_taken")
+        m.member_no = p.member_no
+    if "mandate_ref" in given:
+        _unique(s, Member.mandate_ref, p.mandate_ref, m.id, "mandate_ref_taken")
+        m.mandate_ref = p.mandate_ref
+    if "family_id" in given:
+        if p.family_id is not None and s.get(Family, p.family_id) is None:
             raise CommandError("unknown_family", 400, p.family_id)
-        m.family_id = p.family_id
-    if p.bic is not None:
-        bic = iban.normalise_bic(p.bic)
+        _move_to_family(s, m, p.family_id)
+    if "bic" in given:
+        bic = iban.normalise_bic(p.bic or "")
         if bic and not iban.bic_ok(bic):
-            raise CommandError("bad_bic", 400, p.bic)
+            raise CommandError("bad_bic", 400, bic)
         m.bic = bic
-    if p.iban is not None:
-        value = iban.normalise(p.iban)
+    if "iban" in given:
+        value = iban.normalise(p.iban or "")
         if value:
             problem = iban.problem(value)
             if problem:
-                raise CommandError(f"bad_iban_{problem}", 400, iban.grouped(value))
+                raise CommandError(f"bad_iban_{problem}", 400, iban.masked(value) or value[:4])
         m.iban_enc = crypto.encrypt(value)
         m.iban_hint = iban.masked(value)
     if p.departments is not None:
-        known = set(s.scalars(select(Department.id)))
-        for d in p.departments:
-            if d.department_id not in known:
-                raise CommandError("unknown_department", 400, d.department_id)
-        m.departments = [MemberDepartment(department_id=d.department_id, joined_on=d.joined_on.isoformat(),
-                                          left_on=iso(d.left_on)) for d in p.departments]
+        _set_departments(s, m, p.departments)
     if p.groups is not None:
-        roles = {g.group_id: g.role for g in p.groups}  # a group listed twice: the last role counts
-        known = set(s.scalars(select(SportGroup.id).where(SportGroup.id.in_(roles))))
-        missing = sorted(set(roles) - known)
-        if missing:
-            raise CommandError("unknown_group", 400, missing[0])
-        m.groups = [MemberGroup(group_id=gid, role=role) for gid, role in sorted(roles.items())]
+        _set_groups(s, m, p.groups)
     if p.contacts is not None:
-        m.contacts = [MemberContact(kind=c.kind, name=c.name, relation=c.relation, phone=c.phone, email=c.email,
-                                    whatsapp_on=iso(c.whatsapp_on), receives_messages=c.receives_messages,
-                                    notes=c.notes, sort=i) for i, c in enumerate(p.contacts)]
+        _set_contacts(m, p.contacts)
+
+
+def _set_departments(s: Session, m: Member, rows: list[DepartmentMembershipIn]) -> None:
+    known = set(s.scalars(select(Department.id)))
+    old = {d.id: d for d in m.departments}
+    kept: list[MemberDepartment] = []
+    for r in rows:
+        if r.department_id not in known:
+            raise CommandError("unknown_department", 400, r.department_id)
+        row = old.get(r.id) if r.id is not None else None
+        if row is None:
+            row = MemberDepartment(department_id=r.department_id, joined_on="")
+        row.department_id, row.joined_on, row.left_on = r.department_id, r.joined_on.isoformat(), iso(r.left_on)
+        kept.append(row)
+    m.departments = kept
+
+
+def _set_groups(s: Session, m: Member, rows: list[GroupMembershipIn]) -> None:
+    roles = {g.group_id: g.role for g in rows}  # a group listed twice: the last role counts
+    missing = sorted(set(roles) - set(s.scalars(select(SportGroup.id).where(SportGroup.id.in_(roles)))))
+    if missing:
+        raise CommandError("unknown_group", 400, missing[0])
+    old = {g.group_id: g for g in m.groups}
+    kept = []
+    for gid, role in sorted(roles.items()):
+        row = old.get(gid) or MemberGroup(group_id=gid)
+        row.role = role
+        kept.append(row)
+    m.groups = kept
+
+
+def _set_contacts(m: Member, rows: list[ContactIn]) -> None:
+    old = {c.id: c for c in m.contacts}
+    kept = []
+    for i, c in enumerate(rows):
+        row = (old.get(c.id) if c.id is not None else None) or MemberContact(kind=c.kind, name=c.name)
+        row.kind, row.name, row.relation, row.phone, row.email = c.kind, c.name, c.relation, c.phone, c.email
+        row.whatsapp_on, row.receives_messages, row.notes = iso(c.whatsapp_on), c.receives_messages, c.notes
+        row.sort = i
+        kept.append(row)
+    m.contacts = kept
 
 
 def _check(m: Member) -> None:
@@ -321,6 +413,20 @@ def _check(m: Member) -> None:
         raise CommandError("born_after_joined", 400)
     if m.iban_enc and not m.account_holder:
         raise CommandError("account_holder_missing", 400)
+    by_department: dict[int, list[MemberDepartment]] = {}
+    for d in m.departments:
+        if d.joined_on < m.joined_on:
+            raise CommandError("department_before_member", 400)
+        if m.left_on and d.joined_on > m.left_on:
+            raise CommandError("department_after_member", 400)
+        if m.left_on and (d.left_on is None or d.left_on > m.left_on):
+            d.left_on = m.left_on  # leaving the club ends every department membership with it
+        by_department.setdefault(d.department_id, []).append(d)
+    for rows in by_department.values():
+        rows.sort(key=lambda d: d.joined_on)
+        for a, b in zip(rows, rows[1:], strict=False):
+            if a.left_on is None or a.left_on >= b.joined_on:
+                raise CommandError("department_overlap", 400)
 
 
 def _load(s: Session, member_id: int) -> Member:
@@ -330,11 +436,31 @@ def _load(s: Session, member_id: int) -> Member:
     return m
 
 
-# --- member commands -------------------------------------------------------------------------------------------------
+# --- searching -------------------------------------------------------------------------------------------------------
+
+def _escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def search_condition(q: str) -> ColumnElement[bool] | None:
+    """Every word must appear in the name, number, place, e-mail, phone or a contact's name; case and accents do
+    not count ("muller" finds "Müller"), nor the order of words ("Muster, Mia" finds Mia Muster)."""
+    words = [w for w in q.replace(",", " ").split() if w]
+    if not words:
+        return None
+    columns = (Member.first_name, Member.last_name, Member.member_no, Member.email, Member.city, Member.phone)
+    parts = []
+    for word in words:
+        pattern = func.vh_fold(f"%{_escape(word)}%")
+        contact = exists().where(MemberContact.member_id == Member.id,
+                                 func.vh_fold(MemberContact.name).like(pattern, escape="\\"))
+        parts.append(or_(*(func.vh_fold(col).like(pattern, escape="\\") for col in columns), contact))
+    return and_(*parts)
+
 
 class MemberQuery(In):
     q: Annotated[str, StringConstraints(max_length=100)] = ""
-    status: Literal["current", "active", "leaving", "left", "all"] = "current"
+    status: Literal["current", "active", "leaving", "left", "upcoming", "all"] = "current"
     department_id: int | None = None
     group_id: int | None = None
     role: GroupRole | None = None  # with group_id: only participants, coaches or helpers of that group
@@ -344,25 +470,24 @@ class MemberQuery(In):
     offset: int = Field(default=0, ge=0)
 
 
-def _filtered(p: MemberQuery, day: str) -> Select:
+def _filtered(p: MemberQuery, day: str) -> Select[Any]:
     query = select(Member)
-    if p.q:
-        like = f"%{p.q.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}%"
-        query = query.where(or_(*(col.ilike(like, escape="\\") for col in (
-            Member.first_name, Member.last_name, Member.member_no, Member.email, Member.city, Member.phone)),
-            (Member.first_name + " " + Member.last_name).ilike(like, escape="\\")))
-    if p.status == "current":  # members today, including those who gave notice
-        query = query.where(or_(Member.left_on.is_(None), Member.left_on >= day))
+    condition = search_condition(p.q)
+    if condition is not None:
+        query = query.where(condition)
+    if p.status == "current":  # members today, also those who gave notice
+        query = query.where(member_current(day))
     elif p.status == "active":
-        query = query.where(Member.left_on.is_(None))
+        query = query.where(member_current(day), Member.left_on.is_(None), Member.notice_on.is_(None))
     elif p.status == "leaving":
-        query = query.where(Member.left_on >= day)
+        query = query.where(member_current(day), or_(Member.left_on.is_not(None), Member.notice_on.is_not(None)))
     elif p.status == "left":
         query = query.where(Member.left_on < day)
+    elif p.status == "upcoming":
+        query = query.where(Member.joined_on > day)
     if p.department_id is not None:
         query = query.where(Member.id.in_(select(MemberDepartment.member_id).where(
-            MemberDepartment.department_id == p.department_id,
-            or_(MemberDepartment.left_on.is_(None), MemberDepartment.left_on >= day))))
+            MemberDepartment.department_id == p.department_id, department_current(day))))
     if p.group_id is not None:
         in_group = select(MemberGroup.member_id).where(MemberGroup.group_id == p.group_id)
         if p.role is not None:
@@ -373,30 +498,33 @@ def _filtered(p: MemberQuery, day: str) -> Select:
     return query
 
 
+def _families_by_id(s: Session, members: list[Member]) -> dict[int, str]:
+    return dict(s.execute(select(Family.id, Family.name).where(
+        Family.id.in_({m.family_id for m in members if m.family_id}))).all())
+
+
 @command("member_list", "Members, filtered and paged. Status \"current\" (default) are today's members including "
-         "those who gave notice; \"left\" are former members.", input=MemberQuery, output=MemberPage, method="GET",
-         path="/members", tag="members")
+         "those who gave notice; \"left\" former members; \"upcoming\" those who join later. `q` searches every "
+         "word in name, number, place, e-mail, phone and contacts.", input=MemberQuery, output=MemberPage,
+         method="GET", path="/members", tag="members")
 def member_list(ctx: Context, p: MemberQuery) -> MemberPage:
     s = ctx.session
     day = today()
     query = _filtered(p, day.isoformat())
     total = s.scalar(select(func.count()).select_from(query.subquery())) or 0
     order = {
-        "name": (func.lower(Member.last_name), func.lower(Member.first_name)),
+        "name": (Member.last_name.collate("vh_fold"), Member.first_name.collate("vh_fold")),
         "member_no": (func.length(Member.member_no), Member.member_no),
         "joined_on": (Member.joined_on.desc(),),
         "birth_date": (Member.birth_date,),
     }[p.sort]
     members = list(s.scalars(query.order_by(*order, Member.id).limit(p.limit).offset(p.offset)))
-    ids = [m.id for m in members]
-    families = dict(s.execute(select(Family.id, Family.name).where(
-        Family.id.in_({m.family_id for m in members if m.family_id}))).all())
+    families = _families_by_id(s, members)
     deps: dict[int, list[str]] = {}
     for member_id, name in s.execute(
             select(MemberDepartment.member_id, Department.name).join(Department)
-            .where(MemberDepartment.member_id.in_(ids),
-                   or_(MemberDepartment.left_on.is_(None), MemberDepartment.left_on >= day.isoformat()))
-            .order_by(Department.sort, Department.name)):
+            .where(MemberDepartment.member_id.in_([m.id for m in members]), department_current(day.isoformat()))
+            .order_by(Department.sort, Department.name.collate("vh_fold"))).all():
         deps.setdefault(member_id, []).append(name)
     items = [MemberRow(id=m.id, member_no=m.member_no, first_name=m.first_name, last_name=m.last_name,
                        birth_date=parse(m.birth_date), age=_age(m, day), city=m.city, phone=m.phone, email=m.email,
@@ -407,42 +535,80 @@ def member_list(ctx: Context, p: MemberQuery) -> MemberPage:
     return MemberPage(total=total, items=items)
 
 
+class SearchQuery(In):
+    q: Annotated[str, StringConstraints(max_length=100)]
+    current_only: bool = True
+    limit: int = Field(default=8, ge=1, le=50)
+
+
+class MemberHit(Out):
+    id: int
+    member_no: str | None
+    first_name: str
+    last_name: str
+    city: str
+    status: Status
+    family: FamilyRef | None
+
+
+class MemberHits(Out):
+    items: list[MemberHit]
+
+
+@command("member_search", "Search as you type: few fields, for choosing a member (no contact or bank data).",
+         input=SearchQuery, output=MemberHits, method="GET", path="/members/search", tag="members")
+def member_search(ctx: Context, p: SearchQuery) -> MemberHits:
+    s = ctx.session
+    day = today()
+    query = select(Member)
+    condition = search_condition(p.q)
+    if condition is not None:
+        query = query.where(condition)
+    if p.current_only:
+        query = query.where(member_current(day.isoformat()))
+    members = list(s.scalars(query.order_by(Member.last_name.collate("vh_fold"),
+                                            Member.first_name.collate("vh_fold")).limit(p.limit)))
+    families = _families_by_id(s, members)
+    return MemberHits(items=[MemberHit(
+        id=m.id, member_no=m.member_no, first_name=m.first_name, last_name=m.last_name, city=m.city,
+        status=status_of(m, day),
+        family=FamilyRef(id=m.family_id, name=families[m.family_id]) if m.family_id in families else None)
+        for m in members])
+
+
 @command("member_get", "One member with contacts, departments, groups and masked bank data.", input=ById,
          output=MemberOut, method="GET", path="/members/{id}", tag="members")
 def member_get(ctx: Context, p: ById) -> MemberOut:
     return member_out(ctx.session, _load(ctx.session, p.id))
 
 
-@command("member_create", "Add a member. Without a member number the next free number is taken. With an IBAN the "
-         "mandate reference defaults to the member number.", input=MemberCreate, output=MemberOut, method="POST",
-         path="/members", tag="members")
+@command("member_create", "Add a member. Without a member number the next one is taken (numbers are never handed "
+         "out twice). With an IBAN the mandate reference defaults to M-<member number>.", input=MemberCreate,
+         output=MemberOut, method="POST", path="/members", tag="members")
 def member_create(ctx: Context, p: MemberCreate) -> MemberOut:
     s = ctx.session
     m = Member(first_name=p.first_name, last_name=p.last_name, joined_on=p.joined_on.isoformat())
+    s.add(m)
     _apply(s, m, p)
     if not m.member_no:
         m.member_no = _next_member_no(s)
-    if m.iban_enc and not m.mandate_ref:
-        m.mandate_ref = f"M-{m.member_no}"
-        _unique(s, Member.mandate_ref, m.mandate_ref, None, "mandate_ref_taken")
+    s.flush()
+    _default_mandate_ref(s, m)
     _check(m)
-    s.add(m)
     s.flush()
     return member_out(s, m)
 
 
-@command("member_update", "Change a member. Fields left out stay; given lists (departments, groups, contacts) "
-         "replace the old ones; `clear` empties dates, the family or numbers.", input=MemberUpdate,
-         output=MemberOut, method="PATCH", path="/members/{id}", tag="members")
+@command("member_update", "Change a member. Fields left out stay, null clears; given lists (departments, groups, "
+         "contacts) replace the old ones, items with an id are kept. Leaving the club ends the department "
+         "memberships on the same day.", input=MemberUpdate, output=MemberOut, method="PATCH", path="/members/{id}",
+         tag="members")
 def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
     s = ctx.session
     m = _load(s, p.id)
-    for name in p.clear:
-        setattr(m, name, None)
     _apply(s, m, p)
+    _default_mandate_ref(s, m)
     _check(m)
-    if m.family_id is None:
-        s.query(Family).filter(Family.payer_member_id == m.id).update({Family.payer_member_id: None})
     s.flush()
     return member_out(s, m)
 
@@ -451,7 +617,12 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
          "a former member whose data must go. Members who simply leave get a leaving date instead.", input=ById,
          output=Ok, method="DELETE", path="/members/{id}", tag="members")
 def member_delete(ctx: Context, p: ById) -> Ok:
-    ctx.session.delete(_load(ctx.session, p.id))
+    from .structure import forget_contact
+
+    s = ctx.session
+    m = _load(s, p.id)
+    forget_contact(s, m.id)
+    s.delete(m)
     return Ok()
 
 
@@ -499,7 +670,7 @@ class FamilyList(Out):
 
 class FamilyIn(In):
     name: Name
-    member_ids: list[int] = []
+    member_ids: list[int] = Field(default=[], max_length=30)
     payer_member_id: int | None = None
     notes: LongText = ""
 
@@ -507,29 +678,31 @@ class FamilyIn(In):
 class FamilyUpdate(In):
     id: int
     name: Name | None = None
-    member_ids: list[int] | None = None
-    payer_member_id: int | None = None
-    clear_payer: bool = False
+    member_ids: list[int] | None = Field(default=None, max_length=30)
+    payer_member_id: int | None = None  # null: nobody pays (yet)
     notes: LongText | None = None
 
 
-def family_out(s: Session, f: Family) -> FamilyOut:
+def _families_out(s: Session, families: list[Family]) -> list[FamilyOut]:
     day = today()
-    members = s.scalars(select(Member).where(Member.family_id == f.id)
-                        .order_by(Member.birth_date.is_(None), Member.birth_date, Member.first_name))
-    return FamilyOut(id=f.id, name=f.name, payer_member_id=f.payer_member_id, notes=f.notes,
-                     members=[FamilyMember(id=m.id, first_name=m.first_name, last_name=m.last_name,
-                                           status=status_of(m, day)) for m in members])
+    by_family: dict[int, list[FamilyMember]] = {}
+    for m in s.scalars(select(Member).where(Member.family_id.in_([f.id for f in families]))
+                       .order_by(Member.birth_date.is_(None), Member.birth_date, Member.first_name)):
+        by_family.setdefault(m.family_id or 0, []).append(
+            FamilyMember(id=m.id, first_name=m.first_name, last_name=m.last_name, status=status_of(m, day)))
+    return [FamilyOut(id=f.id, name=f.name, payer_member_id=f.payer_member_id, notes=f.notes,
+                      members=by_family.get(f.id, [])) for f in families]
 
 
 def _set_family_members(s: Session, f: Family, member_ids: list[int]) -> None:
     ids = set(member_ids)
-    found = set(s.scalars(select(Member.id).where(Member.id.in_(ids))))
-    if ids - found:
-        raise CommandError("unknown_member", 400, min(ids - found))
-    s.query(Member).filter(Member.family_id == f.id, Member.id.not_in(ids)).update({Member.family_id: None})
-    if ids:
-        s.query(Member).filter(Member.id.in_(ids)).update({Member.family_id: f.id})
+    members = list(s.scalars(select(Member).where(Member.id.in_(ids))))
+    if len(members) != len(ids):
+        raise CommandError("unknown_member", 400, min(ids - {m.id for m in members}))
+    for m in s.scalars(select(Member).where(Member.family_id == f.id, Member.id.not_in(ids))):
+        _move_to_family(s, m, None)
+    for m in members:
+        _move_to_family(s, m, f.id)
 
 
 def _check_payer(s: Session, f: Family) -> None:
@@ -543,8 +716,8 @@ def _check_payer(s: Session, f: Family) -> None:
 @command("family_list", "All families with their members and who pays.", input=In, output=FamilyList,
          method="GET", path="/families", tag="members")
 def family_list(ctx: Context, _: In) -> FamilyList:
-    families = ctx.session.scalars(select(Family).order_by(func.lower(Family.name)))
-    return FamilyList(items=[family_out(ctx.session, f) for f in families])
+    families = list(ctx.session.scalars(select(Family).order_by(Family.name.collate("vh_fold"))))
+    return FamilyList(items=_families_out(ctx.session, families))
 
 
 @command("family_get", "One family with its members.", input=ById, output=FamilyOut, method="GET",
@@ -553,7 +726,7 @@ def family_get(ctx: Context, p: ById) -> FamilyOut:
     f = ctx.session.get(Family, p.id)
     if f is None:
         raise NotFound()
-    return family_out(ctx.session, f)
+    return _families_out(ctx.session, [f])[0]
 
 
 @command("family_create", "Add a family. Members listed move into it (out of another family). The payer must be "
@@ -567,11 +740,11 @@ def family_create(ctx: Context, p: FamilyIn) -> FamilyOut:
     s.flush()
     f.payer_member_id = p.payer_member_id
     _check_payer(s, f)
-    return family_out(s, f)
+    return _families_out(s, [f])[0]
 
 
-@command("family_update", "Change a family: name, notes, payer; `member_ids` replaces the members (those left out "
-         "stay members of the club, only without family).", input=FamilyUpdate, output=FamilyOut,
+@command("family_update", "Change a family: name, notes, payer (null: nobody); `member_ids` replaces the members "
+         "(those left out stay members of the club, only without family).", input=FamilyUpdate, output=FamilyOut,
          method="PATCH", path="/families/{id}", tag="members")
 def family_update(ctx: Context, p: FamilyUpdate) -> FamilyOut:
     s = ctx.session
@@ -585,14 +758,10 @@ def family_update(ctx: Context, p: FamilyUpdate) -> FamilyOut:
     if p.member_ids is not None:
         _set_family_members(s, f, p.member_ids)
         s.flush()
-    if p.clear_payer:
-        f.payer_member_id = None
-    elif p.payer_member_id is not None:
+    if "payer_member_id" in p.model_fields_set:
         f.payer_member_id = p.payer_member_id
-    if f.payer_member_id is not None and p.member_ids is not None and f.payer_member_id not in p.member_ids:
-        f.payer_member_id = None
     _check_payer(s, f)
-    return family_out(s, f)
+    return _families_out(s, [f])[0]
 
 
 @command("family_delete", "Delete a family; its members stay members of the club, without family.", input=ById,
@@ -602,9 +771,7 @@ def family_delete(ctx: Context, p: ById) -> Ok:
     f = s.get(Family, p.id)
     if f is None:
         raise NotFound()
-    s.query(Member).filter(Member.family_id == f.id).update({Member.family_id: None})
+    for m in s.scalars(select(Member).where(Member.family_id == f.id)):
+        m.family_id = None
     s.delete(f)
     return Ok()
-
-
-__all__ = ["ShortText", "member_out", "status_of"]

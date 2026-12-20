@@ -180,7 +180,8 @@ def _file_response(request: Request, f: FileResult) -> Response:
 
 def command_router() -> APIRouter:
     router = APIRouter(prefix=PREFIX)
-    for cmd in sorted(REGISTRY.values(), key=lambda c: c.name):
+    # Fixed paths before paths with parameters, so /members/search is not taken for /members/{id}.
+    for cmd in sorted(REGISTRY.values(), key=lambda c: (c.path.count("{"), c.path, c.method)):
         extra: dict[str, Any] = {}
         if cmd.output is None:
             extra["response_class"] = Response

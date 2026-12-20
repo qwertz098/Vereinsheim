@@ -11,7 +11,10 @@
     "passwordsDiffer": "The two passwords differ.",
     "remove": "Remove",
     "search": "Search",
-    "noHits": "Nothing found."
+    "noHits": "Nothing found.",
+    "change": "Change",
+    "discardChanges": "Leave the page? Unsaved changes are lost.",
+    "unsaved": "Unsaved changes"
   },
   "nav": {
     "settings": "Settings",
@@ -130,7 +133,7 @@
     "status": "Status",
     "statusCurrent": "Current members",
     "statusActive": "Without notice",
-    "statusLeaving": "Gave notice",
+    "statusLeaving": "Gave notice / leaving",
     "statusLeft": "Former members",
     "statusAll": "All",
     "allDepartments": "All departments",
@@ -146,7 +149,8 @@
     "contact": "Contact",
     "badge": {
       "leaving": "gave notice",
-      "left": "former"
+      "left": "former",
+      "upcoming": "joins later"
     },
     "person": "Person",
     "firstName": "First name",
@@ -203,7 +207,14 @@
     "removeIban": "Remove bank data",
     "confirmRemoveIban": "Remove the IBAN of this member?",
     "notes": "Notes",
-    "confirmDelete": "Delete {0} with all contacts and assignments? For someone who leaves, enter “Member until” instead."
+    "confirmDelete": "Delete {0} with all contacts and assignments? This cannot be undone. For someone who leaves, enter “Member until” instead.",
+    "statusUpcoming": "Joining later",
+    "addOther": "Add other contact",
+    "ibanRemoved": "removed when you save",
+    "keepIban": "Keep IBAN",
+    "delete": "Delete member",
+    "deleteHint": "Only for a member entered by mistake, or whose data must go entirely.",
+    "leavingHint": "Department memberships end on the same day when you save."
   },
   "families": {
     "family": "Family",
@@ -213,7 +224,10 @@
     "payer": "pays",
     "addMember": "Add member",
     "none": "No families yet.",
-    "confirmDelete": "Delete the family {0}? Its members stay members of the club."
+    "confirmDelete": "Delete the family {0}? Its members stay members of the club.",
+    "noFamily": "No family",
+    "nobodyPays": "Nobody pays yet",
+    "moveHint": "A member who is in another family moves into this one."
   },
   "structure": {
     "intro": "Departments and groups are optional: use both, only one of them, or none. Contact persons left empty are taken from the level above.",
@@ -239,6 +253,7 @@
       "club": "from the club"
     },
     "confirmDeleteDepartment": "Delete the department {0}?",
-    "confirmDeleteGroup": "Delete the group {0}? Its members stay in the club."
+    "confirmDeleteGroup": "Delete the group {0}? Its members stay in the club.",
+    "inheritAgain": "Take from above"
   }
 }

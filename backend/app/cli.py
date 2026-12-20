@@ -4,6 +4,8 @@
 
 set-password  give an administrator a new password (asked twice, not echoed); ends their sign-ins. The way back in
               when the only administrator forgot theirs.
+rotate-key    after putting a new key first in VH_DATA_KEY (the old one behind it, comma-separated): encrypt every
+              IBAN again with the new key. Then the old key can be removed.
 """
 
 import getpass
@@ -11,7 +13,7 @@ import sys
 
 from sqlalchemy import select
 
-from . import auth, db
+from . import auth, crypto, db
 from .commands import CommandError
 from .config import ConfigError, settings
 from .models import AdminUser
@@ -40,10 +42,25 @@ def set_password(login: str) -> int:
     return 0
 
 
+def rotate_key() -> int:
+    from .models import Member
+
+    db.open_db(settings().db_path)
+    count = 0
+    with db.session(write=True) as s:
+        for m in s.scalars(select(Member).where(Member.iban_enc != "")):
+            m.iban_enc = crypto.reencrypt(m.iban_enc)
+            count += 1
+    print(f"{count} IBANs encrypted with the first key of VH_DATA_KEY. The other keys can be removed now.")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     try:
         if len(argv) == 2 and argv[0] == "set-password":
             return set_password(argv[1])
+        if argv == ["rotate-key"]:
+            return rotate_key()
     except ConfigError as exc:
         print(exc, file=sys.stderr)
         return 2

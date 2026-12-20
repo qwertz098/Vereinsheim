@@ -16,7 +16,6 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Familienmitgliedschaft: die ganze Familie zu einem eigenen Betrag.
 - Kontakte je Mitglied, z. B. Notfallkontakt und Erziehungsberechtigte (Eltern der Kinder), mit Name, Telefon und E-Mail (ergänzt 20.12.2026).
 - Struktur frei: Verein → Bereiche → Gruppen, jede Ebene optional; Mitglieder in mehreren Gruppen als Teilnehmer, Übungsleiter oder Helfer; je Bereich und Gruppe Ansprechpartner und Vertreter, von oben geerbt und unten änderbar (ergänzt 20.12.2026).
-- Kontakte je Mitglied, z. B. Notfallkontakt und Erziehungsberechtigte (Eltern der Kinder), mit Name, Telefon und E-Mail (ergänzt 20.12.2026).
 
 ### Beiträge und SEPA
 
@@ -69,7 +68,6 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 
 - Einfaches Kassenbuch mit Ein- und Ausgaben und Saldo.
 - Belege als Scan bzw. PDF ablegen.
-- Ablage: ohne Docs in einem Ordner im Datenvolume; mit Docs über die App-Anbindung (ergänzt 20.12.2026).
 - Ablage: ohne Docs in einem Ordner im Datenvolume; mit Docs über die App-Anbindung (ergänzt 20.12.2026).
 
 ### Exporte und Statistik

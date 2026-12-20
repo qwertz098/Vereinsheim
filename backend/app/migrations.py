@@ -3,6 +3,9 @@
 Rules: never change a migration that has been released; add a new one. `models.py` mirrors the result, and
 `tests/test_basics.py::test_schema_matches_models` checks that both agree. Until the first release (0.1.0)
 migration 1 is the whole schema (decisions 2026-12-20).
+
+Every table with its own id uses AUTOINCREMENT: an id is never handed out twice, so a reference kept somewhere (a
+setting, the audit log, a fee line) can never point at another person after a deletion.
 """
 
 import sqlite3
@@ -16,7 +19,7 @@ CREATE TABLE setting (
 );
 
 CREATE TABLE admin_user (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     login TEXT NOT NULL UNIQUE COLLATE NOCASE,
     name TEXT NOT NULL DEFAULT '',
     email TEXT NOT NULL DEFAULT '',
@@ -27,7 +30,7 @@ CREATE TABLE admin_user (
 );
 
 CREATE TABLE admin_session (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     token_hash TEXT NOT NULL UNIQUE,
     user_id INTEGER NOT NULL REFERENCES admin_user(id) ON DELETE CASCADE,
     created_at TEXT NOT NULL,
@@ -36,7 +39,7 @@ CREATE TABLE admin_session (
 CREATE INDEX ix_admin_session_user ON admin_session(user_id);
 
 CREATE TABLE api_token (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     token_hash TEXT NOT NULL UNIQUE,
     user_id INTEGER NOT NULL REFERENCES admin_user(id) ON DELETE CASCADE,
@@ -46,7 +49,7 @@ CREATE TABLE api_token (
 CREATE INDEX ix_api_token_user ON api_token(user_id);
 
 CREATE TABLE audit_log (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     at TEXT NOT NULL,
     actor TEXT NOT NULL,
     command TEXT NOT NULL,
@@ -56,7 +59,7 @@ CREATE TABLE audit_log (
 CREATE INDEX ix_audit_log_at ON audit_log(at);
 
 CREATE TABLE department (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE COLLATE NOCASE,
     description TEXT NOT NULL DEFAULT '',
     sort INTEGER NOT NULL DEFAULT 0,
@@ -65,7 +68,7 @@ CREATE TABLE department (
 );
 
 CREATE TABLE sport_group (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     department_id INTEGER REFERENCES department(id) ON DELETE RESTRICT,
     name TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
@@ -75,7 +78,7 @@ CREATE TABLE sport_group (
 );
 
 CREATE TABLE family (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     payer_member_id INTEGER REFERENCES member(id) ON DELETE SET NULL,
     notes TEXT NOT NULL DEFAULT '',
@@ -84,8 +87,8 @@ CREATE TABLE family (
 );
 
 CREATE TABLE member (
-    id INTEGER PRIMARY KEY,
-    member_no TEXT UNIQUE,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_no TEXT UNIQUE COLLATE NOCASE,
     first_name TEXT NOT NULL,
     last_name TEXT NOT NULL,
     birth_date TEXT,
@@ -106,7 +109,7 @@ CREATE TABLE member (
     iban_enc TEXT NOT NULL DEFAULT '',
     iban_hint TEXT NOT NULL DEFAULT '',
     bic TEXT NOT NULL DEFAULT '',
-    mandate_ref TEXT UNIQUE,
+    mandate_ref TEXT UNIQUE COLLATE NOCASE,
     mandate_signed_on TEXT,
     notes TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
@@ -117,7 +120,7 @@ CREATE INDEX ix_member_family ON member(family_id);
 CREATE INDEX ix_member_left ON member(left_on);
 
 CREATE TABLE member_department (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
     department_id INTEGER NOT NULL REFERENCES department(id) ON DELETE RESTRICT,
     joined_on TEXT NOT NULL,
@@ -135,7 +138,7 @@ CREATE TABLE member_group (
 CREATE INDEX ix_member_group_group ON member_group(group_id);
 
 CREATE TABLE member_contact (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
     kind TEXT NOT NULL,
     name TEXT NOT NULL,

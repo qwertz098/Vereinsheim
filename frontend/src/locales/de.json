@@ -11,7 +11,10 @@
     "passwordsDiffer": "Die beiden Passwörter sind verschieden.",
     "remove": "Entfernen",
     "search": "Suchen",
-    "noHits": "Nichts gefunden."
+    "noHits": "Nichts gefunden.",
+    "change": "Ändern",
+    "discardChanges": "Seite verlassen? Nicht gespeicherte Änderungen gehen verloren.",
+    "unsaved": "Nicht gespeichert"
   },
   "nav": {
     "settings": "Einstellungen",
@@ -130,7 +133,7 @@
     "status": "Status",
     "statusCurrent": "Aktuelle Mitglieder",
     "statusActive": "Ungekündigt",
-    "statusLeaving": "Gekündigt",
+    "statusLeaving": "Gekündigt / tritt aus",
     "statusLeft": "Ehemalige",
     "statusAll": "Alle",
     "allDepartments": "Alle Bereiche",
@@ -146,7 +149,8 @@
     "contact": "Kontakt",
     "badge": {
       "leaving": "gekündigt",
-      "left": "ehemalig"
+      "left": "ehemalig",
+      "upcoming": "tritt später ein"
     },
     "person": "Person",
     "firstName": "Vorname",
@@ -203,7 +207,14 @@
     "removeIban": "Bankdaten entfernen",
     "confirmRemoveIban": "Die IBAN dieses Mitglieds entfernen?",
     "notes": "Notizen",
-    "confirmDelete": "{0} mit allen Kontakten und Zuordnungen löschen? Bei einem Austritt stattdessen „Mitglied bis“ eintragen."
+    "confirmDelete": "{0} mit allen Kontakten und Zuordnungen löschen? Das lässt sich nicht rückgängig machen. Bei einem Austritt stattdessen „Mitglied bis“ eintragen.",
+    "statusUpcoming": "Tritt später ein",
+    "addOther": "Weiteren Kontakt hinzufügen",
+    "ibanRemoved": "wird beim Speichern entfernt",
+    "keepIban": "IBAN behalten",
+    "delete": "Mitglied löschen",
+    "deleteHint": "Nur für versehentlich angelegte Mitglieder oder wenn die Daten ganz weg müssen.",
+    "leavingHint": "Bereichsmitgliedschaften enden beim Speichern am selben Tag."
   },
   "families": {
     "family": "Familie",
@@ -213,7 +224,10 @@
     "payer": "zahlt",
     "addMember": "Mitglied hinzufügen",
     "none": "Noch keine Familien.",
-    "confirmDelete": "Familie {0} löschen? Ihre Mitglieder bleiben Mitglieder des Vereins."
+    "confirmDelete": "Familie {0} löschen? Ihre Mitglieder bleiben Mitglieder des Vereins.",
+    "noFamily": "Keine Familie",
+    "nobodyPays": "Noch niemand zahlt",
+    "moveHint": "Ein Mitglied aus einer anderen Familie wechselt in diese."
   },
   "structure": {
     "intro": "Bereiche und Gruppen sind optional: beides, nur eines davon oder keines. Leere Ansprechpartner kommen von der Ebene darüber.",
@@ -239,6 +253,7 @@
       "club": "vom Verein"
     },
     "confirmDeleteDepartment": "Bereich {0} löschen?",
-    "confirmDeleteGroup": "Gruppe {0} löschen? Ihre Mitglieder bleiben im Verein."
+    "confirmDeleteGroup": "Gruppe {0} löschen? Ihre Mitglieder bleiben im Verein.",
+    "inheritAgain": "Von oben übernehmen"
   }
 }

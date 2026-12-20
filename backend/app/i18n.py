@@ -91,6 +91,23 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "The bank data cannot be read: VH_DATA_KEY is not the key it was saved with.",
         "de": "Die Bankdaten sind nicht lesbar: VH_DATA_KEY ist nicht der Schlüssel, mit dem sie gespeichert wurden.",
     },
+    "required": {"en": "“{0}” needs a value.", "de": "„{0}“ braucht einen Wert."},
+    "department_before_member": {
+        "en": "A department membership cannot start before the member joined the club.",
+        "de": "Eine Bereichsmitgliedschaft kann nicht vor dem Vereinseintritt beginnen.",
+    },
+    "department_after_member": {
+        "en": "A department membership cannot start after the member left the club.",
+        "de": "Eine Bereichsmitgliedschaft kann nicht nach dem Vereinsaustritt beginnen.",
+    },
+    "department_overlap": {
+        "en": "Two memberships in the same department overlap; end the first before the second starts.",
+        "de": "Zwei Mitgliedschaften im selben Bereich überschneiden sich; die erste vor Beginn der zweiten beenden.",
+    },
+    "deputy_is_contact": {
+        "en": "Contact person and deputy must be two different people.",
+        "de": "Ansprechpartner und Vertretung müssen zwei verschiedene Personen sein.",
+    },
     "internal": {"en": "Something went wrong on the server.", "de": "Auf dem Server ist etwas schiefgegangen."},
 }
 

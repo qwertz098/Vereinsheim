@@ -65,7 +65,7 @@ def test_dates_checked(admin):
 
 def test_status_and_list_filters(admin):
     member(admin, first_name="Aktiv")
-    member(admin, first_name="Gekündigt", notice_on="2024-05-01", left_on="2999-06-30")
+    member(admin, first_name="Gekündigt", notice_on="2024-05-01", left_on="2099-06-30")
     member(admin, first_name="Weg", left_on="2024-06-30")
     names = lambda **q: [r["first_name"] for r in admin.get("/api/v1/members", params=q).json()["items"]]  # noqa: E731
     assert sorted(names()) == ["Aktiv", "Gekündigt"]
@@ -122,7 +122,7 @@ def test_optional_structure_and_roles(admin):
     coaches = admin.get("/api/v1/members", params={"group_id": kids["id"], "role": "coach"}).json()
     assert coaches["total"] == 1
     # a group moves out of its department
-    moved = admin.patch(f"/api/v1/groups/{kids['id']}", json={"no_department": True}).json()
+    moved = admin.patch(f"/api/v1/groups/{kids['id']}", json={"department_id": None}).json()
     assert moved["department_id"] is None
 
 
@@ -150,7 +150,7 @@ def test_contacts_inherit_from_above(admin):
     admin.patch(f"/api/v1/departments/{dep['id']}", json={"deputy_member_id": trainer["id"]})
     again = admin.get("/api/v1/departments").json()["items"][0]["groups"][0]
     assert again["contacts"]["deputy"]["source"] == "department"
-    cleared = admin.patch(f"/api/v1/groups/{group['id']}", json={"contact_member_id": 0}).json()
+    cleared = admin.patch(f"/api/v1/groups/{group['id']}", json={"contact_member_id": None}).json()
     assert cleared["contacts"]["contact"]["source"] == "club"
 
 
@@ -177,3 +177,88 @@ def test_delete_member_clears_references(admin):
     assert admin.delete(f"/api/v1/members/{m['id']}").status_code == 200
     assert admin.get("/api/v1/club/contacts").json()["contact"] is None
     assert admin.get(f"/api/v1/members/{m['id']}").status_code == 404
+
+
+def test_null_clears_and_required_stays(admin):
+    m = member(admin, left_on="2030-06-30", city="Bonn")
+    r = admin.patch(f"/api/v1/members/{m['id']}", json={"left_on": None, "city": None})
+    assert r.json()["left_on"] is None and r.json()["city"] == ""
+    assert admin.patch(f"/api/v1/members/{m['id']}", json={"first_name": None}).json()["code"] == "required"
+
+
+def test_numbers_never_reused_and_mandate_safe(admin):
+    a = member(admin)
+    b = member(admin)
+    admin.delete(f"/api/v1/members/{b['id']}")
+    c = member(admin)
+    assert c["member_no"] == "3" and c["id"] != b["id"]
+    assert admin.post("/api/v1/members", json={"first_name": "X", "last_name": "Y", "joined_on": "2024-01-01",
+                                               "member_no": "²"}).status_code == 422
+    # IBAN added later gets the default reference too
+    r = admin.patch(f"/api/v1/members/{a['id']}", json={"iban": IBAN, "account_holder": "A"})
+    assert r.json()["mandate_ref"] == "M-1"
+    assert admin.patch(f"/api/v1/members/{c['id']}", json={"mandate_ref": "m-1"}).json()["code"] == "mandate_ref_taken"
+
+
+def test_deleted_contact_person_does_not_pass_to_a_newcomer(admin):
+    m = member(admin)
+    admin.patch("/api/v1/club/contacts", json={"contact_member_id": m["id"]})
+    admin.delete(f"/api/v1/members/{m['id']}")
+    member(admin, first_name="Stranger")
+    assert admin.get("/api/v1/club/contacts").json()["contact"] is None
+
+
+def test_family_payer_cleared_when_payer_moves(admin):
+    a, b, c = member(admin, first_name="A"), member(admin, first_name="B"), member(admin, first_name="C")
+    f1 = admin.post("/api/v1/families", json={"name": "F1", "member_ids": [a["id"], b["id"]],
+                                              "payer_member_id": a["id"]}).json()
+    admin.post("/api/v1/families", json={"name": "F2", "member_ids": [a["id"], c["id"]]})
+    assert admin.get(f"/api/v1/families/{f1['id']}").json()["payer_member_id"] is None
+    r = admin.patch(f"/api/v1/families/{f1['id']}", json={"payer_member_id": c["id"]})
+    assert r.json()["code"] == "payer_not_in_family"
+
+
+def test_leaving_ends_departments_and_counts(admin):
+    dep = admin.post("/api/v1/departments", json={"name": "Turnen"}).json()
+    g = admin.post("/api/v1/groups", json={"name": "G", "department_id": dep["id"]}).json()
+    m = member(admin, departments=[{"department_id": dep["id"], "joined_on": "2024-01-01"}],
+               groups=[{"group_id": g["id"], "role": "coach"}])
+    r = admin.patch(f"/api/v1/members/{m['id']}", json={"left_on": "2024-06-30"}).json()
+    assert r["departments"][0]["left_on"] == "2024-06-30"
+    structure = admin.get("/api/v1/departments").json()["items"][0]
+    assert structure["members"] == 0 and structure["groups"][0]["coaches"] == 0
+
+
+def test_department_overlap_and_bounds(admin):
+    dep = admin.post("/api/v1/departments", json={"name": "Turnen"}).json()
+    rows = [{"department_id": dep["id"], "joined_on": "2024-01-01", "left_on": "2024-12-31"},
+            {"department_id": dep["id"], "joined_on": "2024-06-01"}]
+    r = admin.post("/api/v1/members", json={"first_name": "A", "last_name": "B", "joined_on": "2024-01-01",
+                                            "departments": rows})
+    assert r.json()["code"] == "department_overlap"
+    r = admin.post("/api/v1/members", json={"first_name": "A", "last_name": "B", "joined_on": "2024-01-01",
+                                            "departments": [{"department_id": dep["id"], "joined_on": "2023-01-01"}]})
+    assert r.json()["code"] == "department_before_member"
+
+
+def test_list_items_keep_their_ids(admin):
+    m = member(admin, contacts=[{"kind": "guardian", "name": "Eva"}])
+    cid = m["contacts"][0]["id"]
+    r = admin.patch(f"/api/v1/members/{m['id']}", json={"contacts": [{"id": cid, "kind": "guardian",
+                                                                       "name": "Eva M."}]}).json()
+    assert r["contacts"][0]["id"] == cid and r["contacts"][0]["name"] == "Eva M."
+
+
+def test_search_folds_umlauts_and_word_order(admin):
+    member(admin, first_name="Özlem", last_name="Müller", contacts=[{"kind": "guardian", "name": "Hans Wagner"}])
+    q = lambda text: admin.get("/api/v1/members", params={"q": text}).json()["total"]  # noqa: E731
+    assert q("özlem") == 1 and q("OZLEM") == 1 and q("muller") == 1
+    assert q("Müller, Özlem") == 1 and q("wagner") == 1 and q("müller x") == 0
+    hits = admin.get("/api/v1/members/search", params={"q": "mul"}).json()["items"]
+    assert hits[0]["last_name"] == "Müller" and "phone" not in hits[0]
+
+
+def test_country_lowercase_and_status_upcoming(admin):
+    m = member(admin, country="at", joined_on="2099-01-01")
+    assert m["country"] == "AT" and m["status"] == "upcoming"
+    assert admin.get("/api/v1/members").json()["total"] == 0

@@ -1,61 +1,66 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import SearchSelect from "../../components/SearchSelect.vue";
+import { useAction, useLatest } from "../../composables";
+import { formatDay } from "../../dates";
+import { departmentOptions, groupOptions } from "../../structure";
 import type { MemberRow, Structure } from "../../types";
 
 const PAGE = 50;
-const { t, d } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const rows = ref<MemberRow[]>([]);
 const total = ref(0);
+const loaded = ref(false);
 const structure = ref<Structure | null>(null);
+const groups = groupOptions(structure);
+const departments = departmentOptions(structure);
 const { error, busy, run } = useAction();
+const num = (v: unknown) => (v ? Number(v) : null);
 // The filters live in the address, so a reload or the back button keeps them.
 const filter = reactive({
   q: String(route.query.q ?? ""),
   status: String(route.query.status ?? "current"),
-  department_id: String(route.query.department_id ?? ""),
-  group_id: String(route.query.group_id ?? ""),
+  department_id: num(route.query.department_id),
+  group_id: num(route.query.group_id),
 });
-const groups = computed(() => [
-  ...(structure.value?.items.flatMap((dep) => dep.groups.map((g) => ({ ...g, label: `${dep.name} › ${g.name}` }))) ?? []),
-  ...(structure.value?.groups_without_department.map((g) => ({ ...g, label: g.name })) ?? []),
-]);
-let timer: ReturnType<typeof setTimeout> | undefined;
-let asked = 0;
-
-async function load(more = false): Promise<void> {
-  const mine = ++asked;
-  const page = await api.get<{ total: number; items: MemberRow[] }>("/members", {
-    ...filter,
-    limit: PAGE,
-    offset: more ? rows.value.length : 0,
-  });
-  if (mine !== asked) return; // an older search arriving after a newer one
-  rows.value = more ? [...rows.value, ...page.items] : page.items;
-  total.value = page.total;
-}
+const query = () => ({ ...filter, limit: PAGE });
+const search = useLatest(
+  () => api.get<{ total: number; items: MemberRow[] }>("/members", query()),
+  (page) => {
+    rows.value = page.items;
+    total.value = page.total;
+    loaded.value = true;
+  },
+);
 
 watch(
   filter,
   () => {
-    void router.replace({ query: Object.fromEntries(Object.entries(filter).filter(([, v]) => v && v !== "current")) });
-    clearTimeout(timer);
-    timer = setTimeout(() => run(() => load()), 180); // search as you type, one request per pause
+    const q = Object.fromEntries(Object.entries(filter).filter(([, v]) => v !== null && v !== "" && v !== "current"));
+    void router.replace({ query: q as Record<string, string> });
+    search.soon(); // search as you type, one request per pause
   },
   { deep: true },
 );
 
+const more = () =>
+  run(async () => {
+    const page = await api.get<{ total: number; items: MemberRow[] }>("/members", { ...query(), offset: rows.value.length });
+    rows.value = [...rows.value, ...page.items];
+    total.value = page.total;
+  });
+
 onMounted(() =>
   run(async () => {
     structure.value = await api.get<Structure>("/departments");
-    await load();
+    await search.now();
   }),
 );
 </script>
@@ -66,28 +71,37 @@ onMounted(() =>
     <RouterLink class="button primary" :to="{ name: 'member', params: { id: 'new' } }">{{ t("members.new") }}</RouterLink>
   </div>
   <div class="filters card">
-    <input v-model="filter.q" type="search" :placeholder="t('members.searchPlaceholder')" :aria-label="t('common.search')" />
+    <input v-model="filter.q" type="search" class="q" :placeholder="t('members.searchPlaceholder')" :aria-label="t('common.search')" />
     <select v-model="filter.status" :aria-label="t('members.status')">
       <option value="current">{{ t("members.statusCurrent") }}</option>
       <option value="active">{{ t("members.statusActive") }}</option>
       <option value="leaving">{{ t("members.statusLeaving") }}</option>
+      <option value="upcoming">{{ t("members.statusUpcoming") }}</option>
       <option value="left">{{ t("members.statusLeft") }}</option>
       <option value="all">{{ t("members.statusAll") }}</option>
     </select>
-    <select v-if="structure?.items.length" v-model="filter.department_id" :aria-label="t('structure.department')">
-      <option value="">{{ t("members.allDepartments") }}</option>
-      <option v-for="dep in structure.items" :key="dep.id" :value="String(dep.id)">{{ dep.name }}</option>
-    </select>
-    <select v-if="groups.length" v-model="filter.group_id" :aria-label="t('structure.group')">
-      <option value="">{{ t("members.allGroups") }}</option>
-      <option v-for="g in groups" :key="g.id" :value="String(g.id)">{{ g.label }}</option>
-    </select>
+    <SearchSelect
+      v-if="departments.length"
+      v-model="filter.department_id"
+      :options="departments"
+      :label="t('structure.department')"
+      :placeholder="t('members.allDepartments')"
+      :clear-text="t('members.allDepartments')"
+    />
+    <SearchSelect
+      v-if="groups.length"
+      v-model="filter.group_id"
+      :options="groups"
+      :label="t('structure.group')"
+      :placeholder="t('members.allGroups')"
+      :clear-text="t('members.allGroups')"
+    />
   </div>
-  <ErrorNote :error="error" />
+  <ErrorNote :error="error || search.error.value" />
   <p class="muted count">{{ t("members.count", [total]) }}</p>
   <div class="card">
-    <p v-if="!rows.length && !busy" class="muted">{{ t("members.none") }}</p>
-    <table v-else class="list">
+    <p v-if="loaded && !rows.length" class="muted">{{ t("members.none") }}</p>
+    <table v-else-if="rows.length" class="list">
       <thead>
         <tr>
           <th>{{ t("members.no") }}</th>
@@ -107,7 +121,7 @@ onMounted(() =>
             <span v-if="m.family" class="muted"> · {{ m.family.name }}</span>
           </td>
           <td :data-label="t('members.born')" class="num">
-            <template v-if="m.birth_date">{{ d(new Date(m.birth_date), "date") }} ({{ m.age }})</template>
+            <template v-if="m.birth_date">{{ formatDay(m.birth_date, locale) }} ({{ m.age }})</template>
           </td>
           <td :data-label="t('members.city')">{{ m.city }}</td>
           <td :data-label="t('structure.departments')">{{ m.departments.join(", ") }}</td>
@@ -119,7 +133,7 @@ onMounted(() =>
       </tbody>
     </table>
     <div v-if="rows.length < total" class="actions">
-      <button type="button" :disabled="busy" @click="run(() => load(true))">{{ t("members.more") }}</button>
+      <button type="button" :disabled="busy" @click="more">{{ t("members.more") }}</button>
     </div>
   </div>
 </template>
@@ -144,7 +158,7 @@ onMounted(() =>
 .filters > * {
   flex: 1 1 160px;
 }
-.filters > input {
+.filters > .q {
   flex: 3 1 240px;
 }
 .count {

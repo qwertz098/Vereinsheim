@@ -33,3 +33,28 @@ export function changed<T extends object>(before: T, next: T): Partial<T> {
   }
   return out;
 }
+
+/** Runs `load` a short pause after the last call, and keeps only the newest answer (a late older one is dropped):
+ * search as you type with one request per pause. */
+export function useLatest<T>(load: () => Promise<T>, apply: (value: T) => void, pause = 180) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let asked = 0;
+  const error = ref<unknown>(null);
+  async function now(): Promise<void> {
+    const mine = ++asked;
+    try {
+      const value = await load();
+      if (mine === asked) {
+        error.value = null;
+        apply(value);
+      }
+    } catch (err) {
+      if (mine === asked) error.value = err;
+    }
+  }
+  function soon(): void {
+    clearTimeout(timer);
+    timer = setTimeout(() => void now(), pause);
+  }
+  return { now, soon, error };
+}

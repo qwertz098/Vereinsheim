@@ -41,6 +41,12 @@ class ClubLook(BaseModel):
     accent: Colour = "#e0a24a"
 
 
+class Counters(BaseModel):
+    """Numbers that are never handed out twice (a deleted member's number stays used)."""
+
+    member_no: int = 0
+
+
 class Logo(BaseModel):
     media_type: str = ""
     data: str = ""  # base64
@@ -71,13 +77,14 @@ class LookOut(Out):
     accent: str
     logo_url: str  # "" without logo; the URL changes with the picture, so browsers may cache it for good
     admin_url: str  # where the administration is reached (VPN/LAN), for the hint on the public site
+    timezone: str  # the club's time zone: what "today" is in the app
 
 
 def _look_out(s: Session) -> LookOut:
     look = load(s, "look", ClubLook)
     logo = load(s, "logo", Logo)
     return LookOut(**look.model_dump(), logo_url=f"/api/v1/public/club/logo?v={logo.etag}" if logo.data else "",
-                   admin_url=settings().admin_url)
+                   admin_url=settings().admin_url, timezone=settings().timezone)
 
 
 class LookUpdate(In):

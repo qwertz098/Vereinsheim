@@ -4,6 +4,7 @@ The schema is versioned (conventions, section 5): `migrations.MIGRATIONS` brings
 each step in its own transaction, and `PRAGMA user_version` holds the version reached.
 """
 
+import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,7 +19,23 @@ _factory: sessionmaker[Session] | None = None
 _write_factory: sessionmaker[Session] | None = None
 
 
+def fold(text: str | None) -> str:
+    """Text for searching and sorting: case and accents do not count (ß = ss, Ö = o). SQLite's own LIKE and lower()
+    fold only ASCII letters, so "özlem" would not find "Özlem"."""
+    if not text:
+        return ""
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
+def _collate_fold(a: str, b: str) -> int:
+    fa, fb = fold(a), fold(b)
+    return (fa > fb) - (fa < fb)
+
+
 def _on_connect(dbapi_conn, _record) -> None:
+    dbapi_conn.create_function("vh_fold", 1, fold, deterministic=True)
+    dbapi_conn.create_collation("vh_fold", _collate_fold)
     # pysqlite would commit DDL on its own; Vereinsheim opens its transactions itself (_on_begin), so a migration and
     # every command are all or nothing (SQLAlchemy docs, "Serializable isolation / Savepoints / Transactional DDL").
     dbapi_conn.isolation_level = None

@@ -1,43 +1,88 @@
 <script setup lang="ts">
-// Main contact and deputy of a level; what the level leaves empty comes from above (shown as inherited).
+// Main contact and deputy of a level. What the level leaves empty comes from above and is shown as inherited.
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { Contacts, PersonRef } from "../types";
 import MemberPicker from "./MemberPicker.vue";
 
-defineProps<{ contacts: Contacts }>();
-const emit = defineEmits<{ change: [body: { contact_member_id?: number; deputy_member_id?: number }] }>();
+const props = defineProps<{ contacts: Contacts; top?: boolean }>();
+const emit = defineEmits<{ change: [body: { contact_member_id?: number | null; deputy_member_id?: number | null }] }>();
 const { t } = useI18n();
+const editing = ref<"contact" | "deputy" | null>(null);
 
-function describe(p: PersonRef | null): string {
-  if (!p) return t("structure.nobody");
-  return p.source === "own" ? p.name : t("structure.inherited", [p.name, t(`structure.from.${p.source}`)]);
+function own(role: "contact" | "deputy"): boolean {
+  return (role === "contact" ? props.contacts.own_contact_member_id : props.contacts.own_deputy_member_id) !== null;
+}
+
+function person(role: "contact" | "deputy"): PersonRef | null {
+  return role === "contact" ? props.contacts.contact : props.contacts.deputy;
+}
+
+function set(role: "contact" | "deputy", id: number | null): void {
+  emit("change", role === "contact" ? { contact_member_id: id } : { deputy_member_id: id });
+  editing.value = null;
 }
 </script>
 
 <template>
-  <div class="persons">
-    <MemberPicker
-      :label="t('structure.contact')"
-      :current="describe(contacts.contact)"
-      :clearable="contacts.own_contact_member_id !== null"
-      @pick="(m) => emit('change', { contact_member_id: m.id })"
-      @clear="emit('change', { contact_member_id: 0 })"
-    />
-    <MemberPicker
-      :label="t('structure.deputy')"
-      :current="describe(contacts.deputy)"
-      :clearable="contacts.own_deputy_member_id !== null"
-      @pick="(m) => emit('change', { deputy_member_id: m.id })"
-      @clear="emit('change', { deputy_member_id: 0 })"
-    />
-  </div>
+  <dl class="persons">
+    <div v-for="role in ['contact', 'deputy'] as const" :key="role" class="person">
+      <dt>{{ t(`structure.${role}`) }}</dt>
+      <dd>
+        <template v-if="editing !== role">
+          <span v-if="person(role)" :class="{ inherited: !own(role) }">
+            {{ person(role)?.name }}
+            <span v-if="!own(role)" class="muted">({{ t(`structure.from.${person(role)?.source}`) }})</span>
+          </span>
+          <span v-else class="muted">{{ t("structure.nobody") }}</span>
+          <button type="button" class="small" @click="editing = role">{{ t("common.change") }}</button>
+          <button v-if="own(role)" type="button" class="small" @click="set(role, null)">
+            {{ top ? t("common.remove") : t("structure.inheritAgain") }}
+          </button>
+        </template>
+        <div v-else class="edit">
+          <MemberPicker :label="t(`structure.${role}`)" @pick="(m) => set(role, m.id)" />
+          <button type="button" class="small" @click="editing = null">{{ t("common.cancel") }}</button>
+        </div>
+      </dd>
+    </div>
+  </dl>
 </template>
 
 <style scoped>
 .persons {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+dt {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+dd {
+  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.inherited {
+  font-style: italic;
+}
+.edit {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+.edit > :first-child {
+  flex: 1;
+}
+button.small {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 0.85rem;
 }
 </style>

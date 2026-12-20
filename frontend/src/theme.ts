@@ -10,6 +10,7 @@ export interface ClubLook {
   accent: string;
   logo_url: string;
   admin_url: string;
+  timezone: string;
 }
 
 export const look = reactive<ClubLook>({
@@ -19,6 +20,7 @@ export const look = reactive<ClubLook>({
   accent: "#e0a24a",
   logo_url: "",
   admin_url: "",
+  timezone: "Europe/Berlin",
 });
 
 type Rgb = [number, number, number];
