@@ -16,7 +16,7 @@ from pydantic import Field, StringConstraints, ValidationError, model_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from . import consents, crypto, iban, links, modules
+from . import consents, crypto, documents, iban, links, modules
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, audit, command, input_error
 from .dates import age_on, today
@@ -137,6 +137,12 @@ MANDATE = {
           "Betrages verlangen. Es gelten dabei die mit meinem Kreditinstitut vereinbarten Bedingungen. "
           "Gläubiger-Identifikationsnummer: {creditor_id}. Die Mandatsreferenz wird mir gesondert mitgeteilt.",
 }
+RETURN_FEE = {
+    "en": " If a direct debit is returned for a reason I am responsible for (for example, too little money in the "
+          "account), I bear the bank's fees for it.",
+    "de": " Wird eine Lastschrift aus einem Grund zurückgegeben, den ich zu vertreten habe (zum Beispiel mangels "
+          "Deckung), trage ich die dafür anfallenden Bankgebühren.",
+}
 
 
 def _mandate(s: Session, lang: str) -> Mandate | None:
@@ -146,6 +152,8 @@ def _mandate(s: Session, lang: str) -> Mandate | None:
     if not (f.creditor_name and f.creditor_id):
         return None
     text = (MANDATE.get(lang) or MANDATE["en"]).format(creditor=f.creditor_name, creditor_id=f.creditor_id)
+    if consents.portal_settings(s).return_fee_clause:
+        text += RETURN_FEE.get(lang) or RETURN_FEE["en"]
     return Mandate(creditor_name=f.creditor_name, creditor_id=f.creditor_id, mandate_text=text)
 
 
@@ -201,6 +209,8 @@ class JoinIn(links.TokenIn):
     mandate_agreed: bool = False
     answers: dict[int, bool] = {}  # consent text id -> agreed
     message: Annotated[str, StringConstraints(max_length=2000)] = ""  # a note to the board
+    whatsapp: bool = False  # agrees to club messages by WhatsApp (for a child: to the guardian's phone)
+    signature: documents.SignatureIn | None = None  # drawn on screen; required
 
     @model_validator(mode="after")
     def _join_day(self) -> "JoinIn":
@@ -236,16 +246,20 @@ def join_submit(ctx: Context, p: JoinIn) -> Ok:
         raise
     if _minor(p.person) and not any(c.kind == "guardian" for c in p.person.contacts):
         raise CommandError("guardian_required", 400)
+    if p.signature is None:
+        raise CommandError("signature_required", 400)
+    mandate = _mandate(s, ctx.lang)
     if p.iban:
         value = iban.normalise(p.iban)
         if problem := iban.problem(value):
             raise CommandError(f"bad_iban_{problem}", 400, iban.masked(value) or value[:4])
         if not p.account_holder:
             raise CommandError("account_holder_missing", 400)
-        if _mandate(s, ctx.lang) is not None and not p.mandate_agreed:
+        if mandate is not None and not p.mandate_agreed:
             raise CommandError("mandate_required", 400)
     consents.check_answers(s, p.answers, ctx.lang, sign_up=True)
     data = p.model_dump(mode="json", exclude={"token"})
+    data["mandate_text"] = mandate.mandate_text if mandate and p.iban else ""  # the wording as shown
     if _minor(p.person):  # a guardian declares for a child: consents and mandate are theirs
         data["declared_by"] = next(c.name for c in p.person.contacts if c.kind == "guardian")
     s.add(Application(link_id=link.id, display_name=f"{p.person.first_name} {p.person.last_name}",
@@ -387,8 +401,8 @@ class Accepted(Out):
 def _proof(data: dict) -> dict:
     """What an accepted sign-up keeps as proof (until the PDF of step 4c): who declared what and when; the address and
     the full IBAN are in the member now and are dropped here."""
-    keep = {k: data.get(k) for k in ("wants_to_join_on", "account_holder", "mandate_agreed", "answers", "message",
-                                      "declared_by")}
+    keep = {k: data.get(k) for k in ("wants_to_join_on", "account_holder", "mandate_agreed", "mandate_text", "answers",
+                                      "message", "declared_by", "whatsapp", "signature")}
     keep["iban_masked"] = iban.masked(iban.normalise(data.get("iban", "")))
     return keep
 
@@ -406,9 +420,16 @@ def application_accept(ctx: Context, p: AcceptIn) -> Accepted:
     data = _decrypt(a)
     joined = p.joined_on or (date.fromisoformat(data["wants_to_join_on"]) if data.get("wants_to_join_on") else today())
     person = dict(data["person"])
-    contacts = [ContactIn.model_validate({**c, "receives_messages": True}).model_dump(mode="json")
-                for c in person.pop("contacts", [])]
+    signed = a.created_at[:10]
+    minor = age_on(date.fromisoformat(person["birth_date"]), date.fromisoformat(signed)) < 18
+    whatsapp = bool(data.get("whatsapp"))
+    contacts = [ContactIn.model_validate({
+        **c, "receives_messages": True,
+        "whatsapp_on": signed if whatsapp and minor and c["kind"] == "guardian" and c.get("phone") else None,
+    }).model_dump(mode="json") for c in person.pop("contacts", [])]
     fields = {**person, "joined_on": joined.isoformat(), "contacts": contacts}
+    if whatsapp and not minor and person.get("phone"):
+        fields["whatsapp_on"] = signed
     if data.get("iban"):
         fields |= {"iban": data["iban"], "account_holder": data["account_holder"]}
         if data.get("mandate_agreed"):
@@ -424,6 +445,11 @@ def application_accept(ctx: Context, p: AcceptIn) -> Accepted:
     known = set(s.scalars(select(ConsentText.id).where(ConsentText.id.in_(answers))))
     consents.record(s, member.id, {k: v for k, v in answers.items() if k in known}, "portal",
                     recorded_by=data.get("declared_by") or "", at=a.created_at)
+    m = s.get(Member, member.id)
+    if m is not None:  # the signed application as PDF, with what was shown and answered then
+        pdf = documents.application_pdf(s, m, data, a.created_at, [(x.title, x.version, x.agreed) for x in _answered(
+            s, data.get("answers", {}), ctx.lang)], data.get("mandate_text", ""), ctx.lang)
+        documents.store(s, m, "application", documents.t(ctx.lang, "application_title"), pdf)
     a.member_id, a.accepted_at = member.id, utcnow()
     a.data_enc = crypto.encrypt(json.dumps(_proof(data), ensure_ascii=False))
     return Accepted(id=a.id, member_id=member.id)

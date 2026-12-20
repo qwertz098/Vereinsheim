@@ -79,6 +79,12 @@ Ein Satz der Art *Aufnahmegebühr* wird einmal berechnet: der Grundbetrag des Ve
 
 **Einstellungen:** wie lange Anmeldungen bleiben, und ob Bestätigungslinks den Mitgliedern ihre bisherigen Antworten zeigen (standardmäßig aus: die Seite begrüßt nur mit dem Vornamen). Der Server kann Letzteres mit `VH_CONSENT_PREFILL` festlegen.
 
+**Unterschrift und PDF:** Die Person unterschreibt auf dem Bildschirm (Finger, Stift oder Maus; bei Kindern ein Elternteil) und kann Nachrichten per WhatsApp zustimmen. Beim Aufnehmen legt Vereinsheim den Antrag mit Mandat, Antworten und Unterschrift als PDF unter *Unterlagen* am Mitglied ab. Der Mandatstext sagt, dass Bankgebühren für eine vom Mitglied verschuldete Rücklastschrift weiterberechnet werden (abschaltbar unter *Einstellungen* des Portals).
+
+## Kündigungen
+
+Eine Kündigung stößt immer der Verein an: am Mitglied *Kündigung eintragen* (per Brief, E-Mail oder mündlich eingegangen; ohne letzten Tag gilt der frühestmögliche nach der Frist) oder *Kündigungslink für das Mitglied*, den das Mitglied öffnet, auf dem Bildschirm unterschreibt und absendet. Beides setzt Kündigungs- und Austrittstag und legt die Kündigung als PDF unter *Unterlagen* ab.
+
 ## Zustimmungen
 
 **Texte:** Datenschutzinformation, Vereinsregeln, Fotos und was Mitglieder sonst zustimmen oder zur Kenntnis nehmen, jeweils auf Englisch und Deutsch. *Pflicht*-Texte sind Voraussetzung für die Aufnahme. Ein geänderter Wortlaut wird als **neue Fassung** veröffentlicht; alte Fassungen bleiben als Nachweis, wem was zugestimmt wurde (*Fassungen*), und für die neue gelten alle als offen. Nur ein Tippfehler oder eine bessere Formulierung? *Nur eine Korrektur* ankreuzen: Die gegebenen Antworten bleiben gültig. Ein Text, der nicht mehr gebraucht wird, wird *nicht mehr gefragt* (die Antworten bleiben; *Wieder fragen* holt ihn zurück). Am Mitglied bleibt jede je gegebene Antwort mit ihrer Fassung erhalten.

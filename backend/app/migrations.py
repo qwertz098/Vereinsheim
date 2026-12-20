@@ -358,6 +358,15 @@ CREATE TABLE message_recipient (
     sent_at TEXT
 );
 CREATE INDEX ix_message_recipient_message ON message_recipient(message_id, status);
+CREATE TABLE member_document (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    file_id INTEGER NOT NULL REFERENCES stored_file(id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX ix_member_document_member ON member_document(member_id);
 """
 
 MIGRATIONS: list[str] = [V1]

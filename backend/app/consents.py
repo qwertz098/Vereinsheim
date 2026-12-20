@@ -34,6 +34,8 @@ class PortalSettings(BaseModel):
 
     prefill_answers: bool = False  # a confirmation link shows the member's earlier answers (else the first name only)
     keep_days: int = Field(default=90, ge=7, le=3650)  # sign-ups not accepted are deleted after this many days
+    # the mandate wording says that the bank's fee for a return debit the member is responsible for is passed on
+    return_fee_clause: bool = True
 
 
 def portal_settings(s: Session) -> PortalSettings:
@@ -470,12 +472,14 @@ class PortalSettingsOut(Out, PortalSettings):
 
 class PortalSettingsUpdate(In):
     prefill_answers: bool | None = None
+    return_fee_clause: bool | None = None
     keep_days: int | None = Field(default=None, ge=7, le=3650)
 
 
 def _settings_out(s: Session) -> PortalSettingsOut:
     stored = portal_settings(s)
     return PortalSettingsOut(prefill_answers=prefill_answers(s), keep_days=stored.keep_days,
+                             return_fee_clause=stored.return_fee_clause,
                              prefill_forced=settings().consent_prefill is not None)
 
 

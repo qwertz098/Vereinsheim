@@ -79,6 +79,12 @@ A rate of the kind *Admission fee* is charged once: the club's base amount on jo
 
 **Settings:** how long sign-ups are kept, and whether confirmation links show members their earlier answers (off by default: the page greets them by first name only). The server can fix the latter with `VH_CONSENT_PREFILL`.
 
+**Signature and PDF:** the person signs on screen (finger, pen or mouse; for a child a parent). They can also agree to messages by WhatsApp. When you accept, Vereinsheim files the application with mandate, answers and signature as a PDF under the member's *Documents*. The mandate wording says that bank fees for a return debit the member is responsible for are passed on (switch off under the portal's *Settings*).
+
+## Cancellations
+
+The club always starts a cancellation: on the member, *Enter cancellation* (received by letter, e-mail or orally; without a last day, the earliest one by the notice rules is taken), or *Cancellation link for the member*, which the member opens, signs on screen and sends. Both set the notice day and the last day and file the cancellation as a PDF under *Documents*.
+
 ## Consents
 
 **Texts:** privacy information, club rules, photos and whatever else members agree to or acknowledge, each in English and German. *Required* texts must be agreed to join. A changed wording is published as a **new version**; old versions stay as proof of what people agreed to (*Versions*), and everyone counts as open for the new one. Only a typo or a better wording? Tick *Only a correction*: the answers given stay valid. A text no longer needed is *no longer asked* (its answers stay; *Ask again* brings it back). On a member, every answer ever given is kept with its version.

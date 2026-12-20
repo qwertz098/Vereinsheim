@@ -9,6 +9,7 @@ import { api, ApiError } from "../../api";
 import ConsentTexts, { type PublicText } from "../../components/ConsentTexts.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import PublicFrame from "../../components/PublicFrame.vue";
+import SignaturePad, { type Signature } from "../../components/SignaturePad.vue";
 import { useAction } from "../../composables";
 import { todayIso } from "../../dates";
 import { currentLocale } from "../../i18n";
@@ -33,6 +34,8 @@ const draft = reactive({
   bank: { account_holder: "", iban: "", mandate_agreed: false },
   joinOn: "",
   message: "",
+  whatsapp: false,
+  signature: null as Signature | null,
 });
 Object.assign(draft, loadDraft<typeof draft>(KIND) ?? {});
 watch(draft, () => saveDraft(KIND, draft), { deep: true });
@@ -93,6 +96,8 @@ async function send(): Promise<void> {
       ...(bank.iban ? bank : {}),
       answers: Object.fromEntries(Object.entries(answers).filter(([, v]) => v !== null)),
       message: draft.message,
+      whatsapp: draft.whatsapp,
+      signature: draft.signature,
     }),
   );
   if (!error.value) {
@@ -174,10 +179,15 @@ async function send(): Promise<void> {
       </section>
       <ConsentTexts :texts="page.texts" :answers="answers" />
       <section class="card stack">
+        <label class="check"><input v-model="draft.whatsapp" type="checkbox" /> {{ t(isChild() ? "join.whatsappGuardian" : "join.whatsapp") }}</label>
         <label class="field"><span>{{ t("join.message") }}</span><textarea v-model="draft.message" rows="3" maxlength="2000" /></label>
       </section>
+      <section class="card stack">
+        <SignaturePad v-model="draft.signature" :label="t(isChild() ? 'join.signGuardian' : 'join.sign')" />
+        <p class="muted small">{{ t("join.signHint") }}</p>
+      </section>
       <ErrorNote :error="error" :labels="labels" />
-      <div class="actions"><button class="primary" type="submit" :disabled="busy">{{ t("join.send") }}</button></div>
+      <div class="actions"><button class="primary" type="submit" :disabled="busy || !draft.signature">{{ t("join.send") }}</button></div>
     </form>
   </PublicFrame>
 </template>

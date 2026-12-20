@@ -12,6 +12,7 @@ import { LOCALES } from "../../i18n";
 import { modules } from "../../modules";
 import { euros, fromCents, toCents } from "../../money";
 import { groupOptions } from "../../structure";
+import { publicBase } from "../../theme";
 import type { Contact, ContactKind, Family, GroupRole, Member, Structure } from "../../types";
 
 // In the form a date is "" when empty; the server gets null for it (null clears, a left-out field stays).
@@ -127,6 +128,7 @@ async function load(): Promise<void> {
   familyList.value = f.items;
   adopt(isNew.value ? null : await api.get<Member>(`/members/${route.params.id}`));
   if (!isNew.value) consentAnswers.value = (await api.get<{ items: ConsentAnswer[] }>(`/members/${route.params.id}/consents`)).items;
+  if (!isNew.value) await loadDocs();
   if (modules.fees) {
     feeCategories.value = (await api.get<{ items: { id: number; name: string }[] }>("/fees/categories")).items;
     fee.value = isNew.value ? { category_id: null, exempt: false, pay_cash: false, category_now: null } : await api.get<FeeInfo>(`/members/${route.params.id}/fee`);
@@ -312,6 +314,38 @@ async function recordPaper(): Promise<void> {
   }
 }
 
+interface MemberDoc {
+  id: number;
+  kind: "application" | "cancellation";
+  title: string;
+  created_at: string;
+}
+const docs = ref<MemberDoc[]>([]);
+const cancelForm = ref<{ notice_on: string; left_on: string; via: "letter" | "email" | "oral"; reason: string } | null>(null);
+const cancelLink = ref("");
+
+async function loadDocs(): Promise<void> {
+  docs.value = (await api.get<{ items: MemberDoc[] }>(`/members/${route.params.id}/documents`)).items;
+}
+
+async function cancelEntered(): Promise<void> {
+  const f = cancelForm.value;
+  if (!f) return;
+  const done = await run(async () => {
+    await api.post(`/members/${route.params.id}/cancel`, { ...f, left_on: f.left_on || null });
+    return true;
+  });
+  if (done) {
+    cancelForm.value = null;
+    await run(load);
+  }
+}
+
+async function makeCancelLink(): Promise<void> {
+  const r = await run(() => api.post<{ path: string }>(`/members/${route.params.id}/cancel-link`));
+  if (r) cancelLink.value = `${publicBase()}${r.path}`;
+}
+
 async function suggestLeaving(): Promise<void> {
   const f = form.value;
   if (!f?.notice_on) return;
@@ -453,6 +487,43 @@ watch(
           <button type="button" @click="undoAsk = false">{{ t("common.cancel") }}</button>
         </div>
       </div>
+      <div v-if="!isNew && !loaded?.left_on && !cancelForm" class="actions">
+        <button type="button" @click="cancelForm = { notice_on: todayIso(), left_on: '', via: 'letter', reason: '' }">{{ t("members.cancelEnter") }}</button>
+        <button v-if="modules.portal" type="button" @click="makeCancelLink">{{ t("members.cancelLink") }}</button>
+      </div>
+      <p v-if="cancelLink" class="note ok">
+        {{ t("members.cancelLinkMade") }} <code class="link">{{ cancelLink }}</code>
+      </p>
+      <div v-if="cancelForm" class="stack inline-form">
+        <div class="fields">
+          <label class="field"><span>{{ t("members.noticeOn") }}</span><input v-model="cancelForm.notice_on" type="date" required /></label>
+          <label class="field"><span>{{ t("members.leftOn") }}</span><input v-model="cancelForm.left_on" type="date" :placeholder="t('members.cancelEarliest')" /></label>
+          <label class="field">
+            <span>{{ t("members.cancelVia") }}</span>
+            <select v-model="cancelForm.via">
+              <option value="letter">{{ t("members.via.letter") }}</option>
+              <option value="email">{{ t("members.via.email") }}</option>
+              <option value="oral">{{ t("members.via.oral") }}</option>
+            </select>
+          </label>
+          <label class="field"><span>{{ t("cancel.reason") }}</span><input v-model="cancelForm.reason" maxlength="1000" /></label>
+        </div>
+        <p class="muted small">{{ t("members.cancelHint") }}</p>
+        <div class="actions">
+          <button class="primary" type="button" :disabled="busy || dirty" @click="cancelEntered">{{ t("members.cancelSave") }}</button>
+          <button type="button" @click="cancelForm = null">{{ t("common.cancel") }}</button>
+          <span v-if="dirty" class="muted">{{ t("members.saveFirst") }}</span>
+        </div>
+      </div>
+      <template v-if="docs.length">
+        <h3>{{ t("members.documents") }}</h3>
+        <ul class="docs">
+          <li v-for="d in docs" :key="d.id">
+            <a :href="`/api/v1/members/${route.params.id}/documents/${d.id}`">{{ d.title }}</a>
+            <span class="muted"> · {{ formatDay(d.created_at.slice(0, 10), locale) }}</span>
+          </li>
+        </ul>
+      </template>
 
       <template v-if="structure?.items.length">
         <h3>{{ t("structure.departments") }}</h3>
@@ -726,6 +797,18 @@ button.link {
 }
 .small {
   font-size: 0.9rem;
+}
+.inline-form {
+  border-left: 3px solid var(--line);
+  padding-left: 12px;
+}
+.docs {
+  margin: 0;
+  padding-left: 18px;
+}
+code.link {
+  word-break: break-all;
+  user-select: all;
 }
 .head {
   display: flex;

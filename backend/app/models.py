@@ -287,7 +287,7 @@ class PersonalLink(Base):
 
     __tablename__ = "personal_link"
     id: Mapped[int] = mapped_column(primary_key=True)
-    kind: Mapped[str]  # join | consent | (later) attendance
+    kind: Mapped[str]  # join | consent | cancel | (later) attendance
     token_hash: Mapped[str] = mapped_column(unique=True)
     member_id: Mapped[int | None] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"), default=None)
     group_id: Mapped[int | None] = mapped_column(ForeignKey("sport_group.id", ondelete="CASCADE"), default=None)
@@ -423,3 +423,13 @@ class MessageRecipient(Base):
     error: Mapped[str] = mapped_column(default="")
     external_id: Mapped[str] = mapped_column(default="")  # the WhatsApp message id
     sent_at: Mapped[str | None] = mapped_column(default=None)
+class MemberDocument(Base):
+    """A signed document of a member (documents.py): application or cancellation, a PDF in the file store."""
+
+    __tablename__ = "member_document"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"))
+    kind: Mapped[str]  # application | cancellation
+    title: Mapped[str]
+    file_id: Mapped[int] = mapped_column(ForeignKey("stored_file.id", ondelete="RESTRICT"))
+    created_at: Mapped[str] = mapped_column(default=utcnow)

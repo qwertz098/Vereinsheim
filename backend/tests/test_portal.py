@@ -5,6 +5,7 @@ from app.models import Application, PersonalLink
 from tests.conftest import make_client
 
 IBAN = "DE89370400440532013000"
+SIG = {"strokes": [[[0.1, 0.5], [0.3, 0.4], [0.5, 0.6], [0.7, 0.4], [0.9, 0.5]]], "ratio": 3}
 
 
 def texts(admin):
@@ -37,7 +38,7 @@ def test_whole_sign_up(admin):
     page = stranger.post("/api/v1/public/join/page", json={"token": token}, headers={"Accept-Language": "de"}).json()
     assert [t["title"] for t in page["texts"]] == ["Datenschutz", "Fotos"]
     assert "TSV" in page["mandate"]["mandate_text"] and "DE98ZZZ09999999999" in page["mandate"]["mandate_text"]
-    body = {"token": token, "person": person(), "account_holder": "Eva Neu", "iban": IBAN,
+    body = {"token": token, "person": person(), "account_holder": "Eva Neu", "iban": IBAN, "signature": SIG,
             "answers": {str(privacy["id"]): True, str(photos["id"]): False}}
     assert stranger.post("/api/v1/public/join/submit", json=body).json()["code"] == "mandate_required"
     body["mandate_agreed"] = True
@@ -64,7 +65,7 @@ def test_required_text_and_bad_tokens(admin):
     texts(admin)
     token = token_of(admin.post("/api/v1/portal/links", json={}).json())
     c = make_client()
-    r = c.post("/api/v1/public/join/submit", json={"token": token, "person": person(), "answers": {}})
+    r = c.post("/api/v1/public/join/submit", json={"token": token, "person": person(), "answers": {}, "signature": SIG})
     assert r.json()["code"] == "consent_required"
     assert c.post("/api/v1/public/join/page", json={"token": "x" * 43}).json()["code"] == "link_invalid"
 
@@ -122,7 +123,7 @@ def sign_up(admin, **body):
     privacy, photos = texts(admin)
     token = token_of(admin.post("/api/v1/portal/links", json={"label": "x"}).json())
     stranger = make_client()
-    full = {"token": token, "person": person(), "answers": {str(privacy["id"]): True}, **body}
+    full = {"token": token, "person": person(), "answers": {str(privacy["id"]): True}, "signature": SIG, **body}
     r = stranger.post("/api/v1/public/join/submit", json=full)
     return stranger, full, r, privacy, photos
 
@@ -186,7 +187,8 @@ def test_repeated_send_is_received(admin):
 def test_required_text_message_in_the_readers_language(admin):
     privacy, _ = texts(admin)
     token = token_of(admin.post("/api/v1/portal/links", json={}).json())
-    r = make_client().post("/api/v1/public/join/submit", json={"token": token, "person": person(), "answers": {}},
+    r = make_client().post("/api/v1/public/join/submit", json={"token": token, "person": person(), "answers": {},
+                                                               "signature": SIG},
                            headers={"Accept-Language": "de"})
     assert r.json()["code"] == "consent_required" and "„Datenschutz“" in r.json()["detail"]
 
@@ -249,3 +251,12 @@ def test_editorial_correction_keeps_answers_and_retired_topics_are_not_asked(adm
     assert topics == ["privacy"]
     new = admin.post("/api/v1/consents/texts", json={"content": {"de": {"title": "Vereinsregeln", "body": "…"}}})
     assert new.json()["topic"] == "vereinsregeln"
+
+
+def test_photo_templates_can_be_published(admin):
+    items = admin.get("/api/v1/consents/templates").json()["items"]
+    assert [x["topic"] for x in items] == ["photos", "photos_website", "photos_social", "photos_press", "photos_print"]
+    assert all(set(x["content"]) == {"en", "de"} for x in items)
+    tpl = items[1]
+    r = admin.post("/api/v1/consents/texts", json={"topic": tpl["topic"], "content": tpl["content"]})
+    assert r.status_code == 200 and r.json()["topic"] == "photos_website" and r.json()["version"] == 1

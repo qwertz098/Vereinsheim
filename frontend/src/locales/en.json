@@ -269,7 +269,21 @@
     "earlierHint": "Only to correct dates; a new membership is made with “Join again”. Saved with “Save”.",
     "infoOptOut": "Unsubscribed from information messages (obligatory messages still come)",
     "importBatch": "Only members of the import {0}.",
-    "importBatchClear": "Show all"
+    "importBatchClear": "Show all",
+    "cancelEnter": "Enter cancellation",
+    "cancelLink": "Cancellation link for the member",
+    "cancelLinkMade": "Give this link to the member (valid 30 days, once):",
+    "cancelEarliest": "earliest possible",
+    "cancelVia": "Received",
+    "via": {
+      "letter": "by letter",
+      "email": "by e-mail",
+      "oral": "orally"
+    },
+    "cancelHint": "Without a last day, the earliest day by the notice rules is taken. The cancellation is filed as a PDF.",
+    "cancelSave": "Save cancellation",
+    "documents": "Documents",
+    "saveFirst": "Save the changes first."
   },
   "families": {
     "family": "Family",
@@ -470,7 +484,12 @@
     "countryHint": "Two letters, e.g. DE, AT, CH",
     "phoneHint": "Digits, spaces and + ( ) / . - only",
     "ibanOptional": "Optional: with an IBAN the club collects the fees by direct debit; without it the club tells you how to pay.",
-    "mandateAgreeGuardian": "I give this SEPA direct debit mandate (as parent or guardian, for the child's fees)."
+    "mandateAgreeGuardian": "I give this SEPA direct debit mandate (as parent or guardian, for the child's fees).",
+    "sign": "Signature",
+    "signGuardian": "Signature of the parent or guardian",
+    "signHint": "With your signature you apply for membership and, if you gave an IBAN, grant the mandate. The club keeps the application as a PDF.",
+    "whatsapp": "I agree that the club sends me messages by WhatsApp (to the phone number above).",
+    "whatsappGuardian": "I agree that the club sends messages about my child by WhatsApp to my phone number."
   },
   "consents": {
     "required": "required",
@@ -521,7 +540,10 @@
     "versions": "Versions",
     "editorial": "correction",
     "editorialHint": "Only a correction (typo, wording): the answers given stay valid",
-    "confirmEditorial": "Publish this as a correction? The answers given stay valid."
+    "confirmEditorial": "Publish this as a correction? The answers given stay valid.",
+    "templates": "Templates",
+    "templatesHint": "Ready-made texts for photos and their publication, one place at a time. Adapt them to your club before publishing; they are suggestions, not legal advice.",
+    "useTemplate": "Adapt and publish"
   },
   "portal": {
     "newLink": "New sign-up link",
@@ -560,7 +582,8 @@
     "settings": "Settings",
     "prefill": "Confirmation links show the member's earlier answers (else only the first name)",
     "prefillForced": "Set by the server (VH_CONSENT_PREFILL); the switch here has no effect.",
-    "keepDays": "Delete sign-ups not accepted after (days)"
+    "keepDays": "Delete sign-ups not accepted after (days)",
+    "returnFeeClause": "The mandate says that bank fees for a return debit the member is responsible for are passed on"
   },
   "brand": {
     "madeWith": "Made with Vereinsheim"
@@ -946,5 +969,20 @@
       "mandate_signed_on": "Mandate date",
       "notes": "Notes"
     }
+  },
+  "signature": {
+    "hint": "Sign in the field with finger, pen or mouse.",
+    "done": "Signed.",
+    "empty": "Signature field, empty",
+    "clear": "Clear"
+  },
+  "cancel": {
+    "title": "Cancel membership in {0}",
+    "intro": "Hello {0}, if you cancel today, you are a member until {1}.",
+    "reason": "Reason (optional)",
+    "send": "Cancel membership",
+    "confirm": "Cancel your membership as of {0}?",
+    "doneTitle": "Cancelled",
+    "done": "Your cancellation has reached the club. You are a member until {0}."
   }
 }

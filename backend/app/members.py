@@ -702,11 +702,13 @@ def _follow_admissions(s: Session, m: Member, joined: dict[int, str], department
          "a former member whose data must go. Members who simply leave get a leaving date instead.", input=ById,
          output=Ok, method="DELETE", path="/members/{id}", tag="members")
 def member_delete(ctx: Context, p: ById) -> Ok:
+    from .documents import forget_member
     from .structure import forget_contact
 
     s = ctx.session
     m = _load(s, p.id)
     forget_contact(s, m.id)
+    forget_member(s, m.id)
     s.delete(m)
     return Ok()
 

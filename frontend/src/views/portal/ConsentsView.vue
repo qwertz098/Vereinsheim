@@ -39,7 +39,10 @@ const { t, locale } = useI18n();
 const overview = ref<Overview | null>(null);
 const texts = ref<Text[]>([]);
 const versions = ref<{ topic: string; items: Text[] } | null>(null);
-const editing = ref<{ topic: string | null; required: boolean; editorial: boolean; content: Record<string, { title: string; body: string }> } | null>(null);
+const editing = ref<{ topic: string | null; fresh: boolean; required: boolean; editorial: boolean; content: Record<string, { title: string; body: string }> } | null>(null);
+const templates = ref<Text[]>([]);
+// Templates whose topic the club has not published yet.
+const offered = computed(() => templates.value.filter((x) => !texts.value.some((y) => y.topic === x.topic)));
 const made = ref<{ name: string; url: string }[]>([]);
 const copied = ref("");
 const chosen = reactive(new Set<number>());
@@ -50,21 +53,27 @@ const titles = computed(() => new Map(texts.value.map((x) => [x.topic, titleOf(x
 const named = (topics: string[]) => topics.map((x) => titles.value.get(x) ?? x).join(", ");
 
 async function load(): Promise<void> {
-  const [o, all] = await Promise.all([api.get<Overview>("/consents/overview"), api.get<{ items: Text[] }>("/consents/texts")]);
+  const [o, all, tpl] = await Promise.all([
+    api.get<Overview>("/consents/overview"),
+    api.get<{ items: Text[] }>("/consents/texts"),
+    api.get<{ items: Text[] }>("/consents/templates"),
+  ]);
   overview.value = o;
   texts.value = all.items;
+  templates.value = tpl.items;
 }
 
-function edit(text: Text | null): void {
+/** Edit a new version of `text`, a new text from a template (`fresh`), or a new text (null). */
+function edit(text: Text | null, fresh = false): void {
   const content = Object.fromEntries(Object.keys(LOCALES).map((l) => [l, { title: text?.content[l]?.title ?? "", body: text?.content[l]?.body ?? "" }]));
-  editing.value = { topic: text?.topic ?? null, required: text?.required ?? false, editorial: false, content };
+  editing.value = { topic: text?.topic ?? null, fresh: fresh || !text, required: text?.required ?? false, editorial: false, content };
 }
 
 const publish = () =>
   run(async () => {
     const e = editing.value;
     if (!e) return;
-    const ask = e.topic === null ? "consents.confirmPublishNew" : e.editorial ? "consents.confirmEditorial" : "consents.confirmPublish";
+    const ask = e.fresh ? "consents.confirmPublishNew" : e.editorial ? "consents.confirmEditorial" : "consents.confirmPublish";
     if (!confirm(t(ask))) return;
     const content = Object.fromEntries(Object.entries(e.content).filter(([, w]) => w.title.trim()));
     await api.post("/consents/texts", { ...(e.topic ? { topic: e.topic } : {}), required: e.required, editorial: e.editorial, content });
@@ -125,6 +134,16 @@ onMounted(() => run(load));
         </li>
       </ul>
       <div class="actions"><button type="button" @click="edit(null)">{{ t("consents.addText") }}</button></div>
+      <div v-if="offered.length" class="stack">
+        <h3>{{ t("consents.templates") }}</h3>
+        <p class="muted">{{ t("consents.templatesHint") }}</p>
+        <ul class="texts">
+          <li v-for="tpl in offered" :key="tpl.topic">
+            <span class="grow">{{ titleOf(tpl) }}</span>
+            <button type="button" @click="edit(tpl, true)">{{ t("consents.useTemplate") }}</button>
+          </li>
+        </ul>
+      </div>
       <div v-if="versions" class="stack versions">
         <div class="actions">
           <h3>{{ titles.get(versions.topic) }}: {{ t("consents.versions") }}</h3>
@@ -139,7 +158,7 @@ onMounted(() => run(load));
       </div>
       <form v-if="editing" class="stack" @submit.prevent="publish">
         <label class="check"><input v-model="editing.required" type="checkbox" /> {{ t("consents.requiredHint") }}</label>
-        <label v-if="editing.topic" class="check"><input v-model="editing.editorial" type="checkbox" /> {{ t("consents.editorialHint") }}</label>
+        <label v-if="!editing.fresh" class="check"><input v-model="editing.editorial" type="checkbox" /> {{ t("consents.editorialHint") }}</label>
         <div v-for="(w, lang) in editing.content" :key="lang" class="stack">
           <label class="field"><span>{{ t("consents.title") }} ({{ LOCALES[lang as keyof typeof LOCALES] }})</span><input v-model="w.title" maxlength="200" /></label>
           <label class="field"><span>{{ t("consents.body") }} ({{ LOCALES[lang as keyof typeof LOCALES] }})</span><textarea v-model="w.body" rows="6" maxlength="20000" /></label>

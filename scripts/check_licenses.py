@@ -26,6 +26,9 @@ KNOWN: dict[str, str] = {
 ACCEPTED = {
     # PSF-2.0: Python's own permissive licence (typing_extensions, part of pydantic's base).
     "PSF-2.0",
+    # MIT-CMU: Pillow (images in PDFs through ReportLab), a permissive MIT variant; accepted by Kristian for
+    # Vereinsheim on 2026-12-20 as for MiniERP on 2026-12-02.
+    "MIT-CMU",
 }
 # Tools of the environment itself, not shipped as part of the server's code.
 SKIP = {"pip", "setuptools", "wheel", "uv"}

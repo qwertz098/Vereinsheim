@@ -11,6 +11,7 @@ export const router = createRouter({
     { path: "/join", name: "join", component: () => import("./views/public/JoinView.vue") },
     { path: "/consent", name: "consent", component: () => import("./views/public/ConsentView.vue") },
     { path: "/unsubscribe", name: "unsubscribe", component: () => import("./views/public/UnsubscribeView.vue") },
+    { path: "/cancel", name: "cancel", component: () => import("./views/public/CancelView.vue") },
     {
       path: "/admin",
       component: () => import("./views/AdminLayout.vue"),

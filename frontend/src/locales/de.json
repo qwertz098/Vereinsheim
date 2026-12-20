@@ -269,7 +269,21 @@
     "earlierHint": "Nur zum Korrigieren von Daten; eine neue Mitgliedschaft entsteht mit „Wieder eintreten“. Gespeichert wird mit „Speichern“.",
     "infoOptOut": "Hat Informationen abbestellt (Pflichtmitteilungen kommen weiter)",
     "importBatch": "Nur Mitglieder des Imports {0}.",
-    "importBatchClear": "Alle zeigen"
+    "importBatchClear": "Alle zeigen",
+    "cancelEnter": "Kündigung eintragen",
+    "cancelLink": "Kündigungslink für das Mitglied",
+    "cancelLinkMade": "Diesen Link dem Mitglied geben (30 Tage gültig, einmal):",
+    "cancelEarliest": "frühestmöglich",
+    "cancelVia": "Eingang",
+    "via": {
+      "letter": "per Brief",
+      "email": "per E-Mail",
+      "oral": "mündlich"
+    },
+    "cancelHint": "Ohne letzten Tag gilt der frühestmögliche nach der Kündigungsfrist. Die Kündigung wird als PDF abgelegt.",
+    "cancelSave": "Kündigung speichern",
+    "documents": "Unterlagen",
+    "saveFirst": "Erst die Änderungen speichern."
   },
   "families": {
     "family": "Familie",
@@ -470,7 +484,12 @@
     "countryHint": "Zwei Buchstaben, z. B. DE, AT, CH",
     "phoneHint": "Nur Ziffern, Leerzeichen und + ( ) / . -",
     "ibanOptional": "Freiwillig: Mit IBAN zieht der Verein die Beiträge per Lastschrift ein; ohne sagt dir der Verein, wie du zahlst.",
-    "mandateAgreeGuardian": "Ich erteile dieses SEPA-Lastschriftmandat (als Elternteil bzw. Erziehungsberechtigte/r, für die Beiträge des Kindes)."
+    "mandateAgreeGuardian": "Ich erteile dieses SEPA-Lastschriftmandat (als Elternteil bzw. Erziehungsberechtigte/r, für die Beiträge des Kindes).",
+    "sign": "Unterschrift",
+    "signGuardian": "Unterschrift eines Elternteils bzw. Erziehungsberechtigten",
+    "signHint": "Mit deiner Unterschrift beantragst du die Mitgliedschaft und erteilst, falls du eine IBAN angegeben hast, das Mandat. Der Verein bewahrt den Antrag als PDF auf.",
+    "whatsapp": "Ich bin einverstanden, dass mir der Verein Nachrichten per WhatsApp schickt (an die Telefonnummer oben).",
+    "whatsappGuardian": "Ich bin einverstanden, dass mir der Verein Nachrichten zu meinem Kind per WhatsApp an meine Telefonnummer schickt."
   },
   "consents": {
     "required": "Pflicht",
@@ -521,7 +540,10 @@
     "versions": "Fassungen",
     "editorial": "Korrektur",
     "editorialHint": "Nur eine Korrektur (Tippfehler, Formulierung): gegebene Antworten bleiben gültig",
-    "confirmEditorial": "Als Korrektur veröffentlichen? Die gegebenen Antworten bleiben gültig."
+    "confirmEditorial": "Als Korrektur veröffentlichen? Die gegebenen Antworten bleiben gültig.",
+    "templates": "Vorlagen",
+    "templatesHint": "Fertige Texte für Fotos und deren Veröffentlichung, je Ort einzeln. Vor dem Veröffentlichen an den Verein anpassen; es sind Vorschläge, keine Rechtsberatung.",
+    "useTemplate": "Anpassen und veröffentlichen"
   },
   "portal": {
     "newLink": "Neuer Anmeldelink",
@@ -560,7 +582,8 @@
     "settings": "Einstellungen",
     "prefill": "Bestätigungslinks zeigen die bisherigen Antworten des Mitglieds (sonst nur den Vornamen)",
     "prefillForced": "Vom Server festgelegt (VH_CONSENT_PREFILL); der Schalter hier wirkt nicht.",
-    "keepDays": "Nicht angenommene Anmeldungen löschen nach (Tagen)"
+    "keepDays": "Nicht angenommene Anmeldungen löschen nach (Tagen)",
+    "returnFeeClause": "Das Mandat sagt, dass Bankgebühren für eine vom Mitglied verschuldete Rücklastschrift weiterberechnet werden"
   },
   "brand": {
     "madeWith": "Erstellt mit Vereinsheim"
@@ -946,5 +969,20 @@
       "mandate_signed_on": "Mandatsdatum",
       "notes": "Bemerkungen"
     }
+  },
+  "signature": {
+    "hint": "Mit Finger, Stift oder Maus im Feld unterschreiben.",
+    "done": "Unterschrieben.",
+    "empty": "Unterschriftsfeld, leer",
+    "clear": "Löschen"
+  },
+  "cancel": {
+    "title": "Mitgliedschaft im {0} kündigen",
+    "intro": "Hallo {0}, wenn du heute kündigst, bist du Mitglied bis {1}.",
+    "reason": "Grund (freiwillig)",
+    "send": "Mitgliedschaft kündigen",
+    "confirm": "Mitgliedschaft zum {0} kündigen?",
+    "doneTitle": "Gekündigt",
+    "done": "Deine Kündigung ist beim Verein angekommen. Du bist Mitglied bis {0}."
   }
 }

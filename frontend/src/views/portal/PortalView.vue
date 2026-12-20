@@ -38,6 +38,7 @@ interface Detail extends Row {
 }
 interface Settings {
   prefill_answers: boolean;
+  return_fee_clause: boolean;
   keep_days: number;
   prefill_forced: boolean;
 }
@@ -95,7 +96,7 @@ const forget = (l: Link) =>
   });
 const saveSettings = () =>
   run(async () => {
-    if (settings.value) settings.value = await api.patch<Settings>("/portal/settings", { prefill_answers: settings.value.prefill_answers, keep_days: settings.value.keep_days });
+    if (settings.value) settings.value = await api.patch<Settings>("/portal/settings", { prefill_answers: settings.value.prefill_answers, keep_days: settings.value.keep_days, return_fee_clause: settings.value.return_fee_clause });
   });
 const show = (id: number) => run(async () => { open.value = await api.get(`/portal/applications/${id}`); joinedOn.value = open.value?.wants_to_join_on ?? ""; });
 const accept = () =>
@@ -212,6 +213,7 @@ onMounted(() => run(load));
         <input v-model="settings.prefill_answers" type="checkbox" :disabled="settings.prefill_forced" /> {{ t("portal.prefill") }}
       </label>
       <p v-if="settings.prefill_forced" class="muted">{{ t("portal.prefillForced") }}</p>
+      <label class="check"><input v-model="settings.return_fee_clause" type="checkbox" /> {{ t("portal.returnFeeClause") }}</label>
       <label class="field narrow"><span>{{ t("portal.keepDays") }}</span><input v-model.number="settings.keep_days" type="number" min="7" max="3650" required /></label>
       <div class="actions"><button type="submit" :disabled="busy">{{ t("common.save") }}</button></div>
     </form>

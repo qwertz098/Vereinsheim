@@ -36,7 +36,9 @@ SECURITY_HEADERS = {
 def load_commands() -> None:
     """Import every module that registers commands (each registers itself once, on import)."""
     from . import auth as _auth  # noqa: F401
+    from . import consent_templates as _consent_templates  # noqa: F401
     from . import consents as _consents  # noqa: F401
+    from . import documents as _documents  # noqa: F401
     from . import feeruns as _feeruns  # noqa: F401
     from . import member_import as _member_import  # noqa: F401
     from . import members as _members  # noqa: F401
