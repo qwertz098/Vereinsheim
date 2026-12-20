@@ -102,7 +102,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 
 ## Konventionen
 
-Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen). Für Vereinsheim heißt das konkret:
+Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen). Übernommen werden vor allem die Programmierlogiken und allgemeinen Anforderungen an Software. Look und Kompatibilität mit der Werkbank-Suite sind für Vereinsheim nicht verpflichtend (Kristian, 20.12.2026). Für Vereinsheim heißt das konkret:
 
 ### Sprache
 
@@ -128,8 +128,8 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 ### Architektur
 
-- Ein Befehlsregister für alles: Oberfläche, HTTP-API, CLI und MCP rufen nur Befehle auf, keine Logik in der Oberfläche.
-- Jede Funktion auch per MCP bzw. Chat. Das deckt die geplante Datenübernahme aus Excel per KI ab, ohne eigene Importfunktion und ohne Nebenskripte.
+- Ein Befehlsregister für alles: Oberfläche und HTTP-API rufen nur Befehle auf, keine Logik in der Oberfläche.
+- KI-zugänglich über die API: Jede Funktion ist per API erreichbar und dokumentiert, sodass eine KI damit arbeiten kann. Ein eigener MCP-Server ist nicht nötig, weil die Software wenig Interaktion hat. Das deckt auch die geplante Datenübernahme aus Excel per KI ab, ohne eigene Importfunktion und ohne Nebenskripte.
 - Was sich anlegen lässt, lässt sich genauso bequem ändern und löschen (Mitglieder, Gruppen, Beitragssätze, Token-Links, Beitragsläufe).
 - Fortschritt anzeigen, wenn etwas dauert (Beitragslauf, SEPA-Datei, E-Mail-Versand an viele Mitglieder).
 - Einstellungen sind Konfiguration, nicht im Code (Abrechnungszeitraum, Fristen, Sätze, SMTP).
@@ -137,8 +137,9 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 ### Oberfläche
 
-- Werkbank-Look hell/dunkel mit IBM Plex Sans und JetBrains Mono (als woff2 eingebaut, ohne Internet), Icons aus `bausteine/wb-icons`, Mehrfachauswahl mit `bausteine/wb-multi` (z. B. Gruppen eines Mitglieds), einheitliche Feldabstände.
-- Menüband und Kopfleiste nach Suite-Vorbild höchstens für die Verwaltung am Rechner. Anwesenheitslisten und Aufnahmeportal sind fürs Handy und dürfen einen eigenen, schlanken Kopf haben (Konvention: Telefon-Oberflächen mit eigenem Kopf).
+- Eigener Look, nicht an die Werkbank-Suite gebunden (kein Menüband, keine Suite-Kopfleiste nötig). Mobile-first für Anwesenheitslisten, Aufnahmeportal und Homepage.
+- **Neue Anforderung:** Der Look ist an die Vereinsfarben anpassbar (Farben, Logo), einstellbar in der Verwaltung und wirksam für Homepage, Aufnahmeportal, Anwesenheitslisten und E-Mails.
+- Schriften und Icons liegen im Programm und laden ohne Internet. Bausteine aus dem Konventionen-Repo (z. B. `wb-multi`, `wb-icons`) dürfen genutzt werden, wo sie passen.
 - Datumsformat richtet sich nach der Sprache (i18n): Deutsch `20.12.2026`, Englisch nach englischer Locale. Abweichung von der Konvention `yyyy-mm-dd`, entschieden am 20.12.2026 (Kristian: „I18n“). Intern und in Dateien (Datenbank, API, SEPA-XML) bleibt es bei ISO 8601.
 
 ### Leistung
@@ -153,10 +154,6 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 - Vor jedem Push lokal Lint, Typprüfung, Tests, Build; Oberfläche mit Playwright ansehen. CI nur von Hand, Prüfungen über `ci.sh`.
 - Demodaten mit einem vollständigen Beispielverein (Bereiche, Familien, Beitragslauf) und Tests dazu. Nach größeren Schritten ein Teststand zum Ausprobieren.
 - Kleine Commits, Arbeit über Branch und Pull Request.
-
-### Noch zu klären
-
-- Look der öffentlichen Homepage: Werkbank-Look oder eigene Vereinsfarben und Logo?
 
 ## Umsetzung in Stufen
 
