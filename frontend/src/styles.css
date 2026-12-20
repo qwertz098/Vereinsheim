@@ -80,6 +80,18 @@ a {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* The club's name beside a broad logo strip (BrandMark's "wide"): the logo says it already, so on a phone the name
+   is kept for screen readers only. */
+@media (max-width: 479px) {
+  .name-beside-wide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
 
 /* fields */
 input,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { contrast, onColour, readable } from "./theme";
+import { contrast, onColour, readable } from "./colour";
 
 describe("colours", () => {
   it("picks readable text on a colour", () => {

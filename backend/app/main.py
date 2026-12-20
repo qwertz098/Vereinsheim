@@ -8,11 +8,11 @@ from pathlib import Path
 
 from fastapi import FastAPI, Response
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from . import __version__, api, auth, db
+from . import __version__, api, auth, brand, db
 from .commands import CommandError
 from .config import ConfigError, settings
 
@@ -96,15 +96,34 @@ def mount_web(app: FastAPI, web_dir: Path) -> None:
         app.mount("/assets", ImmutableStatic(directory=assets), name="assets")
     index = web_dir / "index.html"
     root = web_dir.resolve()
+    # index.html with the club's title, theme colour and icons (brand.render_index), per look version: link
+    # previews and the first paint show the club, not Vereinsheim.
+    cache: dict[tuple[object, ...], str] = {}
+
+    def page() -> str:
+        from . import settings as club  # registers commands; imported late like load_commands
+
+        source_key = (index.stat().st_mtime_ns,)
+        try:
+            with db.session() as s:
+                key = source_key + club.look_version(s)
+                if key not in cache:
+                    if len(cache) > 32:
+                        cache.clear()
+                    cache[key] = brand.render_index(index.read_text(encoding="utf-8"), club.head_look(s))
+                return cache[key]
+        except Exception:
+            log.exception("page head: club look not readable, serving Vereinsheim's")
+            return index.read_text(encoding="utf-8")
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str) -> Response:
         if path.startswith("api/"):
             return JSONResponse({"detail": "Not found.", "code": "not_found"}, status_code=404)
         candidate = (web_dir / path).resolve()
-        if path and candidate.is_file() and candidate.is_relative_to(root):
+        if path and path != "index.html" and candidate.is_file() and candidate.is_relative_to(root):
             return FileResponse(candidate)
-        return FileResponse(index, headers={"Cache-Control": "no-cache"})
+        return HTMLResponse(page(), headers={"Cache-Control": "no-cache"})
 
 
 class SecurityHeaders:

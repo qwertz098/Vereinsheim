@@ -178,6 +178,7 @@ def _file_response(request: Request, f: FileResult) -> Response:
     if f.filename:
         safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in f.filename)
         headers["Content-Disposition"] = f'attachment; filename="{safe}"'
+    headers.update(f.headers)
 
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=headers)

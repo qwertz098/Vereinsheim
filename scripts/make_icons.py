@@ -1,4 +1,5 @@
-"""Renders the PNG icons in frontend/public/icons from the mark frontend/public/favicon.svg.
+"""Writes the mark frontend/public/favicon.svg (from backend/app/brand.py, mark_svg) and renders the PNG icons in
+frontend/public/icons from it.
 
 Run after changing the mark: python3 scripts/make_icons.py (needs Playwright with a Chromium or Chrome; a tool on the
 developer's machine only, nothing of it ships). The PNGs are committed, so the build needs no renderer.
@@ -6,13 +7,18 @@ developer's machine only, nothing of it ships). The PNGs are committed, so the b
 
 import base64
 import os
+import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "frontend" / "public"
-BLUE = "#1f6fd1"
+sys.path.insert(0, str(ROOT / "backend"))
+
+from app.brand import DEFAULT_ACCENT, DEFAULT_PRIMARY, mark_svg  # noqa: E402
+
+BLUE = DEFAULT_PRIMARY
 
 # name, size, maskable: full square with the mark in the inner 80 % (Android crops masks to circles and squircles);
 # iOS rounds corners itself, so its icon is a full square too.
@@ -34,7 +40,8 @@ def page(svg: str, size: int, maskable: bool) -> str:
 
 
 def main() -> None:
-    svg = (PUBLIC / "favicon.svg").read_text()
+    svg = mark_svg(DEFAULT_PRIMARY, DEFAULT_ACCENT)
+    (PUBLIC / "favicon.svg").write_text(svg + "\n")
     out = PUBLIC / "icons"
     out.mkdir(exist_ok=True)
     with sync_playwright() as p:

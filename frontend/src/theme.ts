@@ -2,7 +2,8 @@
 import { reactive } from "vue";
 
 import { api } from "./api";
-import { applyIcons } from "./brand";
+import { applyIcons, DEFAULT_ACCENT, DEFAULT_NAME, DEFAULT_PRIMARY } from "./brand";
+import { onColour, readable, rgb } from "./colour";
 
 export interface ClubLook {
   name: string;
@@ -10,6 +11,8 @@ export interface ClubLook {
   primary: string;
   accent: string;
   logo_url: string;
+  icon_url: string;
+  mark_url: string;
   admin_url: string;
   timezone: string;
   public_url: string;
@@ -18,57 +21,35 @@ export interface ClubLook {
 export const look = reactive<ClubLook>({
   name: "",
   short_name: "",
-  primary: "#1f6fd1",
-  accent: "#e0a24a",
+  primary: DEFAULT_PRIMARY,
+  accent: DEFAULT_ACCENT,
   logo_url: "",
+  icon_url: "",
+  mark_url: "",
   admin_url: "",
   timezone: "Europe/Berlin",
   public_url: "",
 });
 
+/** The name shown in headers and the tab: the short name, else the name, else Vereinsheim. */
+export function shownName(value: Pick<ClubLook, "name" | "short_name"> = look): string {
+  return value.short_name || value.name || DEFAULT_NAME;
+}
+
+/** The full name, for public pages. */
+export function fullName(value: Pick<ClubLook, "name"> = look): string {
+  return value.name || DEFAULT_NAME;
+}
+
+/** Name and logo are still Vereinsheim's own (the "Made with Vereinsheim" line is then left out). */
+export function isVereinsheim(value: Pick<ClubLook, "name" | "logo_url"> = look): boolean {
+  return !value.logo_url && (!value.name || value.name === DEFAULT_NAME);
+}
+
 /** Where people outside open links: VH_PUBLIC_URL, else this host without the administration's port (whatever port
  * VH_ADMIN_PORT gave it); the public site answers on the standard port. */
 export function publicBase(): string {
   return look.public_url || `${window.location.protocol}//${window.location.hostname}`;
-}
-
-type Rgb = [number, number, number];
-
-function rgb(colour: string): Rgb {
-  const n = Number.parseInt(colour.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-function hex([r, g, b]: Rgb): string {
-  return `#${[r, g, b].map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
-}
-
-function luminance(c: Rgb): number {
-  const lin = c.map((v) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  }) as Rgb;
-  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
-}
-
-export function contrast(a: string, b: string): number {
-  const [x, y] = [luminance(rgb(a)), luminance(rgb(b))].toSorted((p, q) => q - p) as [number, number];
-  return (x + 0.05) / (y + 0.05);
-}
-
-/** Black or white, whichever reads better on the colour (WCAG relative luminance). */
-export function onColour(colour: string): string {
-  return luminance(rgb(colour)) > 0.179 ? "#000000" : "#ffffff";
-}
-
-/** The colour, moved toward `text` until it reaches 4.5:1 against `background` (links, focus rings, lines). */
-export function readable(colour: string, background: string, text: string): string {
-  const [from, to] = [rgb(colour), rgb(text)];
-  for (let step = 0; step <= 20; step += 1) {
-    const mixed = hex(from.map((c, i) => c + ((to[i] as number) - c) * (step / 20)) as Rgb);
-    if (contrast(mixed, background) >= 4.5) return mixed;
-  }
-  return text;
 }
 
 const dark = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -92,7 +73,7 @@ export function applyLook(value: ClubLook): void {
   Object.assign(look, value);
   paint();
   applyIcons(look);
-  document.title = value.short_name || value.name || "Vereinsheim";
+  document.title = shownName(look);
 }
 
 export async function loadLook(): Promise<ClubLook> {

@@ -4,17 +4,18 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { api, ApiError } from "../api";
-import ErrorNote from "../components/ErrorNote.vue";
 import BrandMark from "../components/BrandMark.vue";
+import ErrorNote from "../components/ErrorNote.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
 import MadeWith from "../components/MadeWith.vue";
 import { useAction } from "../composables";
 import { setUp, signIn } from "../session";
-import { look } from "../theme";
+import { look, shownName } from "../theme";
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
+const wide = ref(false);
 const state = ref<"loading" | "login" | "setup" | "unreachable">("loading");
 const login = ref("");
 const name = ref("");
@@ -49,52 +50,54 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <main class="login">
-    <form class="card stack" @submit.prevent="submit">
-      <div class="head">
-        <BrandMark :size="40" />
-        <h1>{{ look.short_name || look.name || "Vereinsheim" }}</h1>
-        <LanguageSwitch />
-      </div>
-      <template v-if="state === 'unreachable'">
-        <p class="note">{{ t("login.unreachable") }}</p>
-        <p v-if="look.admin_url">
-          {{ t("login.adminAt") }} <a :href="look.admin_url">{{ look.admin_url }}</a>
-        </p>
-      </template>
-      <template v-else-if="state !== 'loading'">
-        <p v-if="state === 'setup'" class="note">{{ t("login.setupIntro") }}</p>
-        <label class="field">
-          <span>{{ t("login.login") }}</span>
-          <input v-model="login" autocomplete="username" required autofocus maxlength="200" />
-        </label>
-        <label v-if="state === 'setup'" class="field">
-          <span>{{ t("settings.admins.name") }}</span>
-          <input v-model="name" autocomplete="name" maxlength="200" />
-        </label>
-        <label class="field">
-          <span>{{ state === "setup" ? t("settings.admins.password") : t("login.password") }}</span>
-          <input
-            v-model="password"
-            type="password"
-            :autocomplete="state === 'setup' ? 'new-password' : 'current-password'"
-            :minlength="state === 'setup' ? 10 : undefined"
-            required
-          />
-        </label>
-        <label v-if="state === 'setup'" class="field">
-          <span>{{ t("common.repeatPassword") }}</span>
-          <input v-model="repeat" type="password" autocomplete="new-password" required />
-        </label>
-        <p v-if="mismatch" class="note error" role="alert">{{ t("common.passwordsDiffer") }}</p>
-        <ErrorNote :error="error" />
-        <button class="primary" type="submit" :disabled="busy">
-          {{ state === "setup" ? t("login.setupSubmit") : t("login.submit") }}
-        </button>
-      </template>
-    </form>
+  <div class="login">
+    <main>
+      <form class="card stack" @submit.prevent="submit">
+        <div class="head">
+          <BrandMark :size="40" @wide="wide = $event" />
+          <h1 :class="{ 'name-beside-wide': wide }">{{ shownName() }}</h1>
+          <LanguageSwitch />
+        </div>
+        <template v-if="state === 'unreachable'">
+          <p class="note">{{ t("login.unreachable") }}</p>
+          <p v-if="look.admin_url">
+            {{ t("login.adminAt") }} <a :href="look.admin_url">{{ look.admin_url }}</a>
+          </p>
+        </template>
+        <template v-else-if="state !== 'loading'">
+          <p v-if="state === 'setup'" class="note">{{ t("login.setupIntro") }}</p>
+          <label class="field">
+            <span>{{ t("login.login") }}</span>
+            <input v-model="login" autocomplete="username" required autofocus maxlength="200" />
+          </label>
+          <label v-if="state === 'setup'" class="field">
+            <span>{{ t("settings.admins.name") }}</span>
+            <input v-model="name" autocomplete="name" maxlength="200" />
+          </label>
+          <label class="field">
+            <span>{{ state === "setup" ? t("settings.admins.password") : t("login.password") }}</span>
+            <input
+              v-model="password"
+              type="password"
+              :autocomplete="state === 'setup' ? 'new-password' : 'current-password'"
+              :minlength="state === 'setup' ? 10 : undefined"
+              required
+            />
+          </label>
+          <label v-if="state === 'setup'" class="field">
+            <span>{{ t("common.repeatPassword") }}</span>
+            <input v-model="repeat" type="password" autocomplete="new-password" required />
+          </label>
+          <p v-if="mismatch" class="note error" role="alert">{{ t("common.passwordsDiffer") }}</p>
+          <ErrorNote :error="error" />
+          <button class="primary" type="submit" :disabled="busy">
+            {{ state === "setup" ? t("login.setupSubmit") : t("login.submit") }}
+          </button>
+        </template>
+      </form>
+    </main>
     <MadeWith />
-  </main>
+  </div>
 </template>
 
 <style scoped>
@@ -110,6 +113,8 @@ async function submit(): Promise<void> {
 }
 .head h1 {
   flex: 1;
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 </style>

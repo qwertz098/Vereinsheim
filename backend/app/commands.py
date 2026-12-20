@@ -77,6 +77,7 @@ class FileResult:
     etag: str
     cache_seconds: int = 0
     filename: str = ""  # set: the browser saves it under this name instead of showing it
+    headers: dict[str, str] = field(default_factory=dict)  # extra answer headers (they win over the defaults)
 
 
 @dataclass

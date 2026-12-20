@@ -6,19 +6,24 @@ no migration.
 import base64
 import binascii
 import hashlib
+import html
 import re
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, StringConstraints
+from sqlalchemy import text as sql
 from sqlalchemy.orm import Session
 
+from . import brand
 from .commands import CommandError, Context, FileResult, NotFound, command
 from .config import settings
 from .models import Setting
 from .schemas import Empty, In, Out
 
 _COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
-_LOGO = re.compile(r"^data:(image/(?:png|jpeg|webp|svg\+xml));base64,([A-Za-z0-9+/=]+)$")
+_PICTURE = re.compile(r"^data:(image/[a-z+]+);base64,([A-Za-z0-9+/=]+)$")
+LOGO_TYPES = {"image/png", "image/jpeg", "image/webp", "image/svg+xml"}
+ICON_TYPES = {"image/png", "image/jpeg"}  # the square home-screen icon; iOS takes no SVG
 MAX_LOGO_BYTES = 200 * 1024
 
 
@@ -37,8 +42,8 @@ class ClubLook(BaseModel):
 
     name: str = "Vereinsheim"
     short_name: str = ""
-    primary: Colour = "#1f6fd1"
-    accent: Colour = "#e0a24a"
+    primary: Colour = brand.DEFAULT_PRIMARY
+    accent: Colour = brand.DEFAULT_ACCENT
 
 
 class Counters(BaseModel):
@@ -48,12 +53,15 @@ class Counters(BaseModel):
 
 
 class Logo(BaseModel):
+    """A picture of the club: the logo as given ("logo"), or the square icon made from it ("icon")."""
+
     media_type: str = ""
     data: str = ""  # base64
+    version: str = ""  # hash of data, stored so the page head can tell versions apart without loading the picture
 
     @property
     def etag(self) -> str:
-        return hashlib.sha256(self.data.encode()).hexdigest()[:16] if self.data else ""
+        return self.version or (hashlib.sha256(self.data.encode()).hexdigest()[:16] if self.data else "")
 
 
 def load[T: BaseModel](s: Session, key: str, model: type[T]) -> T:
@@ -76,17 +84,40 @@ class LookOut(Out):
     primary: str
     accent: str
     logo_url: str  # "" without logo; the URL changes with the picture, so browsers may cache it for good
+    icon_url: str  # "" or the square home-screen icon (the logo contained on white, or the mark in the club's colours)
+    mark_url: str  # the Vereinsheim mark in the club's colours (SVG)
     admin_url: str  # where the administration is reached (VPN/LAN), for the hint on the public site
     timezone: str  # the club's time zone: what "today" is in the app
     public_url: str  # the public site's address, for links the board hands out
 
 
+def _mark_version(look: ClubLook) -> str:
+    return (look.primary + look.accent).replace("#", "")
+
+
 def _look_out(s: Session) -> LookOut:
     look = load(s, "look", ClubLook)
     logo = load(s, "logo", Logo)
+    icon = load(s, "icon", Logo)
     return LookOut(**look.model_dump(), logo_url=f"/api/v1/public/club/logo?v={logo.etag}" if logo.data else "",
+                   icon_url=f"/api/v1/public/club/icon?v={icon.etag}" if icon.data else "",
+                   mark_url=f"/api/v1/public/club/mark?v={_mark_version(look)}",
                    admin_url=settings().admin_url, timezone=settings().timezone,
                    public_url=settings().public_url)
+
+
+def look_version(s: Session) -> tuple[object, ...]:
+    """Cheap key of everything the page head shows (the look row and the pictures' versions, not their data)."""
+    rows = s.execute(sql("SELECT key, CASE WHEN key = 'look' THEN value ELSE json_extract(value, '$.version') END "
+                         "FROM setting WHERE key IN ('look', 'logo', 'icon') ORDER BY key")).all()
+    return tuple(tuple(r) for r in rows)
+
+
+def head_look(s: Session) -> brand.HeadLook:
+    out = _look_out(s)
+    return brand.HeadLook(name=out.name, short_name=out.short_name, primary=out.primary, accent=out.accent,
+                          logo_url=out.logo_url, icon_url=out.icon_url, mark_url=out.mark_url,
+                          public_url=out.public_url)
 
 
 class LookUpdate(In):
@@ -95,7 +126,10 @@ class LookUpdate(In):
     primary: Colour | None = None
     accent: Colour | None = None
     logo: Annotated[str, StringConstraints(max_length=MAX_LOGO_BYTES * 4 // 3 + 100)] | None = None
-    """A data URL (data:image/png;base64,…) of at most 200 KB; "" removes the logo."""
+    """A data URL (data:image/png;base64,…) of at most 200 KB; "" removes the logo (and the icon)."""
+    icon: Annotated[str, StringConstraints(max_length=MAX_LOGO_BYTES * 4 // 3 + 100)] | None = None
+    """The square home-screen icon as a PNG or JPEG data URL (the web app draws it from the logo, about 512 px);
+    "" removes it. Left out when the logo or the colours change, the icon is dropped (it would no longer match)."""
 
 
 @command("club_look", "Name, colours and logo address of the club (public: the website, sign-up portal and "
@@ -105,25 +139,62 @@ def club_look(ctx: Context, _: Empty) -> LookOut:
     return _look_out(ctx.session)
 
 
-class LogoQuery(In):
-    v: str = ""  # the version in the logo URL; any value, it only makes the URL change with the picture
+class PictureQuery(In):
+    v: str = ""  # the version in the URL; any value, it only makes the URL change with the picture
 
 
-@command("club_logo", "The club's logo as a picture.", input=LogoQuery, output=None, method="GET",
-         path="/public/club/logo", access="public", tag="settings")
-def club_logo(ctx: Context, p: LogoQuery) -> FileResult:
-    logo = load(ctx.session, "logo", Logo)
-    if not logo.data:
+def _picture(ctx: Context, key: str, p: PictureQuery) -> FileResult:
+    picture = load(ctx.session, key, Logo)
+    if not picture.data:
         raise NotFound()
-    return FileResult(base64.b64decode(logo.data), logo.media_type, logo.etag,
-                      cache_seconds=31_536_000 if p.v == logo.etag else 0)
+    media_type = "image/svg+xml; charset=utf-8" if picture.media_type == "image/svg+xml" else picture.media_type
+    return FileResult(base64.b64decode(picture.data), media_type, picture.etag,
+                      cache_seconds=31_536_000 if p.v == picture.etag else 0,
+                      headers={"Content-Security-Policy": brand.PICTURE_CSP})
 
 
-def _logo(value: str) -> Logo:
+@command("club_logo", "The club's logo as a picture.", input=PictureQuery, output=None, method="GET",
+         path="/public/club/logo", access="public", tag="settings")
+def club_logo(ctx: Context, p: PictureQuery) -> FileResult:
+    return _picture(ctx, "logo", p)
+
+
+@command("club_icon", "The club's square icon (browser tab, home screen) as a PNG or JPEG picture.",
+         input=PictureQuery, output=None, method="GET", path="/public/club/icon", access="public", tag="settings")
+def club_icon(ctx: Context, p: PictureQuery) -> FileResult:
+    return _picture(ctx, "icon", p)
+
+
+@command("club_mark", "The Vereinsheim mark in the club's colours (SVG).", input=PictureQuery, output=None,
+         method="GET", path="/public/club/mark", access="public", tag="settings")
+def club_mark(ctx: Context, p: PictureQuery) -> FileResult:
+    look = load(ctx.session, "look", ClubLook)
+    version = _mark_version(look)
+    return FileResult(brand.mark_svg(look.primary, look.accent).encode(), "image/svg+xml; charset=utf-8", version,
+                      cache_seconds=31_536_000 if p.v == version else 0,
+                      headers={"Content-Security-Policy": brand.PICTURE_CSP})
+
+
+def _unsafe_svg(raw: bytes) -> bool:
+    """SVG that could run anything when opened directly. Served with a sandboxing CSP anyway; this keeps it out."""
+    try:
+        text = raw.decode("utf-8")  # UTF-16 and other encodings would hide markup from the checks below
+    except UnicodeDecodeError:
+        return True
+    declared = re.search(r"<\?xml[^>]*encoding\s*=\s*[\"']([^\"']+)", text, re.IGNORECASE)
+    if declared and declared.group(1).lower().replace("_", "-") not in ("utf-8", "utf8"):
+        return True
+    plain = html.unescape(text)  # &#106;avascript: and the like
+    compact = re.sub(r"[\x00-\x20]+", "", plain).lower()
+    return bool(re.search(r"<script|\bon\w+\s*=|<!entity|<foreignobject", plain, re.IGNORECASE)
+                or "javascript:" in compact or "data:text" in compact)
+
+
+def _parse_picture(value: str, types: set[str]) -> Logo:
     if not value:
         return Logo()
-    match = _LOGO.match(value)
-    if not match:
+    match = _PICTURE.match(value)
+    if not match or match.group(1) not in types:
         raise CommandError("bad_logo", 400)
     try:
         raw = base64.b64decode(match.group(2), validate=True)
@@ -131,19 +202,29 @@ def _logo(value: str) -> Logo:
         raise CommandError("bad_logo", 400) from exc
     if len(raw) > MAX_LOGO_BYTES:
         raise CommandError("logo_too_large", 400, "200 KB")
-    if match.group(1) == "image/svg+xml" and re.search(rb"<script|\bon\w+\s*=|javascript:", raw, re.IGNORECASE):
-        # The logo is shown as <img> (no scripts run there), but a direct visit to its URL would render it as a page.
+    if match.group(1) == "image/svg+xml" and _unsafe_svg(raw):
         raise CommandError("bad_logo", 400)
-    return Logo(media_type=match.group(1), data=match.group(2))
+    return Logo(media_type=match.group(1), data=match.group(2),
+                version=hashlib.sha256(match.group(2).encode()).hexdigest()[:16])
 
 
 @command("club_look_update", "Change name, colours or logo of the club. Fields left out stay as they are.",
          input=LookUpdate, output=LookOut, method="PATCH", path="/club/look", tag="settings")
 def club_look_update(ctx: Context, p: LookUpdate) -> LookOut:
     s = ctx.session
-    changes = p.model_dump(exclude_none=True, exclude={"logo"})
+    changes = p.model_dump(exclude_none=True, exclude={"logo", "icon"})
+    before = load(s, "look", ClubLook)
+    after = before.model_copy(update=changes)
     if changes:
-        store(s, "look", load(s, "look", ClubLook).model_copy(update=changes))
-    if p.logo is not None:
-        store(s, "logo", _logo(p.logo))
+        store(s, "look", after)
+    logo = _parse_picture(p.logo, LOGO_TYPES) if p.logo is not None else None
+    if logo is not None:
+        store(s, "logo", logo)
+    if p.icon is not None:
+        store(s, "icon", _parse_picture(p.icon, ICON_TYPES))
+    else:
+        has_logo = bool((logo or load(s, "logo", Logo)).data)
+        colours_changed = (before.primary, before.accent) != (after.primary, after.accent)
+        if logo is not None or (colours_changed and not has_logo):
+            store(s, "icon", Logo())  # it showed the old logo or colours
     return _look_out(s)

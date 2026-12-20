@@ -64,7 +64,14 @@
       "chooseLogo": "Logo wählen …",
       "removeLogo": "Logo entfernen",
       "preview": "Vorschau",
-      "previewHint": "Ohne eigenes Logo bekommt der Verein das Vereinsheim-Zeichen in seinen Farben. Dasselbe Bild wird zum Symbol im Browser-Tab und zum App-Symbol."
+      "previewHint": "Ohne eigenes Logo bekommt der Verein das Vereinsheim-Zeichen in seinen Farben; liegt die Zweitfarbe nah an der Hauptfarbe, bekommt die Person in der Mitte einen Rand. Das quadratische Bild wird zum Symbol im Browser-Tab und zum App-Symbol auf dem Handy; ein Logo steht dabei auf Weiß.",
+      "shows": {
+        "stored": "Gezeigt: das gespeicherte Logo.",
+        "new": "Gezeigt: das neu gewählte Logo (noch nicht gespeichert).",
+        "removed": "Gezeigt: das Zeichen in den Vereinsfarben (das Logo wird beim Speichern entfernt).",
+        "mark": "Gezeigt: das Zeichen in den Vereinsfarben."
+      },
+      "icons": "Symbole"
     },
     "admins": {
       "login": "Benutzername",
@@ -114,7 +121,8 @@
   "errors": {
     "offline": "Der Server ist nicht erreichbar. Verbindung prüfen und erneut versuchen.",
     "internal": "Auf dem Server ist etwas schiefgegangen.",
-    "logo_too_large": "Das Logo darf höchstens {0} groß sein."
+    "logo_too_large": "Das Logo darf höchstens {0} groß sein.",
+    "bad_logo": "Das Logo lässt sich nicht als Bild lesen."
   },
   "modules": {
     "fees": {
@@ -491,6 +499,6 @@
     "keepDays": "Nicht angenommene Anmeldungen löschen nach (Tagen)"
   },
   "brand": {
-    "madeWith": "mit Vereinsheim"
+    "madeWith": "Erstellt mit Vereinsheim"
   }
 }

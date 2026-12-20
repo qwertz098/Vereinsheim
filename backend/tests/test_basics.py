@@ -116,13 +116,14 @@ def test_bad_data_key(monkeypatch):
 def test_web_app_and_fallback(tmp_path, monkeypatch):
     web = tmp_path / "web"
     (web / "assets").mkdir(parents=True)
-    (web / "index.html").write_text("<!doctype html><title>app</title>")
+    (web / "index.html").write_text('<!doctype html><html><head><title>x</title></head><body id="app"></body></html>')
     (web / "assets" / "app-123.js").write_text("console.log(1)" * 200)
     (web / "robots.txt").write_text("User-agent: *")
     monkeypatch.setenv("VH_WEB_DIR", str(web))
     config.settings.cache_clear()
     c = make_client()
-    assert "app" in c.get("/members/12").text
+    page = c.get("/members/12").text
+    assert 'id="app"' in page and "<title>Vereinsheim</title>" in page  # the club's look goes into the head
     r = c.get("/assets/app-123.js", headers={"Accept-Encoding": "gzip"})
     assert r.headers["content-encoding"] == "gzip"
     assert "immutable" in r.headers["cache-control"]

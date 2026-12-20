@@ -3,10 +3,11 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import { isDefaultLook, markPng, prepareLogo } from "../../brand";
 import BrandMark from "../../components/BrandMark.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { changed, useAction } from "../../composables";
-import { applyLook, type ClubLook } from "../../theme";
+import { applyLook, type ClubLook, shownName } from "../../theme";
 
 interface Form {
   name: string;
@@ -16,45 +17,75 @@ interface Form {
 }
 
 const { t } = useI18n();
-const MAX_LOGO_BYTES = 200 * 1024;
 // The form is filled from the server when the page opens, never from a copy that may still be loading.
 const loaded = ref<Form | null>(null);
 const form = ref<Form | null>(null);
 const logoUrl = ref("");
+const iconUrl = ref("");
 const newLogo = ref<string | null>(null); // a data URL to upload, "" to remove, null: unchanged
+const newIcon = ref(""); // the square icon drawn from newLogo
+const loading = useAction(); // opening the page: its errors, never "Saved"
 const { busy, error, done, run } = useAction();
 // The logo as it will be after saving: the newly chosen one, none (removed) or the stored one.
 const previewLogo = computed(() => (newLogo.value === null ? logoUrl.value : newLogo.value));
+// The square icon as it will be: drawn from the new logo, the stored one, or (null) the mark in the form's colours.
+const previewIcon = computed(() => {
+  if (newLogo.value !== null) return newLogo.value ? newIcon.value || newLogo.value : null;
+  return logoUrl.value ? iconUrl.value || logoUrl.value : null;
+});
+const shows = computed(() => {
+  if (newLogo.value === "") return "removed";
+  if (newLogo.value) return "new";
+  return logoUrl.value ? "stored" : "mark";
+});
 
 function fill(look: ClubLook): void {
   const values = { name: look.name, short_name: look.short_name, primary: look.primary, accent: look.accent };
   loaded.value = { ...values };
   form.value = { ...values };
   logoUrl.value = look.logo_url;
+  iconUrl.value = look.icon_url;
   newLogo.value = null;
+  newIcon.value = "";
 }
 
-onMounted(() => run(async () => fill(await api.get<ClubLook>("/public/club/look"))));
+onMounted(() => loading.run(async () => fill(await api.get<ClubLook>("/public/club/look"))));
 
-function pickLogo(event: Event): void {
-  const file = (event.target as HTMLInputElement).files?.[0];
+async function pickLogo(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = ""; // the same file can be chosen again
   error.value = null;
+  done.value = false;
   if (!file) return;
-  if (file.size > MAX_LOGO_BYTES) {
-    error.value = { code: "logo_too_large", args: ["200 KB"] };
-    return;
+  try {
+    const prepared = await prepareLogo(file);
+    newLogo.value = prepared.logo;
+    newIcon.value = prepared.icon;
+  } catch (err) {
+    error.value = err;
   }
-  const reader = new FileReader();
-  reader.addEventListener("load", () => {
-    newLogo.value = String(reader.result);
-  });
-  reader.readAsDataURL(file);
+}
+
+function removeLogo(): void {
+  newLogo.value = "";
+  newIcon.value = "";
 }
 
 async function save(): Promise<void> {
   if (!form.value || !loaded.value) return;
-  const body: Record<string, unknown> = changed(loaded.value, form.value);
-  if (newLogo.value !== null) body.logo = newLogo.value;
+  const f = form.value;
+  const body: Record<string, unknown> = changed(loaded.value, f);
+  if (newLogo.value !== null) {
+    body.logo = newLogo.value;
+    body.icon = newLogo.value ? newIcon.value : "";
+  }
+  const coloursChanged = "primary" in body || "accent" in body;
+  if (!previewLogo.value && (coloursChanged || newLogo.value === "")) {
+    // without a logo the home-screen icon is the mark in the club's colours, stored so iOS gets it from the server
+    const plain = isDefaultLook({ primary: f.primary, accent: f.accent, logo_url: "" });
+    body.icon = plain ? "" : ((await markPng(f.primary, f.accent, 512).catch(() => null)) ?? "");
+  }
   await run(async () => {
     const look = await api.patch<ClubLook>("/club/look", body);
     applyLook(look);
@@ -90,20 +121,22 @@ async function save(): Promise<void> {
         {{ t("settings.look.chooseLogo") }}
         <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden @change="pickLogo" />
       </label>
-      <button v-if="previewLogo" type="button" @click="newLogo = ''">
+      <button v-if="previewLogo" type="button" @click="removeLogo">
         {{ t("settings.look.removeLogo") }}
       </button>
     </div>
-    <section class="preview stack" :aria-label="t('settings.look.preview')">
-      <h3>{{ t("settings.look.preview") }}</h3>
+    <section class="preview stack" aria-labelledby="look-preview">
+      <h3 id="look-preview">{{ t("settings.look.preview") }}</h3>
+      <p class="muted">{{ t(`settings.look.shows.${shows}`) }}</p>
       <div class="preview-bar" :style="{ borderBottomColor: form.primary }">
         <BrandMark :size="28" :primary="form.primary" :accent="form.accent" :logo="previewLogo" />
-        <strong>{{ form.short_name || form.name || "Vereinsheim" }}</strong>
+        <strong>{{ shownName(form) }}</strong>
       </div>
-      <div class="preview-icons">
-        <BrandMark :size="64" :primary="form.primary" :accent="form.accent" :logo="previewLogo" />
-        <BrandMark :size="32" :primary="form.primary" :accent="form.accent" :logo="previewLogo" />
-        <BrandMark :size="16" :primary="form.primary" :accent="form.accent" :logo="previewLogo" />
+      <div class="preview-icons" role="group" :aria-label="t('settings.look.icons')">
+        <template v-for="size in [64, 32, 16]" :key="size">
+          <img v-if="previewIcon" :src="previewIcon" alt="" class="square" :width="size" :height="size" />
+          <BrandMark v-else :size="size" :primary="form.primary" :accent="form.accent" logo="" />
+        </template>
       </div>
       <p class="muted">{{ t("settings.look.previewHint") }}</p>
     </section>
@@ -113,7 +146,7 @@ async function save(): Promise<void> {
       <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
     </div>
   </form>
-  <ErrorNote v-else :error="error" />
+  <ErrorNote v-else :error="loading.error.value" />
 </template>
 
 <style scoped>
@@ -125,6 +158,8 @@ async function save(): Promise<void> {
 }
 .logo-row img {
   height: 48px;
+  max-width: min(240px, 60vw);
+  object-fit: contain;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 4px;
@@ -146,8 +181,16 @@ async function save(): Promise<void> {
 }
 .preview-icons {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 16px;
+}
+.square {
+  flex: none;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 4px;
 }
 input[type="color"] {
   width: 64px;

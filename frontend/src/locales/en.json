@@ -64,7 +64,14 @@
       "chooseLogo": "Choose logo …",
       "removeLogo": "Remove logo",
       "preview": "Preview",
-      "previewHint": "Without a logo of its own the club gets the Vereinsheim mark in its colours. The same picture becomes the browser tab icon and the app icon."
+      "previewHint": "Without a logo of its own the club gets the Vereinsheim mark in its colours; where the second colour is close to the main colour, the middle person gets an outline. The square picture becomes the browser tab icon and the app icon on the phone; a logo is placed on white.",
+      "shows": {
+        "stored": "Shown: the stored logo.",
+        "new": "Shown: the newly chosen logo (not saved yet).",
+        "removed": "Shown: the mark in the club's colours (the logo is removed when you save).",
+        "mark": "Shown: the mark in the club's colours."
+      },
+      "icons": "Icons"
     },
     "admins": {
       "login": "Username",
@@ -114,7 +121,8 @@
   "errors": {
     "offline": "The server cannot be reached. Check the connection and try again.",
     "internal": "Something went wrong on the server.",
-    "logo_too_large": "The logo may be at most {0}."
+    "logo_too_large": "The logo may be at most {0}.",
+    "bad_logo": "The logo cannot be read as a picture."
   },
   "modules": {
     "fees": {
@@ -491,6 +499,6 @@
     "keepDays": "Delete sign-ups not accepted after (days)"
   },
   "brand": {
-    "madeWith": "with Vereinsheim"
+    "madeWith": "Made with Vereinsheim"
   }
 }

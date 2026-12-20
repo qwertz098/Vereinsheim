@@ -15,3 +15,9 @@ const { t, locale } = useI18n();
     </select>
   </label>
 </template>
+
+<style scoped>
+.lang {
+  flex: none;
+}
+</style>

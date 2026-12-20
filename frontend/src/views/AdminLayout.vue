@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
@@ -9,10 +9,11 @@ import MadeWith from "../components/MadeWith.vue";
 import WbIcon from "../components/WbIcon.vue";
 import { loadModules, modules } from "../modules";
 import { me, signOut } from "../session";
-import { look } from "../theme";
+import { shownName } from "../theme";
 
 const { t } = useI18n();
 const router = useRouter();
+const wide = ref(false);
 onMounted(() => void loadModules().catch(() => undefined));
 
 async function logout(): Promise<void> {
@@ -25,8 +26,8 @@ async function logout(): Promise<void> {
   <div class="admin">
     <header class="top">
       <RouterLink to="/admin" class="brand">
-        <BrandMark :size="28" />
-        <span>{{ look.short_name || look.name || "Vereinsheim" }}</span>
+        <BrandMark :size="28" @wide="wide = $event" />
+        <span :class="{ 'name-beside-wide': wide }">{{ shownName() }}</span>
       </RouterLink>
       <nav>
         <RouterLink :to="{ name: 'members' }">{{ t("nav.members") }}</RouterLink>
