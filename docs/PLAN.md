@@ -100,6 +100,65 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Open Source unter AGPL.
 - Datenübernahme aus Excel einmalig mit KI über die API, ohne eigene Importfunktion.
 
+## Konventionen
+
+Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen). Für Vereinsheim heißt das konkret:
+
+### Sprache
+
+- Code, Kommentare, Commit-Nachrichten, PRs, README, Referenzdoku und `CLAUDE.md` auf Englisch. Dieser Plan und andere eigene Projektunterlagen bleiben Deutsch.
+- i18n vom ersten Commit an: kein Oberflächentext fest im Code. Grundeinstellung Englisch, Deutsch als erste Übersetzung vollständig dabei (ein Test prüft fehlende Schlüssel), in der Oberfläche umschaltbar. Weitere Sprachen später nur über eine neue Sprachdatei.
+- Gilt auch für erzeugte Ausgaben: E-Mails, Mitgliedschaftsbestätigungen, Zustimmungstexte, Exporte.
+- Handbuch zweisprachig und in der App erreichbar: `docs/<name>.md` und `docs/de/<name>.md`, immer im selben PR geändert.
+
+### Abhängigkeiten und Lizenzen
+
+- Neueste Versionen, keine festen Versionen in Manifesten, Lockfiles committen und regelmäßig anheben. Docker-Basisimages mit mitlaufenden Tags (`python:3-slim`, `node:lts-alpine`).
+- Bibliotheken nur unter MIT, Apache-2.0, BSD, ISC, Zlib (Schriften OFL); automatisch geprüft. FastAPI, Vue und Svelte passen. Die AGPL gilt für Vereinsheim selbst, nicht für die Bibliotheken.
+- GPL-Teile nur als getrennter Prozess bzw. Container: Das trifft WireGuard, das ohnehin als eigener Container läuft.
+
+### Container und Betrieb
+
+- `compose.yaml` im Repo startet alles. Images heißen `${REGISTRY:-local}/vereinsheim-<dienst>:${TAG:-latest}`.
+- `start.bat`, `deploy.bat <IP> <Port>` und `deploy-verknuepfung.bat` aus den Vorlagen; Deploy in die eigene Registry, auf dem Server `docker compose pull && docker compose up -d`.
+- Mehrstufige Builds, Laufzeit-Images ohne Compiler und Build-Werkzeuge.
+- Jeder Webdienst hat `/health` und einen `healthcheck`.
+- Konfiguration über Umgebungsvariablen mit `.env.example`; Schlüssel nie im Repo. Kein Start mit Standard-Geheimnis, wichtig vor allem für den Schlüssel der IBAN-Verschlüsselung.
+- Abweichung von der Vorlage: SQLite statt Postgres, also kein Datenbank-Container, sondern ein Volume mit der Datenbankdatei.
+
+### Architektur
+
+- Ein Befehlsregister für alles: Oberfläche, HTTP-API, CLI und MCP rufen nur Befehle auf, keine Logik in der Oberfläche.
+- Jede Funktion auch per MCP bzw. Chat. Das deckt die geplante Datenübernahme aus Excel per KI ab, ohne eigene Importfunktion und ohne Nebenskripte.
+- Was sich anlegen lässt, lässt sich genauso bequem ändern und löschen (Mitglieder, Gruppen, Beitragssätze, Token-Links, Beitragsläufe).
+- Fortschritt anzeigen, wenn etwas dauert (Beitragslauf, SEPA-Datei, E-Mail-Versand an viele Mitglieder).
+- Einstellungen sind Konfiguration, nicht im Code (Abrechnungszeitraum, Fristen, Sätze, SMTP).
+- Datenformate versioniert, Änderungen mit Schemaversion und Migration.
+
+### Oberfläche
+
+- Werkbank-Look hell/dunkel mit IBM Plex Sans und JetBrains Mono (als woff2 eingebaut, ohne Internet), Icons aus `bausteine/wb-icons`, Mehrfachauswahl mit `bausteine/wb-multi` (z. B. Gruppen eines Mitglieds), einheitliche Feldabstände.
+- Menüband und Kopfleiste nach Suite-Vorbild höchstens für die Verwaltung am Rechner. Anwesenheitslisten und Aufnahmeportal sind fürs Handy und dürfen einen eigenen, schlanken Kopf haben (Konvention: Telefon-Oberflächen mit eigenem Kopf).
+- Datumsformat nach Konvention `yyyy-mm-dd`.
+
+### Leistung
+
+- Maßstab ist ein kleiner Server: Klicks werden sofort beantwortet, auch während eines Beitragslaufs oder E-Mail-Versands. API und Oberfläche mit höherem CPU-Gewicht, Hintergrundarbeiten mit niedrigerer Priorität, Grenzen über `.env`.
+- Statische Dateien komprimiert ausliefern, nur Geändertes neu senden.
+
+### Doku und Arbeitsweise
+
+- `README.md` (Englisch) mit Zweck, Schnellstart, Konfiguration, Deployment; `CLAUDE.md` nach Vorlage; Diagramme als Mermaid.
+- Entscheidungen mit Datum, Begründung und Kristians Wortlaut in `docs/decisions.md`; verworfene Ansätze bleiben mit Grund stehen.
+- Vor jedem Push lokal Lint, Typprüfung, Tests, Build; Oberfläche mit Playwright ansehen. CI nur von Hand, Prüfungen über `ci.sh`.
+- Demodaten mit einem vollständigen Beispielverein (Bereiche, Familien, Beitragslauf) und Tests dazu. Nach größeren Schritten ein Teststand zum Ausprobieren.
+- Kleine Commits, Arbeit über Branch und Pull Request.
+
+### Noch zu klären
+
+- Datumsformat: Die Konvention sagt überall `yyyy-mm-dd`. Für eine Vereinsoberfläche in Deutsch wäre `20.12.2026` üblicher. Ausnahme für die deutsche Oberfläche oder bei der Konvention bleiben?
+- Look der öffentlichen Homepage: Werkbank-Look oder eigene Vereinsfarben und Logo?
+
 ## Umsetzung in Stufen
 
 **Version 1:** Mitglieder und Familien, Gruppen, Beiträge mit SEPA-Datei, Mitgliederportal, Anwesenheitslisten.
@@ -108,6 +167,5 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 
 ## Noch offen
 
-- GitHub-Repository.
 - Vereinspostfach für den E-Mail-Versand.
 - Bestätigung der Lizenz (AGPL angenommen).
