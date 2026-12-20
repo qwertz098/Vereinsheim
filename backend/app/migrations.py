@@ -223,6 +223,56 @@ CREATE TABLE fee_item (
     iban_hint TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX ix_fee_item_run ON fee_item(run_id);
+
+CREATE TABLE personal_link (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    member_id INTEGER REFERENCES member(id) ON DELETE CASCADE,
+    group_id INTEGER REFERENCES sport_group(id) ON DELETE CASCADE,
+    label TEXT NOT NULL DEFAULT '',
+    single_use INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    expires_at TEXT,
+    used_at TEXT,
+    revoked_at TEXT
+);
+CREATE INDEX ix_personal_link_member ON personal_link(member_id);
+
+CREATE TABLE consent_text (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    topic TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    required INTEGER NOT NULL DEFAULT 0,
+    editorial INTEGER NOT NULL DEFAULT 0,
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    retired_at TEXT,
+    UNIQUE (topic, version)
+);
+
+CREATE TABLE consent (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+    text_id INTEGER NOT NULL REFERENCES consent_text(id) ON DELETE RESTRICT,
+    agreed INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    via TEXT NOT NULL,
+    recorded_by TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX ix_consent_member ON consent(member_id);
+
+CREATE TABLE application (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    link_id INTEGER REFERENCES personal_link(id) ON DELETE SET NULL,
+    display_name TEXT NOT NULL,
+    data_enc TEXT NOT NULL,
+    submit_hash TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    accepted_at TEXT,
+    member_id INTEGER REFERENCES member(id) ON DELETE CASCADE
+);
+CREATE INDEX ix_application_link ON application(link_id);
 """
 
 MIGRATIONS: list[str] = [V1]

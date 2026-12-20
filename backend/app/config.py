@@ -39,6 +39,9 @@ class Settings:
     timezone: str
     admin_login: str
     admin_password: str
+    # VH_CONSENT_PREFILL: show members their earlier answers on a confirmation link; set, it decides instead of the
+    # stored portal setting (None: the setting decides)
+    consent_prefill: bool | None = None
 
 
     @property
@@ -115,6 +118,7 @@ def load() -> Settings:
         timezone=_timezone(os.environ.get("VH_TIMEZONE", "").strip() or "Europe/Berlin"),
         admin_login=os.environ.get("VH_ADMIN_LOGIN", "").strip(),
         admin_password=_admin_password(os.environ.get("VH_ADMIN_PASSWORD", "")),
+        consent_prefill=_flag("VH_CONSENT_PREFILL") if os.environ.get("VH_CONSENT_PREFILL", "").strip() else None,
     )
 
 

@@ -93,11 +93,22 @@ class Throttle:
             self._hits.pop(key, None)
         return recent
 
+    MAX_KEYS = 50_000  # strangers reach the link pages: the table must not grow without end
+
+    def _sweep(self, now: float) -> None:
+        for key in list(self._hits):
+            self._recent(key, now)
+        if len(self._hits) > self.MAX_KEYS:  # still too many: forget the oldest
+            for key in sorted(self._hits, key=lambda k: self._hits[k][-1])[: len(self._hits) - self.MAX_KEYS]:
+                del self._hits[key]
+
     def attempt(self, limits: dict[str, int]) -> int:
         """Count an attempt for every key; returns 0, or the seconds to wait if a key is over its limit (then
         nothing is counted)."""
         now = time.monotonic()
         with self._lock:
+            if len(self._hits) > self.MAX_KEYS:
+                self._sweep(now)
             waits = [int(self.window - (now - recent[0])) + 1
                      for key, limit in limits.items() if len(recent := self._recent(key, now)) >= limit]
             if waits:
@@ -105,6 +116,13 @@ class Throttle:
             for key in limits:
                 self._hits.setdefault(key, []).append(now)
             return 0
+
+    def blocked(self, key: str, limit: int) -> int:
+        """0, or the seconds `key` must wait, without counting anything."""
+        now = time.monotonic()
+        with self._lock:
+            recent = self._recent(key, now)
+            return int(self.window - (now - recent[0])) + 1 if len(recent) >= limit else 0
 
     def forgive(self, *keys: str) -> None:
         """Take back the last attempt of each key (it succeeded)."""

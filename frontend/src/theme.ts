@@ -11,6 +11,7 @@ export interface ClubLook {
   logo_url: string;
   admin_url: string;
   timezone: string;
+  public_url: string;
 }
 
 export const look = reactive<ClubLook>({
@@ -21,7 +22,14 @@ export const look = reactive<ClubLook>({
   logo_url: "",
   admin_url: "",
   timezone: "Europe/Berlin",
+  public_url: "",
 });
+
+/** Where people outside open links: VH_PUBLIC_URL, else this host without the administration's port (whatever port
+ * VH_ADMIN_PORT gave it); the public site answers on the standard port. */
+export function publicBase(): string {
+  return look.public_url || `${window.location.protocol}//${window.location.hostname}`;
+}
 
 type Rgb = [number, number, number];
 

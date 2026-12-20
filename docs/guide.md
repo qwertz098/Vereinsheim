@@ -65,6 +65,22 @@ A rate is an amount per period from a start date on; a newer rate of the same ki
 
 **Good to know:** one main run per period; a period that has not ended yet only after a question. Who joins after the main run is collected by a *supplementary run* of the same period (only what has not been collected yet). A final run is never deleted: if the bank refuses the file, *Cancel run* with the reason, correct, and make the period again; the cancelled run stays for the record. Payers who cannot be collected by direct debit stay in the run, marked with the reason (no mandate, a mandate not used for 36 months, an IBAN from outside the EEA without address and BIC, a family without payer). The SEPA file holds IBANs: it is stored encrypted, and every download is written to the audit log.
 
+## Sign-ups
+
+*Sign-ups* appears when the module is on. **New sign-up link:** write for whom (only you see it), *Make link*, copy it and pass it on by e-mail, chat or in person. It works once, for 30 days; the person can reload the page or come back later in the same browser tab without losing what they typed. The person fills in their data (for children also a parent), the bank account with the SEPA mandate (when the club collects fees by direct debit) and answers the consent texts. Nobody can read anything through the page: it only sends.
+
+**Received sign-ups:** open one, check it, choose the joining date and *Accept as member*: the member is made with contacts, bank data, the mandate (signed on the day of the sign-up) and the consent answers. If the person may already be a member (same name and birth date), the sign-up says so. For a child, the parent who filled it in is recorded as the one who gave the consents and the mandate. After accepting, the sign-up keeps only what proves the declarations (answers, mandate, date); deleting the member deletes it too. *Delete sign-up* removes everything the person entered. Sign-ups not accepted are deleted after 90 days (changeable under *Settings* on the same page), and so are done links; unused links can be *withdrawn* or deleted at once.
+
+**Settings:** how long sign-ups are kept, and whether confirmation links show members their earlier answers (off by default: the page greets them by first name only). The server can fix the latter with `VH_CONSENT_PREFILL`.
+
+## Consents
+
+**Texts:** privacy information, club rules, photos and whatever else members agree to or acknowledge, each in English and German. *Required* texts must be agreed to join. A changed wording is published as a **new version**; old versions stay as proof of what people agreed to (*Versions*), and everyone counts as open for the new one. Only a typo or a better wording? Tick *Only a correction*: the answers given stay valid. A text no longer needed is *no longer asked* (its answers stay; *Ask again* brings it back). On a member, every answer ever given is kept with its version.
+
+**Open answers:** which of today's members have not answered the current versions, or declined. Choose members and *Make confirmation links*: each gets a personal link (60 days) to answer on their phone; send it by e-mail or WhatsApp. For members without e-mail, the coach asks and the answer is recorded on the member (*Received on paper*, with who took it).
+
+**Good to know:** for running the membership itself no consent is needed (contract), only the information; consents matter above all for photos and publications. This is no legal advice.
+
 ## Settings
 
 ### Club look

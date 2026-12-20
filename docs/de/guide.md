@@ -65,6 +65,22 @@ Ein Satz ist ein Betrag je Zeitraum ab einem Datum; ein neuerer Satz derselben A
 
 **Gut zu wissen:** ein Hauptlauf je Zeitraum; für einen noch laufenden Zeitraum nur nach Rückfrage. Wer nach dem Hauptlauf eintritt, kommt in einen *Nachlauf* desselben Zeitraums (nur was noch nicht eingezogen ist). Ein abgeschlossener Lauf wird nie gelöscht: Lehnt die Bank die Datei ab, *Lauf stornieren* mit Grund, korrigieren und den Zeitraum neu machen; der stornierte Lauf bleibt zur Nachweisführung. Zahler, bei denen keine Lastschrift geht, bleiben im Lauf, markiert mit dem Grund (kein Mandat, Mandat 36 Monate nicht genutzt, IBAN außerhalb des EWR ohne Adresse und BIC, Familie ohne Zahler). Die SEPA-Datei enthält IBANs: Sie wird verschlüsselt gespeichert, und jeder Download steht im Prüfprotokoll.
 
+## Anmeldungen
+
+*Anmeldungen* erscheint, wenn das Modul an ist. **Neuer Anmeldelink:** eintragen, für wen er ist (nur für dich sichtbar), *Link erstellen*, kopieren und weitergeben, per E-Mail, Chat oder persönlich. Er funktioniert einmal, 30 Tage lang; die Person kann die Seite neu laden oder im selben Browser-Tab später weitermachen, ohne Eingaben zu verlieren. Die Person trägt ihre Daten ein (bei Kindern auch ein Elternteil), das Konto mit SEPA-Mandat (wenn der Verein Beiträge per Lastschrift einzieht) und beantwortet die Zustimmungstexte. Über die Seite kann niemand etwas lesen: Sie sendet nur.
+
+**Eingegangene Anmeldungen:** öffnen, prüfen, Eintrittsdatum wählen und *Als Mitglied aufnehmen*: Das Mitglied entsteht mit Kontakten, Bankdaten, Mandat (erteilt am Tag der Anmeldung) und den Antworten zu den Texten. Ist die Person vielleicht schon Mitglied (gleicher Name und Geburtstag), sagt die Anmeldung das. Bei Kindern wird der Elternteil, der ausgefüllt hat, als derjenige festgehalten, der Zustimmungen und Mandat erteilt hat. Nach der Aufnahme behält die Anmeldung nur, was die Erklärungen belegt (Antworten, Mandat, Datum); wird das Mitglied gelöscht, verschwindet sie mit. *Anmeldung löschen* entfernt alles, was die Person eingegeben hat. Nicht angenommene Anmeldungen werden nach 90 Tagen gelöscht (änderbar unter *Einstellungen* auf derselben Seite), erledigte Links ebenso; unbenutzte Links lassen sich *zurückziehen* oder sofort löschen.
+
+**Einstellungen:** wie lange Anmeldungen bleiben, und ob Bestätigungslinks den Mitgliedern ihre bisherigen Antworten zeigen (standardmäßig aus: die Seite begrüßt nur mit dem Vornamen). Der Server kann Letzteres mit `VH_CONSENT_PREFILL` festlegen.
+
+## Zustimmungen
+
+**Texte:** Datenschutzinformation, Vereinsregeln, Fotos und was Mitglieder sonst zustimmen oder zur Kenntnis nehmen, jeweils auf Englisch und Deutsch. *Pflicht*-Texte sind Voraussetzung für die Aufnahme. Ein geänderter Wortlaut wird als **neue Fassung** veröffentlicht; alte Fassungen bleiben als Nachweis, wem was zugestimmt wurde (*Fassungen*), und für die neue gelten alle als offen. Nur ein Tippfehler oder eine bessere Formulierung? *Nur eine Korrektur* ankreuzen: Die gegebenen Antworten bleiben gültig. Ein Text, der nicht mehr gebraucht wird, wird *nicht mehr gefragt* (die Antworten bleiben; *Wieder fragen* holt ihn zurück). Am Mitglied bleibt jede je gegebene Antwort mit ihrer Fassung erhalten.
+
+**Offene Antworten:** welche heutigen Mitglieder die aktuellen Fassungen noch nicht beantwortet oder abgelehnt haben. Mitglieder wählen und *Bestätigungslinks erstellen*: Jedes bekommt einen persönlichen Link (60 Tage), um am Handy zu antworten; per E-Mail oder WhatsApp senden. Mitglieder ohne E-Mail fragt der Übungsleiter, und die Antwort wird am Mitglied eingetragen (*Auf Papier erhalten*, mit Namen, wer sie aufgenommen hat).
+
+**Gut zu wissen:** Für die Mitgliederverwaltung selbst ist meist keine Einwilligung nötig (Vertragszweck), wohl aber die Information; Einwilligungen sind vor allem für Fotos und Veröffentlichungen wichtig. Keine Rechtsberatung.
+
 ## Einstellungen
 
 ### Aussehen

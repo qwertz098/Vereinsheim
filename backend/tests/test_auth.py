@@ -232,3 +232,8 @@ def test_every_admin_command_refuses_strangers(client):
         path = "/api/v1" + cmd.path.replace("{id}", "1")
         r = client.request(cmd.method, path, json={} if cmd.method != "GET" else None)
         assert r.status_code == 401, (cmd.name, r.status_code)
+
+
+def test_writing_gets_need_no_csrf_header(client):
+    client.post("/api/v1/auth/login", json=ADMIN)
+    assert client.get("/api/v1/portal/applications").status_code == 200  # cleans up old sign-ups

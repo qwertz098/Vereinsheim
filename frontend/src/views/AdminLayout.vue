@@ -31,6 +31,8 @@ async function logout(): Promise<void> {
         <RouterLink :to="{ name: 'families' }">{{ t("nav.families") }}</RouterLink>
         <RouterLink :to="{ name: 'structure' }">{{ t("nav.structure") }}</RouterLink>
         <RouterLink v-if="modules.fees" :to="{ name: 'fees' }">{{ t("nav.fees") }}</RouterLink>
+        <RouterLink v-if="modules.portal" :to="{ name: 'portal' }">{{ t("nav.portal") }}</RouterLink>
+        <RouterLink :to="{ name: 'consents' }">{{ t("nav.consents") }}</RouterLink>
         <RouterLink :to="{ name: 'settings' }"><WbIcon name="settings" /> {{ t("nav.settings") }}</RouterLink>
       </nav>
       <span class="spacer" />

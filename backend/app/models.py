@@ -261,3 +261,65 @@ class FeeItem(Base):
     end_to_end_id: Mapped[str] = mapped_column(default="")
     mandate_ref: Mapped[str] = mapped_column(default="")
     iban_hint: Mapped[str] = mapped_column(default="")
+
+
+class PersonalLink(Base):
+    """A link with a token for one person and one purpose (links.py); only the token's SHA-256 is stored."""
+
+    __tablename__ = "personal_link"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str]  # join | consent | (later) attendance
+    token_hash: Mapped[str] = mapped_column(unique=True)
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"), default=None)
+    group_id: Mapped[int | None] = mapped_column(ForeignKey("sport_group.id", ondelete="CASCADE"), default=None)
+    label: Mapped[str] = mapped_column(default="")
+    single_use: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[str] = mapped_column(default=utcnow)
+    expires_at: Mapped[str | None] = mapped_column(default=None)
+    used_at: Mapped[str | None] = mapped_column(default=None)
+    revoked_at: Mapped[str | None] = mapped_column(default=None)
+
+
+class ConsentText(Base):
+    """One version of a text people agree to or acknowledge (privacy information, club rules, photos …).
+    `content` is JSON {language: {title, body}}; a new wording is a new version, old ones stay for the record."""
+
+    __tablename__ = "consent_text"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    topic: Mapped[str]
+    version: Mapped[int]
+    required: Mapped[bool] = mapped_column(default=False)
+    # an editorial correction (typo, wording): answers to the versions before it stay valid
+    editorial: Mapped[bool] = mapped_column(default=False)
+    content: Mapped[str]
+    created_at: Mapped[str] = mapped_column(default=utcnow)
+    retired_at: Mapped[str | None] = mapped_column(default=None)  # set on every version of a topic no longer asked
+
+
+class Consent(Base):
+    """Who agreed (or declined) which version of a text, when and how; the newest row per topic counts."""
+
+    __tablename__ = "consent"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"))
+    text_id: Mapped[int] = mapped_column(ForeignKey("consent_text.id", ondelete="RESTRICT"))
+    agreed: Mapped[bool]
+    at: Mapped[str] = mapped_column(default=utcnow)
+    via: Mapped[str]  # portal | link | admin | coach | paper
+    recorded_by: Mapped[str] = mapped_column(default="")  # who took an oral or paper consent
+
+
+class Application(Base):
+    """What someone sent through the sign-up portal, until the board accepts (a member is made) or deletes it.
+    The data (with the IBAN) is stored encrypted."""
+
+    __tablename__ = "application"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    link_id: Mapped[int | None] = mapped_column(ForeignKey("personal_link.id", ondelete="SET NULL"), default=None)
+    display_name: Mapped[str]
+    data_enc: Mapped[str]
+    submit_hash: Mapped[str] = mapped_column(default="")  # SHA-256 of what was sent: a repeated send is "received"
+    created_at: Mapped[str] = mapped_column(default=utcnow)
+    accepted_at: Mapped[str | None] = mapped_column(default=None)
+    # the member made from it; deleting the member deletes the application with it
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"), default=None)

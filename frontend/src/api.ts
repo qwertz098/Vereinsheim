@@ -10,6 +10,7 @@ export class ApiError extends Error {
     message: string,
     public args: string[] = [],
     public fields: string[] = [],
+    public paths: string[] = [], // the wrong inputs, e.g. "person.phone"
   ) {
     super(message);
   }
@@ -53,9 +54,9 @@ export async function call<T>(method: string, path: string, body?: unknown, quer
   }
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    const err = (data ?? {}) as { code?: string; detail?: string; args?: string[]; fields?: string[] };
+    const err = (data ?? {}) as { code?: string; detail?: string; args?: string[]; fields?: string[]; paths?: string[] };
     if (response.status === 401 && !path.startsWith("/auth/")) signedOutHandlers.forEach((h) => h());
-    throw new ApiError(response.status, err.code ?? "internal", err.detail ?? "", err.args ?? [], err.fields ?? []);
+    throw new ApiError(response.status, err.code ?? "internal", err.detail ?? "", err.args ?? [], err.fields ?? [], err.paths ?? []);
   }
   return data as T;
 }

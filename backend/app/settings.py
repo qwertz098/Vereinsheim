@@ -78,13 +78,15 @@ class LookOut(Out):
     logo_url: str  # "" without logo; the URL changes with the picture, so browsers may cache it for good
     admin_url: str  # where the administration is reached (VPN/LAN), for the hint on the public site
     timezone: str  # the club's time zone: what "today" is in the app
+    public_url: str  # the public site's address, for links the board hands out
 
 
 def _look_out(s: Session) -> LookOut:
     look = load(s, "look", ClubLook)
     logo = load(s, "logo", Logo)
     return LookOut(**look.model_dump(), logo_url=f"/api/v1/public/club/logo?v={logo.etag}" if logo.data else "",
-                   admin_url=settings().admin_url, timezone=settings().timezone)
+                   admin_url=settings().admin_url, timezone=settings().timezone,
+                   public_url=settings().public_url)
 
 
 class LookUpdate(In):

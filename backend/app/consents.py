@@ -1,0 +1,494 @@
+"""Consents (plan, "Zustimmungen verwalten"): versioned texts, who agreed to which version, when and how, an overview
+of what is missing, and personal links for members to confirm the current texts.
+
+Topics are free (privacy, rules, photos …); each new wording of a topic is a new version. A member's newest answer
+per topic counts. It is current if it answers the newest version, or a version since the last one that was not only
+an editorial correction (a typo fix keeps the answers). A retired topic is no longer asked; its answers stay.
+"""
+
+import json
+import re
+import unicodedata
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field, StringConstraints
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from . import links
+from . import settings as club_settings
+from .commands import CommandError, Context, NotFound, command
+from .config import settings
+from .dates import today
+from .i18n import DEFAULT, LANGUAGES
+from .members import member_current
+from .models import Consent, ConsentText, Member, utcnow
+from .schemas import ById, Empty, In, Ok, Out
+
+Topic = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{1,30}$")]
+Via = Literal["portal", "link", "admin", "coach", "paper"]
+
+
+class PortalSettings(BaseModel):
+    """Stored settings of the portal (module "portal")."""
+
+    prefill_answers: bool = False  # a confirmation link shows the member's earlier answers (else the first name only)
+    keep_days: int = Field(default=90, ge=7, le=3650)  # sign-ups not accepted are deleted after this many days
+
+
+def portal_settings(s: Session) -> PortalSettings:
+    return club_settings.load(s, "portal", PortalSettings)
+
+
+def prefill_answers(s: Session) -> bool:
+    forced = settings().consent_prefill
+    return portal_settings(s).prefill_answers if forced is None else forced
+
+
+class Wording(BaseModel):
+    title: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    body: Annotated[str, StringConstraints(max_length=20000)]  # plain text; blank lines separate paragraphs
+
+
+class TextOut(Out):
+    id: int
+    topic: str
+    version: int
+    required: bool
+    editorial: bool
+    retired: bool
+    content: dict[str, Wording]
+    created_at: str
+
+
+class TextList(Out):
+    items: list[TextOut]  # the current version of every topic, in topic order
+
+
+def _out(t: ConsentText) -> TextOut:
+    return TextOut(id=t.id, topic=t.topic, version=t.version, required=t.required, editorial=t.editorial,
+                   retired=t.retired_at is not None,
+                   content={k: Wording(**v) for k, v in json.loads(t.content).items()}, created_at=t.created_at)
+
+
+def current_texts(s: Session, *, retired: bool = False) -> list[ConsentText]:
+    """The newest version of every topic (without retired topics unless asked)."""
+    newest = select(ConsentText.topic, func.max(ConsentText.version).label("v")).group_by(ConsentText.topic).subquery()
+    query = select(ConsentText).join(newest, (ConsentText.topic == newest.c.topic)
+                                     & (ConsentText.version == newest.c.v))
+    if not retired:
+        query = query.where(ConsentText.retired_at.is_(None))
+    return list(s.scalars(query.order_by(ConsentText.id)))
+
+
+def valid_from(s: Session) -> dict[str, int]:
+    """Per topic, the oldest version whose answers still count: the newest version that was not an editorial
+    correction (answers to it and to later corrections are current)."""
+    out: dict[str, int] = {}
+    for topic, version, editorial in s.execute(
+            select(ConsentText.topic, ConsentText.version, ConsentText.editorial).order_by(ConsentText.version)):
+        if not editorial or topic not in out:
+            out[topic] = version
+    return out
+
+
+def wording(t: ConsentText, lang: str) -> Wording:
+    """The text in `lang`, else in the default language, else in the first language it has."""
+    content = json.loads(t.content)
+    chosen = content.get(lang) or content.get(DEFAULT) or next(iter(content.values()))
+    return Wording(**chosen)
+
+
+@command("consent_text_list", "The current version of every consent text (retired topics too, marked).",
+         input=Empty, output=TextList, method="GET", path="/consents/texts", tag="consents")
+def consent_text_list(ctx: Context, _: Empty) -> TextList:
+    return TextList(items=[_out(t) for t in current_texts(ctx.session, retired=True)])
+
+
+class VersionsIn(In):
+    topic: Topic
+
+
+@command("consent_text_versions", "Every version of a topic, the newest first: the wording each member agreed to.",
+         input=VersionsIn, output=TextList, method="GET", path="/consents/texts/{topic}/versions", tag="consents")
+def consent_text_versions(ctx: Context, p: VersionsIn) -> TextList:
+    rows = list(ctx.session.scalars(select(ConsentText).where(ConsentText.topic == p.topic)
+                                    .order_by(ConsentText.version.desc())))
+    if not rows:
+        raise NotFound()
+    return TextList(items=[_out(t) for t in rows])
+
+
+def _topic_from(title: str, taken: set[str]) -> str:
+    """A key for a new topic, made from its title (the board never has to invent one)."""
+    plain = unicodedata.normalize("NFKD", title.translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})))
+    base = re.sub(r"[^a-z0-9]+", "_", plain.encode("ascii", "ignore").decode().lower()).strip("_")[:24]
+    base = base if re.match(r"^[a-z][a-z0-9_]{1,}$", base) else f"text_{base}".rstrip("_")
+    key, n = base, 2
+    while key in taken:
+        key, n = f"{base}_{n}", n + 1
+    return key
+
+
+class TextIn(In):
+    topic: Topic | None = None  # left out: a new topic, its key made from the title
+    required: bool = False
+    editorial: bool = False  # a correction of the wording only: given answers stay valid
+    content: dict[str, Wording] = Field(min_length=1)
+
+
+@command("consent_text_publish", "Publish a text, or a new version of it: members then count as missing for this "
+         "topic until they agree to the new version, unless it is only an editorial correction. Old versions stay "
+         "for the record.", input=TextIn, output=TextOut, method="POST", path="/consents/texts", tag="consents")
+def consent_text_publish(ctx: Context, p: TextIn) -> TextOut:
+    s = ctx.session
+    unknown = set(p.content) - set(LANGUAGES)
+    if unknown:
+        raise CommandError("unknown_language", 400, ", ".join(sorted(unknown)))
+    topic = p.topic
+    if topic is None:
+        taken = set(s.scalars(select(ConsentText.topic).distinct()))
+        first = p.content.get(DEFAULT) or next(iter(p.content.values()))
+        topic = _topic_from(first.title, taken)
+    version = (s.scalar(select(func.max(ConsentText.version)).where(ConsentText.topic == topic)) or 0) + 1
+    if p.editorial and version == 1:
+        raise CommandError("editorial_needs_text", 400)
+    t = ConsentText(topic=topic, version=version, required=p.required, editorial=p.editorial,
+                    content=json.dumps({k: v.model_dump() for k, v in p.content.items()}, ensure_ascii=False))
+    s.add(t)
+    for older in s.scalars(select(ConsentText).where(ConsentText.topic == topic)):
+        older.retired_at = None  # publishing again brings a retired topic back
+    s.flush()
+    return _out(t)
+
+
+class RetireIn(In):
+    topic: Topic
+    retired: bool = True
+
+
+@command("consent_topic_retire", "Stop asking a topic (it disappears from sign-ups, links and the overview) or ask "
+         "it again. Its versions and answers stay for the record.", input=RetireIn, output=Ok, method="POST",
+         path="/consents/texts/{topic}/retire", tag="consents")
+def consent_topic_retire(ctx: Context, p: RetireIn) -> Ok:
+    rows = list(ctx.session.scalars(select(ConsentText).where(ConsentText.topic == p.topic)))
+    if not rows:
+        raise NotFound()
+    for t in rows:
+        t.retired_at = (t.retired_at or utcnow()) if p.retired else None
+    return Ok()
+
+
+class TopicIn(In):
+    topic: Topic
+
+
+@command("consent_topic_delete", "Delete a topic with all its versions; only while nobody has answered it (else "
+         "retire it).", input=TopicIn, output=Ok, method="DELETE", path="/consents/texts/{topic}", tag="consents")
+def consent_topic_delete(ctx: Context, p: TopicIn) -> Ok:
+    s = ctx.session
+    texts = list(s.scalars(select(ConsentText).where(ConsentText.topic == p.topic)))
+    if not texts:
+        raise NotFound()
+    answered = s.scalar(select(func.count()).select_from(Consent)
+                        .where(Consent.text_id.in_([t.id for t in texts]))) or 0
+    if answered:
+        raise CommandError("topic_answered", 409, answered)
+    for t in texts:
+        s.delete(t)
+    return Ok()
+
+
+def record(s: Session, member_id: int, answers: dict[int, bool], via: Via, recorded_by: str = "",
+           at: str | None = None) -> None:
+    """Store answers {text id: agreed}, given at `at` (default now)."""
+    for text_id, agreed in answers.items():
+        s.add(Consent(member_id=member_id, text_id=text_id, agreed=agreed, via=via, recorded_by=recorded_by,
+                      at=at or utcnow()))
+
+
+def check_answers(s: Session, answers: dict[int, bool], lang: str, *, sign_up: bool) -> None:
+    """Answers must name current texts only, and every required one must be agreed."""
+    current = {t.id: t for t in current_texts(s)}
+    for text_id in answers:
+        if text_id not in current:
+            raise CommandError("consent_outdated", 409)
+    for t in current.values():
+        if t.required and not answers.get(t.id):
+            code = "consent_required" if sign_up else "consent_required_member"
+            raise CommandError(code, 400, wording(t, lang).title)
+
+
+# --- a member's consents and the overview ----------------------------------------------------------------------------
+
+class Answer(Out):
+    topic: str
+    title: str
+    agreed: bool | None  # None: no valid answer to the current texts
+    version: int | None  # the version answered
+    current_version: int
+    at: str | None
+    via: str | None
+    recorded_by: str
+
+
+class MemberConsents(Out):
+    id: int
+    items: list[Answer]
+
+
+def _newest_answers(s: Session, member_ids: list[int] | None = None) -> dict[tuple[int, str], tuple[Consent, int]]:
+    """The newest answer per member and topic, with the version it answered."""
+    query = select(Consent, ConsentText.topic, ConsentText.version).join(ConsentText).order_by(Consent.at, Consent.id)
+    if member_ids is not None:
+        query = query.where(Consent.member_id.in_(member_ids))
+    return {(c.member_id, topic): (c, version) for c, topic, version in s.execute(query).all()}
+
+
+def member_answers(s: Session, member_id: int, lang: str) -> list[Answer]:
+    newest = _newest_answers(s, [member_id])
+    since = valid_from(s)
+    out = []
+    for t in current_texts(s):
+        got = newest.get((member_id, t.topic))
+        valid = got is not None and got[1] >= since.get(t.topic, t.version)
+        out.append(Answer(topic=t.topic, title=wording(t, lang).title,
+                          agreed=got[0].agreed if valid and got else None,
+                          version=got[1] if got else None, current_version=t.version,
+                          at=got[0].at if got else None, via=got[0].via if got else None,
+                          recorded_by=got[0].recorded_by if got else ""))
+    return out
+
+
+@command("member_consents", "A member's answers to the current consent texts (also older or missing ones).",
+         input=ById, output=MemberConsents, method="GET", path="/members/{id}/consents", tag="consents")
+def member_consents(ctx: Context, p: ById) -> MemberConsents:
+    if ctx.session.get(Member, p.id) is None:
+        raise NotFound()
+    return MemberConsents(id=p.id, items=member_answers(ctx.session, p.id, ctx.lang))
+
+
+class HistoryRow(Out):
+    text_id: int
+    topic: str
+    title: str
+    version: int
+    agreed: bool
+    at: str
+    via: str
+    recorded_by: str
+
+
+class History(Out):
+    id: int
+    items: list[HistoryRow]  # every answer, the newest first
+
+
+@command("member_consent_history", "Every answer a member ever gave, with the version (its wording: "
+         "consent_text_versions).", input=ById, output=History, method="GET", path="/members/{id}/consents/history",
+         tag="consents")
+def member_consent_history(ctx: Context, p: ById) -> History:
+    s = ctx.session
+    if s.get(Member, p.id) is None:
+        raise NotFound()
+    rows = s.execute(select(Consent, ConsentText).join(ConsentText).where(Consent.member_id == p.id)
+                     .order_by(Consent.at.desc(), Consent.id.desc())).all()
+    return History(id=p.id, items=[HistoryRow(text_id=t.id, topic=t.topic, title=wording(t, ctx.lang).title,
+                                              version=t.version, agreed=c.agreed, at=c.at, via=c.via,
+                                              recorded_by=c.recorded_by) for c, t in rows])
+
+
+class RecordIn(In):
+    id: int
+    answers: dict[int, bool]  # text id -> agreed
+    via: Literal["admin", "paper", "coach"] = "paper"
+    recorded_by: Annotated[str, StringConstraints(max_length=200)] = ""
+
+
+@command("member_consents_record", "Record answers given on paper or orally (current texts only).", input=RecordIn,
+         output=MemberConsents, method="POST", path="/members/{id}/consents", tag="consents")
+def member_consents_record(ctx: Context, p: RecordIn) -> MemberConsents:
+    s = ctx.session
+    if s.get(Member, p.id) is None:
+        raise NotFound()
+    current = {t.id for t in current_texts(s)}
+    if set(p.answers) - current:
+        raise CommandError("consent_outdated", 409)
+    record(s, p.id, p.answers, p.via, p.recorded_by or ctx.actor)
+    s.flush()
+    return MemberConsents(id=p.id, items=member_answers(s, p.id, ctx.lang))
+
+
+class Missing(Out):
+    member_id: int
+    first_name: str
+    last_name: str
+    email: str
+    topics: list[str]  # topics without a valid answer
+    declined: list[str]  # topics answered "no"
+
+
+class Overview(Out):
+    texts: list[TextOut]
+    members: int
+    complete: int
+    missing: list[Missing]
+
+
+@command("consent_overview", "Which of today's members still have to answer the current texts (or declined).",
+         input=Empty, output=Overview, method="GET", path="/consents/overview", tag="consents")
+def consent_overview(ctx: Context, _: Empty) -> Overview:
+    s = ctx.session
+    texts = current_texts(s)
+    since = valid_from(s)
+    members = list(s.scalars(select(Member).where(member_current(today().isoformat()))
+                             .order_by(Member.last_name.collate("vh_fold"), Member.first_name.collate("vh_fold"))))
+    newest = _newest_answers(s)
+    missing = []
+    for m in members:
+        open_topics, declined = [], []
+        for t in texts:
+            got = newest.get((m.id, t.topic))
+            if got is None or got[1] < since.get(t.topic, t.version):
+                open_topics.append(t.topic)
+            elif not got[0].agreed:
+                declined.append(t.topic)
+        if open_topics or declined:
+            missing.append(Missing(member_id=m.id, first_name=m.first_name, last_name=m.last_name, email=m.email,
+                                   topics=open_topics, declined=declined))
+    return Overview(texts=[_out(t) for t in texts], members=len(members), complete=len(members) - len(missing),
+                    missing=missing)
+
+
+# --- confirmation links for members ----------------------------------------------------------------------------------
+
+class LinkMade(Out):
+    member_id: int
+    name: str
+    path: str  # the page with the token in its fragment: /consent#<token>
+
+
+class LinksMade(Out):
+    items: list[LinkMade]
+
+
+class LinksIn(In):
+    member_ids: list[int] = Field(min_length=1, max_length=2000)
+
+
+@command("consent_links_create", "Make a personal confirmation link for each of today's members (valid 60 days, "
+         "until used). Older open links of these members stop working.", input=LinksIn, output=LinksMade,
+         method="POST", path="/consents/links", tag="consents")
+def consent_links_create(ctx: Context, p: LinksIn) -> LinksMade:
+    s = ctx.session
+    wanted = list(dict.fromkeys(p.member_ids))
+    members = {m.id: m for m in s.scalars(select(Member).where(Member.id.in_(wanted)))}
+    if missing := set(wanted) - set(members):
+        raise CommandError("unknown_member", 400, min(missing))
+    current = set(s.scalars(select(Member.id).where(Member.id.in_(wanted), member_current(today().isoformat()))))
+    if former := set(wanted) - current:
+        raise CommandError("member_not_current", 400, min(former))
+    links.revoke_open(s, "consent", wanted)
+    out = []
+    for mid in wanted:
+        made = links.make(s, "consent", member_id=mid, days=60)
+        m = members[mid]
+        out.append(LinkMade(member_id=mid, name=f"{m.first_name} {m.last_name}", path=f"/consent#{made.token}"))
+    return LinksMade(items=out)
+
+
+# --- the public page of a confirmation link --------------------------------------------------------------------------
+
+class PublicText(Out):
+    id: int
+    topic: str
+    required: bool
+    title: str
+    body: str
+    agreed: bool | None  # the member's answer (only with prefilled answers switched on)
+
+
+class ConsentPage(Out):
+    first_name: str
+    texts: list[PublicText]
+
+
+def public_texts(s: Session, lang: str, member_id: int | None = None) -> list[PublicText]:
+    answers = {a.topic: a for a in member_answers(s, member_id, lang)} if member_id else {}
+    out = []
+    for t in current_texts(s):
+        w = wording(t, lang)
+        a = answers.get(t.topic)
+        out.append(PublicText(id=t.id, topic=t.topic, required=t.required, title=w.title, body=w.body,
+                              agreed=a.agreed if a else None))
+    return out
+
+
+def _link_member(s: Session, link_member_id: int | None) -> Member:
+    m = s.get(Member, link_member_id) if link_member_id else None
+    if m is None:
+        raise CommandError("link_invalid", 404)
+    return m
+
+
+@command("consent_page", "The texts a confirmation link asks about (public, with the link's token): the member's "
+         "first name, and their earlier answers only where the club switched that on.", input=links.TokenIn,
+         output=ConsentPage, method="POST", path="/public/consent/page", access="link", tag="consents", write=False)
+def consent_page(ctx: Context, p: links.TokenIn) -> ConsentPage:
+    s = ctx.session
+    link = links.resolve(s, "consent", p.token, ctx.client_ip)
+    m = _link_member(s, link.member_id)
+    return ConsentPage(first_name=m.first_name,
+                       texts=public_texts(s, ctx.lang, m.id if prefill_answers(s) else None))
+
+
+class ConsentAnswerIn(links.TokenIn):
+    answers: dict[int, bool]
+
+
+@command("consent_answer", "Answer the texts of a confirmation link (public, with the link's token). The link is "
+         "used up afterwards.", input=ConsentAnswerIn, output=Ok, method="POST", path="/public/consent/answer",
+         access="link", tag="consents")
+def consent_answer(ctx: Context, p: ConsentAnswerIn) -> Ok:
+    s = ctx.session
+    link = links.resolve(s, "consent", p.token, ctx.client_ip)
+    m = _link_member(s, link.member_id)
+    if not p.answers:
+        raise CommandError("nothing_answered", 400)
+    check_answers(s, p.answers, ctx.lang, sign_up=False)
+    record(s, m.id, p.answers, "link")
+    links.use(link)
+    ctx.actor = links.actor(link)
+    return Ok()
+
+
+# --- portal settings -------------------------------------------------------------------------------------------------
+
+class PortalSettingsOut(Out, PortalSettings):
+    prefill_forced: bool  # VH_CONSENT_PREFILL decides; the stored value has no effect
+
+
+class PortalSettingsUpdate(In):
+    prefill_answers: bool | None = None
+    keep_days: int | None = Field(default=None, ge=7, le=3650)
+
+
+def _settings_out(s: Session) -> PortalSettingsOut:
+    stored = portal_settings(s)
+    return PortalSettingsOut(prefill_answers=prefill_answers(s), keep_days=stored.keep_days,
+                             prefill_forced=settings().consent_prefill is not None)
+
+
+@command("portal_settings", "Settings of the portal: earlier answers on confirmation links, how long sign-ups are "
+         "kept.", input=Empty, output=PortalSettingsOut, method="GET", path="/portal/settings", tag="portal")
+def portal_settings_get(ctx: Context, _: Empty) -> PortalSettingsOut:
+    return _settings_out(ctx.session)
+
+
+@command("portal_settings_update", "Change the portal settings. Fields left out stay.", input=PortalSettingsUpdate,
+         output=PortalSettingsOut, method="PATCH", path="/portal/settings", tag="portal")
+def portal_settings_update(ctx: Context, p: PortalSettingsUpdate) -> PortalSettingsOut:
+    s = ctx.session
+    updated = portal_settings(s).model_copy(update=p.model_dump(exclude_none=True))
+    club_settings.store(s, "portal", updated)
+    return _settings_out(s)

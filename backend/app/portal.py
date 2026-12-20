@@ -1,0 +1,437 @@
+"""Sign-up portal (module "portal"): the board makes a personal link for a new member; the person opens it, enters
+their data, answers the consent texts and gives the SEPA mandate. The portal only takes data in, it never shows any
+(plan: "Das Portal kann nur Daten abgeben, nie Daten lesen"): the page gets the club's look and the texts, nothing
+about any member. What is sent waits as an application until the board accepts it (a member is made) or deletes it.
+
+The link's token travels in the address's fragment (/join#<token>), which browsers never send to a server, and the
+page sends it in the request body; it never appears in an address a server or proxy logs.
+"""
+
+import hashlib
+import json
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Literal
+
+from pydantic import Field, StringConstraints, ValidationError, model_validator
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from . import consents, crypto, iban, links, modules
+from . import settings as club_settings
+from .commands import CommandError, Context, NotFound, audit, command, input_error
+from .dates import age_on, today
+from .feeruns import fee_settings
+from .members import ContactIn, Country, Day, MemberCreate, Phone, member_create
+from .models import Application, ConsentText, Member, PersonalLink, utcnow
+from .schemas import ById, Email, Empty, In, Language, Name, Ok, Out, ShortText
+
+MODULE = "portal"
+
+
+# --- links -----------------------------------------------------------------------------------------------------------
+
+class JoinLinkIn(In):
+    label: Annotated[str, StringConstraints(max_length=200)] = ""  # for the board: whom it is for
+    days: int = Field(default=30, ge=1, le=365)
+
+
+class JoinLinkOut(Out):
+    id: int
+    label: str
+    created_at: str
+    expires_at: str | None
+    used_at: str | None
+    revoked: bool
+
+
+class JoinLinkMade(JoinLinkOut):
+    path: str  # /join#<token>: shown only now
+
+
+class JoinLinkList(Out):
+    items: list[JoinLinkOut]
+
+
+def _link_out(link: PersonalLink) -> JoinLinkOut:
+    return JoinLinkOut(id=link.id, label=link.label, created_at=link.created_at, expires_at=link.expires_at,
+                       used_at=link.used_at, revoked=link.revoked_at is not None)
+
+
+@command("join_link_create", "Make a personal sign-up link for one new member (valid for `days`, usable once). The "
+         "token is in this answer only.", input=JoinLinkIn, output=JoinLinkMade, method="POST", path="/portal/links",
+         tag="portal")
+def join_link_create(ctx: Context, p: JoinLinkIn) -> JoinLinkMade:
+    modules.require(ctx, MODULE)
+    made = links.make(ctx.session, "join", label=p.label, days=p.days)
+    return JoinLinkMade(**_link_out(made.link).model_dump(), path=f"/join#{made.token}")
+
+
+def cleanup(s: Session) -> None:
+    """Delete what the portal no longer needs after the kept days (portal settings, default 90): sign-ups that were
+    never accepted, and sign-up links that were used, revoked or expired (their labels name people)."""
+    days = consents.portal_settings(s).keep_days
+    limit = (datetime.now(UTC) - timedelta(days=days)).replace(microsecond=0).isoformat()
+    for a in s.scalars(select(Application).where(Application.accepted_at.is_(None), Application.created_at < limit)):
+        s.delete(a)
+    for link in s.scalars(select(PersonalLink).where(PersonalLink.kind == "join", or_(
+            PersonalLink.used_at < limit, PersonalLink.revoked_at < limit, PersonalLink.expires_at < limit))):
+        s.delete(link)
+
+
+@command("join_link_list", "Sign-up links: open, used, expired or revoked (newest first). Links done for longer than "
+         "the kept days are deleted.", input=Empty, output=JoinLinkList, method="GET", path="/portal/links",
+         tag="portal", write=True, audit=False)
+def join_link_list(ctx: Context, _: Empty) -> JoinLinkList:
+    modules.require(ctx, MODULE)
+    cleanup(ctx.session)
+    rows = ctx.session.scalars(select(PersonalLink).where(PersonalLink.kind == "join")
+                               .order_by(PersonalLink.id.desc()))
+    return JoinLinkList(items=[_link_out(link) for link in rows])
+
+
+@command("join_link_revoke", "Stop a sign-up link at once.", input=ById, output=JoinLinkOut, method="POST",
+         path="/portal/links/{id}/revoke", tag="portal")
+def join_link_revoke(ctx: Context, p: ById) -> JoinLinkOut:
+    modules.require(ctx, MODULE)
+    link = ctx.session.get(PersonalLink, p.id)
+    if link is None or link.kind != "join":
+        raise NotFound()
+    links.revoke(link)
+    return _link_out(link)
+
+
+@command("join_link_delete", "Delete a sign-up link with its label (an open one stops working).", input=ById,
+         output=Ok, method="DELETE", path="/portal/links/{id}", tag="portal")
+def join_link_delete(ctx: Context, p: ById) -> Ok:
+    modules.require(ctx, MODULE)
+    link = ctx.session.get(PersonalLink, p.id)
+    if link is None or link.kind != "join":
+        raise NotFound()
+    ctx.session.delete(link)
+    return Ok()
+
+
+# --- the public page -------------------------------------------------------------------------------------------------
+
+
+class Mandate(Out):
+    creditor_name: str
+    creditor_id: str
+    mandate_text: str  # the mandate wording in the reader's language
+
+
+class JoinPage(Out):
+    club: str
+    texts: list[consents.PublicText]
+    mandate: Mandate | None  # set when the club collects fees by direct debit
+
+
+MANDATE = {
+    "en": "I authorise {creditor} to collect payments from my account by SEPA direct debit. At the same time I "
+          "instruct my bank to pay the direct debits drawn by {creditor} on my account. Note: I can demand a refund "
+          "of the debited amount within eight weeks, starting with the debit date, under the conditions agreed "
+          "with my bank. Creditor identifier: {creditor_id}. The mandate reference will be sent to me.",
+    "de": "Ich ermächtige {creditor}, Zahlungen von meinem Konto mittels SEPA-Lastschrift einzuziehen. Zugleich weise "
+          "ich mein Kreditinstitut an, die von {creditor} auf mein Konto gezogenen Lastschriften einzulösen. Hinweis: "
+          "Ich kann innerhalb von acht Wochen, beginnend mit dem Belastungsdatum, die Erstattung des belasteten "
+          "Betrages verlangen. Es gelten dabei die mit meinem Kreditinstitut vereinbarten Bedingungen. "
+          "Gläubiger-Identifikationsnummer: {creditor_id}. Die Mandatsreferenz wird mir gesondert mitgeteilt.",
+}
+
+
+def _mandate(s: Session, lang: str) -> Mandate | None:
+    if not modules.enabled(s).get("fees"):
+        return None
+    f = fee_settings(s)
+    if not (f.creditor_name and f.creditor_id):
+        return None
+    text = (MANDATE.get(lang) or MANDATE["en"]).format(creditor=f.creditor_name, creditor_id=f.creditor_id)
+    return Mandate(creditor_name=f.creditor_name, creditor_id=f.creditor_id, mandate_text=text)
+
+
+def _portal_on(s: Session) -> None:
+    if not modules.enabled(s).get(MODULE):
+        raise CommandError("link_invalid", 404)  # strangers learn nothing about the club's set-up
+
+
+@command("join_page", "What the sign-up page shows (public, with the link's token): the club, the texts to answer "
+         "and the mandate wording. Nothing about any member.", input=links.TokenIn, output=JoinPage, method="POST",
+         path="/public/join/page", access="link", tag="portal", write=False)
+def join_page(ctx: Context, p: links.TokenIn) -> JoinPage:
+    s = ctx.session
+    _portal_on(s)
+    links.resolve(s, "join", p.token, ctx.client_ip)
+    look = club_settings.load(s, "look", club_settings.ClubLook)
+    return JoinPage(club=look.name, texts=consents.public_texts(s, ctx.lang), mandate=_mandate(s, ctx.lang))
+
+
+class JoinContact(In):
+    """A guardian or emergency contact as the sign-up form takes it: what a stranger may set, nothing else (no
+    WhatsApp consent, no notes, no ids)."""
+
+    kind: Literal["guardian", "emergency"]
+    name: Name
+    relation: Annotated[str, StringConstraints(max_length=60)] = ""
+    phone: Phone = ""
+    email: Email = ""
+
+
+class JoinPerson(In):
+    first_name: Name
+    last_name: Name
+    birth_date: Day
+    gender: Annotated[str, StringConstraints(pattern=r"^(|f|m|d)$")] = ""
+    street: ShortText
+    postcode: Annotated[str, StringConstraints(min_length=1, max_length=12)]
+    city: ShortText
+    country: Country = "DE"
+    phone: Phone = ""
+    email: Email = ""
+    language: Language = ""
+    contacts: list[JoinContact] = Field(default=[], max_length=2)
+
+
+class JoinIn(links.TokenIn):
+    """One person per link; a family signs up with one link per person."""
+
+    person: JoinPerson
+    wants_to_join_on: Day | None = None
+    account_holder: ShortText = ""
+    iban: Annotated[str, StringConstraints(max_length=42)] = ""
+    mandate_agreed: bool = False
+    answers: dict[int, bool] = {}  # consent text id -> agreed
+    message: Annotated[str, StringConstraints(max_length=2000)] = ""  # a note to the board
+
+    @model_validator(mode="after")
+    def _join_day(self) -> "JoinIn":
+        day = self.wants_to_join_on
+        if day is not None and not (today() - timedelta(days=31) <= day <= today() + timedelta(days=366)):
+            raise ValueError("wants_to_join_on must lie between a month ago and a year ahead")
+        return self
+
+
+def _minor(p: JoinPerson) -> bool:
+    return age_on(p.birth_date, today()) < 18
+
+
+def _submit_hash(p: JoinIn) -> str:
+    return hashlib.sha256(p.model_dump_json(exclude={"token"}).encode()).hexdigest()
+
+
+@command("join_submit", "Send a sign-up (public, with the link's token). It waits for the board; the link is used "
+         "up. Nothing is sent back but \"received\".", input=JoinIn, output=Ok, method="POST",
+         path="/public/join/submit", access="link", tag="portal")
+def join_submit(ctx: Context, p: JoinIn) -> Ok:
+    s = ctx.session
+    _portal_on(s)
+    digest = _submit_hash(p)
+    try:
+        link = links.resolve(s, "join", p.token, ctx.client_ip)
+    except CommandError as exc:
+        # The same sign-up sent again (the answer to the first send got lost): it arrived, say so.
+        used = links.find(s, p.token)
+        if exc.code == "link_invalid" and used is not None and used.kind == "join" and used.used_at and s.scalar(
+                select(Application.id).where(Application.link_id == used.id, Application.submit_hash == digest)):
+            return Ok()
+        raise
+    if _minor(p.person) and not any(c.kind == "guardian" for c in p.person.contacts):
+        raise CommandError("guardian_required", 400)
+    if p.iban:
+        value = iban.normalise(p.iban)
+        if problem := iban.problem(value):
+            raise CommandError(f"bad_iban_{problem}", 400, iban.masked(value) or value[:4])
+        if not p.account_holder:
+            raise CommandError("account_holder_missing", 400)
+        if _mandate(s, ctx.lang) is not None and not p.mandate_agreed:
+            raise CommandError("mandate_required", 400)
+    consents.check_answers(s, p.answers, ctx.lang, sign_up=True)
+    data = p.model_dump(mode="json", exclude={"token"})
+    if _minor(p.person):  # a guardian declares for a child: consents and mandate are theirs
+        data["declared_by"] = next(c.name for c in p.person.contacts if c.kind == "guardian")
+    s.add(Application(link_id=link.id, display_name=f"{p.person.first_name} {p.person.last_name}",
+                      data_enc=crypto.encrypt(json.dumps(data, ensure_ascii=False)), submit_hash=digest))
+    links.use(link)
+    ctx.actor = links.actor(link)
+    return Ok()
+
+
+# --- applications for the board --------------------------------------------------------------------------------------
+
+class ApplicationRow(Out):
+    id: int
+    display_name: str
+    created_at: str
+    link_label: str
+    member_id: int | None  # set once accepted
+    accepted_at: str | None
+
+
+class ApplicationList(Out):
+    items: list[ApplicationRow]
+    waiting: int  # not accepted yet
+    keep_days: int  # waiting ones older than this are deleted
+
+
+class AnsweredText(Out):
+    id: int
+    topic: str
+    title: str
+    version: int
+    current: bool  # still the version asked today
+    agreed: bool
+
+
+class Duplicate(Out):
+    id: int
+    name: str
+    member_no: str | None
+
+
+class ApplicationOut(ApplicationRow):
+    person: JoinPerson | None  # None after accepting: the data went into the member
+    wants_to_join_on: date | None
+    account_holder: str
+    iban_masked: str
+    mandate_agreed: bool
+    answers: list[AnsweredText]
+    message: str
+    possible_duplicates: list[Duplicate]  # members with the same name and birth date
+
+
+def _decrypt(a: Application) -> dict:
+    try:
+        return json.loads(crypto.decrypt(a.data_enc))
+    except crypto.InvalidToken as exc:
+        raise CommandError("data_key_wrong", 500) from exc
+
+
+def _row(a: Application, labels: dict[int, str]) -> ApplicationRow:
+    return ApplicationRow(id=a.id, display_name=a.display_name, created_at=a.created_at,
+                          link_label=labels.get(a.link_id or 0, ""), member_id=a.member_id, accepted_at=a.accepted_at)
+
+
+def _labels(s: Session, link_ids: list[int | None]) -> dict[int, str]:
+    ids = [i for i in link_ids if i]
+    return dict(s.execute(select(PersonalLink.id, PersonalLink.label).where(PersonalLink.id.in_(ids))).all())
+
+
+@command("application_list", "Sign-ups sent through the portal, the newest first. Sign-ups not accepted within the "
+         "kept days (portal settings) are deleted.", input=Empty, output=ApplicationList, method="GET",
+         path="/portal/applications", tag="portal", write=True, audit=False)
+def application_list(ctx: Context, _: Empty) -> ApplicationList:
+    modules.require(ctx, MODULE)
+    s = ctx.session
+    cleanup(s)
+    s.flush()
+    rows = list(s.scalars(select(Application).order_by(Application.id.desc()).limit(500)))
+    labels = _labels(s, [a.link_id for a in rows])
+    waiting = s.scalar(select(func.count()).select_from(Application).where(Application.accepted_at.is_(None))) or 0
+    return ApplicationList(items=[_row(a, labels) for a in rows], waiting=waiting,
+                           keep_days=consents.portal_settings(s).keep_days)
+
+
+def _load(s: Session, application_id: int) -> Application:
+    a = s.get(Application, application_id)
+    if a is None:
+        raise NotFound()
+    return a
+
+
+def _answered(s: Session, answers: dict[str, bool], lang: str) -> list[AnsweredText]:
+    """The texts the person answered, as they were then (not today's versions)."""
+    ids = [int(k) for k in answers]
+    current = {t.id for t in consents.current_texts(s)}
+    out = []
+    for t in s.scalars(select(ConsentText).where(ConsentText.id.in_(ids)).order_by(ConsentText.id)):
+        out.append(AnsweredText(id=t.id, topic=t.topic, title=consents.wording(t, lang).title, version=t.version,
+                                current=t.id in current, agreed=bool(answers[str(t.id)])))
+    return out
+
+
+def _duplicates(s: Session, person: dict) -> list[Duplicate]:
+    rows = s.scalars(select(Member).where(
+        func.vh_fold(Member.first_name) == func.vh_fold(person["first_name"]),
+        func.vh_fold(Member.last_name) == func.vh_fold(person["last_name"]),
+        or_(Member.birth_date.is_(None), Member.birth_date == person.get("birth_date"))).limit(5))
+    return [Duplicate(id=m.id, name=f"{m.first_name} {m.last_name}", member_no=m.member_no) for m in rows]
+
+
+@command("application_get", "One sign-up with what the person entered (the IBAN masked), the texts as answered and "
+         "members who may be the same person.", input=ById, output=ApplicationOut, method="GET",
+         path="/portal/applications/{id}", tag="portal")
+def application_get(ctx: Context, p: ById) -> ApplicationOut:
+    modules.require(ctx, MODULE)
+    s = ctx.session
+    a = _load(s, p.id)
+    data = _decrypt(a)
+    person = data.get("person")
+    return ApplicationOut(**_row(a, _labels(s, [a.link_id])).model_dump(),
+                          person=JoinPerson.model_validate(person) if person else None,
+                          wants_to_join_on=data.get("wants_to_join_on"), account_holder=data.get("account_holder", ""),
+                          iban_masked=data.get("iban_masked") or iban.masked(iban.normalise(data.get("iban", ""))),
+                          mandate_agreed=data.get("mandate_agreed", False),
+                          answers=_answered(s, data.get("answers", {}), ctx.lang), message=data.get("message", ""),
+                          possible_duplicates=_duplicates(s, person) if person and a.accepted_at is None else [])
+
+
+class AcceptIn(In):
+    id: int
+    joined_on: Day | None = None  # default: the wished date, else today
+
+
+class Accepted(Out):
+    id: int
+    member_id: int
+
+
+def _proof(data: dict) -> dict:
+    """What an accepted sign-up keeps as proof (until the PDF of step 4c): who declared what and when; the address and
+    the full IBAN are in the member now and are dropped here."""
+    keep = {k: data.get(k) for k in ("wants_to_join_on", "account_holder", "mandate_agreed", "answers", "message",
+                                      "declared_by")}
+    keep["iban_masked"] = iban.masked(iban.normalise(data.get("iban", "")))
+    return keep
+
+
+@command("application_accept", "Accept a sign-up: makes the member with contacts, bank data and mandate (signed on "
+         "the day of the sign-up) and records the consent answers as given that day. The sign-up keeps only what "
+         "proves the declarations; deleting the member deletes it too.", input=AcceptIn, output=Accepted,
+         method="POST", path="/portal/applications/{id}/accept", tag="portal")
+def application_accept(ctx: Context, p: AcceptIn) -> Accepted:
+    modules.require(ctx, MODULE)
+    s = ctx.session
+    a = _load(s, p.id)
+    if a.accepted_at is not None:
+        raise CommandError("application_done", 409)
+    data = _decrypt(a)
+    joined = p.joined_on or (date.fromisoformat(data["wants_to_join_on"]) if data.get("wants_to_join_on") else today())
+    person = dict(data["person"])
+    contacts = [ContactIn.model_validate({**c, "receives_messages": True}).model_dump(mode="json")
+                for c in person.pop("contacts", [])]
+    fields = {**person, "joined_on": joined.isoformat(), "contacts": contacts}
+    if data.get("iban"):
+        fields |= {"iban": data["iban"], "account_holder": data["account_holder"]}
+        if data.get("mandate_agreed"):
+            fields["mandate_signed_on"] = a.created_at[:10]
+    try:
+        payload = MemberCreate.model_validate({k: v for k, v in fields.items() if v not in ("", None, [])})
+    except ValidationError as exc:
+        raise input_error(exc) from exc
+    member = member_create(ctx, payload)
+    audit(ctx, "member_create", str(member.id), sorted(payload.model_fields_set))
+    # The answers were given to the versions shown then, on the day of the sign-up; they are recorded as such.
+    answers = {int(k): v for k, v in data.get("answers", {}).items()}
+    known = set(s.scalars(select(ConsentText.id).where(ConsentText.id.in_(answers))))
+    consents.record(s, member.id, {k: v for k, v in answers.items() if k in known}, "portal",
+                    recorded_by=data.get("declared_by") or "", at=a.created_at)
+    a.member_id, a.accepted_at = member.id, utcnow()
+    a.data_enc = crypto.encrypt(json.dumps(_proof(data), ensure_ascii=False))
+    return Accepted(id=a.id, member_id=member.id)
+
+
+@command("application_delete", "Delete a sign-up and everything the person entered (also after accepting: the "
+         "member stays).", input=ById, output=Ok, method="DELETE", path="/portal/applications/{id}", tag="portal")
+def application_delete(ctx: Context, p: ById) -> Ok:
+    modules.require(ctx, MODULE)
+    ctx.session.delete(_load(ctx.session, p.id))
+    return Ok()

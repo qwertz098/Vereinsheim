@@ -139,7 +139,9 @@ def _endpoint(cmd: Command):
 
     def who(request: Request) -> Caller:
         # A dependency, so FastAPI runs it before it validates the input: a stranger learns nothing about the input.
-        return _caller(request, cmd.access, cmd.write)
+        # A GET never needs the CSRF header: the few that write (audit entries, download times, clean-up of old
+        # sign-ups) change nothing a forged request could use.
+        return _caller(request, cmd.access, cmd.method != "GET")
 
     async def endpoint(request: Request, caller_: Caller, **kwargs: Any) -> Any:
         payload: dict[str, Any] = {}
@@ -303,7 +305,8 @@ def install_error_handlers(app: FastAPI) -> None:
         problems = "; ".join(f"{'.'.join(str(x) for x in loc) or 'input'}: {e.get('msg')}"
                              for loc, e in zip(errors, exc.errors(), strict=True))
         fields = sorted({str(loc[0]) for loc in errors if loc})
-        return _error(request, CommandError("invalid_input", 422, problems, fields=fields))
+        paths = sorted({".".join(str(x) for x in loc) for loc in errors if loc})
+        return _error(request, CommandError("invalid_input", 422, problems, fields=fields, paths=paths))
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:

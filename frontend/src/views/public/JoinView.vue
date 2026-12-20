@@ -1,0 +1,190 @@
+<script setup lang="ts">
+// The sign-up page of a personal link (/join#<token>). It shows nothing about members: only the club, the texts and
+// the mandate wording; what is entered goes to the board, nothing comes back.
+import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import { useRouter } from "vue-router";
+
+import { api, ApiError } from "../../api";
+import ConsentTexts, { type PublicText } from "../../components/ConsentTexts.vue";
+import ErrorNote from "../../components/ErrorNote.vue";
+import PublicFrame from "../../components/PublicFrame.vue";
+import { useAction } from "../../composables";
+import { todayIso } from "../../dates";
+import { currentLocale } from "../../i18n";
+import { EMAIL_PATTERN, PHONE_PATTERN, forgetLink, linkToken, loadDraft, saveDraft } from "../../publicLink";
+
+interface Page {
+  club: string;
+  texts: PublicText[];
+  mandate: { creditor_name: string; creditor_id: string; mandate_text: string } | null;
+}
+
+const KIND = "join";
+const { t } = useI18n();
+const token = linkToken(KIND, useRouter());
+const page = ref<Page | null>(null);
+const state = ref<"loading" | "form" | "sent" | "invalid" | "failed">("loading");
+const loadError = ref<unknown>(null);
+const { error, busy, run } = useAction();
+const draft = reactive({
+  person: { first_name: "", last_name: "", birth_date: "", gender: "", street: "", postcode: "", city: "", country: "DE", phone: "", email: "" },
+  guardian: { name: "", phone: "", email: "" },
+  bank: { account_holder: "", iban: "", mandate_agreed: false },
+  joinOn: "",
+  message: "",
+});
+Object.assign(draft, loadDraft<typeof draft>(KIND) ?? {});
+watch(draft, () => saveDraft(KIND, draft), { deep: true });
+const answers = reactive<Record<number, boolean | null>>({});
+// Plain names for inputs the server may refuse (see ErrorNote).
+const labels = computed<Record<string, string>>(() => {
+  const out: Record<string, string> = {};
+  for (const k of ["first_name", "last_name", "birth_date", "street", "postcode", "city", "country", "phone", "email"])
+    out[`person.${k}`] = t(`members.${{ first_name: "firstName", last_name: "lastName", birth_date: "birthDate" }[k] ?? k}`);
+  for (const k of ["name", "phone", "email"]) out[`person.contacts.0.${k}`] = `${t("join.guardian")}: ${t(`members.${k}`)}`;
+  Object.assign(out, { account_holder: t("members.accountHolder"), iban: t("members.iban"), wants_to_join_on: t("join.joinOn"), message: t("join.message") });
+  return out;
+});
+const isChild = () => {
+  if (!draft.person.birth_date) return false;
+  const [y, m, d] = draft.person.birth_date.split("-").map(Number) as [number, number, number];
+  const [ty, tm, td] = todayIso().split("-").map(Number) as [number, number, number];
+  return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0) < 18;
+};
+const monthAgo = () => {
+  const d = new Date(`${todayIso()}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 31);
+  return d.toISOString().slice(0, 10);
+};
+
+async function load(): Promise<void> {
+  state.value = "loading";
+  loadError.value = null;
+  if (!token) {
+    state.value = "invalid";
+    return;
+  }
+  try {
+    page.value = await api.post<Page>("/public/join/page", { token });
+    for (const text of page.value.texts) if (!(text.id in answers)) answers[text.id] = null;
+    state.value = "form";
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      forgetLink(KIND);
+      state.value = "invalid";
+    } else {
+      loadError.value = err;
+      state.value = "failed";
+    }
+  }
+}
+
+onMounted(load);
+
+async function send(): Promise<void> {
+  const { guardian, bank, person } = draft;
+  const contacts = isChild() && guardian.name ? [{ kind: "guardian", name: guardian.name, phone: guardian.phone, email: guardian.email }] : [];
+  await run(() =>
+    api.post("/public/join/submit", {
+      token,
+      person: { ...person, language: currentLocale(), contacts },
+      wants_to_join_on: draft.joinOn || null,
+      ...(bank.iban ? bank : {}),
+      answers: Object.fromEntries(Object.entries(answers).filter(([, v]) => v !== null)),
+      message: draft.message,
+    }),
+  );
+  if (!error.value) {
+    forgetLink(KIND);
+    state.value = "sent";
+  } else if (error.value instanceof ApiError && error.value.code === "consent_outdated") {
+    for (const key of Object.keys(answers)) delete answers[Number(key)];
+    await load(); // the new texts are shown; the server's text asks to answer them again
+  }
+}
+</script>
+
+<template>
+  <PublicFrame>
+    <p v-if="state === 'loading'" class="muted">…</p>
+    <div v-else-if="state === 'invalid'" class="card">
+      <h1>{{ t("join.invalidTitle") }}</h1>
+      <p>{{ t("join.invalid") }}</p>
+    </div>
+    <div v-else-if="state === 'failed'" class="card stack">
+      <ErrorNote :error="loadError" />
+      <div class="actions"><button class="primary" type="button" @click="load">{{ t("common.retry") }}</button></div>
+    </div>
+    <div v-else-if="state === 'sent'" class="card">
+      <h1>{{ t("join.sentTitle") }}</h1>
+      <p>{{ t("join.sent") }}</p>
+    </div>
+    <form v-else-if="page" class="stack" @submit.prevent="send">
+      <h1>{{ t("join.title", [page.club]) }}</h1>
+      <p class="muted">{{ t("join.intro") }}</p>
+      <section class="card stack">
+        <h2>{{ t("members.person") }}</h2>
+        <div class="fields">
+          <label class="field"><span>{{ t("members.firstName") }}</span><input v-model="draft.person.first_name" required maxlength="200" autocomplete="given-name" /></label>
+          <label class="field"><span>{{ t("members.lastName") }}</span><input v-model="draft.person.last_name" required maxlength="200" autocomplete="family-name" /></label>
+          <label class="field"><span>{{ t("members.birthDate") }}</span><input v-model="draft.person.birth_date" type="date" required :max="todayIso()" autocomplete="bday" /></label>
+          <label class="field">
+            <span>{{ t("members.gender") }}</span>
+            <select v-model="draft.person.gender">
+              <option value="">–</option>
+              <option value="f">{{ t("members.genders.f") }}</option>
+              <option value="m">{{ t("members.genders.m") }}</option>
+              <option value="d">{{ t("members.genders.d") }}</option>
+            </select>
+          </label>
+          <label class="field"><span>{{ t("members.street") }}</span><input v-model="draft.person.street" required maxlength="200" autocomplete="street-address" /></label>
+          <label class="field"><span>{{ t("members.postcode") }}</span><input v-model="draft.person.postcode" required maxlength="12" autocomplete="postal-code" /></label>
+          <label class="field"><span>{{ t("members.city") }}</span><input v-model="draft.person.city" required maxlength="200" autocomplete="address-level2" /></label>
+          <label class="field">
+            <span>{{ t("members.country") }}</span>
+            <input v-model="draft.person.country" required maxlength="2" minlength="2" pattern="[A-Za-z]{2}" autocomplete="country" :title="t('join.countryHint')" />
+          </label>
+          <label class="field">
+            <span>{{ t("members.phone") }}</span>
+            <input v-model="draft.person.phone" type="tel" maxlength="40" :pattern="PHONE_PATTERN" :title="t('join.phoneHint')" autocomplete="tel" />
+          </label>
+          <label class="field"><span>{{ t("members.email") }}</span><input v-model="draft.person.email" type="email" maxlength="254" :pattern="EMAIL_PATTERN" autocomplete="email" /></label>
+          <label class="field"><span>{{ t("join.joinOn") }}</span><input v-model="draft.joinOn" type="date" :min="monthAgo()" /></label>
+        </div>
+      </section>
+      <section v-if="isChild()" class="card stack">
+        <h2>{{ t("join.guardian") }}</h2>
+        <p class="muted">{{ t("join.guardianIntro") }}</p>
+        <div class="fields">
+          <label class="field"><span>{{ t("members.name") }}</span><input v-model="draft.guardian.name" required maxlength="200" /></label>
+          <label class="field"><span>{{ t("members.phone") }}</span><input v-model="draft.guardian.phone" type="tel" maxlength="40" :pattern="PHONE_PATTERN" :title="t('join.phoneHint')" /></label>
+          <label class="field"><span>{{ t("members.email") }}</span><input v-model="draft.guardian.email" type="email" maxlength="254" :pattern="EMAIL_PATTERN" /></label>
+        </div>
+      </section>
+      <section v-if="page.mandate" class="card stack">
+        <h2>{{ t("join.mandateTitle") }}</h2>
+        <p class="muted">{{ t("join.ibanOptional") }}</p>
+        <div class="fields">
+          <label class="field"><span>{{ t("members.accountHolder") }}</span><input v-model="draft.bank.account_holder" :required="!!draft.bank.iban" maxlength="200" autocomplete="name" /></label>
+          <label class="field"><span>{{ t("members.iban") }}</span><input v-model="draft.bank.iban" autocomplete="off" spellcheck="false" maxlength="42" placeholder="DE00 0000 0000 0000 0000 00" /></label>
+        </div>
+        <p class="mandate">{{ page.mandate.mandate_text }}</p>
+        <label class="check"><input v-model="draft.bank.mandate_agreed" type="checkbox" :required="!!draft.bank.iban" /> {{ t(isChild() ? "join.mandateAgreeGuardian" : "join.mandateAgree") }}</label>
+      </section>
+      <ConsentTexts :texts="page.texts" :answers="answers" />
+      <section class="card stack">
+        <label class="field"><span>{{ t("join.message") }}</span><textarea v-model="draft.message" rows="3" maxlength="2000" /></label>
+      </section>
+      <ErrorNote :error="error" :labels="labels" />
+      <div class="actions"><button class="primary" type="submit" :disabled="busy">{{ t("join.send") }}</button></div>
+    </form>
+  </PublicFrame>
+</template>
+
+<style scoped>
+.mandate {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+</style>

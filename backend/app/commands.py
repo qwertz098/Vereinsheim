@@ -53,7 +53,8 @@ def input_error(exc: ValidationError) -> CommandError:
     problems = "; ".join(f"{'.'.join(str(x) for x in e.get('loc', ())) or 'input'}: {e.get('msg')}"
                          for e in exc.errors())
     fields = sorted({str(e["loc"][0]) for e in exc.errors() if e.get("loc")})
-    return CommandError("invalid_input", 422, problems, fields=fields)
+    paths = sorted({".".join(str(x) for x in e["loc"]) for e in exc.errors() if e.get("loc")})
+    return CommandError("invalid_input", 422, problems, fields=fields, paths=paths)
 
 
 @dataclass

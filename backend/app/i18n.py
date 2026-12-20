@@ -174,6 +174,48 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "No payer in this run has a complete SEPA mandate (IBAN, reference, date).",
         "de": "Kein Zahler in diesem Lauf hat ein vollständiges SEPA-Mandat (IBAN, Referenz, Datum).",
     },
+    "link_invalid": {
+        "en": "This link is not valid (any more). Please ask the club for a new one.",
+        "de": "Dieser Link ist nicht (mehr) gültig. Bitte beim Verein einen neuen erfragen.",
+    },
+    "unknown_language": {"en": "Unknown language: {0}.", "de": "Unbekannte Sprache: {0}."},
+    "topic_answered": {
+        "en": "{0} answers exist for this text; retire it instead of deleting it (its answers stay for the record).",
+        "de": "Zu diesem Text gibt es {0} Antworten; statt zu löschen den Text zurückziehen (die Antworten bleiben "
+              "als Nachweis).",
+    },
+    "consent_outdated": {
+        "en": "A text has changed meanwhile. The new texts are shown now; please answer them again.",
+        "de": "Ein Text hat sich inzwischen geändert. Die neuen Texte stehen jetzt da; bitte noch einmal antworten.",
+    },
+    "consent_required": {
+        "en": "Please agree to “{0}”; without it the club cannot take you in.",
+        "de": "Bitte „{0}“ zustimmen; ohne diese Zustimmung kann der Verein dich nicht aufnehmen.",
+    },
+    "consent_required_member": {
+        "en": "Please agree to “{0}”; the club needs this agreement from every member.",
+        "de": "Bitte „{0}“ zustimmen; diese Zustimmung braucht der Verein von jedem Mitglied.",
+    },
+    "nothing_answered": {
+        "en": "Please answer at least one text.", "de": "Bitte mindestens einen Text beantworten."},
+    "guardian_required": {
+        "en": "For a child, please name a parent or guardian.",
+        "de": "Bei einem Kind bitte einen Elternteil oder Erziehungsberechtigten angeben.",
+    },
+    "member_not_current": {
+        "en": "Member {0} is not a member today; confirmation links are for today's members.",
+        "de": "Mitglied {0} ist heute kein Mitglied; Bestätigungslinks gibt es nur für heutige Mitglieder.",
+    },
+    "editorial_needs_text": {
+        "en": "An editorial correction needs an earlier version of the text.",
+        "de": "Eine redaktionelle Korrektur braucht eine frühere Fassung des Textes.",
+    },
+    "mandate_required": {
+        "en": "With an IBAN, please agree to the SEPA direct debit mandate.",
+        "de": "Mit IBAN bitte dem SEPA-Lastschriftmandat zustimmen.",
+    },
+    "application_done": {
+        "en": "This sign-up was accepted already.", "de": "Diese Anmeldung wurde schon angenommen."},
     "internal": {"en": "Something went wrong on the server.", "de": "Auf dem Server ist etwas schiefgegangen."},
 }
 

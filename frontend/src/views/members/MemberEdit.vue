@@ -49,6 +49,19 @@ interface FeeInfo {
   category_now: number | null;
 }
 const fee = ref<FeeInfo | null>(null);
+interface ConsentAnswer {
+  topic: string;
+  title: string;
+  agreed: boolean | null;
+  version: number | null;
+  current_version: number;
+  at: string | null;
+  via: string | null;
+  recorded_by: string;
+}
+const consentAnswers = ref<ConsentAnswer[]>([]);
+const paper = ref<Record<string, string>>({});
+const paperBy = ref("");
 const feeLoaded = ref("");
 const feeCategories = ref<{ id: number; name: string }[]>([]);
 const groupLabel = (id: number) => groups.value.find((g) => g.id === id)?.label ?? String(id);
@@ -85,6 +98,7 @@ async function load(): Promise<void> {
   structure.value = s;
   families.value = f.items.map((x) => ({ id: x.id, label: x.name }));
   adopt(isNew.value ? null : await api.get<Member>(`/members/${route.params.id}`));
+  if (!isNew.value) consentAnswers.value = (await api.get<{ items: ConsentAnswer[] }>(`/members/${route.params.id}/consents`)).items;
   if (modules.fees) {
     feeCategories.value = (await api.get<{ items: { id: number; name: string }[] }>("/fees/categories")).items;
     fee.value = isNew.value ? { category_id: null, exempt: false, category_now: null } : await api.get<FeeInfo>(`/members/${route.params.id}/fee`);
@@ -167,6 +181,20 @@ function pickGroup(id: number | null): void {
 /** Ticking keeps a consent date that was already there; a new consent is dated today. */
 function setConsent(target: { whatsapp_on: string; consentWas?: string }, on: boolean, was = ""): void {
   target.whatsapp_on = on ? target.consentWas || was || todayIso() : "";
+}
+
+async function recordPaper(): Promise<void> {
+  const r = await run(async () => {
+    const texts = (await api.get<{ items: { id: number; topic: string; retired: boolean }[] }>("/consents/texts")).items;
+    const answers = Object.fromEntries(
+      texts.filter((x) => !x.retired && paper.value[x.topic]).map((x) => [x.id, paper.value[x.topic] === "yes"]),
+    );
+    return api.post<{ items: ConsentAnswer[] }>(`/members/${route.params.id}/consents`, { answers, via: "paper", recorded_by: paperBy.value });
+  });
+  if (r) {
+    consentAnswers.value = r.items;
+    paper.value = {};
+  }
 }
 
 async function suggestLeaving(): Promise<void> {
@@ -369,6 +397,33 @@ onBeforeRouteLeave(() => !dirty.value || confirm(t("common.discardChanges")));
       <label class="check"><input v-model="fee.exempt" type="checkbox" /> {{ t("members.feeExempt") }}</label>
     </section>
 
+    <section v-if="consentAnswers.length" class="card stack">
+      <h2>{{ t("nav.consents") }}</h2>
+      <table class="list">
+        <tbody>
+          <tr v-for="a in consentAnswers" :key="a.topic">
+            <td>{{ a.title }}</td>
+            <td>
+              <template v-if="a.agreed !== null">{{ a.agreed ? t("consents.yes") : t("consents.no") }}</template>
+              <span v-else class="warn">{{ a.version ? t("consents.oldVersion", [a.version]) : t("consents.missing") }}</span>
+            </td>
+            <td class="muted">{{ a.at ? `${formatDay(a.at.slice(0, 10), locale)} · ${t(`consents.via.${a.via}`)}${a.recorded_by ? ` · ${a.recorded_by}` : ""}` : "" }}</td>
+            <td>
+              <select v-model="paper[a.topic]" :aria-label="t('consents.paper')">
+                <option value="">{{ t("consents.paper") }} …</option>
+                <option value="yes">{{ t("consents.yes") }}</option>
+                <option value="no">{{ t("consents.no") }}</option>
+              </select>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div v-if="Object.values(paper).some(Boolean)" class="actions">
+        <input v-model="paperBy" maxlength="200" :placeholder="t('consents.recordedBy')" :aria-label="t('consents.recordedBy')" />
+        <button type="button" @click="recordPaper">{{ t("consents.recordPaper") }}</button>
+      </div>
+    </section>
+
     <section class="card stack">
       <h2>{{ t("members.notes") }}</h2>
       <textarea v-model="form.notes" rows="3" maxlength="4000" />
@@ -437,6 +492,9 @@ h3 {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+.warn {
+  color: var(--warn);
 }
 .savebar {
   position: sticky;
