@@ -87,6 +87,54 @@ Ein Satz der Art *Aufnahmegebühr* wird einmal berechnet: der Grundbetrag des Ve
 
 **Gut zu wissen:** Für die Mitgliederverwaltung selbst ist meist keine Einwilligung nötig (Vertragszweck), wohl aber die Information; Einwilligungen sind vor allem für Fotos und Veröffentlichungen wichtig. Keine Rechtsberatung.
 
+## Nachrichten
+
+*Nachrichten* erscheint, wenn das Modul eingeschaltet ist. Es sendet E-Mails und WhatsApp-Nachrichten an Mitglieder und an ihre Kontakte, die Vereinsnachrichten bekommen (Eltern von Kindern; *Bekommt Vereinsnachrichten* am Kontakt).
+
+### Eine Nachricht schreiben
+
+1. *Neue Nachricht* › wählen, an wen: **Gruppen** oder **Bereiche** (Suche beim Tippen, mehrere möglich), **ausgewählte Mitglieder** oder den **ganzen Verein**. Gruppen, Bereiche und der Verein meinen die heutigen Mitglieder; namentlich ausgewählte Mitglieder bekommen sie unabhängig vom Status. *Auch an Kontakte* abwählen, um die Eltern wegzulassen.
+2. Den **Weg** wählen: *Nur E-Mail*, *Nur WhatsApp*, *E-Mail und WhatsApp* (beides an jeden) oder *WhatsApp, sonst E-Mail* (WhatsApp, wo es die Person erreicht, E-Mail für die anderen).
+3. Die **Art** wählen: *Information* (Neuigkeiten, Training fällt aus …) oder *Vereinspflicht* (Beiträge, Einladungen zur Mitgliederversammlung, alles, was Mitglieder bekommen müssen). Mitglieder und Kontakte, die Informationen abbestellt haben, bekommen keine Informationen; Pflichtmitteilungen erreichen alle. *Vereinspflicht* nur wählen, wenn es wirklich eine ist.
+4. Betreff und Text schreiben. Ein Text für alle, es wird nichts übersetzt; E-Mails bekommen eine kurze Fußzeile in der Sprache des Empfängers (die Sprache des Mitglieds, sonst deine), warum sie die Nachricht bekommen, und Informations-E-Mails einen persönlichen Abmeldelink. Betreff und Namen sind je eine Zeile (keine Zeilenumbrüche).
+5. *Empfänger zeigen*: Die Liste zeigt, wer sie über welchen Weg bekommt und wer nicht erreichbar ist, mit Grund (keine E-Mail-Adresse, keine WhatsApp-Zustimmung, keine Telefonnummer, keine Handynummer, Nummer ohne Ländervorwahl, Informationen abbestellt). Wer Kontakt von zwei Kindern ist, steht einmal da, und eine Adresse, die mehrere teilen, bekommt eine Nachricht, die alle nennt („Auch für: …“). Den Text danach ändern behält die Liste; wer, Weg oder Art ändern braucht noch einmal *Empfänger zeigen*. *Senden* bleibt aus, solange ein roter Punkt offen ist (kein Betreff für E-Mails, Text zu lang für die WhatsApp-Vorlage, ein Weg nicht eingerichtet).
+6. *Senden*. E-Mails gehen im Hintergrund hinaus; die Seite zeigt den Fortschritt und etwa, wie lange der Rest dauert, man kann sie währenddessen verlassen. Bis zum Senden bleibt der Entwurf im Browser-Tab (auch nach dem Neuladen).
+
+Unmittelbar bevor eine Nachricht hinausgeht, prüft Vereinsheim noch einmal, ob die Person weiter einverstanden ist (WhatsApp-Zustimmung, *Bekommt Vereinsnachrichten*, nicht abbestellt) und ob die Adresse noch dieselbe ist; sonst steht sie auf *nicht gesendet* mit Grund.
+
+**Abbestellen:** Eine Informations-E-Mail endet mit einem persönlichen Link (*Keine Informationen des Vereins mehr …*). Er öffnet eine Seite, die nur den Vornamen und einen Knopf zeigt; ein Klick bestellt für das Mitglied oder den Kontakt die Informationen ab (für alle, die diese Adresse teilen). Der Link braucht die öffentliche Adresse der Seite (`VH_PUBLIC_URL`); ohne sie bittet die E-Mail um eine Antwort. Der Vorstand kann es im Mitgliedsformular wieder einschalten (*Hat Informationen abbestellt*, auch je Kontakt).
+
+**Wer WhatsApp bekommt:** nur, wer ein Datum der WhatsApp-Zustimmung hat (am Mitglied oder am Kontakt) und eine Handynummer. National geschriebene Nummern (0170 …) bekommen die Ländervorwahl des Landes des Mitglieds; für andere Länder die Nummer mit + und Ländervorwahl eintragen. „+49 (0)170 …“, „+49 0170 …“, „0049 …“ und „49 170 …“ werden alle verstanden; viel zu kurze oder zu lange Nummern und Ziffern einer anderen Schrift gelten als unbrauchbar.
+
+### WhatsApp ohne Vereinsnummer (Vorgabe)
+
+Übungsleiter und Vorstand senden aus dem eigenen WhatsApp; Vereinsheim schickt nichts an Meta. Nach *Senden* listet die Nachricht alle, die per WhatsApp zu erreichen sind, mit **WhatsApp öffnen**: Auf dem Handy öffnet sich WhatsApp mit dem fertigen Text, nur noch senden. Beim Zurückkommen fragt die Seite *An … gesendet?*: *Ja, abhaken* hakt ab. *Nur noch offene* blendet die erledigten aus. Ein sehr langer Text passt nicht in den Link: dann erst kopieren (*Text kopieren*) und in jeden Chat einfügen. Für die eigene WhatsApp-Gruppe *Text kopieren* und dort einfügen.
+
+**Übungsleiter** kommen nicht in die Verwaltung (sie ist nur über VPN erreichbar). Sie senden künftig über ihren persönlichen Übungsleiter-Link an ihre eigenen Gruppen (mit den Anwesenheitslisten, Schritt 5), nur an Mitglieder und Eltern, die WhatsApp-Nachrichten zugestimmt haben.
+
+### WhatsApp über die eigene Vereinsnummer
+
+Unter *Nachrichten › Einstellungen* *Über die eigene Vereinsnummer* wählen und die **Telefonnummer-ID** und das **Zugriffstoken** des WhatsApp-Business-Kontos des Vereins eintragen (Meta Business Suite › WhatsApp › API-Einrichtung). Der Server sendet dann jede Nachricht selbst, im Hintergrund wie E-Mails. Eine Nachricht „an eine Gruppe“ ist eine einzelne Nachricht an jede Person; WhatsApp-Gruppen gibt es nicht.
+
+Das Zugriffstoken wird beim Speichern geprüft (nur Buchstaben, Ziffern und `_ - . |`); es wird verschlüsselt gespeichert und nie angezeigt oder protokolliert.
+
+**Gut zu wissen:** Freien Text stellt Meta nur innerhalb von 24 Stunden zu, nachdem die Person der Vereinsnummer zuletzt geschrieben hat. Sonst nimmt Meta nur **genehmigte Vorlagen**: eine Vorlage mit einem Textparameter im Text anlegen (zum Beispiel „Neues aus dem Verein: {{1}}“), genehmigen lassen und ihren Namen **und ihre Sprache** genau wie bei Meta freigegeben eintragen (zum Beispiel `de` oder `en_US`; Meta führt eine Vorlage je Sprache, darum ist die Sprache mit Vorlage Pflicht). Die Nachricht geht dann als dieser Parameter hinein; Zeilenumbrüche werden zu „ · “, Grenze sind 900 Zeichen mit Betreff (ein längerer Text lässt sich nicht senden). Meta berechnet Gespräche, siehe Metas Preisliste.
+
+Fehler, die jeden weiteren Empfänger träfen, halten die Nachricht an (Token oder Nummer falsch, Vorlage fehlt oder in anderer Sprache, Metas Mengenbegrenzung, Meta antwortet nicht); der Rest bleibt offen für *Weiter senden*. Wer WhatsApp auf *Vom eigenen Handy* zurückstellt, hält das Senden über die Vereinsnummer ebenfalls an. Die Graph-API-Version ist eingebaut und steigt mit den Versionen von Vereinsheim; das Feld *Graph-API-Version* überschreibt sie nur.
+
+### Das Protokoll
+
+*Gesendet* listet jede Nachricht mit ihrem Stand, 50 je Seite (*Ältere*, *Neuere*). Eine Nachricht öffnen zeigt jeden Empfänger mit Weg und Status (gesendet, fehlgeschlagen mit Grund, nicht gesendet mit Grund, von Hand zu senden, in WhatsApp geöffnet, von Hand gesendet). **Weiter senden** versucht es noch einmal bei allen, bei denen es fehlschlug oder die beim Abbrechen übrig blieben; **Senden abbrechen** hält eine laufende Nachricht beim nächsten Empfänger an, **Aus dem Protokoll löschen** entfernt sie (nach dem Abbrechen, sobald der letzte Empfänger fertig ist). Werden mehrere Nachrichten gleichzeitig gesendet, kommen sie abwechselnd dran.
+
+Wurde der Server während des Sendens angehalten oder neu gestartet, steht die Nachricht auf *unterbrochen*; von Hand weiter senden (so bekommt sie niemand doppelt). Empfänger, an die der Server gerade übergab, als er anhielt, stehen auf *unklar*: Sie haben die Nachricht vielleicht schon. *Weiter senden* fragt dann: *als gesendet zählen* oder *noch einmal senden*.
+
+**Aufbewahrung:** Der Text einer Nachricht, die Adressen und die Fehlertexte werden nach 90 Tagen gelöscht (*Einstellungen › Aufbewahrung*), geprüft beim Start und stündlich; wer sie wann bekommen hat, bleibt im Protokoll.
+
+### Einstellungen
+
+- **E-Mail (SMTP):** Server, Port und Verschlüsselung (STARTTLS auf Port 587 oder TLS auf 465), Benutzername und Passwort des Vereinspostfachs, Absenderadresse und -name, eine optionale Antwortadresse und wie viele E-Mails pro Minute (die meisten Anbieter begrenzen das). Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt; das Feld leer lassen, um es zu behalten. Eine Anmeldung ohne Verschlüsselung wird abgelehnt, außer der Mailserver läuft auf demselben Rechner (localhost). Adressen mit Sonderzeichen in der Domain (bücher.de) gehen; Sonderzeichen vor dem @ nur, wenn der Mailserver sie kann (SMTPUTF8), sonst schlägt dieser Empfänger mit diesem Grund fehl.
+- **Test senden** an die eigene Adresse vor der ersten Nachricht (Änderungen erst speichern; höchstens fünf Tests in zehn Minuten). Verbindungsprobleme erscheinen als „keine Verbindung zum Server“, ohne den Wortlaut des fremden Servers.
+
 ## Einstellungen
 
 ### Aussehen

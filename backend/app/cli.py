@@ -5,7 +5,8 @@
 set-password  give an administrator a new password (asked twice, not echoed); ends their sign-ins. The way back in
               when the only administrator forgot theirs.
 rotate-key    after putting a new key first in VH_DATA_KEY (the old one behind it, comma-separated): encrypt every
-              IBAN, application and encrypted file again with the new key. Then the old key can be removed.
+              IBAN, application, stored password and encrypted file again with the new key. Then the old key can be
+              removed.
 """
 
 import getpass
@@ -59,7 +60,10 @@ def rotate_key() -> int:
             store = filestore.store_of(row)
             store.rewrite(row, store.read(row))
             files += 1
-    print(f"{count} IBANs and applications and {files} files encrypted with the first key of VH_DATA_KEY. "
+        from . import messages
+
+        count += messages.reencrypt_settings(s)
+    print(f"{count} IBANs, applications and passwords and {files} files encrypted with the first key of VH_DATA_KEY. "
           "The other keys can be removed now.")
     return 0
 

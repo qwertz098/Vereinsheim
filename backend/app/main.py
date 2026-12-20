@@ -39,11 +39,13 @@ def load_commands() -> None:
     from . import consents as _consents  # noqa: F401
     from . import feeruns as _feeruns  # noqa: F401
     from . import members as _members  # noqa: F401
+    from . import messages as _messages  # noqa: F401
     from . import modules as _modules  # noqa: F401
     from . import portal as _portal  # noqa: F401
     from . import settings as _settings  # noqa: F401
     from . import structure as _structure  # noqa: F401
     from . import system as _system  # noqa: F401
+    from . import worker as _worker  # noqa: F401
 
 
 def create_app() -> FastAPI:
@@ -64,6 +66,17 @@ def create_app() -> FastAPI:
         if auth.has_admin(s) and cfg.admin_password:
             log.warning("VH_ADMIN_PASSWORD is still set; remove it from .env, it is only used for the first start.")
     load_commands()
+    from . import worker
+
+    if interrupted := worker.recover():
+        log.warning("%d background jobs were cut off by the last stop; continue them in the app", interrupted)
+    worker.start()  # housekeeping (retention) now and hourly, even if nothing is sent
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        yield
+        # stop sending at the next recipient and wait, so nothing is sent twice by a second process starting
+        await asyncio.to_thread(worker.shutdown)
 
     # The reference for people is in the app (Settings › API); agents read /api/openapi.json. FastAPI's own pages
     # load their scripts from a CDN, which the CSP (and "works without internet") rules out.

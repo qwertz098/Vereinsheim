@@ -1,0 +1,342 @@
+<script setup lang="ts">
+// One sent message: progress of the background job (polled only while it runs, with the recipients refreshed now and
+// then), every recipient with status, and for WhatsApp from one's own phone a link per recipient that opens WhatsApp
+// with the text, to tick off. Coming back from WhatsApp asks whether it was sent.
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { useRoute, useRouter } from "vue-router";
+
+import { api } from "../../api";
+import ErrorNote from "../../components/ErrorNote.vue";
+import { useAction } from "../../composables";
+import { audienceText, stateText } from "./texts";
+import { jobActive, waLink, type Job, type MessageDetail, type Recipient } from "./types";
+
+const { t, te, d } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const message = ref<MessageDetail | null>(null);
+const copied = ref(false);
+const onlyOpen = ref(false);
+const retrying = ref(false);
+const asking = ref<Recipient | null>(null); // back from WhatsApp: asked whether it was sent
+let leftFor: Recipient | null = null; // opened in WhatsApp, not back yet
+const { error, busy, run } = useAction();
+let timer: ReturnType<typeof setTimeout> | undefined;
+let polls = 0;
+let failures = 0;
+const id = computed(() => Number(route.params.id));
+
+const emails = computed(() => message.value?.recipients.filter((r) => r.channel === "email") ?? []);
+const whatsapp = computed(() => message.value?.recipients.filter((r) => r.channel === "whatsapp") ?? []);
+const byHand = computed(() => message.value?.whatsapp_mode === "links");
+const handList = computed(() => (onlyOpen.value ? whatsapp.value.filter((r) => r.status === "open" || r.status === "opened") : whatsapp.value));
+const job = computed(() => message.value?.job ?? null);
+const canResume = computed(
+  () =>
+    !!message.value &&
+    !message.value.body_cleared &&
+    !jobActive(job.value) &&
+    !message.value.unsure &&
+    message.value.recipients.some((r) => r.status === "failed" || r.status === "pending"),
+);
+const openByHand = computed(() => whatsapp.value.filter((r) => r.status === "open" || r.status === "opened").length);
+const etaMinutes = computed(() => {
+  const s = message.value?.eta_seconds;
+  return s === null || s === undefined ? null : Math.round(s / 60);
+});
+
+async function load(): Promise<void> {
+  message.value = await api.get<MessageDetail>(`/messages/${id.value}`);
+  follow();
+}
+
+// Poll the job while it runs (only this page, only then); every third time the recipients too. A failed request is
+// tried again with a growing pause instead of giving up.
+function follow(delay = 1500): void {
+  clearTimeout(timer);
+  const current = message.value?.job;
+  if (!current || !jobActive(current)) return;
+  timer = setTimeout(async () => {
+    try {
+      polls += 1;
+      const fresh = await api.get<Job>(`/jobs/${current.id}`);
+      failures = 0;
+      retrying.value = false;
+      if (message.value) message.value.job = fresh;
+      if (!jobActive(fresh) || polls % 3 === 0) await load();
+      else follow();
+    } catch {
+      failures += 1;
+      retrying.value = true;
+      follow(Math.min(1500 * 2 ** failures, 30000));
+    }
+  }, delay);
+}
+
+function back(): void {
+  // returning from WhatsApp (the tab or the app was left): ask whether the message went out
+  if (document.visibilityState !== "visible" || !leftFor) return;
+  const r = leftFor;
+  leftFor = null;
+  if (r.status !== "done") asking.value = r;
+}
+
+onMounted(() => {
+  void run(load);
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("focus", back);
+});
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  document.removeEventListener("visibilitychange", back);
+  window.removeEventListener("focus", back);
+});
+
+const percent = computed(() => {
+  const j = job.value;
+  return j && j.total ? Math.round(((j.done + j.failed) / j.total) * 100) : 0;
+});
+
+const mark = (r: Recipient, status: "open" | "opened" | "done") =>
+  run(async () => {
+    const fresh = await api.post<Recipient>(`/messages/${id.value}/recipients/${r.id}`, { status });
+    Object.assign(r, fresh);
+  });
+
+function opened(r: Recipient): void {
+  // the link opens WhatsApp (often leaving the page): keepalive lets the note reach the server anyway
+  leftFor = r;
+  asking.value = null;
+  if (r.status !== "open") return;
+  r.status = "opened";
+  api.postKeepalive<Recipient>(`/messages/${id.value}/recipients/${r.id}`, { status: "opened" }).then(
+    (fresh) => Object.assign(r, fresh),
+    (err) => (error.value = err),
+  );
+}
+
+async function answer(sent: boolean): Promise<void> {
+  const r = asking.value;
+  asking.value = null;
+  if (r && sent) await mark(r, "done");
+}
+
+const linkOf = (r: Recipient) => waLink(r.address, message.value?.whatsapp_text ?? "", !!message.value?.link_text);
+const reason = (r: Recipient) => (r.error && te(`messages.missing.${r.error}`) ? t(`messages.missing.${r.error}`) : r.error);
+
+async function copy(): Promise<void> {
+  const text = message.value?.whatsapp_text ?? "";
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // no clipboard access (plain http): select the text so the reader can copy it
+    const area = document.getElementById("wa-text") as HTMLTextAreaElement | null;
+    area?.select();
+    document.execCommand("copy");
+  }
+  copied.value = true;
+  setTimeout(() => (copied.value = false), 2000);
+}
+
+const resume = (unsure: "ask" | "resend" | "skip" = "ask") =>
+  run(async () => {
+    message.value = await api.post<MessageDetail>(`/messages/${id.value}/resume`, { unsure });
+    follow();
+  });
+const cancel = () =>
+  run(async () => {
+    if (!confirm(t("messages.detail.confirmCancel"))) return;
+    message.value = await api.post<MessageDetail>(`/messages/${id.value}/cancel`);
+    follow();
+  });
+const remove = () =>
+  run(async () => {
+    if (!confirm(t("messages.detail.confirmDelete"))) return;
+    await api.del(`/messages/${id.value}`);
+    await router.push({ name: "messages", params: { tab: "log" } });
+  });
+</script>
+
+<template>
+  <p><RouterLink :to="{ name: 'messages', params: { tab: 'log' } }">← {{ t("messages.detail.back") }}</RouterLink></p>
+  <ErrorNote :error="error" />
+  <div v-if="message" class="stack">
+    <h1 class="wrap">{{ message.subject || audienceText(message) }}</h1>
+    <section class="card stack">
+      <p class="muted wrap">
+        {{ d(new Date(message.created_at), "datetime") }} · {{ message.created_by }} · {{ t("messages.detail.audience") }}:
+        {{ audienceText(message) }} · {{ t(`messages.kind.${message.kind}`) }} · {{ t(`messages.route.${message.route}`) }}
+      </p>
+      <div v-if="job">
+        <p>{{ stateText(message) }}</p>
+        <template v-if="jobActive(job) || job.status !== 'done'">
+          <progress :value="percent" max="100" />
+          <p class="muted num">
+            {{ t("messages.job.progress", { done: job.done, total: job.total, failed: job.failed }) }}
+            <template v-if="jobActive(job) && etaMinutes !== null"> · {{ t("messages.job.eta", { n: etaMinutes }, etaMinutes) }}</template>
+          </p>
+          <p v-if="retrying" class="note">{{ t("messages.job.retrying") }}</p>
+        </template>
+      </div>
+      <p v-else>{{ stateText(message) }}</p>
+      <div v-if="message.unsure && !jobActive(job)" class="note stack">
+        <p>{{ t("messages.detail.unsure", { n: message.unsure }, message.unsure) }}</p>
+        <div class="actions">
+          <button type="button" :disabled="busy" @click="resume('skip')">{{ t("messages.detail.unsureSkip") }}</button>
+          <button type="button" :disabled="busy" @click="resume('resend')">{{ t("messages.detail.unsureResend") }}</button>
+        </div>
+      </div>
+      <h2>{{ t("messages.detail.text") }}</h2>
+      <p v-if="message.body_cleared" class="muted">{{ t("messages.detail.textCleared") }}</p>
+      <pre v-else class="body wrap">{{ message.body }}</pre>
+      <div class="actions">
+        <button v-if="jobActive(job)" type="button" :disabled="busy" @click="cancel">{{ t("messages.detail.cancel") }}</button>
+        <button v-if="canResume" type="button" class="primary" :disabled="busy" @click="resume()">{{ t("messages.detail.resume") }}</button>
+        <button v-if="!jobActive(job)" type="button" class="danger" :disabled="busy" @click="remove">{{ t("messages.detail.delete") }}</button>
+      </div>
+    </section>
+
+    <section v-if="whatsapp.length" class="card stack">
+      <h2>{{ byHand ? t("messages.detail.whatsappByHand") : t("messages.detail.whatsappApi") }}</h2>
+      <template v-if="byHand">
+        <p class="muted">{{ t("messages.detail.byHandIntro") }}</p>
+        <p v-if="message.whatsapp_text && !message.link_text" class="note">{{ t("messages.detail.noLinkText") }}</p>
+        <div class="actions spread">
+          <p class="num">{{ t("messages.detail.remaining", { n: openByHand }, openByHand) }}</p>
+          <label class="check"><input v-model="onlyOpen" type="checkbox" /> {{ t("messages.detail.onlyOpen") }}</label>
+        </div>
+        <div v-if="asking" class="note ask" role="alertdialog" :aria-label="t('messages.detail.askSent', { name: asking.name })">
+          <span>{{ t("messages.detail.askSent", { name: asking.name }) }}</span>
+          <div class="actions">
+            <button type="button" class="primary" :disabled="busy" @click="answer(true)">{{ t("messages.detail.askYes") }}</button>
+            <button type="button" @click="answer(false)">{{ t("messages.detail.askNo") }}</button>
+          </div>
+        </div>
+        <ul class="hand">
+          <li v-for="r in handList" :key="r.id" :class="{ done: r.status === 'done' || r.status === 'skipped' }">
+            <label class="check">
+              <input
+                type="checkbox"
+                :checked="r.status === 'done'"
+                :disabled="r.status === 'skipped'"
+                :aria-label="t('messages.detail.ticked')"
+                @change="mark(r, ($event.target as HTMLInputElement).checked ? 'done' : 'open')"
+              />
+              <span>
+                {{ r.name }}
+                <span v-if="r.about" class="muted">· {{ t("messages.contactOf", { names: r.about }) }}</span>
+                <br />
+                <span class="muted num">{{ r.address }} · {{ t(`messages.status.${r.status}`) }}<template v-if="r.error">: {{ reason(r) }}</template></span>
+              </span>
+            </label>
+            <a
+              v-if="message.whatsapp_text && r.address && (r.status === 'open' || r.status === 'opened')"
+              class="button primary"
+              :href="linkOf(r)"
+              target="_blank"
+              rel="noopener noreferrer"
+              @click="opened(r)"
+            >
+              {{ t("messages.detail.openWhatsapp") }}
+            </a>
+          </li>
+        </ul>
+        <template v-if="message.whatsapp_text">
+          <p class="muted">{{ t("messages.detail.copyHint") }}</p>
+          <textarea id="wa-text" class="sr-only" readonly :value="message.whatsapp_text" tabindex="-1" aria-hidden="true" />
+          <div class="actions">
+            <button type="button" @click="copy">{{ t("messages.detail.copy") }}</button>
+            <span v-if="copied" class="muted">{{ t("messages.detail.copied") }}</span>
+          </div>
+        </template>
+      </template>
+      <table v-else class="list">
+        <tbody>
+          <tr v-for="r in whatsapp" :key="r.id">
+            <td>{{ r.name }} <span v-if="r.about" class="muted">· {{ t("messages.contactOf", { names: r.about }) }}</span></td>
+            <td class="num">{{ r.address }}</td>
+            <td :class="{ failed: r.status === 'failed' }">
+              {{ t(`messages.status.${r.status}`) }}<template v-if="r.error">: {{ reason(r) }}</template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section v-if="emails.length" class="card stack">
+      <h2>{{ t("messages.detail.emails") }}</h2>
+      <table class="list">
+        <tbody>
+          <tr v-for="r in emails" :key="r.id">
+            <td class="wrap">{{ r.name }} <span v-if="r.about" class="muted">· {{ t("messages.contactOf", { names: r.about }) }}</span></td>
+            <td class="wrap">{{ r.address }}</td>
+            <td :class="{ failed: r.status === 'failed' }">
+              {{ t(`messages.status.${r.status}`) }}<template v-if="r.error">: {{ reason(r) }}</template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.wrap {
+  overflow-wrap: anywhere;
+}
+.body {
+  white-space: pre-wrap;
+  font: inherit;
+  margin: 0;
+  padding: 10px;
+  background: var(--panel2, var(--bg));
+  border-radius: var(--radius);
+}
+progress {
+  width: 100%;
+  height: 10px;
+}
+.spread {
+  justify-content: space-between;
+  align-items: center;
+}
+.spread p {
+  margin: 0;
+}
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hand {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.hand li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.hand li.done {
+  opacity: 0.6;
+}
+.hand label {
+  align-items: flex-start;
+}
+.hand input {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+}
+.failed {
+  color: var(--danger);
+}
+</style>

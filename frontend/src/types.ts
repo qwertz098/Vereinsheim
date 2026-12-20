@@ -32,6 +32,7 @@ export interface Contact {
   phone: string;
   email: string;
   whatsapp_on: string | null;
+  info_opt_out: boolean;
   receives_messages: boolean;
   notes: string;
 }
@@ -51,6 +52,7 @@ export interface Member {
   phone: string;
   email: string;
   whatsapp_on: string | null;
+  info_opt_out: boolean;
   language: string;
   joined_on: string;
   notice_on: string | null;

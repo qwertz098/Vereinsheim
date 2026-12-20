@@ -23,6 +23,7 @@ const NULLABLE_TEXTS = new Set(["member_no", "mandate_ref"]);
 type ContactForm = Omit<Contact, "whatsapp_on"> & { whatsapp_on: string; consentWas: string };
 type Form = Record<(typeof DATES)[number] | (typeof TEXTS)[number], string> & {
   family_id: number | null;
+  info_opt_out: boolean;
   iban: string;
   removeIban: boolean;
   departments: { id: number | null; department_id: number | null; joined_on: string; left_on: string }[];
@@ -99,6 +100,7 @@ function toForm(m: Member | null): Form {
     f.country = "DE";
   }
   f.family_id = m?.family?.id ?? null;
+  f.info_opt_out = m?.info_opt_out ?? false;
   f.iban = "";
   f.removeIban = false;
   f.departments = (m?.departments ?? []).map((x) => ({ id: x.id, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on ?? "" }));
@@ -236,6 +238,7 @@ function body(): Record<string, unknown> {
     out[k] = f[k] || null;
   }
   if (changed("family_id") && (before || f.family_id !== null)) out.family_id = f.family_id;
+  if (changed("info_opt_out") && (before || f.info_opt_out)) out.info_opt_out = f.info_opt_out;
   if (f.iban) out.iban = f.iban;
   else if (f.removeIban) out.iban = null;
   if (changed("departments"))
@@ -282,7 +285,7 @@ async function showIban(): Promise<void> {
 }
 
 function addContact(kind: ContactKind): void {
-  form.value?.contacts.push({ kind, name: "", relation: "", phone: "", email: "", whatsapp_on: "", consentWas: "", receives_messages: true, notes: "" });
+  form.value?.contacts.push({ kind, name: "", relation: "", phone: "", email: "", whatsapp_on: "", consentWas: "", info_opt_out: false, receives_messages: true, notes: "" });
 }
 
 function pickGroup(id: number | null): void {
@@ -386,6 +389,7 @@ watch(
         <input type="checkbox" :checked="!!form.whatsapp_on" @change="setConsent(form, ($event.target as HTMLInputElement).checked, loaded?.whatsapp_on ?? '')" />
         {{ t("members.whatsappConsent") }}<span v-if="form.whatsapp_on" class="muted"> ({{ formatDay(form.whatsapp_on, locale) }})</span>
       </label>
+      <label class="check"><input v-model="form.info_opt_out" type="checkbox" /> {{ t("members.infoOptOut") }}</label>
     </section>
 
     <section class="card stack">
@@ -512,6 +516,7 @@ watch(
         </div>
         <div class="contact-actions">
           <label class="check"><input v-model="c.receives_messages" type="checkbox" /> {{ t("members.receivesMessages") }}</label>
+          <label class="check"><input v-model="c.info_opt_out" type="checkbox" /> {{ t("members.infoOptOut") }}</label>
           <label class="check">
             <input type="checkbox" :checked="!!c.whatsapp_on" @change="setConsent(c, ($event.target as HTMLInputElement).checked)" />
             {{ t("members.whatsappConsent") }}

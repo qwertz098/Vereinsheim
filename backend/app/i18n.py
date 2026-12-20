@@ -258,6 +258,100 @@ MESSAGES: dict[str, dict[str, str]] = {
     "not_rejoined": {
         "en": "This member has no earlier membership to go back to.",
         "de": "Dieses Mitglied hat keine frühere Mitgliedschaft, zu der es zurückgehen könnte.",
+    "email_not_set_up": {
+        "en": "E-mail is not set up yet (Messages › Settings: server and sender address).",
+        "de": "E-Mail ist noch nicht eingerichtet (Nachrichten › Einstellungen: Server und Absenderadresse).",
+    },
+    "whatsapp_not_set_up": {
+        "en": "The club's WhatsApp number is not set up (Messages › Settings: phone number ID and access token).",
+        "de": "Die WhatsApp-Vereinsnummer ist nicht eingerichtet (Nachrichten › Einstellungen: Telefonnummer-ID und "
+              "Zugriffstoken).",
+    },
+    "whatsapp_by_hand": {
+        "en": "Without a club number, WhatsApp messages are sent by hand from your own phone.",
+        "de": "Ohne Vereinsnummer werden WhatsApp-Nachrichten von Hand vom eigenen Handy gesendet.",
+    },
+    "subject_required": {
+        "en": "An e-mail needs a subject.", "de": "Eine E-Mail braucht einen Betreff."},
+    "no_recipients": {
+        "en": "Nobody can be reached by the chosen channels.",
+        "de": "Über die gewählten Wege ist niemand erreichbar.",
+    },
+    "message_sending": {
+        "en": "The message is being sent right now; cancel it first.",
+        "de": "Die Nachricht wird gerade gesendet; erst abbrechen.",
+    },
+    "nothing_to_send": {
+        "en": "Every recipient has been sent to already.", "de": "An alle Empfänger wurde schon gesendet."},
+    "message_text_gone": {
+        "en": "The text of this message was deleted after the retention time; it cannot be sent again.",
+        "de": "Der Text dieser Nachricht wurde nach der Aufbewahrungszeit gelöscht; er kann nicht erneut gesendet "
+              "werden.",
+    },
+    "send_failed": {"en": "Sending failed: {0}", "de": "Senden fehlgeschlagen: {0}"},
+    "not_by_hand": {
+        "en": "Only WhatsApp messages sent by hand can be ticked off.",
+        "de": "Abhaken lassen sich nur WhatsApp-Nachrichten, die von Hand gesendet werden.",
+    },
+    "bad_phone": {
+        "en": "“{0}” cannot be read as a phone number with country code.",
+        "de": "„{0}“ lässt sich nicht als Telefonnummer mit Ländervorwahl lesen.",
+    },
+    "mail_footer_member": {
+        "en": "You receive this message as a member of {0}.",
+        "de": "Du erhältst diese Nachricht als Mitglied von {0}.",
+    },
+    "mail_footer_contact": {
+        "en": "You receive this message as a contact of {0} at {1}.",
+        "de": "Du erhältst diese Nachricht als Kontakt von {0} bei {1}.",
+    },
+    "mail_footer_also": {"en": "Also for: {0}", "de": "Auch für: {0}"},
+    "mail_unsubscribe": {
+        "en": "No more information from the club (obligatory messages still come): {0}",
+        "de": "Keine Informationen des Vereins mehr (Pflichtmitteilungen kommen weiter): {0}",
+    },
+    "mail_unsubscribe_reply": {
+        "en": "To get no more information from the club (obligatory messages still come), reply to this e-mail.",
+        "de": "Wer keine Informationen des Vereins mehr möchte (Pflichtmitteilungen kommen weiter), antwortet auf "
+              "diese E-Mail.",
+    },
+    "smtp_cleartext_login": {
+        "en": "A login without encryption would send the password in clear; choose STARTTLS or TLS (without "
+              "encryption only to a mail server on this machine).",
+        "de": "Eine Anmeldung ohne Verschlüsselung schickt das Passwort im Klartext; STARTTLS oder TLS wählen (ohne "
+              "Verschlüsselung nur zu einem Mailserver auf diesem Rechner).",
+    },
+    "template_language_required": {
+        "en": "With a template, set its language as approved by Meta (for example de or en_US).",
+        "de": "Mit einer Vorlage auch ihre Sprache angeben, wie bei Meta freigegeben (zum Beispiel de oder en_US).",
+    },
+    "template_text_long": {
+        "en": "The text is too long for the WhatsApp template (at most {0} characters with the subject).",
+        "de": "Der Text ist zu lang für die WhatsApp-Vorlage (höchstens {0} Zeichen mit Betreff).",
+    },
+    "message_unsure": {
+        "en": "{0} recipients were being sent to when the server stopped and may have got it. Choose whether to send "
+              "to them again.",
+        "de": "An {0} Empfänger wurde gerade gesendet, als der Server anhielt; sie haben die Nachricht vielleicht "
+              "schon. Bitte wählen, ob sie sie noch einmal bekommen.",
+    },
+    "recipient_gone": {
+        "en": "This recipient can no longer be sent to (consent, number or opt-out changed).",
+        "de": "An diesen Empfänger kann nicht mehr gesendet werden (Einwilligung, Nummer oder Abmeldung geändert).",
+    },
+    "connection_failed": {
+        "en": "no connection to the server", "de": "keine Verbindung zum Server"},
+    "tls_failed": {
+        "en": "the encrypted connection failed", "de": "die verschlüsselte Verbindung kam nicht zustande"},
+    "smtputf8_unsupported": {
+        "en": "the mail server does not take addresses with special characters before the @",
+        "de": "der Mailserver nimmt keine Adressen mit Sonderzeichen vor dem @ an",
+    },
+    "bad_address": {"en": "the address cannot be used", "de": "die Adresse ist nicht verwendbar"},
+    "mail_test_subject": {"en": "Test message from {0}", "de": "Testnachricht von {0}"},
+    "mail_test_body": {
+        "en": "This is a test message from Vereinsheim. If you can read it, sending works.",
+        "de": "Dies ist eine Testnachricht von Vereinsheim. Wenn du sie lesen kannst, funktioniert der Versand.",
     },
     "internal": {"en": "Something went wrong on the server.", "de": "Auf dem Server ist etwas schiefgegangen."},
 }

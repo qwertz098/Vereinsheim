@@ -107,6 +107,7 @@ class ContactIn(In):
     phone: Phone = ""
     email: Email = ""
     whatsapp_on: Day | None = None
+    info_opt_out: bool = False
     receives_messages: bool = True
     notes: LongText = ""
 
@@ -124,6 +125,7 @@ class MemberFields(In):
     phone: Phone | None = None
     email: Email | None = None
     whatsapp_on: Day | None = None
+    info_opt_out: bool | None = None
     language: Language | None = None
     joined_on: Day | None = None
     notice_on: Day | None = None
@@ -188,6 +190,7 @@ class ContactOut(Out):
     phone: str
     email: str
     whatsapp_on: date | None
+    info_opt_out: bool
     receives_messages: bool
     notes: str
 
@@ -219,6 +222,7 @@ class MemberOut(Out):
     phone: str
     email: str
     whatsapp_on: date | None
+    info_opt_out: bool
     language: str
     joined_on: date
     notice_on: date | None
@@ -277,8 +281,8 @@ def member_out(s: Session, m: Member) -> MemberOut:
         id=m.id, member_no=m.member_no, first_name=m.first_name, last_name=m.last_name,
         birth_date=parse(m.birth_date), age=_age(m, day), gender=m.gender, street=m.street, postcode=m.postcode,
         city=m.city, country=m.country, phone=m.phone, email=m.email, whatsapp_on=parse(m.whatsapp_on),
-        language=m.language, joined_on=date.fromisoformat(m.joined_on), notice_on=parse(m.notice_on),
-        left_on=parse(m.left_on), status=status_of(m, day),
+        info_opt_out=m.info_opt_out, language=m.language, joined_on=date.fromisoformat(m.joined_on),
+        notice_on=parse(m.notice_on), left_on=parse(m.left_on), status=status_of(m, day),
         earlier=[PeriodOut(id=e.id, joined_on=date.fromisoformat(e.joined_on), notice_on=parse(e.notice_on),
                            left_on=date.fromisoformat(e.left_on)) for e in m.earlier],
         family=FamilyRef(id=family.id, name=family.name) if family else None,
@@ -293,7 +297,7 @@ def member_out(s: Session, m: Member) -> MemberOut:
                 for g in sorted(m.groups, key=lambda g: group_names.get(g.group_id, "").casefold())],
         contacts=[ContactOut(id=c.id, kind=c.kind, name=c.name, relation=c.relation,
                              phone=c.phone, email=c.email, whatsapp_on=parse(c.whatsapp_on),
-                             receives_messages=c.receives_messages, notes=c.notes)
+                             info_opt_out=c.info_opt_out, receives_messages=c.receives_messages, notes=c.notes)
                   for c in m.contacts],
         created_at=m.created_at, updated_at=m.updated_at,
     )
@@ -356,6 +360,8 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
     for name in DATES:
         if name in given:
             setattr(m, name, iso(getattr(p, name)))
+    if "info_opt_out" in given:
+        m.info_opt_out = bool(p.info_opt_out)
     if "member_no" in given:
         _unique(s, Member.member_no, p.member_no, m.id, "member_no_taken")
         m.member_no = p.member_no
@@ -423,6 +429,7 @@ def _set_contacts(m: Member, rows: list[ContactIn]) -> None:
         row = (old.get(c.id) if c.id is not None else None) or MemberContact(kind=c.kind, name=c.name)
         row.kind, row.name, row.relation, row.phone, row.email = c.kind, c.name, c.relation, c.phone, c.email
         row.whatsapp_on, row.receives_messages, row.notes = iso(c.whatsapp_on), c.receives_messages, c.notes
+        row.info_opt_out = c.info_opt_out
         row.sort = i
         kept.append(row)
     m.contacts = kept

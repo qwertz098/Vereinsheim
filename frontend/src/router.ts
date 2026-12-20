@@ -10,6 +10,7 @@ export const router = createRouter({
     { path: "/admin/login", name: "login", component: () => import("./views/LoginView.vue") },
     { path: "/join", name: "join", component: () => import("./views/public/JoinView.vue") },
     { path: "/consent", name: "consent", component: () => import("./views/public/ConsentView.vue") },
+    { path: "/unsubscribe", name: "unsubscribe", component: () => import("./views/public/UnsubscribeView.vue") },
     {
       path: "/admin",
       component: () => import("./views/AdminLayout.vue"),
@@ -23,6 +24,8 @@ export const router = createRouter({
         { path: "portal", name: "portal", component: () => import("./views/portal/PortalView.vue") },
         { path: "consents", name: "consents", component: () => import("./views/portal/ConsentsView.vue") },
         { path: "fees/:tab?", name: "fees", component: () => import("./views/fees/FeesView.vue") },
+        { path: "messages/sent/:id(\\d+)", name: "message", component: () => import("./views/messages/MessageDetail.vue") },
+        { path: "messages/:tab?", name: "messages", component: () => import("./views/messages/MessagesView.vue") },
         { path: "settings/:tab?", name: "settings", component: () => import("./views/SettingsView.vue") },
       ],
     },

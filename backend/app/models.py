@@ -119,6 +119,7 @@ class Member(Base):
     phone: Mapped[str] = mapped_column(default="")
     email: Mapped[str] = mapped_column(default="")
     whatsapp_on: Mapped[str | None] = mapped_column(default=None)  # the day the member agreed to WhatsApp messages
+    info_opt_out: Mapped[bool] = mapped_column(default=False)  # no information messages (obligatory ones still come)
     language: Mapped[str] = mapped_column(default="")
     joined_on: Mapped[str]
     notice_on: Mapped[str | None] = mapped_column(default=None)  # the day the notice to leave came in
@@ -183,6 +184,7 @@ class MemberContact(Base):
     phone: Mapped[str] = mapped_column(default="")
     email: Mapped[str] = mapped_column(default="")
     whatsapp_on: Mapped[str | None] = mapped_column(default=None)
+    info_opt_out: Mapped[bool] = mapped_column(default=False)
     receives_messages: Mapped[bool] = mapped_column(default=True)  # club messages also go to this contact
     notes: Mapped[str] = mapped_column(default="")
     sort: Mapped[int] = mapped_column(default=0)
@@ -357,3 +359,65 @@ class AdmissionFee(Base):
     amount_cents: Mapped[int] = mapped_column(default=0)
     charged_cents: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[str] = mapped_column(default=utcnow)
+
+
+class Job(Base):
+    """Work that runs in the background (worker.py) with its progress: sending a message to many, later others."""
+
+    __tablename__ = "job"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str]  # what runs, e.g. "message"
+    target_id: Mapped[int | None] = mapped_column(default=None)  # what it works on, e.g. the message id
+    status: Mapped[str] = mapped_column(default="queued")  # queued | running | done | cancelled | interrupted | failed
+    total: Mapped[int] = mapped_column(default=0)
+    done: Mapped[int] = mapped_column(default=0)
+    failed: Mapped[int] = mapped_column(default=0)
+    actor: Mapped[str] = mapped_column(default="")
+    error: Mapped[str] = mapped_column(default="")  # why the whole job failed (not a single recipient)
+    created_at: Mapped[str] = mapped_column(default=utcnow)
+    started_at: Mapped[str | None] = mapped_column(default=None)
+    finished_at: Mapped[str | None] = mapped_column(default=None)
+
+
+class Message(Base):
+    """A message the club sent (module "messages"): to whom (as chosen), by which channels, and its text. The body is
+    cleared after the retention time (messages.py); the log of recipients stays."""
+
+    __tablename__ = "message"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[str] = mapped_column(default=utcnow)
+    created_by: Mapped[str] = mapped_column(default="")
+    audience_kind: Mapped[str]  # members | group | department | club
+    audience_names: Mapped[str] = mapped_column(default="[]")  # JSON: names of the members, groups or departments
+    channels: Mapped[str]  # comma-separated: email, whatsapp
+    whatsapp_mode: Mapped[str] = mapped_column(default="")  # "" | links (by hand) | api (club number)
+    subject: Mapped[str] = mapped_column(default="")
+    body: Mapped[str] = mapped_column(default="")
+    reply_to: Mapped[str] = mapped_column(default="")
+    lang: Mapped[str] = mapped_column(default="en")  # the language for recipients without one of their own
+    kind: Mapped[str] = mapped_column(default="info")  # info (members may opt out) | duty (obligatory: fees, meeting)
+    route: Mapped[str] = mapped_column(default="both")  # both | email | whatsapp | whatsapp_else_email
+    body_cleared_at: Mapped[str | None] = mapped_column(default=None)
+
+
+class MessageRecipient(Base):
+    """One address a message goes to by one channel; people sharing an address get it once (`about` names them)."""
+
+    __tablename__ = "message_recipient"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("message.id", ondelete="CASCADE"))
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("member.id", ondelete="SET NULL"), default=None)
+    contact_id: Mapped[int | None] = mapped_column(ForeignKey("member_contact.id", ondelete="SET NULL"), default=None)
+    name: Mapped[str]
+    about: Mapped[str] = mapped_column(default="")  # who else it is for: the members of contacts, others sharing it
+    people: Mapped[str] = mapped_column(default="[]")  # JSON keys of everyone at this address: "m<id>", "c<id>"
+    as_member: Mapped[bool] = mapped_column(default=False)  # one of them is a member (the footer says so)
+    channel: Mapped[str]  # email | whatsapp
+    address: Mapped[str] = mapped_column(default="")  # e-mail address or phone digits; cleared with the body
+    lang: Mapped[str] = mapped_column(default="")
+    # pending (the server sends) | sending (handed to the server, no answer yet) | sent | failed | skipped (consent
+    # or address gone before sending) | open (to send by hand) | opened (WhatsApp opened) | done (ticked off)
+    status: Mapped[str] = mapped_column(default="pending")
+    error: Mapped[str] = mapped_column(default="")
+    external_id: Mapped[str] = mapped_column(default="")  # the WhatsApp message id
+    sent_at: Mapped[str | None] = mapped_column(default=None)

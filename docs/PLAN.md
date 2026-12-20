@@ -54,6 +54,10 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Mitgliedschaftsbestätigung auf Anfrage.
 - Versand über ein Vereinspostfach, SMTP-Zugangsdaten konfigurierbar (Postfach noch offen).
 - WhatsApp als zweiter Kanal über die offizielle WhatsApp Cloud API (eigene Vereinsnummer): direkt an Mitglieder bzw. Kontakte und „an eine Gruppe“ als Einzelnachrichten an alle, die zugestimmt haben (ergänzt 20.12.2026).
+- WhatsApp auch ohne Vereinsnummer: Übungsleiter senden vom eigenen Handy, Vereinsheim bereitet Text und je Empfänger einen Link vor, der WhatsApp mit dem Text öffnet, mit Liste zum Abhaken; die Vereinsnummer ist optional (ergänzt 20.12.2026).
+- Nachrichten an Mitglieder, Gruppen, Bereiche oder den ganzen Verein mit Empfängervorschau, Versand im Hintergrund mit Fortschritt und Protokoll; Texte werden nach einer Aufbewahrungszeit gelöscht (ergänzt 20.12.2026).
+- Weg je Nachricht wählbar (beides, nur E-Mail, nur WhatsApp, WhatsApp sonst E-Mail); Art der Nachricht Information oder Vereinspflicht: Informationen lassen sich abbestellen (Link in der E-Mail, Häkchen am Mitglied und Kontakt), Pflichtmitteilungen erreichen alle (ergänzt 20.12.2026).
+- Übungsleiter senden an ihre eigenen Gruppen über ihren persönlichen Übungsleiter-Link (mit den Anwesenheitslisten), nur an Empfänger mit Zustimmung (ergänzt 20.12.2026).
 
 ### Anwesenheitslisten
 

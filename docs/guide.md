@@ -87,6 +87,54 @@ A rate of the kind *Admission fee* is charged once: the club's base amount on jo
 
 **Good to know:** for running the membership itself no consent is needed (contract), only the information; consents matter above all for photos and publications. This is no legal advice.
 
+## Messages
+
+*Messages* appears when the module is on. It sends e-mails and WhatsApp messages to members, and to their contacts who receive club messages (parents of children; *Gets club messages* on the contact).
+
+### Writing a message
+
+1. *New message* › choose who: **groups** or **departments** (search as you type, several possible), **chosen members**, or the **whole club**. Groups, departments and the club mean today's members; members chosen by name get it whatever their status. Untick *Also to contacts* to leave the parents out.
+2. Choose the **way**: *E-mail only*, *WhatsApp only*, *E-mail and WhatsApp* (both to everyone), or *WhatsApp, else e-mail* (WhatsApp where it reaches the person, e-mail for the others).
+3. Choose the **kind**: *Information* (news, training cancelled …) or *Obligatory* (fees, invitations to the general meeting, anything members must get). Members and contacts who unsubscribed from information do not get information; obligatory messages reach everyone. Use *Obligatory* only for what really is.
+4. Write the subject and the text. One text for everyone, there is no translation; e-mails get a short footer in the recipient's language (the member's language, else yours) saying why they get it, and information e-mails a personal link to unsubscribe. Subject and names are one line each (no line breaks).
+5. *Show recipients*: the list says who gets it by which channel and who cannot be reached, and why (no e-mail address, no WhatsApp consent, no phone number, no mobile number, a number without country code, unsubscribed from information). Someone who is a contact of two children appears once, and an address shared by several people gets one message that names them all ("Also for: …"). Changing the text afterwards keeps the list; changing who, the way or the kind needs *Show recipients* again. *Send* stays off while a point in red is open (no subject for e-mails, text too long for the WhatsApp template, a way not set up).
+6. *Send*. E-mails go out in the background; the page shows the progress and about how long the rest takes, and you can leave it meanwhile. Until you send, the draft stays in the browser tab (also after a reload).
+
+Right before each message goes out, Vereinsheim checks again whether the person still agrees (WhatsApp consent, *Gets club messages*, not unsubscribed) and whether the address is still the same; if not, they are *not sent* with the reason.
+
+**Unsubscribing:** an information e-mail ends with a personal link (*No more information from the club …*). It opens a page that shows only the first name and a button; one click unsubscribes the member or contact from information (for everyone sharing that address). The link needs the public address of the site (`VH_PUBLIC_URL`); without it the e-mail asks to reply instead. The board can switch it back on the member form (*Unsubscribed from information messages*, also per contact).
+
+**Who gets WhatsApp:** only people with a WhatsApp consent date (on the member or the contact) and a mobile number. Numbers written nationally (0170 …) get the country code of the member's country; for other countries write the number with + and country code. "+49 (0)170 …", "+49 0170 …", "0049 …" and "49 170 …" are all understood; numbers far too short or too long, or with digits of another script, count as unusable.
+
+### WhatsApp without a club number (default)
+
+Coaches and the board send from their own WhatsApp; Vereinsheim sends nothing to Meta. After *Send*, the message lists everyone to reach by WhatsApp with **Open WhatsApp**: on the phone it opens WhatsApp with the text filled in, you only press send. When you come back, the page asks *Sent to …?*: *Yes, tick off* ticks them off. *Only those still open* hides the ones done. A very long text does not fit into the link: then copy it first (*Copy text*) and paste it in each chat. For your own WhatsApp group, *Copy text* and paste it there.
+
+**Coaches** do not reach the administration (it is only open over VPN). They will send to their own groups through their personal coach link (with the attendance lists, step 5), only to members and parents who agreed to WhatsApp messages.
+
+### WhatsApp over the club's own number
+
+Under *Messages › Settings* choose *Over the club's own number* and enter the **phone number ID** and the **access token** of the club's WhatsApp Business account (Meta Business Suite › WhatsApp › API setup). The server then sends each message itself, in the background like e-mail. A "group" message is a single message to each person; there are no WhatsApp groups.
+
+The access token is checked when saved (letters, digits and `_ - . |` only); it is stored encrypted and never shown or logged.
+
+**Good to know:** Meta delivers free text only within 24 hours after the person last wrote to the club's number. Otherwise it takes only **approved templates**: create a template with one text parameter in the body (for example "News from the club: {{1}}"), have it approved, and enter its name **and its language** exactly as approved at Meta (for example `de` or `en_US`; Meta keeps a template per language, so the language is required with a template). The message then goes in as that parameter; line breaks become " · ", and 900 characters with the subject is the limit (a longer text cannot be sent). Meta charges per conversation, see Meta's price list.
+
+Errors that would hit every further recipient stop the message (token or number wrong, template missing or in another language, Meta's rate limit, Meta not answering); the rest stays open for *Continue sending*. Switching WhatsApp back to *From your own phone* also stops sending over the club number. The Graph API version is built in and raised with Vereinsheim's releases; the field *Graph API version* only overrides it.
+
+### The log
+
+*Sent* lists every message with its state, 50 per page (*Older*, *Newer*). Open one to see each recipient with channel and status (sent, failed with the reason, not sent with the reason, to send by hand, opened in WhatsApp, sent by hand). **Continue sending** tries again everyone who failed or was left when sending was stopped; **Stop sending** stops a running message at the next recipient, **Delete from log** removes it (after a stop, once the last recipient is done). Several messages being sent at the same time take turns.
+
+If the server was stopped or restarted while sending, the message shows *interrupted*; continue it by hand (so nobody gets it twice). Recipients the server was just handing over when it stopped are *unclear*: they may have got it. *Continue sending* then asks: *count them as sent* or *send to them again*.
+
+**Retention:** the text of a message, the addresses and the error texts are deleted after 90 days (*Settings › Retention*), checked at start and every hour; who got it and when stays in the log.
+
+### Settings
+
+- **E-mail (SMTP):** server, port and encryption (STARTTLS on port 587 or TLS on 465), username and password of the club's mailbox, the sender address and name, an optional reply address, and how many e-mails per minute (most providers limit this). The password is stored encrypted and never shown again; leave the field empty to keep it. A login without encryption is refused unless the mail server runs on the same machine (localhost). Addresses with special characters in the domain (bücher.de) work; special characters before the @ only if the mail server supports them (SMTPUTF8), otherwise that recipient fails with this reason.
+- **Send a test** to your own address before the first message (save changes first; at most five tests in ten minutes). Connection problems are shown as "no connection to the server" without the server's own words.
+
 ## Settings
 
 ### Club look

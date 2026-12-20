@@ -42,6 +42,7 @@ async function logout(): Promise<void> {
           <span v-if="waitingDrafts" class="badge" :title="t('fees.runs.draftsWaiting', waitingDrafts)">{{ waitingDrafts }}</span>
         </RouterLink>
         <RouterLink v-if="modules.portal" :to="{ name: 'portal' }">{{ t("nav.portal") }}</RouterLink>
+        <RouterLink v-if="modules.messages" :to="{ name: 'messages' }">{{ t("nav.messages") }}</RouterLink>
         <RouterLink :to="{ name: 'consents' }">{{ t("nav.consents") }}</RouterLink>
         <RouterLink :to="{ name: 'settings' }"><WbIcon name="settings" /> {{ t("nav.settings") }}</RouterLink>
       </nav>

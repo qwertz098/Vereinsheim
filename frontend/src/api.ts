@@ -36,7 +36,7 @@ function withQuery(path: string, query?: Query): string {
   return text ? `${path}?${text}` : path;
 }
 
-export async function call<T>(method: string, path: string, body?: unknown, query?: Query): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown, query?: Query, keepalive = false): Promise<T> {
   const headers: Record<string, string> = { "Accept-Language": currentLocale() };
   // Every changing request carries this header; the server refuses cookie-signed changes without it (CSRF).
   if (method !== "GET") headers["X-Vereinsheim"] = "1";
@@ -47,6 +47,7 @@ export async function call<T>(method: string, path: string, body?: unknown, quer
       method,
       headers,
       credentials: "same-origin",
+      keepalive,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -64,6 +65,8 @@ export async function call<T>(method: string, path: string, body?: unknown, quer
 export const api = {
   get: <T>(path: string, query?: Query) => call<T>("GET", path, undefined, query),
   post: <T>(path: string, body: unknown = {}) => call<T>("POST", path, body),
+  /** A POST that still reaches the server when the page is left right after (a link opening another app). */
+  postKeepalive: <T>(path: string, body: unknown = {}) => call<T>("POST", path, body, undefined, true),
   patch: <T>(path: string, body: unknown) => call<T>("PATCH", path, body),
   put: <T>(path: string, body: unknown) => call<T>("PUT", path, body),
   del: <T>(path: string) => call<T>("DELETE", path),

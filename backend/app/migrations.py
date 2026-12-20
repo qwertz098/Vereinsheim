@@ -100,6 +100,7 @@ CREATE TABLE member (
     phone TEXT NOT NULL DEFAULT '',
     email TEXT NOT NULL DEFAULT '',
     whatsapp_on TEXT,
+    info_opt_out INTEGER NOT NULL DEFAULT 0,
     language TEXT NOT NULL DEFAULT '',
     joined_on TEXT NOT NULL,
     notice_on TEXT,
@@ -155,6 +156,7 @@ CREATE TABLE member_contact (
     phone TEXT NOT NULL DEFAULT '',
     email TEXT NOT NULL DEFAULT '',
     whatsapp_on TEXT,
+    info_opt_out INTEGER NOT NULL DEFAULT 0,
     receives_messages INTEGER NOT NULL DEFAULT 1,
     notes TEXT NOT NULL DEFAULT '',
     sort INTEGER NOT NULL DEFAULT 0
@@ -300,6 +302,59 @@ CREATE TABLE application (
     member_id INTEGER REFERENCES member(id) ON DELETE CASCADE
 );
 CREATE INDEX ix_application_link ON application(link_id);
+
+CREATE TABLE job (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    target_id INTEGER,
+    status TEXT NOT NULL DEFAULT 'queued',
+    total INTEGER NOT NULL DEFAULT 0,
+    done INTEGER NOT NULL DEFAULT 0,
+    failed INTEGER NOT NULL DEFAULT 0,
+    actor TEXT NOT NULL DEFAULT '',
+    error TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    started_at TEXT,
+    finished_at TEXT
+);
+CREATE INDEX ix_job_target ON job(kind, target_id);
+
+CREATE TABLE message (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL DEFAULT '',
+    audience_kind TEXT NOT NULL,
+    audience_names TEXT NOT NULL DEFAULT '[]',
+    channels TEXT NOT NULL,
+    whatsapp_mode TEXT NOT NULL DEFAULT '',
+    subject TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL DEFAULT '',
+    reply_to TEXT NOT NULL DEFAULT '',
+    lang TEXT NOT NULL DEFAULT 'en',
+    kind TEXT NOT NULL DEFAULT 'info',
+    route TEXT NOT NULL DEFAULT 'both',
+    body_cleared_at TEXT
+);
+CREATE INDEX ix_message_created ON message(created_at);
+
+CREATE TABLE message_recipient (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL REFERENCES message(id) ON DELETE CASCADE,
+    member_id INTEGER REFERENCES member(id) ON DELETE SET NULL,
+    contact_id INTEGER REFERENCES member_contact(id) ON DELETE SET NULL,
+    name TEXT NOT NULL,
+    about TEXT NOT NULL DEFAULT '',
+    people TEXT NOT NULL DEFAULT '[]',
+    as_member INTEGER NOT NULL DEFAULT 0,
+    channel TEXT NOT NULL,
+    address TEXT NOT NULL DEFAULT '',
+    lang TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    error TEXT NOT NULL DEFAULT '',
+    external_id TEXT NOT NULL DEFAULT '',
+    sent_at TEXT
+);
+CREATE INDEX ix_message_recipient_message ON message_recipient(message_id, status);
 """
 
 MIGRATIONS: list[str] = [V1]
