@@ -51,6 +51,355 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "The module “{0}” is switched off (Settings › Modules).",
         "de": "Das Modul „{0}“ ist ausgeschaltet (Einstellungen › Module).",
     },
+    # --- setup file and member import (setup.py, member_import.py) ---
+    "setup_not_json": {
+        "en": "This is not a setup file in JSON (line {0}, column {1}). Ask the AI for the file again, as JSON only.",
+        "de": "Das ist keine Einrichtungsdatei im JSON-Format (Zeile {0}, Spalte {1}). Die KI um die Datei nur als "
+              "JSON bitten.",
+    },
+    "setup_not_object_file": {
+        "en": "The setup file must be one JSON object ({…}).",
+        "de": "Die Einrichtungsdatei muss ein JSON-Objekt ({…}) sein."},
+    "setup_wrong_format": {
+        "en": "This is no Vereinsheim setup file (format “{0}”).",
+        "de": "Das ist keine Einrichtungsdatei für Vereinsheim (Format „{0}“).",
+    },
+    "setup_version": {
+        "en": "Setup file version {0} is not supported; this Vereinsheim reads version {1}. Update Vereinsheim or "
+              "ask the AI for version {1}.",
+        "de": "Einrichtungsdatei-Version {0} wird nicht unterstützt; dieses Vereinsheim liest Version {1}. "
+              "Vereinsheim aktualisieren oder die KI um Version {1} bitten.",
+    },
+    "setup_no_version": {
+        "en": "No version given; read as version {0}.", "de": "Keine Version angegeben; gelesen als Version {0}."},
+    "setup_unknown_section": {"en": "Unknown part, left out.", "de": "Unbekannter Teil, ausgelassen."},
+    "setup_not_object": {
+        "en": "Expected an object ({…}); left out.", "de": "Hier gehört ein Objekt ({…}) hin; ausgelassen."},
+    "setup_not_list": {
+        "en": "Expected a list ([…]); left out.",
+        "de": "Hier gehört eine Liste ([…]) hin; ausgelassen."},
+    "setup_too_many": {
+        "en": "More than {0} entries; the rest is left out.", "de": "Mehr als {0} Einträge; der Rest ist ausgelassen."},
+    "setup_value_left_out": {"en": "Left out: {0}", "de": "Ausgelassen: {0}"},
+    "setup_unknown_module": {
+        "en": "Unknown module, left out (known: {0}).", "de": "Unbekanntes Modul, ausgelassen (bekannt: {0})."},
+    "setup_not_bool": {
+        "en": "Expected true or false; left out.",
+        "de": "Hier gehört true oder false hin; ausgelassen."},
+    "setup_the_club": {"en": "Club", "de": "Verein"},
+    "setup_rate_person": {"en": "Fee", "de": "Beitrag"},
+    "setup_rate_family": {"en": "Family fee", "de": "Familienbeitrag"},
+    "setup_rate_admission": {"en": "Admission fee", "de": "Aufnahmegebühr"},
+    "setup_unknown_department": {
+        "en": "The department “{0}” does not exist and is not in the file.",
+        "de": "Den Bereich „{0}“ gibt es nicht, und er steht nicht in der Datei.",
+    },
+    "setup_unknown_category": {
+        "en": "The fee category “{0}” does not exist and is not in the file.",
+        "de": "Die Beitragskategorie „{0}“ gibt es nicht, und sie steht nicht in der Datei.",
+    },
+    "setup_department_failed": {
+        "en": "The department “{0}” could not be made.", "de": "Der Bereich „{0}“ konnte nicht angelegt werden."},
+    "setup_per_month": {
+        "en": "{0} € per month × {1} months per period", "de": "{0} € im Monat × {1} Monate je Zeitraum"},
+    "setup_per_quarter": {
+        "en": "{0} € per quarter, for a period of {1} months",
+        "de": "{0} € im Vierteljahr, für einen Zeitraum von {1} Monaten"},
+    "setup_per_half_year": {
+        "en": "{0} € per half year, for a period of {1} months",
+        "de": "{0} € im Halbjahr, für einen Zeitraum von {1} Monaten"},
+    "setup_item_left_out": {
+        "en": "The whole entry is left out, because a value of it is invalid (left out, it would mean something "
+              "else).",
+        "de": "Der ganze Eintrag ist ausgelassen, weil ein Wert darin ungültig ist (ohne ihn hieße er etwas anderes).",
+    },
+    "setup_example_refused": {
+        "en": "This is the value of the example in the prompt, not the club's: left out.",
+        "de": "Das ist der Wert aus dem Beispiel im Prompt, nicht der des Vereins: ausgelassen.",
+    },
+    "setup_example_flagged": {
+        "en": "“{0}” looks like the example in the prompt: please check.",
+        "de": "„{0}“ sieht nach dem Beispiel im Prompt aus: bitte prüfen.",
+    },
+    "setup_text_cut": {
+        "en": "Longer than {0} characters; cut.", "de": "Länger als {0} Zeichen; gekürzt."},
+    "setup_member_no": {"en": "no. {0}", "de": "Nr. {0}"},
+    "setup_born": {"en": "born {0}", "de": "geb. {0}"},
+    "setup_valid_from_default": {
+        "en": "No start day in the file: from {0}, the start of the current fee period.",
+        "de": "Kein Beginn in der Datei: ab {0}, dem Beginn des laufenden Abrechnungszeitraums.",
+    },
+    "setup_draft_replaced": {
+        "en": "Replaces the draft of an earlier file.", "de": "Ersetzt den Entwurf einer früheren Datei."},
+    "setup_draft_over_live": {
+        "en": "Version {0} is live; publishing this draft makes it a new version, and every member has to agree "
+              "again.",
+        "de": "Fassung {0} ist veröffentlicht; dieser Entwurf würde eine neue Fassung, und alle Mitglieder müssten "
+              "erneut zustimmen.",
+    },
+    "setup_per_year": {
+        "en": "{0} € per year, for a period of {1} months", "de": "{0} € im Jahr, für einen Zeitraum von {1} Monaten"},
+    "import_too_large": {"en": "The file may be at most {0}.", "de": "Die Datei darf höchstens {0} groß sein."},
+    "import_empty": {"en": "The file is empty.", "de": "Die Datei ist leer."},
+    "import_xls_old": {
+        "en": "Old Excel files (.xls) cannot be read. Save the list as .xlsx or .csv.",
+        "de": "Alte Excel-Dateien (.xls) lassen sich nicht lesen. Die Liste als .xlsx oder .csv speichern.",
+    },
+    "import_ods": {
+        "en": "OpenDocument files (.ods) cannot be read. In LibreOffice: File › Save as › Excel 2007-365 (.xlsx) "
+              "or CSV.",
+        "de": "OpenDocument-Dateien (.ods) lassen sich nicht lesen. In LibreOffice: Datei › Speichern unter › "
+              "Excel 2007-365 (.xlsx) oder CSV.",
+    },
+    "import_bad_file": {
+        "en": "The file cannot be read. Use CSV or Excel (.xlsx).",
+        "de": "Die Datei lässt sich nicht lesen. Bitte CSV oder Excel (.xlsx) verwenden.",
+    },
+    "import_too_many_rows": {
+        "en": "The file has more than {0} rows; please split it.",
+        "de": "Die Datei hat mehr als {0} Zeilen; bitte aufteilen.",
+    },
+    "import_bad_column": {"en": "There is no column {0}.", "de": "Eine Spalte {0} gibt es nicht."},
+    "import_unknown_field": {"en": "Unknown field “{0}”.", "de": "Unbekanntes Feld „{0}“."},
+    "import_field_twice": {
+        "en": "The field “{0}” is chosen for two columns.", "de": "Das Feld „{0}“ ist für zwei Spalten gewählt."},
+    "import_no_names": {
+        "en": "Choose the columns with first and last name (or the full name) first.",
+        "de": "Zuerst die Spalten mit Vor- und Nachname (oder dem ganzen Namen) wählen.",
+    },
+    "import_required": {"en": "{0} is missing.", "de": "{0} fehlt."},
+    "import_short_year": {
+        "en": "{0}: “{1}” has a two-digit year; please write it with four digits.",
+        "de": "{0}: „{1}“ hat ein zweistelliges Jahr; bitte vierstellig schreiben.",
+    },
+    "import_bad_date": {
+        "en": "{0}: “{1}” is not a date (dd.mm.yyyy or yyyy-mm-dd).",
+        "de": "{0}: „{1}“ ist kein Datum (TT.MM.JJJJ oder JJJJ-MM-TT).",
+    },
+    "import_kept_in_notes": {
+        "en": "{0} “{1}” not understood; kept in the notes.",
+        "de": "{0} „{1}“ nicht verstanden; in die Bemerkungen übernommen.",
+    },
+    "import_holder_default": {
+        "en": "No account holder: {0} is taken; check it for children.",
+        "de": "Kein Kontoinhaber: {0} wird eingetragen; bei Kindern prüfen.",
+    },
+    "import_mandate_without_iban": {
+        "en": "Mandate data without IBAN.", "de": "Mandatsangaben ohne IBAN."},
+    "import_no_mandate_date": {
+        "en": "IBAN without mandate date: no direct debit until the date of the signed mandate is entered.",
+        "de": "IBAN ohne Mandatsdatum: kein Lastschrifteinzug, bis das Datum des unterschriebenen Mandats "
+              "eingetragen ist.",
+    },
+    "import_no_mandate_date_count": {
+        "en": "{0} rows have an IBAN but no mandate date; they are not debited until the date is entered.",
+        "de": "{0} Zeilen haben eine IBAN, aber kein Mandatsdatum; sie werden erst nach Eintragen des Datums "
+              "eingezogen.",
+    },
+    "import_landline_in_notes": {
+        "en": "Mobile and landline: the mobile is taken as phone (WhatsApp, text messages), the landline {0} goes "
+              "into the notes.",
+        "de": "Handy und Festnetz: Das Handy wird als Telefon übernommen (WhatsApp, SMS), das Festnetz {0} kommt in "
+              "die Bemerkungen.",
+    },
+    "import_notes_cut": {
+        "en": "The notes are longer than {0} characters and are cut.",
+        "de": "Die Bemerkungen sind länger als {0} Zeichen und werden gekürzt.",
+    },
+    "import_quote": {
+        "en": "Line {0}: a quotation mark is not closed; the cell runs into the next lines. Close it in the file.",
+        "de": "Zeile {0}: Anführungszeichen nicht geschlossen; die Zelle läuft in die nächsten Zeilen. In der Datei "
+              "schließen.",
+    },
+    "import_bad_csv": {
+        "en": "Line {0} cannot be read, probably a quotation mark that is not closed.",
+        "de": "Zeile {0} lässt sich nicht lesen, vermutlich ein nicht geschlossenes Anführungszeichen.",
+    },
+    "import_unpacked_too_large": {
+        "en": "The Excel file is too large once unpacked. Delete empty rows and columns, or save it as CSV.",
+        "de": "Die Excel-Datei ist entpackt zu groß. Leere Zeilen und Spalten löschen oder als CSV speichern.",
+    },
+    "import_one_column": {
+        "en": "Only one column was found: the file may use another separator. Save it as CSV with ; or , or as .xlsx.",
+        "de": "Es wurde nur eine Spalte gefunden: Die Datei hat vielleicht einen anderen Trenner. Als CSV mit ; oder "
+              ", oder als .xlsx speichern.",
+    },
+    "import_examples_skipped": {
+        "en": "{0} example row(s) of the template skipped.", "de": "{0} Beispielzeile(n) der Vorlage übersprungen."},
+    "import_no_twice": {
+        "en": "The member number {0} is in line {1} too.", "de": "Die Mitgliedsnummer {0} steht auch in Zeile {1}."},
+    "import_ref_twice": {
+        "en": "The mandate reference {0} is in line {1} too.",
+        "de": "Die Mandatsreferenz {0} steht auch in Zeile {1}."},
+    "import_already_there": {
+        "en": "Already in Vereinsheim (same name, birthday and member number); never imported twice.",
+        "de": "Schon in Vereinsheim (gleicher Name, Geburtstag und Mitgliedsnummer); wird nie doppelt eingelesen.",
+    },
+    "import_unknown_department_left_out": {
+        "en": "Unknown department “{0}” left out.", "de": "Unbekannter Bereich „{0}“ weggelassen."},
+    "import_unknown_group_left_out": {
+        "en": "Unknown group “{0}” left out.", "de": "Unbekannte Gruppe „{0}“ weggelassen."},
+    "import_family_single": {
+        "en": "Only one member of this import: no family is made.",
+        "de": "Nur ein Mitglied dieses Imports: Es entsteht keine Familie."},
+    "import_family_too_big": {
+        "en": "{0} members, a family may have at most {1}: not made. Is the text in the column “Family” unique?",
+        "de": "{0} Mitglieder, eine Familie hat höchstens {1}: nicht angelegt. Ist der Text in der Spalte „Familie“ "
+              "eindeutig?",
+    },
+    "import_family_no_payer": {
+        "en": "Nobody has an IBAN: the family has no payer yet.",
+        "de": "Niemand hat eine IBAN: Die Familie hat noch keinen Zahler."},
+    "import_family_other_iban": {
+        "en": "{0} pays for the whole family, also for {1}, whose own IBAN is then not used for fees.",
+        "de": "{0} zahlt für die ganze Familie, auch für {1}, dessen eigene IBAN dann nicht für Beiträge genutzt "
+              "wird.",
+    },
+    "import_family_elsewhere": {
+        "en": "Not made: already in another family: {0}.",
+        "de": "Nicht angelegt: schon in einer anderen Familie: {0}."},
+    "import_unknown_department": {
+        "en": "Unknown department “{0}”: add it under Structure (or with the setup file) first.",
+        "de": "Unbekannter Bereich „{0}“: zuerst unter Struktur (oder mit der Einrichtungsdatei) anlegen.",
+    },
+    "import_unknown_group": {
+        "en": "Unknown group “{0}”: add it under Structure (or with the setup file) first.",
+        "de": "Unbekannte Gruppe „{0}“: zuerst unter Struktur (oder mit der Einrichtungsdatei) anlegen.",
+    },
+    "import_group_ambiguous": {
+        "en": "There are several groups called “{0}”; assign this one by hand.",
+        "de": "Es gibt mehrere Gruppen „{0}“; diese von Hand zuordnen.",
+    },
+    "import_invalid": {"en": "{0}: {1}", "de": "{0}: {1}"},
+    "import_example": {"en": "Example (skipped)", "de": "Beispiel (wird übersprungen)"},
+    "import_sheet_members": {"en": "Members", "de": "Mitglieder"},
+    "import_sheet_notes": {"en": "Notes", "de": "Hinweise"},
+    "import_template_file": {"en": "member-list", "de": "mitgliederliste"},
+    "import_hint_date": {
+        "en": "Dates as yyyy-mm-dd (2026-12-20) or dd.mm.yyyy (20.12.2026), with a four-digit year.",
+        "de": "Daten als TT.MM.JJJJ (20.12.2026) oder JJJJ-MM-TT (2026-12-20), mit vierstelligem Jahr.",
+    },
+    "import_notes_title": {"en": "Member list for Vereinsheim", "de": "Mitgliederliste für Vereinsheim"},
+    "import_notes_intro": {
+        "en": "One row per person (also every person of a family). Only first name, last name and joining date "
+              "are needed; leave the rest empty if you do not know it. Do not rename the headers.",
+        "de": "Eine Zeile je Person (auch jede Person einer Familie). Nötig sind nur Vorname, Nachname und "
+              "Eintritt; den Rest leer lassen, wenn er nicht bekannt ist. Die Überschriften nicht ändern.",
+    },
+    "import_notes_example": {
+        "en": "The sheet starts empty below the headers: every row you fill in is imported. The last column of the "
+              "table below shows an example.",
+        "de": "Unter den Überschriften ist die Tabelle leer: Jede Zeile, die Sie ausfüllen, wird eingelesen. Die "
+              "letzte Spalte der Tabelle unten zeigt ein Beispiel.",
+    },
+    "import_notes_family": {
+        "en": "Families: write the same text in the column “Family” for everyone of one household, and make it unique, "
+              "e.g. “Mustermann, Musterweg 1” (two families called Mustermann stay apart). Only members of the same "
+              "import, at least two, become a family; the first of them with an IBAN pays for everyone.",
+        "de": "Familien: In der Spalte „Familie“ für alle eines Haushalts denselben Text eintragen, und zwar "
+              "eindeutig, z. B. „Mustermann, Musterweg 1“ (zwei Familien Mustermann bleiben getrennt). Nur Mitglieder "
+              "desselben Imports, mindestens zwei, werden eine Familie; wer zuerst eine IBAN hat, zahlt für alle.",
+    },
+    "import_notes_example_value": {"en": "Example", "de": "Beispiel"},
+    "import_notes_paste": {
+        "en": "Copying from another list: paste with “Paste special › Values only” (Excel: Ctrl+Alt+V, "
+              "LibreOffice: Ctrl+Shift+V), so the formats of this sheet stay and leading zeros (postcode, phone) "
+              "survive.",
+        "de": "Aus einer anderen Liste kopieren: mit „Inhalte einfügen › Nur Werte“ einfügen (Excel: Strg+Alt+V, "
+              "LibreOffice: Strg+Umschalt+V), damit die Formate dieser Tabelle bleiben und führende Nullen (PLZ, "
+              "Telefon) erhalten bleiben.",
+    },
+    "import_notes_column": {"en": "Column", "de": "Spalte"},
+    "import_notes_needed": {"en": "Needed", "de": "Pflicht"},
+    "import_notes_meaning": {"en": "What goes in", "de": "Was hineingehört"},
+    "import_required_yes": {"en": "yes", "de": "ja"},
+    "import_required_no": {"en": "no", "de": "nein"},
+    "import_col_member_no": {"en": "Member number", "de": "Mitgliedsnummer"},
+    "import_col_first_name": {"en": "First name", "de": "Vorname"},
+    "import_col_last_name": {"en": "Last name", "de": "Nachname"},
+    "import_col_full_name": {"en": "Full name", "de": "Vollständiger Name"},
+    "import_col_birth_date": {"en": "Date of birth", "de": "Geburtsdatum"},
+    "import_col_gender": {"en": "Gender", "de": "Geschlecht"},
+    "import_col_street": {"en": "Street", "de": "Straße"},
+    "import_col_postcode": {"en": "Postcode", "de": "PLZ"},
+    "import_col_city": {"en": "City", "de": "Ort"},
+    "import_col_country": {"en": "Country", "de": "Land"},
+    "import_col_phone": {"en": "Phone", "de": "Telefon"},
+    "import_col_mobile": {"en": "Mobile", "de": "Mobil"},
+    "import_col_email": {"en": "E-mail", "de": "E-Mail"},
+    "import_col_joined_on": {"en": "Joined", "de": "Eintritt"},
+    "import_col_left_on": {"en": "Left", "de": "Austritt"},
+    "import_col_departments": {"en": "Departments", "de": "Bereiche"},
+    "import_col_groups": {"en": "Groups", "de": "Gruppen"},
+    "import_col_family": {"en": "Family", "de": "Familie"},
+    "import_col_account_holder": {"en": "Account holder", "de": "Kontoinhaber"},
+    "import_col_iban": {"en": "IBAN", "de": "IBAN"},
+    "import_col_bic": {"en": "BIC", "de": "BIC"},
+    "import_col_mandate_ref": {"en": "Mandate reference", "de": "Mandatsreferenz"},
+    "import_col_mandate_signed_on": {"en": "Mandate date", "de": "Mandatsdatum"},
+    "import_col_notes": {"en": "Notes", "de": "Bemerkungen"},
+    "import_help_member_no": {
+        "en": "Keep the numbers of the old list; empty: Vereinsheim gives the next free number.",
+        "de": "Nummern der bisherigen Liste behalten; leer: Vereinsheim vergibt die nächste freie Nummer.",
+    },
+    "import_help_first_name": {"en": "First name.", "de": "Vorname."},
+    "import_help_last_name": {"en": "Last name.", "de": "Nachname."},
+    "import_help_birth_date": {
+        "en": "For reduced fees by age and the statistics.",
+        "de": "Für ermäßigte Beiträge nach Alter und die Statistik."},
+    "import_help_gender": {"en": "f, m or d.", "de": "w, m oder d."},
+    "import_help_street": {"en": "Street and house number.", "de": "Straße und Hausnummer."},
+    "import_help_postcode": {
+        "en": "Kept as text, so leading zeros stay (01067).", "de": "Als Text, damit führende Nullen bleiben (01067)."},
+    "import_help_city": {"en": "City.", "de": "Ort."},
+    "import_help_country": {
+        "en": "Two letters (DE, AT, CH …); empty: DE.", "de": "Zwei Buchstaben (DE, AT, CH …); leer: DE."},
+    "import_help_phone": {"en": "Landline or mobile.", "de": "Festnetz oder Handy."},
+    "import_help_mobile": {
+        "en": "Used as phone if Phone is empty, else kept in the notes.",
+        "de": "Wird Telefon, wenn Telefon leer ist, sonst in die Bemerkungen übernommen.",
+    },
+    "import_help_email": {"en": "E-mail address.", "de": "E-Mail-Adresse."},
+    "import_help_joined_on": {
+        "en": "Day of joining the club (needed; the import can also take one day for all rows without one).",
+        "de": "Tag des Vereinseintritts (nötig; beim Import lässt sich auch ein Tag für alle Zeilen ohne Eintritt "
+              "angeben).",
+    },
+    "import_help_left_on": {
+        "en": "Last day of membership, for members who have left or gave notice.",
+        "de": "Letzter Tag der Mitgliedschaft, bei Ausgetretenen oder Gekündigten.",
+    },
+    "import_help_departments": {
+        "en": "Names of the departments, several separated by commas. They must exist (Structure or setup file).",
+        "de": "Namen der Bereiche, mehrere durch Komma getrennt. Sie müssen schon angelegt sein (Struktur oder "
+              "Einrichtungsdatei).",
+    },
+    "import_help_groups": {
+        "en": "Names of the training groups, several separated by commas; the member joins as participant.",
+        "de": "Namen der Trainingsgruppen, mehrere durch Komma getrennt; das Mitglied kommt als Teilnehmer hinein.",
+    },
+    "import_help_family": {
+        "en": "Same text in several rows = one family; make it unique, e.g. “Mustermann, Musterweg 1”. The first of "
+              "them with an IBAN pays.",
+        "de": "Gleicher Text in mehreren Zeilen = eine Familie; eindeutig wählen, z. B. „Mustermann, Musterweg 1“. Wer "
+              "zuerst eine IBAN hat, zahlt.",
+    },
+    "import_help_account_holder": {
+        "en": "Name on the bank account (for children usually a parent). Empty: the member's name.",
+        "de": "Name auf dem Konto (bei Kindern meist ein Elternteil). Leer: der Name des Mitglieds.",
+    },
+    "import_help_iban": {
+        "en": "For the SEPA direct debit; checked on import. Spaces do not matter.",
+        "de": "Für die SEPA-Lastschrift; wird beim Import geprüft. Leerzeichen sind egal.",
+    },
+    "import_help_bic": {"en": "Only needed outside the EEA.", "de": "Nur außerhalb des EWR nötig."},
+    "import_help_mandate_ref": {
+        "en": "Mandate reference of the existing mandate; empty: M-<member number>.",
+        "de": "Mandatsreferenz des bestehenden Mandats; leer: M-<Mitgliedsnummer>.",
+    },
+    "import_help_mandate_signed_on": {
+        "en": "Day the mandate was signed.", "de": "Tag, an dem das Mandat unterschrieben wurde."},
+    "import_help_notes": {"en": "Anything else.", "de": "Alles Weitere."},
     "name_taken": {"en": "The name “{0}” is taken.", "de": "Der Name „{0}“ ist schon vergeben."},
     "department_has_admissions": {
         "en": "Fee runs have charged {0} admission fees for this department; it stays for the record. Rename it "
@@ -355,6 +704,58 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Dies ist eine Testnachricht von Vereinsheim. Wenn du sie lesen kannst, funktioniert der Versand.",
     },
     "internal": {"en": "Something went wrong on the server.", "de": "Auf dem Server ist etwas schiefgegangen."},
+    # --- what is wrong with one value (validation_text) ---
+    "val_missing": {"en": "missing", "de": "fehlt"},
+    "val_extra": {"en": "unknown field", "de": "unbekanntes Feld"},
+    "val_too_long": {"en": "at most {0} characters", "de": "höchstens {0} Zeichen"},
+    "val_empty": {"en": "must not be empty", "de": "darf nicht leer sein"},
+    "val_too_short": {"en": "at least {0} characters", "de": "mindestens {0} Zeichen"},
+    "val_list_too_long": {"en": "at most {0} entries", "de": "höchstens {0} Einträge"},
+    "val_list_too_short": {"en": "at least {0} entries", "de": "mindestens {0} Einträge"},
+    "val_pattern": {"en": "wrong form", "de": "falsche Form"},
+    "val_choice": {"en": "allowed: {0}", "de": "erlaubt: {0}"},
+    "val_int": {"en": "not a whole number", "de": "keine ganze Zahl"},
+    "val_bool": {"en": "not true or false", "de": "nicht true oder false"},
+    "val_min": {"en": "at least {0}", "de": "mindestens {0}"},
+    "val_max": {"en": "at most {0}", "de": "höchstens {0}"},
+    "val_more": {"en": "more than {0}", "de": "mehr als {0}"},
+    "val_less": {"en": "less than {0}", "de": "weniger als {0}"},
+    "val_date": {"en": "not a date (yyyy-mm-dd)", "de": "kein Datum (JJJJ-MM-TT)"},
+    "val_amount": {"en": "not an amount", "de": "kein Betrag"},
+    "val_places": {"en": "at most {0} decimal places", "de": "höchstens {0} Nachkommastellen"},
+    "val_text": {"en": "not a text", "de": "kein Text"},
+    "val_object": {"en": "not an object ({…})", "de": "kein Objekt ({…})"},
+    "val_list": {"en": "not a list ([…])", "de": "keine Liste ([…])"},
+    "val_colour": {"en": "not a colour (#rrggbb)", "de": "keine Farbe (#rrggbb)"},
+    "val_email": {"en": "not an e-mail address", "de": "keine E-Mail-Adresse"},
+    "val_web_address": {
+        "en": "not a web address (https://…)", "de": "keine Webadresse (https://…)"},
+    "val_year": {"en": "the year must be between 1900 and 2100", "de": "das Jahr muss zwischen 1900 und 2100 liegen"},
+    "val_per_once": {
+        "en": "“once” only for admission fees (kind “admission”)",
+        "de": "„once“ nur für Aufnahmegebühren (kind „admission“)"},
+    "val_per_admission": {
+        "en": "an admission fee is paid once (per “once”)",
+        "de": "eine Aufnahmegebühr wird einmal gezahlt (per „once“)"},
+    "val_invalid": {"en": "invalid value", "de": "ungültiger Wert"},
+}
+
+# pydantic's error types -> (text, the context value it shows)
+_VALIDATION: dict[str, tuple[str, str | None]] = {
+    "missing": ("val_missing", None), "extra_forbidden": ("val_extra", None),
+    "string_too_long": ("val_too_long", "max_length"), "string_too_short": ("val_too_short", "min_length"),
+    "too_long": ("val_list_too_long", "max_length"), "too_short": ("val_list_too_short", "min_length"),
+    "string_pattern_mismatch": ("val_pattern", None), "literal_error": ("val_choice", "expected"),
+    "enum": ("val_choice", "expected"), "int_type": ("val_int", None), "int_parsing": ("val_int", None),
+    "int_from_float": ("val_int", None), "bool_type": ("val_bool", None), "bool_parsing": ("val_bool", None),
+    "greater_than_equal": ("val_min", "ge"), "less_than_equal": ("val_max", "le"),
+    "greater_than": ("val_more", "gt"), "less_than": ("val_less", "lt"),
+    "date_type": ("val_date", None), "date_parsing": ("val_date", None),
+    "date_from_datetime_parsing": ("val_date", None),
+    "date_from_datetime_inexact": ("val_date", None), "decimal_parsing": ("val_amount", None),
+    "decimal_type": ("val_amount", None), "decimal_max_places": ("val_places", "decimal_places"),
+    "decimal_max_digits": ("val_amount", None), "string_type": ("val_text", None), "dict_type": ("val_object", None),
+    "model_type": ("val_object", None), "model_attributes_type": ("val_object", None), "list_type": ("val_list", None),
 }
 
 
@@ -389,6 +790,28 @@ def _shown(arg: Any, lang: str) -> Any:
         return arg
     y, mo, d = m.groups()
     return f"{d}.{mo}.{y}" if lang == "de" else f"{mo}/{d}/{y}"
+
+
+def validation_text(error: Any, lang: str) -> str:
+    """What is wrong with one value, from a pydantic error (an item of `ValidationError.errors()`), in the
+    language: pydantic's own messages are English only. Our own checks raise `PydanticCustomError` with the type
+    "vh_<code>" of a text here."""
+    kind = str(error.get("type", ""))
+    if kind.startswith("vh_") and f"val_{kind[3:]}" in MESSAGES:
+        return message(f"val_{kind[3:]}", lang)
+    if kind == "value_error" and "colour" in str(error.get("msg", "")):
+        return message("val_colour", lang)
+    if kind == "value_error" and "email" in str(error.get("msg", "")).lower():
+        return message("val_email", lang)
+    code, key = _VALIDATION.get(kind, ("val_invalid", None))
+    if code == "val_too_short" and (error.get("ctx") or {}).get("min_length") == 1:
+        code, key = "val_empty", None
+    if key is None:
+        return message(code, lang)
+    value = str((error.get("ctx") or {}).get(key, ""))
+    if code == "val_choice":  # pydantic writes "'a', 'b' or 'c'"
+        value = value.replace(" or ", ", ")
+    return message(code, lang, value)
 
 
 def message(code: str, lang: str, *args: Any) -> str:

@@ -85,6 +85,15 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Mitgliederlisten exportieren, gefiltert nach Gruppen, Bereichen usw., für Meldungen an Verbände und andere Stellen.
 - Statistik auf einen Blick: Zugänge und Abgänge pro Jahr, aktueller Bestand, Altersverteilung.
 
+### Umstieg auf Vereinsheim (ergänzt 20.12.2026)
+
+- Mitgelieferter KI-Prompt (deutsch und englisch, im Handbuch und unter Einstellungen › Einrichten mit Kopierknopf): Die KI fragt nach Vereinsseite und Material (Flyer, Broschüren, Beitragsordnung, Satzung, Datenschutzhinweise), erfindet nichts, nennt offene Fragen und Vermutungen und gibt genau eine Einrichtungsdatei (JSON, versioniert, mit JSON-Schema) aus.
+- Einrichtungsdatei: Aussehen (Name, Kurzname, Farben; Logo-Adresse zum Herunterladen und Hochladen), Module, Bereiche und Gruppen mit Ansprechpartnern (per Name unter den Mitgliedern gesucht), Beitragseinstellungen, Kategorien, Sätze (auch je Monat oder Jahr angegeben), Aufnahmegebühr, Zustimmungstexte als Entwürfe, Hinweise der KI. Alles optional. Vorschau vor dem Übernehmen; Übernehmen über die vorhandenen Befehle, erneutes Übernehmen ändert nichts.
+- Mitgliederliste: CSV (UTF-8 oder Windows-1252, ; , oder Tab) oder Excel (.xlsx), Spalten aus deutschen und englischen Überschriften erraten und änderbar, Vorschau mit Problemen je Zeile (Pflichtfelder, Datum, IBAN, unbekannte Bereiche) und möglichen Doppelten, Import der guten Zeilen in Schritten mit Fortschritt, Familien aus einer Familienspalte. Vorlage als Excel (öffnet auch in LibreOffice/OpenOffice) und CSV.
+- Mitgliederdaten gehen nie durch die KI.
+- Durchsicht (Fable) eingearbeitet 20.12.2026: Beitragssätze und Zustimmungstexte mit einem ungültigen Wert fallen ganz weg, `null` leert nie, Beispielwerte des Prompts werden abgelehnt bzw. markiert, Vorschau mit Vermutungen, Fragen, Hinweisen, Logo-Adresse und voller Vereins-IBAN; Import mit Importkennung je Mitglied (Wiederholung legt niemanden doppelt an, „Fortsetzen“), Familien nur aus Mitgliedern desselben Imports, Nummern und Mandatsreferenzen in Datei und Bestand geprüft, unbekannte Bereiche zusammengefasst mit „Anlegen“ oder „Ohne sie einlesen“.
+- Offen für die Exporte: Zellen, die mit `=`, `+`, `-` oder `@` beginnen, werden beim Import unverändert übernommen; jeder CSV-/Excel-Export muss solche Werte entschärfen (Formel-Injection).
+
 ### Datenschutzerklärung (DSGVO)
 
 - Mitgelieferter Generator bzw. ein Prompt-Text für eine KI, die Vereinsname und weitere Angaben abfragt und daraus eine brauchbare Datenschutzerklärung erstellt.
@@ -113,7 +122,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Datenbank: SQLite.
 - Betrieb: eigener Server, alles mit Docker Compose, Webserver mit automatischem HTTPS.
 - Open Source unter AGPL.
-- Datenübernahme aus Excel einmalig mit KI über die API, ohne eigene Importfunktion.
+- Datenübernahme: Einrichtungsdatei von einer KI (aus Website und Material des Vereins) und Import der Mitgliederliste aus CSV oder Excel, beides mit Vorschau (geändert 20.12.2026, siehe „Umstieg auf Vereinsheim“).
 
 ## Konventionen
 
@@ -144,7 +153,7 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 ### Architektur
 
 - Ein Befehlsregister für alles: Oberfläche und HTTP-API rufen nur Befehle auf, keine Logik in der Oberfläche.
-- KI-zugänglich über die API: Jede Funktion ist per API erreichbar und dokumentiert, sodass eine KI damit arbeiten kann. Ein eigener MCP-Server ist nicht nötig, weil die Software wenig Interaktion hat. Das deckt auch die geplante Datenübernahme aus Excel per KI ab, ohne eigene Importfunktion und ohne Nebenskripte.
+- KI-zugänglich über die API: Jede Funktion ist per API erreichbar und dokumentiert, sodass eine KI damit arbeiten kann. Ein eigener MCP-Server ist nicht nötig, weil die Software wenig Interaktion hat. Die Datenübernahme läuft über Einrichtungsdatei und Mitgliederimport (20.12.2026), nicht über einen KI-Zugang zur API.
 - Was sich anlegen lässt, lässt sich genauso bequem ändern und löschen (Mitglieder, Gruppen, Beitragssätze, Token-Links, Beitragsläufe).
 - Fortschritt anzeigen, wenn etwas dauert (Beitragslauf, SEPA-Datei, E-Mail-Versand an viele Mitglieder).
 - Einstellungen sind Konfiguration, nicht im Code (Abrechnungszeitraum, Fristen, Sätze, SMTP).

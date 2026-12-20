@@ -9,11 +9,13 @@ import ApiReference from "./settings/ApiReference.vue";
 import ApiTokens from "./settings/ApiTokens.vue";
 import LookSettings from "./settings/LookSettings.vue";
 import ModuleSettings from "./settings/ModuleSettings.vue";
+import SetupView from "./settings/SetupView.vue";
 
 const { t } = useI18n();
 const route = useRoute();
 const tabs = {
   look: LookSettings,
+  setup: SetupView,
   modules: ModuleSettings,
   admins: AdminUsers,
   tokens: ApiTokens,

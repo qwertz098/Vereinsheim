@@ -511,6 +511,7 @@ class MemberQuery(In):
     group_id: int | None = None
     role: GroupRole | None = None  # with group_id: only participants, coaches or helpers of that group
     family_id: int | None = None
+    import_batch: Annotated[str, StringConstraints(max_length=40)] | None = None  # members of one list import
     sort: Literal["name", "member_no", "joined_on", "birth_date"] = "name"
     limit: int = Field(default=100, ge=1, le=1000)
     offset: int = Field(default=0, ge=0)
@@ -541,6 +542,8 @@ def _filtered(p: MemberQuery, day: str) -> Select[Any]:
         query = query.where(Member.id.in_(in_group))
     if p.family_id is not None:
         query = query.where(Member.family_id == p.family_id)
+    if p.import_batch:
+        query = query.where(Member.import_batch == p.import_batch)
     return query
 
 

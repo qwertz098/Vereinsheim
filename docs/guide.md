@@ -163,7 +163,7 @@ Everyone who works in the administration has their own login. For now all admini
 
 ### API tokens
 
-An API token lets a script or an AI agent use every function of Vereinsheim, acting as the administrator who made it. That is how member data from an Excel file is taken over once: an AI reads the file and creates the members through the API.
+An API token lets a script or an AI agent use every function of Vereinsheim, acting as the administrator who made it. A member list from Excel is imported under *Settings › Setup* (see *Switching to Vereinsheim*), not through an AI service: member data does not belong in a public AI.
 
 - **Create:** a name that says what it is for, then *Create token*. Copy the token at once; it is shown only this once.
 - **Delete** a token you no longer need: whatever uses it stops working at once.
@@ -172,3 +172,155 @@ An API token lets a script or an AI agent use every function of Vereinsheim, act
 ### My account
 
 Your name, e-mail and language, and your password (the current one is needed to set a new one; the new one twice). A new password signs you out on your other devices.
+
+## Switching to Vereinsheim
+
+*Settings › Setup* helps a club move to Vereinsheim and make it its own: name, colours and logo, departments and groups with their contact persons, fee settings and rates, drafts of the consent texts, and the member list. Every part is optional; use what helps and leave the rest.
+
+### The setup file from an AI assistant
+
+1. On *Settings › Setup*, copy the prompt (*Copy prompt*), or take it from below.
+2. Paste it into an AI assistant of your choice. It asks for the club's website and for your material: flyers, brochures, the fee rules, the statutes, the privacy notice. Upload or paste what you have.
+3. The assistant answers with one setup file (JSON), as a code block and, where it can, as a file `vereinsheim-setup.json` to download. It leaves out what it does not know and lists it as open questions; values it concluded on its own are listed as guesses.
+4. Save the answer as a file (or copy it), then in Vereinsheim *Choose setup file* (or paste it) and *Check*. The preview shows what would be created, changed, left unchanged or skipped, and every value that was not understood. Nothing is written yet. Check it before applying:
+   - steps the assistant guessed are marked *guessed*, with its reason; its open questions, notes and the logo address are shown too;
+   - the club's IBAN is shown in full: compare it digit by digit with the bank statement;
+   - values of the example in the prompt are refused (its IBAN and creditor ID) or flagged (its names): the assistant copied instead of reading.
+5. *Apply* takes over what the preview shows, through the same checks as the forms. A wrong value (a mistyped IBAN, say) is left out and named; the rest is applied. A fee rate or consent text with any wrong value is left out as a whole (without its department, a department fee would become the base fee); for descriptions and contact persons only the value is left out. A file never clears a value: `null` is ignored. A file with only notes or the logo address can be applied too.
+
+**Afterwards**
+
+- **Logo:** the assistant only names where the logo is (*Logo found at*). Download it and upload it under *Settings › Club look* (at most 200 KB).
+- **Consent texts** never go live from the file: they wait as drafts on the setup page. Read and correct each one, then *Publish*; or *Discard* it. Publishing makes a new version that members are asked to agree to (*Consents*); over a text that is already live, Vereinsheim asks first, because every member then has to agree again. Without a `topic`, the key is made from the title.
+- **Contact persons** are found among today's members by name and shown with member number and year of birth. Names not found, and names several members share, are listed as open; import the member list and apply the same file again, or choose the person under *Structure*.
+- **Fee rates without start day** start with the current fee period; the preview says so.
+- **Notes and open questions** of the assistant stay on the setup page until you hide them. A later file replaces only what it has itself: its notes replace the notes, but the logo address and the questions of the earlier file stay if it has none; a draft it replaces is named in the preview.
+- **Change or undo:** everything the file set is changed or removed as usual (*Structure*, *Fees*, *Settings*). Applying the same file again changes nothing; a corrected file only changes what differs (departments, groups and categories are found by name, rates by kind, department, category and start day).
+
+**The prompt** (the same text is on the setup page, in English and German):
+
+```text
+You help a sports club switch to Vereinsheim, its new club management software. Your task: collect what
+the club has already published and write ONE setup file (JSON) that Vereinsheim imports. The board checks a preview
+before anything is applied.
+
+1. Ask me for the address of the club's website and for any material I can upload: flyers, brochures, the fee rules,
+   the statutes, the privacy notice, the club rules, the membership form. Read all of it (also the website's pages
+   about departments, training times, contact persons and fees). If you cannot open web pages, ask me to paste their
+   text.
+2. Take only what is in the material. Never invent anything and never copy a value of the example below: leave out a
+   field you do not know, and put the question into "open_questions". If you conclude something that is not written
+   plainly (a colour taken from the logo, a fee period worked out from amounts), add it to "guesses" with its path
+   (e.g. "fees.rates[2].amount") and a short note. Every section and field is optional.
+3. Club: name, short name and colours (#rrggbb). In "club.logo_url" the full address (https://…) of the best logo file
+   you find (SVG or PNG, at most 200 KB); the board downloads it and uploads it in Vereinsheim.
+4. Departments with their training groups; "groups" at the top level are groups without a department. Descriptions
+   at most 500 characters (training times, place).
+5. Fees ("fees"):
+   - "settings": "period_months" is how often fees are collected: every 1, 3, 6 or 12 months. The club's creditor
+     name, IBAN, BIC and creditor ID only if they are in the club's own documents (e.g. the membership form).
+     "year_start_month", "notice_weeks", "proration", "remittance" and "admission_from" only if the material says so.
+   - "categories": members with rates of their own. By age with "age_from" and "age_to" (whole years; the age on the
+     first day of the fee period counts). Categories that are not about age, such as pensioners, students or passive
+     members: give only the "name"; the board assigns them to the members.
+   - "rates": "kind" is "person" (the fee of one member), "family" (one fee for a whole family instead of the single
+     fees) or "admission" (a one-off fee on joining). Without "department" it is the club's base fee; with
+     "department" it is the fee of that department, which comes on top of the base fee. "category" names a category
+     of the file; without it, the rate is the standard rate. "amount" in euros as written in the material, always as
+     text with a decimal point ("60.00"), with "per": "period" (one fee period), "month", "quarter", "half_year" or
+     "year"; admission fees "once". Vereinsheim converts the amount to the fee period. "valid_from" is the first day
+     (yyyy-mm-dd); if the material does not say, leave it out (Vereinsheim then takes the start of the current fee
+     period) and ask in "open_questions".
+6. Contact persons ("contact", "deputy" of the club, a department or a group): only people the club names publicly,
+   written "First Last". Vereinsheim finds them among the members after the member list is imported.
+7. Consent texts ("consents"): take the club's privacy notice, club rules and photo consent as drafts, per language
+   ("de", and "en" if there is an English version) with "title" and "body". "topic" is a short key such as
+   "privacy", "rules", "photos" or "data_use"; left out, Vereinsheim makes it from the title. "required": true only if
+   members must agree to it. The drafts are not published automatically; the board reads and publishes them. If the
+   club has no text, you may write a short draft and list it in "guesses". This is no legal advice.
+8. "modules" only if I tell you which parts of Vereinsheim the club wants to use.
+9. Member data does not belong here. Do not ask for member lists, addresses or bank data of members, and do not use
+   them: the member list is imported in Vereinsheim itself (Settings › Setup, with a template for Excel or
+   LibreOffice). If I paste personal data of members, remind me of that.
+10. Write "notes", "open_questions" and the notes of "guesses" in English. Dates always as yyyy-mm-dd.
+11. Answer with exactly one JSON code block that holds the setup file, then list the open questions in plain words.
+    If you can make files, also give me the file as "vereinsheim-setup.json" to download. Tell me: "Upload the file
+    in Vereinsheim under Settings › Setup, check the preview, then apply it."
+
+The fields (all optional, keys in English):
+format "vereinsheim-setup", version 1
+source: website (https://…), documents [file names], made_on
+club: name (≤ 120 characters), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…)
+contacts: contact, deputy ("First Last")
+departments[]: name, description (≤ 500), contact, deputy,
+               groups[]: name, description (≤ 500), contact, deputy
+groups[]: name, description, contact, deputy (groups without a department)
+fees.settings: period_months (1, 3, 6 or 12), year_start_month (1–12), notice_weeks (0–52),
+               proration ("month" or "period"), creditor_name (≤ 70), creditor_iban, creditor_bic, creditor_id,
+               remittance (≤ 140), admission_from (yyyy-mm-dd)
+fees.categories[]: name, age_from, age_to (whole years 0–120), sort
+fees.rates[]: kind ("person", "family", "admission"), department, category, amount ("60.00"),
+              per ("period", "month", "quarter", "half_year", "year"; admission: "once"), valid_from (yyyy-mm-dd)
+consents[]: topic (lower case letters, digits, _), required (true or false),
+            content {"de" / "en": {title (≤ 200), body (≤ 20 000)}}
+modules: fees, portal, attendance, messages (true or false)
+notes[], open_questions[] (≤ 1000 characters each), guesses[]: path, note
+
+Example (only the shape: its club, people and bank data are made up and never belong in the file):
+{
+  "format": "vereinsheim-setup",
+  "version": 1,
+  "source": {"website": "https://www.tsv-beispiel.de", "documents": ["Flyer 2026.pdf", "Fee rules.pdf"]},
+  "club": {"name": "TSV Beispielstadt 1898 e. V.", "short_name": "TSV Beispielstadt",
+           "primary": "#1f5fa8", "accent": "#f2b632", "logo_url": "https://www.tsv-beispiel.de/logo.png"},
+  "contacts": {"contact": "Erika Mustermann", "deputy": "Max Mustermann"},
+  "departments": [
+    {"name": "Turnen", "description": "Kinder- und Erwachsenenturnen", "contact": "Erika Mustermann",
+     "groups": [{"name": "Kinderturnen 4-6", "description": "Mo 16:00, Halle 1", "contact": "Max Mustermann"}]}
+  ],
+  "groups": [{"name": "Lauftreff", "description": "Sa 9:00, Parkplatz am Stadion"}],
+  "fees": {
+    "settings": {"period_months": 6, "creditor_name": "TSV Beispielstadt 1898 e. V.",
+                 "creditor_iban": "DE02120300000000202051", "creditor_id": "DE98ZZZ09999999999"},
+    "categories": [{"name": "Kinder", "age_from": 0, "age_to": 17}, {"name": "Passiv"}],
+    "rates": [
+      {"kind": "person", "amount": "60.00", "per": "period", "valid_from": "2027-01-01"},
+      {"kind": "person", "category": "Kinder", "amount": "5.00", "per": "month", "valid_from": "2027-01-01"},
+      {"kind": "person", "department": "Turnen", "amount": "24.00", "per": "year"},
+      {"kind": "family", "amount": "120.00", "per": "period", "valid_from": "2027-01-01"},
+      {"kind": "admission", "amount": "20.00", "per": "once", "valid_from": "2027-01-01"}
+    ]
+  },
+  "consents": [
+    {"topic": "privacy", "required": true,
+     "content": {"de": {"title": "Datenschutzhinweise", "body": "Wir verarbeiten …"}}},
+    {"topic": "photos", "required": false,
+     "content": {"de": {"title": "Fotos", "body": "Ich bin einverstanden, dass …"}}}
+  ],
+  "notes": ["The fee rules of 2024 are the newest found."],
+  "open_questions": ["Since when does the department fee for Turnen apply?"],
+  "guesses": [{"path": "club.accent", "note": "taken from the logo"}]
+}
+```
+
+The format is described exactly by its JSON Schema: *Download schema* on the setup page (`GET /api/v1/setup/schema`).
+
+### The member list
+
+Member data is imported in Vereinsheim, never through the AI: do not paste names, addresses or bank data of members into a public AI service.
+
+1. If you start a new list: *Download template* (Excel, opens in LibreOffice and OpenOffice too; or CSV). The sheet *Notes* explains every column and shows an example; the sheet *Members* starts empty, and every row you fill in is imported. In the CSV template the example row starts with `#Example (skipped)`; only that exact row is skipped. When copying from another list, use *Paste special › Values only*, so leading zeros (postcode, phone) survive.
+2. An existing list or the export of your old club software also works: CSV (UTF-8, UTF-16 or Windows-1252, separated by semicolons, commas or tabs; Excel's `sep=;` line is understood) or Excel (.xlsx), up to 10 000 rows. Old .xls and .ods files: save them as .xlsx or CSV first.
+3. *Choose member list*. Vereinsheim guesses each column from its header (German or English); correct a column with its selector, or pick *(skip)*. Needed are first and last name (or one column with the full name) and the joining day; for rows without one, give a joining day for all.
+4. The preview shows the first rows as they will be imported and lists every row that is not plainly fine: problems (missing name or joining day, a date that is no date, a two-digit year, a wrong IBAN, a member number or mandate reference that is taken or twice in the file, a quotation mark that is not closed) and possible duplicates (same name and birthday as a member or an earlier row; a missing birthday counts as "maybe the same"). Rows with problems are skipped; correct them in the file and import again.
+5. **Departments and groups** the list names but Vereinsheim does not know are counted ("Football: 212 rows"). *Create them* adds them; *Import without them* takes the rows without these departments. A cell such as "Rehab, heart" is first looked up as one name, then split at commas and slashes.
+6. **Families:** rows with the same text in *Family* become one family, but only members of this import (or existing members with the same birthday or member number), and at least two. Make the text unique, e.g. "Mustermann, Musterweg 1". The preview lists each family with its members and who pays (the first with an IBAN) and says when someone's own IBAN is then not used.
+7. *Import* creates the good rows, in steps with a progress bar. It cannot be undone as a whole; the imported members are tagged with the import, and *Show imported members* lists them. If the import stops (connection lost), *Continue* goes on where it stopped; rows already imported are never imported twice.
+
+**Good to know**
+
+- Importing the same file again doubles nobody: members already there count as duplicates and are skipped. With *Import possible duplicates too*, a row with the same name, birthday and member number as a member is still never imported twice.
+- Dates as `20.12.2026` or `2026-12-20`, years 1900 to 2100. Without an account holder, the member's own name is taken; check it for children. An IBAN without mandate date is imported, but not debited until the date of the signed mandate is entered; the preview counts these rows.
+- With mobile and landline, the mobile becomes the phone (WhatsApp, text messages) and the landline goes into the notes.
+- Cells that start with `=`, `+`, `-` or `@` are kept as they are.
+- Remove a member imported by mistake on their page (*Delete*).

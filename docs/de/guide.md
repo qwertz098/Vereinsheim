@@ -163,7 +163,7 @@ Wer in der Verwaltung arbeitet, hat ein eigenes Login. Vorerst haben alle Verwal
 
 ### API-Tokens
 
-Mit einem API-Token kann ein Skript oder ein KI-Agent jede Funktion von Vereinsheim nutzen, im Namen der Person, die es angelegt hat. So werden Mitgliederdaten aus einer Excel-Datei einmalig übernommen: Eine KI liest die Datei und legt die Mitglieder über die API an.
+Mit einem API-Token kann ein Skript oder ein KI-Agent jede Funktion von Vereinsheim nutzen, im Namen der Person, die es angelegt hat. Eine Mitgliederliste aus Excel wird unter *Einstellungen › Einrichten* eingelesen (siehe *Umstieg auf Vereinsheim*), nicht über einen KI-Dienst: Mitgliederdaten gehören nicht in eine öffentliche KI.
 
 - **Anlegen:** ein Name, der sagt, wofür es ist, dann *Token anlegen*. Das Token sofort kopieren; es wird nur dieses eine Mal angezeigt.
 - Ein nicht mehr gebrauchtes Token **löschen:** Was es benutzt, funktioniert sofort nicht mehr.
@@ -172,3 +172,161 @@ Mit einem API-Token kann ein Skript oder ein KI-Agent jede Funktion von Vereinsh
 ### Mein Konto
 
 Dein Name, deine E-Mail, deine Sprache und dein Passwort (zum Ändern wird das aktuelle gebraucht, das neue zweimal). Ein neues Passwort meldet dich auf deinen anderen Geräten ab.
+
+## Umstieg auf Vereinsheim
+
+*Einstellungen › Einrichten* hilft einem Verein beim Umstieg und beim Anpassen an sich selbst: Name, Farben und Logo, Bereiche und Gruppen mit Ansprechpartnern, Beitragseinstellungen und -sätze, Entwürfe der Zustimmungstexte und die Mitgliederliste. Jeder Teil ist optional; nimm, was hilft, und lass den Rest.
+
+### Die Einrichtungsdatei von einem KI-Assistenten
+
+1. Auf *Einstellungen › Einrichten* den Prompt kopieren (*Prompt kopieren*) oder unten nehmen.
+2. In einen KI-Assistenten deiner Wahl einfügen. Er fragt nach der Vereinsseite und nach eurem Material: Flyer, Broschüren, Beitragsordnung, Satzung, Datenschutzhinweise. Lade hoch oder füge ein, was du hast.
+3. Der Assistent antwortet mit einer Einrichtungsdatei (JSON), als Codeblock und, wo er kann, als Datei `vereinsheim-setup.json` zum Herunterladen. Was er nicht weiß, lässt er weg und nennt es als offene Frage; was er selbst abgeleitet hat, steht unter den Vermutungen.
+4. Die Antwort als Datei speichern (oder kopieren), dann in Vereinsheim *Einrichtungsdatei wählen* (oder einfügen) und *Prüfen*. Die Vorschau zeigt, was angelegt, geändert, unverändert gelassen oder übersprungen würde, und jeden Wert, der nicht verstanden wurde. Noch wird nichts geschrieben. Vor dem Übernehmen prüfen:
+   - Schritte, die der Assistent vermutet hat, sind als *vermutet* markiert, mit seiner Begründung; seine offenen Fragen, Hinweise und die Logo-Adresse stehen ebenfalls da;
+   - die IBAN des Vereins steht vollständig da: Ziffer für Ziffer mit dem Kontoauszug vergleichen;
+   - Werte aus dem Beispiel im Prompt werden abgelehnt (seine IBAN und Gläubiger-ID) oder markiert (seine Namen): Der Assistent hat abgeschrieben statt gelesen.
+5. *Übernehmen* übernimmt, was die Vorschau zeigt, mit denselben Prüfungen wie die Formulare. Ein falscher Wert (etwa eine vertippte IBAN) wird ausgelassen und genannt; der Rest wird übernommen. Ein Beitragssatz oder Zustimmungstext mit einem falschen Wert wird ganz ausgelassen (ohne seinen Bereich würde ein Bereichsbeitrag zum Grundbeitrag); bei Beschreibungen und Ansprechpartnern nur der Wert. Eine Datei leert nie einen Wert: `null` wird nicht beachtet. Auch eine Datei nur mit Hinweisen oder der Logo-Adresse lässt sich übernehmen.
+
+**Danach**
+
+- **Logo:** Der Assistent nennt nur, wo das Logo liegt (*Logo gefunden unter*). Herunterladen und unter *Einstellungen › Aussehen* hochladen (höchstens 200 KB).
+- **Zustimmungstexte** gehen nie aus der Datei direkt live: Sie warten als Entwürfe auf der Einrichtungsseite. Jeden lesen und korrigieren, dann *Veröffentlichen*, oder *Verwerfen*. Veröffentlichen macht eine neue Fassung, der die Mitglieder zustimmen sollen (*Zustimmungen*); über einem schon veröffentlichten Text fragt Vereinsheim vorher, denn dann müssen alle Mitglieder erneut zustimmen. Ohne `topic` wird der Schlüssel aus dem Titel gebildet.
+- **Ansprechpartner** werden unter den heutigen Mitgliedern per Name gesucht und mit Mitgliedsnummer und Geburtsjahr gezeigt. Nicht gefundene Namen und Namen, die mehrere Mitglieder tragen, stehen als offen in einer Liste; die Mitgliederliste einlesen und dieselbe Datei noch einmal übernehmen, oder die Person unter *Struktur* wählen.
+- **Beitragssätze ohne Beginn** gelten ab dem laufenden Abrechnungszeitraum; die Vorschau sagt es.
+- **Hinweise und offene Fragen** des Assistenten bleiben auf der Einrichtungsseite, bis du sie ausblendest. Eine spätere Datei ersetzt nur, was sie selbst enthält: Ihre Hinweise ersetzen die Hinweise, aber Logo-Adresse und Fragen der früheren Datei bleiben, wenn sie keine hat; einen ersetzten Entwurf nennt die Vorschau.
+- **Ändern oder rückgängig machen:** Alles, was die Datei gesetzt hat, wird wie gewohnt geändert oder entfernt (*Struktur*, *Beiträge*, *Einstellungen*). Dieselbe Datei noch einmal übernommen ändert nichts; eine korrigierte Datei ändert nur, was abweicht (Bereiche, Gruppen und Kategorien werden am Namen erkannt, Sätze an Art, Bereich, Kategorie und Beginn).
+
+**Der Prompt** (derselbe Text steht auf der Einrichtungsseite, deutsch und englisch):
+
+```text
+Du hilfst einem Sportverein beim Umstieg auf Vereinsheim, seine neue Vereinsverwaltung. Deine Aufgabe:
+sammle, was der Verein schon veröffentlicht hat, und schreibe daraus EINE Einrichtungsdatei (JSON), die Vereinsheim
+einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
+
+1. Frag mich nach der Adresse der Vereinsseite und nach allem, was ich hochladen kann: Flyer, Broschüren,
+   Beitragsordnung, Satzung, Datenschutzhinweise, Vereinsregeln, Aufnahmeantrag. Lies alles (auch die Seiten der
+   Website zu Abteilungen, Trainingszeiten, Ansprechpartnern und Beiträgen). Wenn du keine Webseiten öffnen kannst,
+   bitte mich, den Text einzufügen.
+2. Übernimm nur, was im Material steht. Erfinde nichts und übernimm nie einen Wert aus dem Beispiel unten: Lass ein
+   Feld weg, das du nicht kennst, und schreib die Frage in "open_questions". Wenn du etwas ableitest, das nicht
+   ausdrücklich dasteht (eine Farbe aus dem Logo, ein Abrechnungszeitraum aus Beträgen), trag es mit seinem Pfad
+   (z. B. "fees.rates[2].amount") und kurzer Begründung in "guesses" ein. Jeder Teil und jedes Feld ist optional.
+3. Verein: Name, Kurzname und Farben (#rrggbb). In "club.logo_url" die vollständige Adresse (https://…) der besten
+   Logo-Datei, die du findest (SVG oder PNG, höchstens 200 KB); der Vorstand lädt sie herunter und in Vereinsheim
+   hoch.
+4. Bereiche (Abteilungen) mit ihren Trainingsgruppen; "groups" auf oberster Ebene sind Gruppen ohne Bereich.
+   Beschreibungen höchstens 500 Zeichen (Trainingszeiten, Ort).
+5. Beiträge ("fees"):
+   - "settings": "period_months" sagt, wie oft Beiträge eingezogen werden: alle 1, 3, 6 oder 12 Monate. Name, IBAN,
+     BIC und Gläubiger-ID des Vereins nur, wenn sie in den eigenen Unterlagen des Vereins stehen (z. B. im
+     Aufnahmeantrag). "year_start_month", "notice_weeks", "proration", "remittance" und "admission_from" nur, wenn
+     das Material es sagt.
+   - "categories": Mitglieder mit eigenen Beiträgen. Nach Alter mit "age_from" und "age_to" (ganze Jahre; es zählt
+     das Alter am ersten Tag des Abrechnungszeitraums). Kategorien, die nicht vom Alter abhängen, etwa Rentner,
+     Studenten oder passive Mitglieder: nur den "name" angeben; der Vorstand ordnet die Mitglieder zu.
+   - "rates": "kind" ist "person" (Beitrag eines Mitglieds), "family" (ein Beitrag für die ganze Familie statt der
+     Einzelbeiträge) oder "admission" (einmalige Aufnahmegebühr). Ohne "department" ist es der Grundbeitrag des
+     Vereins; mit "department" der Beitrag dieses Bereichs, der zum Grundbeitrag dazukommt. "category" nennt eine
+     Kategorie aus der Datei; ohne sie ist es der Standardsatz. "amount" in Euro wie im Material, immer als Text mit
+     Dezimalpunkt ("60.00"), mit "per": "period" (ein Abrechnungszeitraum), "month", "quarter", "half_year" oder
+     "year"; Aufnahmegebühren "once". Vereinsheim rechnet den Betrag auf den Abrechnungszeitraum um. "valid_from" ist
+     der erste Tag (JJJJ-MM-TT); sagt das Material nichts, lass es weg (Vereinsheim nimmt dann den Beginn des
+     laufenden Abrechnungszeitraums) und frag in "open_questions" nach.
+6. Ansprechpartner ("contact", "deputy" des Vereins, eines Bereichs oder einer Gruppe): nur Personen, die der Verein
+   öffentlich nennt, geschrieben „Vorname Nachname“. Vereinsheim findet sie unter den Mitgliedern, sobald die
+   Mitgliederliste eingelesen ist.
+7. Zustimmungstexte ("consents"): Übernimm Datenschutzhinweise, Vereinsregeln und Foto-Einwilligung des Vereins als
+   Entwürfe, je Sprache ("de", und "en", wenn es eine englische Fassung gibt) mit "title" und "body". "topic" ist ein
+   kurzer Schlüssel wie "privacy", "rules", "photos" oder "data_use"; fehlt er, bildet Vereinsheim ihn aus dem Titel.
+   "required": true nur, wenn Mitglieder zustimmen müssen. Die Entwürfe werden nicht automatisch veröffentlicht; der
+   Vorstand liest und veröffentlicht sie. Hat der Verein keinen Text, darfst du einen kurzen Entwurf schreiben und
+   ihn in "guesses" aufführen. Das ist keine Rechtsberatung.
+8. "modules" nur, wenn ich dir sage, welche Teile von Vereinsheim der Verein nutzen will.
+9. Mitgliederdaten gehören nicht hierher. Frag nicht nach Mitgliederlisten, Adressen oder Bankdaten von Mitgliedern
+   und verwende sie nicht: Die Mitgliederliste wird in Vereinsheim selbst eingelesen (Einstellungen › Einrichten, mit
+   einer Vorlage für Excel oder LibreOffice). Füge ich personenbezogene Daten von Mitgliedern ein, erinnere mich
+   daran.
+10. Schreib "notes", "open_questions" und die Begründungen in "guesses" auf Deutsch. Daten immer als JJJJ-MM-TT.
+11. Antworte mit genau einem JSON-Codeblock, der die Einrichtungsdatei enthält, und nenne danach die offenen Fragen
+    in einfachen Worten. Wenn du Dateien erstellen kannst, gib mir die Datei zusätzlich als „vereinsheim-setup.json“
+    zum Herunterladen. Sag mir: „Lade die Datei in Vereinsheim unter Einstellungen › Einrichten hoch, prüfe die
+    Vorschau und übernimm sie dann.“
+
+Die Felder (alle optional, Schlüssel englisch):
+format "vereinsheim-setup", version 1
+source: website (https://…), documents [Dateinamen], made_on
+club: name (≤ 120 Zeichen), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…)
+contacts: contact, deputy („Vorname Nachname“)
+departments[]: name, description (≤ 500), contact, deputy,
+               groups[]: name, description (≤ 500), contact, deputy
+groups[]: name, description, contact, deputy (Gruppen ohne Bereich)
+fees.settings: period_months (1, 3, 6 oder 12), year_start_month (1–12), notice_weeks (0–52),
+               proration ("month" oder "period"), creditor_name (≤ 70), creditor_iban, creditor_bic, creditor_id,
+               remittance (≤ 140), admission_from (JJJJ-MM-TT)
+fees.categories[]: name, age_from, age_to (ganze Jahre 0–120), sort
+fees.rates[]: kind ("person", "family", "admission"), department, category, amount ("60.00"),
+              per ("period", "month", "quarter", "half_year", "year"; Aufnahme: "once"), valid_from (JJJJ-MM-TT)
+consents[]: topic (Kleinbuchstaben, Ziffern, _), required (true oder false),
+            content {"de" / "en": {title (≤ 200), body (≤ 20 000)}}
+modules: fees, portal, attendance, messages (true oder false)
+notes[], open_questions[] (je ≤ 1000 Zeichen), guesses[]: path, note
+
+Beispiel (nur die Form: Verein, Personen und Bankdaten sind erfunden und gehören nie in die Datei):
+{
+  "format": "vereinsheim-setup",
+  "version": 1,
+  "source": {"website": "https://www.tsv-beispiel.de", "documents": ["Flyer 2026.pdf", "Beitragsordnung.pdf"]},
+  "club": {"name": "TSV Beispielstadt 1898 e. V.", "short_name": "TSV Beispielstadt",
+           "primary": "#1f5fa8", "accent": "#f2b632", "logo_url": "https://www.tsv-beispiel.de/logo.png"},
+  "contacts": {"contact": "Erika Mustermann", "deputy": "Max Mustermann"},
+  "departments": [
+    {"name": "Turnen", "description": "Kinder- und Erwachsenenturnen", "contact": "Erika Mustermann",
+     "groups": [{"name": "Kinderturnen 4-6", "description": "Mo 16:00, Halle 1", "contact": "Max Mustermann"}]}
+  ],
+  "groups": [{"name": "Lauftreff", "description": "Sa 9:00, Parkplatz am Stadion"}],
+  "fees": {
+    "settings": {"period_months": 6, "creditor_name": "TSV Beispielstadt 1898 e. V.",
+                 "creditor_iban": "DE02120300000000202051", "creditor_id": "DE98ZZZ09999999999"},
+    "categories": [{"name": "Kinder", "age_from": 0, "age_to": 17}, {"name": "Passiv"}],
+    "rates": [
+      {"kind": "person", "amount": "60.00", "per": "period", "valid_from": "2027-01-01"},
+      {"kind": "person", "category": "Kinder", "amount": "5.00", "per": "month", "valid_from": "2027-01-01"},
+      {"kind": "person", "department": "Turnen", "amount": "24.00", "per": "year"},
+      {"kind": "family", "amount": "120.00", "per": "period", "valid_from": "2027-01-01"},
+      {"kind": "admission", "amount": "20.00", "per": "once", "valid_from": "2027-01-01"}
+    ]
+  },
+  "consents": [
+    {"topic": "privacy", "required": true,
+     "content": {"de": {"title": "Datenschutzhinweise", "body": "Wir verarbeiten …"}}},
+    {"topic": "photos", "required": false,
+     "content": {"de": {"title": "Fotos", "body": "Ich bin einverstanden, dass …"}}}
+  ],
+  "notes": ["Die Beitragsordnung von 2024 ist die neueste."],
+  "open_questions": ["Seit wann gilt der Bereichsbeitrag für Turnen?"],
+  "guesses": [{"path": "club.accent", "note": "aus dem Logo abgelesen"}]
+}
+```
+
+Das Format beschreibt sein JSON-Schema genau: *Schema herunterladen* auf der Einrichtungsseite (`GET /api/v1/setup/schema`).
+
+### Die Mitgliederliste
+
+Mitgliederdaten werden in Vereinsheim eingelesen, nie über die KI: Namen, Adressen oder Bankdaten von Mitgliedern nicht in einen öffentlichen KI-Dienst einfügen.
+
+1. Wer eine neue Liste anfängt: *Vorlage herunterladen* (Excel, öffnet auch in LibreOffice und OpenOffice; oder CSV). Das Blatt *Hinweise* erklärt jede Spalte und zeigt ein Beispiel; das Blatt *Mitglieder* ist leer, und jede ausgefüllte Zeile wird eingelesen. In der CSV-Vorlage beginnt die Beispielzeile mit `#Beispiel (wird übersprungen)`; nur genau diese Zeile wird übersprungen. Beim Kopieren aus einer anderen Liste *Inhalte einfügen › Nur Werte* nehmen, damit führende Nullen (PLZ, Telefon) bleiben.
+2. Eine vorhandene Liste oder der Export der bisherigen Vereinssoftware geht auch: CSV (UTF-8, UTF-16 oder Windows-1252, getrennt durch Semikolon, Komma oder Tab; die Excel-Zeile `sep=;` wird verstanden) oder Excel (.xlsx), bis 10 000 Zeilen. Alte .xls- und .ods-Dateien vorher als .xlsx oder CSV speichern.
+3. *Mitgliederliste wählen*. Vereinsheim errät jede Spalte aus ihrer Überschrift (deutsch oder englisch); eine Spalte mit ihrer Auswahl korrigieren oder *(nicht übernehmen)* wählen. Nötig sind Vor- und Nachname (oder eine Spalte mit dem ganzen Namen) und der Eintritt; für Zeilen ohne Eintritt lässt sich ein Tag für alle angeben.
+4. Die Vorschau zeigt die ersten Zeilen so, wie sie eingelesen werden, und jede Zeile, die nicht einfach passt: Probleme (Name oder Eintritt fehlt, ein Datum ist keins, ein zweistelliges Jahr, eine falsche IBAN, eine Mitgliedsnummer oder Mandatsreferenz, die vergeben ist oder zweimal in der Datei steht, ein nicht geschlossenes Anführungszeichen) und mögliche Doppelte (gleicher Name und Geburtstag wie ein Mitglied oder eine frühere Zeile; ein fehlender Geburtstag zählt als „vielleicht dieselbe Person“). Zeilen mit Problemen werden übersprungen; in der Datei korrigieren und noch einmal einlesen.
+5. **Bereiche und Gruppen**, die die Liste nennt, Vereinsheim aber nicht kennt, werden gezählt („Fußball: 212 Zeilen“). *Anlegen* legt sie an; *Ohne sie einlesen* übernimmt die Zeilen ohne diese Bereiche. Eine Zelle wie „Reha, Herz“ wird zuerst als ein Name gesucht, dann an Kommas und Schrägstrichen geteilt.
+6. **Familien:** Zeilen mit gleichem Text in *Familie* werden eine Familie, aber nur aus Mitgliedern dieses Imports (oder vorhandenen Mitgliedern mit gleichem Geburtstag oder gleicher Mitgliedsnummer), und mindestens zwei. Den Text eindeutig wählen, z. B. „Mustermann, Musterweg 1“. Die Vorschau zeigt jede Familie mit Mitgliedern und Zahler (wer zuerst eine IBAN hat) und sagt, wenn dann die eigene IBAN einer Person nicht genutzt wird.
+7. *Einlesen* legt die guten Zeilen an, schrittweise mit Fortschrittsbalken. Es lässt sich nicht als Ganzes rückgängig machen; die eingelesenen Mitglieder sind mit dem Import markiert, *Eingelesene Mitglieder zeigen* listet sie. Bricht der Import ab (Verbindung weg), macht *Fortsetzen* dort weiter; schon eingelesene Zeilen werden nie doppelt angelegt.
+
+**Gut zu wissen**
+
+- Dieselbe Datei noch einmal einlesen verdoppelt niemanden: Wer schon da ist, zählt als doppelt und wird übersprungen. Auch mit *Mögliche Doppelte auch einlesen* wird eine Zeile mit gleichem Namen, Geburtstag und gleicher Mitgliedsnummer wie ein Mitglied nie doppelt angelegt.
+- Daten als `20.12.2026` oder `2026-12-20`, Jahre 1900 bis 2100. Ohne Kontoinhaber wird der Name des Mitglieds eingetragen; bei Kindern prüfen. Eine IBAN ohne Mandatsdatum wird übernommen, aber erst eingezogen, wenn das Datum des unterschriebenen Mandats eingetragen ist; die Vorschau zählt diese Zeilen.
+- Mit Handy und Festnetz wird das Handy die Telefonnummer (WhatsApp, SMS), das Festnetz kommt in die Bemerkungen.
+- Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bleiben, wie sie sind.
+- Ein versehentlich eingelesenes Mitglied auf seiner Seite löschen (*Löschen*).

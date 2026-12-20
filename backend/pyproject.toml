@@ -17,6 +17,9 @@ dependencies = [
     # time zone data for zoneinfo: slim images may lack the system copy
     "tzdata>=2026.1",
     "anyascii>=0.3",
+    # member list import and its Excel template (MIT); XML is read by Python's expat (>= 2.4.1: safe from entity
+    # expansion), so defusedxml is not needed
+    "openpyxl>=3.1",
 ]
 
 [dependency-groups]

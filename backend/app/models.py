@@ -132,6 +132,8 @@ class Member(Base):
     mandate_ref: Mapped[str | None] = mapped_column(unique=True, default=None)
     mandate_signed_on: Mapped[str | None] = mapped_column(default=None)
     notes: Mapped[str] = mapped_column(default="")
+    import_batch: Mapped[str | None] = mapped_column(default=None)  # the member list import that made the member
+    import_line: Mapped[int | None] = mapped_column(default=None)  # its line in that file
     created_at: Mapped[str] = mapped_column(default=utcnow)
     updated_at: Mapped[str] = mapped_column(default=utcnow, onupdate=utcnow)
 

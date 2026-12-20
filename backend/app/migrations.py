@@ -113,9 +113,12 @@ CREATE TABLE member (
     mandate_ref TEXT UNIQUE COLLATE NOCASE,
     mandate_signed_on TEXT,
     notes TEXT NOT NULL DEFAULT '',
+    import_batch TEXT,
+    import_line INTEGER,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE INDEX ix_member_import ON member(import_batch, import_line);
 CREATE INDEX ix_member_name ON member(last_name COLLATE NOCASE, first_name COLLATE NOCASE);
 CREATE INDEX ix_member_family ON member(family_id);
 CREATE INDEX ix_member_left ON member(left_on);

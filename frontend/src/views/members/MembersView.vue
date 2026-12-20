@@ -29,6 +29,7 @@ const filter = reactive({
   status: String(route.query.status ?? "current"),
   department_id: num(route.query.department_id),
   group_id: num(route.query.group_id),
+  import_batch: String(route.query.import_batch ?? ""), // the members of one list import (Settings › Setup)
 });
 const query = () => ({ ...filter, limit: PAGE });
 const search = useLatest(
@@ -97,6 +98,10 @@ onMounted(() =>
       :clear-text="t('members.allGroups')"
     />
   </div>
+  <p v-if="filter.import_batch" class="note">
+    {{ t("members.importBatch", [filter.import_batch]) }}
+    <button type="button" @click="filter.import_batch = ''">{{ t("members.importBatchClear") }}</button>
+  </p>
   <ErrorNote :error="error || search.error.value" />
   <p class="muted count">{{ t("members.count", [total]) }}</p>
   <div class="card">

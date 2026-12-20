@@ -205,6 +205,9 @@ button:disabled {
   background: color-mix(in srgb, var(--ok) 12%, transparent);
   color: var(--ok);
 }
+.note.warn {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
 
 /* tables become cards on phones */
 table.list {
