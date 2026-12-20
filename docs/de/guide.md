@@ -196,23 +196,85 @@ Alles außer der Mitgliederliste ist ein Modul, das du ausschalten kannst, wenn 
 
 ### Verwaltungsnutzer
 
-Wer in der Verwaltung arbeitet, hat ein eigenes Login. Vorerst haben alle Verwaltungsnutzer dieselben Rechte.
+Wer in der Verwaltung arbeitet, hat ein eigenes Login und eine oder mehrere **Rollen**. Die Rollen bestimmen, was das Konto sieht und ändern darf; der Server prüft jede Anfrage, die App blendet nur aus, was abgelehnt würde.
 
-- **Hinzufügen:** Benutzername, Name, E-Mail und ein erstes Passwort (mindestens 10 Zeichen, zweimal), dann *Hinzufügen*. Das Passwort der Person mitteilen; sie ändert es unter *Mein Konto*.
-- Name oder E-Mail **ändern** oder ein **neues Passwort** vergeben, wenn jemand seins vergessen hat: *Bearbeiten* in seiner Zeile. Ein neues Passwort beendet seine Anmeldungen.
+| Rolle | Darf |
+|---|---|
+| Vorstand | alles außer Sicherungen: Mitglieder, Beiträge, Vereinseinstellungen, Module, Verwaltungskonten |
+| Kasse | Beiträge, Beitragsläufe und SEPA-Dateien; ändert Bankdaten (IBAN, Kontoinhaber, Mandat); liest Mitglieder, Familien und Struktur |
+| Mitgliederverwaltung | Mitglieder, Familien, Struktur, Aufnahmeportal, Zustimmungen (später Dokumente) |
+| Nachrichten | E-Mails und WhatsApp (später); liest die Mitgliederliste, keine Bankdaten |
+| Sicherung | Sicherungen, Download aller Daten, Zurückspielen, Sicherungsschlüssel und Repository |
+
+- **Hinzufügen:** Benutzername, Name, E-Mail und ein erstes Passwort (mindestens 10 Zeichen, zweimal), Rollen ankreuzen, dann *Hinzufügen*. Das Passwort der Person mitteilen; sie ändert es unter *Mein Konto*.
+- Name, E-Mail oder **Rollen ändern** oder ein **neues Passwort** vergeben, wenn jemand seins vergessen hat: *Bearbeiten* in seiner Zeile. Ein neues Passwort beendet seine Anmeldungen. Rollenänderungen wirken sofort und stehen mit den vergebenen Rollen im Prüfprotokoll.
 - Deine eigene Zeile führt zu *Mein Konto*: Dein eigenes Passwort änderst du dort, und dich selbst kannst du weder sperren noch entfernen.
 - Jemanden zeitweise **sperren:** *Sperren*. Die Person ist sofort abgemeldet, ihre API-Tokens wirken nicht mehr; *Entsperren* stellt alles wieder her.
 - **Entfernen:** *Löschen*. Anmeldungen und API-Tokens enden.
 
-**Gut zu wissen:** Die letzte aktive Verwaltungsperson kann weder gesperrt noch entfernt werden, damit sich der Verein nie selbst aussperrt.
+**Gut zu wissen:**
+- Das letzte aktive Vorstandsmitglied kann die Rolle Vorstand nicht verlieren und weder gesperrt noch entfernt werden, damit sich der Verein nie selbst aussperrt.
+- Die erste Verwaltungsperson (beim ersten Start angelegt) hat alle Rollen. Vorstand umfasst Sicherungen absichtlich **nicht**: Eine Sicherung enthält alle Daten, und Zurückspielen ersetzt sie; die Rolle Sicherung daher nur den ein, zwei Personen geben, die sich darum kümmern (der Vorstand kann sie sich selbst geben: *Meine Rollen* in der eigenen Zeile).
+- Ein Konto ohne Rolle kann nur *Mein Konto* öffnen.
 
 ### API-Tokens
 
-Mit einem API-Token kann ein Skript oder ein KI-Agent jede Funktion von Vereinsheim nutzen, im Namen der Person, die es angelegt hat. Eine Mitgliederliste aus Excel wird unter *Einstellungen › Einrichten* eingelesen (siehe *Umstieg auf Vereinsheim*), nicht über einen KI-Dienst: Mitgliederdaten gehören nicht in eine öffentliche KI.
+Mit einem API-Token kann ein Skript oder ein KI-Agent Vereinsheim über die API nutzen, im Namen der Person, die es angelegt hat, mit ihren Rollen oder weniger. Eine Mitgliederliste aus Excel wird unter *Einstellungen › Einrichten* eingelesen (siehe *Umstieg auf Vereinsheim*), nicht über einen KI-Dienst: Mitgliederdaten gehören nicht in eine öffentliche KI.
 
-- **Anlegen:** ein Name, der sagt, wofür es ist, dann *Token anlegen*. Das Token sofort kopieren; es wird nur dieses eine Mal angezeigt.
-- Ein nicht mehr gebrauchtes Token **löschen:** Was es benutzt, funktioniert sofort nicht mehr.
+- **Anlegen:** ein Name, der sagt, wofür es ist, die Rollen, die es bekommt (nie mehr als deine), dann *Token anlegen*. Das Token sofort kopieren; es wird nur dieses eine Mal angezeigt.
+- Verliert die Person später eine Rolle, verlieren ihre Tokens sie auch.
+- Ein nicht mehr gebrauchtes Token **löschen:** Was es benutzt, funktioniert sofort nicht mehr. Du siehst und löschst deine eigenen Tokens; der Vorstand sieht alle.
 - Alle Funktionen stehen unter *Einstellungen › API-Referenz*; Skripte lesen die vollständige Beschreibung aus `/api/openapi.json`.
+
+### Sicherungen
+
+*Einstellungen › Sicherung* sehen nur Konten mit der Rolle **Sicherung**.
+
+**Was eine Sicherung enthält:** die ganze Datenbank (Mitglieder, Familien, Beiträge und Beitragsläufe, Zustimmungen, Einstellungen, das Logo, Verwaltungskonten, das Prüfprotokoll) und den Dateiordner (SEPA-Dateien und andere Unterlagen, die mit dem Datenschlüssel verschlüsselt bleiben). Sie enthält **nicht** den Datenschlüssel `VH_DATA_KEY` aus der `.env` des Servers: Ohne ihn sind IBANs und verschlüsselte Dateien einer Sicherung nicht lesbar. Eine Sicherungsdatei endet auf `.vhbak`.
+
+**Zuerst: der Sicherungsschlüssel.** Unter *Sicherungsschlüssel* eine Passphrase setzen (mindestens 12 Zeichen) oder von Vereinsheim erzeugen lassen. Ohne sie entstehen keine Sicherungen. Aufschreiben und **außerhalb des Servers** aufbewahren – im Passwortmanager oder versiegelt beim Vorstand – **zusammen mit `VH_DATA_KEY`**. Zum Zurückspielen braucht man beide. Ein späterer Schlüsselwechsel verschlüsselt frühere Sicherungen nicht neu: den alten Schlüssel aufheben, solange es sie gibt.
+
+**Jede Nacht** (ab 02:00 Vereinszeit, wenn keine andere Stunde gewählt ist) legt Vereinsheim eine Sicherung im Sicherungsordner an und prüft sie sofort (entschlüsseln, jeden Teil prüfen, Datenbank öffnen). Nur wenn die Prüfung bestanden ist, räumt es auf: Behalten wird die neueste bestandene Sicherung jedes der letzten **14 Tage** und jedes der letzten **12 Monate**, von Hand erstellte mindestens 30 Tage lang und jede mit *Behalten* markierte. Scheitert eine Nacht (oder war der Server zu der Stunde aus), wird es eine Stunde später erneut versucht. Der Ordner ist `/data/backups` im Datenvolume, außer der Betreiber setzt `VH_BACKUP_DIR` (z. B. ein in den Container eingebundenes NAS); fehlt dieser Ordner (das NAS ist nicht eingebunden), wird nichts geschrieben und die Seite sagt es. Die Liste zeigt jede Sicherung mit Größe und Prüfergebnis; *Prüfen* prüft erneut (mit einem früheren Sicherungsschlüssel, wenn sie damit erstellt wurde), *Behalten* schützt vor dem Aufräumen, *Löschen* entfernt sie. Ist die letzte gelungene Sicherung älter als zwei Tage, sehen alle Verwaltungsnutzer oben in der Verwaltung einen Hinweis.
+
+**Git-Repository (wahlweise):** Die Sicherungen können zusätzlich in ein privates Repository auf GitHub, Gitea oder einem anderen Git-Server gehen, nach jeder nächtlichen Sicherung oder mit *Jetzt übertragen*. Der Zugang richtet sich nach der Adresse (`https://…` mit Benutzername und Token, `ssh://…` oder `git@host:…` mit dem Deploy-Schlüssel); eine Adresse mit Passwort darin wird abgelehnt.
+- Ein **leeres privates Repository** anlegen. Mit **SSH** (empfohlen): *Deploy-Schlüssel erzeugen*, dann den angezeigten öffentlichen Schlüssel in den Deploy-Keys des Repositorys eintragen, **mit Schreibrecht**. Mit **HTTPS**: Benutzername und ein Zugriffstoken, das nur in dieses Repository schreiben darf; es wird verschlüsselt gespeichert und nie wieder angezeigt.
+- Adresse eintragen (`git@github.com:verein/sicherung.git` oder `https://…`), *Speichern*, dann *Verbindung prüfen*.
+- Das Repository enthält genau die Sicherungen des Server-Ordners, als Dateien unter `backups/` (große in Teilen zu 50 MB). Jede Übertragung ersetzt den Zweig `vereinsheim-backup` durch einen neuen Commit, mit Absicht (entschieden: ohne Historie): Verschlüsselte Dateien lassen sich nicht gegeneinander komprimieren, eine vollständige Historie würde jede Nacht um eine ganze Sicherung wachsen. Den Zweig nicht gegen erzwungene Übertragungen (force push) schützen. Weil eine Übertragung ersetzt, was dort liegt, hält sie an, wenn der Zweig eine Übertragung enthält, die nicht von diesem Server stammt, oder wenn es viel weniger Sicherungen gibt als bei der letzten Übertragung; prüfen, dann *Zweig ersetzen*. *Verbindung prüfen* zeigt bei SSH den Fingerabdruck des Host-Schlüssels: mit dem vergleichen, den dein Git-Anbieter veröffentlicht.
+
+**Jetzt herunterladen:** *Verschlüsselte Sicherung herunterladen* bereitet im Hintergrund eine frische Sicherung vor und lädt sie dann herunter (sie bleibt nicht auf dem Server). Unter *Unverschlüsselte Downloads* gibt es, nach dem Häkchen „Verstanden“, eine **unverschlüsselte Sicherung** (`.tar.gz` mit Datenbank und Dateien) und einen **lesbaren Export**: eine CSV-Datei je Tabelle in einer Zip-Datei, IBANs im Klartext, ohne die Dateien (SEPA-Dateien, Unterlagen), zum Weiterverwenden in einer Tabellenkalkulation oder einem anderen Programm. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein Apostroph davor, damit eine Tabellenkalkulation sie nie als Formel ausführt. Beide Dateien sind nicht verschlüsselt; jeder Download steht im Prüfprotokoll. Ein vorbereiteter Download lässt sich einmal abholen; einer, der nicht abgeholt wird, ist nach einer Stunde weg.
+
+**Zurückspielen auf diesem Server:** *Zurückspielen* in der Liste, zur Bestätigung den Tag der Sicherung eingeben (und ihren Sicherungsschlüssel, falls sie mit einem früheren erstellt wurde). Vereinsheim prüft die Sicherung zuerst vollständig, sichert dann den aktuellen Stand (behalten, Art „vor dem Zurückspielen“) und ersetzt Datenbank und Dateien. Die Sicherungseinstellungen dieses Servers (Schlüssel, Zeitplan, Repository), die Einträge im Prüfprotokoll seit der Sicherung und deine eigene Anmeldung bleiben. Scheitert das Zurückspielen mittendrin, kommen die Dateien zurück an ihren Platz und die Meldung nennt die Sicherung des Stands davor. Eine Sicherung aus einem neueren Vereinsheim wird abgelehnt (erst aktualisieren), eine unverschlüsselte Datei spielt nur die Befehlszeile zurück.
+
+**Zurückspielen auf einem neuen Server** (nach Plattenschaden, Umzug):
+1. Vereinsheim wie üblich installieren, aber vor dem ersten Start den **alten** `VH_DATA_KEY` in die `.env` eintragen.
+2. Die Sicherungsdatei auf den Server kopieren (aus dem Repository: `git clone`, Teile zusammenfügen mit `cat name.vhbak.part* > name.vhbak`).
+3. App anhalten und zurückspielen: `docker compose stop app`, dann `docker compose run --rm -v "$PWD/name.vhbak:/restore.vhbak:ro" app python -m app.cli restore /restore.vhbak` (mit `--replace`, wenn die neue Installation schon Daten hat; deren Stand wird vorher gesichert). Es fragt nach dem Sicherungsschlüssel.
+4. `docker compose up -d` und mit einem Konto aus der Sicherung anmelden.
+
+`python -m app.cli test-restore <Datei>` prüft eine Sicherung nur, `python -m app.cli backup` erstellt eine von der Befehlszeile.
+
+**Ohne Vereinsheim:** Das Format ist offen. Nach dem Kopf (36 Bytes: `VHBACKUP`, Version, scrypt-Parameter, Salz, Nonce-Präfix) folgen Blöcke mit AES-256-GCM, jeweils mit 4 Bytes Länge davor; der Schlüssel ist scrypt des Sicherungsschlüssels. Dieses Skript macht aus einer `.vhbak` das enthaltene `.tar.gz` (Datenbank `db/vereinsheim.sqlite3`, die Dateien, `manifest.json`):
+
+```python
+# decrypt.py: python decrypt.py backup.vhbak backup.tar.gz   (needs: pip install cryptography)
+import getpass, hashlib, struct, sys
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+src, dst = open(sys.argv[1], "rb"), open(sys.argv[2], "wb")
+header = src.read(36)
+magic, version, kdf, log2n, r, p, salt, prefix = struct.unpack(">8sBBBBB16s7s", header)
+key = hashlib.scrypt(getpass.getpass("Backup key: ").encode(), salt=salt, n=2**log2n, r=r, p=p, dklen=32,
+                     maxmem=256 * 1024 * 1024)
+aead, i = AESGCM(key), 0
+while True:
+    sealed = src.read(struct.unpack(">I", src.read(4))[0])
+    for last in (0, 1):
+        try:
+            dst.write(aead.decrypt(prefix + struct.pack(">I", i) + bytes([last]), sealed, header)); break
+        except Exception:
+            if last: sys.exit("wrong key or damaged file")
+    i += 1
+    if last: break
+```
 
 ### Mein Konto
 

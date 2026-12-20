@@ -7,6 +7,7 @@ import { api } from "../../api";
 import ContactPersons from "../../components/ContactPersons.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
+import { can } from "../../session";
 import type { Contacts, Department, Group, Structure } from "../../types";
 
 const { t } = useI18n();
@@ -112,8 +113,8 @@ onMounted(() => run(load));
         <h2>{{ dep.name }}</h2>
         <RouterLink class="muted" :to="{ name: 'members', query: { department_id: dep.id } }">{{ t("structure.memberCount", [dep.members]) }}</RouterLink>
         <span class="spacer" />
-        <button type="button" @click="startEdit('department', dep)">{{ t("common.edit") }}</button>
-        <button type="button" class="danger" @click="remove('departments', dep)">{{ t("common.delete") }}</button>
+        <button v-if="can('members')" type="button" @click="startEdit('department', dep)">{{ t("common.edit") }}</button>
+        <button v-if="can('members')" type="button" class="danger" @click="remove('departments', dep)">{{ t("common.delete") }}</button>
       </div>
       <p v-if="dep.description" class="muted">{{ dep.description }}</p>
       <ContactPersons :contacts="dep.contacts" @change="(body) => setContacts(`/departments/${dep.id}`, body)" />
@@ -122,12 +123,12 @@ onMounted(() => run(load));
           <strong>{{ g.name }}</strong>
           <RouterLink class="muted" :to="{ name: 'members', query: { group_id: g.id } }">{{ t("structure.groupCount", [g.members, g.coaches]) }}</RouterLink>
           <span class="spacer" />
-          <button type="button" @click="startEdit('group', g)">{{ t("common.edit") }}</button>
-          <button type="button" class="danger" @click="remove('groups', g)">{{ t("common.delete") }}</button>
+          <button v-if="can('members')" type="button" @click="startEdit('group', g)">{{ t("common.edit") }}</button>
+          <button v-if="can('members')" type="button" class="danger" @click="remove('groups', g)">{{ t("common.delete") }}</button>
         </div>
         <ContactPersons :contacts="g.contacts" @change="(body) => setContacts(`/groups/${g.id}`, body)" />
       </div>
-      <form class="add" @submit.prevent="addGroup(dep.id)">
+      <form v-if="can('members')" class="add" @submit.prevent="addGroup(dep.id)">
         <input v-model="newGroup[String(dep.id)]" required maxlength="200" :placeholder="t('structure.newGroup')" />
         <button type="submit">{{ t("common.add") }}</button>
       </form>
@@ -140,18 +141,18 @@ onMounted(() => run(load));
           <strong>{{ g.name }}</strong>
           <RouterLink class="muted" :to="{ name: 'members', query: { group_id: g.id } }">{{ t("structure.groupCount", [g.members, g.coaches]) }}</RouterLink>
           <span class="spacer" />
-          <button type="button" @click="startEdit('group', g)">{{ t("common.edit") }}</button>
-          <button type="button" class="danger" @click="remove('groups', g)">{{ t("common.delete") }}</button>
+          <button v-if="can('members')" type="button" @click="startEdit('group', g)">{{ t("common.edit") }}</button>
+          <button v-if="can('members')" type="button" class="danger" @click="remove('groups', g)">{{ t("common.delete") }}</button>
         </div>
         <ContactPersons :contacts="g.contacts" @change="(body) => setContacts(`/groups/${g.id}`, body)" />
       </div>
-      <form class="add" @submit.prevent="addGroup(null)">
+      <form v-if="can('members')" class="add" @submit.prevent="addGroup(null)">
         <input v-model="newGroup.none" required maxlength="200" :placeholder="t('structure.newGroup')" />
         <button type="submit">{{ t("common.add") }}</button>
       </form>
     </section>
 
-    <form class="card add" @submit.prevent="addDepartment">
+    <form v-if="can('members')" class="card add" @submit.prevent="addDepartment">
       <input v-model="newDepartment" required maxlength="200" :placeholder="t('structure.newDepartment')" />
       <button type="submit">{{ t("structure.addDepartment") }}</button>
     </form>

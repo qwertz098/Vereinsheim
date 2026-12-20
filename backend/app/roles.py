@@ -1,0 +1,97 @@
+"""Roles and rights of administrators (Kristian, 2026-12-20: "Rollen mit Rechten").
+
+Fixed roles; an account holds one or more. Each administration command needs one right, and a role grants a set of
+rights. The right of a command comes from its tag through `TAG_RIGHTS` (one right for reading, one for changing), so
+a command added later needs no edit of its own; `@command(right=…)` overrides it where the tag does not fit.
+
+Rights checked in `commands.run` for signed-in administrators and API tokens (a token carries roles of its own, never
+more than its owner's). Public and link commands are not affected; the command line and the system act with every
+right.
+
+Backups are deliberately not part of the board role: a backup holds every member's data and can replace the whole
+database, so only accounts that were given the backup role on purpose may make, download or restore one.
+"""
+
+from collections.abc import Collection, Iterable
+from typing import Literal, get_args
+
+# The roles, in the order the web app lists them (frontend/src/session.ts has the same list).
+Role = Literal["board", "treasurer", "members", "messages", "backup"]
+ROLES: tuple[str, ...] = get_args(Role)
+
+ANY = "any"  # every signed-in administrator (their own account, version facts)
+
+# right -> roles that grant it
+RIGHTS: dict[str, frozenset[str]] = {
+    ANY: frozenset(ROLES),
+    "club": frozenset({"board"}),  # look, modules, administrator accounts, setup and whatever has no other right
+    "members.read": frozenset({"board", "treasurer", "members", "messages"}),  # lists of members, families, groups
+    "members": frozenset({"board", "members"}),  # change members, families, structure; portal, consents, documents
+    "bank": frozenset({"board", "treasurer", "members"}),  # read bank data (IBAN)
+    # change a member: everything with "members", only the bank data (IBAN, holder, mandate) with "bank.write"
+    "bank.write": frozenset({"board", "treasurer", "members"}),
+    "fees": frozenset({"board", "treasurer"}),  # fees, admission fees, fee runs, SEPA files, later payments, cash
+    "messages": frozenset({"board", "messages"}),  # e-mails and WhatsApp
+    "backup": frozenset({"backup"}),  # backups, restore, backup key and targets
+}
+
+# role -> rights it grants
+RIGHTS_OF_ROLE: dict[str, frozenset[str]] = {
+    role: frozenset(right for right, granted in RIGHTS.items() if role in granted) for role in ROLES}
+
+# tag -> (right to read, right to change). Tags not listed need "club" (board only): safe for anything unforeseen.
+TAG_RIGHTS: dict[str, tuple[str, str]] = {
+    "members": ("members.read", "members"),
+    "families": ("members.read", "members"),
+    "structure": ("members.read", "members"),
+    "portal": ("members", "members"),
+    "consents": ("members", "members"),
+    "documents": ("members", "members"),
+    "fees": ("fees", "fees"),
+    "payments": ("fees", "fees"),
+    "cash": ("fees", "fees"),
+    "messages": ("messages", "messages"),
+    "mail": ("club", "club"),  # the club's own mail server: addresses, mailboxes, DNS; board only
+    "backup": ("backup", "backup"),
+    "system": (ANY, "club"),
+    "jobs": (ANY, "club"),  # progress of a background job (messages, fee runs): whoever started it reads it
+    "settings": ("club", "club"),
+    "setup": ("club", "club"),
+    "admins": ("club", "club"),
+    "auth": ("club", "club"),
+}
+
+
+# command -> right, where neither the tag nor the command's own `right=` fits (kept here, so a module from another
+# branch needs no edit): the sending settings hold the club's mail and WhatsApp access, so only the board changes them
+COMMAND_RIGHTS: dict[str, str] = {
+    "message_settings_update": "club",
+    "message_settings_test": "club",
+}
+
+
+def right_for(tag: str, write: bool) -> str:
+    read, change = TAG_RIGHTS.get(tag, ("club", "club"))
+    return change if write else read
+
+
+def clean(roles: Iterable[str]) -> list[str]:
+    """Known roles in their fixed order, each once."""
+    given = set(roles)
+    return [r for r in ROLES if r in given]
+
+
+def parse(stored: str) -> list[str]:
+    return clean(r.strip() for r in stored.split(","))
+
+
+def dump(roles: Iterable[str]) -> str:
+    return ",".join(clean(roles))
+
+
+def rights_of(roles: Collection[str]) -> list[str]:
+    return sorted(right for right, granted in RIGHTS.items() if granted & set(roles))
+
+
+def allows(rights: Collection[str], right: str) -> bool:
+    return right == ANY or right in rights

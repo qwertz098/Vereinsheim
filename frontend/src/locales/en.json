@@ -56,7 +56,8 @@
       "tokens": "API tokens",
       "api": "API reference",
       "account": "My account",
-      "setup": "Setup"
+      "setup": "Setup",
+      "backup": "Backup"
     },
     "look": {
       "intro": "Name, colours and logo appear on the sign-up portal, the attendance lists, in e-mails and on the website.",
@@ -87,7 +88,6 @@
       "disable": "Disable",
       "confirmDelete": "Remove the administrator {0}? Their sign-ins and API tokens end at once.",
       "add": "Add administrator",
-      "equalRights": "All administrators have the same rights for now.",
       "editTitle": "Edit {0}",
       "newPassword": "New password (leave empty to keep it)",
       "newPasswordHint": "A new password ends this person's sign-ins on other devices."
@@ -102,7 +102,8 @@
       "lastUsed": "Last used",
       "create": "Create token",
       "copyNow": "Copy the token now; it is not shown again:",
-      "confirmDelete": "Delete the token “{0}”? Whatever uses it stops working at once."
+      "confirmDelete": "Delete the token “{0}”? Whatever uses it stops working at once.",
+      "roles": "Roles of the token (never more than yours)"
     },
     "account": {
       "browserLanguage": "Language of the browser",
@@ -1242,5 +1243,139 @@
     "save": "Save password",
     "done": "Saved",
     "doneText": "Sign in with {0} and your new password in your mail app."
+  },
+  "roles": {
+    "title": "Roles",
+    "none": "no role",
+    "intro": "Each account gets one or more roles; they decide what it may see and change. Only the board manages accounts and the club's settings.",
+    "board": "Board",
+    "treasurer": "Treasurer",
+    "members": "Membership",
+    "messages": "Messages",
+    "backup": "Backup",
+    "about": {
+      "board": "everything except backups: members, fees, settings, accounts",
+      "treasurer": "fees, fee runs and SEPA files; changes bank data (IBAN, account holder, mandate), reads the rest",
+      "members": "members, families, structure, sign-up portal, consents and documents",
+      "messages": "e-mails and WhatsApp; reads the member list (no bank data)",
+      "backup": "backups, downloads of all data, restore, backup key and repository"
+    },
+    "editOwn": "My roles"
+  },
+  "backup": {
+    "key": {
+      "title": "Backup key",
+      "missing": "No backup key yet: there are no backups until one is set.",
+      "setAt": "Backup key set on {0}.",
+      "where": "The backup key encrypts every backup on the server and in the repository. Write it down and keep it outside the server (password manager, sealed envelope with the board), together with the data key VH_DATA_KEY from the server's .env: a backup can only be restored with both.",
+      "passphrase": "Backup key (at least 12 characters)",
+      "set": "Set this key",
+      "generate": "Make one for me",
+      "generated": "Your new backup key. It is shown only now: write it down and keep it outside the server.",
+      "written": "I have written it down",
+      "change": "Change backup key",
+      "changeWarning": "Backups made so far stay encrypted with the old key. Keep the old key as long as you keep those backups."
+    },
+    "now": {
+      "title": "Back up now",
+      "intro": "Makes a backup in the server folder, tests it and pushes it to the repository when one is set. The download is a fresh encrypted backup, prepared in the background and not kept on the server.",
+      "run": "Back up now",
+      "downloadEncrypted": "Download encrypted backup",
+      "plainTitle": "Unencrypted downloads",
+      "plainWarning": "These files are NOT encrypted: they contain every member's address, IBAN and the club's files. Anybody who gets them can read everything. Every download is written to the audit log.",
+      "understood": "I understand and will keep the file safe",
+      "export": "Readable export (CSV)",
+      "plain": "Unencrypted backup (tar.gz)",
+      "exportHint": "The readable export has one CSV per table for spreadsheet programs, without the files (SEPA files, documents); it is meant for using the data without Vereinsheim, not for restoring.",
+      "ready": "Your download is ready; if it did not start:"
+    },
+    "phase": {
+      "start": "Starting",
+      "snapshot": "Copying the database",
+      "files": "Packing and encrypting",
+      "test": "Test restore",
+      "prune": "Cleaning up",
+      "push": "Pushing to the repository",
+      "restore": "Restoring",
+      "export": "Writing the export"
+    },
+    "kind": {
+      "nightly": "nightly",
+      "manual": "by hand",
+      "before-restore": "before a restore",
+      "copied": "copied in"
+    },
+    "list": {
+      "title": "Backups on the server",
+      "folder": "Folder: {0}",
+      "free": "{0} free",
+      "none": "No backups yet.",
+      "last": "Last run {0}:",
+      "made": "Made",
+      "kind": "Kind",
+      "size": "Size",
+      "test": "Test restore",
+      "passed": "passed",
+      "kept": "kept",
+      "download": "Download",
+      "testNow": "Test",
+      "keep": "Keep",
+      "unkeep": "Do not keep",
+      "restore": "Restore",
+      "confirmDelete": "Delete backup {0} from the server?",
+      "folderMissing": "The backup folder {0} (VH_BACKUP_DIR) does not exist. Is the NAS mounted? No backups are made until it is there.",
+      "earlierKey": "earlier key",
+      "notEncrypted": "not encrypted"
+    },
+    "restore": {
+      "title": "Restore the backup of {0}",
+      "warning": "Every member, setting and file of now is replaced by the state of this backup. A backup of the current state is made first and kept. The backup settings of this server, the audit entries since then and your sign-in stay.",
+      "confirm": "To confirm, enter the day it was made ({0})",
+      "oldKey": "Backup key, if it was made with an earlier one",
+      "go": "Restore"
+    },
+    "schedule": {
+      "title": "Schedule and retention",
+      "nightly": "Back up every night",
+      "hour": "At (club time)",
+      "keepDaily": "Keep daily backups (days)",
+      "keepMonthly": "Keep monthly backups (months)",
+      "hint": "Kept are the newest passed backup of each of the last days and of each of the last months, backups made by hand for 30 days, and every backup marked “keep”. Nothing is deleted after a backup whose test failed. The folder is set by the server's operator (VH_BACKUP_DIR in .env), e.g. a mounted NAS."
+    },
+    "repo": {
+      "title": "Git repository",
+      "intro": "Optionally, the encrypted backups also go to a private Git repository (GitHub, Gitea, …) every night. It holds the same backups as the server folder; each push replaces its content, so it does not grow without end.",
+      "url": "Repository address",
+      "branch": "Branch",
+      "sshHint": "Make a deploy key and add the public key below to the repository's deploy keys, with write access.",
+      "makeKey": "Make deploy key",
+      "newKey": "New deploy key",
+      "replaceKey": "Make a new key? The old one stops working; add the new one to the repository.",
+      "user": "User name",
+      "token": "Access token",
+      "tokenStored": "stored – leave empty to keep it",
+      "httpsHint": "The token needs write access to this repository only. It is stored encrypted and never shown again.",
+      "forgetToken": "Remove stored token",
+      "nightly": "Push after every nightly backup",
+      "test": "Test connection",
+      "push": "Push now",
+      "force": "Replace the branch",
+      "forceConfirm": "Replace the branch in the repository with the backups of this server? What is there now is removed from it.",
+      "hostKey": "The server's host key, remembered at the first connection (compare it with the fingerprint your Git host publishes):",
+      "urlHint": "The address starts with https:// or ssh://, or looks like git@host:club/backup.git. No password in it."
+    },
+    "help": {
+      "title": "Restoring",
+      "contents": "A backup holds the whole database (members, fees, consents, settings, logo, accounts) and the file folder (SEPA files and other documents).",
+      "keys": "It does not hold the data key VH_DATA_KEY: without it the IBANs and encrypted files of a backup cannot be read. Keep it with the backup key.",
+      "newServer": "On a new server: install Vereinsheim, put the old VH_DATA_KEY into .env, copy the backup file into the backup folder and run:",
+      "guide": "The guide (section “Backups”) explains each step, also how to decrypt a backup without Vereinsheim."
+    },
+    "overdue": {
+      "since": "The last good backup is from {0}.",
+      "never": "There is no backup yet.",
+      "open": "Open Backup",
+      "ask": "Please tell whoever has the backup role."
+    }
   }
 }

@@ -35,6 +35,12 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
   `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests).
+- **Roles:** each command needs a right (`app/roles.py`), defaulted from its tag (`TAG_RIGHTS`, read and change
+  apart) or set with `@command(right=…)`; checked in `commands.run` for sessions and API tokens. A new tag needs an
+  entry there, else only the board may use it. The web app asks `can(right)` (`session.ts`) to hide what is refused.
+- **Backups:** `app/backup.py` (commands, nightly run asked by `jobs.py`, retention, restore, CSV export), `app/backupfile.py`
+  (format and encryption), `app/backupgit.py` (push with dulwich); backup role only; CLI `backup`, `restore`,
+  `test-restore`.
 - **Audit log:** command, actor, target id and the names of the given fields, never values (`commands.audit`).
 - **Texts of errors** come only from `backend/app/i18n.py` (the server answers in the request's language); the web
   app has its own only for errors that never reach the server.

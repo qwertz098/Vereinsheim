@@ -21,6 +21,9 @@ dependencies = [
     # expansion), so defusedxml is not needed
     "openpyxl>=3.1",
     "reportlab>=4.4",
+    # Git in pure Python for pushing backups to a repository (Apache-2.0 OR GPL-2.0-or-later: used under Apache-2.0;
+    # no git program in the image)
+    "dulwich>=1.2.22",
 ]
 
 [dependency-groups]

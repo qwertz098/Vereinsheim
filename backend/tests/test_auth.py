@@ -144,7 +144,8 @@ def test_nobody_removes_themselves(admin):
 
 
 def test_last_active_admin_stays(admin):
-    bernd = admin.post("/api/v1/admin-users", json={"login": "bernd", "password": "long enough pass"}).json()["id"]
+    bernd = admin.post("/api/v1/admin-users", json={"login": "bernd", "password": "long enough pass",
+                                                    "roles": ["board"]}).json()["id"]
     admin.patch(f"/api/v1/admin-users/{bernd}", json={"disabled": True})
     me = admin.get("/api/v1/me").json()["id"]
     # bernd signs in through another account is impossible; the rule is checked against the count of active ones

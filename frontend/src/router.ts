@@ -1,7 +1,7 @@
-import { createRouter, createWebHistory } from "vue-router";
+import { createRouter, createWebHistory, type RouteLocationRaw } from "vue-router";
 
 import { whenSignedOut } from "./api";
-import { loadMe, me } from "./session";
+import { can, loadMe, me } from "./session";
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -18,17 +18,17 @@ export const router = createRouter({
       component: () => import("./views/AdminLayout.vue"),
       meta: { admin: true },
       children: [
-        { path: "", redirect: { name: "members" } },
-        { path: "members", name: "members", component: () => import("./views/members/MembersView.vue") },
-        { path: "members/:id", name: "member", component: () => import("./views/members/MemberEdit.vue") },
-        { path: "families", name: "families", component: () => import("./views/members/FamiliesView.vue") },
-        { path: "structure", name: "structure", component: () => import("./views/members/StructureView.vue") },
-        { path: "portal", name: "portal", component: () => import("./views/portal/PortalView.vue") },
-        { path: "consents", name: "consents", component: () => import("./views/portal/ConsentsView.vue") },
-        { path: "fees/:tab?", name: "fees", component: () => import("./views/fees/FeesView.vue") },
-        { path: "messages/sent/:id(\\d+)", name: "message", component: () => import("./views/messages/MessageDetail.vue") },
-        { path: "messages/:tab?", name: "messages", component: () => import("./views/messages/MessagesView.vue") },
-        { path: "mail/:tab?", name: "mail", component: () => import("./views/mail/MailView.vue") },
+        { path: "", name: "admin-home", redirect: { name: "members" } },
+        { path: "members", name: "members", component: () => import("./views/members/MembersView.vue"), meta: { right: "members.read" } },
+        { path: "members/:id", name: "member", component: () => import("./views/members/MemberEdit.vue"), meta: { right: "members.read" } },
+        { path: "families", name: "families", component: () => import("./views/members/FamiliesView.vue"), meta: { right: "members.read" } },
+        { path: "structure", name: "structure", component: () => import("./views/members/StructureView.vue"), meta: { right: "members.read" } },
+        { path: "portal", name: "portal", component: () => import("./views/portal/PortalView.vue"), meta: { right: "members" } },
+        { path: "consents", name: "consents", component: () => import("./views/portal/ConsentsView.vue"), meta: { right: "members" } },
+        { path: "fees/:tab?", name: "fees", component: () => import("./views/fees/FeesView.vue"), meta: { right: "fees" } },
+        { path: "messages/sent/:id(\\d+)", name: "message", component: () => import("./views/messages/MessageDetail.vue"), meta: { right: "messages" } },
+        { path: "messages/:tab?", name: "messages", component: () => import("./views/messages/MessagesView.vue"), meta: { right: "messages" } },
+        { path: "mail/:tab?", name: "mail", component: () => import("./views/mail/MailView.vue"), meta: { right: "club" } },
         { path: "settings/:tab?", name: "settings", component: () => import("./views/SettingsView.vue") },
       ],
     },
@@ -36,11 +36,21 @@ export const router = createRouter({
   ],
 });
 
+/** The first page this account may open (a treasurer without member rights starts at the fees, and so on). */
+export function startPage(): RouteLocationRaw {
+  if (can("members.read")) return { name: "members" };
+  if (can("fees")) return { name: "fees" };
+  if (can("backup")) return { name: "settings", params: { tab: "backup" } };
+  return { name: "settings", params: { tab: "account" } };
+}
+
 router.beforeEach(async (to) => {
   if (!to.matched.some((r) => r.meta.admin)) return true;
   if (!me.value) await loadMe();
-  if (me.value) return true;
-  return { name: "login", query: { next: to.fullPath } };
+  if (!me.value) return { name: "login", query: { next: to.fullPath } };
+  const right = to.meta.right as string | undefined;
+  if (right && !can(right)) return startPage();
+  return true;
 });
 
 // The session ended while working (expired, signed out elsewhere): back to the sign-in, then to the same page.

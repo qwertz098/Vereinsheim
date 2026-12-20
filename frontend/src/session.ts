@@ -12,9 +12,22 @@ export interface Me {
   language: string;
   disabled: boolean;
   created_at: string;
+  roles: Role[];
+  /** what this sign-in may (only in /me); the server checks every call anyway */
+  rights?: string[];
 }
 
+/** Fixed roles (backend app/roles.py), in the order they are shown. */
+export const ROLES = ["board", "treasurer", "members", "messages", "backup"] as const;
+export type Role = (typeof ROLES)[number];
+
 export const me = ref<Me | null>(null);
+
+/** Whether the signed-in account may use what needs `right` (backend app/roles.py: club, members.read, members,
+ * bank, fees, messages, backup). Only to hide what would be refused; the server decides. */
+export function can(right: string): boolean {
+  return right === "any" || (me.value?.rights ?? []).includes(right);
+}
 /** "ok"; "signed-out"; "unreachable" (outside the administration site or network: the server answers 404) */
 export const access = ref<"unknown" | "ok" | "signed-out" | "unreachable">("unknown");
 
@@ -41,14 +54,13 @@ export async function loadMe(): Promise<Me | null> {
 
 export async function signIn(login: string, password: string): Promise<void> {
   const user = await api.post<Me>("/auth/login", { login, password });
-  me.value = user;
-  access.value = "ok";
   useAccountLanguage(user);
+  await loadMe(); // with the rights of this sign-in
 }
 
 export async function setUp(login: string, name: string, password: string): Promise<void> {
-  me.value = await api.post<Me>("/auth/setup", { login, name, password });
-  access.value = "ok";
+  await api.post<Me>("/auth/setup", { login, name, password });
+  await loadMe();
 }
 
 export async function signOut(): Promise<void> {

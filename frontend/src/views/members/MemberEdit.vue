@@ -12,6 +12,7 @@ import { formatDay, todayIso } from "../../dates";
 import { LOCALES } from "../../i18n";
 import { modules } from "../../modules";
 import { euros, fromCents, toCents } from "../../money";
+import { can } from "../../session";
 import { groupOptions } from "../../structure";
 import { publicBase } from "../../theme";
 import type { Contact, ContactKind, Family, GroupRole, Member, Structure } from "../../types";
@@ -20,6 +21,8 @@ import type { Contact, ContactKind, Family, GroupRole, Member, Structure } from 
 const DATES = ["birth_date", "joined_on", "notice_on", "left_on", "mandate_signed_on", "whatsapp_on"] as const;
 const TEXTS = ["member_no", "first_name", "last_name", "gender", "street", "postcode", "city", "country", "phone",
   "email", "language", "account_holder", "bic", "mandate_ref", "notes"] as const;
+// What the treasurer may change (backend members.BANK_FIELDS).
+const BANK_FIELDS = new Set(["account_holder", "iban", "bic", "mandate_ref", "mandate_signed_on"]);
 // Fields where "" means "none" on the server (null), not an empty text.
 const NULLABLE_TEXTS = new Set(["member_no", "mandate_ref"]);
 type ContactForm = Omit<Contact, "whatsapp_on"> & { whatsapp_on: string; consentWas: string };
@@ -128,9 +131,9 @@ async function load(): Promise<void> {
   families.value = f.items.map((x) => ({ id: x.id, label: x.name }));
   familyList.value = f.items;
   adopt(isNew.value ? null : await api.get<Member>(`/members/${route.params.id}`));
-  if (!isNew.value) consentAnswers.value = (await api.get<{ items: ConsentAnswer[] }>(`/members/${route.params.id}/consents`)).items;
-  if (!isNew.value) await loadDocs();
-  if (modules.fees) {
+  if (!isNew.value && can("members")) consentAnswers.value = (await api.get<{ items: ConsentAnswer[] }>(`/members/${route.params.id}/consents`)).items;
+  if (!isNew.value && can("members.read")) await loadDocs();
+  if (modules.fees && can("fees")) {
     feeCategories.value = (await api.get<{ items: { id: number; name: string }[] }>("/fees/categories")).items;
     fee.value = isNew.value ? { category_id: null, exempt: false, pay_cash: false, category_now: null } : await api.get<FeeInfo>(`/members/${route.params.id}/fee`);
     feeLoaded.value = JSON.stringify(fee.value);
@@ -255,9 +258,15 @@ function body(): Record<string, unknown> {
 }
 
 async function save(): Promise<void> {
-  const saved = await run(() =>
-    isNew.value ? api.post<Member>("/members", body()) : api.patch<Member>(`/members/${route.params.id}`, body()),
-  );
+  // the treasurer changes bank data and fees only (Kristian: "Bankdaten ändern, Rest lesen")
+  const bankOnly = !can("members");
+  const changes = bankOnly ? Object.fromEntries(Object.entries(body()).filter(([k]) => BANK_FIELDS.has(k))) : body();
+  const saved =
+    bankOnly && !Object.keys(changes).length
+      ? loaded.value
+      : await run(() =>
+          isNew.value ? api.post<Member>("/members", changes) : api.patch<Member>(`/members/${route.params.id}`, changes),
+        );
   if (!saved) return;
   if (fee.value && JSON.stringify(fee.value) !== feeLoaded.value) {
     const feeBody = { category_id: fee.value.category_id, exempt: fee.value.exempt, pay_cash: fee.value.pay_cash };
@@ -679,7 +688,7 @@ watch(
       </div>
       <p class="muted">{{ t("members.ibanHint") }}</p>
       <div v-if="loaded?.has_iban" class="actions">
-        <button type="button" @click="showIban">{{ t("members.showIban") }}</button>
+        <button v-if="can('bank')" type="button" @click="showIban">{{ t("members.showIban") }}</button>
         <code v-if="shownIban">{{ shownIban }}</code>
         <button v-if="!form.removeIban" type="button" class="danger" @click="form.removeIban = true; form.iban = ''">{{ t("members.removeIban") }}</button>
         <button v-else type="button" @click="form.removeIban = false">{{ t("members.keepIban") }}</button>
@@ -784,12 +793,12 @@ watch(
       <textarea v-model="form.notes" rows="3" maxlength="4000" />
     </section>
 
-    <section v-if="!isNew" class="card danger-zone">
+    <section v-if="!isNew && can('members')" class="card danger-zone">
       <span class="muted">{{ t("members.deleteHint") }}</span>
       <button type="button" class="danger" @click="remove">{{ t("members.delete") }}</button>
     </section>
 
-    <div class="savebar">
+    <div v-if="can('members') || can('bank.write') || fee" class="savebar">
       <ErrorNote :error="error" />
       <p v-if="done && !dirty" class="note ok">{{ t("common.saved") }}</p>
       <div class="actions">

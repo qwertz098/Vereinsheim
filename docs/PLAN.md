@@ -113,8 +113,9 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
   - **Öffentlich:** Homepage, Mitgliederportal (nur schreibend) und Anwesenheits-Links.
   - **Nur über VPN:** die Verwaltung mit allen Bankdaten (SEPA, IBANs, Exporte, Beitragslauf).
 - WireGuard läuft als Container im selben Docker-Aufbau. Der Vorstand lädt Nutzer aus der App per QR-Code ein und kann Zugänge per Klick sperren. Auf dem Handy wird einmalig die WireGuard-App installiert.
-- Einfacher Login, vorerst sind alle Verwaltungsnutzer gleichberechtigt. Später optional ein robusteres Zugangssystem.
+- Einfacher Login mit Rollen (Vorstand, Kasse, Mitgliederverwaltung, Nachrichten, Sicherung; mehrere je Konto, ergänzt 20.12.2026). Später optional ein robusteres Zugangssystem.
 - IBANs werden verschlüsselt gespeichert und in Listen maskiert angezeigt. Backups sind verschlüsselt.
+- Sicherung (ergänzt 20.12.2026): jede Nacht verschlüsselt in einen Ordner auf dem Server (14 Tage + 12 Monate) und wahlweise in ein Git-Repository; Download verschlüsselt, unverschlüsselt oder als lesbarer CSV-Export; Zurückspielen per App oder Befehlszeile; nur mit der Rolle Sicherung.
 
 ## Technik
 

@@ -19,11 +19,12 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Depends, FastAPI, Path, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, create_model
+from starlette.background import BackgroundTask
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import auth, db
+from . import auth, db, roles
 from .commands import REGISTRY, Command, CommandError, FileResult, audit, run_new
 from .commands import Context as CmdContext
 from .config import settings
@@ -84,6 +85,7 @@ class Caller(BaseModel):
     lang: str
     client_ip: str
     session_hash: str | None = None
+    rights: list[str] | None = None
 
 
 def _caller(request: Request, cmd_access: str, write: bool) -> Caller:
@@ -103,8 +105,10 @@ def _caller(request: Request, cmd_access: str, write: bool) -> Caller:
             user, row = found
             if row.last_used_at is None or row.last_used_at < (datetime.now(UTC) - LAST_USED_EVERY).isoformat():
                 touch = row.id
+            # a token never may more than its owner (roles taken away later count at once)
+            token_roles = set(roles.parse(row.roles)) & set(roles.parse(user.roles))
             caller = Caller(actor=f"token:{row.name}@{user.login}", via="api", user_id=user.id,
-                            lang=user.language or lang, client_ip=ip)
+                            lang=user.language or lang, client_ip=ip, rights=roles.rights_of(token_roles))
         else:
             cookie = request.cookies.get(cookie_name(), "")
             session_user = auth.user_of_session(s, cookie) if cookie else None
@@ -113,7 +117,8 @@ def _caller(request: Request, cmd_access: str, write: bool) -> Caller:
             if write and request.headers.get(CSRF_HEADER) != "1":
                 raise CommandError("csrf", 403)
             caller = Caller(actor=f"admin:{session_user.login}", via="ui", user_id=session_user.id,
-                            lang=lang, client_ip=ip, session_hash=auth.token_hash(cookie))
+                            lang=lang, client_ip=ip, session_hash=auth.token_hash(cookie),
+                            rights=roles.rights_of(roles.parse(session_user.roles)))
     if touch is not None:
         with db.session(write=True) as s:
             used = s.get(ApiToken, touch)
@@ -141,8 +146,12 @@ def _endpoint(cmd: Command):
     def who(request: Request) -> Caller:
         # A dependency, so FastAPI runs it before it validates the input: a stranger learns nothing about the input.
         # A GET never needs the CSRF header: the few that write (audit entries, download times, clean-up of old
-        # sign-ups) change nothing a forged request could use.
-        return _caller(request, cmd.access, cmd.method != "GET")
+        # sign-ups) change nothing a forged request could use. Rights are checked here too, before the input
+        # (commands.run checks them again for every other way in).
+        caller = _caller(request, cmd.access, cmd.method != "GET")
+        if cmd.access == "admin" and caller.rights is not None and not roles.allows(caller.rights, cmd.right):
+            raise CommandError("forbidden", 403)
+        return caller
 
     async def endpoint(request: Request, caller_: Caller, **kwargs: Any) -> Any:
         payload: dict[str, Any] = {}
@@ -181,8 +190,12 @@ def _file_response(request: Request, f: FileResult) -> Response:
         headers["Content-Disposition"] = f'attachment; filename="{safe}"'
     headers.update(f.headers)
 
-    if request.headers.get("if-none-match") == etag:
+    if request.headers.get("if-none-match") == etag and f.path is None:
         return Response(status_code=304, headers=headers)
+    if f.path is not None:
+        path = f.path
+        cleanup = BackgroundTask(path.unlink, missing_ok=True) if f.delete_after else None
+        return FileResponse(path, media_type=f.media_type, headers=headers, background=cleanup)
     return Response(f.content, media_type=f.media_type, headers=headers)
 
 

@@ -36,6 +36,7 @@ SECURITY_HEADERS = {
 def load_commands() -> None:
     """Import every module that registers commands (each registers itself once, on import)."""
     from . import auth as _auth  # noqa: F401
+    from . import backup as _backup  # noqa: F401
     from . import cancellation as _cancellation  # noqa: F401
     from . import consent_templates as _consent_templates  # noqa: F401
     from . import consents as _consents  # noqa: F401
@@ -80,9 +81,15 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        yield
-        # stop sending at the next recipient and wait, so nothing is sent twice by a second process starting
-        await asyncio.to_thread(worker.shutdown)
+        # the daily jobs (automatic draft fee run, nightly backup) beside the web app, at start and then hourly
+        daily = asyncio.create_task(jobs.loop())
+        try:
+            yield
+        finally:
+            daily.cancel()
+            # stop sending at the next recipient and wait, so nothing is sent twice by a second process starting
+            await asyncio.to_thread(worker.shutdown)
+
     from .mailserver import start_background
 
     start_background()
@@ -111,16 +118,6 @@ def create_app() -> FastAPI:
     if cfg.web_dir and cfg.web_dir.is_dir():
         mount_web(app, cfg.web_dir)
     return app
-
-
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """The daily jobs (automatic draft fee run) run beside the web app, at start and then every night."""
-    task = asyncio.create_task(jobs.loop())
-    try:
-        yield
-    finally:
-        task.cancel()
 
 
 def mount_web(app: FastAPI, web_dir: Path) -> None:

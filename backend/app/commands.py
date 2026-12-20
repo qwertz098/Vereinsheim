@@ -14,14 +14,15 @@ hold addresses, bank data and passwords, which must neither sit in a second plac
 """
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
-from . import db
+from . import db, roles
 from .i18n import message
 from .models import AuditLog
 
@@ -67,6 +68,7 @@ class Context:
     client_ip: str = ""
     session_hash: str | None = None  # the caller's own sign-in session (cookie), kept when others are ended
     audit_target: str | None = None  # set by a handler whose target is not the input's or answer's id
+    rights: Collection[str] | None = None  # what the caller may (roles.py); None: every right (CLI, system)
 
 
 @dataclass
@@ -79,6 +81,8 @@ class FileResult:
     cache_seconds: int = 0
     filename: str = ""  # set: the browser saves it under this name instead of showing it
     headers: dict[str, str] = field(default_factory=dict)  # extra answer headers (they win over the defaults)
+    path: Path | None = None  # set: send this file instead of `content` (large files, streamed from disk)
+    delete_after: bool = False  # remove `path` once it is sent (a temporary file)
 
 
 @dataclass
@@ -94,6 +98,7 @@ class Command:
     write: bool
     audit: bool
     tags: list[str] = field(default_factory=list)
+    right: str = "club"  # what an administrator needs to run it (roles.py)
 
 
 REGISTRY: dict[str, Command] = {}
@@ -111,9 +116,11 @@ def command(
     write: bool | None = None,
     audit: bool | None = None,
     tag: str = "general",
+    right: str | None = None,
 ):
     """Register the decorated function `handler(ctx, payload) -> output` as a command. `write` defaults to every
-    method but GET; `audit` (an entry in the audit log) to `write`. Set `audit=True` on reads of sensitive data."""
+    method but GET; `audit` (an entry in the audit log) to `write`. Set `audit=True` on reads of sensitive data.
+    `right` (roles.RIGHTS) defaults to the one of the tag, for reading or changing."""
 
     def deco(fn: Callable[[Context, Any], Any]) -> Callable[[Context, Any], Any]:
         if name in REGISTRY:
@@ -124,8 +131,11 @@ def command(
         if (access != "admin") != path.startswith("/public/"):
             raise RuntimeError(f"{name}: public and link commands go under /public/, administration ones never")
         writes = m != "GET" if write is None else write
+        needs = right or roles.COMMAND_RIGHTS.get(name) or roles.right_for(tag, m != "GET")
+        if needs not in roles.RIGHTS:
+            raise RuntimeError(f"{name}: unknown right {needs}")
         REGISTRY[name] = Command(name, summary, input, output, fn, m, path, access, writes,
-                                 writes if audit is None else audit, [tag])
+                                 writes if audit is None else audit, [tag], needs)
         return fn
 
     return deco
@@ -134,6 +144,8 @@ def command(
 def run(ctx: Context, name: str, payload: BaseModel | dict[str, Any]) -> Any:
     """Run a command in the caller's session; an audit entry goes into the same transaction."""
     cmd = REGISTRY[name]
+    if cmd.access == "admin" and ctx.rights is not None and not roles.allows(ctx.rights, cmd.right):
+        raise CommandError("forbidden", 403)
     if isinstance(payload, cmd.input):
         data = payload
     else:

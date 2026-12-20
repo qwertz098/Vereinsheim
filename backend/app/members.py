@@ -162,6 +162,9 @@ class EarlierIn(In):
     left_on: Day
 
 
+BANK_FIELDS = {"id", "account_holder", "iban", "bic", "mandate_ref", "mandate_signed_on"}  # treasurer (roles.py)
+
+
 class MemberUpdate(MemberFields):
     id: int
     earlier: list[EarlierIn] | None = Field(default=None, max_length=50, description=(
@@ -661,9 +664,11 @@ def member_create(ctx: Context, p: MemberCreate) -> MemberOut:
 
 @command("member_update", "Change a member. Fields left out stay, null clears; given lists (departments, groups, "
          "contacts) replace the old ones, items with an id are kept. Leaving the club ends the department "
-         "memberships on the same day.", input=MemberUpdate, output=MemberOut, method="PATCH", path="/members/{id}",
-         tag="members")
+         "memberships on the same day. The treasurer may change only the bank data.", input=MemberUpdate,
+         output=MemberOut, method="PATCH", path="/members/{id}", tag="members", right="bank.write")
 def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
+    if ctx.rights is not None and "members" not in ctx.rights and p.model_fields_set - BANK_FIELDS:
+        raise CommandError("forbidden", 403)
     s = ctx.session
     m = _load(s, p.id)
     joined = {0: m.joined_on} | {e.id: e.joined_on for e in m.earlier}
@@ -892,7 +897,8 @@ def member_leaving_date(ctx: Context, p: LeavingIn) -> LeavingOut:
 
 
 @command("member_bank_get", "The full bank data of a member. Every call is written to the audit log.", input=ById,
-         output=BankOut, method="GET", path="/members/{id}/bank", tag="members", audit=True)
+         output=BankOut, method="GET", path="/members/{id}/bank", tag="members", audit=True,
+         right="bank")
 def member_bank_get(ctx: Context, p: ById) -> BankOut:
     m = _load(ctx.session, p.id)
     try:

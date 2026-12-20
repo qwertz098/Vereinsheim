@@ -45,11 +45,16 @@ class Settings:
     # VH_UNTRUSTED_NETS: networks that never reach the administration, even inside VH_ADMIN_NETS (the mail
     # container's network, compose.mail.yaml)
     untrusted_nets: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = ()
-
+    # VH_BACKUP_DIR: where the nightly backups go (a mounted NAS path, for example); default <data>/backups
+    backup_dir_env: Path | None = None
 
     @property
     def db_path(self) -> Path:
         return self.data_dir / "vereinsheim.sqlite3"
+
+    @property
+    def backup_dir(self) -> Path:
+        return self.backup_dir_env or self.data_dir / "backups"
 
     @property
     def secure_cookies(self) -> bool:
@@ -123,6 +128,8 @@ def load() -> Settings:
         admin_password=_admin_password(os.environ.get("VH_ADMIN_PASSWORD", "")),
         consent_prefill=_flag("VH_CONSENT_PREFILL") if os.environ.get("VH_CONSENT_PREFILL", "").strip() else None,
         untrusted_nets=_nets(os.environ.get("VH_UNTRUSTED_NETS", "")),
+        backup_dir_env=Path(os.environ["VH_BACKUP_DIR"].strip()) if os.environ.get("VH_BACKUP_DIR", "").strip()
+        else None,
     )
 
 

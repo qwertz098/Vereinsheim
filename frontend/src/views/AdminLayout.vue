@@ -3,21 +3,37 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
+import { api } from "../api";
 import BrandMark from "../components/BrandMark.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
 import MadeWith from "../components/MadeWith.vue";
 import WbIcon from "../components/WbIcon.vue";
 import { loadModules, modules } from "../modules";
 import { loadFeeNotices, waitingDrafts } from "../notices";
-import { me, signOut } from "../session";
+import { can, me, signOut } from "../session";
 import { shownName } from "../theme";
 
-const { t } = useI18n();
+const { t, d } = useI18n();
 const router = useRouter();
 const wide = ref(false);
-onMounted(() => void loadModules().then(loadFeeNotices).catch(() => undefined));
+const feeNotices = () => (can("fees") ? loadFeeNotices() : Promise.resolve());
+onMounted(() => void loadModules().then(feeNotices).catch(() => undefined));
 // refresh the badge on every page change (a run made, finalized or deleted elsewhere)
-const stopRefresh = router.afterEach(() => void loadFeeNotices().catch(() => undefined));
+const stopRefresh = router.afterEach(() => void feeNotices().catch(() => undefined));
+
+// Every administrator sees when backups are overdue (backend backup.health); fixing it needs the backup role.
+const backupOverdue = ref<{ last: string | null } | null>(null);
+async function checkBackups(): Promise<void> {
+  try {
+    const info = await api.get<{ backup_overdue: boolean; last_good_backup: string | null }>("/system");
+    backupOverdue.value = info.backup_overdue ? { last: info.last_good_backup } : null;
+  } catch {
+    backupOverdue.value = null;
+  }
+}
+onMounted(checkBackups);
+const stopBackupCheck = router.afterEach(() => void checkBackups());
+onBeforeUnmount(stopBackupCheck);
 onBeforeUnmount(stopRefresh);
 
 async function logout(): Promise<void> {
@@ -34,17 +50,19 @@ async function logout(): Promise<void> {
         <span :class="{ 'name-beside-wide': wide }">{{ shownName() }}</span>
       </RouterLink>
       <nav>
-        <RouterLink :to="{ name: 'members' }">{{ t("nav.members") }}</RouterLink>
-        <RouterLink :to="{ name: 'families' }">{{ t("nav.families") }}</RouterLink>
-        <RouterLink :to="{ name: 'structure' }">{{ t("nav.structure") }}</RouterLink>
-        <RouterLink v-if="modules.fees" :to="{ name: 'fees' }">
+        <template v-if="can('members.read')">
+          <RouterLink :to="{ name: 'members' }">{{ t("nav.members") }}</RouterLink>
+          <RouterLink :to="{ name: 'families' }">{{ t("nav.families") }}</RouterLink>
+          <RouterLink :to="{ name: 'structure' }">{{ t("nav.structure") }}</RouterLink>
+        </template>
+        <RouterLink v-if="modules.fees && can('fees')" :to="{ name: 'fees' }">
           {{ t("nav.fees") }}
           <span v-if="waitingDrafts" class="badge" :title="t('fees.runs.draftsWaiting', waitingDrafts)">{{ waitingDrafts }}</span>
         </RouterLink>
-        <RouterLink v-if="modules.portal" :to="{ name: 'portal' }">{{ t("nav.portal") }}</RouterLink>
-        <RouterLink v-if="modules.messages" :to="{ name: 'messages' }">{{ t("nav.messages") }}</RouterLink>
-        <RouterLink :to="{ name: 'consents' }">{{ t("nav.consents") }}</RouterLink>
-        <RouterLink v-if="modules.mail" :to="{ name: 'mail' }">{{ t("nav.mail") }}</RouterLink>
+        <RouterLink v-if="modules.portal && can('members')" :to="{ name: 'portal' }">{{ t("nav.portal") }}</RouterLink>
+        <RouterLink v-if="modules.messages && can('messages')" :to="{ name: 'messages' }">{{ t("nav.messages") }}</RouterLink>
+        <RouterLink v-if="can('members')" :to="{ name: 'consents' }">{{ t("nav.consents") }}</RouterLink>
+        <RouterLink v-if="modules.mail && can('club')" :to="{ name: 'mail' }">{{ t("nav.mail") }}</RouterLink>
         <RouterLink :to="{ name: 'settings' }"><WbIcon name="settings" /> {{ t("nav.settings") }}</RouterLink>
       </nav>
       <span class="spacer" />
@@ -53,6 +71,11 @@ async function logout(): Promise<void> {
       <button type="button" :title="t('nav.logout')" @click="logout">{{ t("nav.logout") }}</button>
     </header>
     <main class="content">
+      <p v-if="backupOverdue" class="note warn overdue" role="status">
+        {{ backupOverdue.last ? t("backup.overdue.since", [d(new Date(backupOverdue.last), "date")]) : t("backup.overdue.never") }}
+        <RouterLink v-if="can('backup')" :to="{ name: 'settings', params: { tab: 'backup' } }">{{ t("backup.overdue.open") }}</RouterLink>
+        <template v-else>{{ t("backup.overdue.ask") }}</template>
+      </p>
       <RouterView />
     </main>
     <MadeWith />
@@ -60,6 +83,10 @@ async function logout(): Promise<void> {
 </template>
 
 <style scoped>
+.overdue {
+  background: color-mix(in srgb, var(--warn, #a86400) 14%, transparent);
+  margin: 0 0 12px;
+}
 .top {
   display: flex;
   align-items: center;

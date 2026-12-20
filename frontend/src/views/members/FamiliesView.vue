@@ -6,6 +6,7 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
+import { can } from "../../session";
 import type { Family, MemberHit } from "../../types";
 
 interface Draft {
@@ -71,7 +72,7 @@ onMounted(() => run(load));
 <template>
   <div class="head">
     <h1>{{ t("nav.families") }}</h1>
-    <button type="button" class="primary" @click="open(blank())">{{ t("families.new") }}</button>
+    <button v-if="can('members')" type="button" class="primary" @click="open(blank())">{{ t("families.new") }}</button>
   </div>
   <p class="muted">{{ t("families.intro") }}</p>
   <ErrorNote :error="error" />
@@ -117,7 +118,7 @@ onMounted(() => run(load));
               <span v-if="m.id === f.payer_member_id" class="muted"> ({{ t("families.payer") }})</span>{{ i < f.members.length - 1 ? ", " : "" }}
             </span>
           </td>
-          <td class="row-actions">
+          <td v-if="can('members')" class="row-actions">
             <button type="button" @click="edit(f)">{{ t("common.edit") }}</button>
             <button type="button" class="danger" @click="remove(f)">{{ t("common.delete") }}</button>
           </td>

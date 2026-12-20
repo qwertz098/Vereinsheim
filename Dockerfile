@@ -19,7 +19,11 @@ COPY scripts/check_licenses.py /src/check_licenses.py
 RUN /opt/venv/bin/python /src/check_licenses.py
 
 FROM python:3-slim AS runtime
-RUN useradd --system --uid 10001 --home /data vereinsheim \
+# ssh (OpenSSH, BSD licence): only for pushing backups to a Git repository over SSH (backupgit.py)
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssh-client \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --uid 10001 --home /data vereinsheim \
  && mkdir -p /data && chown vereinsheim /data
 COPY --from=build /opt/venv /opt/venv
 COPY LICENSE /usr/share/doc/vereinsheim/

@@ -8,6 +8,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
 import { useAction, useLatest } from "../../composables";
 import { formatDay } from "../../dates";
+import { can } from "../../session";
 import { departmentOptions, groupOptions } from "../../structure";
 import type { MemberRow, Structure } from "../../types";
 
@@ -69,7 +70,7 @@ onMounted(() =>
 <template>
   <div class="head">
     <h1>{{ t("nav.members") }}</h1>
-    <RouterLink class="button primary" :to="{ name: 'member', params: { id: 'new' } }">{{ t("members.new") }}</RouterLink>
+    <RouterLink v-if="can('members')" class="button primary" :to="{ name: 'member', params: { id: 'new' } }">{{ t("members.new") }}</RouterLink>
   </div>
   <div class="filters card">
     <input v-model="filter.q" type="search" class="q" :placeholder="t('members.searchPlaceholder')" :aria-label="t('common.search')" />

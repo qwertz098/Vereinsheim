@@ -3,10 +3,13 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
+import { can } from "../session";
+
 import AccountSettings from "./settings/AccountSettings.vue";
 import AdminUsers from "./settings/AdminUsers.vue";
 import ApiReference from "./settings/ApiReference.vue";
 import ApiTokens from "./settings/ApiTokens.vue";
+import BackupSettings from "./settings/BackupSettings.vue";
 import LookSettings from "./settings/LookSettings.vue";
 import ModuleSettings from "./settings/ModuleSettings.vue";
 import SetupView from "./settings/SetupView.vue";
@@ -18,14 +21,19 @@ const tabs = {
   setup: SetupView,
   modules: ModuleSettings,
   admins: AdminUsers,
+  backup: BackupSettings,
   tokens: ApiTokens,
   api: ApiReference,
   account: AccountSettings,
 } as const;
 type Tab = keyof typeof tabs;
+// what each tab needs (backend app/roles.py); the others are for every account
+const needs: Partial<Record<Tab, string>> = { look: "club", setup: "club", modules: "club", admins: "club", backup: "backup" };
+const shown = computed(() => (Object.keys(tabs) as Tab[]).filter((name) => can(needs[name] ?? "any")));
 const tab = computed<Tab>(() => {
   const value = route.params.tab;
-  return typeof value === "string" && value in tabs ? (value as Tab) : "look";
+  if (typeof value === "string" && shown.value.includes(value as Tab)) return value as Tab;
+  return shown.value[0] ?? "account";
 });
 </script>
 
@@ -33,7 +41,7 @@ const tab = computed<Tab>(() => {
   <h1>{{ t("nav.settings") }}</h1>
   <nav class="tabs" :aria-label="t('nav.settings')">
     <RouterLink
-      v-for="(_, name) in tabs"
+      v-for="name in shown"
       :key="name"
       :to="{ name: 'settings', params: { tab: name } }"
       :aria-current="tab === name ? 'page' : undefined"

@@ -56,7 +56,8 @@
       "tokens": "API-Tokens",
       "api": "API-Referenz",
       "account": "Mein Konto",
-      "setup": "Einrichten"
+      "setup": "Einrichten",
+      "backup": "Sicherung"
     },
     "look": {
       "intro": "Name, Farben und Logo erscheinen im Aufnahmeportal, in den Anwesenheitslisten, in E-Mails und auf der Homepage.",
@@ -87,7 +88,6 @@
       "disable": "Sperren",
       "confirmDelete": "Verwaltungsnutzer {0} entfernen? Anmeldungen und API-Tokens enden sofort.",
       "add": "Verwaltungsnutzer hinzufügen",
-      "equalRights": "Vorerst haben alle Verwaltungsnutzer dieselben Rechte.",
       "editTitle": "{0} bearbeiten",
       "newPassword": "Neues Passwort (leer lassen: bleibt)",
       "newPasswordHint": "Ein neues Passwort beendet die Anmeldungen dieser Person auf anderen Geräten."
@@ -102,7 +102,8 @@
       "lastUsed": "Zuletzt benutzt",
       "create": "Token anlegen",
       "copyNow": "Token jetzt kopieren, es wird nicht noch einmal angezeigt:",
-      "confirmDelete": "Token „{0}“ löschen? Was es benutzt, funktioniert sofort nicht mehr."
+      "confirmDelete": "Token „{0}“ löschen? Was es benutzt, funktioniert sofort nicht mehr.",
+      "roles": "Rollen des Tokens (nie mehr als deine)"
     },
     "account": {
       "browserLanguage": "Sprache des Browsers",
@@ -1242,5 +1243,139 @@
     "save": "Passwort speichern",
     "done": "Gespeichert",
     "doneText": "Melde dich in deiner Mail-App mit {0} und deinem neuen Passwort an."
+  },
+  "roles": {
+    "title": "Rollen",
+    "none": "keine Rolle",
+    "intro": "Jedes Konto bekommt eine oder mehrere Rollen; sie bestimmen, was es sehen und ändern darf. Konten und Vereinseinstellungen verwaltet nur der Vorstand.",
+    "board": "Vorstand",
+    "treasurer": "Kasse",
+    "members": "Mitgliederverwaltung",
+    "messages": "Nachrichten",
+    "backup": "Sicherung",
+    "about": {
+      "board": "alles außer Sicherungen: Mitglieder, Beiträge, Einstellungen, Konten",
+      "treasurer": "Beiträge, Beitragsläufe und SEPA-Dateien; ändert Bankdaten (IBAN, Kontoinhaber, Mandat), liest den Rest",
+      "members": "Mitglieder, Familien, Struktur, Aufnahmeportal, Zustimmungen und Dokumente",
+      "messages": "E-Mails und WhatsApp; liest die Mitgliederliste (ohne Bankdaten)",
+      "backup": "Sicherungen, Download aller Daten, Wiederherstellung, Sicherungsschlüssel und Repository"
+    },
+    "editOwn": "Meine Rollen"
+  },
+  "backup": {
+    "key": {
+      "title": "Sicherungsschlüssel",
+      "missing": "Noch kein Sicherungsschlüssel: Ohne ihn entstehen keine Sicherungen.",
+      "setAt": "Sicherungsschlüssel gesetzt am {0}.",
+      "where": "Der Sicherungsschlüssel verschlüsselt jede Sicherung auf dem Server und im Repository. Schreib ihn auf und bewahre ihn außerhalb des Servers auf (Passwortmanager, versiegelter Umschlag beim Vorstand), zusammen mit dem Datenschlüssel VH_DATA_KEY aus der .env des Servers: Zurückspielen geht nur mit beiden.",
+      "passphrase": "Sicherungsschlüssel (mindestens 12 Zeichen)",
+      "set": "Diesen Schlüssel setzen",
+      "generate": "Einen für mich erzeugen",
+      "generated": "Dein neuer Sicherungsschlüssel. Er wird nur jetzt angezeigt: aufschreiben und außerhalb des Servers aufbewahren.",
+      "written": "Ich habe ihn aufgeschrieben",
+      "change": "Sicherungsschlüssel ändern",
+      "changeWarning": "Bisherige Sicherungen bleiben mit dem alten Schlüssel verschlüsselt. Den alten Schlüssel aufheben, solange es diese Sicherungen gibt."
+    },
+    "now": {
+      "title": "Jetzt sichern",
+      "intro": "Erstellt eine Sicherung im Ordner auf dem Server, prüft sie und überträgt sie ins Repository, wenn eines eingetragen ist. Der Download ist eine frische verschlüsselte Sicherung, im Hintergrund vorbereitet und nicht auf dem Server behalten.",
+      "run": "Jetzt sichern",
+      "downloadEncrypted": "Verschlüsselte Sicherung herunterladen",
+      "plainTitle": "Unverschlüsselte Downloads",
+      "plainWarning": "Diese Dateien sind NICHT verschlüsselt: Sie enthalten Anschrift und IBAN jedes Mitglieds und die Dateien des Vereins. Wer sie bekommt, kann alles lesen. Jeder Download wird im Prüfprotokoll vermerkt.",
+      "understood": "Verstanden, ich bewahre die Datei sicher auf",
+      "export": "Lesbarer Export (CSV)",
+      "plain": "Unverschlüsselte Sicherung (tar.gz)",
+      "exportHint": "Der lesbare Export enthält eine CSV-Datei je Tabelle für Tabellenprogramme, ohne die Dateien (SEPA-Dateien, Unterlagen); er ist zum Weiterverwenden der Daten ohne Vereinsheim gedacht, nicht zum Zurückspielen.",
+      "ready": "Dein Download ist bereit; falls er nicht startet:"
+    },
+    "phase": {
+      "start": "Startet",
+      "snapshot": "Datenbank wird kopiert",
+      "files": "Packen und Verschlüsseln",
+      "test": "Probe-Wiederherstellung",
+      "prune": "Aufräumen",
+      "push": "Übertragung ins Repository",
+      "restore": "Zurückspielen",
+      "export": "Export wird geschrieben"
+    },
+    "kind": {
+      "nightly": "nächtlich",
+      "manual": "von Hand",
+      "before-restore": "vor dem Zurückspielen",
+      "copied": "hineinkopiert"
+    },
+    "list": {
+      "title": "Sicherungen auf dem Server",
+      "folder": "Ordner: {0}",
+      "free": "{0} frei",
+      "none": "Noch keine Sicherungen.",
+      "last": "Letzter Lauf {0}:",
+      "made": "Erstellt",
+      "kind": "Art",
+      "size": "Größe",
+      "test": "Probe-Wiederherstellung",
+      "passed": "bestanden",
+      "kept": "behalten",
+      "download": "Herunterladen",
+      "testNow": "Prüfen",
+      "keep": "Behalten",
+      "unkeep": "Nicht behalten",
+      "restore": "Zurückspielen",
+      "confirmDelete": "Sicherung {0} vom Server löschen?",
+      "folderMissing": "Der Sicherungsordner {0} (VH_BACKUP_DIR) existiert nicht. Ist das NAS eingebunden? Bis er da ist, entstehen keine Sicherungen.",
+      "earlierKey": "früherer Schlüssel",
+      "notEncrypted": "unverschlüsselt"
+    },
+    "restore": {
+      "title": "Sicherung vom {0} zurückspielen",
+      "warning": "Alle Mitglieder, Einstellungen und Dateien von jetzt werden durch den Stand dieser Sicherung ersetzt. Vorher wird der aktuelle Stand gesichert und behalten. Die Sicherungseinstellungen dieses Servers, die Einträge im Prüfprotokoll seither und deine Anmeldung bleiben.",
+      "confirm": "Zur Bestätigung den Tag der Sicherung eingeben ({0})",
+      "oldKey": "Sicherungsschlüssel, falls sie mit einem früheren erstellt wurde",
+      "go": "Zurückspielen"
+    },
+    "schedule": {
+      "title": "Zeitplan und Aufbewahrung",
+      "nightly": "Jede Nacht sichern",
+      "hour": "Um (Vereinszeit)",
+      "keepDaily": "Tägliche Sicherungen behalten (Tage)",
+      "keepMonthly": "Monatliche Sicherungen behalten (Monate)",
+      "hint": "Behalten werden die neueste bestandene Sicherung jedes der letzten Tage und jedes der letzten Monate, von Hand erstellte 30 Tage lang und jede mit „behalten“ markierte. Nach einer Sicherung mit gescheiterter Prüfung wird nichts gelöscht. Den Ordner legt der Betreiber des Servers fest (VH_BACKUP_DIR in der .env), z. B. ein eingebundenes NAS."
+    },
+    "repo": {
+      "title": "Git-Repository",
+      "intro": "Wahlweise gehen die verschlüsselten Sicherungen jede Nacht auch in ein privates Git-Repository (GitHub, Gitea, …). Es enthält dieselben Sicherungen wie der Ordner auf dem Server; jede Übertragung ersetzt seinen Inhalt, so wächst es nicht ohne Ende.",
+      "url": "Adresse des Repositorys",
+      "branch": "Zweig",
+      "sshHint": "Einen Deploy-Schlüssel erzeugen und den öffentlichen Schlüssel unten in den Deploy-Keys des Repositorys eintragen, mit Schreibrecht.",
+      "makeKey": "Deploy-Schlüssel erzeugen",
+      "newKey": "Neuer Deploy-Schlüssel",
+      "replaceKey": "Neuen Schlüssel erzeugen? Der alte funktioniert dann nicht mehr; den neuen im Repository eintragen.",
+      "user": "Benutzername",
+      "token": "Zugriffstoken",
+      "tokenStored": "gespeichert – leer lassen, um ihn zu behalten",
+      "httpsHint": "Das Token braucht nur Schreibrecht auf dieses eine Repository. Es wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "forgetToken": "Gespeichertes Token entfernen",
+      "nightly": "Nach jeder nächtlichen Sicherung übertragen",
+      "test": "Verbindung prüfen",
+      "push": "Jetzt übertragen",
+      "force": "Zweig ersetzen",
+      "forceConfirm": "Den Zweig im Repository durch die Sicherungen dieses Servers ersetzen? Was jetzt dort liegt, wird daraus entfernt.",
+      "hostKey": "Der Host-Schlüssel des Servers, gemerkt bei der ersten Verbindung (mit dem Fingerabdruck vergleichen, den dein Git-Anbieter veröffentlicht):",
+      "urlHint": "Die Adresse beginnt mit https:// oder ssh:// oder sieht so aus: git@host:verein/sicherung.git. Kein Passwort darin."
+    },
+    "help": {
+      "title": "Zurückspielen",
+      "contents": "Eine Sicherung enthält die ganze Datenbank (Mitglieder, Beiträge, Zustimmungen, Einstellungen, Logo, Konten) und den Dateiordner (SEPA-Dateien und andere Unterlagen).",
+      "keys": "Sie enthält nicht den Datenschlüssel VH_DATA_KEY: Ohne ihn sind IBANs und verschlüsselte Dateien einer Sicherung nicht lesbar. Bewahre ihn zusammen mit dem Sicherungsschlüssel auf.",
+      "newServer": "Auf einem neuen Server: Vereinsheim installieren, den alten VH_DATA_KEY in die .env eintragen, die Sicherungsdatei in den Sicherungsordner kopieren und ausführen:",
+      "guide": "Das Handbuch (Abschnitt „Sicherungen“) erklärt jeden Schritt, auch wie man eine Sicherung ohne Vereinsheim entschlüsselt."
+    },
+    "overdue": {
+      "since": "Die letzte gelungene Sicherung ist vom {0}.",
+      "never": "Es gibt noch keine Sicherung.",
+      "open": "Sicherung öffnen",
+      "ask": "Bitte der Person mit der Rolle Sicherung Bescheid geben."
+    }
   }
 }

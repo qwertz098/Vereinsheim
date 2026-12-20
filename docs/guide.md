@@ -196,23 +196,85 @@ Everything except the member list is a module you can switch off if your club do
 
 ### Administrators
 
-Everyone who works in the administration has their own login. For now all administrators have the same rights.
+Everyone who works in the administration has their own login and one or more **roles**. The roles decide what the account sees and may change; the server checks every request, the app only hides what would be refused.
 
-- **Add:** fill in username, name, e-mail and a first password (at least 10 characters, twice), then *Add*. Tell the person the password; they change it under *My account*.
-- **Change** someone's name or e-mail, or give them a **new password** when they forgot theirs: *Edit* in their row. A new password ends their sign-ins.
+| Role | May |
+|---|---|
+| Board | everything except backups: members, fees, settings of the club, modules, administrator accounts |
+| Treasurer | fees, fee runs and SEPA files; changes bank data (IBAN, account holder, mandate); reads members, families and structure |
+| Membership | members, families, structure, sign-up portal, consents (and documents later) |
+| Messages | e-mails and WhatsApp (later); reads the member list, no bank data |
+| Backup | backups, downloads of all data, restore, backup key and repository |
+
+- **Add:** fill in username, name, e-mail and a first password (at least 10 characters, twice), tick the roles, then *Add*. Tell the person the password; they change it under *My account*.
+- **Change** someone's name, e-mail or **roles**, or give them a **new password** when they forgot theirs: *Edit* in their row. A new password ends their sign-ins. Role changes count at once and are written to the audit log with the roles given.
 - Your own row leads to *My account*: you change your own password there, and you cannot disable or remove yourself.
 - **Disable** someone for a while: *Disable*. They are signed out at once and their API tokens stop working; *Enable* brings everything back.
 - **Remove:** *Delete*. Their sign-ins and API tokens end.
 
-**Good to know:** the last active administrator can be neither disabled nor removed, so the club never locks itself out.
+**Good to know:**
+- The last enabled board member can neither lose the board role nor be disabled or removed, so the club never locks itself out.
+- The first administrator (made at the first start) has every role. Board does **not** include backups on purpose: a backup holds all data and a restore replaces it, so give the backup role only to the one or two people who look after it (the board may give it to itself: *My roles* in its own row).
+- An account without any role can only open *My account*.
 
 ### API tokens
 
-An API token lets a script or an AI agent use every function of Vereinsheim, acting as the administrator who made it. A member list from Excel is imported under *Settings › Setup* (see *Switching to Vereinsheim*), not through an AI service: member data does not belong in a public AI.
+An API token lets a script or an AI agent use Vereinsheim through its API, acting as the administrator who made it, with that person's roles or fewer. A member list from Excel is imported under *Settings › Setup* (see *Switching to Vereinsheim*), not through an AI service: member data does not belong in a public AI.
 
-- **Create:** a name that says what it is for, then *Create token*. Copy the token at once; it is shown only this once.
-- **Delete** a token you no longer need: whatever uses it stops working at once.
+- **Create:** a name that says what it is for, the roles it gets (never more than yours), then *Create token*. Copy the token at once; it is shown only this once.
+- If the owner loses a role later, their tokens lose it too.
+- **Delete** a token you no longer need: whatever uses it stops working at once. You see and delete your own tokens; the board sees all.
 - Every function is listed under *Settings › API reference*; scripts read the full description from `/api/openapi.json`.
+
+### Backups
+
+Only accounts with the **backup** role see *Settings › Backup*.
+
+**What a backup holds:** the whole database (members, families, fees and fee runs, consents, settings, the logo, administrator accounts, the audit log) and the file folder (SEPA files and other documents, which stay encrypted with the data key). It does **not** hold the data key `VH_DATA_KEY` from the server's `.env`: without that key the IBANs and encrypted files of a backup cannot be read. A backup file ends in `.vhbak`.
+
+**First: the backup key.** Under *Backup key* set a passphrase (at least 12 characters) or let Vereinsheim make one. Without it there are no backups. Write it down and keep it **outside the server** – in a password manager or a sealed envelope with the board – **together with `VH_DATA_KEY`**. Restoring needs both. Changing the key later does not re-encrypt earlier backups: keep the old key as long as you keep them.
+
+**Every night** (from 02:00 club time unless you choose another hour) Vereinsheim makes a backup into the backup folder and tests it right away (decrypts it, checks every part and opens the database). Only when the test passed it cleans up: it keeps the newest passed backup of each of the last **14 days** and of each of the last **12 months**, backups made by hand for at least 30 days, and every backup marked *Keep*. If a night fails (or the server was off at that hour), it is tried again an hour later. The folder is `/data/backups` in the data volume unless the server's operator sets `VH_BACKUP_DIR` (for example a NAS mounted into the container); if that folder is missing (the NAS is not mounted), nothing is written and the page says so. The list shows each backup with its size and test result; *Test* tests it again (with an earlier backup key if it was made with one), *Keep* protects it from the clean-up, *Delete* removes it. When the last good backup is older than two days, every administrator sees a note at the top of the administration.
+
+**Git repository (optional):** the backups can also go to a private repository on GitHub, Gitea or another Git server, after every nightly backup or with *Push now*. The way of access follows the address (`https://…` with user name and token, `ssh://…` or `git@host:…` with the deploy key); an address with a password in it is refused.
+- Create an **empty private repository**. With **SSH** (recommended): *Make deploy key*, then add the public key shown to the repository's deploy keys **with write access**. With **HTTPS**: a user name and an access token that may write to this one repository; it is stored encrypted and never shown again.
+- Enter the address (`git@github.com:club/backup.git` or `https://…`), *Save*, then *Test connection*.
+- The repository holds exactly the backups of the server folder, as files under `backups/` (large ones in parts of 50 MB). Each push replaces the branch `vereinsheim-backup` with one new commit, on purpose (decided: no history): encrypted files cannot be compressed against each other, so a full history would grow by a whole backup every night. Do not protect that branch against forced pushes. Because a push replaces what is there, it stops when the branch holds a push that was not made from this server, or when there are far fewer backups than at the last push; check, then use *Replace the branch*. *Test connection* shows the fingerprint of the server's host key for SSH: compare it with the one your Git host publishes.
+
+**Download now:** *Download encrypted backup* prepares a fresh backup in the background and then downloads it (it is not kept on the server). Under *Unencrypted downloads*, after ticking that you understand, there are an **unencrypted backup** (`.tar.gz` with the database and the files) and a **readable export**: one CSV file per table in a zip, IBANs in plain text, without the files (SEPA files, documents), for using the data in a spreadsheet or another program. Cells that begin with `=`, `+`, `-` or `@` get an apostrophe in front, so a spreadsheet never runs them as formulas. Both files are not encrypted; every download is written to the audit log. A prepared download can be fetched once; one not fetched is removed after an hour.
+
+**Restoring on this server:** *Restore* in the list, enter the day the backup was made to confirm (and its backup key if it was made with an earlier one). Vereinsheim checks the backup completely first, then backs up the current state (kept, shown as "before a restore") and replaces database and files. The backup settings of this server (key, schedule, repository), the audit entries written since the backup and your own sign-in stay. If the restore fails half-way, the files are put back and the message names the backup of the state before. A backup from a newer Vereinsheim is refused (update first), and an unencrypted file is restored only on the command line.
+
+**Restoring on a new server** (after a disk failure, a move):
+1. Install Vereinsheim as usual, but put the **old** `VH_DATA_KEY` into `.env` before the first start.
+2. Copy the backup file to the server (from the repository: `git clone`, then join parts with `cat name.vhbak.part* > name.vhbak`).
+3. Stop the app and restore: `docker compose stop app`, then `docker compose run --rm -v "$PWD/name.vhbak:/restore.vhbak:ro" app python -m app.cli restore /restore.vhbak` (add `--replace` if the new installation already has data; its state is backed up first). It asks for the backup key.
+4. `docker compose up -d` and sign in with an account from the backup.
+
+`python -m app.cli test-restore <file>` only checks a backup, and `python -m app.cli backup` makes one from the command line.
+
+**Without Vereinsheim:** the format is open. After the header (36 bytes: `VHBACKUP`, version, scrypt parameters, salt, nonce prefix) come chunks of AES-256-GCM, each with a 4-byte length; the key is scrypt of the backup key. This script turns a `.vhbak` into the `.tar.gz` inside (database `db/vereinsheim.sqlite3`, the files, `manifest.json`):
+
+```python
+# decrypt.py: python decrypt.py backup.vhbak backup.tar.gz   (needs: pip install cryptography)
+import getpass, hashlib, struct, sys
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+src, dst = open(sys.argv[1], "rb"), open(sys.argv[2], "wb")
+header = src.read(36)
+magic, version, kdf, log2n, r, p, salt, prefix = struct.unpack(">8sBBBBB16s7s", header)
+key = hashlib.scrypt(getpass.getpass("Backup key: ").encode(), salt=salt, n=2**log2n, r=r, p=p, dklen=32,
+                     maxmem=256 * 1024 * 1024)
+aead, i = AESGCM(key), 0
+while True:
+    sealed = src.read(struct.unpack(">I", src.read(4))[0])
+    for last in (0, 1):
+        try:
+            dst.write(aead.decrypt(prefix + struct.pack(">I", i) + bytes([last]), sealed, header)); break
+        except Exception:
+            if last: sys.exit("wrong key or damaged file")
+    i += 1
+    if last: break
+```
 
 ### My account
 

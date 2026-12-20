@@ -26,6 +26,7 @@ CREATE TABLE admin_user (
     password_hash TEXT NOT NULL,
     language TEXT NOT NULL DEFAULT '',
     disabled INTEGER NOT NULL DEFAULT 0,
+    roles TEXT NOT NULL DEFAULT 'board',
     created_at TEXT NOT NULL
 );
 
@@ -43,6 +44,7 @@ CREATE TABLE api_token (
     name TEXT NOT NULL,
     token_hash TEXT NOT NULL UNIQUE,
     user_id INTEGER NOT NULL REFERENCES admin_user(id) ON DELETE CASCADE,
+    roles TEXT NOT NULL DEFAULT 'board',
     created_at TEXT NOT NULL,
     last_used_at TEXT
 );

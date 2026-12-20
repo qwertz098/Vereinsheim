@@ -33,9 +33,20 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Das Passwort braucht mindestens {0} Zeichen.",
     },
     "login_taken": {"en": "The username “{0}” is taken.", "de": "Der Benutzername „{0}“ ist schon vergeben."},
-    "last_admin": {
-        "en": "The last active administrator cannot be removed or disabled.",
-        "de": "Der letzte aktive Verwaltungsnutzer kann nicht entfernt oder gesperrt werden.",
+    "last_board": {
+        "en": "Somebody must keep the board role: the last enabled board member cannot lose it, be disabled or "
+              "removed.",
+        "de": "Jemand muss die Rolle Vorstand behalten: Das letzte aktive Vorstandsmitglied kann sie nicht verlieren, "
+              "nicht gesperrt und nicht entfernt werden.",
+    },
+    "forbidden": {
+        "en": "Your roles do not allow this. The board can give you the role it needs (Settings › Administrators).",
+        "de": "Das erlauben deine Rollen nicht. Der Vorstand kann dir die nötige Rolle geben (Einstellungen › "
+              "Verwaltungsnutzer).",
+    },
+    "roles_not_yours": {
+        "en": "A token can only have roles you hold yourself.",
+        "de": "Ein Token kann nur Rollen haben, die du selbst hast.",
     },
     "use_own_account": {
         "en": "Change your own password under My account; you cannot disable or remove yourself.",
@@ -943,6 +954,179 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "an admission fee is paid once (per “once”)",
         "de": "eine Aufnahmegebühr wird einmal gezahlt (per „once“)"},
     "val_invalid": {"en": "invalid value", "de": "ungültiger Wert"},
+    # --- backups ---
+    "backup_busy": {
+        "en": "A backup job is running already. Please wait until it has finished.",
+        "de": "Es läuft schon ein Sicherungsauftrag. Bitte warten, bis er fertig ist.",
+    },
+    "backup_no_key": {
+        "en": "No backup key is set yet (Settings › Backup). Without it there are no encrypted backups.",
+        "de": "Es ist noch kein Sicherungsschlüssel gesetzt (Einstellungen › Sicherung). Ohne ihn gibt es keine "
+              "verschlüsselten Sicherungen.",
+    },
+    "backup_failed": {
+        "en": "The backup failed ({0}). Details are in the server log.",
+        "de": "Die Sicherung ist fehlgeschlagen ({0}). Einzelheiten stehen im Server-Protokoll.",
+    },
+    "backup_made": {
+        "en": "Backup {0} made and tested.",
+        "de": "Sicherung {0} erstellt und geprüft.",
+    },
+    "backup_test_ok": {
+        "en": "Test restore passed: decrypted, database and {0} files checked, the database opens.",
+        "de": "Probe-Wiederherstellung bestanden: entschlüsselt, Datenbank und {0} Dateien geprüft, die "
+              "Datenbank lässt sich öffnen.",
+    },
+    "backup_test_bad_db": {
+        "en": "The database in the backup is damaged: {0}",
+        "de": "Die Datenbank in der Sicherung ist beschädigt: {0}",
+    },
+    "backup_test_key_mismatch": {
+        "en": "The backup is readable, but the data key VH_DATA_KEY of this server does not fit it: IBANs and "
+              "encrypted files of it could not be read here.",
+        "de": "Die Sicherung ist lesbar, aber der Datenschlüssel VH_DATA_KEY dieses Servers passt nicht dazu: "
+              "IBANs und verschlüsselte Dateien daraus wären hier nicht lesbar.",
+    },
+    "backup_test_missing_files": {
+        "en": "The backup is readable, but {0} files the database names were missing on the server.",
+        "de": "Die Sicherung ist lesbar, aber {0} Dateien, die die Datenbank nennt, fehlten auf dem Server.",
+    },
+    "backup_too_new": {
+        "en": "The backup comes from a newer Vereinsheim. Update Vereinsheim first, then restore.",
+        "de": "Die Sicherung stammt von einem neueren Vereinsheim. Erst Vereinsheim aktualisieren, dann "
+              "zurückspielen.",
+    },
+    "backup_wrong_key": {
+        "en": "The backup key does not fit this backup. It may have been made with an earlier key.",
+        "de": "Der Sicherungsschlüssel passt nicht zu dieser Sicherung. Vielleicht wurde sie mit einem früheren "
+              "Schlüssel erstellt.",
+    },
+    "backup_damaged": {
+        "en": "The backup file is damaged or incomplete.",
+        "de": "Die Sicherungsdatei ist beschädigt oder unvollständig.",
+    },
+    "backup_not_a_backup": {
+        "en": "This file is no Vereinsheim backup.",
+        "de": "Diese Datei ist keine Sicherung von Vereinsheim.",
+    },
+    "backup_not_encrypted": {
+        "en": "This backup is not encrypted, so nothing shows where it comes from. Only the command line restores "
+              "it (python -m app.cli restore).",
+        "de": "Diese Sicherung ist nicht verschlüsselt, nichts zeigt also, woher sie stammt. Nur die Befehlszeile "
+              "spielt sie zurück (python -m app.cli restore).",
+    },
+    "backup_key_missing": {
+        "en": "This backup is encrypted: the backup key is needed.",
+        "de": "Diese Sicherung ist verschlüsselt: Der Sicherungsschlüssel wird gebraucht.",
+    },
+    "backup_restored": {
+        "en": "Backup {0} restored. The state before is kept as backup {1} (marked “keep”). The backup settings of "
+              "this server (key, schedule, repository) stayed as they were.",
+        "de": "Sicherung {0} zurückgespielt. Der Stand davor liegt als Sicherung {1} bereit (mit „behalten“). Die "
+              "Sicherungseinstellungen dieses Servers (Schlüssel, Zeitplan, Repository) sind geblieben.",
+    },
+    "backup_restored_key_mismatch": {
+        "en": "Backup {0} restored, but VH_DATA_KEY does not fit it: put the data key of the installation the "
+              "backup comes from into .env and restart. The state before is backup {1}.",
+        "de": "Sicherung {0} zurückgespielt, aber VH_DATA_KEY passt nicht dazu: den Datenschlüssel der "
+              "Installation, von der die Sicherung stammt, in die .env eintragen und neu starten. Der Stand davor "
+              "ist Sicherung {1}.",
+    },
+    "backup_restore_failed": {
+        "en": "The restore failed half-way; the files were put back. If members or settings look wrong, restore "
+              "the backup of the state before: {0}.",
+        "de": "Das Zurückspielen ist mittendrin gescheitert; die Dateien sind wieder an ihrem Platz. Sehen "
+              "Mitglieder oder Einstellungen falsch aus, die Sicherung des Stands davor zurückspielen: {0}.",
+    },
+    "backup_dir_missing": {
+        "en": "The backup folder {0} (VH_BACKUP_DIR) does not exist. Is the NAS mounted? Nothing was written.",
+        "de": "Der Sicherungsordner {0} (VH_BACKUP_DIR) existiert nicht. Ist das NAS eingebunden? Es wurde nichts "
+              "geschrieben.",
+    },
+    "backup_no_room": {
+        "en": "There is not enough free disk space to unpack this backup.",
+        "de": "Es ist nicht genug Platz auf dem Datenträger frei, um diese Sicherung auszupacken.",
+    },
+    "backup_understood": {
+        "en": "Unencrypted downloads need the confirmation that the file will be kept safe.",
+        "de": "Unverschlüsselte Downloads brauchen die Bestätigung, dass die Datei sicher aufbewahrt wird.",
+    },
+    "backup_download_ready": {
+        "en": "The download is ready.",
+        "de": "Der Download ist bereit.",
+    },
+    "repo_url_password": {
+        "en": "Please no password in the address: enter the access token in its own field (stored encrypted).",
+        "de": "Bitte kein Passwort in der Adresse: das Zugriffstoken in sein eigenes Feld eintragen (wird "
+              "verschlüsselt gespeichert).",
+    },
+    "repo_foreign_head": {
+        "en": "The branch in the repository holds a push not made from here (commit {0}). Pushing would replace it; "
+              "check the repository, then push with “replace the branch”.",
+        "de": "Der Zweig im Repository enthält eine Übertragung, die nicht von hier stammt (Commit {0}). Übertragen "
+              "würde sie ersetzen; das Repository prüfen, dann mit „Zweig ersetzen“ übertragen.",
+    },
+    "repo_shrinks": {
+        "en": "There are far fewer backups than at the last push ({0}); pushing would remove the others from the "
+              "repository. Check the folder, then push with “replace the branch”.",
+        "de": "Es gibt viel weniger Sicherungen als bei der letzten Übertragung ({0}); Übertragen würde die anderen "
+              "aus dem Repository entfernen. Den Ordner prüfen, dann mit „Zweig ersetzen“ übertragen.",
+    },
+    "backup_confirm": {
+        "en": "To restore, enter the day the backup was made.",
+        "de": "Zum Zurückspielen den Tag eingeben, an dem die Sicherung erstellt wurde.",
+    },
+    "weak_backup_key": {
+        "en": "The backup key needs at least {0} characters.",
+        "de": "Der Sicherungsschlüssel braucht mindestens {0} Zeichen.",
+    },
+    "repo_not_set": {
+        "en": "No Git repository is set for the backups.",
+        "de": "Für die Sicherungen ist kein Git-Repository eingetragen.",
+    },
+    "repo_no_ssh_key": {
+        "en": "Make a deploy key first and add it to the repository.",
+        "de": "Erst einen Deploy-Schlüssel erzeugen und im Repository eintragen.",
+    },
+    "repo_bad_url": {
+        "en": "The repository address must start with https:// or ssh://, or look like git@host:club/backup.git.",
+        "de": "Die Repository-Adresse muss mit https:// oder ssh:// beginnen oder so aussehen: "
+              "git@host:verein/sicherung.git.",
+    },
+    "repo_failed": {
+        "en": "The repository could not be reached or refused the push: {0}",
+        "de": "Das Repository war nicht erreichbar oder hat die Übertragung abgelehnt: {0}",
+    },
+    "repo_pushed": {
+        "en": "{0} backups are in the repository.",
+        "de": "{0} Sicherungen liegen im Repository.",
+    },
+    "repo_nothing": {
+        "en": "There is no backup in the folder to push yet.",
+        "de": "Im Ordner liegt noch keine Sicherung zum Übertragen.",
+    },
+    "repo_reached": {
+        "en": "Repository reached; the branch “{0}” exists.",
+        "de": "Repository erreicht; der Zweig „{0}“ existiert.",
+    },
+    "repo_reached_new": {
+        "en": "Repository reached; the branch “{0}” is created at the first push (that also shows whether the key may "
+              "write).",
+        "de": "Repository erreicht; der Zweig „{0}“ entsteht bei der ersten Übertragung (dabei zeigt sich auch, ob "
+              "der Schlüssel schreiben darf).",
+    },
+    "backup_export_readme": {
+        "en": "Data of Vereinsheim, one CSV file per table (UTF-8). Columns ending in _id refer to the column id of "
+              "another table (member_id to member.csv, and so on). Money is in cents, dates are yyyy-mm-dd, times "
+              "UTC. The files of the club (SEPA files, documents) are not in it; they are in the backup. This file "
+              "is not encrypted: it holds addresses and bank data. Keep it safe and delete it when it is no longer "
+              "needed.\r\n",
+        "de": "Daten aus Vereinsheim, eine CSV-Datei je Tabelle (UTF-8). Spalten auf _id verweisen auf die Spalte id "
+              "einer anderen Tabelle (member_id auf member.csv usw.). Geldbeträge in Cent, Daten als jjjj-mm-tt, "
+              "Zeiten in UTC. Die Dateien des Vereins (SEPA-Dateien, Unterlagen) sind nicht enthalten; sie stehen "
+              "in der Sicherung. Diese Datei ist nicht verschlüsselt: Sie enthält Anschriften und Bankdaten. Sicher "
+              "aufbewahren und löschen, wenn sie nicht mehr gebraucht wird.\r\n",
+    },
 }
 
 # pydantic's error types -> (text, the context value it shows)

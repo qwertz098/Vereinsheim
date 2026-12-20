@@ -32,6 +32,8 @@ class AdminUser(Base):
     password_hash: Mapped[str]
     language: Mapped[str] = mapped_column(default="")
     disabled: Mapped[bool] = mapped_column(default=False)
+    # comma-separated roles (roles.py); accounts from before roles existed are board
+    roles: Mapped[str] = mapped_column(default="board")
     created_at: Mapped[str] = mapped_column(default=utcnow)
 
 
@@ -50,6 +52,7 @@ class ApiToken(Base):
     name: Mapped[str]
     token_hash: Mapped[str] = mapped_column(unique=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("admin_user.id", ondelete="CASCADE"))
+    roles: Mapped[str] = mapped_column(default="board")  # acts with these, as far as its owner still has them
     created_at: Mapped[str] = mapped_column(default=utcnow)
     last_used_at: Mapped[str | None] = mapped_column(default=None)
 

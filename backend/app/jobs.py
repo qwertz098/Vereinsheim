@@ -1,8 +1,9 @@
 """Work that runs by itself: once at start, then whenever the club's date has changed and once more at 03:00 (one
-task in the web process). The task wakes every hour rather than sleeping until a fixed time, so a server that was
-suspended or whose clock jumped catches up within the hour. Each job opens its own write session (`write=True`:
-BEGIN IMMEDIATE takes the write lock first, so a job and a command never write past each other) and every failure is
-logged without ending the loop."""
+task in the web process). The nightly backup is asked on every wake whether it is due (`backup.tick` decides: its
+hour, and again an hour later after a failure). The task wakes every hour rather than sleeping until a fixed time, so
+a server that was suspended or whose clock jumped catches up within the hour. Each job opens its own write session
+(`write=True`: BEGIN IMMEDIATE takes the write lock first, so a job and a command never write past each other) and
+every failure is logged without ending the loop."""
 
 import asyncio
 import logging
@@ -24,6 +25,13 @@ def run_daily() -> None:
         made = feeruns.auto_draft(s)
     for run_id in made:
         log.info("made the draft fee run %s automatically", run_id)
+
+
+def backup_tick() -> None:
+    """The nightly backup decides itself whether it is due (its hour, retried after a failure); see backup.py."""
+    from . import backup
+
+    backup.tick()
 
 
 def due(last: datetime | None, now: datetime) -> bool:
@@ -52,6 +60,10 @@ async def loop() -> None:
                 if due(last, now):
                     last = now
                     await asyncio.to_thread(run_daily)
+                try:
+                    await asyncio.to_thread(backup_tick)
+                except Exception:
+                    log.exception("nightly backup check failed")
                 await asyncio.sleep(seconds_until_next_wake(_now()))
             except asyncio.CancelledError:
                 raise

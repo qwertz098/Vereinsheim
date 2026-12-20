@@ -1,6 +1,6 @@
 """Administrators: passwords, sign-in sessions and API tokens.
 
-For now every administrator may do everything (plan: "vorerst sind alle Verwaltungsnutzer gleichberechtigt").
+What an administrator may do comes from their roles (`roles.py`); the first one gets every role.
 Passwords are hashed with scrypt; sessions and API tokens are random and stored as SHA-256 only, so a copy of the
 database lets nobody sign in. Sign-in and sign-out are routes in `api.py`, not commands: they set or clear the
 cookie of the browser, which a command cannot do.
@@ -9,17 +9,20 @@ cookie of the browser, which a command cannot do.
 import base64
 import hashlib
 import hmac
+import json
 import secrets
 import threading
 import time
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
+from pydantic import Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import config
+from . import config, roles
 from .commands import CommandError, Context, NotFound, command
-from .models import AdminSession, AdminUser, ApiToken, utcnow
+from .models import AdminSession, AdminUser, ApiToken, AuditLog, utcnow
 from .schemas import ById, Email, Empty, In, Language, Name, Ok, Out, Password, ShortText
 
 MIN_PASSWORD = config.MIN_PASSWORD
@@ -195,7 +198,8 @@ def create_first_admin(s: Session, login: str, name: str, password: str) -> Admi
     if has_admin(s):
         raise CommandError("already_set_up", 409)
     check_new_password(password)
-    user = AdminUser(login=login, name=name or login, password_hash=hash_password(password))
+    user = AdminUser(login=login, name=name or login, password_hash=hash_password(password),
+                     roles=roles.dump(roles.ROLES))
     s.add(user)
     s.flush()
     return user
@@ -234,8 +238,16 @@ def ensure_first_admin(s: Session, login: str, password: str) -> bool:
     return True
 
 
-def _active_admins(s: Session) -> int:
-    return s.scalar(select(func.count()).select_from(AdminUser).where(AdminUser.disabled.is_(False))) or 0
+def _active_board(s: Session) -> list[int]:
+    """Ids of the enabled accounts with the board role (someone must always be able to manage the accounts)."""
+    users = s.scalars(select(AdminUser).where(AdminUser.disabled.is_(False)))
+    return [u.id for u in users if "board" in roles.parse(u.roles)]
+
+
+def _keep_board(s: Session, user: AdminUser) -> None:
+    """Refuse when `user` is the last enabled board member (call before disabling, deleting or taking the role)."""
+    if _active_board(s) == [user.id]:
+        raise CommandError("last_board", 409)
 
 
 def _actor_user(ctx: Context) -> AdminUser:
@@ -247,6 +259,9 @@ def _actor_user(ctx: Context) -> AdminUser:
 
 # --- commands --------------------------------------------------------------------------------------------------------
 
+RoleList = Annotated[list[roles.Role], Field(max_length=len(roles.ROLES))]
+
+
 class UserOut(Out):
     id: int
     login: str
@@ -255,20 +270,31 @@ class UserOut(Out):
     language: str
     disabled: bool
     created_at: str
+    roles: list[str]
 
 
 def user_out(u: AdminUser) -> UserOut:
     return UserOut(id=u.id, login=u.login, name=u.name, email=u.email, language=u.language, disabled=u.disabled,
-                   created_at=u.created_at)
+                   created_at=u.created_at, roles=roles.parse(u.roles))
+
+
+class MeOut(UserOut):
+    rights: list[str]  # what this sign-in (or token) may; the web app hides the rest, the server checks anyway
 
 
 class UserList(Out):
     items: list[UserOut]
 
 
-@command("me", "The signed-in administrator.", input=Empty, output=UserOut, method="GET", path="/me", tag="admins")
-def me(ctx: Context, _: Empty) -> UserOut:
-    return user_out(_actor_user(ctx))
+def _me_out(ctx: Context, user: AdminUser) -> MeOut:
+    rights = sorted(ctx.rights) if ctx.rights is not None else sorted(roles.RIGHTS)
+    return MeOut(**user_out(user).model_dump(), rights=rights)
+
+
+@command("me", "The signed-in administrator, with their roles and the rights of this sign-in.", input=Empty,
+         output=MeOut, method="GET", path="/me", tag="admins", right=roles.ANY)
+def me(ctx: Context, _: Empty) -> MeOut:
+    return _me_out(ctx, _actor_user(ctx))
 
 
 class MeUpdate(In):
@@ -281,8 +307,8 @@ class MeUpdate(In):
 
 @command("me_update", "Change your own name, e-mail, language or password. A new password needs the current one "
          "and ends your sign-ins on other devices.",
-         input=MeUpdate, output=UserOut, method="PATCH", path="/me", tag="admins")
-def me_update(ctx: Context, p: MeUpdate) -> UserOut:
+         input=MeUpdate, output=MeOut, method="PATCH", path="/me", tag="admins", right=roles.ANY)
+def me_update(ctx: Context, p: MeUpdate) -> MeOut:
     user = _actor_user(ctx)
     if p.new_password is not None:
         if not check_password(p.current_password or "", user.password_hash, user.login, ctx.client_ip):
@@ -294,7 +320,7 @@ def me_update(ctx: Context, p: MeUpdate) -> UserOut:
         value = getattr(p, name)
         if value is not None:
             setattr(user, name, value)
-    return user_out(user)
+    return _me_out(ctx, user)
 
 
 @command("admin_user_list", "All administrators.", input=Empty, output=UserList, method="GET", path="/admin-users",
@@ -309,17 +335,27 @@ class UserCreate(In):
     name: ShortText = ""
     email: Email = ""
     password: Password
+    roles: RoleList = []
 
 
-@command("admin_user_create", "Add an administrator.", input=UserCreate, output=UserOut, method="POST",
-         path="/admin-users", tag="admins")
+def _audit_roles(ctx: Context, user: AdminUser) -> None:
+    """Role changes get an entry of their own that names the roles: who may what is what the log is for (role
+    names are no personal data, unlike the values the log otherwise leaves out)."""
+    ctx.session.add(AuditLog(actor=ctx.actor, command="admin_roles", target=str(user.id),
+                             detail=json.dumps({"fields": ["roles"], "roles": roles.parse(user.roles)})))
+
+
+@command("admin_user_create", "Add an administrator with their roles (board, treasurer, members, messages, backup).",
+         input=UserCreate, output=UserOut, method="POST", path="/admin-users", tag="admins")
 def admin_user_create(ctx: Context, p: UserCreate) -> UserOut:
     check_new_password(p.password)
     if ctx.session.scalar(select(AdminUser).where(AdminUser.login == p.login)):
         raise CommandError("login_taken", 409, p.login)
-    user = AdminUser(login=p.login, name=p.name or p.login, email=p.email, password_hash=hash_password(p.password))
+    user = AdminUser(login=p.login, name=p.name or p.login, email=p.email, password_hash=hash_password(p.password),
+                     roles=roles.dump(p.roles))
     ctx.session.add(user)
     ctx.session.flush()
+    _audit_roles(ctx, user)
     return user_out(user)
 
 
@@ -329,10 +365,12 @@ class UserUpdate(In):
     email: Email | None = None
     disabled: bool | None = None
     password: Password | None = None
+    roles: RoleList | None = None
 
 
-@command("admin_user_update", "Change an administrator: name, e-mail, disable or enable, set a new password. "
-         "Disabling or a new password ends their sign-ins; their API tokens work only while they are enabled.",
+@command("admin_user_update", "Change an administrator: name, e-mail, roles, disable or enable, set a new password. "
+         "Disabling or a new password ends their sign-ins; their API tokens work only while they are enabled. "
+         "The last enabled board member keeps the board role.",
          input=UserUpdate, output=UserOut, method="PATCH", path="/admin-users/{id}", tag="admins")
 def admin_user_update(ctx: Context, p: UserUpdate) -> UserOut:
     user = ctx.session.get(AdminUser, p.id)
@@ -341,8 +379,11 @@ def admin_user_update(ctx: Context, p: UserUpdate) -> UserOut:
     if user.id == ctx.user_id and (p.password is not None or p.disabled):
         # Own password only with the current one (me_update), and nobody disables themselves by accident.
         raise CommandError("use_own_account", 409)
-    if p.disabled and not user.disabled and _active_admins(ctx.session) <= 1:
-        raise CommandError("last_admin", 409)
+    if (p.disabled and not user.disabled) or (p.roles is not None and "board" not in p.roles):
+        _keep_board(ctx.session, user)
+    if p.roles is not None and roles.dump(p.roles) != roles.dump(roles.parse(user.roles)):
+        user.roles = roles.dump(p.roles)
+        _audit_roles(ctx, user)
     if p.password is not None:
         check_new_password(p.password)
         user.password_hash = hash_password(p.password)
@@ -365,8 +406,8 @@ def admin_user_delete(ctx: Context, p: ById) -> Ok:
         raise NotFound()
     if user.id == ctx.user_id:
         raise CommandError("use_own_account", 409)
-    if not user.disabled and _active_admins(ctx.session) <= 1:
-        raise CommandError("last_admin", 409)
+    if not user.disabled:
+        _keep_board(ctx.session, user)
     ctx.session.delete(user)
     return Ok()
 
@@ -375,6 +416,7 @@ class TokenOut(Out):
     id: int
     name: str
     user_login: str
+    roles: list[str]
     created_at: str
     last_used_at: str | None
 
@@ -387,35 +429,52 @@ class TokenCreated(TokenOut):
     token: str
 
 
-@command("api_token_list", "API tokens of all administrators (for scripts and AI agents).", input=Empty,
-         output=TokenList, method="GET", path="/api-tokens", tag="admins")
+def _is_board(ctx: Context) -> bool:
+    return ctx.rights is None or "club" in ctx.rights
+
+
+def _token_out(t: ApiToken, login: str) -> TokenOut:
+    return TokenOut(id=t.id, name=t.name, user_login=login, roles=roles.parse(t.roles), created_at=t.created_at,
+                    last_used_at=t.last_used_at)
+
+
+@command("api_token_list", "API tokens (for scripts and AI agents): the board sees all, everybody else their own.",
+         input=Empty, output=TokenList, method="GET", path="/api-tokens", tag="admins", right=roles.ANY)
 def api_token_list(ctx: Context, _: Empty) -> TokenList:
-    rows = ctx.session.execute(select(ApiToken, AdminUser.login).join(AdminUser).order_by(ApiToken.id))
-    return TokenList(items=[TokenOut(id=t.id, name=t.name, user_login=login, created_at=t.created_at,
-                                     last_used_at=t.last_used_at) for t, login in rows])
+    query = select(ApiToken, AdminUser.login).join(AdminUser).order_by(ApiToken.id)
+    if not _is_board(ctx):
+        query = query.where(ApiToken.user_id == ctx.user_id)
+    return TokenList(items=[_token_out(t, login) for t, login in ctx.session.execute(query)])
 
 
 class TokenCreate(In):
     name: Name
+    roles: RoleList | None = None  # left out: all of your roles; never more than yours
 
 
-@command("api_token_create", "Create an API token that acts as you. The token is shown only in this answer.",
-         input=TokenCreate, output=TokenCreated, method="POST", path="/api-tokens", tag="admins")
+@command("api_token_create", "Create an API token that acts as you, with your roles or some of them. The token is "
+         "shown only in this answer.", input=TokenCreate, output=TokenCreated, method="POST", path="/api-tokens",
+         tag="admins", right=roles.ANY)
 def api_token_create(ctx: Context, p: TokenCreate) -> TokenCreated:
     user = _actor_user(ctx)
+    own = roles.parse(user.roles)
+    if ctx.rights is not None and ctx.via == "api":  # a token makes a token: not beyond its own rights
+        own = [r for r in own if roles.RIGHTS_OF_ROLE[r] <= set(ctx.rights)]
+    wanted = own if p.roles is None else roles.clean(p.roles)
+    if not set(wanted) <= set(own):
+        raise CommandError("roles_not_yours", 403)
     token = new_token(TOKEN_PREFIX)
-    row = ApiToken(name=p.name, token_hash=token_hash(token), user_id=user.id)
+    row = ApiToken(name=p.name, token_hash=token_hash(token), user_id=user.id, roles=roles.dump(wanted))
     ctx.session.add(row)
     ctx.session.flush()
-    return TokenCreated(id=row.id, name=row.name, user_login=user.login, created_at=row.created_at,
-                        last_used_at=None, token=token)
+    return TokenCreated(**_token_out(row, user.login).model_dump(), token=token)
 
 
-@command("api_token_delete", "Delete an API token; it stops working at once.", input=ById, output=Ok,
-         method="DELETE", path="/api-tokens/{id}", tag="admins")
+@command("api_token_delete", "Delete an API token; it stops working at once. Your own, or any for the board.",
+         input=ById, output=Ok, method="DELETE", path="/api-tokens/{id}", tag="admins", right=roles.ANY)
 def api_token_delete(ctx: Context, p: ById) -> Ok:
     row = ctx.session.get(ApiToken, p.id)
-    if row is None:
+    if row is None or (not _is_board(ctx) and row.user_id != ctx.user_id):
         raise NotFound()
     ctx.session.delete(row)
     return Ok()
