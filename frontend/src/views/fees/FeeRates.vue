@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Fee categories and rates. A rate holds from its start date until a newer one of the same kind.
+// Fee categories and rates. A rate holds from its start date until a newer one of the same kind; a fee run uses the
+// rates in force on the first day of its period, so new rates start with a period.
 import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -31,9 +32,18 @@ const categories = ref<Category[]>([]);
 const rates = ref<Rate[]>([]);
 const structure = ref<Structure | null>(null);
 const { error, busy, run } = useAction();
-const blankCategory = { name: "", age_from: "", age_to: "" };
-const cat = reactive({ ...blankCategory });
-const blankRate = () => ({ id: null as number | null, kind: "person" as "person" | "family", department_id: "", category_id: "", amount: "", valid_from: todayIso() });
+const blankCategory = () => ({ id: null as number | null, name: "", age_from: "", age_to: "", sort: 0 });
+const cat = reactive(blankCategory());
+const period = ref({ period_months: 6, year_start_month: 1 });
+// The first day of the period that contains today (the default start of a new rate).
+const periodStart = computed(() => {
+  const [y, m] = todayIso().split("-").map(Number) as [number, number];
+  const { period_months: months, year_start_month: first } = period.value;
+  const index = y * 12 + m - 1;
+  const start = index - ((((index - (first - 1)) % months) + months) % months);
+  return `${Math.floor(start / 12)}-${String((start % 12) + 1).padStart(2, "0")}-01`;
+});
+const blankRate = () => ({ id: null as number | null, kind: "person" as "person" | "family", department_id: "", category_id: "", amount: "", valid_from: periodStart.value });
 const rate = reactive(blankRate());
 const amountWrong = ref(false);
 
@@ -52,14 +62,18 @@ const current = computed(() => {
 });
 
 async function load(): Promise<void> {
-  const [c, r, s] = await Promise.all([
+  const [c, r, s, f] = await Promise.all([
     api.get<{ items: Category[] }>("/fees/categories"),
     api.get<{ items: Rate[] }>("/fees/rates"),
     api.get<Structure>("/departments"),
+    api.get<{ period_months: number; year_start_month: number }>("/fees/settings"),
   ]);
   categories.value = c.items;
   rates.value = r.items;
   structure.value = s;
+  const fresh = rate.id === null && rate.valid_from === periodStart.value;
+  period.value = f;
+  if (fresh) rate.valid_from = periodStart.value;
 }
 
 const act = (work: () => Promise<unknown>) =>
@@ -68,15 +82,20 @@ const act = (work: () => Promise<unknown>) =>
     await load();
   });
 
-const addCategory = () =>
-  act(async () => {
-    await api.post("/fees/categories", {
-      name: cat.name,
-      age_from: cat.age_from === "" ? null : Number(cat.age_from),
-      age_to: cat.age_to === "" ? null : Number(cat.age_to),
-    });
-    Object.assign(cat, blankCategory);
-  });
+async function saveCategory(): Promise<void> {
+  const body = {
+    name: cat.name,
+    age_from: cat.age_from === "" ? null : Number(cat.age_from),
+    age_to: cat.age_to === "" ? null : Number(cat.age_to),
+    sort: cat.sort,
+  };
+  await act(() => (cat.id === null ? api.post("/fees/categories", body) : api.put(`/fees/categories/${cat.id}`, body)));
+  if (!error.value) Object.assign(cat, blankCategory());
+}
+
+function editCategory(c: Category): void {
+  Object.assign(cat, { id: c.id, name: c.name, age_from: c.age_from ?? "", age_to: c.age_to ?? "", sort: c.sort });
+}
 
 const removeCategory = (c: Category) =>
   act(async () => {
@@ -182,6 +201,7 @@ onMounted(() => run(load));
           </label>
           <label class="field"><span>{{ t("fees.rates.from") }}</span><input v-model="rate.valid_from" type="date" required /></label>
         </div>
+        <p class="muted small">{{ t("fees.rates.fromHint") }}</p>
         <p v-if="amountWrong" class="note error" role="alert">{{ t("fees.rates.amountWrong") }}</p>
         <div class="actions">
           <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
@@ -199,14 +219,19 @@ onMounted(() => run(load));
           <span class="muted">
             {{ c.age_from === null && c.age_to === null ? t("fees.rates.byHand") : t("fees.rates.ages", [c.age_from ?? 0, c.age_to ?? "∞"]) }}
           </span>
+          <button type="button" @click="editCategory(c)">{{ t("common.edit") }}</button>
           <button type="button" class="danger" @click="removeCategory(c)">{{ t("common.delete") }}</button>
         </li>
       </ul>
-      <form class="fields" @submit.prevent="addCategory">
+      <form class="fields" @submit.prevent="saveCategory">
         <label class="field"><span>{{ t("members.name") }}</span><input v-model="cat.name" required maxlength="200" :placeholder="t('fees.rates.categoryExample')" /></label>
         <label class="field"><span>{{ t("fees.rates.ageFrom") }}</span><input v-model="cat.age_from" type="number" min="0" max="120" /></label>
         <label class="field"><span>{{ t("fees.rates.ageTo") }}</span><input v-model="cat.age_to" type="number" min="0" max="120" /></label>
-        <div class="actions"><button type="submit">{{ t("common.add") }}</button></div>
+        <label class="field"><span>{{ t("fees.rates.sort") }}</span><input v-model.number="cat.sort" type="number" /></label>
+        <div class="actions">
+          <button type="submit" :disabled="busy">{{ cat.id === null ? t("common.add") : t("common.save") }}</button>
+          <button v-if="cat.id !== null" type="button" @click="Object.assign(cat, blankCategory())">{{ t("common.cancel") }}</button>
+        </div>
       </form>
     </section>
   </div>

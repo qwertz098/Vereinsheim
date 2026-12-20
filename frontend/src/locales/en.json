@@ -291,7 +291,7 @@
     },
     "rates": {
       "title": "Rates per period",
-      "intro": "A rate holds from its start date until a newer one of the same kind. Base fee: for every member; department rates are added on top. A family rate replaces the individual rates of a family's members.",
+      "intro": "A rate holds from its start date until a newer one of the same kind; a fee run uses the rates in force on the first day of its period. Base fee: for every member; department rates are added on top. A family rate replaces the individual rates of a family's members.",
       "none": "No rates yet.",
       "kind": "For",
       "kinds": {
@@ -316,7 +316,9 @@
       "ageFrom": "From age",
       "ageTo": "To age",
       "categoryExample": "e.g. Children",
-      "confirmDeleteCategory": "Delete the category {0} with its rates? Its members then pay the standard rate."
+      "confirmDeleteCategory": "Delete the category {0} with its rates? Its members then pay the standard rate.",
+      "fromHint": "New rates start best with a period; a rate that starts within a period counts from the next one.",
+      "sort": "Order"
     },
     "runs": {
       "dayInPeriod": "A day in the period",
@@ -326,27 +328,49 @@
       "none": "No fee runs yet.",
       "status": {
         "draft": "draft",
-        "final": "final"
+        "final": "final",
+        "cancelled": "cancelled"
       },
-      "summary": "{0} from {1} payers can be collected (total {2}).",
+      "summary": "Can be collected: {0} ({1} payers); total {2}.",
       "problems": "{0} cannot be collected",
       "payer": "Payer",
       "for": "For",
       "months": "{0} months",
       "problem": {
         "no_mandate": "No complete SEPA mandate (IBAN, reference, date): collect otherwise or complete the mandate and compute again.",
-        "no_payer": "The family has no payer."
+        "no_payer": "The family has no payer: choose one under Families and compute again.",
+        "mandate_future": "The mandate date lies in the future.",
+        "mandate_expired": "The mandate was not used for 36 months and has lapsed: get a new mandate (new reference and date).",
+        "needs_address": "IBAN from outside the EEA: the bank needs BIC, street, postcode, town and country of the account holder.",
+        "bad_name": "The account holder's name has no letters the bank can take: enter it in Latin letters."
       },
       "recalculate": "Compute again",
       "collectionDate": "Collection date",
       "finalize": "Make final and write SEPA file",
-      "confirmFinalize": "Make the run final and write the SEPA file for collection on {0}?",
+      "confirmFinalize": "Make the run final and write the SEPA file for collection on {0} ({1})?",
       "download": "Download SEPA file",
-      "collectedOn": "Collection on {0}",
-      "uploadHint": "Upload the file in the club's online banking (SEPA direct debit, file upload). If the bank refuses it, delete the run, correct and make it again.",
+      "uploadHint": "Upload the file in the club's online banking (SEPA direct debit, file upload). If the bank refuses it, cancel the run, correct the data and make the period again.",
       "delete": "Delete run",
       "confirmDelete": "Delete this draft?",
-      "confirmDeleteFinal": "Delete this final run and its SEPA file? Only if the bank did not take the file."
+      "kind": "Run",
+      "kinds": {
+        "main": "Main run",
+        "supplement": "Supplementary run"
+      },
+      "supplementHint": "A supplementary run collects what the final runs of the period have not: for members who joined after the main run.",
+      "fileSummary": "The SEPA file collects {0} on {2} ({1} payers).",
+      "problemsOutside": "Not in the file: {0} – collect from them otherwise.",
+      "familyPayer": "for the family",
+      "collectionHint": "Banks collect on TARGET business days only, and need the file at least one business day before; if the date does not fit, the first possible day is put in.",
+      "confirmUnfinished": "This period runs until {0}. Make the run now anyway? Who joins later is collected by a supplementary run.",
+      "downloadedAt": "downloaded on {0}",
+      "next": {
+        "check": "check and make final",
+        "download": "file not downloaded yet"
+      },
+      "cancel": "Cancel run",
+      "cancelReason": "Why is the run cancelled (for example: the bank refused the file)? Its items and file stay for the record.",
+      "cancelledBecause": "Cancelled: {0}"
     }
   }
 }

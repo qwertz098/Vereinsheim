@@ -61,9 +61,9 @@ A rate is an amount per period from a start date on; a newer rate of the same ki
 
 1. *Fee runs* › pick a day in the period › *Make draft*. Nothing is collected yet.
 2. Check the list: who pays how much for whom. Payers without a complete SEPA mandate (IBAN, mandate reference, date signed) are marked; complete the data and *Compute again*, or collect from them another way.
-3. Choose the collection date and *Make final and write SEPA file*. *Download SEPA file* and upload it in the club's online banking (SEPA direct debit, file upload).
+3. Choose the collection date (a bank business day at least two business days ahead; if it does not fit, the first possible day is put in) and *Make final and write SEPA file*. If members, rates or bank data changed since the draft was computed, Vereinsheim asks you to compute it again first. *Download SEPA file* and upload it in the club's online banking (SEPA direct debit, file upload).
 
-**Good to know:** one run per period. If the bank refuses the file, *Delete run*, correct, and make it again. The SEPA file holds IBANs: it is stored encrypted, and every download is written to the audit log.
+**Good to know:** one main run per period; a period that has not ended yet only after a question. Who joins after the main run is collected by a *supplementary run* of the same period (only what has not been collected yet). A final run is never deleted: if the bank refuses the file, *Cancel run* with the reason, correct, and make the period again; the cancelled run stays for the record. Payers who cannot be collected by direct debit stay in the run, marked with the reason (no mandate, a mandate not used for 36 months, an IBAN from outside the EEA without address and BIC, a family without payer). The SEPA file holds IBANs: it is stored encrypted, and every download is written to the audit log.
 
 ## Settings
 

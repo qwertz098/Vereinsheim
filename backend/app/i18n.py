@@ -5,6 +5,7 @@ these texts as they come (the request's Accept-Language picks the language), so 
 language falls back to English. Another language is one more key per entry, nothing else.
 """
 
+import re
 from typing import Any
 
 LANGUAGES = ("en", "de")
@@ -120,15 +121,51 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "A family rate has no category.", "de": "Ein Familienbeitrag hat keine Kategorie."},
     "unknown_category": {"en": "There is no fee category {0}.", "de": "Es gibt keine Beitragskategorie {0}."},
     "period_has_run": {
-        "en": "There is already fee run {0} for this period. Open it, or delete it first.",
-        "de": "Für diesen Zeitraum gibt es schon den Beitragslauf {0}. Ihn öffnen oder erst löschen.",
+        "en": "There is already fee run {0} for this period. Open it; a draft can be deleted, a final run cancelled.",
+        "de": "Für diesen Zeitraum gibt es schon den Beitragslauf {0}. Ihn öffnen; ein Entwurf lässt sich löschen, "
+              "ein abgeschlossener Lauf stornieren.",
     },
-    "run_final": {
-        "en": "The fee run is final. Delete it to make it again.",
-        "de": "Der Beitragslauf ist abgeschlossen. Zum Neumachen erst löschen.",
+    "period_not_ended": {
+        "en": "This period runs until {0}. Who joins later is not in the run; make a supplementary run for them then.",
+        "de": "Dieser Zeitraum läuft bis {0}. Wer später eintritt, ist nicht im Lauf; für sie dann einen Nachlauf "
+              "machen.",
     },
-    "collection_date_past": {
-        "en": "The collection date must be in the future.", "de": "Das Einzugsdatum muss in der Zukunft liegen."},
+    "supplement_needs_main": {
+        "en": "A supplementary run needs a final fee run of the same period.",
+        "de": "Ein Nachlauf braucht einen abgeschlossenen Beitragslauf desselben Zeitraums.",
+    },
+    "run_not_draft": {
+        "en": "Only a draft can be changed or deleted; a final run can be cancelled.",
+        "de": "Nur ein Entwurf lässt sich ändern oder löschen; ein abgeschlossener Lauf lässt sich stornieren.",
+    },
+    "run_not_final": {
+        "en": "Only a final fee run can be cancelled.",
+        "de": "Nur ein abgeschlossener Beitragslauf lässt sich stornieren.",
+    },
+    "run_changed": {
+        "en": "Members, rates or bank data changed since this draft was computed. Compute it again and check it.",
+        "de": "Mitglieder, Beiträge oder Bankdaten haben sich seit dem Berechnen geändert. Neu berechnen und prüfen.",
+    },
+    "collection_date_too_early": {
+        "en": "The bank needs the file in time: the collection date can be {0} at the earliest.",
+        "de": "Die Bank braucht die Datei rechtzeitig: Einzug frühestens am {0}.",
+    },
+    "collection_date_not_business_day": {
+        "en": "Banks do not collect on that day (weekend or TARGET holiday); the next possible day is {0}.",
+        "de": "An diesem Tag ziehen Banken nicht ein (Wochenende oder TARGET-Feiertag); nächster möglicher Tag: {0}.",
+    },
+    "rate_exists": {
+        "en": "There is already such a rate from {0}; change that one.",
+        "de": "Es gibt schon einen solchen Beitrag ab {0}; diesen ändern.",
+    },
+    "mandate_date_future": {
+        "en": "The mandate cannot be signed in the future.",
+        "de": "Das Mandat kann nicht in der Zukunft unterschrieben sein.",
+    },
+    "file_missing": {
+        "en": "The file “{0}” is missing from the file store (check the backup).",
+        "de": "Die Datei „{0}“ fehlt in der Ablage (Sicherung prüfen).",
+    },
     "creditor_missing": {
         "en": "Enter the club's creditor data first (Fees › Settings: name, IBAN, creditor identifier).",
         "de": "Erst die Gläubigerdaten des Vereins eintragen (Beiträge › Einstellungen: Name, IBAN, Gläubiger-ID).",
@@ -161,9 +198,22 @@ def lang_of(accept_language: str | None) -> str:
     return best
 
 
+_DAY = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+
+
+def _shown(arg: Any, lang: str) -> Any:
+    """A day (yyyy-mm-dd) as the app shows it in that language; anything else as it is. The `args` of an error keep
+    the ISO form, so the app can use them as values."""
+    m = _DAY.match(arg) if isinstance(arg, str) else None
+    if m is None:
+        return arg
+    y, mo, d = m.groups()
+    return f"{d}.{mo}.{y}" if lang == "de" else f"{mo}/{d}/{y}"
+
+
 def message(code: str, lang: str, *args: Any) -> str:
     texts = MESSAGES.get(code)
     if texts is None:
         return code
     template = texts.get(lang) or texts[DEFAULT]
-    return template.format(*args) if args else template
+    return template.format(*(_shown(a, lang) for a in args)) if args else template

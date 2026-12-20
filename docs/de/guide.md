@@ -61,9 +61,9 @@ Ein Satz ist ein Betrag je Zeitraum ab einem Datum; ein neuerer Satz derselben A
 
 1. *Beitragsläufe* › einen Tag im Zeitraum wählen › *Entwurf erstellen*. Noch wird nichts eingezogen.
 2. Die Liste prüfen: wer zahlt wie viel für wen. Zahler ohne vollständiges SEPA-Mandat (IBAN, Mandatsreferenz, Datum) sind markiert; Daten ergänzen und *Neu berechnen*, oder anders kassieren.
-3. Einzugsdatum wählen und *Abschließen und SEPA-Datei schreiben*. *SEPA-Datei herunterladen* und im Online-Banking des Vereins hochladen (SEPA-Lastschrift, Datei-Upload).
+3. Einzugsdatum wählen (ein Bankgeschäftstag, mindestens zwei Geschäftstage voraus; passt es nicht, wird der erste mögliche Tag eingesetzt) und *Abschließen und SEPA-Datei schreiben*. Haben sich Mitglieder, Sätze oder Bankdaten seit dem Berechnen geändert, bittet Vereinsheim, erst neu zu berechnen. *SEPA-Datei herunterladen* und im Online-Banking des Vereins hochladen (SEPA-Lastschrift, Datei-Upload).
 
-**Gut zu wissen:** ein Lauf je Zeitraum. Lehnt die Bank die Datei ab: *Lauf löschen*, korrigieren, neu erstellen. Die SEPA-Datei enthält IBANs: Sie wird verschlüsselt gespeichert, und jeder Download steht im Prüfprotokoll.
+**Gut zu wissen:** ein Hauptlauf je Zeitraum; für einen noch laufenden Zeitraum nur nach Rückfrage. Wer nach dem Hauptlauf eintritt, kommt in einen *Nachlauf* desselben Zeitraums (nur was noch nicht eingezogen ist). Ein abgeschlossener Lauf wird nie gelöscht: Lehnt die Bank die Datei ab, *Lauf stornieren* mit Grund, korrigieren und den Zeitraum neu machen; der stornierte Lauf bleibt zur Nachweisführung. Zahler, bei denen keine Lastschrift geht, bleiben im Lauf, markiert mit dem Grund (kein Mandat, Mandat 36 Monate nicht genutzt, IBAN außerhalb des EWR ohne Adresse und BIC, Familie ohne Zahler). Die SEPA-Datei enthält IBANs: Sie wird verschlüsselt gespeichert, und jeder Download steht im Prüfprotokoll.
 
 ## Einstellungen
 

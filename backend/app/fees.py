@@ -6,8 +6,11 @@ Rules (plan, "Beiträge und SEPA"; settings in `FeeSettings`):
   (standard, children, pensioners …). A rate applies from its `valid_from` until a newer one of the same kind.
 - Joining or leaving within a period: with `proration = "month"` the member pays for each month they belong, a
   started month in full; with `"period"` every started period is paid in full.
-- A family rate (per department or for the base fee) replaces the individual rates of the family's members there;
-  all fees of a family are collected from its payer.
+- A family rate (per department or for the base fee) replaces the individual rates of the family's members there,
+  for every month in which at least one of them belongs (a family rate of 0 makes it free); all fees of a family are
+  collected from its payer. Whether the family rate should be capped at the sum of the individual fees is still open
+  (decisions 2026-12-20).
+- A member who leaves a department and comes back within a period pays each month once.
 - Members marked as exempt (honorary members) pay nothing.
 """
 
@@ -50,13 +53,18 @@ def next_period(p: Period, months: int, year_start_month: int = 1) -> Period:
     return period_of(p.end + timedelta(days=1), months, year_start_month)
 
 
-def months_in(p: Period, start: date | None, end: date | None) -> int:
-    """Months of `p` that touch [start, end] (a started month counts in full); 0 when they do not meet."""
+def month_set(p: Period, start: date | None, end: date | None) -> frozenset[int]:
+    """The months of `p` (as year * 12 + month - 1) that touch [start, end]; a started month counts in full."""
     first = max(p.start, start or p.start)
     last = min(p.end, end or p.end)
     if first > last:
-        return 0
-    return (last.year - first.year) * 12 + last.month - first.month + 1
+        return frozenset()
+    return frozenset(range(first.year * 12 + first.month - 1, last.year * 12 + last.month))
+
+
+def months_in(p: Period, start: date | None, end: date | None) -> int:
+    """How many months of `p` touch [start, end]; 0 when they do not meet."""
+    return len(month_set(p, start, end))
 
 
 def earliest_leaving(notice_on: date, months: int, notice_weeks: int, year_start_month: int = 1) -> date:
@@ -101,6 +109,7 @@ class MemberFacts:
 @dataclass(frozen=True)
 class Charge:
     payer_id: int | None  # who is debited; None: a family without payer (cannot be collected)
+    family_id: int | None  # set when the fee is collected for a family
     member_ids: tuple[int, ...]  # whose fee it is
     department_id: int | None
     kind: Literal["person", "family"]
@@ -157,38 +166,39 @@ def _prorated(rate: int, months: int, period: Period, proration: Proration) -> i
 
 def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Category],
             payers: dict[int, int | None], period: Period, proration: Proration) -> list[Charge]:
-    """Every fee of the period. `payers` maps a family to its paying member (None if not set)."""
+    """Every fee of the period. `payers` maps a family to its paying member (None if not set).
+
+    The rates in force on the first day of the period apply to the whole period."""
     table = Rates.on(rates, period.start)
     out: list[Charge] = []
-    family_months: dict[tuple[int, int | None], tuple[int, list[int]]] = {}
+    family_months: dict[tuple[int, int | None], tuple[frozenset[int], list[int]]] = {}
 
     for m in members:
         if m.exempt:
             continue
-        club = months_in(period, m.joined_on, m.left_on)
-        if club == 0:
+        club = month_set(period, m.joined_on, m.left_on)
+        if not club:
             continue
         category = category_of(m, categories, period.start)
-        scopes: list[tuple[int | None, int]] = [(None, club)]
+        scopes: dict[int | None, frozenset[int]] = {None: club}
         for department, start, end in m.departments:
-            first = max(start, m.joined_on)
-            last = min(end, m.left_on) if end and m.left_on else (end or m.left_on)
-            scopes.append((department, months_in(period, first, last)))
-        for dep, months in scopes:
-            if months == 0:
+            stint = month_set(period, start, end) & club
+            scopes[department] = scopes.get(department, frozenset()) | stint
+        for dep, months in scopes.items():
+            if not months:
                 continue
             if m.family_id is not None and dep in table.family:
-                held, ids = family_months.get((m.family_id, dep), (0, []))
-                family_months[(m.family_id, dep)] = (max(held, months), [*ids, m.id])
+                held, ids = family_months.get((m.family_id, dep), (frozenset(), []))
+                family_months[(m.family_id, dep)] = (held | months, [*ids, m.id])
                 continue
             rate = table.for_person(dep, category)
             if not rate:
                 continue
             payer: int | None = payers.get(m.family_id) if m.family_id is not None else m.id
-            out.append(Charge(payer, (m.id,), dep, "person", category, months,
-                              _prorated(rate, months, period, proration)))
+            out.append(Charge(payer, m.family_id, (m.id,), dep, "person", category, len(months),
+                              _prorated(rate, len(months), period, proration)))
 
     for (family_id, scope), (months, ids) in sorted(family_months.items(), key=lambda kv: (kv[0][0], kv[0][1] or 0)):
-        out.append(Charge(payers.get(family_id), tuple(ids), scope, "family", None, months,
-                          _prorated(table.family[scope], months, period, proration)))
+        out.append(Charge(payers.get(family_id), family_id, tuple(ids), scope, "family", None, len(months),
+                          _prorated(table.family[scope], len(months), period, proration)))
     return [c for c in out if c.amount_cents > 0]

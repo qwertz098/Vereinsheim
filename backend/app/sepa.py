@@ -2,15 +2,17 @@
 since 2023/2025) for the upload to online banking. Pure functions: data in, XML bytes out.
 
 Texts are reduced to the SEPA basic Latin character set (EPC: a–z A–Z 0–9 / - ? : ( ) . , ' + space), umlauts as
-ae/oe/ue/ss, so every bank takes the file; fields are cut to their maximum lengths.
+ae/oe/ue/ss and other scripts transliterated (anyascii), so every bank takes the file; fields are cut to their
+maximum lengths.
 """
 
 import re
-import unicodedata
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from xml.etree import ElementTree as ET
+
+from anyascii import anyascii
 
 NS = "urn:iso:std:iso:20022:tech:xsd:pain.008.001.08"
 _ALLOWED = re.compile(r"[^A-Za-z0-9/\-?:().,'+ ]")
@@ -19,8 +21,7 @@ _GERMAN = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "
 
 def sepa_text(text: str, max_length: int) -> str:
     """The text in the SEPA basic character set, at most `max_length` characters."""
-    plain = unicodedata.normalize("NFKD", (text or "").translate(_GERMAN))
-    plain = "".join(c for c in plain if not unicodedata.combining(c))
+    plain = anyascii((text or "").translate(_GERMAN))
     cleaned = re.sub(r"\s+", " ", _ALLOWED.sub(" ", plain)).strip()
     return cleaned[:max_length].rstrip()
 
@@ -50,6 +51,8 @@ class Debit:
     remittance: str
     debtor_country: str = ""  # with the town: a structured address (needed for debtors outside the EEA)
     debtor_town: str = ""
+    debtor_street: str = ""
+    debtor_postcode: str = ""
 
 
 def _sub(parent: ET.Element, tag: str, text: str | None = None, **attrs: str) -> ET.Element:
@@ -79,7 +82,7 @@ def pain008(message_id: str, creditor: Creditor, collection_date: date, debits: 
     if any(d.amount_cents <= 0 for d in debits):
         raise ValueError("every debit needs a positive amount")
     total = sum(d.amount_cents for d in debits)
-    created = created or datetime.now().replace(microsecond=0)
+    created = (created or datetime.now().astimezone()).replace(microsecond=0)
     ET.register_namespace("", NS)
     doc = ET.Element(f"{{{NS}}}Document")
     root = _sub(doc, "CstmrDrctDbtInitn")
@@ -122,6 +125,10 @@ def pain008(message_id: str, creditor: Creditor, collection_date: date, debits: 
         _sub(debtor, "Nm", sepa_text(d.debtor_name, 70))
         if d.debtor_country and d.debtor_town:
             address = _sub(debtor, "PstlAdr")
+            if d.debtor_street:
+                _sub(address, "StrtNm", sepa_text(d.debtor_street, 70))
+            if d.debtor_postcode:
+                _sub(address, "PstCd", sepa_text(d.debtor_postcode, 16))
             _sub(address, "TwnNm", sepa_text(d.debtor_town, 35))
             _sub(address, "Ctry", d.debtor_country)
         _sub(_sub(_sub(tx, "DbtrAcct"), "Id"), "IBAN", d.debtor_iban)
@@ -143,3 +150,49 @@ def creditor_id_problem(creditor_id: str) -> str | None:
     national = cid[7:] + cid[:2] + "00"
     digits = "".join(str(int(c, 36)) for c in national)
     return None if 98 - int(digits) % 97 == int(cid[2:4]) else "checksum"
+
+
+# Countries of the EEA: debits to IBANs from other SEPA countries (CH, GB, MC, SM, AD, VA …) need the debtor's
+# address and the BIC (EPC rulebook since November 2023).
+EEA = frozenset("AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK".split())
+
+
+def outside_eea(debtor_iban: str) -> bool:
+    return debtor_iban[:2].upper() not in EEA
+
+
+def _easter(year: int) -> date:
+    """Easter Sunday (Gregorian, anonymous algorithm)."""
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = b // 4, b % 4
+    g = (8 * b + 13) // 25
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l_ = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l_) // 451
+    n = h + l_ - 7 * m + 114
+    return date(year, n // 31, n % 31 + 1)
+
+
+def target_day(day: date) -> bool:
+    """True on a TARGET2 business day: not Saturday or Sunday, 1 January, Good Friday, Easter Monday, 1 May,
+    25 or 26 December. Banks collect direct debits only on these days."""
+    if day.weekday() >= 5 or (day.month, day.day) in {(1, 1), (5, 1), (12, 25), (12, 26)}:
+        return False
+    easter = _easter(day.year)
+    return day not in {easter - timedelta(days=2), easter + timedelta(days=1)}
+
+
+def add_target_days(day: date, days: int) -> date:
+    """The day that is `days` TARGET business days after `day`."""
+    while days > 0:
+        day += timedelta(days=1)
+        if target_day(day):
+            days -= 1
+    return day
+
+
+def earliest_collection(today: date, lead_days: int = 2) -> date:
+    """The first collection date a file made today can have: the bank needs it one TARGET day before the collection
+    (CORE); one more day leaves room to upload and sign it."""
+    return add_target_days(today, lead_days)

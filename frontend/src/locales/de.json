@@ -291,7 +291,7 @@
     },
     "rates": {
       "title": "Beitragssätze je Zeitraum",
-      "intro": "Ein Satz gilt ab seinem Datum bis zu einem neueren derselben Art. Grundbeitrag: für jedes Mitglied; Bereichsbeiträge kommen dazu. Ein Familienbeitrag ersetzt die Einzelbeiträge der Familienmitglieder.",
+      "intro": "Ein Satz gilt ab seinem Datum bis zu einem neueren derselben Art; ein Beitragslauf nimmt die Sätze, die am ersten Tag seines Zeitraums gelten. Grundbeitrag: für jedes Mitglied; Bereichsbeiträge kommen dazu. Ein Familienbeitrag ersetzt die Einzelbeiträge der Familienmitglieder.",
       "none": "Noch keine Beitragssätze.",
       "kind": "Für",
       "kinds": {
@@ -316,7 +316,9 @@
       "ageFrom": "Ab Alter",
       "ageTo": "Bis Alter",
       "categoryExample": "z. B. Kinder",
-      "confirmDeleteCategory": "Kategorie {0} mit ihren Sätzen löschen? Ihre Mitglieder zahlen dann den Standardsatz."
+      "confirmDeleteCategory": "Kategorie {0} mit ihren Sätzen löschen? Ihre Mitglieder zahlen dann den Standardsatz.",
+      "fromHint": "Neue Sätze beginnen am besten mit einem Zeitraum; ein Satz, der mitten im Zeitraum beginnt, zählt ab dem nächsten.",
+      "sort": "Reihenfolge"
     },
     "runs": {
       "dayInPeriod": "Ein Tag im Zeitraum",
@@ -326,27 +328,49 @@
       "none": "Noch keine Beitragsläufe.",
       "status": {
         "draft": "Entwurf",
-        "final": "abgeschlossen"
+        "final": "abgeschlossen",
+        "cancelled": "storniert"
       },
-      "summary": "{0} von {1} Zahlern einziehbar (insgesamt {2}).",
+      "summary": "Einziehbar: {0} ({1} Zahler); insgesamt {2}.",
       "problems": "{0} nicht einziehbar",
       "payer": "Zahler",
       "for": "Für",
       "months": "{0} Monate",
       "problem": {
         "no_mandate": "Kein vollständiges SEPA-Mandat (IBAN, Referenz, Datum): anders kassieren oder Mandat ergänzen und neu berechnen.",
-        "no_payer": "Die Familie hat keinen Zahler."
+        "no_payer": "Die Familie hat keinen Zahler: unter Familien einen wählen und neu berechnen.",
+        "mandate_future": "Das Mandatsdatum liegt in der Zukunft.",
+        "mandate_expired": "Das Mandat wurde 36 Monate nicht genutzt und ist verfallen: neues Mandat einholen (neue Referenz und Datum).",
+        "needs_address": "IBAN außerhalb des EWR: Die Bank braucht BIC, Straße, PLZ, Ort und Land des Kontoinhabers.",
+        "bad_name": "Der Name des Kontoinhabers hat keine Buchstaben, die die Bank annimmt: in lateinischen Buchstaben eintragen."
       },
       "recalculate": "Neu berechnen",
       "collectionDate": "Einzugsdatum",
       "finalize": "Abschließen und SEPA-Datei schreiben",
-      "confirmFinalize": "Lauf abschließen und SEPA-Datei für den Einzug am {0} schreiben?",
+      "confirmFinalize": "Lauf abschließen und SEPA-Datei für den Einzug am {0} ({1}) schreiben?",
       "download": "SEPA-Datei herunterladen",
-      "collectedOn": "Einzug am {0}",
-      "uploadHint": "Die Datei im Online-Banking des Vereins hochladen (SEPA-Lastschrift, Datei-Upload). Lehnt die Bank sie ab: Lauf löschen, korrigieren, neu erstellen.",
+      "uploadHint": "Die Datei im Online-Banking des Vereins hochladen (SEPA-Lastschrift, Datei-Upload). Lehnt die Bank sie ab: Lauf stornieren, Daten korrigieren und den Zeitraum neu machen.",
       "delete": "Lauf löschen",
       "confirmDelete": "Diesen Entwurf löschen?",
-      "confirmDeleteFinal": "Diesen abgeschlossenen Lauf und seine SEPA-Datei löschen? Nur wenn die Bank die Datei nicht angenommen hat."
+      "kind": "Lauf",
+      "kinds": {
+        "main": "Hauptlauf",
+        "supplement": "Nachlauf"
+      },
+      "supplementHint": "Ein Nachlauf zieht ein, was die abgeschlossenen Läufe des Zeitraums noch nicht eingezogen haben: für Mitglieder, die nach dem Hauptlauf eingetreten sind.",
+      "fileSummary": "Die SEPA-Datei zieht am {2} {0} ein ({1} Zahler).",
+      "problemsOutside": "Nicht in der Datei: {0} – bei ihnen anders kassieren.",
+      "familyPayer": "für die Familie",
+      "collectionHint": "Banken ziehen nur an TARGET-Geschäftstagen ein und brauchen die Datei mindestens einen Geschäftstag vorher; passt das Datum nicht, wird der erste mögliche Tag eingesetzt.",
+      "confirmUnfinished": "Dieser Zeitraum läuft bis {0}. Den Lauf trotzdem jetzt machen? Wer später eintritt, kommt in einen Nachlauf.",
+      "downloadedAt": "heruntergeladen am {0}",
+      "next": {
+        "check": "prüfen und abschließen",
+        "download": "Datei noch nicht heruntergeladen"
+      },
+      "cancel": "Lauf stornieren",
+      "cancelReason": "Warum wird der Lauf storniert (z. B. Bank hat die Datei abgelehnt)? Posten und Datei bleiben zur Nachweisführung erhalten.",
+      "cancelledBecause": "Storniert: {0}"
     }
   }
 }

@@ -1,8 +1,12 @@
 """Where Vereinsheim keeps files it makes or receives (SEPA files, later receipts and photos).
 
 Two ways (decisions 2026-12-20): without Docs a folder in the data volume (`FolderStore`, the default); later Docs
-through its app link. Callers only use `store()` and the `StoredFile` row, so the second way needs no change in them.
+through its app link. Callers only use `save`, `read` and `delete` with the `StoredFile` row; each row names the store
+that holds it, so files stay readable when a club changes the way later.
 Files with personal data (a SEPA file holds IBANs) are encrypted at rest with the data key.
+
+Files and rows move together: a file written in a transaction that is rolled back is removed again, and a file is
+only removed from the folder once the deletion of its row is committed.
 """
 
 import hashlib
@@ -12,17 +16,25 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
+from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from . import crypto
 from .config import settings
 from .models import StoredFile
 
+_WRITTEN = "filestore_written"
+_DOOMED = "filestore_doomed"
+
 
 class FileStore(Protocol):
-    def save(self, s: Session, name: str, media_type: str, data: bytes, encrypt: bool) -> StoredFile: ...
+    name: str
+
+    def save(self, s: Session, name: str, media_type: str, data: bytes, encrypt: bool, owner: str) -> StoredFile: ...
 
     def read(self, row: StoredFile) -> bytes: ...
+
+    def rewrite(self, row: StoredFile, data: bytes) -> None: ...
 
     def delete(self, s: Session, row: StoredFile) -> None: ...
 
@@ -34,18 +46,23 @@ def _safe(name: str) -> str:
 class FolderStore:
     """Files under <data>/files/<year>/<random>-<name>; the path is relative to the folder."""
 
+    name = "folder"
+
     def __init__(self, root: Path):
         self.root = root
 
-    def save(self, s: Session, name: str, media_type: str, data: bytes, encrypt: bool) -> StoredFile:
-        relative = Path(str(datetime.now(UTC).year)) / f"{uuid.uuid4().hex}-{_safe(name)}"
-        target = self.root / relative
+    def _write(self, target: Path, content: bytes) -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
-        content = crypto.encrypt_bytes(data) if encrypt else data
         tmp = target.with_suffix(target.suffix + ".tmp")
         tmp.write_bytes(content)
         tmp.replace(target)  # never a half-written file under the real name
-        row = StoredFile(store="folder", name=name, media_type=media_type, size=len(data),
+
+    def save(self, s: Session, name: str, media_type: str, data: bytes, encrypt: bool, owner: str) -> StoredFile:
+        relative = Path(str(datetime.now(UTC).year)) / f"{uuid.uuid4().hex}-{_safe(name)}"
+        target = self.root / relative
+        self._write(target, crypto.encrypt_bytes(data) if encrypt else data)
+        s.info.setdefault(_WRITTEN, []).append(target)
+        row = StoredFile(store=self.name, owner=owner, name=name, media_type=media_type, size=len(data),
                          sha256=hashlib.sha256(data).hexdigest(), location=str(relative), encrypted=encrypt)
         s.add(row)
         s.flush()
@@ -61,10 +78,50 @@ class FolderStore:
         content = self._path(row).read_bytes()
         return crypto.decrypt_bytes(content) if row.encrypted else content
 
+    def rewrite(self, row: StoredFile, data: bytes) -> None:
+        """Write the same content again (with the current data key)."""
+        self._write(self._path(row), crypto.encrypt_bytes(data) if row.encrypted else data)
+
     def delete(self, s: Session, row: StoredFile) -> None:
-        self._path(row).unlink(missing_ok=True)
+        s.info.setdefault(_DOOMED, []).append(self._path(row))
         s.delete(row)
 
 
-def store() -> FileStore:
+def _folder() -> FolderStore:
     return FolderStore(settings().data_dir / "files")
+
+
+def store() -> FileStore:
+    """The store new files go to."""
+    return _folder()
+
+
+def store_of(row: StoredFile) -> FileStore:
+    """The store that holds an existing file."""
+    if row.store == "folder":
+        return _folder()
+    raise ValueError(f"unknown file store {row.store!r}")
+
+
+def read(row: StoredFile) -> bytes:
+    return store_of(row).read(row)
+
+
+def delete(s: Session, row: StoredFile) -> None:
+    store_of(row).delete(s, row)
+
+
+@event.listens_for(Session, "after_commit")
+def _after_commit(s: Session) -> None:
+    s.info.pop(_WRITTEN, None)
+    for path in s.info.pop(_DOOMED, []):
+        path.unlink(missing_ok=True)
+
+
+@event.listens_for(Session, "after_soft_rollback")
+def _after_rollback(s: Session, previous_transaction: object) -> None:
+    if getattr(previous_transaction, "nested", False):
+        return
+    s.info.pop(_DOOMED, None)
+    for path in s.info.pop(_WRITTEN, []):
+        path.unlink(missing_ok=True)

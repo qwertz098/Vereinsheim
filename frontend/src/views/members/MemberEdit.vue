@@ -128,7 +128,7 @@ async function save(): Promise<void> {
   );
   if (!saved) return;
   if (fee.value && JSON.stringify(fee.value) !== feeLoaded.value) {
-    const feeBody = fee.value.category_id === null ? { by_age: true, exempt: fee.value.exempt } : { category_id: fee.value.category_id, exempt: fee.value.exempt };
+    const feeBody = { category_id: fee.value.category_id, exempt: fee.value.exempt };
     const updated = await run(() => api.patch<FeeInfo>(`/members/${saved.id}/fee`, feeBody));
     if (updated) {
       fee.value = updated;

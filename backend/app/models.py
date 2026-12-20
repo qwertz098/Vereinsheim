@@ -181,6 +181,7 @@ class StoredFile(Base):
     __tablename__ = "stored_file"
     id: Mapped[int] = mapped_column(primary_key=True)
     store: Mapped[str]  # folder | docs
+    owner: Mapped[str] = mapped_column(default="")  # what the file belongs to, e.g. "fee_run:3"
     name: Mapped[str]
     media_type: Mapped[str]
     size: Mapped[int]
@@ -229,13 +230,19 @@ class FeeRun(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     period_start: Mapped[str]
     period_end: Mapped[str]
-    status: Mapped[str] = mapped_column(default="draft")  # draft | final
+    kind: Mapped[str] = mapped_column(default="main")  # main | supplement (what the main run of the period missed)
+    status: Mapped[str] = mapped_column(default="draft")  # draft | final | cancelled
     collection_date: Mapped[str | None] = mapped_column(default=None)
     message_id: Mapped[str | None] = mapped_column(default=None)
-    file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id", ondelete="SET NULL"), default=None)
+    file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id", ondelete="RESTRICT"), default=None)
     total_cents: Mapped[int] = mapped_column(default=0)
+    file_cents: Mapped[int] = mapped_column(default=0)  # what the SEPA file collects
+    file_count: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[str] = mapped_column(default=utcnow)
     finalized_at: Mapped[str | None] = mapped_column(default=None)
+    downloaded_at: Mapped[str | None] = mapped_column(default=None)  # first download of the file
+    cancelled_at: Mapped[str | None] = mapped_column(default=None)
+    cancel_reason: Mapped[str] = mapped_column(default="")
 
 
 class FeeItem(Base):
@@ -245,7 +252,12 @@ class FeeItem(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     run_id: Mapped[int] = mapped_column(ForeignKey("fee_run.id", ondelete="CASCADE"))
     payer_member_id: Mapped[int | None] = mapped_column(ForeignKey("member.id", ondelete="SET NULL"), default=None)
+    family_id: Mapped[int | None] = mapped_column(ForeignKey("family.id", ondelete="SET NULL"), default=None)
     payer_name: Mapped[str]
     amount_cents: Mapped[int]
-    problem: Mapped[str] = mapped_column(default="")  # why it cannot be collected: no_mandate, no_payer
+    problem: Mapped[str] = mapped_column(default="")  # why it is not in the SEPA file (see feeruns.PROBLEMS)
     lines: Mapped[str] = mapped_column(default="[]")
+    # as written to the SEPA file (kept for matching bank statements and return debits)
+    end_to_end_id: Mapped[str] = mapped_column(default="")
+    mandate_ref: Mapped[str] = mapped_column(default="")
+    iban_hint: Mapped[str] = mapped_column(default="")

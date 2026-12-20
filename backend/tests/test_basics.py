@@ -21,6 +21,7 @@ def test_security_headers(client):
     assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
 
 
+@pytest.mark.filterwarnings("ignore:Skipped unsupported reflection")  # ux_fee_rate is on expressions
 def test_schema_matches_models(client):
     insp = inspect(db.engine())
     assert set(insp.get_table_names()) == set(Base.metadata.tables)

@@ -76,3 +76,28 @@ def test_family_without_payer_is_marked():
 def test_exempt_and_no_rate():
     assert charges([member(1, exempt=True)], [BASE], [], {}, H1, "month") == []
     assert charges([member(1)], [], [], {}, H1, "month") == []
+
+
+def test_leaving_and_rejoining_a_department_pays_each_month_once():
+    rates = [BASE, Rate("person", 7, None, 3600, date(2020, 1, 1))]
+    stints = ((7, date(2026, 1, 1), date(2026, 3, 10)), (7, date(2026, 3, 20), None))
+    got = [c for c in charges([member(1, departments=stints)], rates, [], {}, H1, "month") if c.department_id == 7]
+    assert len(got) == 1 and got[0].months == 6 and got[0].amount_cents == 3600
+
+
+def test_family_months_are_the_union_of_its_members():
+    rates = [Rate("family", None, None, 6000, date(2020, 1, 1))]
+    ms = [member(1, family_id=5, left_on=date(2026, 2, 28)), member(2, family_id=5, joined_on=date(2026, 5, 1))]
+    got = charges(ms, rates, [], {5: 1}, H1, "month")
+    assert got[0].months == 4 and got[0].amount_cents == 4000  # Jan, Feb, May, June
+
+
+def test_family_rate_zero_is_free():
+    rates = [BASE, Rate("family", None, None, 0, date(2020, 1, 1))]
+    assert charges([member(1, family_id=5), member(2, family_id=5)], rates, [], {5: 1}, H1, "month") == []
+
+
+def test_families_keep_their_id():
+    rates = [Rate("family", None, None, 9000, date(2020, 1, 1))]
+    got = charges([member(1, family_id=5), member(2, family_id=6)], rates, [], {5: None, 6: None}, H1, "month")
+    assert sorted(c.family_id for c in got) == [5, 6]

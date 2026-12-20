@@ -27,6 +27,10 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Anteilige Beiträge bei Eintritt und Austritt; angefangene Zeiträume werden voll berechnet.
 - Die App erzeugt eine SEPA-Lastschriftdatei (XML, pain.008) für den Upload ins Online-Banking.
 - Rückmeldung „bezahlt“: von Hand und aus dem Kontoauszug (camt.053/054 oder CSV); offene Posten, Hinweis am Mitglied, Zahlungserinnerung, Rücklastschrift-Gebühr (ergänzt 20.12.2026).
+- Barzahlung optional für Aufnahmegebühr und Beiträge, mit Quittung (ergänzt 20.12.2026).
+- Aufnahmegebühr: Grundbetrag des Vereins und optional je Bereich, je Kategorie; eingezogen mit dem nächsten Beitragslauf (oder bar); Erlass ganz oder teilweise mit Grund; bei Wiedereintritt wieder fällig, außer sie wird erlassen (ergänzt 20.12.2026).
+- Antrag mit SEPA-Mandat wird im Portal auf dem Bildschirm unterschrieben und als PDF abgelegt, ebenso Kündigungen. Anträge und Kündigungen stößt immer der Verein an: per persönlichem Link oder selbst eingetragen, je Fall (ergänzt 20.12.2026).
+- Wiedereintritt: gleicher Datensatz und gleiche Mitgliedsnummer mit neuem Mitgliedszeitraum; frühere Zeiten, Beiträge und Einwilligungen bleiben sichtbar (ergänzt 20.12.2026).
 
 ### Mitgliederportal und Aufnahme
 

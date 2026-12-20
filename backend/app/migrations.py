@@ -153,8 +153,9 @@ CREATE TABLE member_contact (
 CREATE INDEX ix_member_contact_member ON member_contact(member_id);
 
 CREATE TABLE stored_file (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     store TEXT NOT NULL,
+    owner TEXT NOT NULL DEFAULT '',
     name TEXT NOT NULL,
     media_type TEXT NOT NULL,
     size INTEGER NOT NULL,
@@ -165,7 +166,7 @@ CREATE TABLE stored_file (
 );
 
 CREATE TABLE fee_category (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE COLLATE NOCASE,
     age_from INTEGER,
     age_to INTEGER,
@@ -173,13 +174,14 @@ CREATE TABLE fee_category (
 );
 
 CREATE TABLE fee_rate (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     kind TEXT NOT NULL,
     department_id INTEGER REFERENCES department(id) ON DELETE CASCADE,
     category_id INTEGER REFERENCES fee_category(id) ON DELETE CASCADE,
     amount_cents INTEGER NOT NULL,
     valid_from TEXT NOT NULL
 );
+CREATE UNIQUE INDEX ux_fee_rate ON fee_rate(kind, IFNULL(department_id, 0), IFNULL(category_id, 0), valid_from);
 
 CREATE TABLE member_fee (
     member_id INTEGER PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
@@ -188,26 +190,37 @@ CREATE TABLE member_fee (
 );
 
 CREATE TABLE fee_run (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     period_start TEXT NOT NULL,
     period_end TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'main',
     status TEXT NOT NULL DEFAULT 'draft',
     collection_date TEXT,
     message_id TEXT,
-    file_id INTEGER REFERENCES stored_file(id) ON DELETE SET NULL,
+    file_id INTEGER REFERENCES stored_file(id) ON DELETE RESTRICT,
     total_cents INTEGER NOT NULL DEFAULT 0,
+    file_cents INTEGER NOT NULL DEFAULT 0,
+    file_count INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
-    finalized_at TEXT
+    finalized_at TEXT,
+    downloaded_at TEXT,
+    cancelled_at TEXT,
+    cancel_reason TEXT NOT NULL DEFAULT ''
 );
+CREATE INDEX ix_fee_run_period ON fee_run(period_start, period_end);
 
 CREATE TABLE fee_item (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id INTEGER NOT NULL REFERENCES fee_run(id) ON DELETE CASCADE,
     payer_member_id INTEGER REFERENCES member(id) ON DELETE SET NULL,
+    family_id INTEGER REFERENCES family(id) ON DELETE SET NULL,
     payer_name TEXT NOT NULL,
     amount_cents INTEGER NOT NULL,
     problem TEXT NOT NULL DEFAULT '',
-    lines TEXT NOT NULL DEFAULT '[]'
+    lines TEXT NOT NULL DEFAULT '[]',
+    end_to_end_id TEXT NOT NULL DEFAULT '',
+    mandate_ref TEXT NOT NULL DEFAULT '',
+    iban_hint TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX ix_fee_item_run ON fee_item(run_id);
 """

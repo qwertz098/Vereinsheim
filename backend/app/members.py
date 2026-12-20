@@ -413,6 +413,8 @@ def _check(m: Member) -> None:
         raise CommandError("born_after_joined", 400)
     if m.iban_enc and not m.account_holder:
         raise CommandError("account_holder_missing", 400)
+    if m.mandate_signed_on and m.mandate_signed_on > today().isoformat():
+        raise CommandError("mandate_date_future", 400)
     by_department: dict[int, list[MemberDepartment]] = {}
     for d in m.departments:
         if d.joined_on < m.joined_on:
