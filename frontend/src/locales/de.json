@@ -14,14 +14,16 @@
     "noHits": "Nichts gefunden.",
     "change": "Ändern",
     "discardChanges": "Seite verlassen? Nicht gespeicherte Änderungen gehen verloren.",
-    "unsaved": "Nicht gespeichert"
+    "unsaved": "Nicht gespeichert",
+    "close": "Schließen"
   },
   "nav": {
     "settings": "Einstellungen",
     "logout": "Abmelden",
     "members": "Mitglieder",
     "families": "Familien",
-    "structure": "Struktur"
+    "structure": "Struktur",
+    "fees": "Beiträge"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -214,7 +216,11 @@
     "keepIban": "IBAN behalten",
     "delete": "Mitglied löschen",
     "deleteHint": "Nur für versehentlich angelegte Mitglieder oder wenn die Daten ganz weg müssen.",
-    "leavingHint": "Bereichsmitgliedschaften enden beim Speichern am selben Tag."
+    "leavingHint": "Bereichsmitgliedschaften enden beim Speichern am selben Tag.",
+    "fees": "Beiträge",
+    "feeByAge": "Nach Alter",
+    "feeExempt": "Beitragsfrei (z. B. Ehrenmitglied)",
+    "suggestLeaving": "Austrittsdatum aus der Kündigung berechnen"
   },
   "families": {
     "family": "Familie",
@@ -255,5 +261,92 @@
     "confirmDeleteDepartment": "Bereich {0} löschen?",
     "confirmDeleteGroup": "Gruppe {0} löschen? Ihre Mitglieder bleiben im Verein.",
     "inheritAgain": "Von oben übernehmen"
+  },
+  "fees": {
+    "tabs": {
+      "runs": "Beitragsläufe",
+      "rates": "Beitragssätze",
+      "settings": "Einstellungen"
+    },
+    "settings": {
+      "periods": "Zeiträume und Kündigung",
+      "period": "Abrechnungszeitraum",
+      "periodMonths": {
+        "1": "Monat",
+        "3": "Quartal",
+        "6": "Halbjahr",
+        "12": "Jahr"
+      },
+      "yearStart": "Das Beitragsjahr beginnt im",
+      "noticeWeeks": "Kündigungsfrist: Wochen vor Ende des Zeitraums",
+      "proration": "Eintritt oder Austritt im Zeitraum",
+      "prorationMonth": "Je Monat zahlen (angefangener Monat voll)",
+      "prorationPeriod": "Ganzen Zeitraum zahlen",
+      "creditor": "Gläubiger (Konto des Vereins)",
+      "creditorIntro": "Name, Konto und Gläubiger-Identifikationsnummer des Vereins für die SEPA-Lastschrift. Die Gläubiger-ID vergibt die Deutsche Bundesbank.",
+      "creditorName": "Name des Vereins",
+      "creditorId": "Gläubiger-ID",
+      "remittance": "Verwendungszweck auf dem Kontoauszug",
+      "remittanceHint": "Platzhalter: {'{'}club{'}'} Kurzname, {'{'}period{'}'} Zeitraum, {'{'}names{'}'} die Mitglieder, {'{'}member_no{'}'} Mitgliedsnummer."
+    },
+    "rates": {
+      "title": "Beitragssätze je Zeitraum",
+      "intro": "Ein Satz gilt ab seinem Datum bis zu einem neueren derselben Art. Grundbeitrag: für jedes Mitglied; Bereichsbeiträge kommen dazu. Ein Familienbeitrag ersetzt die Einzelbeiträge der Familienmitglieder.",
+      "none": "Noch keine Beitragssätze.",
+      "kind": "Für",
+      "kinds": {
+        "person": "Person",
+        "family": "Familie"
+      },
+      "base": "Grundbeitrag (Verein)",
+      "category": "Kategorie",
+      "standard": "Standard",
+      "amount": "Betrag",
+      "amountPerPeriod": "Betrag je Zeitraum (€)",
+      "from": "Ab",
+      "inForce": "gilt",
+      "add": "Satz hinzufügen",
+      "edit": "Satz ändern",
+      "amountWrong": "Bitte einen Betrag wie 60 oder 12,50 eingeben.",
+      "confirmDeleteRate": "Diesen Satz löschen?",
+      "categories": "Kategorien (Ermäßigungen)",
+      "categoriesIntro": "Mit Altersspanne bekommt ein Mitglied die Kategorie nach seinem Alter am ersten Tag des Zeitraums; ohne wird sie am Mitglied von Hand gewählt.",
+      "byHand": "von Hand gewählt",
+      "ages": "Alter {0} bis {1}",
+      "ageFrom": "Ab Alter",
+      "ageTo": "Bis Alter",
+      "categoryExample": "z. B. Kinder",
+      "confirmDeleteCategory": "Kategorie {0} mit ihren Sätzen löschen? Ihre Mitglieder zahlen dann den Standardsatz."
+    },
+    "runs": {
+      "dayInPeriod": "Ein Tag im Zeitraum",
+      "create": "Entwurf erstellen",
+      "createHint": "Eingezogen wird nach dem Zeitraum, wenn Ein- und Austritte feststehen. Ein Entwurf zieht noch nichts ein.",
+      "title": "Beitragsläufe",
+      "none": "Noch keine Beitragsläufe.",
+      "status": {
+        "draft": "Entwurf",
+        "final": "abgeschlossen"
+      },
+      "summary": "{0} von {1} Zahlern einziehbar (insgesamt {2}).",
+      "problems": "{0} nicht einziehbar",
+      "payer": "Zahler",
+      "for": "Für",
+      "months": "{0} Monate",
+      "problem": {
+        "no_mandate": "Kein vollständiges SEPA-Mandat (IBAN, Referenz, Datum): anders kassieren oder Mandat ergänzen und neu berechnen.",
+        "no_payer": "Die Familie hat keinen Zahler."
+      },
+      "recalculate": "Neu berechnen",
+      "collectionDate": "Einzugsdatum",
+      "finalize": "Abschließen und SEPA-Datei schreiben",
+      "confirmFinalize": "Lauf abschließen und SEPA-Datei für den Einzug am {0} schreiben?",
+      "download": "SEPA-Datei herunterladen",
+      "collectedOn": "Einzug am {0}",
+      "uploadHint": "Die Datei im Online-Banking des Vereins hochladen (SEPA-Lastschrift, Datei-Upload). Lehnt die Bank sie ab: Lauf löschen, korrigieren, neu erstellen.",
+      "delete": "Lauf löschen",
+      "confirmDelete": "Diesen Entwurf löschen?",
+      "confirmDeleteFinal": "Diesen abgeschlossenen Lauf und seine SEPA-Datei löschen? Nur wenn die Bank die Datei nicht angenommen hat."
+    }
   }
 }

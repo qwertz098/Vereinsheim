@@ -9,6 +9,7 @@ import SearchSelect from "../../components/SearchSelect.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { LOCALES } from "../../i18n";
+import { modules } from "../../modules";
 import { groupOptions } from "../../structure";
 import type { Contact, ContactKind, Family, GroupRole, Member, Structure } from "../../types";
 
@@ -41,8 +42,19 @@ const shownIban = ref("");
 const addGroup = ref<number | null>(null);
 const groups = groupOptions(structure);
 const { error, busy, done, run } = useAction();
+// Fee details (module "fees") are their own small record next to the member.
+interface FeeInfo {
+  category_id: number | null;
+  exempt: boolean;
+  category_now: number | null;
+}
+const fee = ref<FeeInfo | null>(null);
+const feeLoaded = ref("");
+const feeCategories = ref<{ id: number; name: string }[]>([]);
 const groupLabel = (id: number) => groups.value.find((g) => g.id === id)?.label ?? String(id);
-const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== snapshot.value);
+const dirty = computed(
+  () => (!!form.value && JSON.stringify(form.value) !== snapshot.value) || (!!fee.value && JSON.stringify(fee.value) !== feeLoaded.value),
+);
 
 function toForm(m: Member | null): Form {
   const f = {} as Form;
@@ -73,6 +85,11 @@ async function load(): Promise<void> {
   structure.value = s;
   families.value = f.items.map((x) => ({ id: x.id, label: x.name }));
   adopt(isNew.value ? null : await api.get<Member>(`/members/${route.params.id}`));
+  if (modules.fees) {
+    feeCategories.value = (await api.get<{ items: { id: number; name: string }[] }>("/fees/categories")).items;
+    fee.value = isNew.value ? { category_id: null, exempt: false, category_now: null } : await api.get<FeeInfo>(`/members/${route.params.id}/fee`);
+    feeLoaded.value = JSON.stringify(fee.value);
+  }
 }
 
 onMounted(async () => {
@@ -110,6 +127,14 @@ async function save(): Promise<void> {
     isNew.value ? api.post<Member>("/members", body()) : api.patch<Member>(`/members/${route.params.id}`, body()),
   );
   if (!saved) return;
+  if (fee.value && JSON.stringify(fee.value) !== feeLoaded.value) {
+    const feeBody = fee.value.category_id === null ? { by_age: true, exempt: fee.value.exempt } : { category_id: fee.value.category_id, exempt: fee.value.exempt };
+    const updated = await run(() => api.patch<FeeInfo>(`/members/${saved.id}/fee`, feeBody));
+    if (updated) {
+      fee.value = updated;
+      feeLoaded.value = JSON.stringify(updated);
+    }
+  }
   adopt(saved);
   if (isNew.value) await router.replace({ name: "member", params: { id: saved.id } });
 }
@@ -142,6 +167,14 @@ function pickGroup(id: number | null): void {
 /** Ticking keeps a consent date that was already there; a new consent is dated today. */
 function setConsent(target: { whatsapp_on: string; consentWas?: string }, on: boolean, was = ""): void {
   target.whatsapp_on = on ? target.consentWas || was || todayIso() : "";
+}
+
+async function suggestLeaving(): Promise<void> {
+  const f = form.value;
+  if (!f?.notice_on) return;
+  const r = await run(() => api.get<{ left_on: string }>("/fees/leaving-date", { notice_on: f.notice_on }));
+  if (r) f.left_on = r.left_on;
+  done.value = false;
 }
 
 function warnOnLeave(event: BeforeUnloadEvent): void {
@@ -217,6 +250,9 @@ onBeforeRouteLeave(() => !dirty.value || confirm(t("common.discardChanges")));
           <span>{{ t("families.family") }}</span>
           <SearchSelect v-model="form.family_id" :options="families" :label="t('families.family')" placeholder="–" :clear-text="t('families.noFamily')" />
         </label>
+      </div>
+      <div v-if="modules.fees && form.notice_on && !form.left_on" class="actions">
+        <button type="button" @click="suggestLeaving">{{ t("members.suggestLeaving") }}</button>
       </div>
       <p v-if="form.left_on" class="muted">{{ t("members.leavingHint") }}</p>
 
@@ -315,6 +351,22 @@ onBeforeRouteLeave(() => !dirty.value || confirm(t("common.discardChanges")));
         <button v-if="!form.removeIban" type="button" class="danger" @click="form.removeIban = true; form.iban = ''">{{ t("members.removeIban") }}</button>
         <button v-else type="button" @click="form.removeIban = false">{{ t("members.keepIban") }}</button>
       </div>
+    </section>
+
+    <section v-if="fee" class="card stack">
+      <h2>{{ t("members.fees") }}</h2>
+      <div class="fields">
+        <label class="field">
+          <span>{{ t("fees.rates.category") }}</span>
+          <select v-model="fee.category_id">
+            <option :value="null">
+              {{ t("members.feeByAge") }}{{ fee.category_now !== null && !fee.category_id ? ` (${feeCategories.find((c) => c.id === fee?.category_now)?.name ?? ""})` : "" }}
+            </option>
+            <option v-for="c in feeCategories" :key="c.id" :value="c.id">{{ c.name }}</option>
+          </select>
+        </label>
+      </div>
+      <label class="check"><input v-model="fee.exempt" type="checkbox" /> {{ t("members.feeExempt") }}</label>
     </section>
 
     <section class="card stack">

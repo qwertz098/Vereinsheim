@@ -108,6 +108,35 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Contact person and deputy must be two different people.",
         "de": "Ansprechpartner und Vertretung müssen zwei verschiedene Personen sein.",
     },
+    "bad_creditor_id": {
+        "en": "“{0}” is not a creditor identifier (e.g. DE98ZZZ09999999999).",
+        "de": "„{0}“ ist keine Gläubiger-Identifikationsnummer (z. B. DE98ZZZ09999999999).",
+    },
+    "bad_remittance": {
+        "en": "The purpose may only use {club}, {period}, {names} and {member_no} as placeholders.",
+        "de": "Der Verwendungszweck darf nur {club}, {period}, {names} und {member_no} als Platzhalter nutzen.",
+    },
+    "family_rate_category": {
+        "en": "A family rate has no category.", "de": "Ein Familienbeitrag hat keine Kategorie."},
+    "unknown_category": {"en": "There is no fee category {0}.", "de": "Es gibt keine Beitragskategorie {0}."},
+    "period_has_run": {
+        "en": "There is already fee run {0} for this period. Open it, or delete it first.",
+        "de": "Für diesen Zeitraum gibt es schon den Beitragslauf {0}. Ihn öffnen oder erst löschen.",
+    },
+    "run_final": {
+        "en": "The fee run is final. Delete it to make it again.",
+        "de": "Der Beitragslauf ist abgeschlossen. Zum Neumachen erst löschen.",
+    },
+    "collection_date_past": {
+        "en": "The collection date must be in the future.", "de": "Das Einzugsdatum muss in der Zukunft liegen."},
+    "creditor_missing": {
+        "en": "Enter the club's creditor data first (Fees › Settings: name, IBAN, creditor identifier).",
+        "de": "Erst die Gläubigerdaten des Vereins eintragen (Beiträge › Einstellungen: Name, IBAN, Gläubiger-ID).",
+    },
+    "nothing_to_collect": {
+        "en": "No payer in this run has a complete SEPA mandate (IBAN, reference, date).",
+        "de": "Kein Zahler in diesem Lauf hat ein vollständiges SEPA-Mandat (IBAN, Referenz, Datum).",
+    },
     "internal": {"en": "Something went wrong on the server.", "de": "Auf dem Server ist etwas schiefgegangen."},
 }
 

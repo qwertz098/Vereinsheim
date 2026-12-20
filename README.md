@@ -6,7 +6,7 @@ Built to run on your own server with Docker. The administration area with bank d
 
 ## Status
 
-Version 1 is being built. Done so far: sign-in for administrators with a first-run page, API tokens, the club's look (name, colours, logo), optional modules, members with contacts and encrypted bank data, families, optional departments and groups with contact persons, English and German. The full plan (in German) is in [docs/PLAN.md](docs/PLAN.md), decisions in [docs/decisions.md](docs/decisions.md). The project follows the conventions in [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen).
+Version 1 is being built. Done so far: sign-in for administrators with a first-run page, API tokens, the club's look (name, colours, logo), optional modules, members with contacts and encrypted bank data, families, optional departments and groups with contact persons, fees with fee runs and SEPA direct debit files (pain.008), English and German. The full plan (in German) is in [docs/PLAN.md](docs/PLAN.md), decisions in [docs/decisions.md](docs/decisions.md). The project follows the conventions in [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen).
 
 ## Quick start (Windows)
 

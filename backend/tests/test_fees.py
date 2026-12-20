@@ -1,0 +1,78 @@
+from datetime import date
+
+from app.fees import Category, MemberFacts, Period, Rate, charges, earliest_leaving, months_in, period_of
+
+H1 = Period(date(2026, 1, 1), date(2026, 6, 30))
+BASE = Rate("person", None, None, 6000, date(2020, 1, 1))  # 60 € per half year
+KIDS = Category(1, "Kinder", 0, 17)
+PENSION = Category(2, "Rentner")  # by hand only
+
+
+def member(i, **kw):
+    return MemberFacts(id=i, name=f"M{i}", joined_on=kw.pop("joined_on", date(2020, 1, 1)),
+                       left_on=kw.pop("left_on", None), **kw)
+
+
+def test_periods():
+    assert period_of(date(2026, 3, 15), 6) == H1
+    assert period_of(date(2026, 7, 1), 6) == Period(date(2026, 7, 1), date(2026, 12, 31))
+    assert period_of(date(2026, 2, 1), 12, year_start_month=8) == Period(date(2025, 8, 1), date(2026, 7, 31))
+    assert period_of(date(2026, 2, 28), 1) == Period(date(2026, 2, 1), date(2026, 2, 28))
+    assert months_in(H1, date(2026, 3, 31), None) == 4
+    assert months_in(H1, None, date(2025, 12, 31)) == 0
+
+
+def test_notice_six_weeks_before_half_year_end():
+    assert earliest_leaving(date(2026, 5, 19), 6, 6) == date(2026, 6, 30)  # 6 weeks before 30 June
+    assert earliest_leaving(date(2026, 5, 20), 6, 6) == date(2026, 12, 31)  # one day late: next half year
+
+
+def test_full_and_prorated():
+    ms = [member(1), member(2, joined_on=date(2026, 4, 30)), member(3, left_on=date(2026, 1, 1))]
+    by_month = {c.member_ids[0]: c.amount_cents for c in charges(ms, [BASE], [], {}, H1, "month")}
+    assert by_month == {1: 6000, 2: 3000, 3: 1000}  # April started: 3 months; January started: 1 month
+    by_period = {c.member_ids[0]: c.amount_cents for c in charges(ms, [BASE], [], {}, H1, "period")}
+    assert by_period == {1: 6000, 2: 6000, 3: 6000}
+
+
+def test_left_before_period_pays_nothing():
+    assert charges([member(1, left_on=date(2025, 12, 31))], [BASE], [], {}, H1, "month") == []
+
+
+def test_categories_by_age_and_by_hand():
+    rates = [BASE, Rate("person", None, 1, 3000, date(2020, 1, 1)), Rate("person", None, 2, 4000, date(2020, 1, 1))]
+    ms = [member(1, birth_date=date(2010, 5, 1)), member(2, birth_date=date(1950, 1, 1), category_id=2),
+          member(3, birth_date=date(2008, 1, 1))]  # 18 on 1 Jan: adult
+    got = {c.member_ids[0]: c.amount_cents for c in charges(ms, rates, [KIDS, PENSION], {}, H1, "month")}
+    assert got == {1: 3000, 2: 4000, 3: 6000}
+
+
+def test_department_dates_and_newer_rates():
+    rates = [BASE, Rate("person", 7, None, 2400, date(2020, 1, 1)), Rate("person", 7, None, 3600, date(2026, 1, 1))]
+    ms = [member(1, departments=((7, date(2026, 3, 1), date(2026, 4, 15)),))]
+    got = sorted((c.department_id or 0, c.amount_cents) for c in charges(ms, rates, [], {}, H1, "month"))
+    assert got == [(0, 6000), (7, 1200)]  # March and April of 36 €: 2/6
+
+
+def test_family_rate_replaces_individual_fees():
+    rates = [BASE, Rate("family", None, None, 9000, date(2020, 1, 1)), Rate("person", 7, None, 2400, date(2020, 1, 1))]
+    ms = [member(1, family_id=5), member(2, family_id=5, departments=((7, date(2020, 1, 1), None),)), member(3)]
+    got = charges(ms, rates, [], {5: 1}, H1, "month")
+    family = [c for c in got if c.kind == "family"]
+    assert len(family) == 1 and family[0].amount_cents == 9000 and family[0].payer_id == 1
+    assert set(family[0].member_ids) == {1, 2}
+    # the department fee of member 2 has no family rate: still charged, to the family's payer
+    dep = [c for c in got if c.department_id == 7]
+    assert dep[0].payer_id == 1 and dep[0].amount_cents == 2400
+    assert [c.payer_id for c in got if c.member_ids == (3,)] == [3]
+
+
+def test_family_without_payer_is_marked():
+    rates = [BASE, Rate("family", None, None, 9000, date(2020, 1, 1))]
+    got = charges([member(1, family_id=5), member(2, family_id=5)], rates, [], {5: None}, H1, "month")
+    assert got[0].payer_id is None
+
+
+def test_exempt_and_no_rate():
+    assert charges([member(1, exempt=True)], [BASE], [], {}, H1, "month") == []
+    assert charges([member(1)], [], [], {}, H1, "month") == []

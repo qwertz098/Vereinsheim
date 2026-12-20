@@ -34,4 +34,12 @@ def reencrypt(token: str) -> str:
     return _current().rotate(token.encode()).decode() if token else ""
 
 
-__all__ = ["InvalidToken", "decrypt", "encrypt", "reencrypt"]
+def encrypt_bytes(data: bytes) -> bytes:
+    return _current().encrypt(data)
+
+
+def decrypt_bytes(token: bytes) -> bytes:
+    return _current().decrypt(token)
+
+
+__all__ = ["InvalidToken", "decrypt", "decrypt_bytes", "encrypt", "encrypt_bytes", "reencrypt"]

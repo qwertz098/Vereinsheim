@@ -75,6 +75,7 @@ class FileResult:
     media_type: str
     etag: str
     cache_seconds: int = 0
+    filename: str = ""  # set: the browser saves it under this name instead of showing it
 
 
 @dataclass

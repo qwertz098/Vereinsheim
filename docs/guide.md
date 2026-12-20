@@ -42,6 +42,29 @@ Departments and groups are optional: a club can use both, only groups, only depa
 
 **Contact persons:** the club, each department and each group have a contact person and a deputy. What a level leaves empty comes from the level above, shown as "(from the department)" or "(from the club)". *Change* picks a member by typing a name; *Take from above* empties it again, so the one from above applies (shown in italics with where it comes from). Contact person and deputy are two different people.
 
+## Fees and SEPA
+
+*Fees* appears when the module is on (Settings › Modules).
+
+### Settings
+
+- **Periods:** month, quarter, half year or year, and the month the fee year starts. Fees are collected after a period, when joinings and leavings are known.
+- **Notice:** weeks before the end of a period. On a member, *Work out the leaving date from the notice* fills in *Member until*: the end of the period if the notice came in time, else the end of the next one.
+- **Joining or leaving during a period:** pay per month (a started month in full) or the whole period.
+- **Creditor:** the club's name, IBAN, BIC and creditor identifier (from the Deutsche Bundesbank), and the purpose on the statement.
+
+### Rates
+
+A rate is an amount per period from a start date on; a newer rate of the same kind takes over from its day, older ones stay listed. The **base fee** applies to every member; **department rates** come on top for members of that department. **Categories** reduce a rate: with an age range (e.g. children 0–17) by the age on the first day of the period, otherwise chosen on the member. A **family rate** replaces the individual rates of a family's members, and everything a family owes is collected from its payer. On a member, *Fees* sets the category by hand or marks them exempt (honorary members).
+
+### A fee run
+
+1. *Fee runs* › pick a day in the period › *Make draft*. Nothing is collected yet.
+2. Check the list: who pays how much for whom. Payers without a complete SEPA mandate (IBAN, mandate reference, date signed) are marked; complete the data and *Compute again*, or collect from them another way.
+3. Choose the collection date and *Make final and write SEPA file*. *Download SEPA file* and upload it in the club's online banking (SEPA direct debit, file upload).
+
+**Good to know:** one run per period. If the bank refuses the file, *Delete run*, correct, and make it again. The SEPA file holds IBANs: it is stored encrypted, and every download is written to the audit log.
+
 ## Settings
 
 ### Club look

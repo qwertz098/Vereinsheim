@@ -18,6 +18,7 @@ export const router = createRouter({
         { path: "members/:id", name: "member", component: () => import("./views/members/MemberEdit.vue") },
         { path: "families", name: "families", component: () => import("./views/members/FamiliesView.vue") },
         { path: "structure", name: "structure", component: () => import("./views/members/StructureView.vue") },
+        { path: "fees/:tab?", name: "fees", component: () => import("./views/fees/FeesView.vue") },
         { path: "settings/:tab?", name: "settings", component: () => import("./views/SettingsView.vue") },
       ],
     },

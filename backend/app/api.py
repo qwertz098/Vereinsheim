@@ -172,7 +172,11 @@ def _endpoint(cmd: Command):
 
 def _file_response(request: Request, f: FileResult) -> Response:
     etag = f'"{f.etag}"'
-    headers = {"ETag": etag, "Cache-Control": f"public, max-age={f.cache_seconds}" if f.cache_seconds else "no-cache"}
+    headers = {"ETag": etag, "Cache-Control": f"public, max-age={f.cache_seconds}" if f.cache_seconds else "no-store"}
+    if f.filename:
+        safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in f.filename)
+        headers["Content-Disposition"] = f'attachment; filename="{safe}"'
+
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=headers)
     return Response(f.content, media_type=f.media_type, headers=headers)

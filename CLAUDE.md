@@ -31,8 +31,10 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   (`app/settings.py`), not code.
 - **Modules:** everything but the member list is an optional module (`app/modules.py`); a module's commands call
   `modules.require(ctx, "<module>")` first, the app hides switched-off modules.
-- **Files (from step 3):** receipts and generated files will go through a file store interface; without Docs they
-  land in a folder in the data volume, Docs (qwertz098/Docs, app link) is the second way (decisions 2026-12-20).
+- **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
+  `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
+- **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
+  `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests).
 - **Audit log:** command, actor, target id and the names of the given fields, never values (`commands.audit`).
 - **Texts of errors** come only from `backend/app/i18n.py` (the server answers in the request's language); the web
   app has its own only for errors that never reach the server.

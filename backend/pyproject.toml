@@ -21,6 +21,9 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx2>=2.18",  # FastAPI's TestClient
+    # SEPA files are checked against the official pain.008 schema in the tests (sepaxml ships the XSD files)
+    "sepaxml>=2.7",
+    "xmlschema>=4.1",
     "pytest>=9.2",
     "ruff>=0.17.7",
     "mypy>=2.4.1",

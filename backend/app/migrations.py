@@ -151,6 +151,65 @@ CREATE TABLE member_contact (
     sort INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX ix_member_contact_member ON member_contact(member_id);
+
+CREATE TABLE stored_file (
+    id INTEGER PRIMARY KEY,
+    store TEXT NOT NULL,
+    name TEXT NOT NULL,
+    media_type TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    location TEXT NOT NULL,
+    encrypted INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE fee_category (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    age_from INTEGER,
+    age_to INTEGER,
+    sort INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE fee_rate (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL,
+    department_id INTEGER REFERENCES department(id) ON DELETE CASCADE,
+    category_id INTEGER REFERENCES fee_category(id) ON DELETE CASCADE,
+    amount_cents INTEGER NOT NULL,
+    valid_from TEXT NOT NULL
+);
+
+CREATE TABLE member_fee (
+    member_id INTEGER PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
+    category_id INTEGER REFERENCES fee_category(id) ON DELETE SET NULL,
+    exempt INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE fee_run (
+    id INTEGER PRIMARY KEY,
+    period_start TEXT NOT NULL,
+    period_end TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft',
+    collection_date TEXT,
+    message_id TEXT,
+    file_id INTEGER REFERENCES stored_file(id) ON DELETE SET NULL,
+    total_cents INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    finalized_at TEXT
+);
+
+CREATE TABLE fee_item (
+    id INTEGER PRIMARY KEY,
+    run_id INTEGER NOT NULL REFERENCES fee_run(id) ON DELETE CASCADE,
+    payer_member_id INTEGER REFERENCES member(id) ON DELETE SET NULL,
+    payer_name TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    problem TEXT NOT NULL DEFAULT '',
+    lines TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX ix_fee_item_run ON fee_item(run_id);
 """
 
 MIGRATIONS: list[str] = [V1]

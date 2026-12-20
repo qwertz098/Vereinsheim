@@ -173,3 +173,79 @@ class MemberContact(Base):
     receives_messages: Mapped[bool] = mapped_column(default=True)  # club messages also go to this contact
     notes: Mapped[str] = mapped_column(default="")
     sort: Mapped[int] = mapped_column(default=0)
+
+
+class StoredFile(Base):
+    """A file in the file store (filestore.py): where it lies and what it is; the bytes are not in the database."""
+
+    __tablename__ = "stored_file"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store: Mapped[str]  # folder | docs
+    name: Mapped[str]
+    media_type: Mapped[str]
+    size: Mapped[int]
+    sha256: Mapped[str]
+    location: Mapped[str]
+    encrypted: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[str] = mapped_column(default=utcnow)
+
+
+class FeeCategory(Base):
+    """A reduced fee (children, pensioners …); with an age range given by age, else set on the member by hand."""
+
+    __tablename__ = "fee_category"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(unique=True)
+    age_from: Mapped[int | None] = mapped_column(default=None)
+    age_to: Mapped[int | None] = mapped_column(default=None)
+    sort: Mapped[int] = mapped_column(default=0)
+
+
+class FeeRate(Base):
+    """A fee per period from `valid_from` on: for a person (by category) or a family; per department or the base."""
+
+    __tablename__ = "fee_rate"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str]  # person | family
+    department_id: Mapped[int | None] = mapped_column(ForeignKey("department.id", ondelete="CASCADE"), default=None)
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("fee_category.id", ondelete="CASCADE"), default=None)
+    amount_cents: Mapped[int]
+    valid_from: Mapped[str]
+
+
+class MemberFee(Base):
+    """The fee details of a member (module "fees"): a category set by hand, or exempt (honorary members)."""
+
+    __tablename__ = "member_fee"
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"), primary_key=True)
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("fee_category.id", ondelete="SET NULL"), default=None)
+    exempt: Mapped[bool] = mapped_column(default=False)
+
+
+class FeeRun(Base):
+    """The fees of one period: a draft to check, then final with its SEPA file."""
+
+    __tablename__ = "fee_run"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    period_start: Mapped[str]
+    period_end: Mapped[str]
+    status: Mapped[str] = mapped_column(default="draft")  # draft | final
+    collection_date: Mapped[str | None] = mapped_column(default=None)
+    message_id: Mapped[str | None] = mapped_column(default=None)
+    file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id", ondelete="SET NULL"), default=None)
+    total_cents: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[str] = mapped_column(default=utcnow)
+    finalized_at: Mapped[str | None] = mapped_column(default=None)
+
+
+class FeeItem(Base):
+    """What one payer owes in a run; `lines` (JSON) says for whom and what."""
+
+    __tablename__ = "fee_item"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("fee_run.id", ondelete="CASCADE"))
+    payer_member_id: Mapped[int | None] = mapped_column(ForeignKey("member.id", ondelete="SET NULL"), default=None)
+    payer_name: Mapped[str]
+    amount_cents: Mapped[int]
+    problem: Mapped[str] = mapped_column(default="")  # why it cannot be collected: no_mandate, no_payer
+    lines: Mapped[str] = mapped_column(default="[]")

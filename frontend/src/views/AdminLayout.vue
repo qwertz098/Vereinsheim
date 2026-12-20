@@ -1,14 +1,17 @@
 <script setup lang="ts">
+import { onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
 import LanguageSwitch from "../components/LanguageSwitch.vue";
 import WbIcon from "../components/WbIcon.vue";
+import { loadModules, modules } from "../modules";
 import { me, signOut } from "../session";
 import { look } from "../theme";
 
 const { t } = useI18n();
 const router = useRouter();
+onMounted(() => void loadModules().catch(() => undefined));
 
 async function logout(): Promise<void> {
   await signOut();
@@ -27,6 +30,7 @@ async function logout(): Promise<void> {
         <RouterLink :to="{ name: 'members' }">{{ t("nav.members") }}</RouterLink>
         <RouterLink :to="{ name: 'families' }">{{ t("nav.families") }}</RouterLink>
         <RouterLink :to="{ name: 'structure' }">{{ t("nav.structure") }}</RouterLink>
+        <RouterLink v-if="modules.fees" :to="{ name: 'fees' }">{{ t("nav.fees") }}</RouterLink>
         <RouterLink :to="{ name: 'settings' }"><WbIcon name="settings" /> {{ t("nav.settings") }}</RouterLink>
       </nav>
       <span class="spacer" />

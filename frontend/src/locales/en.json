@@ -14,14 +14,16 @@
     "noHits": "Nothing found.",
     "change": "Change",
     "discardChanges": "Leave the page? Unsaved changes are lost.",
-    "unsaved": "Unsaved changes"
+    "unsaved": "Unsaved changes",
+    "close": "Close"
   },
   "nav": {
     "settings": "Settings",
     "logout": "Sign out",
     "members": "Members",
     "families": "Families",
-    "structure": "Structure"
+    "structure": "Structure",
+    "fees": "Fees"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -214,7 +216,11 @@
     "keepIban": "Keep IBAN",
     "delete": "Delete member",
     "deleteHint": "Only for a member entered by mistake, or whose data must go entirely.",
-    "leavingHint": "Department memberships end on the same day when you save."
+    "leavingHint": "Department memberships end on the same day when you save.",
+    "fees": "Fees",
+    "feeByAge": "By age",
+    "feeExempt": "Exempt from fees (e.g. honorary member)",
+    "suggestLeaving": "Work out the leaving date from the notice"
   },
   "families": {
     "family": "Family",
@@ -255,5 +261,92 @@
     "confirmDeleteDepartment": "Delete the department {0}?",
     "confirmDeleteGroup": "Delete the group {0}? Its members stay in the club.",
     "inheritAgain": "Take from above"
+  },
+  "fees": {
+    "tabs": {
+      "runs": "Fee runs",
+      "rates": "Rates",
+      "settings": "Settings"
+    },
+    "settings": {
+      "periods": "Periods and notice",
+      "period": "Fee period",
+      "periodMonths": {
+        "1": "Month",
+        "3": "Quarter",
+        "6": "Half year",
+        "12": "Year"
+      },
+      "yearStart": "The fee year starts in",
+      "noticeWeeks": "Notice: weeks before the period's end",
+      "proration": "Joining or leaving during a period",
+      "prorationMonth": "Pay per month (a started month in full)",
+      "prorationPeriod": "Pay the whole period",
+      "creditor": "Creditor (the club's account)",
+      "creditorIntro": "Name, account and creditor identifier of the club for the SEPA direct debit. The identifier comes from the Deutsche Bundesbank.",
+      "creditorName": "Name of the club",
+      "creditorId": "Creditor identifier",
+      "remittance": "Purpose on the statement",
+      "remittanceHint": "Placeholders: {'{'}club{'}'} short name, {'{'}period{'}'} period, {'{'}names{'}'} the members, {'{'}member_no{'}'} member number."
+    },
+    "rates": {
+      "title": "Rates per period",
+      "intro": "A rate holds from its start date until a newer one of the same kind. Base fee: for every member; department rates are added on top. A family rate replaces the individual rates of a family's members.",
+      "none": "No rates yet.",
+      "kind": "For",
+      "kinds": {
+        "person": "Person",
+        "family": "Family"
+      },
+      "base": "Base fee (club)",
+      "category": "Category",
+      "standard": "Standard",
+      "amount": "Amount",
+      "amountPerPeriod": "Amount per period (€)",
+      "from": "From",
+      "inForce": "in force",
+      "add": "Add rate",
+      "edit": "Change rate",
+      "amountWrong": "Please enter an amount such as 60 or 12,50.",
+      "confirmDeleteRate": "Delete this rate?",
+      "categories": "Categories (reduced fees)",
+      "categoriesIntro": "With an age range a member gets the category by their age on the first day of the period; without one it is chosen by hand on the member.",
+      "byHand": "chosen by hand",
+      "ages": "age {0} to {1}",
+      "ageFrom": "From age",
+      "ageTo": "To age",
+      "categoryExample": "e.g. Children",
+      "confirmDeleteCategory": "Delete the category {0} with its rates? Its members then pay the standard rate."
+    },
+    "runs": {
+      "dayInPeriod": "A day in the period",
+      "create": "Make draft",
+      "createHint": "Fees are collected after the period, when joinings and leavings are known. A draft collects nothing yet.",
+      "title": "Fee runs",
+      "none": "No fee runs yet.",
+      "status": {
+        "draft": "draft",
+        "final": "final"
+      },
+      "summary": "{0} from {1} payers can be collected (total {2}).",
+      "problems": "{0} cannot be collected",
+      "payer": "Payer",
+      "for": "For",
+      "months": "{0} months",
+      "problem": {
+        "no_mandate": "No complete SEPA mandate (IBAN, reference, date): collect otherwise or complete the mandate and compute again.",
+        "no_payer": "The family has no payer."
+      },
+      "recalculate": "Compute again",
+      "collectionDate": "Collection date",
+      "finalize": "Make final and write SEPA file",
+      "confirmFinalize": "Make the run final and write the SEPA file for collection on {0}?",
+      "download": "Download SEPA file",
+      "collectedOn": "Collection on {0}",
+      "uploadHint": "Upload the file in the club's online banking (SEPA direct debit, file upload). If the bank refuses it, delete the run, correct and make it again.",
+      "delete": "Delete run",
+      "confirmDelete": "Delete this draft?",
+      "confirmDeleteFinal": "Delete this final run and its SEPA file? Only if the bank did not take the file."
+    }
   }
 }

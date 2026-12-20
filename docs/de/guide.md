@@ -42,6 +42,29 @@ Bereiche und Gruppen sind optional: beides, nur Gruppen, nur Bereiche oder keine
 
 **Ansprechpartner:** Der Verein, jeder Bereich und jede Gruppe haben einen Ansprechpartner und eine Vertretung. Was eine Ebene leer lässt, kommt von der Ebene darüber, angezeigt als „(vom Bereich)“ oder „(vom Verein)“. *Ändern* wählt ein Mitglied durch Tippen des Namens; *Von oben übernehmen* leert es wieder, dann gilt die Person von oben (kursiv, mit Herkunft). Ansprechpartner und Vertretung sind zwei verschiedene Personen.
 
+## Beiträge und SEPA
+
+*Beiträge* erscheint, wenn das Modul an ist (Einstellungen › Module).
+
+### Einstellungen
+
+- **Zeiträume:** Monat, Quartal, Halbjahr oder Jahr, und der Monat, in dem das Beitragsjahr beginnt. Eingezogen wird nach einem Zeitraum, wenn Ein- und Austritte feststehen.
+- **Kündigungsfrist:** Wochen vor dem Ende eines Zeitraums. Am Mitglied füllt *Austrittsdatum aus der Kündigung berechnen* das Feld *Mitglied bis*: das Ende des Zeitraums, wenn die Kündigung rechtzeitig kam, sonst das Ende des nächsten.
+- **Eintritt oder Austritt im Zeitraum:** je Monat zahlen (angefangener Monat voll) oder den ganzen Zeitraum.
+- **Gläubiger:** Name, IBAN, BIC und Gläubiger-ID des Vereins (von der Deutschen Bundesbank) und der Verwendungszweck.
+
+### Beitragssätze
+
+Ein Satz ist ein Betrag je Zeitraum ab einem Datum; ein neuerer Satz derselben Art gilt ab seinem Tag, ältere bleiben in der Liste. Der **Grundbeitrag** gilt für jedes Mitglied; **Bereichsbeiträge** kommen für Mitglieder des Bereichs dazu. **Kategorien** ermäßigen: mit Altersspanne (z. B. Kinder 0–17) nach dem Alter am ersten Tag des Zeitraums, sonst am Mitglied gewählt. Ein **Familienbeitrag** ersetzt die Einzelbeiträge der Familienmitglieder, und alles, was eine Familie schuldet, wird bei ihrem Zahler eingezogen. Am Mitglied setzt *Beiträge* die Kategorie von Hand oder macht es beitragsfrei (Ehrenmitglieder).
+
+### Ein Beitragslauf
+
+1. *Beitragsläufe* › einen Tag im Zeitraum wählen › *Entwurf erstellen*. Noch wird nichts eingezogen.
+2. Die Liste prüfen: wer zahlt wie viel für wen. Zahler ohne vollständiges SEPA-Mandat (IBAN, Mandatsreferenz, Datum) sind markiert; Daten ergänzen und *Neu berechnen*, oder anders kassieren.
+3. Einzugsdatum wählen und *Abschließen und SEPA-Datei schreiben*. *SEPA-Datei herunterladen* und im Online-Banking des Vereins hochladen (SEPA-Lastschrift, Datei-Upload).
+
+**Gut zu wissen:** ein Lauf je Zeitraum. Lehnt die Bank die Datei ab: *Lauf löschen*, korrigieren, neu erstellen. Die SEPA-Datei enthält IBANs: Sie wird verschlüsselt gespeichert, und jeder Download steht im Prüfprotokoll.
+
 ## Einstellungen
 
 ### Aussehen

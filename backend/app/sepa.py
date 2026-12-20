@@ -1,0 +1,145 @@
+"""SEPA direct debit file (ISO 20022 pain.008.001.08, the version of the Deutsche Kreditwirtschaft's DFÜ annex 3
+since 2023/2025) for the upload to online banking. Pure functions: data in, XML bytes out.
+
+Texts are reduced to the SEPA basic Latin character set (EPC: a–z A–Z 0–9 / - ? : ( ) . , ' + space), umlauts as
+ae/oe/ue/ss, so every bank takes the file; fields are cut to their maximum lengths.
+"""
+
+import re
+import unicodedata
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import Decimal
+from xml.etree import ElementTree as ET
+
+NS = "urn:iso:std:iso:20022:tech:xsd:pain.008.001.08"
+_ALLOWED = re.compile(r"[^A-Za-z0-9/\-?:().,'+ ]")
+_GERMAN = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss", "&": "+"})
+
+
+def sepa_text(text: str, max_length: int) -> str:
+    """The text in the SEPA basic character set, at most `max_length` characters."""
+    plain = unicodedata.normalize("NFKD", (text or "").translate(_GERMAN))
+    plain = "".join(c for c in plain if not unicodedata.combining(c))
+    cleaned = re.sub(r"\s+", " ", _ALLOWED.sub(" ", plain)).strip()
+    return cleaned[:max_length].rstrip()
+
+
+def sepa_id(text: str, max_length: int = 35) -> str:
+    """An identifier (message, end-to-end, mandate): basic characters without spaces."""
+    return sepa_text(text, max_length).replace(" ", "")[:max_length]
+
+
+@dataclass(frozen=True)
+class Creditor:
+    name: str
+    iban: str
+    bic: str  # "" when unknown: then NOTPROVIDED (allowed within SEPA)
+    creditor_id: str  # Gläubiger-Identifikationsnummer, e.g. DE98ZZZ09999999999
+
+
+@dataclass(frozen=True)
+class Debit:
+    end_to_end_id: str
+    amount_cents: int
+    mandate_id: str
+    mandate_signed_on: date
+    debtor_name: str
+    debtor_iban: str
+    debtor_bic: str
+    remittance: str
+    debtor_country: str = ""  # with the town: a structured address (needed for debtors outside the EEA)
+    debtor_town: str = ""
+
+
+def _sub(parent: ET.Element, tag: str, text: str | None = None, **attrs: str) -> ET.Element:
+    el = ET.SubElement(parent, tag, attrs)
+    if text is not None:
+        el.text = text
+    return el
+
+
+def _amount(cents: int) -> str:
+    return str((Decimal(cents) / 100).quantize(Decimal("0.01")))
+
+
+def _agent(parent: ET.Element, tag: str, bic: str) -> None:
+    inst = _sub(_sub(parent, tag), "FinInstnId")
+    if bic:
+        _sub(inst, "BICFI", bic)
+    else:
+        _sub(_sub(inst, "Othr"), "Id", "NOTPROVIDED")
+
+
+def pain008(message_id: str, creditor: Creditor, collection_date: date, debits: list[Debit],
+            sequence_type: str = "RCUR", created: datetime | None = None) -> bytes:
+    """The pain.008.001.08 document for one collection date and sequence type (CORE direct debit)."""
+    if not debits:
+        raise ValueError("no debits")
+    if any(d.amount_cents <= 0 for d in debits):
+        raise ValueError("every debit needs a positive amount")
+    total = sum(d.amount_cents for d in debits)
+    created = created or datetime.now().replace(microsecond=0)
+    ET.register_namespace("", NS)
+    doc = ET.Element(f"{{{NS}}}Document")
+    root = _sub(doc, "CstmrDrctDbtInitn")
+
+    head = _sub(root, "GrpHdr")
+    _sub(head, "MsgId", sepa_id(message_id))
+    _sub(head, "CreDtTm", created.isoformat())
+    _sub(head, "NbOfTxs", str(len(debits)))
+    _sub(head, "CtrlSum", _amount(total))
+    _sub(_sub(head, "InitgPty"), "Nm", sepa_text(creditor.name, 70))
+
+    info = _sub(root, "PmtInf")
+    _sub(info, "PmtInfId", sepa_id(f"{message_id}-{sequence_type}"))
+    _sub(info, "PmtMtd", "DD")
+    _sub(info, "BtchBookg", "true")
+    _sub(info, "NbOfTxs", str(len(debits)))
+    _sub(info, "CtrlSum", _amount(total))
+    kind = _sub(info, "PmtTpInf")
+    _sub(_sub(kind, "SvcLvl"), "Cd", "SEPA")
+    _sub(_sub(kind, "LclInstrm"), "Cd", "CORE")
+    _sub(kind, "SeqTp", sequence_type)
+    _sub(info, "ReqdColltnDt", collection_date.isoformat())
+    _sub(_sub(info, "Cdtr"), "Nm", sepa_text(creditor.name, 70))
+    _sub(_sub(_sub(info, "CdtrAcct"), "Id"), "IBAN", creditor.iban)
+    _agent(info, "CdtrAgt", creditor.bic)
+    _sub(info, "ChrgBr", "SLEV")
+    other = _sub(_sub(_sub(_sub(info, "CdtrSchmeId"), "Id"), "PrvtId"), "Othr")
+    _sub(other, "Id", sepa_id(creditor.creditor_id))
+    _sub(_sub(other, "SchmeNm"), "Prtry", "SEPA")
+
+    for d in debits:
+        tx = _sub(info, "DrctDbtTxInf")
+        _sub(_sub(tx, "PmtId"), "EndToEndId", sepa_id(d.end_to_end_id))
+        _sub(tx, "InstdAmt", _amount(d.amount_cents), Ccy="EUR")
+        mandate = _sub(_sub(tx, "DrctDbtTx"), "MndtRltdInf")
+        _sub(mandate, "MndtId", sepa_id(d.mandate_id))
+        _sub(mandate, "DtOfSgntr", d.mandate_signed_on.isoformat())
+        _agent(tx, "DbtrAgt", d.debtor_bic)
+        debtor = _sub(tx, "Dbtr")
+        _sub(debtor, "Nm", sepa_text(d.debtor_name, 70))
+        if d.debtor_country and d.debtor_town:
+            address = _sub(debtor, "PstlAdr")
+            _sub(address, "TwnNm", sepa_text(d.debtor_town, 35))
+            _sub(address, "Ctry", d.debtor_country)
+        _sub(_sub(_sub(tx, "DbtrAcct"), "Id"), "IBAN", d.debtor_iban)
+        _sub(_sub(tx, "RmtInf"), "Ustrd", sepa_text(d.remittance, 140))
+
+    ET.indent(doc)
+    return ET.tostring(doc, encoding="UTF-8", xml_declaration=True)
+
+
+_CREDITOR_ID = re.compile(r"^[A-Z]{2}[0-9]{2}[A-Z0-9]{3}[A-Z0-9]{1,28}$")
+
+
+def creditor_id_problem(creditor_id: str) -> str | None:
+    """None if the creditor identifier (Gläubiger-ID) is well formed and its check digits fit, else a code."""
+    cid = re.sub(r"\s+", "", creditor_id).upper()
+    if not _CREDITOR_ID.match(cid):
+        return "format"
+    # ISO 7064 MOD 97-10 over the national part (without the business code at 5–7) + country + "00"
+    national = cid[7:] + cid[:2] + "00"
+    digits = "".join(str(int(c, 36)) for c in national)
+    return None if 98 - int(digits) % 97 == int(cid[2:4]) else "checksum"
