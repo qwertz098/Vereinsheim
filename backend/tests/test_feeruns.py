@@ -1,5 +1,6 @@
 import importlib.resources
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import xmlschema
 from sqlalchemy import select
@@ -7,11 +8,13 @@ from sqlalchemy import select
 from app import db, sepa
 from app.models import AuditLog, StoredFile
 
+# the club's today as app.dates.today() gives it (default time zone; settings are not loaded at import)
+TODAY = datetime.now(ZoneInfo("Europe/Berlin")).date()
 IBAN = "DE89 3704 0044 0532 0130 00"
 CREDITOR = {"creditor_name": "TSV Beispiel 1890 e.V.", "creditor_iban": "DE02120300000000202051",
             "creditor_id": "DE98ZZZ09999999999"}
-SIGNED = (date.today() - timedelta(days=30)).isoformat()  # a mandate in use (older unused ones lapse)
-WHEN = sepa.earliest_collection(date.today()).isoformat()
+SIGNED = (TODAY - timedelta(days=30)).isoformat()  # a mandate in use (older unused ones lapse)
+WHEN = sepa.earliest_collection(TODAY).isoformat()
 SCHEMA = xmlschema.XMLSchema(str(importlib.resources.files("sepaxml") / "schemas" / "pain.008.001.08.xsd"))
 
 
@@ -102,8 +105,16 @@ def test_finalize_rules(admin):
     admin.post("/api/v1/fees/rates", json={"amount_cents": 6000, "valid_from": "2020-01-01"})
     run = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
     final = f"/api/v1/fees/runs/{run['id']}/finalize"
+    assert admin.post(final, json={"collection_date": WHEN}).json()["code"] == "nothing_to_collect"
+    admin.delete(f"/api/v1/fees/runs/{run['id']}")
+    admin.post("/api/v1/members", json={"first_name": "Eva", "last_name": "Muster", "joined_on": "2020-01-01",
+                                        "iban": IBAN, "account_holder": "Eva Muster", "mandate_signed_on": SIGNED})
+    run = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
+    final = f"/api/v1/fees/runs/{run['id']}/finalize"
     assert admin.post(final, json={"collection_date": WHEN}).json()["code"] == "creditor_missing"
-    r = admin.post(final, json={"collection_date": date.today().isoformat()}).json()
+    admin.patch("/api/v1/fees/settings", json=CREDITOR)
+    assert admin.post(final, json={}).json()["code"] == "collection_date_missing"
+    r = admin.post(final, json={"collection_date": TODAY.isoformat()}).json()
     assert r["code"] == "collection_date_too_early" and r["earliest"] == WHEN
     sunday = date.fromisoformat(WHEN) + timedelta(days=30)
     sunday += timedelta(days=6 - sunday.weekday())
@@ -126,7 +137,7 @@ def test_unfinished_period_and_supplementary_run(admin):
     admin.post("/api/v1/fees/rates", json={"amount_cents": 6000, "valid_from": "2020-01-01"})
     admin.post("/api/v1/members", json={"first_name": "Jo", "last_name": "A", "joined_on": "2020-01-01",
                                         "iban": IBAN, "account_holder": "Jo A", "mandate_signed_on": SIGNED})
-    today = date.today().isoformat()
+    today = TODAY.isoformat()
     r = admin.post("/api/v1/fees/runs", json={"period_start": today})
     assert r.status_code == 409 and r.json()["code"] == "period_not_ended"
     assert admin.post("/api/v1/fees/runs", json={"period_start": today, "kind": "supplement",
@@ -179,7 +190,7 @@ def test_unused_mandate_lapses_after_36_months(admin):
 
 
 def test_mandate_date_and_rates(admin):
-    later = (date.today() + timedelta(days=3)).isoformat()
+    later = (TODAY + timedelta(days=3)).isoformat()
     r = admin.post("/api/v1/members", json={"first_name": "A", "last_name": "B", "joined_on": "2020-01-01",
                                             "iban": IBAN, "account_holder": "A B", "mandate_signed_on": later})
     assert r.json()["code"] == "mandate_date_future"

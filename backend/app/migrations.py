@@ -119,6 +119,15 @@ CREATE INDEX ix_member_name ON member(last_name COLLATE NOCASE, first_name COLLA
 CREATE INDEX ix_member_family ON member(family_id);
 CREATE INDEX ix_member_left ON member(left_on);
 
+CREATE TABLE member_period (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+    joined_on TEXT NOT NULL,
+    notice_on TEXT,
+    left_on TEXT NOT NULL
+);
+CREATE INDEX ix_member_period_member ON member_period(member_id);
+
 CREATE TABLE member_department (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
@@ -186,7 +195,8 @@ CREATE UNIQUE INDEX ux_fee_rate ON fee_rate(kind, IFNULL(department_id, 0), IFNU
 CREATE TABLE member_fee (
     member_id INTEGER PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
     category_id INTEGER REFERENCES fee_category(id) ON DELETE SET NULL,
-    exempt INTEGER NOT NULL DEFAULT 0
+    exempt INTEGER NOT NULL DEFAULT 0,
+    pay_cash INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE fee_run (
@@ -205,7 +215,8 @@ CREATE TABLE fee_run (
     finalized_at TEXT,
     downloaded_at TEXT,
     cancelled_at TEXT,
-    cancel_reason TEXT NOT NULL DEFAULT ''
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    auto INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX ix_fee_run_period ON fee_run(period_start, period_end);
 
@@ -223,6 +234,22 @@ CREATE TABLE fee_item (
     iban_hint TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX ix_fee_item_run ON fee_item(run_id);
+
+CREATE TABLE admission_fee (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+    department_id INTEGER REFERENCES department(id) ON DELETE RESTRICT,
+    due_on TEXT NOT NULL,
+    waived_all INTEGER NOT NULL DEFAULT 0,
+    waived_cents INTEGER NOT NULL DEFAULT 0,
+    waive_reason TEXT NOT NULL DEFAULT '',
+    run_id INTEGER REFERENCES fee_run(id) ON DELETE SET NULL,
+    amount_cents INTEGER NOT NULL DEFAULT 0,
+    charged_cents INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX ux_admission_fee ON admission_fee(member_id, IFNULL(department_id, 0), due_on);
+CREATE INDEX ix_admission_fee_run ON admission_fee(run_id);
 
 CREATE TABLE personal_link (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

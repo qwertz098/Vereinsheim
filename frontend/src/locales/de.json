@@ -236,7 +236,35 @@
     "feeExempt": "Beitragsfrei (z. B. Ehrenmitglied)",
     "suggestLeaving": "Austrittsdatum aus der Kündigung berechnen",
     "address": "Adresse",
-    "contactWays": "Telefon, E-Mail"
+    "contactWays": "Telefon, E-Mail",
+    "payCash": "Zahlt bar (nie in einer SEPA-Datei)",
+    "admissions": "Aufnahmegebühren",
+    "of": "von {0}",
+    "admissionCharged": "mit einem Beitragslauf berechnet",
+    "admissionOpen": "mit dem nächsten Beitragslauf",
+    "waived": "erlassen: {0}",
+    "waiveAll": "Erlassen",
+    "waivePart": "Teilweise erlassen",
+    "waiveUndo": "Erlass zurücknehmen",
+    "waivePartAmount": "Erlassener Betrag (€)",
+    "waiveReason": "Grund (wird mit gespeichert)",
+    "rejoinOn": "Wieder Mitglied ab",
+    "rejoin": "Wieder eintreten",
+    "rejoinSaveFirst": "Erst die Änderungen speichern.",
+    "earlier": "Frühere Mitgliedschaften",
+    "waiveFull": "Ganz erlassen",
+    "waiveChange": "Erlass ändern",
+    "waiveSave": "Erlass speichern",
+    "rejoinUndo": "Wiedereintritt zurücknehmen",
+    "payCashByPayer": "In der Familie gilt die Wahl des Zahlers:",
+    "payCashNoPayer": "Die Familie hat noch keinen Zahler; Barzahlung wählt der Zahler.",
+    "rejoinHint": "Neue Mitgliedschaft ab {0}: Nummer und Historie bleiben; die Bereiche danach wieder eintragen.",
+    "rejoinConfirm": "Wiedereintritt eintragen",
+    "rejoinUndoHint": "Die aktuelle Mitgliedschaft ab {0} entfällt mit ihren Bereichen; die Mitgliedschaft {1} – {2} gilt wieder.",
+    "rejoinUndoFees": "Mit ihr entfallen diese offenen Aufnahmegebühren:",
+    "rejoinUndoConfirm": "Ja, zurücknehmen",
+    "earlierCorrect": "Korrigieren",
+    "earlierHint": "Nur zum Korrigieren von Daten; eine neue Mitgliedschaft entsteht mit „Wieder eintreten“. Gespeichert wird mit „Speichern“."
   },
   "families": {
     "family": "Familie",
@@ -303,7 +331,17 @@
       "creditorName": "Name des Vereins",
       "creditorId": "Gläubiger-ID",
       "remittance": "Verwendungszweck auf dem Kontoauszug",
-      "remittanceHint": "Platzhalter: {'{'}club{'}'} Kurzname, {'{'}period{'}'} Zeitraum, {'{'}names{'}'} die Mitglieder, {'{'}member_no{'}'} Mitgliedsnummer."
+      "remittanceHint": "Platzhalter: {'{'}club{'}'} Kurzname, {'{'}period{'}'} Zeitraum, {'{'}names{'}'} die Mitglieder, {'{'}member_no{'}'} Mitgliedsnummer.",
+      "admission": "Aufnahmegebühren",
+      "admissionFrom": "Aufnahmegebühr berechnen für Eintritte ab",
+      "admissionHint": "Aufnahmegebühren (Sätze der Art „Aufnahmegebühr“) werden einmal mit dem nächsten Beitragslauf berechnet, für den Eintritt in den Verein und in jeden Bereich, auch bei Wiedereintritt. Eintritte vor diesem Tag wurden vor Vereinsheim abgerechnet; leer: keine Aufnahmegebühren.",
+      "runs": "Beitragsläufe",
+      "autoDraftHint": "In der Nacht nach dem Ende eines Zeitraums erstellt Vereinsheim den Entwurf, falls es noch keinen Lauf gibt, und zeigt einen Hinweis. Prüfen und Abschließen bleiben beim Vorstand.",
+      "runsManual": "Von Hand: der Vorstand erstellt jeden Lauf selbst",
+      "runsAuto": "Automatisch als Entwurf erstellen, wenn ein Zeitraum zu Ende ist",
+      "runsFrom": "Ab dem Zeitraum, der beginnt am",
+      "runsFromHint": "Für Zeiträume, die früher beginnen, erstellt Vereinsheim nie selbst einen Entwurf (sie wurden vor Vereinsheim abgerechnet). Vorgeschlagen ist der Beginn des laufenden Zeitraums.",
+      "runsFromMissing": "Bitte angeben, ab welchem Zeitraum automatisch erstellt wird."
     },
     "rates": {
       "title": "Beitragssätze je Zeitraum",
@@ -312,7 +350,8 @@
       "kind": "Für",
       "kinds": {
         "person": "Person",
-        "family": "Familie"
+        "family": "Familie",
+        "admission": "Aufnahmegebühr"
       },
       "base": "Grundbeitrag (Verein)",
       "category": "Kategorie",
@@ -334,7 +373,8 @@
       "categoryExample": "z. B. Kinder",
       "confirmDeleteCategory": "Kategorie {0} mit ihren Sätzen löschen? Ihre Mitglieder zahlen dann den Standardsatz.",
       "fromHint": "Neue Sätze beginnen am besten mit einem Zeitraum; ein Satz, der mitten im Zeitraum beginnt, zählt ab dem nächsten.",
-      "sort": "Reihenfolge"
+      "sort": "Reihenfolge",
+      "amountOnce": "Betrag, einmalig (€)"
     },
     "runs": {
       "dayInPeriod": "Ein Tag im Zeitraum",
@@ -347,7 +387,6 @@
         "final": "abgeschlossen",
         "cancelled": "storniert"
       },
-      "summary": "Einziehbar: {0} ({1} Zahler); insgesamt {2}.",
       "problems": "{0} nicht einziehbar",
       "payer": "Zahler",
       "for": "Für",
@@ -358,7 +397,8 @@
         "mandate_future": "Das Mandatsdatum liegt in der Zukunft.",
         "mandate_expired": "Das Mandat wurde 36 Monate nicht genutzt und ist verfallen: neues Mandat einholen (neue Referenz und Datum).",
         "needs_address": "IBAN außerhalb des EWR: Die Bank braucht BIC, Straße, PLZ, Ort und Land des Kontoinhabers.",
-        "bad_name": "Der Name des Kontoinhabers hat keine Buchstaben, die die Bank annimmt: in lateinischen Buchstaben eintragen."
+        "bad_name": "Der Name des Kontoinhabers hat keine Buchstaben, die die Bank annimmt: in lateinischen Buchstaben eintragen.",
+        "cash": "Zahlt bar: nicht in der SEPA-Datei."
       },
       "recalculate": "Neu berechnen",
       "collectionDate": "Einzugsdatum",
@@ -385,8 +425,27 @@
         "download": "Datei noch nicht heruntergeladen"
       },
       "cancel": "Lauf stornieren",
-      "cancelReason": "Warum wird der Lauf storniert (z. B. Bank hat die Datei abgelehnt)? Posten und Datei bleiben zur Nachweisführung erhalten.",
-      "cancelledBecause": "Storniert: {0}"
+      "cancelReason": "Grund der Stornierung (z. B. Bank hat die Datei abgelehnt)",
+      "cancelledBecause": "Storniert: {0}",
+      "openAdmissions": "Noch zu berechnende Aufnahmegebühren",
+      "openAdmissionsHint": "Sie kommen in den nächsten Beitragslauf des Zahlers; bei Bedarf am Mitglied erlassen.",
+      "draftsWaiting": "{n} Entwurf eines Beitragslaufs wartet auf Prüfung | {n} Entwürfe von Beitragsläufen warten auf Prüfung",
+      "autoNotice": "Der Zeitraum {0} ist zu Ende; Vereinsheim hat den Entwurf des Beitragslaufs erstellt. Bitte prüfen und abschließen oder löschen.",
+      "autoOpen": "Entwurf prüfen",
+      "auto": "automatisch erstellt",
+      "autoHint": "Von Vereinsheim nach dem Ende des Zeitraums erstellt. Eingezogen wird erst nach dem Abschließen; gelöscht wird er nicht noch einmal erstellt.",
+      "noFile": "Keine SEPA-Datei: in diesem Lauf wird niemand per Lastschrift eingezogen.",
+      "club": "Verein",
+      "summaryTotal": "Insgesamt {0}.",
+      "partDebit": "Per Lastschrift {amount} ({n} Zahler). | Per Lastschrift {amount} ({n} Zahler).",
+      "partCash": "Bar {amount} ({n} Zahler). | Bar {amount} ({n} Zahler).",
+      "finalizeCash": "Abschließen (nur Barzahler, keine SEPA-Datei)",
+      "confirmFinalizeCash": "Lauf abschließen? Es entsteht keine SEPA-Datei; {0} sind bar zu kassieren.",
+      "finalizeCashHint": "In diesem Lauf zahlt niemand per Lastschrift: kein Einzugsdatum, keine Datei. Was die Barzahler schulden, steht im Lauf; ihre Aufnahmegebühren gelten danach als abgerechnet.",
+      "cancelHint": "Posten und Datei bleiben zur Nachweisführung erhalten; danach kann der Zeitraum neu gemacht werden. Aufnahmegebühren des Laufs sind wieder offen.",
+      "cancelConfirm": "Stornieren",
+      "listParts": "davon bar {cash} · per Lastschrift {debit}",
+      "autoLater": "Später"
     }
   },
   "join": {

@@ -56,6 +56,7 @@ export interface Member {
   notice_on: string | null;
   left_on: string | null;
   status: Status;
+  earlier: { id: number; joined_on: string; notice_on: string | null; left_on: string }[];
   family: FamilyRef | null;
   account_holder: string;
   iban_masked: string;

@@ -162,4 +162,6 @@ def _target(data: BaseModel, result: Any) -> str:
     value = getattr(data, "id", None)
     if value is None:
         value = getattr(result, "id", None)
+    if value is None:  # commands about a member's record without an id of their own (an admission waiver)
+        value = getattr(data, "member_id", None)
     return "" if value is None else str(value)

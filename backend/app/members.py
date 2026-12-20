@@ -8,6 +8,7 @@ A member's IBAN is stored encrypted (crypto.py) and shown masked; the full IBAN 
 which is written to the audit log like a change.
 """
 
+import json
 from datetime import date
 from typing import Annotated, Any, Literal
 
@@ -20,12 +21,16 @@ from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, command
 from .dates import age_on, iso, parse, today
 from .models import (
+    AdmissionFee,
     Department,
     Family,
+    FeeItem,
+    FeeRun,
     Member,
     MemberContact,
     MemberDepartment,
     MemberGroup,
+    MemberPeriod,
     SportGroup,
 )
 from .schemas import ById, Email, In, Language, Name, Ok, Out, ShortText
@@ -142,8 +147,17 @@ class MemberCreate(MemberFields):
     joined_on: Day
 
 
+class EarlierIn(In):
+    id: int  # an earlier membership of this member (they are made by joining again, not here)
+    joined_on: Day
+    notice_on: Day | None = None
+    left_on: Day
+
+
 class MemberUpdate(MemberFields):
     id: int
+    earlier: list[EarlierIn] | None = Field(default=None, max_length=50, description=(
+        "Corrections of earlier memberships (by id); those left out stay as they are."))
 
 
 # Fields that must keep a value: null for them is an error, not "clear".
@@ -178,6 +192,13 @@ class ContactOut(Out):
     notes: str
 
 
+class PeriodOut(Out):
+    id: int
+    joined_on: date
+    notice_on: date | None
+    left_on: date
+
+
 class FamilyRef(Out):
     id: int
     name: str
@@ -203,6 +224,7 @@ class MemberOut(Out):
     notice_on: date | None
     left_on: date | None
     status: Status
+    earlier: list[PeriodOut]  # earlier memberships of someone who joined again, oldest first
     family: FamilyRef | None
     account_holder: str
     iban_masked: str
@@ -257,6 +279,8 @@ def member_out(s: Session, m: Member) -> MemberOut:
         city=m.city, country=m.country, phone=m.phone, email=m.email, whatsapp_on=parse(m.whatsapp_on),
         language=m.language, joined_on=date.fromisoformat(m.joined_on), notice_on=parse(m.notice_on),
         left_on=parse(m.left_on), status=status_of(m, day),
+        earlier=[PeriodOut(id=e.id, joined_on=date.fromisoformat(e.joined_on), notice_on=parse(e.notice_on),
+                           left_on=date.fromisoformat(e.left_on)) for e in m.earlier],
         family=FamilyRef(id=family.id, name=family.name) if family else None,
         account_holder=m.account_holder, iban_masked=m.iban_hint, has_iban=bool(m.iban_enc), bic=m.bic,
         mandate_ref=m.mandate_ref, mandate_signed_on=parse(m.mandate_signed_on), notes=m.notes,
@@ -415,14 +439,27 @@ def _check(m: Member) -> None:
         raise CommandError("account_holder_missing", 400)
     if m.mandate_signed_on and m.mandate_signed_on > today().isoformat():
         raise CommandError("mandate_date_future", 400)
+    if m.earlier and m.earlier[-1].left_on >= m.joined_on:
+        raise CommandError("joined_before_left", 400, m.earlier[-1].left_on)
+    for e in m.earlier:
+        if e.left_on < e.joined_on or (e.notice_on and not e.joined_on <= e.notice_on <= e.left_on):
+            raise CommandError("earlier_overlap", 400)
+    for before, after in zip(m.earlier, m.earlier[1:], strict=False):
+        if before.left_on >= after.joined_on:
+            raise CommandError("earlier_overlap", 400)
     by_department: dict[int, list[MemberDepartment]] = {}
     for d in m.departments:
-        if d.joined_on < m.joined_on:
-            raise CommandError("department_before_member", 400)
-        if m.left_on and d.joined_on > m.left_on:
-            raise CommandError("department_after_member", 400)
-        if m.left_on and (d.left_on is None or d.left_on > m.left_on):
-            d.left_on = m.left_on  # leaving the club ends every department membership with it
+        earlier = next((e for e in m.earlier if e.joined_on <= d.joined_on <= e.left_on), None)
+        if earlier is not None:  # a department membership of an earlier membership: it ended with that one
+            if d.left_on is None or d.left_on > earlier.left_on:
+                d.left_on = earlier.left_on
+        else:
+            if d.joined_on < m.joined_on:
+                raise CommandError("department_before_member", 400)
+            if m.left_on and d.joined_on > m.left_on:
+                raise CommandError("department_after_member", 400)
+            if m.left_on and (d.left_on is None or d.left_on > m.left_on):
+                d.left_on = m.left_on  # leaving the club ends every department membership with it
         by_department.setdefault(d.department_id, []).append(d)
     for rows in by_department.values():
         rows.sort(key=lambda d: d.joined_on)
@@ -608,11 +645,47 @@ def member_create(ctx: Context, p: MemberCreate) -> MemberOut:
 def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
     s = ctx.session
     m = _load(s, p.id)
+    joined = {0: m.joined_on} | {e.id: e.joined_on for e in m.earlier}
+    departments = {d.id: (d.department_id, d.joined_on) for d in m.departments}
     _apply(s, m, p)
+    if p.earlier is not None:
+        _set_earlier(m, p.earlier)
     _default_mandate_ref(s, m)
     _check(m)
+    _follow_admissions(s, m, joined, departments)
     s.flush()
     return member_out(s, m)
+
+
+def _set_earlier(m: Member, rows: list[EarlierIn]) -> None:
+    own = {e.id: e for e in m.earlier}
+    for r in rows:
+        e = own.get(r.id)
+        if e is None:
+            raise CommandError("earlier_unknown", 400, r.id)
+        e.joined_on, e.notice_on, e.left_on = r.joined_on.isoformat(), iso(r.notice_on), r.left_on.isoformat()
+    m.earlier.sort(key=lambda e: e.joined_on)
+
+
+def _follow_admissions(s: Session, m: Member, joined: dict[int, str], departments: dict[int, tuple[int, str]]) -> None:
+    """A corrected joining day (of the current or an earlier membership, or of a department) takes its admission fee
+    (waiver or charge) along, so it is neither lost nor due twice. `joined`: the joining days before, by earlier
+    membership id (0: the current one)."""
+    now = {0: m.joined_on} | {e.id: e.joined_on for e in m.earlier}
+    moves: list[tuple[int | None, str, str]] = [(None, old, now[k]) for k, old in joined.items()
+                                                if k in now and now[k] != old]
+    for d in m.departments:
+        before = departments.get(d.id)
+        if before and before[0] == d.department_id and before[1] != d.joined_on:
+            moves.append((d.department_id, before[1], d.joined_on))
+    for department_id, old, new in moves:
+        same = (AdmissionFee.department_id.is_(None) if department_id is None
+                else AdmissionFee.department_id == department_id)
+        row = s.scalar(select(AdmissionFee).where(AdmissionFee.member_id == m.id, AdmissionFee.due_on == old, same))
+        taken = s.scalar(select(AdmissionFee.id).where(AdmissionFee.member_id == m.id, AdmissionFee.due_on == new,
+                                                       same))
+        if row is not None and taken is None:
+            row.due_on = new
 
 
 @command("member_delete", "Delete a member with contacts and assignments, for example someone entered by mistake or "
@@ -635,6 +708,68 @@ class BankOut(Out):
     bic: str
     mandate_ref: str | None
     mandate_signed_on: date | None
+
+
+class RejoinIn(In):
+    id: int
+    joined_on: date
+
+
+@command("member_rejoin", "A former member joins again: same record and member number, a new membership from "
+         "joined_on (after the last leaving day). The earlier membership stays in the history; departments are "
+         "added again in the form.", input=RejoinIn, output=MemberOut, method="POST", path="/members/{id}/rejoin",
+         tag="members")
+def member_rejoin(ctx: Context, p: RejoinIn) -> MemberOut:
+    s = ctx.session
+    m = _load(s, p.id)
+    if m.left_on is None or m.left_on >= today().isoformat():
+        raise CommandError("not_left", 409)
+    if p.joined_on.isoformat() <= m.left_on:
+        raise CommandError("joined_before_left", 400, m.left_on)
+    m.earlier.append(MemberPeriod(joined_on=m.joined_on, notice_on=m.notice_on, left_on=m.left_on))
+    m.joined_on, m.notice_on, m.left_on = p.joined_on.isoformat(), None, None
+    _check(m)
+    s.flush()
+    return member_out(s, m)
+
+
+@command("member_rejoin_undo", "Take back a joining again entered by mistake: the current membership with its "
+         "department memberships and its open admission fees goes, the last earlier one is current again. Refused "
+         "when a final fee run charged anything for this member in a period that meets the current membership.",
+         input=ById, output=MemberOut, method="POST", path="/members/{id}/rejoin/undo", tag="members")
+def member_rejoin_undo(ctx: Context, p: ById) -> MemberOut:
+    s = ctx.session
+    m = _load(s, p.id)
+    if not m.earlier:
+        raise CommandError("not_rejoined", 409)
+    if (run_id := _charged_in(s, m)) is not None:
+        raise CommandError("rejoin_charged", 409, run_id)
+    for row in s.scalars(select(AdmissionFee).where(AdmissionFee.member_id == m.id,
+                                                    AdmissionFee.due_on >= m.joined_on)):
+        s.delete(row)  # open ones only: a charged one was refused above
+    last = m.earlier.pop()
+    m.departments = [d for d in m.departments if d.joined_on < m.joined_on]
+    m.joined_on, m.notice_on, m.left_on = last.joined_on, last.notice_on, last.left_on
+    _check(m)
+    s.flush()
+    return member_out(s, m)
+
+
+def _charged_in(s: Session, m: Member) -> int | None:
+    """The first final fee run that charged anything for this member (an admission fee of the current membership, or
+    a line in a period meeting it), or None."""
+    charged = s.scalar(select(AdmissionFee.run_id).where(
+        AdmissionFee.member_id == m.id, AdmissionFee.due_on >= m.joined_on, AdmissionFee.run_id.is_not(None)))
+    if charged is not None:
+        return charged
+    query = select(FeeRun.id, FeeItem.lines).join(FeeItem).where(
+        FeeRun.status == "final", FeeRun.period_end >= m.joined_on).order_by(FeeRun.id)
+    if m.left_on:
+        query = query.where(FeeRun.period_start <= m.left_on)
+    for run_id, lines in s.execute(query):
+        if any(x.get("member_id") == m.id for x in json.loads(lines)):
+            return int(run_id)
+    return None
 
 
 @command("member_bank_get", "The full bank data of a member. Every call is written to the audit log.", input=ById,

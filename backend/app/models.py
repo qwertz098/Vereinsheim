@@ -136,8 +136,21 @@ class Member(Base):
 
     departments: Mapped[list["MemberDepartment"]] = relationship(
         cascade="all, delete-orphan", order_by="MemberDepartment.joined_on")
+    earlier: Mapped[list["MemberPeriod"]] = relationship(
+        cascade="all, delete-orphan", order_by="MemberPeriod.joined_on")
     groups: Mapped[list["MemberGroup"]] = relationship(cascade="all, delete-orphan")
     contacts: Mapped[list["MemberContact"]] = relationship(cascade="all, delete-orphan", order_by="MemberContact.sort")
+
+
+class MemberPeriod(Base):
+    """An earlier membership of someone who left and joined again; the current one is on the member itself."""
+
+    __tablename__ = "member_period"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"))
+    joined_on: Mapped[str]
+    notice_on: Mapped[str | None] = mapped_column(default=None)
+    left_on: Mapped[str]
 
 
 class MemberDepartment(Base):
@@ -221,6 +234,7 @@ class MemberFee(Base):
     member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"), primary_key=True)
     category_id: Mapped[int | None] = mapped_column(ForeignKey("fee_category.id", ondelete="SET NULL"), default=None)
     exempt: Mapped[bool] = mapped_column(default=False)
+    pay_cash: Mapped[bool] = mapped_column(default=False)  # pays in cash: never in a SEPA file
 
 
 class FeeRun(Base):
@@ -243,6 +257,7 @@ class FeeRun(Base):
     downloaded_at: Mapped[str | None] = mapped_column(default=None)  # first download of the file
     cancelled_at: Mapped[str | None] = mapped_column(default=None)
     cancel_reason: Mapped[str] = mapped_column(default="")
+    auto: Mapped[bool] = mapped_column(default=False)  # made by Vereinsheim after the period ended (automatic draft)
 
 
 class FeeItem(Base):
@@ -323,3 +338,22 @@ class Application(Base):
     accepted_at: Mapped[str | None] = mapped_column(default=None)
     # the member made from it; deleting the member deletes the application with it
     member_id: Mapped[int | None] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"), default=None)
+
+
+class AdmissionFee(Base):
+    """An admission fee due on joining the club (department None) or a department. The amount comes from the rates
+    in force on `due_on` and is fixed when a final fee run charges it (`run_id`): `amount_cents` the gross fee,
+    `charged_cents` what was charged after the waiver. A department with charged admission fees cannot be deleted."""
+
+    __tablename__ = "admission_fee"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"))
+    department_id: Mapped[int | None] = mapped_column(ForeignKey("department.id", ondelete="RESTRICT"), default=None)
+    due_on: Mapped[str]
+    waived_all: Mapped[bool] = mapped_column(default=False)
+    waived_cents: Mapped[int] = mapped_column(default=0)
+    waive_reason: Mapped[str] = mapped_column(default="")
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("fee_run.id", ondelete="SET NULL"), default=None)
+    amount_cents: Mapped[int] = mapped_column(default=0)
+    charged_cents: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[str] = mapped_column(default=utcnow)

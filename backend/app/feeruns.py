@@ -9,19 +9,20 @@ supplementary run, which takes only what the final runs of the period have not c
 
 import json
 import re
-from dataclasses import dataclass
-from datetime import date
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
-from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, delete, func, or_, select
+from sqlalchemy.orm import Session, selectinload
 
-from . import crypto, fees, filestore, iban, modules, sepa
+from . import commands, crypto, fees, filestore, iban, modules, sepa
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, NotFound, command
 from .dates import parse, today
 from .models import (
+    AdmissionFee,
     Department,
     Family,
     FeeCategory,
@@ -31,6 +32,7 @@ from .models import (
     Member,
     MemberDepartment,
     MemberFee,
+    MemberPeriod,
     StoredFile,
     utcnow,
 )
@@ -52,6 +54,14 @@ class FeeSettings(BaseModel):
     creditor_bic: str = ""
     creditor_id: str = ""  # Gläubiger-Identifikationsnummer
     remittance: str = "{club} {period} {names}"  # placeholders: see PLACEHOLDERS
+    # admission fees are charged for joinings from this day on (None: no admission fees); earlier ones were settled
+    # before Vereinsheim
+    admission_from: date | None = None
+    # fee runs automatic or by hand (Kristian, 2026-12-20: "Lasse den Admin entscheiden automatische oder manuelle
+    # zahlläufe"): automatic means after a period has ended Vereinsheim makes the draft run itself, for periods
+    # starting on or after runs_from; checking and finalizing stay with the board. A new install runs by hand.
+    auto_draft: bool = False
+    runs_from: date | None = None  # automatic drafts only for periods from this day on (None: none yet)
 
 
 class FeeSettingsOut(Out, FeeSettings):
@@ -68,6 +78,9 @@ class FeeSettingsUpdate(In):
     creditor_bic: Annotated[str, StringConstraints(max_length=11)] | None = None
     creditor_id: Annotated[str, StringConstraints(max_length=35)] | None = None
     remittance: Annotated[str, StringConstraints(min_length=1, max_length=140)] | None = None
+    admission_from: date | None = None  # null: no admission fees
+    auto_draft: bool | None = None
+    runs_from: date | None = None  # null: no automatic drafts until set
 
 
 PLACEHOLDERS = ("club", "period", "names", "member_no")
@@ -104,6 +117,9 @@ def fee_settings_get(ctx: Context, _: Empty) -> FeeSettingsOut:
 def fee_settings_update(ctx: Context, p: FeeSettingsUpdate) -> FeeSettingsOut:
     modules.require(ctx, MODULE)
     changes = p.model_dump(exclude_none=True)
+    for name in ("admission_from", "runs_from"):  # null clears these
+        if name in p.model_fields_set:
+            changes[name] = getattr(p, name)
     if "creditor_iban" in changes:
         value = iban.normalise(changes["creditor_iban"])
         if value and (problem := iban.problem(value)):
@@ -227,9 +243,12 @@ def fee_category_delete(ctx: Context, p: ById) -> Ok:
 
 # --- rates -----------------------------------------------------------------------------------------------------------
 
+RateKind = Literal["person", "family", "admission"]
+
+
 class RateOut(Out):
     id: int
-    kind: Literal["person", "family"]
+    kind: RateKind
     department_id: int | None
     category_id: int | None
     amount_cents: int
@@ -241,7 +260,7 @@ class RateList(Out):
 
 
 class RateIn(In):
-    kind: Literal["person", "family"] = "person"
+    kind: RateKind = "person"  # admission: a one-off fee on joining the club or a department
     department_id: int | None = None  # None: the club's base fee
     category_id: int | None = None  # person rates only; None: the standard rate
     amount_cents: Cents
@@ -325,6 +344,7 @@ class MemberFeeOut(Out):
     id: int  # the member
     category_id: int | None  # set by hand
     exempt: bool
+    pay_cash: bool
     category_now: int | None  # in effect today (by hand or by age)
 
 
@@ -332,6 +352,7 @@ class MemberFeeUpdate(In):
     id: int
     category_id: int | None = None  # null: by age (or the standard rate); left out: unchanged
     exempt: bool | None = None
+    pay_cash: bool | None = None  # pays in cash (fees of this payer never go into a SEPA file)
 
 
 def _categories(s: Session) -> list[fees.Category]:
@@ -344,6 +365,7 @@ def _member_fee_out(s: Session, m: Member) -> MemberFeeOut:
     facts = fees.MemberFacts(id=m.id, name="", joined_on=today(), left_on=None, birth_date=parse(m.birth_date),
                              category_id=row.category_id if row else None)
     return MemberFeeOut(id=m.id, category_id=row.category_id if row else None, exempt=bool(row and row.exempt),
+                        pay_cash=bool(row and row.pay_cash),
                         category_now=fees.category_of(facts, _categories(s), today()))
 
 
@@ -357,7 +379,8 @@ def member_fee_get(ctx: Context, p: ById) -> MemberFeeOut:
     return _member_fee_out(ctx.session, m)
 
 
-@command("member_fee_update", "Set a member's fee category by hand (or back to by age) or exempt them from fees.",
+@command("member_fee_update", "Set a member's fee category by hand (or back to by age), exempt them from fees, or "
+         "mark them as paying in cash.",
          input=MemberFeeUpdate, output=MemberFeeOut, method="PATCH", path="/members/{id}/fee", tag="fees")
 def member_fee_update(ctx: Context, p: MemberFeeUpdate) -> MemberFeeOut:
     modules.require(ctx, MODULE)
@@ -372,28 +395,258 @@ def member_fee_update(ctx: Context, p: MemberFeeUpdate) -> MemberFeeOut:
         row.category_id = p.category_id
     if p.exempt is not None:
         row.exempt = p.exempt
+    if p.pay_cash is not None:
+        row.pay_cash = p.pay_cash
     s.add(row)
     s.flush()
     return _member_fee_out(s, m)
 
 
+# --- admission fees --------------------------------------------------------------------------------------------------
+
+OPEN_END = "9999-12-31"  # the end of a membership that has not ended (compares after every ISO day)
+
+
+@dataclass(frozen=True)
+class AdmissionDue:
+    """An admission fee that follows from a joining (of the club or a department), with what is settled about it."""
+
+    member: Member
+    department_id: int | None
+    due_on: date
+    amount_cents: int  # gross: by the rates on due_on, or as stored when charged
+    waived_all: bool
+    waived_cents: int
+    waive_reason: str
+    charged_run_id: int | None
+    charged_cents: int = 0  # what the final run charged (gross less the waiver then)
+    row_id: int | None = None  # the admission_fee row holding the waiver or the charge
+
+    @property
+    def key(self) -> str:
+        return f"a:{self.member.id}:{self.department_id or 0}:{self.due_on.isoformat()}"
+
+    @property
+    def to_pay(self) -> int:
+        if self.charged_run_id is not None:
+            return self.charged_cents
+        return 0 if self.waived_all else max(0, self.amount_cents - self.waived_cents)
+
+
+def _spans(m: Member) -> list[tuple[str, str]]:
+    """The memberships of a member, oldest first: the earlier ones and the current one (ISO days, inclusive)."""
+    return [(e.joined_on, e.left_on) for e in m.earlier] + [(m.joined_on, m.left_on or OPEN_END)]
+
+
+def _span_of(spans: list[tuple[str, str]], day: str) -> int | None:
+    return next((i for i, (a, b) in enumerate(spans) if a <= day <= b), None)
+
+
+def _joinings(m: Member) -> list[tuple[int | None, int, date]]:
+    """Every joining that makes an admission fee due, as (department or None, membership index, day): each membership
+    of the club (it is due again on joining again) and the first joining of each department within a membership
+    (coming back to a department within the same membership is no new admission; Kristian, 2026-12-20: "nur einmal
+    je Mitgliedschaft")."""
+    spans = _spans(m)
+    first: dict[tuple[int | None, int], str] = {(None, i): a for i, (a, _) in enumerate(spans)}
+    for d in m.departments:
+        which = _span_of(spans, d.joined_on)
+        key = (d.department_id, len(spans) - 1 if which is None else which)
+        if key not in first or d.joined_on < first[key]:
+            first[key] = d.joined_on
+    out = [(department_id, i, date.fromisoformat(day)) for (department_id, i), day in first.items()]
+    return sorted(out, key=lambda x: (x[2], x[0] or 0))
+
+
+def admissions_due(s: Session, f: FeeSettings, rates: list[fees.Rate], *, until: date | None = None,
+                   member_ids: list[int] | None = None) -> list[AdmissionDue]:
+    """Admission fees from joinings on or after `admission_from` (and up to `until`), plus every one a final run has
+    charged (whatever the settings say now: that is history). A row in admission_fee holds a waiver or the charge;
+    without a row nothing is settled yet. Exempt members owe none (what was charged before stays).
+
+    Settled is decided per member, department and membership, not per day: a charge (or a waiver) anywhere in the
+    same membership covers the department's admission there, so correcting, re-entering or deleting stints of a
+    department never makes it due twice."""
+    start = f.admission_from
+    charged = select(AdmissionFee.member_id).where(AdmissionFee.run_id.is_not(None))
+    wanted: list[ColumnElement[bool]] = [Member.id.in_(charged)]
+    if start is not None:
+        wanted += [Member.joined_on >= start.isoformat(),
+                   Member.id.in_(select(MemberPeriod.member_id).where(MemberPeriod.joined_on >= start.isoformat())),
+                   Member.id.in_(select(MemberDepartment.member_id)
+                                 .where(MemberDepartment.joined_on >= start.isoformat()))]
+    query = select(Member).where(or_(*wanted)).options(selectinload(Member.earlier), selectinload(Member.departments))
+    if member_ids is not None:
+        query = query.where(Member.id.in_(member_ids))
+    members = list(s.scalars(query))
+    ids = [m.id for m in members]
+    rows: dict[int, list[AdmissionFee]] = {}
+    for r in s.scalars(select(AdmissionFee).where(AdmissionFee.member_id.in_(ids)).order_by(AdmissionFee.id)):
+        rows.setdefault(r.member_id, []).append(r)
+    extra = {r.member_id: r for r in s.scalars(select(MemberFee).where(MemberFee.member_id.in_(ids)))}
+    categories = _categories(s)
+    out = []
+    for m in members:
+        spans = _spans(m)
+        groups: dict[tuple[int | None, int | None], list[AdmissionFee]] = {}
+        for r in rows.get(m.id, []):
+            groups.setdefault((r.department_id, _span_of(spans, r.due_on)), []).append(r)
+        fee = extra.get(m.id)
+        used: set[int] = set()
+        for department_id, which, day in _joinings(m):
+            group = groups.get((department_id, which), [])
+            used |= {r.id for r in group}
+            done = next((r for r in group if r.run_id is not None), None)
+            if done is not None:  # charged in this membership: that is the admission, whatever the days say now
+                out.append(_due(m, department_id, date.fromisoformat(done.due_on), done.amount_cents, done))
+                continue
+            if start is None or day < start or (until is not None and day > until) or (fee and fee.exempt):
+                continue
+            # the waiver: the row of that day, else one kept from a day that has since been corrected
+            row = next((r for r in group if r.due_on == day.isoformat()), None) or next(
+                (r for r in group if r.waived_all or r.waived_cents), None)
+            # the category on the joining day: by hand, else by the age on that day
+            facts = fees.MemberFacts(id=m.id, name="", joined_on=day, left_on=None,
+                                     birth_date=parse(m.birth_date), category_id=fee.category_id if fee else None)
+            amount = fees.admission_amount(rates, department_id, fees.category_of(facts, categories, day), day)
+            if amount:
+                out.append(_due(m, department_id, day, amount, row))
+        # charged for a joining that is no longer in the data (a department membership deleted): still history
+        for r in rows.get(m.id, []):
+            if r.id not in used and r.run_id is not None:
+                out.append(_due(m, r.department_id, date.fromisoformat(r.due_on), r.amount_cents, r))
+    return out
+
+
+def _due(m: Member, department_id: int | None, day: date, amount: int, row: AdmissionFee | None) -> AdmissionDue:
+    return AdmissionDue(m, department_id, day, amount, bool(row and row.waived_all), row.waived_cents if row else 0,
+                        row.waive_reason if row else "", row.run_id if row else None,
+                        row.charged_cents if row else 0, row.id if row else None)
+
+
+def _admission_row(s: Session, due: AdmissionDue) -> AdmissionFee:
+    """The row of an admission fee (made if there is none); a row kept from a corrected day moves to the day due."""
+    row = s.get(AdmissionFee, due.row_id) if due.row_id is not None else None
+    if row is None:
+        row = AdmissionFee(member_id=due.member.id, department_id=due.department_id, due_on=due.due_on.isoformat())
+        s.add(row)
+    row.due_on = due.due_on.isoformat()
+    return row
+
+
+def department_names(s: Session) -> dict[int, str]:
+    return {i: name for i, name in s.execute(select(Department.id, Department.name))}
+
+
+def _department_name(names: dict[int, str], department_id: int | None) -> str:
+    return names.get(department_id, "") if department_id else ""
+
+
+class AdmissionOut(Out):
+    member_id: int
+    name: str
+    department_id: int | None  # None: joining the club
+    department: str
+    due_on: date
+    amount_cents: int
+    waived_all: bool
+    waived_cents: int
+    waive_reason: str
+    to_pay_cents: int
+    charged_run_id: int | None  # the final fee run that charged it
+
+
+class AdmissionList(Out):
+    items: list[AdmissionOut]
+
+
+class AdmissionFilter(In):
+    member_id: int | None = None
+    open: bool = False  # only those still to be charged
+
+
+def _admission_out(due: AdmissionDue, names: dict[int, str]) -> AdmissionOut:
+    m = due.member
+    return AdmissionOut(member_id=m.id, name=f"{m.first_name} {m.last_name}", department_id=due.department_id,
+                        department=_department_name(names, due.department_id), due_on=due.due_on,
+                        amount_cents=due.amount_cents, waived_all=due.waived_all, waived_cents=due.waived_cents,
+                        waive_reason=due.waive_reason, to_pay_cents=due.to_pay, charged_run_id=due.charged_run_id)
+
+
+@command("admission_list", "Admission fees from joinings since the start day in the fee settings: of one member, or "
+         "all those still to be charged (open). They are charged by the next fee run of the payer.",
+         input=AdmissionFilter, output=AdmissionList, method="GET", path="/fees/admissions", tag="fees")
+def admission_list(ctx: Context, p: AdmissionFilter) -> AdmissionList:
+    modules.require(ctx, MODULE)
+    s = ctx.session
+    items = admissions_due(s, fee_settings(s), _rates(s), member_ids=[p.member_id] if p.member_id else None)
+    if p.open:
+        items = [d for d in items if d.charged_run_id is None and d.to_pay > 0]
+    items.sort(key=lambda d: (d.due_on, d.member.last_name.casefold(), d.department_id or 0))
+    names = department_names(s)
+    return AdmissionList(items=[_admission_out(d, names) for d in items])
+
+
+class WaiveIn(In):
+    member_id: int
+    department_id: int | None = None
+    due_on: date
+    waived_all: bool = False
+    waived_cents: Cents = 0
+    reason: Annotated[str, StringConstraints(max_length=500)] = ""
+
+    @model_validator(mode="after")
+    def _reason(self) -> "WaiveIn":
+        if (self.waived_all or self.waived_cents) and not self.reason:
+            raise ValueError("a waiver needs a reason")
+        return self
+
+
+@command("admission_waive", "Waive an admission fee in full or in part, with the reason; waived_all false and "
+         "waived_cents 0 take the waiver back. Not for a fee already charged by a final run.", input=WaiveIn,
+         output=AdmissionOut, method="PUT", path="/fees/admissions/waiver", tag="fees")
+def admission_waive(ctx: Context, p: WaiveIn) -> AdmissionOut:
+    modules.require(ctx, MODULE)
+    s = ctx.session
+    due = next((d for d in admissions_due(s, fee_settings(s), _rates(s), member_ids=[p.member_id])
+                if d.department_id == p.department_id and d.due_on == p.due_on), None)
+    if due is None:
+        raise NotFound()
+    if due.charged_run_id is not None:
+        raise CommandError("admission_charged", 409, due.charged_run_id)
+    if not p.waived_all and p.waived_cents > due.amount_cents:
+        raise CommandError("waiver_too_high", 400)
+    row = _admission_row(s, due)
+    row.waived_all, row.waived_cents = p.waived_all, 0 if p.waived_all else p.waived_cents
+    row.waive_reason = p.reason if (p.waived_all or p.waived_cents) else ""
+    s.flush()
+    fresh = replace(due, waived_all=row.waived_all, waived_cents=row.waived_cents, waive_reason=row.waive_reason,
+                    row_id=row.id)
+    return _admission_out(fresh, department_names(s))
+
+
 # --- fee runs --------------------------------------------------------------------------------------------------------
 
 # Why an item is not in the SEPA file. Payers with these problems stay in the run, marked, so the board sees them.
-PROBLEMS = ("no_payer", "no_mandate", "mandate_future", "mandate_expired", "needs_address", "bad_name")
-Problem = Literal["", "no_payer", "no_mandate", "mandate_future", "mandate_expired", "needs_address", "bad_name"]
+# "cash" is no problem: the payer pays in cash, so the item is not in the file either.
+PROBLEMS = ("no_payer", "cash", "no_mandate", "mandate_future", "mandate_expired", "needs_address", "bad_name")
+Problem = Literal["", "no_payer", "cash", "no_mandate", "mandate_future", "mandate_expired", "needs_address",
+                  "bad_name"]
 MANDATE_MONTHS = 36  # a mandate not used for 36 months lapses (SEPA rulebook)
 
 
 class Line(BaseModel):
-    key: str  # what is charged: p:<member>:<department or 0> or f:<family>:<department or 0>
+    # what is charged: p:<member>:<department or 0>, f:<family>:<department or 0>,
+    # a:<member>:<department or 0>:<due day> (admission fee)
+    key: str
     member_id: int
     name: str
     department_id: int | None
     department: str  # "" = base fee
-    kind: Literal["person", "family"]
+    kind: Literal["person", "family", "admission"]
     months: int
     amount_cents: int  # a family fee is shown on its first line, the others have 0
+    due_on: date | None = None  # admission fees: the joining day that made it due
 
 
 class ItemOut(Out):
@@ -419,7 +672,10 @@ class RunOut(Out):
     total_cents: int
     collectable_cents: int  # draft: what would go into the file now; final: what the file collects
     payers: int
-    problems: int
+    problems: int  # payers who cannot be collected by direct debit (cash payers not counted)
+    cash: int  # payers who pay in cash
+    cash_cents: int  # what they owe (outside the SEPA file)
+    auto: bool  # made by Vereinsheim itself after the period ended (automatic draft)
     has_file: bool
     file_cents: int
     file_count: int
@@ -444,7 +700,10 @@ def _run_out(s: Session, r: FeeRun) -> RunOut:
     return RunOut(id=r.id, period_start=date.fromisoformat(r.period_start), period_end=date.fromisoformat(r.period_end),
                   kind=r.kind, status=r.status, collection_date=parse(r.collection_date),
                   total_cents=r.total_cents, collectable_cents=collectable, payers=len(items),
-                  problems=sum(1 for i in items if i.problem), has_file=r.file_id is not None,
+                  problems=sum(1 for i in items if i.problem and i.problem != "cash"),
+                  cash=sum(1 for i in items if i.problem == "cash"),
+                  cash_cents=sum(i.amount_cents for i in items if i.problem == "cash"), auto=r.auto,
+                  has_file=r.file_id is not None,
                   file_cents=r.file_cents, file_count=r.file_count, created_at=r.created_at,
                   finalized_at=r.finalized_at, downloaded_at=r.downloaded_at, cancelled_at=r.cancelled_at,
                   cancel_reason=r.cancel_reason)
@@ -462,8 +721,10 @@ def _run_detail(s: Session, r: FeeRun) -> RunDetail:
 
 def _facts(s: Session, period: fees.Period) -> tuple[list[fees.MemberFacts], dict[int, Member]]:
     start, end = period.start.isoformat(), period.end.isoformat()
-    members = list(s.scalars(select(Member).where(Member.joined_on <= end)
-                             .where((Member.left_on.is_(None)) | (Member.left_on >= start))))
+    earlier = select(MemberPeriod.member_id).where(MemberPeriod.joined_on <= end, MemberPeriod.left_on >= start)
+    members = list(s.scalars(select(Member).where(
+        ((Member.joined_on <= end) & ((Member.left_on.is_(None)) | (Member.left_on >= start)))
+        | Member.id.in_(earlier)).options(selectinload(Member.earlier))))
     ids = [m.id for m in members]
     deps: dict[int, list[tuple[int, date, date | None]]] = {}
     for md in s.scalars(select(MemberDepartment).where(MemberDepartment.member_id.in_(ids))):
@@ -475,7 +736,9 @@ def _facts(s: Session, period: fees.Period) -> tuple[list[fees.MemberFacts], dic
         left_on=parse(m.left_on), birth_date=parse(m.birth_date),
         category_id=extra[m.id].category_id if m.id in extra else None,
         exempt=bool(m.id in extra and extra[m.id].exempt), family_id=m.family_id,
-        departments=tuple(deps.get(m.id, []))) for m in members]
+        departments=tuple(deps.get(m.id, [])),
+        earlier=tuple((date.fromisoformat(e.joined_on), date.fromisoformat(e.left_on)) for e in m.earlier))
+        for m in members]
     return facts, {m.id: m for m in members}
 
 
@@ -506,26 +769,51 @@ def _months_before(day: date, months: int) -> str:
     return date(year, month + 1, min(day.day, 28)).isoformat()
 
 
-def mandate_lapsed(s: Session, payer: Member) -> bool:
-    """True if the mandate was signed and last used more than 36 months ago."""
+def mandate_lapsed(s: Session, payer: Member, last_used: dict[tuple[int, str], str] | None = None) -> bool:
+    """True if the mandate was signed and last used more than 36 months ago (`last_used`: preloaded last collection
+    days per payer and mandate, see `_last_used`)."""
     limit = _months_before(today(), MANDATE_MONTHS)
     if (payer.mandate_signed_on or "") >= limit:
         return False
-    used = s.scalar(select(func.max(FeeRun.collection_date)).join(FeeItem).where(
-        FeeItem.payer_member_id == payer.id, FeeItem.mandate_ref == payer.mandate_ref, FeeItem.end_to_end_id != "",
-        FeeRun.status == "final"))
+    if last_used is not None:
+        used = last_used.get((payer.id, payer.mandate_ref or ""))
+    else:
+        used = s.scalar(select(func.max(FeeRun.collection_date)).join(FeeItem).where(
+            FeeItem.payer_member_id == payer.id, FeeItem.mandate_ref == payer.mandate_ref, FeeItem.end_to_end_id != "",
+            FeeRun.status == "final"))
     return used is None or used < limit
 
 
-def payer_problem(s: Session, payer: Member | None) -> str:
-    """Why fees cannot be collected from this payer by direct debit ("" if they can)."""
+def _last_used(s: Session, payer_ids: list[int]) -> dict[tuple[int, str], str]:
+    rows = s.execute(select(FeeItem.payer_member_id, FeeItem.mandate_ref, func.max(FeeRun.collection_date))
+                     .join(FeeRun).where(FeeItem.payer_member_id.in_(payer_ids), FeeItem.end_to_end_id != "",
+                                         FeeRun.status == "final")
+                     .group_by(FeeItem.payer_member_id, FeeItem.mandate_ref))
+    return {(pid, ref): day for pid, ref, day in rows if pid is not None and day is not None}
+
+
+class _Unset:
+    """Marks "not preloaded" in payer_problem."""
+
+
+UNSET = _Unset()
+
+
+def payer_problem(s: Session, payer: Member | None, fee: MemberFee | None | _Unset = UNSET,
+                  last_used: dict[tuple[int, str], str] | None = None) -> str:
+    """Why fees cannot be collected from this payer by direct debit ("" if they can). `fee` and `last_used` may be
+    preloaded (a fee run looks at many payers)."""
     if payer is None:
         return "no_payer"
+    if isinstance(fee, _Unset):
+        fee = s.get(MemberFee, payer.id)
+    if fee is not None and fee.pay_cash:
+        return "cash"
     if not (payer.iban_enc and payer.mandate_ref and payer.mandate_signed_on):
         return "no_mandate"
     if payer.mandate_signed_on > today().isoformat():
         return "mandate_future"
-    if mandate_lapsed(s, payer):
+    if mandate_lapsed(s, payer, last_used):
         return "mandate_expired"
     if not sepa.sepa_text(payer.account_holder or f"{payer.first_name} {payer.last_name}", 70):
         return "bad_name"
@@ -545,14 +833,26 @@ class _Item:
 
 
 def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
-    """The items of a run as the data says now."""
+    """The items of a run as the data says now. A fixed number of queries, however many members (preloaded)."""
     period = fees.Period(date.fromisoformat(run.period_start), date.fromisoformat(run.period_end))
     facts, members = _facts(s, period)
     payers = {fam.id: fam.payer_member_id for fam in s.scalars(select(Family))}
-    names = dict(s.execute(select(Department.id, Department.name)).all())
+    names = department_names(s)
     collected = _collected(s, run) if run.kind == "supplement" else {}
     grouped: dict[tuple[int | None, int | None], list[Line]] = {}
-    for c in fees.charges(facts, _rates(s), _categories(s), payers, period, f.proration):
+    rates = _rates(s)
+    for due in admissions_due(s, f, rates, until=period.end):
+        if due.charged_run_id is not None or due.to_pay <= 0:
+            continue
+        m = due.member
+        payer_id = payers.get(m.family_id) if m.family_id is not None else m.id
+        group = (payer_id, None) if payer_id is not None else (None, m.family_id)
+        grouped.setdefault(group, []).append(Line(
+            key=due.key, member_id=m.id, name=f"{m.first_name} {m.last_name}", department_id=due.department_id,
+            department=_department_name(names, due.department_id), kind="admission", months=0,
+            amount_cents=due.to_pay, due_on=due.due_on))
+        members.setdefault(m.id, m)
+    for c in fees.charges(facts, rates, _categories(s), payers, period, f.proration):
         key = _key(c, c.member_ids[0])
         amount = c.amount_cents - collected.get(key, 0)
         if amount <= 0:
@@ -561,16 +861,25 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
         group = (c.payer_id, None) if c.payer_id is not None else (None, c.family_id)
         grouped.setdefault(group, []).extend(
             Line(key=key, member_id=mid, name=f"{members[mid].first_name} {members[mid].last_name}",
-                 department_id=c.department_id, department=names.get(c.department_id, "") if c.department_id else "",
+                 department_id=c.department_id, department=_department_name(names, c.department_id),
                  kind=c.kind, months=c.months, amount_cents=amount if i == 0 else 0)
             for i, mid in enumerate(c.member_ids))
+    # the payers in one go: a family payer need not be a member in the period himself
+    payer_ids = sorted({pid for pid, _ in grouped if pid is not None})
+    missing = [pid for pid in payer_ids if pid not in members]
+    if missing:
+        members.update({m.id: m for m in s.scalars(select(Member).where(Member.id.in_(missing)))})
+    payer_fees = {r.member_id: r for r in s.scalars(select(MemberFee).where(MemberFee.member_id.in_(payer_ids)))}
+    last_used = _last_used(s, payer_ids)
     out = []
     for (payer_id, family_id), lines in grouped.items():
-        payer = s.get(Member, payer_id) if payer_id else None
+        payer = members.get(payer_id) if payer_id else None
         name = (payer.account_holder or f"{payer.first_name} {payer.last_name}") if payer else lines[0].name
         fam = family_id if payer is None else payer.family_id
-        out.append(_Item(payer_id, fam, name, sum(x.amount_cents for x in lines), payer_problem(s, payer),
-                         json.dumps([x.model_dump() for x in lines], ensure_ascii=False)))
+        problem = payer_problem(s, payer, payer_fees.get(payer.id) if payer else None, last_used)
+        stored = [x.model_dump(mode="json", exclude={"due_on"} if x.due_on is None else None) for x in lines]
+        out.append(_Item(payer_id, fam, name, sum(x.amount_cents for x in lines), problem,
+                         json.dumps(stored, ensure_ascii=False)))
     return out
 
 
@@ -675,7 +984,7 @@ def fee_run_recalculate(ctx: Context, p: ById) -> RunDetail:
 
 class FinalizeIn(In):
     id: int
-    collection_date: date
+    collection_date: date | None = None  # needed when something goes into the SEPA file (not for cash payers only)
 
 
 def _debit(run: FeeRun, item: FeeItem, payer: Member, f: FeeSettings, club: str) -> sepa.Debit:
@@ -702,46 +1011,80 @@ def _debit(run: FeeRun, item: FeeItem, payer: Member, f: FeeSettings, club: str)
 
 @command("fee_run_finalize", "Make a draft final: writes the SEPA direct debit file (pain.008) for the collection "
          "date, a TARGET business day at least two business days ahead. Payers with a problem stay in the run, "
-         "marked, and are not in the file. Refused if the data changed since the draft was computed.",
+         "marked, and are not in the file. A run of cash payers only is made final without a file and without a "
+         "collection date. Refused if the data changed since the draft was computed.",
          input=FinalizeIn, output=RunDetail, method="POST", path="/fees/runs/{id}/finalize", tag="fees")
 def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
     modules.require(ctx, MODULE)
     s = ctx.session
     run = _draft(s, p.id)
-    earliest = sepa.earliest_collection(today())
-    if p.collection_date < earliest:
-        raise CommandError("collection_date_too_early", 400, earliest.isoformat(), earliest=earliest.isoformat())
-    if not sepa.target_day(p.collection_date):
-        later = sepa.add_target_days(p.collection_date, 1)
-        raise CommandError("collection_date_not_business_day", 400, later.isoformat(), next=later.isoformat())
     f = fee_settings(s)
-    if not (f.creditor_name and f.creditor_iban and f.creditor_id):
-        raise CommandError("creditor_missing", 409)
     if _fingerprint(_compute(s, run, f)) != _fingerprint(_stored(s, run)):
         raise CommandError("run_changed", 409)  # the board finalizes what it has seen, nothing else
+    collectable = list(s.scalars(select(FeeItem).where(FeeItem.run_id == run.id, FeeItem.problem == "")
+                                 .order_by(FeeItem.id)))
+    cash = s.scalar(select(func.count()).select_from(FeeItem).where(FeeItem.run_id == run.id,
+                                                                    FeeItem.problem == "cash"))
+    if not collectable and not cash:
+        raise CommandError("nothing_to_collect", 409)
+    if collectable:  # a run of cash payers only needs neither creditor data nor a collection date
+        if not (f.creditor_name and f.creditor_iban and f.creditor_id):
+            raise CommandError("creditor_missing", 409)
+        earliest = sepa.earliest_collection(today())
+        if p.collection_date is None:
+            raise CommandError("collection_date_missing", 400, earliest.isoformat(), earliest=earliest.isoformat())
+        if p.collection_date < earliest:
+            raise CommandError("collection_date_too_early", 400, earliest.isoformat(), earliest=earliest.isoformat())
+        if not sepa.target_day(p.collection_date):
+            later = sepa.add_target_days(p.collection_date, 1)
+            raise CommandError("collection_date_not_business_day", 400, later.isoformat(), next=later.isoformat())
     look = club_settings.load(s, "look", club_settings.ClubLook)
     club = look.short_name or look.name
     debits = []
-    for item in s.scalars(select(FeeItem).where(FeeItem.run_id == run.id, FeeItem.problem == "")
-                          .order_by(FeeItem.id)):
+    for item in collectable:
         payer = s.get(Member, item.payer_member_id) if item.payer_member_id else None
         if payer is None:
             continue
         debit = _debit(run, item, payer, f, club)
         item.end_to_end_id, item.mandate_ref, item.iban_hint = debit.end_to_end_id, debit.mandate_id, payer.iban_hint
         debits.append(debit)
-    if not debits:
-        raise CommandError("nothing_to_collect", 409)
-    message_id = f"VH-{run.id}-{utcnow()[:19].replace('-', '').replace(':', '').replace('T', '')}"
-    xml = sepa.pain008(message_id, sepa.Creditor(f.creditor_name, f.creditor_iban, f.creditor_bic, f.creditor_id),
-                       p.collection_date, debits)
-    stored = filestore.store().save(s, f"sepa-{run.period_start}-{run.period_end}-{run.id}.xml", "application/xml",
-                                    xml, encrypt=True, owner=f"fee_run:{run.id}")
-    run.status, run.collection_date, run.message_id = "final", p.collection_date.isoformat(), message_id
-    run.file_id, run.finalized_at = stored.id, utcnow()
+    run.status, run.finalized_at = "final", utcnow()
+    run.collection_date = p.collection_date.isoformat() if debits and p.collection_date else None
+    if debits and p.collection_date:  # only cash payers: final without a file (what they owe stays in the run)
+        message_id = f"VH-{run.id}-{utcnow()[:19].replace('-', '').replace(':', '').replace('T', '')}"
+        xml = sepa.pain008(message_id, sepa.Creditor(f.creditor_name, f.creditor_iban, f.creditor_bic,
+                                                     f.creditor_id), p.collection_date, debits)
+        stored = filestore.store().save(s, f"sepa-{run.period_start}-{run.period_end}-{run.id}.xml",
+                                        "application/xml", xml, encrypt=True, owner=f"fee_run:{run.id}")
+        run.message_id, run.file_id = message_id, stored.id
     run.file_cents, run.file_count = sum(d.amount_cents for d in debits), len(debits)
+    _charge_admissions(s, run, f)
     s.flush()
     return _run_detail(s, run)
+
+
+def _charge_admissions(s: Session, run: FeeRun, f: FeeSettings) -> None:
+    """Mark the admission fees of a final run as charged by it: those in the SEPA file and those of cash payers.
+    Admission fees of payers with a problem (no mandate and the like) stay due for the payer's next run (decisions
+    2026-12-20)."""
+    wanted: dict[tuple[int, int | None, str], int] = {}
+    for item in s.scalars(select(FeeItem).where(FeeItem.run_id == run.id)):
+        if item.problem not in ("", "cash") or (item.problem == "" and not item.end_to_end_id):
+            continue
+        for x in json.loads(item.lines):
+            if x["kind"] == "admission":
+                line = Line(**x)
+                if line.due_on is not None:
+                    wanted[(line.member_id, line.department_id, line.due_on.isoformat())] = line.amount_cents
+    if not wanted:
+        return
+    member_ids = sorted({k[0] for k in wanted})
+    for due in admissions_due(s, f, _rates(s), member_ids=member_ids):
+        charged = wanted.get((due.member.id, due.department_id, due.due_on.isoformat()))
+        if charged is None or due.charged_run_id is not None:
+            continue
+        row = _admission_row(s, due)
+        row.run_id, row.amount_cents, row.charged_cents = run.id, due.amount_cents, charged
 
 
 @command("fee_run_file", "The SEPA file of a final run, for the upload to online banking. Every download is written "
@@ -778,6 +1121,8 @@ def fee_run_cancel(ctx: Context, p: CancelIn) -> RunDetail:
     if run.status != "final":
         raise CommandError("run_not_final", 409)
     run.status, run.cancelled_at, run.cancel_reason = "cancelled", utcnow(), p.reason
+    for row in ctx.session.scalars(select(AdmissionFee).where(AdmissionFee.run_id == run.id)):
+        row.run_id, row.amount_cents, row.charged_cents = None, 0, 0  # due again; a waiver stays
     ctx.session.flush()
     return _run_detail(ctx.session, run)
 
@@ -788,3 +1133,78 @@ def fee_run_delete(ctx: Context, p: ById) -> Ok:
     modules.require(ctx, MODULE)
     ctx.session.delete(_draft(ctx.session, p.id))
     return Ok()
+
+
+# --- automatic drafts ------------------------------------------------------------------------------------------------
+
+class AutoDraftState(BaseModel):
+    """Up to which period end the automatic draft has been looked after: a draft the board deleted is not made again."""
+
+    done_until: date | None = None
+
+
+AUTO_MAX_PERIODS = 4  # how many ended periods one look goes through (after a long pause the newest ones)
+
+
+def auto_draft(s: Session) -> list[int]:
+    """Make the draft main runs of the periods that have ended since the last look, if the club wants it (setting
+    auto_draft with a start period runs_from, module on, rates set) and a period has no run yet. Never for a period
+    that starts before runs_from (Kristian, 2026-12-20: "Erst ab Start-Zeitraum"). Runs at start and once a day
+    (`jobs.py`); the audit log names the actor "system". A period counts as looked after once it has a run (a draft
+    the board deleted stays deleted); one where nobody owes anything is looked at again. Returns the new runs' ids."""
+    if not modules.enabled(s).get(MODULE, False):
+        return []
+    f = fee_settings(s)
+    if not f.auto_draft or f.runs_from is None or s.scalar(select(FeeRate.id).limit(1)) is None:
+        return []
+    day = today()
+    state = club_settings.load(s, "fees_auto", AutoDraftState)
+    ended: list[fees.Period] = []
+    p = fees.period_of(day, f.period_months, f.year_start_month)
+    while True:  # the ended periods, newest first, back to runs_from or the last one looked after
+        p = fees.period_of(p.start - timedelta(days=1), f.period_months, f.year_start_month)
+        if p.start < f.runs_from or (state.done_until is not None and p.end <= state.done_until):
+            break
+        ended.append(p)
+        if len(ended) == AUTO_MAX_PERIODS:
+            break
+    made = []
+    for period in reversed(ended):
+        if not _open_runs(s, period):
+            run_id = _auto_run(s, period)
+            if run_id is None:
+                continue  # nobody owes anything (yet): not marked, looked at again
+            made.append(run_id)
+        state = AutoDraftState(done_until=period.end)
+        club_settings.store(s, "fees_auto", state)
+    return made
+
+
+def _auto_run(s: Session, period: fees.Period) -> int | None:
+    """The draft main run of an ended period, made by "system"; undone (savepoint) when it would be empty."""
+    ctx = Context(session=s, actor="system", via="system")
+    savepoint = s.begin_nested()
+    detail = commands.run(ctx, "fee_run_create", RunCreate(period_start=period.start))
+    if not detail.items:
+        savepoint.rollback()
+        return None
+    savepoint.commit()
+    run = _load(s, detail.id)
+    run.auto = True
+    s.flush()
+    return run.id
+
+
+class FeeNotices(Out):
+    drafts: int  # draft runs of ended periods waiting to be checked
+    auto_drafts: int  # of them made automatically
+    draft_ids: list[int]  # their ids (the web app lets the board put a notice off until later)
+
+
+@command("fee_notices", "What waits for the board in the fees: draft runs of ended periods to check (also those "
+         "Vereinsheim made itself).", input=Empty, output=FeeNotices, method="GET", path="/fees/notices", tag="fees")
+def fee_notices(ctx: Context, _: Empty) -> FeeNotices:
+    modules.require(ctx, MODULE)
+    rows = list(ctx.session.execute(select(FeeRun.id, FeeRun.auto).where(
+        FeeRun.status == "draft", FeeRun.period_end < today().isoformat()).order_by(FeeRun.id)))
+    return FeeNotices(drafts=len(rows), auto_drafts=sum(1 for _, a in rows if a), draft_ids=[i for i, _ in rows])

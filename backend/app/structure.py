@@ -11,14 +11,14 @@ clears (then the level above applies).
 from typing import Annotated
 
 from pydantic import BaseModel, StringConstraints
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, command
 from .dates import today
 from .members import department_current, member_current
-from .models import Department, Member, MemberDepartment, MemberGroup, SportGroup
+from .models import AdmissionFee, Department, Member, MemberDepartment, MemberGroup, SportGroup
 from .schemas import ById, Empty, In, Name, Ok, Out
 
 Description = Annotated[str, StringConstraints(max_length=500)]
@@ -280,6 +280,12 @@ def department_delete(ctx: Context, p: ById) -> Ok:
     groups = s.scalar(select(func.count()).select_from(SportGroup).where(SportGroup.department_id == d.id)) or 0
     if members or groups:
         raise CommandError("department_in_use", 409, members, groups)
+    # charged admission fees are history of the fees: they keep the department (deleting it is refused)
+    charged = s.scalar(select(func.count()).select_from(AdmissionFee).where(
+        AdmissionFee.department_id == d.id, AdmissionFee.run_id.is_not(None))) or 0
+    if charged:
+        raise CommandError("department_has_admissions", 409, charged)
+    s.execute(delete(AdmissionFee).where(AdmissionFee.department_id == d.id))  # waivers of fees no longer due
     s.delete(d)
     return Ok()
 

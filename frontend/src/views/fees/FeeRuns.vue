@@ -10,15 +10,17 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { euros } from "../../money";
+import { isPutOff, loadFeeNotices, putOff } from "../../notices";
 
 interface Line {
   key: string;
   member_id: number;
   name: string;
   department: string;
-  kind: "person" | "family";
+  kind: "person" | "family" | "admission";
   months: number;
   amount_cents: number;
+  due_on?: string;
 }
 interface Item {
   id: number;
@@ -42,6 +44,9 @@ interface Run {
   collectable_cents: number;
   payers: number;
   problems: number;
+  cash: number;
+  cash_cents: number;
+  auto: boolean;
   has_file: boolean;
   file_cents: number;
   file_count: number;
@@ -52,6 +57,14 @@ interface Run {
 
 const { t, locale } = useI18n();
 const runs = ref<Run[]>([]);
+interface Admission {
+  member_id: number;
+  name: string;
+  department: string;
+  due_on: string;
+  to_pay_cents: number;
+}
+const openAdmissions = ref<Admission[]>([]);
 const open = ref<(Run & { items: Item[] }) | null>(null);
 const period = ref({ period_months: 6, year_start_month: 1 });
 const { error, busy, run } = useAction();
@@ -73,15 +86,34 @@ const newKind = ref<"main" | "supplement">("main");
 const collection = ref(addDays(todayIso(), 5));
 const label = (r: Run) => `${formatDay(r.period_start, locale.value)} – ${formatDay(r.period_end, locale.value)}`;
 // The run list tells the board which runs still matter: a final run with a file not yet downloaded is the next step.
+// drafts Vereinsheim made itself after a period ended: shown on top until the board finalizes or deletes them, or puts
+// the notice off until tomorrow ("Later")
+const laterTick = ref(0);
+const autoDrafts = computed(() => {
+  void laterTick.value;
+  return runs.value.filter((r) => r.status === "draft" && r.auto && r.period_end < todayIso() && r.id !== open.value?.id && !isPutOff(r.id));
+});
+function later(r: Run): void {
+  putOff(r.id);
+  laterTick.value++;
+}
+// what goes into the SEPA file (draft: would go; final: went) and what is to be collected in cash
+const debitCents = (r: Run) => (r.status === "draft" ? r.collectable_cents : r.file_cents);
+const debitPayers = (r: Run) => (r.status === "draft" ? r.payers - r.problems - r.cash : r.file_count);
+const cashOnly = computed(() => !!open.value && open.value.status === "draft" && debitPayers(open.value) === 0 && open.value.cash > 0);
+const cancelling = ref<{ reason: string } | null>(null);
 const nextStep = (r: Run) =>
   r.status === "draft" ? t("fees.runs.next.check") : r.status === "final" && !r.downloaded_at ? t("fees.runs.next.download") : "";
 
 async function load(): Promise<void> {
-  const [list, settings] = await Promise.all([
+  const [list, settings, admissions] = await Promise.all([
     api.get<{ items: Run[] }>("/fees/runs"),
     api.get<{ period_months: number; year_start_month: number }>("/fees/settings"),
+    api.get<{ items: Admission[] }>("/fees/admissions", { open: true }),
   ]);
   runs.value = list.items;
+  openAdmissions.value = admissions.items;
+  void loadFeeNotices().catch(() => undefined);
   period.value = settings;
   if (!newPeriod.value) newPeriod.value = lastPeriodDay.value;
 }
@@ -89,6 +121,7 @@ async function load(): Promise<void> {
 const show = (id: number) =>
   run(async () => {
     open.value = await api.get(`/fees/runs/${id}`);
+    cancelling.value = null;
   });
 
 async function create(): Promise<void> {
@@ -114,9 +147,13 @@ const recalculate = () =>
 
 async function finalize(): Promise<void> {
   const r = open.value;
-  if (!r || !confirm(t("fees.runs.confirmFinalize", [formatDay(collection.value, locale.value), euros(r.collectable_cents, locale.value)]))) return;
+  if (!r) return;
+  const question = cashOnly.value
+    ? t("fees.runs.confirmFinalizeCash", [euros(r.cash_cents, locale.value)])
+    : t("fees.runs.confirmFinalize", [formatDay(collection.value, locale.value), euros(r.collectable_cents, locale.value)]);
+  if (!confirm(question)) return;
   await run(async () => {
-    open.value = await api.post(`/fees/runs/${r.id}/finalize`, { collection_date: collection.value });
+    open.value = await api.post(`/fees/runs/${r.id}/finalize`, cashOnly.value ? {} : { collection_date: collection.value });
     await load();
   });
   // the server names the first possible day: take it, so the next try works
@@ -135,13 +172,14 @@ const remove = () =>
     await load();
   });
 
+// cancelling asks for the reason in a small form under the button (no browser prompt)
 const cancel = () =>
   run(async () => {
     const r = open.value;
-    if (!r) return;
-    const reason = prompt(t("fees.runs.cancelReason"))?.trim();
-    if (!reason) return;
+    const reason = cancelling.value?.reason.trim();
+    if (!r || !reason) return;
     open.value = await api.post(`/fees/runs/${r.id}/cancel`, { reason });
+    cancelling.value = null;
     await load();
   });
 
@@ -159,6 +197,13 @@ onMounted(() => run(load));
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
+    <div v-for="r in autoDrafts" :key="r.id" class="note auto-note">
+      <span>{{ t("fees.runs.autoNotice", [label(r)]) }}</span>
+      <span class="auto-actions">
+        <button type="button" class="primary" :disabled="busy" @click="show(r.id)">{{ t("fees.runs.autoOpen") }}</button>
+        <button type="button" @click="later(r)">{{ t("fees.runs.autoLater") }}</button>
+      </span>
+    </div>
     <form class="card actions new" @submit.prevent="create">
       <label class="field">
         <span>{{ t("fees.runs.dayInPeriod") }}</span>
@@ -179,18 +224,24 @@ onMounted(() => run(load));
       <div class="title">
         <h2>{{ label(open) }}</h2>
         <span v-if="open.kind === 'supplement'" class="tag">{{ t("fees.runs.kinds.supplement") }}</span>
+        <span v-if="open.auto" class="tag">{{ t("fees.runs.auto") }}</span>
         <span class="tag" :class="open.status">{{ t(`fees.runs.status.${open.status}`) }}</span>
         <span class="spacer" />
         <button type="button" @click="open = null">{{ t("common.close") }}</button>
       </div>
-      <p v-if="open.status === 'draft'">
-        {{ t("fees.runs.summary", [euros(open.collectable_cents, locale), open.payers - open.problems, euros(open.total_cents, locale)]) }}
+      <p v-if="open.status === 'draft'" class="parts">
+        <span>{{ t("fees.runs.summaryTotal", [euros(open.total_cents, locale)]) }}</span>
+        <span v-if="debitPayers(open)">{{ t("fees.runs.partDebit", { amount: euros(open.collectable_cents, locale), n: debitPayers(open) }, debitPayers(open)) }}</span>
+        <span v-if="open.cash">{{ t("fees.runs.partCash", { amount: euros(open.cash_cents, locale), n: open.cash }, open.cash) }}</span>
         <strong v-if="open.problems" class="warn">{{ t("fees.runs.problems", [open.problems]) }}</strong>
       </p>
-      <p v-else>
-        {{ t("fees.runs.fileSummary", [euros(open.file_cents, locale), open.file_count, formatDay(open.collection_date, locale)]) }}
+      <p v-else class="parts">
+        <span v-if="open.has_file">{{ t("fees.runs.fileSummary", [euros(open.file_cents, locale), open.file_count, formatDay(open.collection_date, locale)]) }}</span>
+        <span v-else>{{ t("fees.runs.noFile") }}</span>
+        <span v-if="open.cash">{{ t("fees.runs.partCash", { amount: euros(open.cash_cents, locale), n: open.cash }, open.cash) }}</span>
         <strong v-if="open.problems" class="warn">{{ t("fees.runs.problemsOutside", [open.problems]) }}</strong>
       </p>
+      <p v-if="open.auto && open.status === 'draft'" class="muted">{{ t("fees.runs.autoHint") }}</p>
       <p v-if="open.status === 'cancelled'" class="note">{{ t("fees.runs.cancelledBecause", [open.cancel_reason]) }}</p>
       <table class="list">
         <thead>
@@ -201,20 +252,21 @@ onMounted(() => run(load));
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in open.items" :key="item.id" :class="{ problem: item.problem }">
+          <tr v-for="item in open.items" :key="item.id" :class="{ problem: item.problem && item.problem !== 'cash' }">
             <td>
               <RouterLink v-if="item.payer_member_id" :to="{ name: 'member', params: { id: item.payer_member_id } }">{{ item.payer_name }}</RouterLink>
               <span v-else>{{ item.payer_name }}</span>
               <span v-if="item.family_id" class="muted small"> · {{ t("fees.runs.familyPayer") }}</span>
               <div v-if="item.iban_hint" class="muted small">{{ item.iban_hint }}</div>
-              <div v-if="item.problem" class="warn small">{{ t(`fees.runs.problem.${item.problem}`) }}</div>
+              <div v-if="item.problem" class="small" :class="item.problem === 'cash' ? 'muted' : 'warn'">{{ t(`fees.runs.problem.${item.problem}`) }}</div>
             </td>
             <td :data-label="t('fees.runs.for')">
               <div v-for="(line, i) in item.lines" :key="i" class="small line">
                 <span>
-                  {{ line.name }} · {{ line.department || t("fees.rates.base") }}
+                  <template v-if="line.kind === 'admission'">{{ line.name }} · {{ t("fees.rates.kinds.admission") }} {{ line.department || t("fees.runs.club") }}</template>
+                  <template v-else>{{ line.name }} · {{ line.department || t("fees.rates.base") }}</template>
                   <span v-if="line.kind === 'family'" class="muted">({{ t("fees.rates.kinds.family") }})</span>
-                  <span class="muted"> · {{ t("fees.runs.months", [line.months]) }}</span>
+                  <span v-if="line.months" class="muted"> · {{ t("fees.runs.months", [line.months]) }}</span>
                 </span>
                 <span v-if="line.amount_cents" class="num muted">{{ euros(line.amount_cents, locale) }}</span>
               </div>
@@ -225,13 +277,13 @@ onMounted(() => run(load));
       </table>
       <div v-if="open.status === 'draft'" class="actions finish">
         <button type="button" :disabled="busy" @click="recalculate">{{ t("fees.runs.recalculate") }}</button>
-        <label class="field">
+        <label v-if="!cashOnly" class="field">
           <span>{{ t("fees.runs.collectionDate") }}</span>
           <input v-model="collection" type="date" :min="addDays(todayIso(), 1)" required />
         </label>
-        <button class="primary" type="button" :disabled="busy" @click="finalize">{{ t("fees.runs.finalize") }}</button>
+        <button class="primary" type="button" :disabled="busy" @click="finalize">{{ t(cashOnly ? "fees.runs.finalizeCash" : "fees.runs.finalize") }}</button>
       </div>
-      <p v-if="open.status === 'draft'" class="muted small">{{ t("fees.runs.collectionHint") }}</p>
+      <p v-if="open.status === 'draft'" class="muted small">{{ t(cashOnly ? "fees.runs.finalizeCashHint" : "fees.runs.collectionHint") }}</p>
       <div v-else class="actions">
         <a v-if="open.has_file" class="button" :class="{ primary: open.status === 'final' }" :href="`/api/v1/fees/runs/${open.id}/file`" @click="downloaded">{{ t("fees.runs.download") }}</a>
         <span v-if="open.downloaded_at" class="muted">{{ t("fees.runs.downloadedAt", [formatDay(open.downloaded_at.slice(0, 10), locale)]) }}</span>
@@ -239,8 +291,34 @@ onMounted(() => run(load));
       <p v-if="open.status === 'final'" class="muted">{{ t("fees.runs.uploadHint") }}</p>
       <div class="actions">
         <button v-if="open.status === 'draft'" type="button" class="danger" :disabled="busy" @click="remove">{{ t("fees.runs.delete") }}</button>
-        <button v-if="open.status === 'final'" type="button" class="danger" :disabled="busy" @click="cancel">{{ t("fees.runs.cancel") }}</button>
+        <button v-if="open.status === 'final' && !cancelling" type="button" class="danger" :disabled="busy" @click="cancelling = { reason: '' }">{{ t("fees.runs.cancel") }}</button>
       </div>
+      <form v-if="open.status === 'final' && cancelling" class="inline-box stack" @submit.prevent="cancel">
+        <label class="field">
+          <span>{{ t("fees.runs.cancelReason") }}</span>
+          <input v-model="cancelling.reason" maxlength="500" required />
+        </label>
+        <p class="muted small">{{ t("fees.runs.cancelHint") }}</p>
+        <div class="actions">
+          <button type="submit" class="danger" :disabled="busy || !cancelling.reason.trim()">{{ t("fees.runs.cancelConfirm") }}</button>
+          <button type="button" @click="cancelling = null">{{ t("common.cancel") }}</button>
+        </div>
+      </form>
+    </section>
+
+    <section v-if="openAdmissions.length" class="card stack">
+      <h2>{{ t("fees.runs.openAdmissions") }}</h2>
+      <p class="muted">{{ t("fees.runs.openAdmissionsHint") }}</p>
+      <table class="list">
+        <tbody>
+          <tr v-for="a in openAdmissions" :key="`${a.member_id}-${a.department}-${a.due_on}`">
+            <td><RouterLink :to="{ name: 'member', params: { id: a.member_id } }">{{ a.name }}</RouterLink></td>
+            <td>{{ a.department || t("fees.runs.club") }}</td>
+            <td class="num">{{ formatDay(a.due_on, locale) }}</td>
+            <td class="num">{{ euros(a.to_pay_cents, locale) }}</td>
+          </tr>
+        </tbody>
+      </table>
     </section>
 
     <section class="card">
@@ -252,9 +330,13 @@ onMounted(() => run(load));
             <td>
               <a href="#" @click.prevent="show(r.id)">{{ label(r) }}</a>
               <span v-if="r.kind === 'supplement'" class="muted small"> · {{ t("fees.runs.kinds.supplement") }}</span>
+              <span v-if="r.auto" class="muted small"> · {{ t("fees.runs.auto") }}</span>
             </td>
             <td><span class="tag" :class="r.status">{{ t(`fees.runs.status.${r.status}`) }}</span></td>
-            <td class="num">{{ euros(r.status === "draft" ? r.total_cents : r.file_cents, locale) }}</td>
+            <td class="num">
+              {{ euros(r.total_cents, locale) }}
+              <div v-if="r.cash" class="muted small">{{ t("fees.runs.listParts", { cash: euros(r.cash_cents, locale), debit: euros(debitCents(r), locale) }) }}</div>
+            </td>
             <td>
               <span v-if="r.problems" class="warn">{{ t("fees.runs.problems", [r.problems]) }}</span>
               <span v-if="nextStep(r)" class="muted small next">{{ nextStep(r) }}</span>
@@ -315,5 +397,28 @@ tr.problem td {
 }
 .finish {
   align-items: flex-end;
+}
+.finish button {
+  max-width: 100%;
+  white-space: normal;
+}
+.parts > * + * {
+  margin-left: 0.35em;
+}
+.auto-actions {
+  display: flex;
+  gap: 8px;
+}
+.inline-box {
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--panel2);
+}
+.auto-note {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
 }
 </style>

@@ -3,7 +3,10 @@
 Start: `uvicorn app.main:create_app --factory` (the image does this). Settings come from the environment.
 """
 
+import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Response
@@ -12,7 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from . import __version__, api, auth, brand, db
+from . import __version__, api, auth, brand, db, jobs
 from .commands import CommandError
 from .config import ConfigError, settings
 
@@ -65,7 +68,7 @@ def create_app() -> FastAPI:
     # The reference for people is in the app (Settings › API); agents read /api/openapi.json. FastAPI's own pages
     # load their scripts from a CDN, which the CSP (and "works without internet") rules out.
     app = FastAPI(title="Vereinsheim", version=__version__, docs_url=None, redoc_url=None,
-                  openapi_url="/api/openapi.json")
+                  openapi_url="/api/openapi.json", lifespan=lifespan)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(SecurityHeaders)
 
@@ -86,6 +89,16 @@ def create_app() -> FastAPI:
     if cfg.web_dir and cfg.web_dir.is_dir():
         mount_web(app, cfg.web_dir)
     return app
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """The daily jobs (automatic draft fee run) run beside the web app, at start and then every night."""
+    task = asyncio.create_task(jobs.loop())
+    try:
+        yield
+    finally:
+        task.cancel()
 
 
 def mount_web(app: FastAPI, web_dir: Path) -> None:

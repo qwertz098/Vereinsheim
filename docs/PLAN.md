@@ -24,6 +24,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Abrechnungszeitraum konfigurierbar (bei uns: Halbjahr).
 - Kündigungsfrist konfigurierbar (bei uns: 6 Wochen vor Ende des Halbjahres, Austritt wirkt zum Periodenende).
 - Einzug nachträglich nach Ende des Zeitraums, damit Ein- und Austritte feststehen.
+- Beitragsläufe von Hand oder automatisch, nach Wahl des Admins (Vorgabe: von Hand). Automatisch entsteht der Entwurf nach Ende des Zeitraums, erst ab einem Start-Zeitraum, und wird als Hinweis gezeigt; Prüfen, Abschließen und Hochladen der SEPA-Datei bleiben beim Vorstand (ergänzt 20.12.2026).
 - Anteilige Beiträge bei Eintritt und Austritt; angefangene Zeiträume werden voll berechnet.
 - Die App erzeugt eine SEPA-Lastschriftdatei (XML, pain.008) für den Upload ins Online-Banking.
 - Rückmeldung „bezahlt“: von Hand und aus dem Kontoauszug (camt.053/054 oder CSV); offene Posten, Hinweis am Mitglied, Zahlungserinnerung, Rücklastschrift-Gebühr (ergänzt 20.12.2026).

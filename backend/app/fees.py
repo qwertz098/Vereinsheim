@@ -12,6 +12,9 @@ Rules (plan, "Beiträge und SEPA"; settings in `FeeSettings`):
   (decisions 2026-12-20).
 - A member who leaves a department and comes back within a period pays each month once.
 - Members marked as exempt (honorary members) pay nothing.
+- Who left and joined again pays for the months of every membership in the period, each month once.
+- Admission fees (rates of kind "admission") are due once on joining the club or a department; their amount comes
+  from the rates in force on that day (`admission_amount`), by the category on that day.
 """
 
 from dataclasses import dataclass, field
@@ -86,7 +89,7 @@ class Category:
 
 @dataclass(frozen=True)
 class Rate:
-    kind: Literal["person", "family"]
+    kind: Literal["person", "family", "admission"]
     department_id: int | None  # None: the club's base fee
     category_id: int | None  # person rates: None is the standard rate
     amount_cents: int
@@ -104,6 +107,7 @@ class MemberFacts:
     exempt: bool = False
     family_id: int | None = None
     departments: tuple[tuple[int, date, date | None], ...] = ()  # (department, from, until)
+    earlier: tuple[tuple[date, date], ...] = ()  # earlier memberships (from, until) of someone who joined again
 
 
 @dataclass(frozen=True)
@@ -131,7 +135,7 @@ class Rates:
         for r in sorted((r for r in rates if r.valid_from <= day), key=lambda r: r.valid_from):
             if r.kind == "person":
                 out.person[(r.department_id, r.category_id)] = r.amount_cents
-            else:
+            elif r.kind == "family":
                 out.family[r.department_id] = r.amount_cents
         return out
 
@@ -140,6 +144,19 @@ class Rates:
         if (department_id, category_id) in self.person:
             return self.person[(department_id, category_id)]
         return self.person.get((department_id, None))
+
+
+def admission_amount(rates: list[Rate], department_id: int | None, category_id: int | None, day: date) -> int | None:
+    """The admission fee for joining the club (None) or a department on `day`: the category's rate, else the
+    standard one; None if the club has no such admission fee."""
+    held: dict[int | None, Rate] = {}
+    for r in rates:
+        if r.kind == "admission" and r.department_id == department_id and r.valid_from <= day:
+            if r.category_id in (category_id, None) and (r.category_id not in held
+                                                          or held[r.category_id].valid_from < r.valid_from):
+                held[r.category_id] = r
+    rate = held.get(category_id) if category_id is not None and category_id in held else held.get(None)
+    return rate.amount_cents if rate else None
 
 
 def category_of(m: MemberFacts, categories: list[Category], day: date) -> int | None:
@@ -177,6 +194,8 @@ def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Cate
         if m.exempt:
             continue
         club = month_set(period, m.joined_on, m.left_on)
+        for began, ended in m.earlier:
+            club |= month_set(period, began, ended)
         if not club:
             continue
         category = category_of(m, categories, period.start)

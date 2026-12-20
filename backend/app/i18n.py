@@ -52,6 +52,25 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Das Modul „{0}“ ist ausgeschaltet (Einstellungen › Module).",
     },
     "name_taken": {"en": "The name “{0}” is taken.", "de": "Der Name „{0}“ ist schon vergeben."},
+    "department_has_admissions": {
+        "en": "Fee runs have charged {0} admission fees for this department; it stays for the record. Rename it "
+              "instead.",
+        "de": "Beitragsläufe haben für diesen Bereich {0} Aufnahmegebühren abgerechnet; er bleibt deshalb erhalten. "
+              "Stattdessen umbenennen.",
+    },
+    "collection_date_missing": {
+        "en": "Please give the collection date (at the earliest {0}).",
+        "de": "Bitte das Einzugsdatum angeben (frühestens {0}).",
+    },
+    "earlier_unknown": {
+        "en": "Earlier membership {0} is not one of this member.",
+        "de": "Die frühere Mitgliedschaft {0} gehört nicht zu diesem Mitglied.",
+    },
+    "earlier_overlap": {
+        "en": "Memberships overlap or are in the wrong order; each must end before the next one starts.",
+        "de": "Mitgliedschaften überschneiden sich oder stehen in falscher Reihenfolge; jede muss enden, bevor die "
+              "nächste beginnt.",
+    },
     "department_in_use": {
         "en": "The department still has {0} memberships (also former) and {1} groups. Rename it, or move the groups "
               "and end the memberships first.",
@@ -171,8 +190,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Erst die Gläubigerdaten des Vereins eintragen (Beiträge › Einstellungen: Name, IBAN, Gläubiger-ID).",
     },
     "nothing_to_collect": {
-        "en": "No payer in this run has a complete SEPA mandate (IBAN, reference, date).",
-        "de": "Kein Zahler in diesem Lauf hat ein vollständiges SEPA-Mandat (IBAN, Referenz, Datum).",
+        "en": "No payer in this run has a complete SEPA mandate (IBAN, reference, date) or pays in cash.",
+        "de": "Kein Zahler in diesem Lauf hat ein vollständiges SEPA-Mandat (IBAN, Referenz, Datum) oder zahlt bar.",
     },
     "link_invalid": {
         "en": "This link is not valid (any more). Please ask the club for a new one.",
@@ -216,6 +235,30 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "application_done": {
         "en": "This sign-up was accepted already.", "de": "Diese Anmeldung wurde schon angenommen."},
+    "not_left": {
+        "en": "This member has not left yet; only a former member (after the leaving day) can join again.",
+        "de": "Dieses Mitglied ist noch nicht ausgetreten; erst nach dem Austrittstag kann es wieder eintreten.",
+    },
+    "joined_before_left": {
+        "en": "The new membership must start after the last leaving day ({0}).",
+        "de": "Die neue Mitgliedschaft muss nach dem letzten Austrittstag ({0}) beginnen.",
+    },
+    "admission_charged": {
+        "en": "This admission fee was charged by fee run {0}; it can no longer be waived there.",
+        "de": "Diese Aufnahmegebühr wurde mit dem Beitragslauf {0} berechnet; erlassen geht dort nicht mehr.",
+    },
+    "waiver_too_high": {
+        "en": "The amount waived is higher than the admission fee.",
+        "de": "Der erlassene Betrag ist höher als die Aufnahmegebühr.",
+    },
+    "rejoin_charged": {
+        "en": "Fee run {0} has charged fees of this membership; cancel that run first.",
+        "de": "Der Beitragslauf {0} hat schon Beiträge dieser Mitgliedschaft abgerechnet; erst den Lauf stornieren.",
+    },
+    "not_rejoined": {
+        "en": "This member has no earlier membership to go back to.",
+        "de": "Dieses Mitglied hat keine frühere Mitgliedschaft, zu der es zurückgehen könnte.",
+    },
     "internal": {"en": "Something went wrong on the server.", "de": "Auf dem Server ist etwas schiefgegangen."},
 }
 

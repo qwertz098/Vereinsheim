@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
@@ -10,6 +10,7 @@ import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { LOCALES } from "../../i18n";
 import { modules } from "../../modules";
+import { euros, fromCents, toCents } from "../../money";
 import { groupOptions } from "../../structure";
 import type { Contact, ContactKind, Family, GroupRole, Member, Structure } from "../../types";
 
@@ -25,6 +26,7 @@ type Form = Record<(typeof DATES)[number] | (typeof TEXTS)[number], string> & {
   iban: string;
   removeIban: boolean;
   departments: { id: number | null; department_id: number | null; joined_on: string; left_on: string }[];
+  earlier: { id: number; joined_on: string; notice_on: string; left_on: string }[];
   groups: { group_id: number; role: GroupRole }[];
   contacts: ContactForm[];
 };
@@ -38,6 +40,7 @@ const form = ref<Form | null>(null);
 const snapshot = ref("");
 const structure = ref<Structure | null>(null);
 const families = ref<{ id: number; label: string }[]>([]);
+const familyList = ref<Family[]>([]);
 const shownIban = ref("");
 const addGroup = ref<number | null>(null);
 const groups = groupOptions(structure);
@@ -46,9 +49,27 @@ const { error, busy, done, run } = useAction();
 interface FeeInfo {
   category_id: number | null;
   exempt: boolean;
+  pay_cash: boolean;
   category_now: number | null;
 }
 const fee = ref<FeeInfo | null>(null);
+interface Admission {
+  department_id: number | null;
+  department: string;
+  due_on: string;
+  amount_cents: number;
+  waived_all: boolean;
+  waived_cents: number;
+  waive_reason: string;
+  to_pay_cents: number;
+  charged_run_id: number | null;
+}
+const admissions = ref<Admission[]>([]);
+const rejoinOn = ref("");
+// joining again and taking it back are confirmed in small boxes in the form (no browser dialogs)
+const rejoinAsk = ref(false);
+const undoAsk = ref(false);
+const editEarlier = ref(false);
 interface ConsentAnswer {
   topic: string;
   title: string;
@@ -81,6 +102,7 @@ function toForm(m: Member | null): Form {
   f.iban = "";
   f.removeIban = false;
   f.departments = (m?.departments ?? []).map((x) => ({ id: x.id, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on ?? "" }));
+  f.earlier = (m?.earlier ?? []).map((e) => ({ id: e.id, joined_on: e.joined_on, notice_on: e.notice_on ?? "", left_on: e.left_on }));
   f.groups = (m?.groups ?? []).map((g) => ({ group_id: g.group_id, role: g.role }));
   f.contacts = (m?.contacts ?? []).map((c) => ({ ...c, whatsapp_on: c.whatsapp_on ?? "", consentWas: c.whatsapp_on ?? "" }));
   return f;
@@ -91,18 +113,106 @@ function adopt(m: Member | null): void {
   form.value = toForm(m);
   snapshot.value = JSON.stringify(form.value);
   shownIban.value = "";
+  rejoinAsk.value = false;
+  undoAsk.value = false;
+  editEarlier.value = false;
 }
 
 async function load(): Promise<void> {
   const [s, f] = await Promise.all([api.get<Structure>("/departments"), api.get<{ items: Family[] }>("/families")]);
   structure.value = s;
   families.value = f.items.map((x) => ({ id: x.id, label: x.name }));
+  familyList.value = f.items;
   adopt(isNew.value ? null : await api.get<Member>(`/members/${route.params.id}`));
   if (!isNew.value) consentAnswers.value = (await api.get<{ items: ConsentAnswer[] }>(`/members/${route.params.id}/consents`)).items;
   if (modules.fees) {
     feeCategories.value = (await api.get<{ items: { id: number; name: string }[] }>("/fees/categories")).items;
-    fee.value = isNew.value ? { category_id: null, exempt: false, category_now: null } : await api.get<FeeInfo>(`/members/${route.params.id}/fee`);
+    fee.value = isNew.value ? { category_id: null, exempt: false, pay_cash: false, category_now: null } : await api.get<FeeInfo>(`/members/${route.params.id}/fee`);
     feeLoaded.value = JSON.stringify(fee.value);
+    if (!isNew.value) await loadAdmissions();
+  }
+}
+
+async function loadAdmissions(): Promise<void> {
+  admissions.value = (await api.get<{ items: Admission[] }>("/fees/admissions", { member_id: String(route.params.id) })).items;
+}
+
+// The waiver of one admission fee, edited in a small form under its line (no browser prompts: they read badly on
+// phones and cannot show the amount and the reason together).
+interface Waiver {
+  key: string;
+  all: boolean;
+  amount: string;
+  reason: string;
+  amountWrong: boolean;
+}
+const waiver = ref<Waiver | null>(null);
+const admissionKey = (a: Admission) => `${a.department_id ?? 0}:${a.due_on}`;
+
+function startWaiver(a: Admission): void {
+  waiver.value = {
+    key: admissionKey(a),
+    all: a.waived_all || !a.waived_cents,
+    amount: fromCents(a.waived_cents || a.amount_cents),
+    reason: a.waive_reason,
+    amountWrong: false,
+  };
+}
+
+async function saveWaiver(a: Admission, takeBack = false): Promise<void> {
+  const w = waiver.value;
+  let cents = 0;
+  if (!takeBack && w && !w.all) {
+    const value = toCents(w.amount);
+    w.amountWrong = value === null || value <= 0;
+    if (w.amountWrong) return;
+    cents = value ?? 0;
+  }
+  const waiverBody = {
+    member_id: Number(route.params.id), department_id: a.department_id, due_on: a.due_on,
+    waived_all: !takeBack && !!w?.all, waived_cents: cents, reason: takeBack ? "" : (w?.reason.trim() ?? ""),
+  };
+  await run(async () => {
+    await api.put("/fees/admissions/waiver", waiverBody);
+    waiver.value = null;
+    await loadAdmissions();
+  });
+}
+
+// The day after the leaving day: the first day a new membership can start.
+const dayAfter = (iso: string | null | undefined) => {
+  if (!iso) return undefined;
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
+
+// In a family the payer decides about paying in cash (the family's fees go with the payer).
+const family = computed(() => familyList.value.find((x) => x.id === loaded.value?.family?.id) ?? null);
+const familyPayer = computed(() => family.value?.members.find((x) => x.id === family.value?.payer_member_id) ?? null);
+const cashByPayer = computed(() => !!family.value && family.value.payer_member_id !== loaded.value?.id);
+
+// open admission fees of the current membership: they go when joining again is taken back
+const undoAdmissions = computed(() =>
+  admissions.value.filter((a) => !a.charged_run_id && !!loaded.value && a.due_on >= loaded.value.joined_on),
+);
+
+async function rejoin(): Promise<void> {
+  if (!rejoinOn.value) return;
+  const m = await run(() => api.post<Member>(`/members/${route.params.id}/rejoin`, { joined_on: rejoinOn.value }));
+  if (m) {
+    adopt(m);
+    rejoinOn.value = "";
+    if (modules.fees) await run(loadAdmissions);
+  }
+}
+
+async function undoRejoin(): Promise<void> {
+  if (!loaded.value?.earlier.length) return;
+  const m = await run(() => api.post<Member>(`/members/${route.params.id}/rejoin/undo`));
+  if (m) {
+    adopt(m);
+    if (modules.fees) await run(loadAdmissions);
   }
 }
 
@@ -130,6 +240,8 @@ function body(): Record<string, unknown> {
   else if (f.removeIban) out.iban = null;
   if (changed("departments"))
     out.departments = f.departments.map((x) => ({ id: x.id ?? undefined, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on || null }));
+  if (changed("earlier"))
+    out.earlier = f.earlier.map((e) => ({ id: e.id, joined_on: e.joined_on, notice_on: e.notice_on || null, left_on: e.left_on }));
   if (changed("groups")) out.groups = f.groups;
   if (changed("contacts"))
     out.contacts = f.contacts.map(({ consentWas: _was, whatsapp_on, ...c }) => ({ ...c, whatsapp_on: whatsapp_on || null }));
@@ -142,7 +254,7 @@ async function save(): Promise<void> {
   );
   if (!saved) return;
   if (fee.value && JSON.stringify(fee.value) !== feeLoaded.value) {
-    const feeBody = { category_id: fee.value.category_id, exempt: fee.value.exempt };
+    const feeBody = { category_id: fee.value.category_id, exempt: fee.value.exempt, pay_cash: fee.value.pay_cash };
     const updated = await run(() => api.patch<FeeInfo>(`/members/${saved.id}/fee`, feeBody));
     if (updated) {
       fee.value = updated;
@@ -211,6 +323,14 @@ function warnOnLeave(event: BeforeUnloadEvent): void {
 window.addEventListener("beforeunload", warnOnLeave);
 onBeforeUnmount(() => window.removeEventListener("beforeunload", warnOnLeave));
 onBeforeRouteLeave(() => !dirty.value || confirm(t("common.discardChanges")));
+onBeforeRouteUpdate(() => !dirty.value || confirm(t("common.discardChanges")));
+// another member opened from here (the family payer): the same view, so load the new one
+watch(
+  () => route.params.id,
+  (id, before) => {
+    if (id && id !== before && route.name === "member") void run(load);
+  },
+);
 </script>
 
 <template>
@@ -283,6 +403,52 @@ onBeforeRouteLeave(() => !dirty.value || confirm(t("common.discardChanges")));
         <button type="button" @click="suggestLeaving">{{ t("members.suggestLeaving") }}</button>
       </div>
       <p v-if="form.left_on" class="muted">{{ t("members.leavingHint") }}</p>
+      <div v-if="loaded?.status === 'left'" class="actions rejoin">
+        <label class="field">
+          <span>{{ t("members.rejoinOn") }}</span>
+          <input v-model="rejoinOn" type="date" :min="dayAfter(loaded.left_on)" @input="rejoinAsk = false" />
+        </label>
+        <button v-if="!rejoinAsk" type="button" :disabled="busy || !rejoinOn || dirty" @click="rejoinAsk = true">{{ t("members.rejoin") }}</button>
+        <span v-if="dirty" class="muted">{{ t("members.rejoinSaveFirst") }}</span>
+      </div>
+      <div v-if="rejoinAsk && rejoinOn" class="inline-box">
+        <p>{{ t("members.rejoinHint", [formatDay(rejoinOn, locale)]) }}</p>
+        <div class="actions">
+          <button type="button" class="primary" :disabled="busy || dirty" @click="rejoin">{{ t("members.rejoinConfirm") }}</button>
+          <button type="button" @click="rejoinAsk = false">{{ t("common.cancel") }}</button>
+        </div>
+      </div>
+      <div v-if="loaded?.earlier.length" class="earlier">
+        <span class="muted">
+          {{ t("members.earlier") }}:
+          {{ loaded.earlier.map((e) => `${formatDay(e.joined_on, locale)} – ${formatDay(e.left_on, locale)}`).join(", ") }}
+        </span>
+        <button v-if="!editEarlier" type="button" class="link" :disabled="busy" @click="editEarlier = true">{{ t("members.earlierCorrect") }}</button>
+        <button v-if="!undoAsk" type="button" class="link" :disabled="busy || dirty" @click="undoAsk = true">{{ t("members.rejoinUndo") }}</button>
+      </div>
+      <div v-if="editEarlier" class="inline-box stack">
+        <p class="muted small">{{ t("members.earlierHint") }}</p>
+        <div v-for="e in form.earlier" :key="e.id" class="fields row-line">
+          <label class="field"><span>{{ t("members.joinedOn") }}</span><input v-model="e.joined_on" type="date" required /></label>
+          <label class="field"><span>{{ t("members.noticeOn") }}</span><input v-model="e.notice_on" type="date" /></label>
+          <label class="field"><span>{{ t("members.leftOn") }}</span><input v-model="e.left_on" type="date" required /></label>
+        </div>
+      </div>
+      <div v-if="undoAsk && loaded?.earlier.length" class="inline-box">
+        <p>
+          {{ t("members.rejoinUndoHint", [formatDay(loaded.joined_on, locale), formatDay(loaded.earlier.at(-1)?.joined_on ?? null, locale), formatDay(loaded.earlier.at(-1)?.left_on ?? null, locale)]) }}
+        </p>
+        <template v-if="undoAdmissions.length">
+          <p>{{ t("members.rejoinUndoFees") }}</p>
+          <ul>
+            <li v-for="a in undoAdmissions" :key="admissionKey(a)">{{ a.department || t("fees.runs.club") }} · {{ formatDay(a.due_on, locale) }} · {{ euros(a.to_pay_cents, locale) }}</li>
+          </ul>
+        </template>
+        <div class="actions">
+          <button type="button" class="danger" :disabled="busy || dirty" @click="undoRejoin">{{ t("members.rejoinUndoConfirm") }}</button>
+          <button type="button" @click="undoAsk = false">{{ t("common.cancel") }}</button>
+        </div>
+      </div>
 
       <template v-if="structure?.items.length">
         <h3>{{ t("structure.departments") }}</h3>
@@ -395,6 +561,56 @@ onBeforeRouteLeave(() => !dirty.value || confirm(t("common.discardChanges")));
         </label>
       </div>
       <label class="check"><input v-model="fee.exempt" type="checkbox" /> {{ t("members.feeExempt") }}</label>
+      <label class="check"><input v-model="fee.pay_cash" type="checkbox" :disabled="cashByPayer && !fee.pay_cash" /> {{ t("members.payCash") }}</label>
+      <p v-if="cashByPayer" class="muted small">
+        <template v-if="familyPayer">
+          {{ t("members.payCashByPayer") }}
+          <RouterLink :to="{ name: 'member', params: { id: familyPayer.id } }">{{ familyPayer.first_name }} {{ familyPayer.last_name }}</RouterLink>
+        </template>
+        <template v-else>{{ t("members.payCashNoPayer") }}</template>
+      </p>
+      <template v-if="admissions.length">
+        <h3>{{ t("members.admissions") }}</h3>
+        <div v-for="a in admissions" :key="admissionKey(a)" class="admission">
+          <div class="admission-line">
+            <span>{{ a.department || t("fees.runs.club") }} · {{ formatDay(a.due_on, locale) }}</span>
+            <span class="num">
+              {{ euros(a.to_pay_cents, locale) }}
+              <span v-if="a.to_pay_cents !== a.amount_cents" class="muted"> ({{ t("members.of", [euros(a.amount_cents, locale)]) }})</span>
+            </span>
+            <span class="muted state">
+              <template v-if="a.charged_run_id">{{ t("members.admissionCharged") }}</template>
+              <template v-else-if="a.waive_reason">{{ t("members.waived", [a.waive_reason]) }}</template>
+              <template v-else>{{ t("members.admissionOpen") }}</template>
+            </span>
+            <span v-if="!a.charged_run_id && waiver?.key !== admissionKey(a)" class="row-actions">
+              <button type="button" :disabled="busy" @click="startWaiver(a)">{{ t(a.waive_reason ? "members.waiveChange" : "members.waiveAll") }}</button>
+              <button v-if="a.waive_reason" type="button" :disabled="busy" @click="saveWaiver(a, true)">{{ t("members.waiveUndo") }}</button>
+            </span>
+          </div>
+          <div v-if="waiver && waiver.key === admissionKey(a)" class="waiver">
+            <div class="choice">
+              <label class="check"><input v-model="waiver.all" type="radio" :value="true" /> {{ t("members.waiveFull") }}</label>
+              <label class="check"><input v-model="waiver.all" type="radio" :value="false" /> {{ t("members.waivePart") }}</label>
+            </div>
+            <div class="fields">
+              <label v-if="!waiver.all" class="field narrow">
+                <span>{{ t("members.waivePartAmount") }}</span>
+                <input v-model="waiver.amount" inputmode="decimal" :aria-invalid="waiver.amountWrong" @keydown.enter.prevent="saveWaiver(a)" />
+                <small v-if="waiver.amountWrong" class="warn">{{ t("fees.rates.amountWrong") }}</small>
+              </label>
+              <label class="field">
+                <span>{{ t("members.waiveReason") }}</span>
+                <input v-model="waiver.reason" maxlength="500" @keydown.enter.prevent="saveWaiver(a)" />
+              </label>
+            </div>
+            <div class="actions">
+              <button type="button" class="primary" :disabled="busy || !waiver.reason.trim()" @click="saveWaiver(a)">{{ t("members.waiveSave") }}</button>
+              <button type="button" @click="waiver = null">{{ t("common.cancel") }}</button>
+            </div>
+          </div>
+        </div>
+      </template>
     </section>
 
     <section v-if="consentAnswers.length" class="card stack">
@@ -446,6 +662,66 @@ onBeforeRouteLeave(() => !dirty.value || confirm(t("common.discardChanges")));
 </template>
 
 <style scoped>
+.row-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.rejoin {
+  align-items: flex-end;
+}
+.earlier {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.inline-box {
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--panel2);
+}
+.inline-box p {
+  margin: 0 0 8px;
+}
+.admission {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.admission-line {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.admission-line .state {
+  flex: 1;
+  min-width: 140px;
+}
+.waiver {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--panel2);
+}
+.choice {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.small {
+  font-size: 0.9rem;
+}
 .head {
   display: flex;
   justify-content: space-between;

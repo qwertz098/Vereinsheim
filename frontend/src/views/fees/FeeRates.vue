@@ -20,7 +20,7 @@ interface Category {
 }
 interface Rate {
   id: number;
-  kind: "person" | "family";
+  kind: "person" | "family" | "admission";
   department_id: number | null;
   category_id: number | null;
   amount_cents: number;
@@ -43,7 +43,7 @@ const periodStart = computed(() => {
   const start = index - ((((index - (first - 1)) % months) + months) % months);
   return `${Math.floor(start / 12)}-${String((start % 12) + 1).padStart(2, "0")}-01`;
 });
-const blankRate = () => ({ id: null as number | null, kind: "person" as "person" | "family", department_id: "", category_id: "", amount: "", valid_from: periodStart.value });
+const blankRate = () => ({ id: null as number | null, kind: "person" as Rate["kind"], department_id: "", category_id: "", amount: "", valid_from: periodStart.value });
 const rate = reactive(blankRate());
 const amountWrong = ref(false);
 
@@ -120,7 +120,7 @@ async function saveRate(): Promise<void> {
   const body = {
     kind: rate.kind,
     department_id: rate.department_id ? Number(rate.department_id) : null,
-    category_id: rate.kind === "person" && rate.category_id ? Number(rate.category_id) : null,
+    category_id: rate.kind !== "family" && rate.category_id ? Number(rate.category_id) : null,
     amount_cents: cents,
     valid_from: rate.valid_from,
   };
@@ -179,6 +179,7 @@ onMounted(() => run(load));
             <select v-model="rate.kind">
               <option value="person">{{ t("fees.rates.kinds.person") }}</option>
               <option value="family">{{ t("fees.rates.kinds.family") }}</option>
+              <option value="admission">{{ t("fees.rates.kinds.admission") }}</option>
             </select>
           </label>
           <label v-if="structure?.items.length" class="field">
@@ -188,7 +189,7 @@ onMounted(() => run(load));
               <option v-for="d in structure.items" :key="d.id" :value="String(d.id)">{{ d.name }}</option>
             </select>
           </label>
-          <label v-if="rate.kind === 'person'" class="field">
+          <label v-if="rate.kind !== 'family'" class="field">
             <span>{{ t("fees.rates.category") }}</span>
             <select v-model="rate.category_id">
               <option value="">{{ t("fees.rates.standard") }}</option>
@@ -196,7 +197,7 @@ onMounted(() => run(load));
             </select>
           </label>
           <label class="field">
-            <span>{{ t("fees.rates.amountPerPeriod") }}</span>
+            <span>{{ t(rate.kind === "admission" ? "fees.rates.amountOnce" : "fees.rates.amountPerPeriod") }}</span>
             <input v-model="rate.amount" inputmode="decimal" required placeholder="60,00" />
           </label>
           <label class="field"><span>{{ t("fees.rates.from") }}</span><input v-model="rate.valid_from" type="date" required /></label>

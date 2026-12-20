@@ -236,7 +236,35 @@
     "feeExempt": "Exempt from fees (e.g. honorary member)",
     "suggestLeaving": "Work out the leaving date from the notice",
     "address": "Address",
-    "contactWays": "Phone, e-mail"
+    "contactWays": "Phone, e-mail",
+    "payCash": "Pays in cash (never in a SEPA file)",
+    "admissions": "Admission fees",
+    "of": "of {0}",
+    "admissionCharged": "charged by a fee run",
+    "admissionOpen": "with the next fee run",
+    "waived": "waived: {0}",
+    "waiveAll": "Waive",
+    "waivePart": "Waive in part",
+    "waiveUndo": "Take back waiver",
+    "waivePartAmount": "Amount waived (€)",
+    "waiveReason": "Reason (stored with it)",
+    "rejoinOn": "Joins again on",
+    "rejoin": "Join again",
+    "rejoinSaveFirst": "Save the changes first.",
+    "earlier": "Earlier memberships",
+    "waiveFull": "Waive in full",
+    "waiveChange": "Change waiver",
+    "waiveSave": "Save waiver",
+    "rejoinUndo": "Take back the joining again",
+    "payCashByPayer": "In a family the payer's choice counts:",
+    "payCashNoPayer": "The family has no payer yet; paying in cash is chosen at the payer.",
+    "rejoinHint": "New membership from {0}: number and history stay; add the departments again afterwards.",
+    "rejoinConfirm": "Record joining again",
+    "rejoinUndoHint": "The current membership from {0} goes with its departments; the membership {1} – {2} is current again.",
+    "rejoinUndoFees": "These open admission fees go with it:",
+    "rejoinUndoConfirm": "Yes, take it back",
+    "earlierCorrect": "Correct",
+    "earlierHint": "Only to correct dates; a new membership is made with “Join again”. Saved with “Save”."
   },
   "families": {
     "family": "Family",
@@ -303,7 +331,17 @@
       "creditorName": "Name of the club",
       "creditorId": "Creditor identifier",
       "remittance": "Purpose on the statement",
-      "remittanceHint": "Placeholders: {'{'}club{'}'} short name, {'{'}period{'}'} period, {'{'}names{'}'} the members, {'{'}member_no{'}'} member number."
+      "remittanceHint": "Placeholders: {'{'}club{'}'} short name, {'{'}period{'}'} period, {'{'}names{'}'} the members, {'{'}member_no{'}'} member number.",
+      "admission": "Admission fees",
+      "admissionFrom": "Charge admission fees for joinings from",
+      "admissionHint": "Admission fees (rates of the kind “Admission fee”) are charged once by the next fee run, for joining the club and each department, also on joining again. Joinings before this day were settled before Vereinsheim; empty: no admission fees.",
+      "runs": "Fee runs",
+      "autoDraftHint": "The night after a period ends, Vereinsheim makes its draft run if there is none yet, and shows a notice. Checking and making it final stay with the board.",
+      "runsManual": "By hand: the board makes each run itself",
+      "runsAuto": "Make a draft automatically when a period has ended",
+      "runsFrom": "From the period starting on",
+      "runsFromHint": "For periods that start earlier Vereinsheim never makes a draft itself (they were settled before Vereinsheim). The start of the current period is suggested.",
+      "runsFromMissing": "Please give the period from which drafts are made automatically."
     },
     "rates": {
       "title": "Rates per period",
@@ -312,7 +350,8 @@
       "kind": "For",
       "kinds": {
         "person": "Person",
-        "family": "Family"
+        "family": "Family",
+        "admission": "Admission fee"
       },
       "base": "Base fee (club)",
       "category": "Category",
@@ -334,7 +373,8 @@
       "categoryExample": "e.g. Children",
       "confirmDeleteCategory": "Delete the category {0} with its rates? Its members then pay the standard rate.",
       "fromHint": "New rates start best with a period; a rate that starts within a period counts from the next one.",
-      "sort": "Order"
+      "sort": "Order",
+      "amountOnce": "Amount, once (€)"
     },
     "runs": {
       "dayInPeriod": "A day in the period",
@@ -347,7 +387,6 @@
         "final": "final",
         "cancelled": "cancelled"
       },
-      "summary": "Can be collected: {0} ({1} payers); total {2}.",
       "problems": "{0} cannot be collected",
       "payer": "Payer",
       "for": "For",
@@ -358,7 +397,8 @@
         "mandate_future": "The mandate date lies in the future.",
         "mandate_expired": "The mandate was not used for 36 months and has lapsed: get a new mandate (new reference and date).",
         "needs_address": "IBAN from outside the EEA: the bank needs BIC, street, postcode, town and country of the account holder.",
-        "bad_name": "The account holder's name has no letters the bank can take: enter it in Latin letters."
+        "bad_name": "The account holder's name has no letters the bank can take: enter it in Latin letters.",
+        "cash": "Pays in cash: not in the SEPA file."
       },
       "recalculate": "Compute again",
       "collectionDate": "Collection date",
@@ -385,8 +425,27 @@
         "download": "file not downloaded yet"
       },
       "cancel": "Cancel run",
-      "cancelReason": "Why is the run cancelled (for example: the bank refused the file)? Its items and file stay for the record.",
-      "cancelledBecause": "Cancelled: {0}"
+      "cancelReason": "Reason for cancelling (e.g. the bank refused the file)",
+      "cancelledBecause": "Cancelled: {0}",
+      "openAdmissions": "Admission fees still to be charged",
+      "openAdmissionsHint": "They go into the next fee run of the payer; waive them on the member if needed.",
+      "draftsWaiting": "{n} draft fee run waits to be checked | {n} draft fee runs wait to be checked",
+      "autoNotice": "After the period {0} ended, Vereinsheim made the draft fee run. Check it and make it final, or delete it.",
+      "autoOpen": "Check draft",
+      "auto": "made automatically",
+      "autoHint": "Made by Vereinsheim after the period ended. Nothing is collected until it is made final; once deleted, it is not made again.",
+      "noFile": "No SEPA file: nobody in this run is collected by direct debit.",
+      "club": "Club",
+      "summaryTotal": "Total {0}.",
+      "partDebit": "By direct debit {amount} ({n} payer). | By direct debit {amount} ({n} payers).",
+      "partCash": "In cash {amount} ({n} payer). | In cash {amount} ({n} payers).",
+      "finalizeCash": "Finish (cash payers only, no SEPA file)",
+      "confirmFinalizeCash": "Finish this run? No SEPA file is made; {0} is to be collected in cash.",
+      "finalizeCashHint": "Nobody in this run pays by direct debit: no collection date, no file. What the cash payers owe stays in the run; their admission fees count as charged afterwards.",
+      "cancelHint": "Items and file stay for the record; afterwards the period can be run again. Admission fees of the run are open again.",
+      "cancelConfirm": "Cancel run",
+      "listParts": "of which cash {cash} · direct debit {debit}",
+      "autoLater": "Later"
     }
   },
   "join": {
