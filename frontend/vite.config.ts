@@ -8,6 +8,8 @@ export default defineConfig({
     proxy: {
       "/api": "http://127.0.0.1:8000",
       "/health": "http://127.0.0.1:8000",
+      // the documentation site, when the server has it (scripts/build_docs.py --in-app ../frontend/dist/help)
+      "/help": "http://127.0.0.1:8000",
     },
   },
   build: { sourcemap: false, chunkSizeWarningLimit: 600 },

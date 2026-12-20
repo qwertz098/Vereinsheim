@@ -131,3 +131,22 @@ def test_web_app_and_fallback(tmp_path, monkeypatch):
     assert c.get("/../../etc/passwd").text.startswith("<!doctype")
     assert c.get("/api/v1/nothing").status_code == 404
     assert Path(web / "index.html").exists()
+
+
+def test_help_pages(tmp_path, monkeypatch):
+    """The documentation site under /help/ (built into the image by scripts/build_docs.py --in-app)."""
+    web = tmp_path / "web"
+    (web / "help" / "de" / "guide").mkdir(parents=True)
+    (web / "index.html").write_text("<!doctype html><html><head><title>x</title></head><body></body></html>")
+    (web / "help" / "index.html").write_text("help start")
+    (web / "help" / "de" / "guide" / "index.html").write_text("Handbuch")
+    monkeypatch.setenv("VH_WEB_DIR", str(web))
+    config.settings.cache_clear()
+    c = make_client()
+    assert c.get("/help/").text == "help start"
+    assert c.get("/help/de/guide/").text == "Handbuch"
+    r = c.get("/help", follow_redirects=False)  # a folder gets its slash, so relative links work
+    assert r.status_code == 308 and r.headers["location"].endswith("/help/")
+    r = c.get("/help/de/nothing/", follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == "/help/"
+    assert c.get("/help/").headers["referrer-policy"] == "no-referrer"

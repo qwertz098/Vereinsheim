@@ -29,7 +29,9 @@
     "portal": "Sign-ups",
     "consents": "Consents",
     "messages": "Messages",
-    "mail": "Mail"
+    "mail": "Mail",
+    "help": "Help",
+    "helpTitle": "User guide, operations and API reference (opens in a new tab)"
   },
   "home": {
     "soon": "The club website will appear here.",

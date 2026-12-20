@@ -1,0 +1,106 @@
+# The documentation site: Read the Docs and the help inside the app (/help). Do not run "mkdocs build" alone: the
+# sources are prepared by scripts/build_docs.py (it splits the guide, generates the API reference, the settings table
+# and the downloads into build/docs/src and the navigation into build/docs/nav.yml), then it runs MkDocs.
+INHERIT: build/docs/nav.yml
+site_name: Vereinsheim
+site_description: Club management for sports clubs – guide, operations, API reference
+# Read the Docs sets READTHEDOCS_CANONICAL_URL, GitHub Pages DOCS_SITE_URL (.github/workflows/pages.yml); the app's
+# help keeps the default as its canonical address (its links are relative).
+site_url: !ENV [DOCS_SITE_URL, READTHEDOCS_CANONICAL_URL, "https://vereinsheim.readthedocs.io/"]
+# The app's help sets DOCS_REPO_URL empty: Material would ask api.github.com for the stars, the help asks no server.
+repo_url: !ENV [DOCS_REPO_URL, "https://github.com/qwertz098/Vereinsheim"]
+repo_name: qwertz098/Vereinsheim
+edit_uri: ""
+copyright: "Vereinsheim · AGPL-3.0 · without any guarantee or warranty; you run it at your own risk"
+docs_dir: build/docs/src
+site_dir: build/docs/site
+
+theme:
+  name: material
+  language: en
+  # No web fonts: Material would load Google Fonts, the help must work offline and ask no other server.
+  font: false
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Dark
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Light
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.footer
+    - navigation.top
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+
+extra_css:
+  - assets/extra.css
+
+extra:
+  generator: false
+  # The public demo (the made-up club "Die Vereinsheimer"); pages write {{ extra.demo_url }} (scripts/docs_hooks.py).
+  demo_url: https://demo.vereinsheim.example
+
+hooks:
+  - scripts/docs_hooks.py
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+      # keeps umlauts in anchors (#mitglied-anlegen-und-ändern), as GitHub does
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+
+plugins:
+  # Search runs in the browser (lunr, bundled with Material), also offline in the app.
+  - search:
+      lang: [en, de]
+  - i18n:
+      docs_structure: folder
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          name: English
+          default: true
+          build: true
+        - locale: de
+          name: Deutsch
+          build: true
+          copyright: "Vereinsheim · AGPL-3.0 · ohne Garantie und Gewährleistung; Betrieb auf eigenes Risiko"
+          site_description: Vereinsverwaltung für Sportvereine – Handbuch, Betrieb, API-Referenz
+          nav_translations:
+            User guide: Handbuch
+            Operations: Betrieb und Installation
+            API reference: API-Referenz
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: info
+    unrecognized_links: warn

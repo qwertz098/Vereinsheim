@@ -18,6 +18,16 @@ echo "== backend"
   /tmp/vereinsheim-licences/bin/python ../scripts/check_licenses.py
 )
 
+echo "== docs"
+(
+  # the documentation site (Read the Docs, GitHub Pages, the app's help) in the same throwaway environment: the API
+  # reference and the templates come from the server's code; --strict makes broken links fail
+  cd backend
+  uv pip install --quiet --python /tmp/vereinsheim-licences/bin/python -r ../docs/requirements.txt
+  /tmp/vereinsheim-licences/bin/python ../scripts/check_licenses.py --docs
+  /tmp/vereinsheim-licences/bin/python ../scripts/build_docs.py
+)
+
 echo "== frontend"
 (
   cd frontend

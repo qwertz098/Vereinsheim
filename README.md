@@ -4,6 +4,10 @@ Open-source, mobile-friendly software for running a sports club (German: *Verein
 
 Built to run on your own server with Docker. The administration area with bank data is reachable only via VPN or the local network; only the website, the sign-up portal and the attendance links are public.
 
+**Documentation:** <https://vereinsheim.readthedocs.io> (user guide in English and German, operations and installation, API reference, downloads for switching). The same documentation is inside the app under *Help*.
+
+**No warranty:** Vereinsheim comes without any guarantee or warranty; you run it at your own risk (AGPL-3.0, sections 15 and 16). Whoever runs it is responsible for the server, the backups and the protection of the members' data.
+
 ## Status
 
 Version 1 is being built. Done so far: sign-in for administrators with a first-run page, API tokens, the club's look (name, colours, logo), optional modules, members with contacts and encrypted bank data, families, optional departments and groups with contact persons, fees with fee runs and SEPA direct debit files (pain.008), the sign-up portal and versioned consents, English and German. The full plan (in German) is in [docs/PLAN.md](docs/PLAN.md), decisions in [docs/decisions.md](docs/decisions.md). The project follows the conventions in [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen).
@@ -41,7 +45,7 @@ Two doors, both through Caddy: the public site on 80/443 passes only the website
 
 ## API and AI agents
 
-Every function is a command with its own HTTP route, described in `/api/openapi.json` and, for people, in the app under Settings › API reference. Scripts and AI agents use an API token (Settings › API tokens) as `Authorization: Bearer <token>`; that is also the way to take over member data from Excel once, with an AI, without an import function of its own.
+Every function is a command with its own HTTP route, described in `/api/openapi.json` and, for people, in the app under Settings › API reference and in the [API reference](https://vereinsheim.readthedocs.io/en/latest/api/) of the documentation. Scripts and AI agents use an API token (Settings › API tokens) as `Authorization: Bearer <token>`; that is also the way to take over member data from Excel once, with an AI, without an import function of its own.
 
 ## Development
 
@@ -50,6 +54,8 @@ cd backend && uv sync && VH_DEV=1 uv run uvicorn app.main:create_app --factory -
 cd frontend && npm install && npm run dev      # http://localhost:5173, forwards /api to :8000
 ./ci.sh                                        # every check before a push; ./ci.sh image also builds the image
 ```
+
+The documentation site (MkDocs + Material) is made by `scripts/build_docs.py` from `docs/` and the server's code: it splits the guide into chapters, generates the API reference, the settings table and the downloads, and builds into `build/docs/site` (`--in-app <dir>` for the app's help). Run it with an environment that has the server's packages and `docs/requirements.txt`; `ci.sh` does that. Read the Docs uses `.readthedocs.yaml`, GitHub Pages `.github/workflows/pages.yml` (by hand).
 
 ## License
 

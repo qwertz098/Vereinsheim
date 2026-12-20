@@ -32,6 +32,10 @@
 		not path /api/v1/public/*
 	}
 	respond @blocked 404
+	# The help (documentation of the administration) belongs to the administration site; it is public on Read the
+	# Docs anyway, but the club's own site stays the club's.
+	@help path /help /help/*
+	respond @help 404
 	reverse_proxy app:8000 {
 		header_up X-Vereinsheim-Site public
 	}

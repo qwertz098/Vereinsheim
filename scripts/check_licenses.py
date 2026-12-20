@@ -1,6 +1,9 @@
 """Every Python package installed for the server has an allowed licence (conventions, section 2: MIT, Apache-2.0,
 BSD, ISC, Zlib). Run with the interpreter of the environment to check: `python scripts/check_licenses.py`.
-The Dockerfile runs it against the image's environment; a failure stops the build."""
+The Dockerfile runs it against the image's environment; a failure stops the build.
+
+`--docs` checks an environment that also has the documentation tools (docs/requirements.txt). They only build the
+help pages; the image holds the built HTML, styles and scripts of Material for MkDocs (MIT), never these packages."""
 
 import re
 import sys
@@ -30,6 +33,12 @@ ACCEPTED = {
     # Vereinsheim on 2026-12-20 as for MiniERP on 2026-12-02.
     "MIT-CMU",
 }
+# Build-only tools of the documentation site, accepted with --docs (docs/decisions.md, 2026-12-20): MPL-2.0 is a
+# file-level copyleft that binds changes to these files only; they are used unchanged and never shipped.
+BUILD_ONLY = {
+    "certifi": "MPL-2.0",  # CA certificates for requests, via mkdocs-material
+    "pathspec": "MPL-2.0",  # .gitignore-style patterns, via mkdocs
+}
 # Tools of the environment itself, not shipped as part of the server's code.
 SKIP = {"pip", "setuptools", "wheel", "uv"}
 
@@ -54,6 +63,7 @@ def licences(dist) -> tuple[set[str], bool]:
 
 
 def main() -> int:
+    known = KNOWN | (BUILD_ONLY if "--docs" in sys.argv[1:] else {})
     problems = []
     count = 0
     for dist in distributions():
@@ -61,7 +71,7 @@ def main() -> int:
         if not name or name in SKIP:
             continue
         count += 1
-        if name in KNOWN:
+        if name in known:
             continue
         found, choice = licences(dist)
         allowed = ALLOWED | ACCEPTED

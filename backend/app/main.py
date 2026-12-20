@@ -11,9 +11,10 @@ from pathlib import Path
 
 from fastapi import FastAPI, Response
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import __version__, api, auth, brand, db, jobs
 from .commands import CommandError
@@ -126,6 +127,15 @@ def mount_web(app: FastAPI, web_dir: Path) -> None:
     assets = web_dir / "assets"
     if assets.is_dir():
         app.mount("/assets", ImmutableStatic(directory=assets), name="assets")
+    help_dir = web_dir / "help"
+    if help_dir.is_dir():
+        # The documentation site (scripts/build_docs.py --in-app, built into the image): /help/ English, /help/de/
+        # German. The public site does not pass it (caddy/Caddyfile).
+        @app.get("/help", include_in_schema=False)
+        def help_start() -> RedirectResponse:  # with the slash, so the pages' relative links work
+            return RedirectResponse("/help/", status_code=308)
+
+        app.mount("/help", HelpStatic(directory=help_dir, html=True), name="help")
     index = web_dir / "index.html"
     root = web_dir.resolve()
     # index.html with the club's title, theme colour and icons (brand.render_index), per look version: link
@@ -183,6 +193,18 @@ class SecurityHeaders:
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
+
+
+class HelpStatic(StaticFiles):
+    """The help pages; an address that names no page leads to the start page of the help instead of an error."""
+
+    async def get_response(self, path: str, scope) -> Response:
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code != 404:
+                raise
+            return RedirectResponse("/help/", status_code=302)
 
 
 class ImmutableStatic(StaticFiles):

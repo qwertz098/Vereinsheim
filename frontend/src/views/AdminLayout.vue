@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
@@ -13,7 +13,9 @@ import { loadFeeNotices, waitingDrafts } from "../notices";
 import { can, me, signOut } from "../session";
 import { shownName } from "../theme";
 
-const { t, d } = useI18n();
+const { t, d, locale } = useI18n();
+// The documentation site built into the image (scripts/build_docs.py): English at /help/, German at /help/de/.
+const helpUrl = computed(() => (locale.value === "de" ? "/help/de/" : "/help/"));
 const router = useRouter();
 const wide = ref(false);
 const feeNotices = () => (can("fees") ? loadFeeNotices() : Promise.resolve());
@@ -66,6 +68,9 @@ async function logout(): Promise<void> {
         <RouterLink :to="{ name: 'settings' }"><WbIcon name="settings" /> {{ t("nav.settings") }}</RouterLink>
       </nav>
       <span class="spacer" />
+      <a class="help" :href="helpUrl" target="_blank" rel="noopener" :title="t('nav.helpTitle')">
+        <WbIcon name="help" /> {{ t("nav.help") }}
+      </a>
       <LanguageSwitch />
       <span class="who muted">{{ me?.name || me?.login }}</span>
       <button type="button" :title="t('nav.logout')" @click="logout">{{ t("nav.logout") }}</button>
@@ -123,6 +128,18 @@ nav a.router-link-active {
 }
 .spacer {
   flex: 1;
+}
+.help {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  color: var(--fg);
+  text-decoration: none;
+}
+.help:hover {
+  background: var(--accent-soft);
 }
 .badge {
   min-width: 18px;

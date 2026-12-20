@@ -1,0 +1,18 @@
+# Read the Docs: the documentation site (MkDocs + Material). The sources are prepared by scripts/build_docs.py from
+# docs/ and the server's code (API reference, templates), so the build runs that script, the same way as ci.sh, the
+# Dockerfile (the app's help) and .github/workflows/pages.yml.
+version: 2
+
+build:
+  os: ubuntu-lts-latest
+  tools:
+    python: "3"
+  jobs:
+    install:
+      - python -m pip install --quiet uv
+      # the server's packages from its lock file (without dev tools), then the docs tools (lower bounds only)
+      - UV_PROJECT_ENVIRONMENT=$READTHEDOCS_VIRTUALENV_PATH python -m uv sync --project backend --frozen --no-dev --inexact
+      - python -m uv pip install --python $READTHEDOCS_VIRTUALENV_PATH/bin/python -r docs/requirements.txt
+    build:
+      html:
+        - $READTHEDOCS_VIRTUALENV_PATH/bin/python scripts/build_docs.py --site-dir $READTHEDOCS_OUTPUT/html

@@ -29,7 +29,9 @@
     "portal": "Anmeldungen",
     "consents": "Zustimmungen",
     "messages": "Nachrichten",
-    "mail": "Mail"
+    "mail": "Mail",
+    "help": "Hilfe",
+    "helpTitle": "Handbuch, Betrieb und API-Referenz (öffnet in einem neuen Tab)"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",

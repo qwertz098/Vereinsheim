@@ -11,7 +11,7 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
 - **Language:** code, comments, commit messages, reference docs in English. UI and user guide default to English,
   German is the first translation and always complete (English fallback). UI texts only through
   `frontend/src/locales/*.json` (checked by `scripts/check-i18n.mjs`); server texts through `backend/app/i18n.py`.
-  Guide: `docs/<name>.md` and `docs/de/<name>.md`, updated together. Dates in the UI follow the language
+  Guide: `docs/<name>.md` and `docs/de/<name>.md`, updated together (`docs/ops/` and `docs/de/ops/` likewise). Dates in the UI follow the language
   (deviation, see decisions 2026-12-20); in the database, API and files ISO 8601.
 - **Dependencies:** newest versions, no pins in manifests (`uv.lock` and `package-lock.json` are committed); resolve
   incompatibilities instead of pinning old versions. Licences MIT, Apache-2.0, BSD, ISC, Zlib only (fonts OFL),
@@ -49,7 +49,12 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   pages send `Referrer-Policy: no-referrer` because links carry tokens.
 - **Performance:** must stay quick on a small server; long work (fee runs, mail to many) runs in the background with
   progress, see the conventions README, section 6.
+- **Documentation site:** MkDocs + Material, `mkdocs.yml`; `scripts/build_docs.py` builds it from `docs/` and the
+  server's code (guide split at its `##` chapters, API reference, `.env.example` table, downloads) for Read the Docs
+  (`.readthedocs.yaml`), GitHub Pages (`.github/workflows/pages.yml`, by hand) and the app's help (`/help`, built in
+  the Dockerfile, admin site only). A new guide chapter needs the same chapter in both languages; nothing generated
+  is committed (`build/`). The help must ask no other server (checked by the script; no web fonts, no repo box).
 - **Decisions:** `docs/decisions.md` (date, decision, reason; Kristian's words quoted).
-- **Before pushing:** `./ci.sh` (ruff, mypy, pytest; oxlint, vitest, i18n and licence checks, vue-tsc, vite build);
+- **Before pushing:** `./ci.sh` (ruff, mypy, pytest; docs build --strict; oxlint, vitest, i18n and licence checks, vue-tsc, vite build);
   `./ci.sh image` also builds and starts the image. Check UI changes in the browser (Playwright), also at phone size.
   CI runs by hand only.
