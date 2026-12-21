@@ -60,6 +60,14 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
   `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests).
+- **Payments:** `backend/app/payments/` (module "fees", tag/right "fees"; tables in `schema.py`, appended to migration
+  1; texts in `messages.py`): a claim is a fee item of a final run, its state is computed from its entries
+  (`core.py`, never stored); the daily job takes SEPA debits as collected; further claims (return fees) and carrying
+  open amounts into runs in `claims.py` (hooks in `feeruns` finalize/cancel and `_compute`; extra runs of kind
+  "extra" ask for claims at once); bank statements `camt.py`/`mt940.py` (expat, DTD refused) and `imports.py`
+  (job, matching, booked once by bank reference); receipts and reminders `papers.py` (reminders reuse
+  `payrequests.build` with a level). Web app: `frontend/src/views/fees/` (OpenItems, ClaimPanel, BankImport,
+  PaymentSettings, MemberAccount).
 - **Roles:** each command needs a right (`app/roles.py`), defaulted from its tag (`TAG_RIGHTS`, read and change
   apart) or set with `@command(right=…)`; checked in `commands.run` for sessions and API tokens. A new tag needs an
   entry there, else only the board may use it. The web app asks `can(right)` (`session.ts`) to hide what is refused.

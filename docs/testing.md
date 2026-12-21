@@ -59,8 +59,9 @@ a run); both only make the suite faster.
 **Browser** (`frontend/e2e`, Playwright): sign-in with a wrong and a right password, language switch, sign-out;
 creating and changing a member at 390 px and on the desktop (with a slow server, so nothing reloads over typed
 input); a draft fee run; the public sign-up with a drawn signature (and a reload in the middle); a cancellation link
-used once, confirmed in the page; the website's administration tabs and public pages; no sideways scrolling on the
-main pages at 390 px. Every page fails its test on a console error, an uncaught exception, a browser dialog or a
+used once, confirmed in the page; the website's administration tabs and public pages; open items with a payment
+recorded, a bank statement read and booked, and the member's account (desktop and 390 px); no sideways scrolling on
+the main pages at 390 px. Every page fails its test on a console error, an uncaught exception, a browser dialog or a
 Content-Security-Policy violation (`e2e/fixtures.ts`; 4xx answers of the API are not errors, the app shows them).
 All tests run against one server, so each sets up what it needs and may run again (checked with
 `npx playwright test --repeat-each 10`).
@@ -508,3 +509,36 @@ Rules of the step rather than review findings (no review yet); each has its test
 | 9. QR codes were not read back in the tests | `test_money::test_qr_symbols_read_back` (zxing-cpp) |
 | 10. Currency formatting differed between web app and server; CHF the Swiss way | `test_money::test_amounts_as_text`; `frontend/src/money.test.ts` ("shows the club's currency") |
 | 12. EUR with a QR-IBAN got an EPC code; QR reference prefix; country of address vs IBAN; EPC quiet zone; sending without the messages right | `test_currency_review::test_12_*` |
+
+### Payment status of fees (step 3b, 2026-12-21)
+
+Rules of the step (no review yet); each has its test. Bank statements are built in the tests (`test_camt.py`:
+`entry()`, `statement()` for every version), nothing real.
+
+| Rule or edge case | Test |
+|---|---|
+| States from the entries; drafts and cancelled runs hold no claims; SEPA debits expected, then collected N TARGET days after the collection date, once only | `test_payments.py` (`test_states_after_finalizing_and_assumed_collection`, `test_drafts_and_cancelled_runs_hold_no_claims`) |
+| Partial payment, overpayment → credit, refund, correction down, no future days, SEPA only for debits; integers, no fractions | `test_payments.py` (`test_partial_payment_overpayment_credit_and_refund`, `test_rounding_and_minor_units_stay_integers`) |
+| Credit moved to another claim of the same payer (extra run), undone in pairs | `test_payments.py::test_credit_moves_to_another_claim_of_the_same_payer` |
+| Cash with numbered receipt (PDF, payer's language, audited), numbers never reused | `test_payments.py::test_cash_payment_with_numbered_receipt` |
+| Return after the debit was taken as collected; fee from the settings on the next run; charged fee keeps the return | `test_payments.py::test_return_after_assumed_collection_with_fee_on_next_run` |
+| Return before it was taken as collected; MD06 without fee; payer stopped until a new mandate | `test_payments.py::test_return_before_assumed_stops_the_payer_until_a_new_mandate` |
+| Return fee asked for at once (extra run with payment request, no period of its own); without the mandate's clause no fee | `test_payments.py::test_return_fee_asked_for_at_once_and_the_settings` |
+| Return of a family payer: the child's account shows the family's claim | `test_payments.py::test_return_of_a_family_payer_shows_in_the_childs_account` |
+| No cancelling of a run with money booked; assumed collections go with it | `test_payments.py::test_cancelling_a_run_with_money_booked_is_refused` |
+| Write-off with reason, undo; carry-over off by default, on: settled by the later run, `run_changed` after a payment between draft and finalizing, cancelled later run opens it again | `test_payments.py` (`test_write_off_and_undo`, `test_carry_over_into_the_next_run_and_back_when_cancelled`) |
+| Reminders level 1/2 by e-mail (needs messages, open amount, paid meanwhile → skipped) and to print (job, fetched once) | `test_payments.py` (`test_reminders_by_email_and_print`, `test_reminder_due_after_the_settings_days`) |
+| Export with states and totals; deleting refused while claims or further claims are unsettled; payments anonymised with the fee runs; audit without amounts or names | `test_payments.py` (`test_export_with_states_and_totals`, `test_member_with_unsettled_claims_cannot_be_deleted`, `test_payments_follow_the_anonymisation_of_fee_runs`, `test_audit_holds_no_amounts_or_names`) |
+| CAMT 053/052/054, versions 02–13 (names in `Pty` from 08), others refused; DTD, XXE and entity expansion refused | `test_camt.py` (`test_versions_02_to_13`, `test_other_versions_are_refused`, `test_reports_and_notifications`, `test_no_dtd_no_entities_no_xxe`) |
+| Days in the club's time zone across both daylight-saving changes; minor units and rounding (EUR, JPY, KWD); batches split; returns with reason and charges; pending bookings | `test_camt.py` (`test_days_in_the_clubs_time_zone_across_summer_time`, `test_amounts_in_minor_units_and_rounding`, `test_batch_split_into_its_transactions_and_returns`) |
+| MT940 with German purpose subfields; references found in text | `test_camt.py` (`test_mt940`, `test_references_in_text`) |
+| Import: matching by reference, end-to-end id, PmtInfId; other currency refused; twice in a file; booked once (same file again); file deleted once read | `test_camt.py::test_import_matches_books_once_and_refuses_other_currencies` |
+| Suggestions not preselected (name and amount, run total near its date); return after assumed collection | `test_camt.py` (`test_heuristic_suggestion_by_name_and_amount_is_not_preselected`, `test_collection_matched_by_amount_near_its_date`, `test_a_return_after_the_debit_was_assumed_collected`) |
+| Bad, hostile and huge files (over 10 MB, too many entries); 1200 bookings read in the background | `test_camt.py` (`test_bad_and_large_files`, `test_many_bookings_are_read_in_the_background`) |
+| Sample statement only in a demo or sample club; the demo's payments and its sample statement match | `test_camt.py::test_sample_statement_only_in_a_demo_or_sample_club`, `test_demo.py::test_demo_has_payments_and_a_sample_statement_that_fits` |
+| Payments commands need the right "fees" (board, treasurer) | `test_registry.py::test_decisions_about_roles_hold` (and the role matrix) |
+| Open items, claim panel, bank statement and the member's account at 390 px and on the desktop | `frontend/e2e/app.spec.ts` ("open items: record a payment, read a bank statement, the member's account") |
+
+Earlier tests changed with the step: deleting a member whose debit is not confirmed yet is refused now, so
+`test_archive.py` and `test_admission.py` let the daily job take the debits as collected first (`_collected`); the
+query count of a run's computation rose by three (`test_review3c::test_run_computation_query_count`).
