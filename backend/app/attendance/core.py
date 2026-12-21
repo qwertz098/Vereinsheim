@@ -18,6 +18,7 @@ from pydantic import Field, StringConstraints
 from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.orm import Session
 
+from ..archive import check_not_archived, on_forget
 from ..commands import CommandError, NotFound
 from ..i18n import message
 from ..members import group_current, member_current
@@ -31,6 +32,7 @@ Place = Annotated[str, StringConstraints(max_length=200)]
 Note = Annotated[str, StringConstraints(max_length=1000)]
 Status = Literal["present", "excused", "absent"]
 ROLE_ORDER = {"coach": 0, "helper": 1, "participant": 2}
+COACH_ACTOR = "link:coach:"  # the actor of everything done through a coach's link (links.actor)
 
 
 def group_or_404(s: Session, group_id: int) -> SportGroup:
@@ -54,6 +56,8 @@ class SessionOut(Out):
     note: str
     cancelled: bool  # cancelled by hand, or in a break
     break_label: str  # the break that takes it out ("" if none)
+    board_cancelled: bool  # cancelled by the board or a break of the plan: a coach cannot hold it again
+    added_by_coach: bool  # added on a coach's phone, not in the plan (to confirm before coach payments)
     recorded: int  # people entered
     present: int
 
@@ -94,9 +98,14 @@ def sessions(s: Session, group_ids: list[int], first: date, last: date) -> list[
 
     def from_record(r: AttSession) -> SessionOut:
         n, present = counts.get(r.id, (0, 0))
+        # a planned session of a break that got a record (a note) is still taken out by the break, not by hand
+        why = label(date.fromisoformat(r.day), r.group_id) if r.cancelled and not r.cancelled_by else ""
         return SessionOut(key=f"s{r.id}", session_id=r.id, schedule_id=r.schedule_id, group_id=r.group_id, day=r.day,
                           start_time=r.start_time, end_time=r.end_time, place=r.place, note=r.note,
-                          cancelled=r.cancelled, break_label="", recorded=n, present=present)
+                          cancelled=r.cancelled, break_label=why,
+                          board_cancelled=r.cancelled and not r.cancelled_by.startswith(COACH_ACTOR),
+                          added_by_coach=r.schedule_id is None and r.created_by.startswith(COACH_ACTOR),
+                          recorded=n, present=present)
 
     used: set[int] = set()
     for rule in _rules(s, group_ids):
@@ -112,7 +121,8 @@ def sessions(s: Session, group_ids: list[int], first: date, last: date) -> list[
             out.append(SessionOut(key=f"p{rule.id}-{day.isoformat()}", session_id=None, schedule_id=rule.id,
                                   group_id=rule.group_id, day=day.isoformat(), start_time=rule.start_time,
                                   end_time=rule.end_time, place=rule.place, note="", cancelled=bool(why),
-                                  break_label=why, recorded=0, present=0))
+                                  break_label=why, board_cancelled=bool(why), added_by_coach=False, recorded=0,
+                                  present=0))
     out.extend(from_record(r) for r in recorded if r.id not in used)
     out.sort(key=lambda x: (x.day, x.start_time, x.group_id, x.key))
     return out
@@ -222,9 +232,12 @@ class SaveIn(SessionRef):
     entries: list[EntryIn] = Field(default_factory=list, max_length=500)
 
 
-def save(s: Session, p: SaveIn, actor: str, *, may_add: bool, may_edit_times: bool) -> AttSession:
+def save(s: Session, p: SaveIn, actor: str, *, may_add: bool, may_edit_times: bool,
+         added_per_day: int | None = None) -> AttSession:
     """Record a session: entries, cancelled, note (and times and place where `may_edit_times`). A new session
-    (neither record nor schedule) needs `may_add`."""
+    (neither record nor schedule) needs `may_add`; `added_per_day` caps the sessions coaches added to the group on
+    that day. Cancelling keeps what was entered (holding the session again brings it back); entries of archived
+    members are refused (the archive is read only)."""
     group_or_404(s, p.group_id)
     rec: AttSession | None = None
     if p.session_id is not None or p.schedule_id is not None:
@@ -248,6 +261,12 @@ def save(s: Session, p: SaveIn, actor: str, *, may_add: bool, may_edit_times: bo
                 raise CommandError("att_no_own_sessions", 403)
             if not (p.start_time and p.end_time):
                 raise CommandError("att_times_required", 400)
+            if added_per_day is not None:
+                added = s.scalar(select(func.count()).select_from(AttSession).where(
+                    AttSession.group_id == p.group_id, AttSession.day == p.day.isoformat(),
+                    AttSession.schedule_id.is_(None), AttSession.created_by.startswith(COACH_ACTOR))) or 0
+                if added >= added_per_day:
+                    raise CommandError("att_added_limit", 409, added_per_day)
             rec = AttSession(group_id=p.group_id, day=p.day.isoformat(), start_time=p.start_time,
                              end_time=p.end_time, place=p.place or "", client_key=p.client_key, created_by=actor)
             s.add(rec)
@@ -255,16 +274,22 @@ def save(s: Session, p: SaveIn, actor: str, *, may_add: bool, may_edit_times: bo
         for name in ("start_time", "end_time", "place"):
             if (value := getattr(p, name)) is not None:
                 setattr(rec, name, value)
+    if rec.start_time == rec.end_time:
+        raise CommandError("att_bad_times", 400)
     if p.note is not None:
         rec.note = p.note
-    if p.cancelled is not None:
+    if p.cancelled is not None and p.cancelled != rec.cancelled:
         rec.cancelled = p.cancelled
+        rec.cancelled_by = actor if p.cancelled else ""
     s.flush()
     if p.entries:
         if rec.cancelled:
             raise CommandError("att_cancelled", 409)
         allowed = roster(s, p.group_id, rec.day)
         current = {e.member_id: e for e in s.scalars(select(AttEntry).where(AttEntry.session_id == rec.id))}
+        for m in s.scalars(select(Member).where(Member.id.in_([i.member_id for i in p.entries]),
+                                                Member.archived_on.is_not(None))):
+            check_not_archived(m)
         for item in p.entries:
             entry = current.get(item.member_id)
             if item.member_id not in allowed and entry is None:
@@ -282,8 +307,6 @@ def save(s: Session, p: SaveIn, actor: str, *, may_add: bool, may_edit_times: bo
                 entry.status = item.status
                 entry.recorded_by = actor
                 entry.recorded_at = utcnow()
-    elif rec.cancelled:  # a cancelled session keeps no attendance
-        s.execute(delete(AttEntry).where(AttEntry.session_id == rec.id))
     rec.updated_at = utcnow()
     s.flush()
     return rec
@@ -306,6 +329,7 @@ def detail(s: Session, group_id: int, rec: AttSession | None, out: SessionOut | 
 
 # --- deleting --------------------------------------------------------------------------------------------------------
 
+@on_forget
 def forget_member(s: Session, member_id: int) -> None:
     """A member is deleted for good: their attendance stays, without a name (decisions 2026-12-21), so counts and
     later coach payments keep their history."""

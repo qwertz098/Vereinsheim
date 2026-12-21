@@ -1078,7 +1078,8 @@
       "bad_address": "die Adresse ist nicht verwendbar",
       "smtputf8_unsupported": "der Mailserver nimmt keine Sonderzeichen vor dem @ an",
       "connection_failed": "keine Verbindung zum Server",
-      "tls_failed": "die verschlüsselte Verbindung kam nicht zustande"
+      "tls_failed": "die verschlüsselte Verbindung kam nicht zustande",
+      "coach_contact": "nicht für Übungsleiter freigegeben (keine Zustimmung fürs Adressbuch der Übungsleiter)"
     },
     "warnings": {
       "subject_missing": "E-Mails brauchen einen Betreff.",
@@ -1989,7 +1990,7 @@
     "saved": "Gespeichert.",
     "queued": "Kein Netz: auf diesem Handy gespeichert, wird gesendet, sobald es Verbindung gibt.",
     "today": "Heute",
-    "waiting": "{0} Einträge warten auf diesem Handy auf Netz.",
+    "waiting": "{0} Einträge warten auf diesem Handy darauf, gesendet zu werden.",
     "inBreak": "Kein Training: {0}",
     "cancelled": "Fällt aus",
     "ahead": "Anwesenheit lässt sich am Tag selbst eintragen.",
@@ -2008,7 +2009,7 @@
     "note": "Notiz",
     "held": "Findet doch statt",
     "cancel": "Einheit absagen",
-    "confirmCancel": "Diese Einheit absagen? Eingetragene Anwesenheit entfällt.",
+    "confirmCancel": "Diese Einheit absagen? Eingetragenes bleibt und kommt zurück, falls sie doch stattfindet.",
     "addTitle": "Einheit hinzufügen",
     "addIntro": "Eine Einheit außerhalb des Plans, z. B. ein Spiel oder Zusatztraining, heute.",
     "group": "Gruppe",
@@ -2047,7 +2048,7 @@
     "check": "Empfänger prüfen",
     "reach": "{0} E-Mails, {1} WhatsApp, {2} nicht erreicht.",
     "notReached": "nicht erreicht",
-    "leftToday": "Heute kannst du noch {0} Nachrichten senden.",
+    "leftToday": "Du kannst in den nächsten 24 Stunden noch {0} Nachrichten senden.",
     "send": "Senden",
     "year": "Jahr",
     "myHours": "Meine Einheiten",
@@ -2058,7 +2059,19 @@
     "groupSummary": "{0} Einheiten gehalten, {1} ausgefallen, im Schnitt {2} anwesend.",
     "name": "Name",
     "recent": "Heute und die letzten Tage",
-    "coming": "Demnächst"
+    "coming": "Demnächst",
+    "none": "Auf diesem Gerät ist kein Übungsleiter-Link. Öffne den Link, den du vom Vorstand bekommen hast.",
+    "newInvalid": "Der gerade geöffnete Link funktioniert nicht (mehr). Der auf diesem Gerät gespeicherte Link bleibt.",
+    "keepStored": "Mit dem gespeicherten Link weiter",
+    "unavailableTitle": "Im Moment nicht verfügbar",
+    "unavailable": "Dein Link funktioniert im Moment nicht: vielleicht wurde er gesperrt, deine Rolle in der Gruppe ruht oder der Verein hat die Anwesenheitslisten abgeschaltet. Er bleibt auf diesem Gerät und funktioniert wieder, sobald der Vorstand es erlaubt; sonst bitte ihn um einen neuen.",
+    "askTitle": "Den neuen Link verwenden?",
+    "ask": "Auf diesem Gerät ist schon ein anderer Übungsleiter-Link gespeichert, der noch funktioniert. Durch den gerade geöffneten Link (für {0}) ersetzen? Einträge, die noch auf dem Handy warten, werden mit dem neuen Link gesendet.",
+    "useNew": "Neuen Link verwenden",
+    "offlineStart": "Ohne Verbindung kann die Seite deine Gruppen nicht zeigen. Auf dem Handy gespeicherte Einträge bleiben und werden gesendet, sobald wieder eine Verbindung besteht.",
+    "boardCancelled": "Vom Vorstand abgesagt: nur der Vorstand kann sie doch stattfinden lassen.",
+    "addedByCoach": "von Übungsleiter angelegt",
+    "notReachedByHand": "Nicht per WhatsApp von deinem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}."
   },
   "attendance": {
     "tabs": {
@@ -2101,11 +2114,15 @@
     "backDays": "Übungsleiter dürfen Tage zurück eintragen",
     "coachSessions": "Übungsleiter dürfen Einheiten außerhalb des Plans anlegen (Spiele, Zusatztraining)",
     "bookTitle": "Adressbuch der Übungsleiter",
-    "bookIntro": "Übungsleiter sehen die Namen ihrer Gruppen. Telefon und E-Mail (auch der Eltern) nur von Mitgliedern mit dieser Zustimmung.",
+    "bookIntro": "Übungsleiter sehen die Namen ihrer Gruppen. Telefon und E-Mail (auch von Erziehungsberechtigten und Notfallkontakten) nur von Mitgliedern mit dieser Zustimmung; ebenso WhatsApp vom eigenen Handy eines Übungsleiters.",
     "bookNoTopic": "Kein Zustimmungsthema gewählt: Übungsleiter sehen nur Namen.",
     "topic": "Zustimmung",
     "noTopic": "Keine (nur Namen)",
-    "fromTemplate": "Mitgelieferten Text veröffentlichen und nutzen"
+    "fromTemplate": "Mitgelieferten Text veröffentlichen und nutzen",
+    "coachSessionsPerDay": "Einheiten, die Übungsleiter je Gruppe und Tag anlegen dürfen",
+    "coachDuty": "Übungsleiter dürfen Vereinspflicht-Nachrichten senden (sie erreichen auch, wer Informationen abbestellt hat)",
+    "helperMessages": "Auch Helfer dürfen ihren Gruppen Nachrichten senden",
+    "addedByCoach": "von Übungsleiter angelegt"
   },
   "coachLinks": {
     "title": "Übungsleiter-Links",
@@ -2116,7 +2133,8 @@
     "state": {
       "active": "Link aktiv",
       "blocked": "Link gesperrt",
-      "expired": "Link abgelaufen"
+      "expired": "Link abgelaufen",
+      "locked": "gesperrt: zu viele falsche PINs – neue PIN setzen"
     },
     "withPin": "mit PIN",
     "renew": "Neuer Link",
@@ -2127,6 +2145,8 @@
     "pinOptional": "PIN (optional, 4–8 Ziffern)",
     "newPin": "Neue PIN (4–8 Ziffern)",
     "removePin": "PIN entfernen",
-    "confirmBlock": "Den Link von {0} jetzt sperren? Eingetragene Anwesenheit bleibt."
+    "confirmBlock": "Den Link von {0} jetzt sperren? Eingetragene Anwesenheit bleibt.",
+    "failures": "{0} falsche PINs",
+    "manageNote": "Links erstellen, erneuern und sperren Vorstand und Mitgliederverwaltung."
   }
 }

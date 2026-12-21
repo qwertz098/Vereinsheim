@@ -49,6 +49,8 @@ class AttSession(Base):
     end_time: Mapped[str]
     place: Mapped[str] = mapped_column(default="")
     cancelled: Mapped[bool] = mapped_column(default=False)
+    # who cancelled it (actor; "" for a break of the plan): a coach cannot hold a session the board cancelled
+    cancelled_by: Mapped[str] = mapped_column(default="")
     note: Mapped[str] = mapped_column(default="")
     # a key the coach's phone chose for a session it added (offline queue): sending it twice adds it once
     client_key: Mapped[str | None] = mapped_column(default=None)

@@ -362,7 +362,7 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 
 ### Attendance lists (step 5)
 
-No review yet; what the step's task asked for, each with its test.
+What the step's task asked for, each with its test; the review's findings follow below.
 
 | Requirement | Test |
 |---|---|
@@ -372,15 +372,36 @@ No review yet; what the step's task asked for, each with its test.
 | Export defused (CSV apostrophe, XLSX text cells) | `test_attendance::test_export_is_defused` |
 | Coach link: own groups only, today and `back_days` back, names only, no times changed, own sessions per setting | `test_attendance::test_coach_link_window_and_own_groups` |
 | Ended coach role, left club, blocked or renewed link: invalid; hashes only | `test_attendance::test_link_ends_with_the_role_and_is_blocked_and_renewed` |
-| PIN asked, 5 wrong then 429 (also for the right one), stored salted | `test_attendance::test_pin_and_its_throttle` |
+| PIN asked, 5 wrong then 429 (also for the right one), stored salted (lock after 20: review below) | `test_attendance::test_pin_and_its_throttle` |
 | Offline queue: sent twice without doubles; a phone's key reused for another day refused; one item per session | `test_attendance::test_offline_queue_sends_twice_without_doubles`, `frontend/src/coachQueue.test.ts` |
 | Address book by consent (also guardians), vCard escaped, topic unset: names only | `test_attendance::test_address_book_follows_consent`, `test_vcard_escapes` |
 | Messages to own groups only, opt-out and WhatsApp consent respected, no addresses, limit per day, module off | `test_attendance::test_coach_messages_reach_own_groups_by_consent` |
 | Hours per month and attendance rates | `test_attendance::test_statistics_hours_and_rates` |
 | Deleting a member keeps attendance nameless; a group with attendance is not deleted | `test_attendance::test_deleting_keeps_attendance_without_the_name` |
-| Module off; the coach link then opens only the website part; rights of roles (homepage role makes links only without attendance) | `test_attendance::test_module_off`, `test_rights`, `test_registry` (tags `attendance`, `coaches`) |
+| Module off; the coach link then opens only the website part; rights of roles (links only with the right `attendance`: review below) | `test_attendance::test_module_off`, `test_rights`, `test_registry` (tags `attendance`, `coaches`) |
 | Coach page installable (manifest only on /coach) | `test_attendance::test_coach_page_installs_as_an_app` |
 | Coach page at 390 px: enter, contacts, message, statistics; the token leaves the address and stays on the device | `frontend/e2e/app.spec.ts` ("the coach's link on the phone") |
+
+### Attendance lists: review (Fable)
+
+| Finding | Test |
+|---|---|
+| 1: the phone's queue drops an entry only on 400/403/404/409; keeps it and stops on 0, 401, 423, 429, 5xx | `frontend/src/coachQueue.test.ts` ("drops an item …", "keeps everything and stops …"), `frontend/e2e/app.spec.ts` ("the coach's page without network") |
+| 2: a link from the address is stored only after the server took it; a different working link is replaced only when asked; 404 keeps the stored link; only "Remove from this device" removes it | `frontend/src/coachLink.test.ts`, `frontend/e2e/app.spec.ts` ("the coach's link stays on the device") |
+| 3: making, renewing, locking links and PINs need the right `attendance`, also with the module off; editors keep choosing departments | `test_attendance::test_rights`, `test_registry::test_decisions_about_roles_hold` |
+| 4: wrong PINs counted on the link before comparing (40 parallel guesses: 20 compared), locked after 20 (423, shown in the list), forgiven by a right or new PIN | `test_attendance::test_review_4_wrong_pins_lock_the_link_counted_before_comparing` |
+| 4: audited reads hold no write lock (a writer gets it during the read); 80 parallel coach reads with a PIN, all audited | `test_attendance::test_review_4_parallel_audited_reads_with_a_pin_do_not_lock_the_database` |
+| 5: message limit rolling 24 hours per coach, not per link (patched clock) | `test_attendance::test_review_5_message_limit_is_24_hours_per_coach` |
+| 6: coaches send information only, club duty and helpers only by settings | `test_attendance::test_review_6_coaches_send_information_helpers_only_when_allowed` |
+| 7: WhatsApp by hand only with the coach_contact consent; others not reached, row skipped | `test_attendance::test_review_7_whatsapp_by_hand_only_with_coach_contact_consent` |
+| 8, 9: equal start and end refused; coach sessions capped per group and day and marked; `client_key` required | `test_attendance::test_review_8_9_added_sessions_need_a_key_are_capped_and_marked` |
+| 10: the service worker answers only for /coach and drops assets of earlier pages; removed with the link | `frontend/src/coachSw.test.ts`, `frontend/src/coachLink.test.ts` ("removes everything only on Remove from this device") |
+| 11: started offline: waiting entries and retry; start again on visibilitychange, after midnight and on hashchange | `frontend/e2e/app.spec.ts` ("the coach's page without network", "… after midnight", "the coach's link stays on the device") |
+| 12: cancelling up to a week ahead, no undoing a board cancellation or break, cancelling keeps entries, a session past midnight with no days back | `test_attendance::test_review_12_cancelling_ahead_board_cancellations_and_past_entries`, `test_review_12_session_past_midnight_with_no_days_back` |
+| 13: coach statistics only today's list, only since the coach's start | `test_attendance::test_review_13_coach_statistics_today_roster_since_the_coachs_start` |
+| 14: address book only guardians and emergency contacts | `test_attendance::test_review_14_address_book_guardians_and_emergency_only` |
+| 15: breaks are not cancellations; deleted coaches keep their hours as "(deleted person)" | `test_attendance::test_review_15_breaks_are_not_cancellations_and_deleted_coaches_keep_hours` |
+| Archive: forget hook through `archive.on_forget`, delete with the typed name, purge from the archive; archiving closes the coach link and website departments; no entries for archived members; coach statistics without them | `test_attendance::test_deleting_keeps_attendance_without_the_name`, `test_archive_closes_the_coach_link_and_guards_attendance` |
 
 ### Documentation site
 

@@ -330,7 +330,7 @@ class YearIn(In):
 
 
 class LeaderHours(Out):
-    member_id: int
+    member_id: int | None  # None: deleted coaches and helpers, together ("(deleted person)")
     name: str
     hours: stats.Hours
 
@@ -351,8 +351,11 @@ def attendance_statistics(ctx: Context, p: YearIn) -> Statistics:
     last = min(date(p.year, 12, 31), max(today(), first))
     group_ids = list(s.scalars(select(SportGroup.id)))
     per = stats.hours(s, None, p.year)
-    names = {m.id: f"{m.first_name} {m.last_name}" for m in s.scalars(select(Member).where(Member.id.in_(per)))}
-    leaders = sorted((LeaderHours(member_id=mid, name=names.get(mid, ""), hours=h) for mid, h in per.items()),
-                     key=lambda x: x.name.casefold())
+    names = {m.id: f"{m.first_name} {m.last_name}" for m in s.scalars(select(Member).where(
+        Member.id.in_([mid for mid in per if mid is not None])))}
+    # the hours of deleted coaches stay (they were led and may have been paid), under "(deleted person)"
+    leaders = sorted((LeaderHours(member_id=mid, name=names.get(mid, "") if mid is not None
+                                  else core.deleted_name(ctx.lang), hours=h) for mid, h in per.items()),
+                     key=lambda x: (x.member_id is None, x.name.casefold()))
     return Statistics(year=p.year, groups=stats.per_group(s, group_ids, first, last, ctx.lang),
                       leaders=leaders)

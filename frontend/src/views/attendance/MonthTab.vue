@@ -140,6 +140,7 @@ onMounted(() =>
 
     <section v-if="open" class="card stack">
       <h2>{{ open.group_name }} · {{ formatDay(open.session.day, locale) }}</h2>
+      <p v-if="open.session.added_by_coach" class="muted">{{ t("attendance.addedByCoach") }}</p>
       <p v-if="open.session.cancelled" class="note warn">{{ open.session.break_label ? t("coachApp.inBreak", [open.session.break_label]) : t("coachApp.cancelled") }}</p>
       <div class="fields">
         <label class="field"><span>{{ t("coachApp.from") }}</span><input v-model="edit.start_time" type="time" /></label>
@@ -205,6 +206,7 @@ onMounted(() =>
       <div v-else class="sessions">
         <button v-for="s in all" :key="s.key" type="button" :class="{ cancelled: s.cancelled }" @click="choose(s)">
           {{ dayShort(s.day) }} {{ s.start_time }}<small v-if="s.recorded" class="muted"> · {{ s.present }}/{{ s.recorded }}</small>
+          <small v-if="s.added_by_coach" class="muted" :title="t('attendance.addedByCoach')"> ★</small>
         </button>
       </div>
       <div v-if="table.rows.length" class="scroll">

@@ -12,6 +12,30 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "This link does not open the website part.",
         "de": "Dieser Link öffnet den Teil für die Website nicht.",
     },
+    "coach_pin_locked": {
+        "en": "This link is locked after too many wrong PINs. Ask the board for a new PIN.",
+        "de": "Dieser Link ist nach zu vielen falschen PINs gesperrt. Bitte den Vorstand um eine neue PIN.",
+    },
+    "att_key_required": {
+        "en": "A session added on the phone needs the phone's key (update the page).",
+        "de": "Eine auf dem Handy angelegte Einheit braucht den Schlüssel des Handys (Seite neu laden).",
+    },
+    "att_added_limit": {
+        "en": "At most {0} added sessions per group and day; ask the board for more.",
+        "de": "Höchstens {0} zusätzliche Einheiten je Gruppe und Tag; für mehr frag den Vorstand.",
+    },
+    "att_board_cancelled": {
+        "en": "The board cancelled this session (or it lies in a break); only the board holds it again.",
+        "de": "Der Vorstand hat diese Einheit abgesagt (oder sie liegt in einer Pause); nur er setzt sie wieder an.",
+    },
+    "att_helper_messages": {
+        "en": "Helpers send no messages in this club; ask the coach of the group.",
+        "de": "Helfer senden in diesem Verein keine Nachrichten; frag den Übungsleiter der Gruppe.",
+    },
+    "att_no_duty": {
+        "en": "Coaches send information only; the board sends club duty messages.",
+        "de": "Übungsleiter senden nur Informationen; Vereinspflicht-Nachrichten sendet der Vorstand.",
+    },
     "att_unknown_topic": {"en": "Unknown consent topic.", "de": "Unbekanntes Zustimmungsthema."},
     "att_bad_dates": {"en": "The end lies before the start.", "de": "Das Ende liegt vor dem Beginn."},
     "att_bad_times": {"en": "Start and end are the same.", "de": "Beginn und Ende sind gleich."},
@@ -55,8 +79,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Hier hat niemand zugestimmt, Telefon oder E-Mail zu teilen.",
     },
     "att_message_limit": {
-        "en": "At most {0} messages a day through this link.",
-        "de": "Über diesen Link höchstens {0} Nachrichten am Tag.",
+        "en": "At most {0} messages in 24 hours; try again later.",
+        "de": "Höchstens {0} Nachrichten in 24 Stunden; versuch es später noch einmal.",
     },
     "att_message_blocked": {
         "en": "The message cannot be sent like this (see the notes in the preview).",

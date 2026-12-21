@@ -12,10 +12,16 @@ any more, finds the link invalid; a role that comes back makes it work again (bl
 
 An optional short PIN is asked on every request: a lost phone with the link in its history is not enough then. It
 is stored salted with SHA-256 (a 4- to 8-digit PIN is found by trying in seconds whatever the hash, so the
-protection is the throttle: 5 wrong PINs per link in 15 minutes, then it waits).
+protection is counting: 5 wrong PINs per link in 15 minutes, then it waits; `PIN_BLOCK` wrong PINs in a row in all,
+and the link is locked until the board sets a new PIN or makes a new link). Each try is counted on the link's row
+before the PIN is compared, in a short transaction of its own, so parallel guesses cannot all slip through before
+the count; a right PIN clears it.
 
-The board (and the membership role) makes, renews and blocks links; with the attendance module off the website's
-editors may too, because then a link only reaches the website.
+Only who manages attendance (board, membership role: right "attendance") makes, renews, locks and sets PINs, whether
+the attendance module is on or not: a link made while it was off would open whole groups once it is switched on. The
+website's editors choose the departments a member writes about (`homepage_coach_set`, `homepage_coach_remove`).
+
+Archiving a member stops their coach link and drops their website departments (`archive.on_archive`).
 """
 
 import hashlib
@@ -25,10 +31,10 @@ from dataclasses import dataclass
 from typing import Annotated
 
 from pydantic import Field, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from . import links, modules, roles
+from . import archive, db, links, modules
 from .auth import Throttle
 from .commands import CommandError, Context, NotFound, command
 from .dates import today
@@ -41,6 +47,7 @@ PATH = "/coach"
 COACH_ROLES = ("coach", "helper")
 TAG = "coaches"
 PIN_LIMIT = 5  # wrong PINs per link within the throttle's window (15 minutes)
+PIN_BLOCK = 20  # wrong PINs in a row in all: the link is locked (a guesser gets 20 of 10,000 or more tries)
 PIN_THROTTLE = Throttle(window=900.0)
 Pin = Annotated[str, StringConstraints(pattern=r"^[0-9]{4,8}$")]
 
@@ -93,18 +100,48 @@ def pin_ok(stored: str, pin: str) -> bool:
     return hmac.compare_digest(hashlib.sha256((salt + pin).encode()).hexdigest(), digest)
 
 
-def _check_pin(link: PersonalLink, pin: str) -> None:
-    if not link.pin_hash:
-        return
-    key = f"coach-pin:{link.id}"
-    wait = PIN_THROTTLE.blocked(key, PIN_LIMIT)
-    if wait:
-        raise CommandError("too_many_attempts", 429, (wait + 59) // 60, retry_after=wait)
+def check_pin(token: str, pin: str) -> None:
+    """The PIN gate of a coach link (before anything else of the request reads the database: the count is written
+    in a transaction of its own and must not wait for the request's). Unknown or unusable links and links without a
+    PIN pass here; `resolve` answers for them."""
     if not pin:
-        raise CommandError("coach_pin_required", 401)
-    if not pin_ok(link.pin_hash, pin):
+        with db.session() as s:
+            link = links.find(s, token)
+            if usable_with_pin(link):
+                assert link is not None  # noqa: S101 - usable_with_pin checked it
+                if link.pin_failures >= PIN_BLOCK:
+                    raise CommandError("coach_pin_locked", 423)
+                raise CommandError("coach_pin_required", 401)
+        return
+    key = ""
+    failed = locked = False
+    with db.session(write=True) as s:
+        link = links.find(s, token)
+        if not usable_with_pin(link):
+            return
+        assert link is not None  # noqa: S101 - usable_with_pin checked it
+        key = f"coach-pin:{link.id}"
+        if link.pin_failures >= PIN_BLOCK:
+            locked = True
+        elif wait := PIN_THROTTLE.blocked(key, PIN_LIMIT):
+            raise CommandError("too_many_attempts", 429, (wait + 59) // 60, retry_after=wait)
+        else:
+            link.pin_failures += 1  # counted before comparing; a right PIN takes it back below
+            s.flush()
+            if pin_ok(link.pin_hash, pin):
+                link.pin_failures = 0
+            else:
+                failed = True
+                locked = link.pin_failures >= PIN_BLOCK
+    if locked:
+        raise CommandError("coach_pin_locked", 423)
+    if failed:
         PIN_THROTTLE.attempt({key: PIN_LIMIT})
         raise CommandError("coach_pin_wrong", 401)
+
+
+def usable_with_pin(link: PersonalLink | None) -> bool:
+    return link is not None and bool(link.pin_hash) and links.usable(link, KIND)
 
 
 # --- resolving a link ------------------------------------------------------------------------------------------------
@@ -127,6 +164,7 @@ def _modules_on(ctx: Context) -> dict[str, bool]:
 def resolve(ctx: Context, token: str, pin: str) -> Coach:
     """The coach behind a link, or 404 `link_invalid` (unknown, blocked, expired; member gone; no role any more);
     401 when the PIN is missing or wrong; 429 after too many wrong guesses."""
+    check_pin(token, pin)  # first: its own short write transaction (see check_pin)
     s = ctx.session
     on = _modules_on(ctx)
     link = links.resolve(s, KIND, token, ctx.client_ip)
@@ -135,7 +173,6 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
         if link.member_id else None
     if member is None:
         raise CommandError("link_invalid", 404)
-    _check_pin(link, pin)
     groups = led_groups(s, member.id, day) if on.get("attendance") else {}
     website = bool(on.get("homepage")) and _website(s, member.id)
     if not groups and not website:
@@ -157,7 +194,9 @@ class CoachStart(Out):
     expires_at: str | None
     today: str  # the club's today (ISO)
     attendance: bool  # the attendance part (groups led today)
-    messages: bool  # sending to the own groups (module "messages" on too)
+    messages: bool  # sending to the own groups (module "messages" on, and groups led as coach or helpers allowed)
+    message_groups: list[int]  # the groups the coach may send to (as helper only where the club allows it)
+    message_duty: bool  # the club lets coaches send club duty messages too
     website: bool  # the website part
     groups: list[GroupRef]
     back_days: int  # attendance may be entered for today and this many days back
@@ -176,14 +215,16 @@ def group_refs(s: Session, groups: dict[int, str]) -> list[GroupRef]:
          "messages, the website).", input=CoachIn, output=CoachStart, method="POST", path="/public/coach/start",
          access="link", tag=TAG, write=False, audit=True)
 def coach_start(ctx: Context, p: CoachIn) -> CoachStart:
+    from .attendance.coach import message_groups
     from .attendance.settings import load as attendance_settings
 
     coach = resolve(ctx, p.token, p.pin)
     on = modules.enabled(ctx.session)
     cfg = attendance_settings(ctx.session)
+    sendable = message_groups(ctx.session, coach) if on.get("messages") else []
     return CoachStart(first_name=coach.member.first_name, expires_at=coach.link.expires_at,
-                      today=today().isoformat(), attendance=bool(coach.groups),
-                      messages=bool(coach.groups) and bool(on.get("messages")), website=coach.website,
+                      today=today().isoformat(), attendance=bool(coach.groups), messages=bool(sendable),
+                      message_groups=sendable, message_duty=bool(sendable) and cfg.coach_duty, website=coach.website,
                       groups=group_refs(ctx.session, coach.groups),
                       back_days=cfg.back_days, own_sessions=cfg.coach_sessions)
 
@@ -192,10 +233,11 @@ def coach_start(ctx: Context, p: CoachIn) -> CoachStart:
 
 class LinkState(Out):
     id: int
-    state: str  # active | blocked | expired
+    state: str  # active | blocked | expired | locked (too many wrong PINs: set a new PIN or make a new link)
     created_at: str
     expires_at: str | None
     pin: bool
+    pin_failures: int  # wrong PINs in a row
 
 
 class CoachRow(Out):
@@ -214,7 +256,9 @@ class CoachRows(Out):
 def _state(link: PersonalLink) -> str:
     if link.revoked_at is not None:
         return "blocked"
-    return "active" if links.usable(link, KIND) else "expired"
+    if not links.usable(link, KIND):
+        return "expired"
+    return "locked" if link.pin_hash and link.pin_failures >= PIN_BLOCK else "active"
 
 
 def _rows(s: Session, on: dict[str, bool]) -> list[CoachRow]:
@@ -239,7 +283,7 @@ def _rows(s: Session, on: dict[str, bool]) -> list[CoachRow]:
             member_id=m.id, name=f"{m.first_name} {m.last_name}", groups=group_refs(s, groups), website=m.id in site,
             candidate=bool(groups and on.get("attendance")) or bool(website and on.get("homepage")),
             link=LinkState(id=link.id, state=_state(link), created_at=link.created_at, expires_at=link.expires_at,
-                           pin=bool(link.pin_hash)) if link else None))
+                           pin=bool(link.pin_hash), pin_failures=link.pin_failures) if link else None))
     return out
 
 
@@ -247,13 +291,6 @@ def _rows(s: Session, on: dict[str, bool]) -> list[CoachRow]:
          "their personal coach link.", input=Empty, output=CoachRows, method="GET", path="/coaches", tag=TAG)
 def coach_links(ctx: Context, _: Empty) -> CoachRows:
     return CoachRows(items=_rows(ctx.session, _modules_on(ctx)))
-
-
-def _may_manage(ctx: Context, on: dict[str, bool]) -> None:
-    """With the attendance module on a link opens names and contact details of whole groups: only who manages
-    attendance (board, membership) makes, renews or blocks links then; the website's editors only without it."""
-    if on.get("attendance") and ctx.rights is not None and not roles.allows(ctx.rights, "attendance"):
-        raise CommandError("forbidden", 403)
 
 
 class LinkIn(In):
@@ -271,13 +308,14 @@ class LinkMade(Out):
     pin: bool
 
 
+# Making, renewing, locking and PINs need "attendance" (board, membership role) in any case: a link opens whole groups
+# once the attendance module is on, also one made while it was off (review of the attendance lists, finding 3).
 @command("coach_link_create", "Make a coach's personal link (or a new one: the earlier link of the member stops "
-         "working). Optional PIN of 4 to 8 digits, asked on every use.", input=LinkIn, output=LinkMade, method="POST",
-         path="/coaches", tag=TAG)
+         "working). Optional PIN of 4 to 8 digits, asked on every use. Needs the right to manage attendance.",
+         input=LinkIn, output=LinkMade, method="POST", path="/coaches", tag=TAG, right="attendance")
 def coach_link_create(ctx: Context, p: LinkIn) -> LinkMade:
     s = ctx.session
     on = _modules_on(ctx)
-    _may_manage(ctx, on)
     row = next((r for r in _rows(s, on) if r.member_id == p.member_id), None)
     if row is None or not row.candidate:
         raise CommandError("coach_not_candidate", 400)
@@ -302,11 +340,10 @@ def _link(s: Session, link_id: int) -> PersonalLink:
 
 @command("coach_link_block", "Block a coach's link at once (make a new one to let the coach in again). Entered "
          "attendance and contributions stay.", input=LinkId, output=Ok, method="DELETE", path="/coaches/links/{id}",
-         tag=TAG)
+         tag=TAG, right="attendance")
 def coach_link_block(ctx: Context, p: LinkId) -> Ok:
-    on = _modules_on(ctx)
+    _modules_on(ctx)
     link = _link(ctx.session, p.id)
-    _may_manage(ctx, on)
     links.revoke(link)
     return Ok()
 
@@ -316,12 +353,22 @@ class PinIn(In):
     pin: Pin | None = None  # None: no PIN any more
 
 
-@command("coach_link_pin", "Set, change or remove the PIN of a coach's link; the link itself stays.", input=PinIn,
-         output=Ok, method="PUT", path="/coaches/links/{id}/pin", tag=TAG)
+@command("coach_link_pin", "Set, change or remove the PIN of a coach's link; the link itself stays and a link locked "
+         "by wrong PINs opens again.", input=PinIn, output=Ok, method="PUT", path="/coaches/links/{id}/pin", tag=TAG,
+         right="attendance")
 def coach_link_pin(ctx: Context, p: PinIn) -> Ok:
-    on = _modules_on(ctx)
+    _modules_on(ctx)
     link = _link(ctx.session, p.id)
-    _may_manage(ctx, on)
     link.pin_hash = hash_pin(p.pin) if p.pin else ""
+    link.pin_failures = 0
     PIN_THROTTLE.forgive(f"coach-pin:{link.id}")
     return Ok()
+
+
+@archive.on_archive
+def _archived(s: Session, member_id: int) -> None:
+    """An archived member's coach link stops, and the website forgets the departments they wrote about."""
+    from .homepage.models import HpCoach
+
+    links.revoke_open(s, KIND, [member_id])
+    s.execute(delete(HpCoach).where(HpCoach.member_id == member_id))

@@ -32,6 +32,7 @@ CREATE TABLE att_session (
     end_time TEXT NOT NULL,
     place TEXT NOT NULL DEFAULT '',
     cancelled INTEGER NOT NULL DEFAULT 0,
+    cancelled_by TEXT NOT NULL DEFAULT '',
     note TEXT NOT NULL DEFAULT '',
     client_key TEXT,
     created_by TEXT NOT NULL,

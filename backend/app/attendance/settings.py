@@ -1,6 +1,7 @@
 """Settings of the attendance lists (stored setting "attendance"): how many days back coaches may enter attendance,
-whether coaches may add sessions of their own, and which consent topic opens phone and e-mail of a member in the
-coaches' address book (template "coach_contact"; unset or retired: coaches see names only)."""
+whether coaches may add sessions of their own (and how many per group and day), which messages coaches and helpers
+may send, and which consent topic opens phone and e-mail of a member in the coaches' address book (template
+"coach_contact"; unset or retired: coaches see names only)."""
 
 import json
 
@@ -22,6 +23,9 @@ CONTACT_TEMPLATE = "coach_contact"
 class AttendanceSettings(BaseModel):
     back_days: int = 3
     coach_sessions: bool = True  # coaches may add a session that is not in the plan (a match, an extra training)
+    coach_sessions_per_day: int = 2  # at most this many added sessions per group and day (they count for payment)
+    coach_duty: bool = False  # coaches may send "club duty" messages (reach those who opted out of information)
+    helper_messages: bool = False  # helpers may send messages too (else only coaches)
     contact_topic: str | None = None
 
 
@@ -42,6 +46,9 @@ class TopicChoice(Out):
 class SettingsOut(Out):
     back_days: int
     coach_sessions: bool
+    coach_sessions_per_day: int
+    coach_duty: bool
+    helper_messages: bool
     contact_topic: str | None
     contact_ok: bool  # set and asked (not retired)
     choices: list[TopicChoice]
@@ -50,15 +57,18 @@ class SettingsOut(Out):
 def _out(s: Session, lang: str) -> SettingsOut:
     cfg = load(s)
     current = {t.topic: t for t in consents.current_texts(s)}
-    return SettingsOut(back_days=cfg.back_days, coach_sessions=cfg.coach_sessions, contact_topic=cfg.contact_topic,
+    return SettingsOut(back_days=cfg.back_days, coach_sessions=cfg.coach_sessions,
+                       coach_sessions_per_day=cfg.coach_sessions_per_day, coach_duty=cfg.coach_duty,
+                       helper_messages=cfg.helper_messages, contact_topic=cfg.contact_topic,
                        contact_ok=bool(cfg.contact_topic and cfg.contact_topic in current),
                        choices=[TopicChoice(topic=k, title=consents.wording(v, lang).title)
                                 for k, v in current.items()])
 
 
 @command("attendance_settings", "Settings of the attendance lists: days back coaches may enter, own sessions of "
-         "coaches, the consent topic for the coaches' address book.", input=Empty, output=SettingsOut,
-         method="GET", path="/attendance/settings", tag=TAG)
+         "coaches (and how many per group and day), club duty messages of coaches, messages of helpers, the consent "
+         "topic for the coaches' address book.", input=Empty, output=SettingsOut, method="GET",
+         path="/attendance/settings", tag=TAG)
 def attendance_settings(ctx: Context, _: Empty) -> SettingsOut:
     modules.require(ctx, "attendance")
     return _out(ctx.session, ctx.lang)
@@ -67,6 +77,9 @@ def attendance_settings(ctx: Context, _: Empty) -> SettingsOut:
 class SettingsUpdate(In):
     back_days: int | None = Field(default=None, ge=0, le=60)
     coach_sessions: bool | None = None
+    coach_sessions_per_day: int | None = Field(default=None, ge=1, le=10)
+    coach_duty: bool | None = None
+    helper_messages: bool | None = None
 
 
 @command("attendance_settings_update", "Change the settings of the attendance lists; fields left out stay.",

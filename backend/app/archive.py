@@ -105,6 +105,8 @@ def archive_member(s: Session, m: Member) -> None:
     if (family := _family_paid(s, m)) is not None:  # the family's fees would go to nobody
         raise CommandError("archive_family_payer", 409, family)
     m.archived_on = day.isoformat()
+    for hook in _ARCHIVED:
+        hook(s, m.id)
     mark_due(s, [m])
 
 
@@ -186,6 +188,16 @@ def on_forget(hook: ForgetHook) -> ForgetHook:
     """Register what a module from another branch must forget of a deleted member (the website's photo tags become
     "unknown person"); called before the member's row goes."""
     _EXTRA.append(hook)
+    return hook
+
+
+_ARCHIVED: list[ForgetHook] = []
+
+
+def on_archive(hook: ForgetHook) -> ForgetHook:
+    """Register what a module must close when a member is archived (the coach's link stops and the website's choice
+    of departments goes: app/coachlinks.py); unarchiving does not bring it back."""
+    _ARCHIVED.append(hook)
     return hook
 
 

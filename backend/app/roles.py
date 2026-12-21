@@ -45,8 +45,8 @@ RIGHTS: dict[str, frozenset[str]] = {
     # attendance lists: training plans, sessions and corrections, monthly tables and exports, coach links while the
     # module is on (a link opens names and contact details of whole groups); board and membership role
     "attendance": frozenset({"board", "members"}),
-    # the list of coach links; making and blocking them needs "attendance" while that module is on, else the
-    # website's editors may too (coachlinks.py)
+    # the list of coach links (also for the website's editors); making, renewing, locking and PINs need "attendance"
+    # whether that module is on or not (coachlinks.py)
     "coaches": frozenset({"board", "members", "homepage"}),
 }
 

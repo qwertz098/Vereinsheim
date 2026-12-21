@@ -144,8 +144,10 @@ def command(
     return deco
 
 
-def run(ctx: Context, name: str, payload: BaseModel | dict[str, Any]) -> Any:
-    """Run a command in the caller's session; an audit entry goes into the same transaction."""
+def run(ctx: Context, name: str, payload: BaseModel | dict[str, Any], *,
+        audit_later: list[tuple[str, str, str, list[str]]] | None = None) -> Any:
+    """Run a command in the caller's session; an audit entry goes into the same transaction (or, with `audit_later`,
+    is handed back to be written by the caller: run_new's audited reads)."""
     cmd = REGISTRY[name]
     if cmd.access == "admin" and ctx.rights is not None and not roles.allows(ctx.rights, cmd.right):
         raise CommandError("forbidden", 403)
@@ -158,14 +160,31 @@ def run(ctx: Context, name: str, payload: BaseModel | dict[str, Any]) -> Any:
             raise input_error(exc) from exc
     result = cmd.handler(ctx, data)
     if cmd.audit:
-        audit(ctx, name, ctx.audit_target or _target(data, result), sorted(data.model_fields_set - {"id"}))
+        target, fields = ctx.audit_target or _target(data, result), sorted(data.model_fields_set - {"id"})
+        if audit_later is not None:
+            audit_later.append((ctx.actor, name, target, fields))
+        else:
+            audit(ctx, name, target, fields)
     return result
 
 
 def run_new(name: str, payload: BaseModel | dict[str, Any], **ctx_fields: Any) -> Any:
     """Run a command in a session of its own (commit at the end): what the HTTP layer and the CLI call."""
     cmd = REGISTRY[name]
-    with db.session(write=cmd.write or cmd.audit) as s:
+    if cmd.audit and not cmd.write:
+        # An audited read (a coach's address book, an export): read without the write lock, then write the audit
+        # entry in a short transaction of its own. Holding the write lock for the whole read made every writer wait,
+        # and 40 coach requests at once ran into "database is locked". The answer goes out only once the entry is
+        # written.
+        later: list[tuple[str, str, str, list[str]]] = []
+        with db.session() as s:
+            result = run(Context(session=s, **ctx_fields), name, payload, audit_later=later)
+        with db.session(write=True) as s:
+            for actor, command_name, target, fields in later:
+                s.add(AuditLog(actor=actor, command=command_name, target=target,
+                               detail=json.dumps({"fields": fields})))
+        return result
+    with db.session(write=cmd.write) as s:
         return run(Context(session=s, **ctx_fields), name, payload)
 
 

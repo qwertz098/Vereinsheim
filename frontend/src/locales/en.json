@@ -1078,7 +1078,8 @@
       "bad_address": "the address cannot be used",
       "smtputf8_unsupported": "the mail server does not take special characters before the @",
       "connection_failed": "no connection to the server",
-      "tls_failed": "the encrypted connection failed"
+      "tls_failed": "the encrypted connection failed",
+      "coach_contact": "not shown to coaches (no consent for the coaches' address book)"
     },
     "warnings": {
       "subject_missing": "E-mails need a subject.",
@@ -1989,7 +1990,7 @@
     "saved": "Saved.",
     "queued": "No network: saved on this phone, it is sent as soon as there is a connection.",
     "today": "Today",
-    "waiting": "{0} entries wait on this phone for the network.",
+    "waiting": "{0} entries wait on this phone to be sent.",
     "inBreak": "No training: {0}",
     "cancelled": "Cancelled",
     "ahead": "Attendance can be entered on the day.",
@@ -2008,7 +2009,7 @@
     "note": "Note",
     "held": "Held after all",
     "cancel": "Cancel session",
-    "confirmCancel": "Cancel this session? Entered attendance goes with it.",
+    "confirmCancel": "Cancel this session? What was entered stays and comes back if it is held after all.",
     "addTitle": "Add a session",
     "addIntro": "A session that is not in the plan, e.g. a match or an extra training, today.",
     "group": "Group",
@@ -2047,7 +2048,7 @@
     "check": "Check recipients",
     "reach": "{0} e-mails, {1} WhatsApp, {2} not reached.",
     "notReached": "not reached",
-    "leftToday": "You can send {0} more messages today.",
+    "leftToday": "You can send {0} more messages in the next 24 hours.",
     "send": "Send",
     "year": "Year",
     "myHours": "My sessions",
@@ -2058,7 +2059,19 @@
     "groupSummary": "{0} sessions held, {1} cancelled, on average {2} present.",
     "name": "Name",
     "recent": "Today and the last days",
-    "coming": "Upcoming"
+    "coming": "Upcoming",
+    "none": "No coach link on this device. Open the link the board gave you.",
+    "newInvalid": "The link you just opened does not work (any more). The link saved on this device stays.",
+    "keepStored": "Go on with the saved link",
+    "unavailableTitle": "Not available at the moment",
+    "unavailable": "Your link does not work at the moment: perhaps it was blocked, your group role is paused or the club switched the attendance lists off. It stays on this device and works again as soon as the board allows it; otherwise ask the board for a new one.",
+    "askTitle": "Use the new link?",
+    "ask": "This device already keeps another coach link that still works. Replace it with the link just opened (for {0})? Entries still waiting on this phone are sent with the new link.",
+    "useNew": "Use the new link",
+    "offlineStart": "Without a connection the page cannot show your groups. Entries saved on this phone stay and are sent once there is a connection again.",
+    "boardCancelled": "Cancelled by the board: only the board can hold it after all.",
+    "addedByCoach": "added by a coach",
+    "notReachedByHand": "Not sent by WhatsApp from your phone (no consent to show their number to coaches): {0}."
   },
   "attendance": {
     "tabs": {
@@ -2101,11 +2114,15 @@
     "backDays": "Coaches may enter days back",
     "coachSessions": "Coaches may add sessions that are not in the plan (matches, extra training)",
     "bookTitle": "Coaches' address book",
-    "bookIntro": "Coaches see the names of their groups. Phone and e-mail (also of parents) only of members who agreed to this consent.",
+    "bookIntro": "Coaches see the names of their groups. Phone and e-mail (also of guardians and emergency contacts) only of members who agreed to this consent; WhatsApp from a coach's own phone too.",
     "bookNoTopic": "No consent topic chosen: coaches see names only.",
     "topic": "Consent",
     "noTopic": "None (names only)",
-    "fromTemplate": "Publish the shipped text and use it"
+    "fromTemplate": "Publish the shipped text and use it",
+    "coachSessionsPerDay": "Sessions a coach may add per group and day",
+    "coachDuty": "Coaches may send club duty messages (they also reach who unsubscribed from information)",
+    "helperMessages": "Helpers may send messages to their groups too",
+    "addedByCoach": "added by a coach"
   },
   "coachLinks": {
     "title": "Coaches' links",
@@ -2116,7 +2133,8 @@
     "state": {
       "active": "link active",
       "blocked": "link blocked",
-      "expired": "link expired"
+      "expired": "link expired",
+      "locked": "locked: too many wrong PINs – set a new PIN"
     },
     "withPin": "with PIN",
     "renew": "New link",
@@ -2127,6 +2145,8 @@
     "pinOptional": "PIN (optional, 4–8 digits)",
     "newPin": "New PIN (4–8 digits)",
     "removePin": "Remove PIN",
-    "confirmBlock": "Block the link of {0} now? Entered attendance stays."
+    "confirmBlock": "Block the link of {0} now? Entered attendance stays.",
+    "failures": "{0} wrong PINs",
+    "manageNote": "The board and the membership role make, renew and block the links."
   }
 }

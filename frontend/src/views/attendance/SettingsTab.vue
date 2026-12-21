@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Settings of the attendance lists: days back coaches may enter, own sessions of coaches, and the consent topic that
+// Settings of the attendance lists: days back coaches may enter, own sessions of coaches (and how many per group and
+// day), club duty messages of coaches, messages of helpers, and the consent topic that
 // opens phone and e-mail in the coaches' address book (chosen by whoever manages consents).
 import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -12,6 +13,9 @@ import { can } from "../../session";
 interface Settings {
   back_days: number;
   coach_sessions: boolean;
+  coach_sessions_per_day: number;
+  coach_duty: boolean;
+  helper_messages: boolean;
   contact_topic: string | null;
   contact_ok: boolean;
   choices: { topic: string; title: string }[];
@@ -23,11 +27,14 @@ const { error, busy, done, run } = useAction();
 const load = () =>
   run(async () => {
     s.value = await api.get<Settings>("/attendance/settings");
+  }).then(() => {
+    done.value = false; // "Saved." only after saving, not after loading
   });
 const save = () =>
   run(async () => {
     if (!s.value) return;
-    s.value = await api.patch<Settings>("/attendance/settings", { back_days: s.value.back_days, coach_sessions: s.value.coach_sessions });
+    const { back_days, coach_sessions, coach_sessions_per_day, coach_duty, helper_messages } = s.value;
+    s.value = await api.patch<Settings>("/attendance/settings", { back_days, coach_sessions, coach_sessions_per_day, coach_duty, helper_messages });
   });
 const setTopic = (topic: string | null) =>
   run(async () => {
@@ -47,6 +54,9 @@ onMounted(load);
       <h2>{{ t("attendance.settingsTitle") }}</h2>
       <label class="field days"><span>{{ t("attendance.backDays") }}</span><input v-model.number="s.back_days" type="number" min="0" max="60" /></label>
       <label class="check"><input v-model="s.coach_sessions" type="checkbox" /> {{ t("attendance.coachSessions") }}</label>
+      <label v-if="s.coach_sessions" class="field days"><span>{{ t("attendance.coachSessionsPerDay") }}</span><input v-model.number="s.coach_sessions_per_day" type="number" min="1" max="10" /></label>
+      <label class="check"><input v-model="s.coach_duty" type="checkbox" /> {{ t("attendance.coachDuty") }}</label>
+      <label class="check"><input v-model="s.helper_messages" type="checkbox" /> {{ t("attendance.helperMessages") }}</label>
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <span v-if="done" class="muted">{{ t("common.saved") }}</span>

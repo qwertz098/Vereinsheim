@@ -28,13 +28,42 @@ describe("coach queue", () => {
     const q = [planned([], "2026-12-19"), planned([], "2026-12-20"), planned([], "2026-12-21")];
     const sentDays: string[] = [];
     const result = await flushWith(q, async (item) => {
-      if (item.day === "2026-12-19") throw new Error("too old");
-      if (item.day === "2026-12-21") throw new Error("offline");
+      if (item.day === "2026-12-19") throw new Error("403");
+      if (item.day === "2026-12-21") throw new Error("0");
       sentDays.push(item.day);
-    }, (err) => (err as Error).message === "offline");
+    }, (err) => Number((err as Error).message));
     expect(sentDays).toEqual(["2026-12-20"]);
     expect(result.sent).toBe(1);
     expect(result.refused.map((x) => x.day)).toEqual(["2026-12-19"]);
     expect(result.left.map((x) => x.day)).toEqual(["2026-12-21"]);
+  });
+
+  // review of the attendance lists, finding 1: only a refusal for good drops an entry
+  it.each([400, 403, 404, 409])("drops an item the server refuses for good (%i)", async (status) => {
+    const result = await flushWith([planned([])], async () => {
+      throw new Error(String(status));
+    }, (err) => Number((err as Error).message));
+    expect(result.refused).toHaveLength(1);
+    expect(result.left).toHaveLength(0);
+  });
+
+  it.each([0, 401, 423, 429, 500, 502, 503])("keeps everything and stops on %i", async (status) => {
+    const q = [planned([], "2026-12-20"), planned([], "2026-12-21")];
+    let tries = 0;
+    const result = await flushWith(q, async () => {
+      tries += 1;
+      throw new Error(String(status));
+    }, (err) => Number((err as Error).message));
+    expect(tries).toBe(1);
+    expect(result.refused).toEqual([]);
+    expect(result.left).toEqual(q);
+    expect((result.stopped as Error).message).toBe(String(status));
+  });
+
+  it("keeps an item on an error that is no answer of the server", async () => {
+    const result = await flushWith([planned([])], async () => {
+      throw new TypeError("bug");
+    }, () => null);
+    expect(result.left).toHaveLength(1);
   });
 });

@@ -59,6 +59,12 @@ def month_bounds(month: str) -> tuple[date, date]:
     return first, nxt - timedelta(days=1)
 
 
-def editable(day: date, today: date, back_days: int) -> bool:
-    """A coach may enter attendance for today and `back_days` days back, never ahead."""
-    return today - timedelta(days=back_days) <= day <= today
+def overnight(start: str, end: str) -> bool:
+    """A session that ends after midnight (its end is before its start on the clock)."""
+    return end < start
+
+
+def editable(day: date, today: date, back_days: int, overnight: bool = False) -> bool:
+    """A coach may enter attendance for today and `back_days` days back, never ahead; a session past midnight also
+    the next morning (with `back_days` 0 the evening's session would otherwise close at midnight)."""
+    return today - timedelta(days=back_days) <= day <= today or (overnight and day == today - timedelta(days=1))

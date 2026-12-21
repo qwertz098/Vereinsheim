@@ -7,11 +7,15 @@ members who agreed to the consent topic chosen in the settings (template "coach_
 dates or bank data. Messages go through the club's outbox like the board's, to today's members of the own groups and
 their contacts, only by the ways each one agreed to (WhatsApp consent) and without information messages for whoever
 opted out (decisions 2026-12-20, row "Übungsleiter senden …"); the coach sees names and who is not reached, not
-the addresses (except the WhatsApp numbers the coach sends to by hand, which open WhatsApp on the coach's phone).
+the addresses (except the WhatsApp numbers the coach sends to by hand, which open WhatsApp on the coach's phone,
+and only of members who agreed to the address book's consent topic, like the address book; the others are "not
+reached"). Coaches send information; club duty only where the club allows it, helpers only where the club allows
+it. At most `MESSAGES_PER_DAY` messages per coach in any 24 hours, whichever of their links sent them.
 """
 
 import hashlib
-from datetime import date, timedelta
+import json
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 from urllib.parse import quote
 
@@ -24,7 +28,8 @@ from .. import messages as outbox_messages
 from ..coachlinks import CoachIn
 from ..commands import CommandError, Context, FileResult, command
 from ..dates import today
-from ..models import Member, Message, SportGroup
+from ..members import group_current
+from ..models import Member, MemberContact, MemberGroup, Message, PersonalLink, SportGroup
 from ..schemas import Line, Out
 from . import core, plan, stats
 from .settings import contact_topic
@@ -32,7 +37,11 @@ from .settings import load as load_settings
 
 TAG = "attendance"
 AHEAD_DAYS = 7  # the coach sees the coming week too (to cancel a session ahead)
-MESSAGES_PER_DAY = 10  # per link: a lost link cannot flood the members
+MESSAGES_PER_DAY = 10  # per coach in any 24 hours (all their links): a lost link cannot flood the members
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
 
 
 def _coach(ctx: Context, p: CoachIn) -> coachlinks.Coach:
@@ -67,9 +76,12 @@ def coach_sessions(ctx: Context, p: CoachIn) -> CoachSessions:
     back = load_settings(s).back_days
     t = today()
     names = {g.id: g.name for g in coachlinks.group_refs(s, coach.groups)}
-    items = [CoachSession(**x.model_dump(), group_name=names[x.group_id],
-                          editable=plan.editable(date.fromisoformat(x.day), t, back))
-             for x in core.sessions(s, list(coach.groups), t - timedelta(days=back), t + timedelta(days=AHEAD_DAYS))]
+    items = []
+    for x in core.sessions(s, list(coach.groups), t - timedelta(days=max(back, 1)), t + timedelta(days=AHEAD_DAYS)):
+        day = date.fromisoformat(x.day)
+        editable = plan.editable(day, t, back, plan.overnight(x.start_time, x.end_time))
+        if day >= t - timedelta(days=back) or editable:  # yesterday only for a session past midnight
+            items.append(CoachSession(**x.model_dump(), group_name=names[x.group_id], editable=editable))
     return CoachSessions(items=items)
 
 
@@ -83,7 +95,7 @@ class CoachSessionDetail(core.SessionDetail):
 
 def _visible(s: Session, day: date) -> bool:
     t = today()
-    return t - timedelta(days=load_settings(s).back_days) <= day <= t + timedelta(days=AHEAD_DAYS)
+    return t - timedelta(days=max(load_settings(s).back_days, 1)) <= day <= t + timedelta(days=AHEAD_DAYS)
 
 
 @command("coach_session", "One session of the coach's groups with its list (names and roles only).",
@@ -97,8 +109,8 @@ def coach_session(ctx: Context, p: CoachSessionIn) -> CoachSessionDetail:
         raise CommandError("att_too_old", 403, load_settings(s).back_days)
     found = core.find(s, p)
     d = core.detail(s, p.group_id, found.session, found.out, ctx.lang)
-    return CoachSessionDetail(**d.model_dump(),
-                              editable=plan.editable(p.day, today(), load_settings(s).back_days))
+    return CoachSessionDetail(**d.model_dump(), editable=plan.editable(
+        p.day, today(), load_settings(s).back_days, plan.overnight(found.out.start_time, found.out.end_time)))
 
 
 class CoachSaveIn(CoachIn, core.SaveIn):
@@ -106,26 +118,44 @@ class CoachSaveIn(CoachIn, core.SaveIn):
 
 
 @command("coach_session_save", "Enter attendance of a session of the own groups (today and the allowed days back), "
-         "cancel it, or add a session that is not in the plan (if the club allows it). Sending the same again "
-         "changes nothing (the phone's queue of unsent entries).", input=CoachSaveIn, output=CoachSessionDetail,
-         method="POST", path="/public/coach/session/save", access="link", tag=TAG)
+         "cancel it (also up to a week ahead), or add a session that is not in the plan (if the club allows it; "
+         "`client_key` required). Sending the same again changes nothing (the phone's queue of unsent entries).",
+         input=CoachSaveIn, output=CoachSessionDetail, method="POST", path="/public/coach/session/save",
+         access="link", tag=TAG)
 def coach_session_save(ctx: Context, p: CoachSaveIn) -> CoachSessionDetail:
     s = ctx.session
     coach = _coach(ctx, p)
     _own_group(coach, p.group_id)
     cfg = load_settings(s)
-    if not plan.editable(p.day, today(), cfg.back_days):
-        raise CommandError("att_too_old", 403, cfg.back_days)
-    rec = core.save(s, p, ctx.actor, may_add=cfg.coach_sessions, may_edit_times=False)
+    t = today()
+    new = p.session_id is None and p.schedule_id is None
+    if new and not p.client_key:  # the phone's key makes sending it again (the offline queue) add it once
+        raise CommandError("att_key_required", 400)
+    found = None if new else core.find(s, p)
+    overnight = found is not None and plan.overnight(found.out.start_time, found.out.end_time)
+    only_cancel = found is not None and p.cancelled is not None and not p.entries and p.note is None
+    if not plan.editable(p.day, t, cfg.back_days, overnight):
+        if p.day > t and not (only_cancel and p.day <= t + timedelta(days=AHEAD_DAYS)):
+            raise CommandError("att_future", 400)  # ahead: only cancelling (and undoing it), the coming week
+        if p.day <= t:
+            raise CommandError("att_too_old", 403, cfg.back_days)
+    if found is not None and p.cancelled is False and found.out.cancelled and found.out.board_cancelled:
+        raise CommandError("att_board_cancelled", 403)
+    rec = core.save(s, p, ctx.actor, may_add=cfg.coach_sessions, may_edit_times=False,
+                    added_per_day=cfg.coach_sessions_per_day)
     ctx.audit_target = str(rec.id)
     d = core.detail(s, p.group_id, rec, None, ctx.lang)
-    return CoachSessionDetail(**d.model_dump(), editable=True)
+    return CoachSessionDetail(**d.model_dump(), editable=plan.editable(
+        p.day, t, cfg.back_days, plan.overnight(rec.start_time, rec.end_time)))
 
 
 # --- address book ----------------------------------------------------------------------------------------------------
 
+BOOK_CONTACTS = ("guardian", "emergency")  # what a coach needs at training; "other" contacts stay with the board
+
+
 class BookContact(Out):
-    kind: str  # guardian | emergency | other
+    kind: str  # guardian | emergency
     name: str
     relation: str
     phone: str
@@ -170,7 +200,8 @@ def book(s: Session, group_ids: list[int]) -> Book:
                 member_id=m.id, name=f"{m.first_name} {m.last_name}", role=roles[m.id], shared=shared,
                 phone=m.phone if shared else "", email=m.email if shared else "",
                 contacts=[BookContact(kind=c.kind, name=c.name, relation=c.relation, phone=c.phone, email=c.email)
-                          for c in sorted(m.contacts, key=lambda c: c.sort) if c.phone or c.email] if shared else []))
+                          for c in sorted(m.contacts, key=lambda c: c.sort)
+                          if c.kind in BOOK_CONTACTS and (c.phone or c.email)] if shared else []))
         rows.sort(key=lambda r: (core.ROLE_ORDER[r.role], r.name.split(" ")[-1].casefold(), r.name.casefold()))
         out.append(BookGroup(id=g.id, name=g.name, people=rows))
     return Book(topic_set=topic is not None, groups=out)
@@ -281,7 +312,14 @@ class CoachPreview(Out):
     whatsapp_mode: str
     warnings: list[str]
     blocking: list[str]
-    left_today: int  # messages this link may still send today
+    left_today: int  # messages the coach may still send (24 hours)
+    duty: bool  # the club lets coaches send club duty messages
+
+
+def message_groups(s: Session, coach: coachlinks.Coach) -> list[int]:
+    """The own groups the coach may send to: as coach; as helper only where the club allows helpers to."""
+    helpers = load_settings(s).helper_messages
+    return [gid for gid, role in coach.groups.items() if role == "coach" or helpers]
 
 
 def _compose(s: Session, coach: coachlinks.Coach, p: CoachMessageIn) -> outbox_messages.Compose:
@@ -291,16 +329,45 @@ def _compose(s: Session, coach: coachlinks.Coach, p: CoachMessageIn) -> outbox_m
 
     if not enabled(s).get("messages"):
         raise CommandError("module_off", 409, "messages")
+    allowed = message_groups(s, coach)
+    if any(gid not in allowed for gid in p.group_ids):
+        raise CommandError("att_helper_messages", 403)
+    if p.kind == "duty" and not load_settings(s).coach_duty:
+        raise CommandError("att_no_duty", 403)
     return outbox_messages.Compose(
         audience=outbox_messages.Audience(kind="group", ids=sorted(set(p.group_ids)), contacts=p.contacts),
         route=p.route, kind=p.kind, subject=p.subject, body=p.body, reply_to=coach.member.email or "")
 
 
-def _left(s: Session, actor: str) -> int:
-    start = today().isoformat()
-    sent = s.scalar(select(func.count()).select_from(Message).where(Message.created_by == actor,
-                                                                    Message.created_at >= start)) or 0
+def _stamp(moment: datetime) -> str:
+    return moment.replace(microsecond=0).isoformat()  # the form of models.utcnow, so the strings compare
+
+
+def _left(s: Session, member_id: int) -> int:
+    """Messages the coach may still send: `MESSAGES_PER_DAY` in the last 24 hours, counted over all the member's
+    coach links (a renewed link starts no new count)."""
+    actors = [coachlinks.links.actor(x) for x in s.scalars(select(PersonalLink).where(
+        PersonalLink.kind == coachlinks.KIND, PersonalLink.member_id == member_id))]
+    sent = s.scalar(select(func.count()).select_from(Message).where(
+        Message.created_by.in_(actors), Message.created_at > _stamp(_now() - timedelta(hours=24)))) or 0
     return max(0, MESSAGES_PER_DAY - sent)
+
+
+def _agreed_owners(s: Session) -> set[int]:
+    """Members who agreed to the address book's consent topic (unset: nobody)."""
+    topic = contact_topic(s)
+    if topic is None:
+        return set()
+    ids = set(s.scalars(select(Member.id).where(Member.archived_on.is_(None))))
+    return {mid for mid, state in consents.topic_consent(s, ids, topic).items() if state == "yes"}
+
+
+def _owners(s: Session, keys: list[str]) -> list[int | None]:
+    """The members behind recipients' keys ("m<id>" a member, "c<id>" a contact of a member)."""
+    contact_ids = [int(k[1:]) for k in keys if k.startswith("c")]
+    of = dict(s.execute(select(MemberContact.id, MemberContact.member_id).where(
+        MemberContact.id.in_(contact_ids))).tuples().all()) if contact_ids else {}
+    return [int(k[1:]) if k.startswith("m") else of.get(int(k[1:])) for k in keys]
 
 
 @command("coach_message_preview", "Who a message to the coach's groups would reach (names, by which way, who not "
@@ -310,12 +377,22 @@ def coach_message_preview(ctx: Context, p: CoachMessageIn) -> CoachPreview:
     s = ctx.session
     coach = _coach(ctx, p)
     preview, people = outbox_messages.preview(s, _compose(s, coach, p), ctx.lang)
+    by_hand = preview.whatsapp_mode == "links"
+    agreed = _agreed_owners(s) if by_hand else set()
+    out = []
+    for x in people:
+        whatsapp = bool(x.whatsapp)
+        missing = list(x.missing)
+        if whatsapp and by_hand:
+            owner = _owners(s, [f"m{x.member_id}" if x.member_id is not None else f"c{x.contact_id}"])[0]
+            if owner not in agreed:  # the coach's phone would get the number: only with the address book's consent
+                whatsapp = False
+                missing.append("coach_contact")
+        out.append(Recipient(name=x.name, about=x.about, email=bool(x.email), whatsapp=whatsapp, missing=missing))
     return CoachPreview(
-        people=[Recipient(name=x.name, about=x.about, email=bool(x.email), whatsapp=bool(x.whatsapp),
-                          missing=x.missing) for x in people],
-        email_count=preview.email_count, whatsapp_count=preview.whatsapp_count, unreachable=preview.unreachable,
-        whatsapp_mode=preview.whatsapp_mode, warnings=preview.warnings, blocking=preview.blocking,
-        left_today=_left(s, ctx.actor))
+        people=out, email_count=preview.email_count, whatsapp_count=sum(1 for r in out if r.whatsapp),
+        unreachable=preview.unreachable, whatsapp_mode=preview.whatsapp_mode, warnings=preview.warnings,
+        blocking=preview.blocking, left_today=_left(s, coach.member.id), duty=load_settings(s).coach_duty)
 
 
 class ByHand(Out):
@@ -327,6 +404,7 @@ class CoachSent(Out):
     message_id: int
     emails: int  # going out in the background
     by_hand: list[ByHand]  # WhatsApp from the coach's own phone (club without its own WhatsApp number)
+    not_reached: list[str]  # WhatsApp by hand, but no consent to show the number to coaches: not sent to them
     whatsapp_text: str
     link_text: bool  # the links carry the text (false: too long, paste it)
 
@@ -341,7 +419,7 @@ def coach_message_send(ctx: Context, p: CoachMessageIn) -> CoachSent:
     s = ctx.session
     coach = _coach(ctx, p)
     compose = _compose(s, coach, p)
-    if _left(s, ctx.actor) <= 0:
+    if _left(s, coach.member.id) <= 0:
         raise CommandError("att_message_limit", 429, MESSAGES_PER_DAY)
     preview, _people = outbox_messages.preview(s, compose, ctx.lang)
     if preview.blocking:
@@ -350,10 +428,21 @@ def coach_message_send(ctx: Context, p: CoachMessageIn) -> CoachSent:
     text = outbox_messages.whatsapp_text(m.subject, m.body)
     fits = len(text) <= outbox_messages.LINK_TEXT_LIMIT
     rows = list(s.scalars(select(MessageRecipient).where(MessageRecipient.message_id == m.id)))
-    by_hand = [ByHand(name=r.name, url=f"https://wa.me/{r.address}" + (f"?text={quote(text)}" if fits else ""))
-               for r in rows if r.channel == "whatsapp" and r.status == "open"]
+    agreed = _agreed_owners(s)
+    by_hand: list[ByHand] = []
+    not_reached: list[str] = []
+    for r in rows:
+        if r.channel != "whatsapp" or r.status != "open":
+            continue
+        keys = json.loads(r.people or "[]")
+        if keys and all(owner in agreed for owner in _owners(s, keys)):
+            by_hand.append(ByHand(name=r.name, url=f"https://wa.me/{r.address}"
+                                  + (f"?text={quote(text)}" if fits else "")))
+        else:  # the number would land on the coach's phone without consent: not sent, and the board sees why
+            r.status, r.error, r.address = "skipped", "coach_contact", ""
+            not_reached.append(r.name)
     return CoachSent(message_id=m.id, emails=sum(1 for r in rows if r.channel == "email"), by_hand=by_hand,
-                     whatsapp_text=text, link_text=fits)
+                     not_reached=not_reached, whatsapp_text=text, link_text=fits)
 
 
 # --- statistics ------------------------------------------------------------------------------------------------------
@@ -376,6 +465,14 @@ def coach_statistics(ctx: Context, p: CoachStatsIn) -> CoachStats:
     coach = _coach(ctx, p)
     first = date(p.year, 1, 1)
     last = min(date(p.year, 12, 31), max(today(), first))
+    day = today().isoformat()
+    # each group since the coach leads it (current stint), and only who is on its list today (not archived)
+    since: dict[int, date] = {}
+    for gid, start in s.execute(select(MemberGroup.group_id, func.min(MemberGroup.since)).where(
+            MemberGroup.member_id == coach.member.id, MemberGroup.group_id.in_(list(coach.groups)),
+            MemberGroup.role.in_(coachlinks.COACH_ROLES), group_current(day)).group_by(MemberGroup.group_id)).all():
+        since[gid] = date.fromisoformat(start)
+    only = {gid: set(core.roster(s, gid, day)) for gid in coach.groups}
     return CoachStats(year=p.year, hours=stats.hours(s, [coach.member.id], p.year)[coach.member.id],
-                      groups=stats.per_group(s, list(coach.groups), first, last, ctx.lang))
+                      groups=stats.per_group(s, list(coach.groups), first, last, ctx.lang, since=since, only=only))
 

@@ -2,33 +2,39 @@
 // The coach's personal link (/coach#<token>): one page for the phone with the attendance lists of the groups the
 // coach leads today, their address book, messages to them, statistics, and the website part. Installable as an app
 // (manifest and service worker: backend/app/pwa.py, public/coach-sw.js); the link stays on this device
-// (coachLink.ts).
-import { computed, onMounted, ref } from "vue";
+// (coachLink.ts: stored only once the server took it, replaced only when the coach says so, removed only by
+// "Remove from this device"). The start is asked again when the page comes back to the front, after midnight and
+// when the link is opened again in this tab.
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
 
 import { api, ApiError } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import PublicFrame from "../../components/PublicFrame.vue";
-import { coachPin, coachToken, forgetCoach, registerCoachWorker, rememberPin } from "../../coachLink";
+import { addressToken, forgetCoach, openCoach, registerCoachWorker, storedToken, storeLink, type Auth } from "../../coachLink";
+import { loadQueue } from "../../coachQueue";
 import { formatDay } from "../../dates";
 import CoachAttendance from "./CoachAttendance.vue";
 import CoachBook from "./CoachBook.vue";
 import CoachMessages from "./CoachMessages.vue";
 import CoachStats from "./CoachStats.vue";
 import CoachWebsite from "./CoachWebsite.vue";
-import type { CoachAuth, CoachStart } from "./types";
+import type { CoachStart } from "./types";
 
 type Tab = "attendance" | "book" | "messages" | "stats" | "website";
+type State = "loading" | "ready" | "pin" | "ask" | "none" | "newInvalid" | "unavailable" | "failed";
 const { t, locale } = useI18n();
-const auth = ref<CoachAuth>({ token: coachToken(useRouter()), pin: coachPin() });
+const auth = ref<Auth>({ token: "", pin: "" });
+const candidate = ref(addressToken());
 const start = ref<CoachStart | null>(null);
-const state = ref<"loading" | "ready" | "pin" | "invalid" | "failed">("loading");
+const state = ref<State>("loading");
 const loadError = ref<unknown>(null);
 const pinInput = ref("");
 const pinError = ref<unknown>(null);
 const tab = ref<Tab>("attendance");
 const confirmForget = ref(false);
+const hasStored = ref(Boolean(storedToken()));
+const waiting = ref(0);
 
 const tabs = computed<Tab[]>(() => {
   const s = start.value;
@@ -41,39 +47,68 @@ const tabs = computed<Tab[]>(() => {
   return out;
 });
 
-async function load(): Promise<void> {
-  if (!auth.value.token) {
-    state.value = "invalid";
-    return;
-  }
-  try {
-    start.value = await api.post<CoachStart>("/public/coach/start", { ...auth.value });
-    if (!tabs.value.includes(tab.value)) tab.value = tabs.value[0] ?? "attendance";
-    state.value = "ready";
-    registerCoachWorker();
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 401) {
-      if (auth.value.pin) pinError.value = err;
-      rememberPin("");
-      auth.value = { ...auth.value, pin: "" };
+const statusOf = (err: unknown) => (err instanceof ApiError ? err.status : null);
+const callStart = (a: Auth) => api.post<CoachStart>("/public/coach/start", { ...a });
+
+function ready(a: Auth, s: CoachStart): void {
+  auth.value = a;
+  start.value = s;
+  candidate.value = "";
+  hasStored.value = true;
+  if (!tabs.value.includes(tab.value)) tab.value = tabs.value[0] ?? "attendance";
+  state.value = "ready";
+  registerCoachWorker();
+}
+
+async function load(pin = ""): Promise<void> {
+  const opened = await openCoach(candidate.value, pin, callStart, statusOf);
+  hasStored.value = Boolean(storedToken());
+  switch (opened.state) {
+    case "ready":
+      ready(opened.auth, opened.start);
+      return;
+    case "pin":
+      auth.value = opened.auth;
+      pinError.value = pin ? opened.error : null;
       state.value = "pin";
-    } else if (err instanceof ApiError && err.status === 404) {
-      await forgetCoach();
-      state.value = "invalid";
-    } else if (err instanceof ApiError && err.status === 429 && state.value === "pin") {
-      pinError.value = err;
-    } else {
-      loadError.value = err;
-      state.value = "failed";
-    }
+      return;
+    case "ask":
+      auth.value = opened.auth;
+      start.value = opened.start;
+      state.value = "ask";
+      return;
+    case "failed":
+      auth.value = opened.auth;
+      if (state.value === "pin") {
+        pinError.value = opened.error; // too many tries, a locked link: say so at the PIN
+        return;
+      }
+      loadError.value = opened.error;
+      waiting.value = (await loadQueue()).length;
+      if (state.value !== "ready") state.value = "failed"; // a reload that failed keeps the page as it is
+      return;
+    default:
+      if (opened.state === "newInvalid") candidate.value = "";
+      state.value = opened.state;
   }
 }
 
 async function sendPin(): Promise<void> {
   pinError.value = null;
-  auth.value = { ...auth.value, pin: pinInput.value.trim() };
-  rememberPin(auth.value.pin);
+  const pin = pinInput.value.trim();
   pinInput.value = "";
+  await load(pin);
+}
+
+function useNew(): void {
+  if (!start.value) return;
+  storeLink(auth.value.token, auth.value.pin);
+  ready(auth.value, start.value);
+}
+
+async function keepStored(): Promise<void> {
+  candidate.value = "";
+  state.value = "loading";
   await load();
 }
 
@@ -81,18 +116,72 @@ async function forget(): Promise<void> {
   await forgetCoach();
   auth.value = { token: "", pin: "" };
   start.value = null;
-  state.value = "invalid";
+  hasStored.value = false;
+  confirmForget.value = false;
+  state.value = "none";
 }
 
-onMounted(load);
+// the start again: when the page comes back to the front (a new day, a role changed), after midnight, and when the
+// link is opened again in a tab that has the page open already (only the fragment changes: no new page load)
+function visible(): void {
+  if (document.visibilityState === "visible" && (state.value === "ready" || state.value === "failed")) void load(auth.value.pin);
+}
+function reopened(): void {
+  const token = addressToken();
+  if (!token) return;
+  candidate.value = token;
+  state.value = "loading";
+  void load();
+}
+let midnight: ReturnType<typeof setTimeout> | undefined;
+function atMidnight(): void {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 30);
+  midnight = setTimeout(() => {
+    if (state.value === "ready") void load(auth.value.pin);
+    atMidnight();
+  }, next.getTime() - now.getTime());
+}
+
+onMounted(async () => {
+  document.addEventListener("visibilitychange", visible);
+  window.addEventListener("hashchange", reopened);
+  atMidnight();
+  await load();
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("visibilitychange", visible);
+  window.removeEventListener("hashchange", reopened);
+  clearTimeout(midnight);
+});
 </script>
 
 <template>
   <PublicFrame>
     <p v-if="state === 'loading'" class="muted">…</p>
-    <div v-else-if="state === 'invalid'" class="card stack">
+    <div v-else-if="state === 'none'" class="card stack">
       <h1>{{ t("join.invalidTitle") }}</h1>
-      <p>{{ t("coachApp.invalid") }}</p>
+      <p>{{ t("coachApp.none") }}</p>
+    </div>
+    <div v-else-if="state === 'newInvalid'" class="card stack">
+      <h1>{{ t("join.invalidTitle") }}</h1>
+      <p>{{ t("coachApp.newInvalid") }}</p>
+      <div v-if="hasStored" class="actions"><button class="primary" type="button" @click="keepStored">{{ t("coachApp.keepStored") }}</button></div>
+    </div>
+    <div v-else-if="state === 'unavailable'" class="card stack">
+      <h1>{{ t("coachApp.unavailableTitle") }}</h1>
+      <p>{{ t("coachApp.unavailable") }}</p>
+      <div class="actions">
+        <button class="primary" type="button" @click="load()">{{ t("common.retry") }}</button>
+      </div>
+    </div>
+    <div v-else-if="state === 'ask'" class="card stack">
+      <h1>{{ t("coachApp.askTitle") }}</h1>
+      <p>{{ t("coachApp.ask", [start?.first_name ?? ""]) }}</p>
+      <div class="actions">
+        <button class="primary" type="button" @click="useNew">{{ t("coachApp.useNew") }}</button>
+        <button type="button" @click="keepStored">{{ t("coachApp.keepStored") }}</button>
+      </div>
     </div>
     <form v-else-if="state === 'pin'" class="card stack" @submit.prevent="sendPin">
       <h1>{{ t("coachApp.pinTitle") }}</h1>
@@ -106,7 +195,9 @@ onMounted(load);
     </form>
     <div v-else-if="state === 'failed'" class="card stack">
       <ErrorNote :error="loadError" />
-      <div class="actions"><button class="primary" type="button" @click="load">{{ t("common.retry") }}</button></div>
+      <p v-if="waiting" class="note warn">{{ t("coachApp.waiting", [waiting]) }}</p>
+      <p class="muted">{{ t("coachApp.offlineStart") }}</p>
+      <div class="actions"><button class="primary" type="button" @click="load(auth.pin)">{{ t("common.retry") }}</button></div>
     </div>
     <div v-else-if="start" class="stack">
       <h1>{{ t("homepage.coach.hello", [start.first_name]) }}</h1>
@@ -115,24 +206,25 @@ onMounted(load);
           {{ t(`coachApp.tabs.${name}`) }}
         </button>
       </nav>
-      <CoachAttendance v-if="tab === 'attendance'" :auth="auth" :start="start" />
-      <CoachBook v-else-if="tab === 'book'" :auth="auth" :start="start" />
-      <CoachMessages v-else-if="tab === 'messages'" :auth="auth" :start="start" />
-      <CoachStats v-else-if="tab === 'stats'" :auth="auth" :start="start" />
-      <CoachWebsite v-else-if="tab === 'website'" :auth="auth" @invalid="load" />
-      <footer class="muted small stack">
-        <p v-if="start.expires_at">{{ t("homepage.coaches.until", [formatDay(start.expires_at.slice(0, 10), locale)]) }}</p>
-        <p>{{ t("coachApp.install") }}</p>
-        <div v-if="confirmForget" class="note warn">
-          <p>{{ t("coachApp.confirmForget") }}</p>
-          <div class="actions">
-            <button type="button" class="danger" @click="forget">{{ t("coachApp.forget") }}</button>
-            <button type="button" @click="confirmForget = false">{{ t("common.cancel") }}</button>
-          </div>
-        </div>
-        <button v-else type="button" class="link-button" @click="confirmForget = true">{{ t("coachApp.forget") }}</button>
-      </footer>
+      <!-- keyed by the day: after midnight the parts load anew -->
+      <CoachAttendance v-if="tab === 'attendance'" :key="`a${start.today}`" :auth="auth" :start="start" />
+      <CoachBook v-else-if="tab === 'book'" :key="`b${start.today}`" :auth="auth" :start="start" />
+      <CoachMessages v-else-if="tab === 'messages'" :key="`m${start.today}`" :auth="auth" :start="start" />
+      <CoachStats v-else-if="tab === 'stats'" :key="`s${start.today}`" :auth="auth" :start="start" />
+      <CoachWebsite v-else-if="tab === 'website'" :auth="auth" @invalid="load(auth.pin)" />
     </div>
+    <footer v-if="hasStored && state !== 'loading'" class="muted small stack coach-foot">
+      <p v-if="state === 'ready' && start?.expires_at">{{ t("homepage.coaches.until", [formatDay(start.expires_at.slice(0, 10), locale)]) }}</p>
+      <p v-if="state === 'ready'">{{ t("coachApp.install") }}</p>
+      <div v-if="confirmForget" class="note warn">
+        <p>{{ t("coachApp.confirmForget") }}</p>
+        <div class="actions">
+          <button type="button" class="danger" @click="forget">{{ t("coachApp.forget") }}</button>
+          <button type="button" @click="confirmForget = false">{{ t("common.cancel") }}</button>
+        </div>
+      </div>
+      <button v-else type="button" class="link-button" @click="confirmForget = true">{{ t("coachApp.forget") }}</button>
+    </footer>
   </PublicFrame>
 </template>
 
@@ -157,6 +249,9 @@ onMounted(load);
 }
 .small {
   font-size: 0.85rem;
+}
+.coach-foot {
+  margin-top: 16px;
 }
 .link-button {
   border: 0;

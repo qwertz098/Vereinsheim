@@ -224,6 +224,118 @@ test("the coach's link on the phone: enter attendance, address book, message, st
   await phone.close();
 });
 
+test("the coach's link stays on the device: a broken link, a second link, a blocked one, removing it", async ({ admin, api, browser }) => {
+  void admin;
+  const group = await api<{ id: number }>("POST", "/groups", { name: "U12 Link-Test" });
+  const coach = (first: string) => api<{ id: number }>("POST", "/members", { first_name: first, last_name: "Linktest",
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  const [a, b] = [await coach("Anna"), await coach("Bert")];
+  const linkA = await api<{ path: string }>("POST", "/coaches", { member_id: a.id });
+  const linkB = await api<{ id: number; path: string }>("POST", "/coaches", { member_id: b.id });
+  const phone = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(phone, problems);
+  const stored = () => phone.evaluate(() => localStorage.getItem("vh-coach-link"));
+  await phone.goto(linkA.path);
+  await expect(phone.getByRole("heading", { name: "Hello Anna" })).toBeVisible();
+  const tokenA = await stored();
+  // a broken link opened later does not touch the stored one
+  await phone.goto(`/coach#${"x".repeat(43)}`);
+  await expect(phone.getByText("The link you just opened does not work")).toBeVisible();
+  expect(await stored()).toBe(tokenA);
+  await phone.getByRole("button", { name: "Go on with the saved link" }).click();
+  await expect(phone.getByRole("heading", { name: "Hello Anna" })).toBeVisible();
+  // another working link, opened in the open tab (only the fragment changes): asked first
+  await phone.evaluate((path) => { window.location.hash = path.split("#")[1]!; }, linkB.path);
+  await expect(phone.getByRole("heading", { name: "Use the new link?" })).toBeVisible();
+  await expectNoOverflow(phone, "/coach (ask)");
+  expect(await stored()).toBe(tokenA);
+  await phone.getByRole("button", { name: "Go on with the saved link" }).click();
+  await expect(phone.getByRole("heading", { name: "Hello Anna" })).toBeVisible();
+  await phone.goto(linkB.path);
+  await phone.getByRole("button", { name: "Use the new link" }).click();
+  await expect(phone.getByRole("heading", { name: "Hello Bert" })).toBeVisible();
+  const tokenB = await stored();
+  expect(tokenB).not.toBe(tokenA);
+  // blocked: not available at the moment, but the link stays on the device
+  await api("DELETE", `/coaches/links/${linkB.id}`);
+  await phone.goto("/coach");
+  await expect(phone.getByRole("heading", { name: "Not available at the moment" })).toBeVisible();
+  await expectNoOverflow(phone, "/coach (unavailable)");
+  expect(await stored()).toBe(tokenB);
+  // only "Remove from this device" removes it
+  await phone.getByRole("button", { name: "Remove from this device" }).click();
+  await phone.getByRole("button", { name: "Remove from this device" }).click();
+  await expect(phone.getByText("No coach link on this device.")).toBeVisible();
+  expect(await stored()).toBeNull();
+  expect(problems).toEqual([]);
+  await phone.close();
+});
+
+test("the coach's page without network: entries wait, the start says so and comes back, reloads on its own", async ({ admin, api, browser }) => {
+  void admin;
+  const group = await api<{ id: number }>("POST", "/groups", { name: "U14 Offline-Test" });
+  const coach = await api<{ id: number }>("POST", "/members", { first_name: "Olli", last_name: "Offline",
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  const weekday = (new Date().getUTCDay() + 6) % 7;
+  for (const wd of [weekday, (weekday + 6) % 7]) {
+    await api("POST", "/attendance/schedules", { group_id: group.id, weekday: wd, start_time: "17:00",
+      end_time: "18:30", valid_from: daysAgo(30) });
+  }
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  // without the service worker: requests that pass through it escape page.route (Playwright), and it keeps no API
+  // answers anyway (public/coach-sw.js; tested in src/coachSw.test.ts)
+  const context = await browser.newContext({ viewport: PHONE, serviceWorkers: "block" });
+  const phone = await context.newPage();
+  const problems: string[] = [];
+  await watch(phone, problems);
+  await phone.goto(link.path);
+  await expect(phone.getByRole("heading", { name: "Hello Olli" })).toBeVisible();
+  // saving without network: it waits on the phone
+  await phone.route("**/api/v1/public/coach/session/save", (route) => route.abort());
+  await phone.locator("button.session").first().click();
+  await phone.getByRole("button", { name: "Everybody else present" }).click();
+  await phone.getByRole("button", { name: "Save" }).click();
+  await expect(phone.getByRole("status")).toHaveText(/saved on this phone/);
+  // a server error does not drop it either
+  await phone.unroute("**/api/v1/public/coach/session/save");
+  await phone.route("**/api/v1/public/coach/session/save", (route) => route.fulfill({ status: 503, body: "{}" }));
+  await phone.getByRole("button", { name: "Try again" }).click();
+  await expect(phone.getByText("1 entries wait on this phone")).toBeVisible();
+  // started without network: the waiting entries and a retry, not an empty page
+  await phone.route("**/api/v1/public/coach/start", (route) => route.abort());
+  await phone.reload();
+  await expect(phone.getByText("1 entries wait on this phone")).toBeVisible();
+  await expectNoOverflow(phone, "/coach (offline start)");
+  await phone.unroute("**/api/v1/public/coach/start");
+  await phone.unroute("**/api/v1/public/coach/session/save");
+  await phone.getByRole("button", { name: "Try again" }).click();
+  await expect(phone.getByRole("status")).toHaveText("1 saved entries sent.");
+  // back to the front: the start is asked again
+  const again = phone.waitForRequest("**/api/v1/public/coach/start");
+  await phone.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await again;
+  expect(problems.filter((p) => !p.includes("503") && !p.includes("ERR_FAILED"))).toEqual([]);
+  await context.close();
+});
+
+test("the coach's page asks for the day again after midnight", async ({ admin, api, browser }) => {
+  void admin;
+  const group = await api<{ id: number }>("POST", "/groups", { name: "U16 Midnight-Test" });
+  const coach = await api<{ id: number }>("POST", "/members", { first_name: "Mia", last_name: "Midnight",
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  const phone = await browser.newPage({ viewport: PHONE });
+  const now = new Date();
+  await phone.clock.install({ time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 58) });
+  await phone.goto(link.path);
+  await expect(phone.getByRole("heading", { name: "Hello Mia" })).toBeVisible();
+  const again = phone.waitForRequest("**/api/v1/public/coach/start");
+  await phone.clock.runFor("03:00");
+  await again;
+  await phone.close();
+});
+
 const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/archive", "/admin/families", "/admin/structure", "/admin/fees/runs",
   "/admin/fees/rates", "/admin/fees/settings", "/admin/portal", "/admin/consents", "/admin/messages",
   "/admin/messages/settings", "/admin/settings", "/admin/settings/account", "/admin/settings/look",

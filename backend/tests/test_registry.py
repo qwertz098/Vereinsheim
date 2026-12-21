@@ -76,10 +76,21 @@ def test_decisions_about_roles_hold():
     # the website (decisions 2026-12-21, Rolle „Homepage“): board and the homepage role; that role sees member names
     # only through the module's own search, no other member data, no fees, messages, exports or backups
     assert {role for role in roles.ROLES if "homepage" in may[role]} == {"board", "homepage"}
-    # the list of coach links too (making links only without the attendance module: coachlinks._may_manage)
+    # the list of coach links too, but making, renewing, locking and PINs need "attendance" whether the module is on
+    # or not (attendance review, finding 3); the editors keep choosing departments (homepage_coach_set/remove)
     assert may["homepage"] == {roles.ANY, "homepage", "coaches"}
     # attendance lists (decisions 2026-12-21): board and membership role, no new role
     assert {role for role in roles.ROLES if "attendance" in may[role]} == {"board", "members"}
+    for name in ("coach_link_create", "coach_link_pin", "coach_link_block"):
+        assert REGISTRY[name].right == "attendance", name
+    assert REGISTRY["coach_links"].right == "coaches"
+    for name in ("homepage_coach_set", "homepage_coach_remove"):
+        assert REGISTRY[name].right == "homepage", name
+    for cmd in REGISTRY.values():  # every attendance command is the board's and the membership role's
+        if cmd.tags[0] == "attendance" and cmd.access == "admin":
+            assert cmd.right in ("attendance", "members"), cmd.name
+        if cmd.tags[0] in ("attendance", "coaches") and cmd.access == "link":
+            assert cmd.path.startswith("/public/coach/"), cmd.name
     # exports (decisions 2026-12-21): lists for board, treasurer and membership; bank columns and full IBANs only for
     # board and treasurer ("Ja, ohne Bankdaten"); statistics read by the same three
     assert {role for role in roles.ROLES if "exports" in may[role]} == {"board", "treasurer", "members"}

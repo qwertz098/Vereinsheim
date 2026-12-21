@@ -1,9 +1,10 @@
 // Attendance entered on the coach's phone while there is no network waits here until it can be sent
 // (decisions 2026-12-21). Kept small and safe: an item holds what the server needs to save it again – group, day,
 // session or schedule, the phone's key of a session it added, member ids and statuses – never names or anything else
-// about people, and it is cleared when the link is forgotten or replaced. Saving is idempotent on the server, so
+// about people, and it is cleared when the link is removed from this device. Saving is idempotent on the server, so
 // sending an item twice (a reply lost on the way back) does no harm; for one session only the newest state waits
-// (`merge`).
+// (`merge`). An item is dropped only when the server refuses it for good (`REFUSED`), never because of a missing
+// network, a PIN asked again, a busy or broken server.
 
 export type Status = "present" | "excused" | "absent";
 
@@ -37,28 +38,44 @@ export function merge(queue: QueuedSave[], item: QueuedSave): QueuedSave[] {
   return queue.map((q) => (queueKey(q) === key ? merged : q));
 }
 
-/** Send what waits, in order. Stops at the first item the network does not take (still offline); an item the server
- * refuses (too old by now, no longer the coach's group) is dropped and reported. */
+/** The answers by which the server refuses an item for good: it is wrong (400), not this coach's any more (403), gone
+ * (404) or clashes (409). Everything else – no network (0), the PIN asked again (401), a locked link (423), too many
+ * requests (429), a server error (5xx) – says nothing about the item: it stays and waits for the next try. */
+export const REFUSED = new Set([400, 403, 404, 409]);
+
+export function refusedFor(status: number): boolean {
+  return REFUSED.has(status);
+}
+
+/** Send what waits, in order. Stops at the first item that is not taken and not refused for good (offline, PIN,
+ * busy server: it stays with all after it); an item the server refuses (too old by now, no longer the coach's group)
+ * is dropped and reported. `statusOf` gives an error's HTTP status (0: no network; null: not an answer of the
+ * server, kept as well). */
 export async function flushWith(
   queue: QueuedSave[],
   send: (item: QueuedSave) => Promise<void>,
-  offline: (err: unknown) => boolean,
-): Promise<{ left: QueuedSave[]; sent: number; refused: QueuedSave[] }> {
+  statusOf: (err: unknown) => number | null,
+): Promise<{ left: QueuedSave[]; sent: number; refused: QueuedSave[]; stopped: unknown }> {
   const left = [...queue];
   const refused: QueuedSave[] = [];
   let sent = 0;
+  let stopped: unknown = null;
   while (left.length) {
     const item = left[0]!;
     try {
       await send(item);
       sent += 1;
     } catch (err) {
-      if (offline(err)) break;
+      const status = statusOf(err);
+      if (status === null || !refusedFor(status)) {
+        stopped = err;
+        break;
+      }
       refused.push(item);
     }
     left.shift();
   }
-  return { left, sent, refused };
+  return { left, sent, refused, stopped };
 }
 
 // --- storage (IndexedDB; without it the queue lives as long as the page) ----------------------------------------------

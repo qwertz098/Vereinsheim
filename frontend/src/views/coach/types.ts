@@ -16,6 +16,8 @@ export interface CoachStart {
   today: string;
   attendance: boolean;
   messages: boolean;
+  message_groups: number[];
+  message_duty: boolean;
   website: boolean;
   groups: GroupRef[];
   back_days: number;
@@ -34,6 +36,8 @@ export interface SessionOut {
   note: string;
   cancelled: boolean;
   break_label: string;
+  board_cancelled: boolean;
+  added_by_coach: boolean;
   recorded: number;
   present: number;
 }

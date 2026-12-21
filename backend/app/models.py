@@ -327,6 +327,9 @@ class PersonalLink(Base):
     revoked_at: Mapped[str | None] = mapped_column(default=None)
     # optional short PIN asked on every use (coach links): salted SHA-256 "salt$hash", "" = none (coachlinks.py)
     pin_hash: Mapped[str] = mapped_column(default="")
+    # wrong PINs in a row (counted before comparing, cleared by a right one or a new PIN); at coachlinks.PIN_BLOCK
+    # the link is locked until the board sets a new PIN or makes a new link
+    pin_failures: Mapped[int] = mapped_column(default=0)
 
 
 class ConsentText(Base):

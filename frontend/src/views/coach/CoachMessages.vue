@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // Messages to the coach's own groups through the club's outbox: today's members and their contacts, only by the
 // ways each agreed to, information messages not to who opted out. The coach sees names, not addresses; WhatsApp
-// without the club's own number opens on the coach's phone, one link per recipient.
+// without the club's own number opens on the coach's phone, one link per recipient, and only for members who agreed
+// to the address book's consent (the others are not reached). Coaches send information; club duty and messages of
+// helpers only where the club allows them (start.message_groups, start.message_duty).
 import { reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -26,11 +28,13 @@ interface Preview {
   warnings: string[];
   blocking: string[];
   left_today: number;
+  duty: boolean;
 }
 interface Sent {
   message_id: number;
   emails: number;
   by_hand: { name: string; url: string }[];
+  not_reached: string[];
   whatsapp_text: string;
   link_text: boolean;
 }
@@ -38,7 +42,7 @@ interface Sent {
 const props = defineProps<{ auth: CoachAuth; start: CoachStart }>();
 const { t } = useI18n();
 const form = reactive({
-  group_ids: props.start.groups.map((g) => g.id),
+  group_ids: [...props.start.message_groups],
   kind: "info" as "info" | "duty",
   route: "email" as "email" | "whatsapp" | "both" | "whatsapp_else_email",
   subject: "",
@@ -50,6 +54,7 @@ const sent = ref<Sent | null>(null);
 const done = ref(new Set<string>());
 const { error, busy, run } = useAction();
 
+const groups = props.start.groups.filter((g) => props.start.message_groups.includes(g.id));
 const payload = () => ({ ...props.auth, ...form });
 
 const check = () =>
@@ -83,6 +88,7 @@ async function copyText(text: string): Promise<void> {
     <ErrorNote :error="error" />
     <section v-if="sent" class="card stack">
       <p class="note ok">{{ t("coachApp.sent", [sent.emails]) }}</p>
+      <p v-if="sent.not_reached.length" class="note warn">{{ t("coachApp.notReachedByHand", [sent.not_reached.join(", ")]) }}</p>
       <template v-if="sent.by_hand.length">
         <p>{{ t("coachApp.byHand") }}</p>
         <p v-if="!sent.link_text" class="note warn">{{ t("coachApp.pasteText") }} <button type="button" @click="copyText(sent.whatsapp_text)">{{ t("portal.copy") }}</button></p>
@@ -98,11 +104,11 @@ async function copyText(text: string): Promise<void> {
     <form v-else class="card stack" @submit.prevent="check">
       <fieldset class="choices">
         <legend>{{ t("coachApp.recipients") }}</legend>
-        <label v-for="g in start.groups" :key="g.id" class="check"><input type="checkbox" :checked="form.group_ids.includes(g.id)" @change="toggle(g.id)" /> {{ g.name }}</label>
+        <label v-for="g in groups" :key="g.id" class="check"><input type="checkbox" :checked="form.group_ids.includes(g.id)" @change="toggle(g.id)" /> {{ g.name }}</label>
         <label class="check"><input v-model="form.contacts" type="checkbox" @change="preview = null" /> {{ t("coachApp.withContacts") }}</label>
       </fieldset>
       <div class="fields">
-        <label class="field">
+        <label v-if="start.message_duty" class="field">
           <span>{{ t("coachApp.kind") }}</span>
           <select v-model="form.kind" @change="preview = null">
             <option value="info">{{ t("coachApp.kinds.info") }}</option>

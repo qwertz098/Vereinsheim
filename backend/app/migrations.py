@@ -285,7 +285,8 @@ CREATE TABLE personal_link (
     expires_at TEXT,
     used_at TEXT,
     revoked_at TEXT,
-    pin_hash TEXT NOT NULL DEFAULT ''
+    pin_hash TEXT NOT NULL DEFAULT '',
+    pin_failures INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX ix_personal_link_member ON personal_link(member_id);
 

@@ -48,7 +48,9 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   pure plan rules in `plan.py`; texts in `messages.py`; right "attendance"). The coach's personal link is general
   (`app/coachlinks.py`, kind "coach", `/coach#<token>`, tag/right "coaches") and also opens the website part
   (`homepage/coach.py`); the coach page is `frontend/src/views/coach/` and installs as an app (`app/pwa.py`,
-  `frontend/public/coach-sw.js`, offline queue `src/coachQueue.ts`).
+  `frontend/public/coach-sw.js`, offline queue `src/coachQueue.ts`, the link on the device `src/coachLink.ts`). Links
+  are made only with the right "attendance"; the PIN count sits on the link row (`check_pin`, its own short write
+  before the request's session); audited reads run without the write lock (`commands.run_new`).
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in

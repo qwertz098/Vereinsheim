@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // Attendance on the coach's phone: the sessions of the own groups (today and a few days back editable, the coming
-// week to cancel ahead), one tap per person for present / excused / absent. Without network an entry waits on the
-// phone (coachQueue.ts) and is sent as soon as there is one again.
+// week to cancel ahead), one tap per person for present / excused / absent. Without network (or while the server is
+// busy or asks for the PIN again) an entry waits on the phone (coachQueue.ts) and is sent as soon as it can be; only
+// what the server refuses for good is dropped, and the coach is told.
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api, ApiError } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { flushWith, loadQueue, merge, storeQueue, type QueuedSave } from "../../coachQueue";
+import { flushWith, loadQueue, merge, refusedFor, storeQueue, type QueuedSave } from "../../coachQueue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import type { CoachAuth, CoachSession, CoachStart, PersonRow, SessionDetail, Status } from "./types";
@@ -28,7 +29,16 @@ const STATUSES: Status[] = ["present", "excused", "absent"];
 // today and the days back (newest first), then the coming week
 const recent = computed(() => sessions.value.filter((s) => s.day <= props.start.today).toReversed());
 const coming = computed(() => sessions.value.filter((s) => s.day > props.start.today));
-const offline = (err: unknown) => err instanceof ApiError && err.status === 0;
+const statusOf = (err: unknown) => (err instanceof ApiError ? err.status : null);
+// kept on the phone: anything but a refusal for good (no network, PIN asked again, locked link, busy server)
+const keep = (err: unknown) => err instanceof ApiError && !refusedFor(err.status);
+const AHEAD_DAYS = 7; // the server's coach.AHEAD_DAYS: cancelling ahead within the coming week
+const aheadLimit = computed(() => {
+  const d = new Date(`${props.start.today}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + AHEAD_DAYS);
+  return d.toISOString().slice(0, 10);
+});
+const mayCancel = (s: { day: string }) => s.day > props.start.today && s.day <= aheadLimit.value;
 
 const load = () =>
   run(async () => {
@@ -41,11 +51,12 @@ async function flush(): Promise<void> {
   if (!queue.length) return;
   const result = await flushWith(queue, async (item) => {
     await api.post("/public/coach/session/save", { ...props.auth, ...item });
-  }, offline);
+  }, statusOf);
   await storeQueue(result.left);
   waiting.value = result.left.length;
   if (result.sent) info.value = t("coachApp.queueSent", [result.sent]);
   if (result.refused.length) info.value = t("coachApp.queueRefused", [result.refused.length]);
+  if (result.stopped && statusOf(result.stopped) !== 0) error.value = result.stopped; // say why it still waits
   if (result.sent) await load();
 }
 
@@ -91,11 +102,12 @@ async function send(item: QueuedSave): Promise<void> {
     info.value = t("coachApp.saved");
     await load();
   } catch (err) {
-    if (!offline(err)) throw err;
+    if (!keep(err)) throw err;
     const queue = merge(await loadQueue(), item);
     await storeQueue(queue);
     waiting.value = queue.length;
     info.value = t("coachApp.queued");
+    if (statusOf(err) !== 0) throw err; // kept, and the coach sees why (PIN, busy server)
   }
 }
 
@@ -150,7 +162,8 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
     <section v-if="open" class="card stack">
       <h2>{{ open.group_name }}</h2>
       <p class="muted">{{ when(open.session) }}<template v-if="open.session.place"> · {{ open.session.place }}</template></p>
-      <p v-if="open.session.cancelled" class="note warn">{{ open.session.break_label ? t("coachApp.inBreak", [open.session.break_label]) : t("coachApp.cancelled") }}</p>
+      <p v-if="open.session.cancelled" class="note warn">{{ open.session.break_label ? t("coachApp.inBreak", [open.session.break_label]) : open.session.board_cancelled ? t("coachApp.boardCancelled") : t("coachApp.cancelled") }}</p>
+      <p v-if="open.session.added_by_coach" class="muted">{{ t("coachApp.addedByCoach") }}</p>
       <p v-if="!open.editable" class="note">{{ open.session.day > start.today ? t("coachApp.ahead") : t("coachApp.tooOld", [start.back_days]) }}</p>
       <template v-if="!open.session.cancelled">
         <div v-if="open.editable" class="actions"><button type="button" @click="allPresent">{{ t("coachApp.allPresent") }}</button></div>
@@ -176,9 +189,9 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
       </template>
       <div class="actions">
         <button v-if="open.editable && !open.session.cancelled" class="primary" type="button" :disabled="busy" @click="save">{{ t("common.save") }}</button>
-        <template v-if="open.editable || open.session.day > start.today">
-          <button v-if="open.session.cancelled && open.editable" type="button" :disabled="busy" @click="setCancelled(false)">{{ t("coachApp.held") }}</button>
-          <button v-else-if="!open.session.cancelled && !confirmCancel && open.editable" type="button" @click="confirmCancel = true">{{ t("coachApp.cancel") }}</button>
+        <template v-if="open.editable || mayCancel(open.session)">
+          <button v-if="open.session.cancelled && !open.session.board_cancelled" type="button" :disabled="busy" @click="setCancelled(false)">{{ t("coachApp.held") }}</button>
+          <button v-else-if="!open.session.cancelled && !confirmCancel" type="button" @click="confirmCancel = true">{{ t("coachApp.cancel") }}</button>
         </template>
         <button type="button" @click="open = null">{{ t("common.close") }}</button>
       </div>
@@ -220,6 +233,7 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
           <span>{{ when(s) }}</span>
           <span class="muted">
             <template v-if="s.cancelled">{{ s.break_label || t("coachApp.cancelled") }}</template>
+            <template v-else-if="s.added_by_coach && !s.recorded">{{ t("coachApp.addedByCoach") }}</template>
             <template v-else-if="s.recorded">{{ t("coachApp.presentCount", [s.present, s.recorded]) }}</template>
             <template v-else-if="s.editable">{{ t("coachApp.open") }}</template>
           </span>

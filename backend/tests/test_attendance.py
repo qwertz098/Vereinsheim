@@ -267,19 +267,21 @@ def test_coach_link_window_and_own_groups(club):
     old = call("session/save", **club.ref(t - timedelta(days=4)), entries=[])
     assert old.status_code == 403 and old.json()["code"] == "att_too_old"
     assert call("session", **club.ref(t - timedelta(days=4))).status_code == 403
-    ahead = call("session/save", **club.ref(t + timedelta(days=1)), cancelled=True)
-    assert ahead.status_code == 403
+    ahead = call("session/save", **club.ref(t + timedelta(days=1)), entries=[{"member_id": club.kid,
+                                                                             "status": "present"}])
+    assert ahead.status_code == 400 and ahead.json()["code"] == "att_future"
     assert call("session", group_id=club.chess, day=iso(t)).json()["code"] == "att_not_own_group"
     r = call("session/save", **club.ref(t), entries=[{"member_id": club.other, "status": "present"}])
     assert r.json()["code"] == "att_not_in_group"
-    # the coach cancels today's session; its entries go
+    # the coach cancels today's session; its entries stay (holding it again brings them back)
     cancelled = ok(call("session/save", **club.ref(t), cancelled=True))
-    assert cancelled["session"]["cancelled"] and cancelled["session"]["recorded"] == 0
-    ok(call("session/save", **club.ref(t), cancelled=False))
+    assert cancelled["session"]["cancelled"] and cancelled["session"]["recorded"] == 2
+    assert ok(call("session/save", **club.ref(t), cancelled=False))["session"]["present"] == 2
     # the setting widens the window; the coach may not add sessions when the club says so
     ok(a.patch("/api/v1/attendance/settings", json={"back_days": 5, "coach_sessions": False}))
     ok(call("session/save", **club.ref(t - timedelta(days=4)), entries=[]))
-    r = call("session/save", group_id=club.u12, day=iso(t), start_time="09:00", end_time="10:00")
+    r = call("session/save", group_id=club.u12, day=iso(t), start_time="09:00", end_time="10:00",
+             client_key="phone-key-0001")
     assert r.status_code == 403 and r.json()["code"] == "att_no_own_sessions"
     # the coach changes no times of a planned session
     ok(call("session/save", **club.ref(t), start_time="05:00"))
@@ -417,6 +419,8 @@ def test_coach_messages_reach_own_groups_by_consent(club, monkeypatch):
     assert "Otto Other" not in names and "info_opt_out" in names["Ada Adult"]["missing"]
     assert "Paula Parent" in names  # the guardian receives club messages
     assert all(isinstance(p["email"], bool) for p in preview["people"])  # no addresses for the coach
+    assert call("message/preview", **body, kind="duty").json()["code"] == "att_no_duty"
+    ok(a.patch("/api/v1/attendance/settings", json={"coach_duty": True}))
     duty = ok(call("message/preview", **body, kind="duty"))
     assert not {p["name"]: p for p in duty["people"]}["Ada Adult"]["missing"]
     assert call("message/preview", **{**body, "group_ids": [club.chess]}).json()["code"] == "att_not_own_group"
@@ -425,7 +429,10 @@ def test_coach_messages_reach_own_groups_by_consent(club, monkeypatch):
     with db.session() as s:
         m = s.scalar(select(Message))
         assert m.created_by.startswith("link:coach:") and m.reply_to == "carla@example.org"
-    # WhatsApp from the coach's phone: only who agreed to WhatsApp
+    # WhatsApp from the coach's phone: only who agreed to WhatsApp and to the address book's consent topic
+    ok(a.post("/api/v1/attendance/settings/topic/from-template", json={}))
+    text_id = next(t["id"] for t in ok(a.get("/api/v1/consents/texts"))["items"] if t["topic"] == "coach_contact")
+    ok(a.post(f"/api/v1/members/{club.adult}/consents", json={"answers": {str(text_id): True}}))
     wa = ok(call("message/send", **{**body, "route": "whatsapp"}, kind="duty"))
     assert [x["name"] for x in wa["by_hand"]] == ["Ada Adult"]
     assert wa["by_hand"][0]["url"].startswith("https://wa.me/49172") and "text=" in wa["by_hand"][0]["url"]
@@ -469,7 +476,8 @@ def test_deleting_keeps_attendance_without_the_name(club):
     t = today()
     ok(a.post("/api/v1/attendance/session", json={**club.ref(t), "entries": [
         {"member_id": club.kid, "status": "present"}, {"member_id": club.coach, "status": "present"}]}))
-    ok(a.delete(f"/api/v1/members/{club.kid}"))
+    assert a.delete(f"/api/v1/members/{club.kid}").json()["code"] == "delete_confirm"  # the archive's rule
+    ok(a.request("DELETE", f"/api/v1/members/{club.kid}", json={"confirm": "Kim Kid"}))
     detail = ok(a.get("/api/v1/attendance/session", params=club.ref(t)))
     gone = [p for p in detail["people"] if p["member_id"] is None]
     assert len(gone) == 1 and gone[0]["name"] == "(deleted person)" and gone[0]["status"] == "present"
@@ -522,14 +530,21 @@ def test_rights(club):
     assert r.status_code == 403 and r.json()["code"] == "forbidden"
     cash = account("kasse", ["treasurer"])
     assert cash.get("/api/v1/attendance/month", params={"group_id": club.u12, "month": "2026-01"}).status_code == 403
-    # without attendance, the website's editors make the links (they open only the website then)
+    # without attendance the editors choose departments, but the links stay with who manages attendance (review 3:
+    # a link made while the module was off would open whole groups once it is on)
     ok(a.patch("/api/v1/club/modules", json={"attendance": False, "homepage": True}))
     dep = ok(a.post("/api/v1/departments", json={"name": "Football"}))["id"]
     ok(a.patch(f"/api/v1/groups/{club.u12}", json={"department_id": dep}))
     ok(web.put(f"/api/v1/homepage/coaches/{club.coach}", json={"department_ids": [dep]}))
-    made = ok(web.post("/api/v1/coaches", json={"member_id": club.coach}))
+    r = web.post("/api/v1/coaches", json={"member_id": club.coach})
+    assert r.status_code == 403 and r.json()["code"] == "forbidden"
+    made = ok(membership.post("/api/v1/coaches", json={"member_id": club.coach}))
     start = ok(caller(made["path"].split("#", 1)[1])("start"))
     assert start["website"] and not start["attendance"] and start["groups"] == []
+    link_id = made["id"]
+    assert web.put(f"/api/v1/coaches/links/{link_id}/pin", json={"pin": "1234"}).status_code == 403
+    assert web.delete(f"/api/v1/coaches/links/{link_id}").status_code == 403
+    ok(web.delete(f"/api/v1/homepage/coaches/{club.coach}"))  # the editors keep their part
 
 
 def test_coach_page_installs_as_an_app(client, tmp_path, monkeypatch):
@@ -548,3 +563,340 @@ def test_coach_page_installs_as_an_app(client, tmp_path, monkeypatch):
     web = make_client()
     assert pwa.MANIFEST_LINK in web.get("/coach").text
     assert pwa.MANIFEST_LINK not in web.get("/admin").text and pwa.MANIFEST_LINK not in web.get("/join").text
+
+
+# --- review of the attendance lists (Fable) --------------------------------------------------------------------------
+
+def link_row(admin, member_id):
+    return next(r for r in ok(admin.get("/api/v1/coaches"))["items"] if r["member_id"] == member_id)["link"]
+
+
+def test_review_4_wrong_pins_lock_the_link_counted_before_comparing(club, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app import coachlinks
+    from app.commands import CommandError, run_new
+
+    a = club.admin
+    token = club.link(pin="4711")
+    monkeypatch.setattr(coachlinks, "PIN_LIMIT", 1000)  # the 15-minute throttle aside: the count on the row
+    for _ in range(3):
+        assert caller(token, "0000")("start").status_code == 401
+    assert link_row(a, club.coach)["pin_failures"] == 3
+    ok(caller(token, "4711")("start"))  # a right PIN forgives
+    assert link_row(a, club.coach)["pin_failures"] == 0
+    compared: list[str] = []
+    real = coachlinks.pin_ok
+
+    def counting(stored, pin):
+        compared.append(pin)
+        return real(stored, pin)
+
+    monkeypatch.setattr(coachlinks, "pin_ok", counting)
+
+    def guess(i):  # 40 guesses at once: each is counted before it is compared, so only PIN_BLOCK are compared
+        try:
+            run_new("coach_start", {"token": token, "pin": f"{1000 + i}"}, actor="anonymous", client_ip="10.0.0.2")
+        except CommandError as exc:
+            return exc.status
+        return 200
+
+    with ThreadPoolExecutor(max_workers=40) as pool:
+        answers = list(pool.map(guess, range(40)))
+    assert len(compared) == coachlinks.PIN_BLOCK
+    assert answers.count(401) == coachlinks.PIN_BLOCK - 1 and answers.count(423) == 40 - answers.count(401)
+    r = caller(token, "4711")("start")  # locked: not even the right PIN, and nothing is compared any more
+    assert r.status_code == 423 and r.json()["code"] == "coach_pin_locked"
+    assert caller(token)("start").status_code == 423 and len(compared) == coachlinks.PIN_BLOCK
+    row = link_row(a, club.coach)
+    assert row["state"] == "locked" and row["pin_failures"] == coachlinks.PIN_BLOCK
+    ok(a.put(f"/api/v1/coaches/links/{row['id']}/pin", json={"pin": "2468"}))  # the board opens it with a new PIN
+    ok(caller(token, "2468")("start"))
+    assert link_row(a, club.coach)["state"] == "active"
+
+
+def test_review_4_parallel_audited_reads_with_a_pin_do_not_lock_the_database(club):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.commands import run_new
+
+    token = club.link(pin="4711")
+    ok(club.admin.post("/api/v1/attendance/settings/topic/from-template", json={}))
+
+    def one(i):
+        name = ("coach_book", "coach_sessions", "coach_statistics", "coach_start")[i % 4]
+        body = {"token": token, "pin": "4711", **({"year": today().year} if name == "coach_statistics" else {})}
+        run_new(name, body, actor="anonymous", client_ip="10.0.0.1", lang="en")
+        return name
+
+    with ThreadPoolExecutor(max_workers=40) as pool:
+        done = list(pool.map(one, range(80)))
+    assert len(done) == 80
+    # and while an audited read runs, a writer gets the lock at once (it used to wait for the whole read)
+    import sqlite3
+
+    from app.attendance import coach
+
+    real_book = coach.book
+    free: list[bool] = []
+
+    def book_and_try_to_write(s, group_ids):
+        other = sqlite3.connect(db.engine().url.database, timeout=0, isolation_level=None)
+        try:
+            other.execute("BEGIN IMMEDIATE")
+            other.execute("ROLLBACK")
+            free.append(True)
+        except sqlite3.OperationalError:
+            free.append(False)
+        finally:
+            other.close()
+        return real_book(s, group_ids)
+
+    coach.book = book_and_try_to_write
+    try:
+        one(0)
+    finally:
+        coach.book = real_book
+    assert free == [True]
+    with db.session() as s:  # every read was audited
+        from app.models import AuditLog
+
+        assert len(list(s.scalars(select(AuditLog).where(AuditLog.command.in_(
+            ["coach_book", "coach_sessions", "coach_statistics", "coach_start"]))))) == 81
+
+
+def test_review_5_message_limit_is_24_hours_per_coach(club, monkeypatch):
+    from datetime import UTC, datetime
+
+    from app.attendance import coach
+
+    a = club.admin
+    ok(a.patch("/api/v1/messages/settings", json={"smtp_host": "mail.example.org",
+                                                  "sender_address": "info@example.org"}))
+    monkeypatch.setattr(coach, "MESSAGES_PER_DAY", 2)
+    body = {"group_ids": [club.u12], "subject": "Hi", "body": "Training", "route": "email", "kind": "info"}
+    call = caller(club.link())
+    ok(call("message/send", **body))
+    ok(call("message/send", **body))
+    assert call("message/send", **body).json()["code"] == "att_message_limit"
+    renewed = caller(club.link())  # a new link of the same coach starts no new count
+    assert renewed("message/send", **body).json()["code"] == "att_message_limit"
+    now = datetime.now(UTC)
+    monkeypatch.setattr(coach, "_now", lambda: now + timedelta(hours=23))  # past local midnight, but not 24 hours
+    assert renewed("message/send", **body).status_code == 429
+    assert ok(renewed("message/preview", **body))["left_today"] == 0
+    monkeypatch.setattr(coach, "_now", lambda: now + timedelta(hours=24, minutes=1))
+    assert ok(renewed("message/preview", **body))["left_today"] == 2
+    ok(renewed("message/send", **body))
+
+
+def test_review_6_coaches_send_information_helpers_only_when_allowed(club):
+    a = club.admin
+    ok(a.patch("/api/v1/messages/settings", json={"smtp_host": "mail.example.org",
+                                                  "sender_address": "info@example.org"}))
+    helper = member(a, "Hanna", "Helper", email="h@example.org",
+                    groups=[{"group_id": club.u12, "role": "helper", "since": "2020-01-01"}])
+    body = {"group_ids": [club.u12], "subject": "Hi", "body": "Training", "route": "email"}
+    coach_call = caller(club.link())
+    start = ok(coach_call("start"))
+    assert start["messages"] and start["message_groups"] == [club.u12] and not start["message_duty"]
+    assert coach_call("message/send", **body, kind="duty").json()["code"] == "att_no_duty"
+    ok(coach_call("message/preview", **body, kind="info"))
+    help_call = caller(club.link(helper))
+    start = ok(help_call("start"))
+    assert not start["messages"] and start["message_groups"] == []
+    r = help_call("message/preview", **body, kind="info")
+    assert r.status_code == 403 and r.json()["code"] == "att_helper_messages"
+    ok(a.patch("/api/v1/attendance/settings", json={"helper_messages": True, "coach_duty": True}))
+    assert ok(help_call("start"))["message_duty"]
+    ok(help_call("message/preview", **body, kind="duty"))
+
+
+def test_review_7_whatsapp_by_hand_only_with_coach_contact_consent(club):
+    a = club.admin
+    ok(a.patch("/api/v1/messages/settings", json={"smtp_host": "mail.example.org",
+                                                  "sender_address": "info@example.org"}))
+    ok(a.patch(f"/api/v1/members/{club.adult}", json={"whatsapp_on": "2024-01-01"}))
+    body = {"group_ids": [club.u12], "subject": "Hi", "body": "Training", "route": "whatsapp", "kind": "info"}
+    call = caller(club.link())
+    preview = ok(call("message/preview", **body))  # no topic chosen: nobody's number goes to the coach's phone
+    ada = next(p for p in preview["people"] if p["name"] == "Ada Adult")
+    assert not ada["whatsapp"] and "coach_contact" in ada["missing"] and preview["whatsapp_count"] == 0
+    sent = ok(call("message/send", **body))
+    assert sent["by_hand"] == [] and sent["not_reached"] == ["Ada Adult"]
+    with db.session() as s:
+        from app.models import MessageRecipient
+
+        row = s.scalar(select(MessageRecipient).where(MessageRecipient.channel == "whatsapp"))
+        assert row.status == "skipped" and row.error == "coach_contact" and row.address == ""
+    ok(a.post("/api/v1/attendance/settings/topic/from-template", json={}))
+    text_id = next(t["id"] for t in ok(a.get("/api/v1/consents/texts"))["items"] if t["topic"] == "coach_contact")
+    ok(a.post(f"/api/v1/members/{club.adult}/consents", json={"answers": {str(text_id): True}}))
+    assert ok(call("message/preview", **body))["whatsapp_count"] == 1
+    assert [x["name"] for x in ok(call("message/send", **body))["by_hand"]] == ["Ada Adult"]
+
+
+def test_review_8_9_added_sessions_need_a_key_are_capped_and_marked(club):
+    a = club.admin
+    t = today()
+    call = caller(club.link())
+    extra = {"group_id": club.u12, "day": iso(t), "start_time": "09:00", "end_time": "10:00"}
+    r = call("session/save", **extra)
+    assert r.status_code == 400 and r.json()["code"] == "att_key_required"
+    same = call("session/save", **extra, client_key="phone-key-same")
+    assert same.status_code == 200
+    r = call("session/save", **{**extra, "end_time": "09:00"}, client_key="phone-key-zero")
+    assert r.status_code == 400 and r.json()["code"] == "att_bad_times"
+    r = a.post("/api/v1/attendance/session", json={**extra, "end_time": "09:00"})
+    assert r.status_code == 400 and r.json()["code"] == "att_bad_times"
+    rec = ok(a.get("/api/v1/attendance/session", params=club.ref(t)))["session"]
+    r = a.post("/api/v1/attendance/session", json={"group_id": club.u12, "day": iso(t),
+                                                   "schedule_id": rec["schedule_id"], "end_time": "17:00"})
+    assert r.json()["code"] == "att_bad_times"  # a change to equal times too
+    ok(call("session/save", **extra, client_key="phone-key-two"))
+    r = call("session/save", **extra, client_key="phone-key-three")  # default: two per group and day
+    assert r.status_code == 409 and r.json()["code"] == "att_added_limit"
+    ok(call("session/save", **extra, client_key="phone-key-two"))  # sending one again is no new one
+    ok(a.patch("/api/v1/attendance/settings", json={"coach_sessions_per_day": 3}))
+    ok(call("session/save", **extra, client_key="phone-key-three"))
+    ok(a.post("/api/v1/attendance/session", json=extra))  # the board is not capped
+    items = ok(a.get("/api/v1/attendance/sessions", params={"group_id": club.u12, "month": t.strftime("%Y-%m")}))
+    added = [x for x in items["items"] if x["day"] == iso(t) and x["schedule_id"] is None]
+    assert sorted(x["added_by_coach"] for x in added) == [False, True, True, True]
+
+
+def test_review_12_cancelling_ahead_board_cancellations_and_past_entries(club):
+    a = club.admin
+    t = today()
+    call = caller(club.link())
+    week = t + timedelta(days=7)
+    cancelled = ok(call("session/save", **club.ref(week), cancelled=True))
+    assert cancelled["session"]["cancelled"] and not cancelled["session"]["board_cancelled"]
+    ok(call("session/save", **club.ref(week), cancelled=False))  # the coach's own cancellation
+    r = call("session/save", **club.ref(t + timedelta(days=8)), cancelled=True)
+    assert r.status_code == 400 and r.json()["code"] == "att_future"
+    # the board cancels: the coach cannot hold it again (nor a session in a break)
+    ok(a.post("/api/v1/attendance/session", json={**club.ref(week), "cancelled": True}))
+    r = call("session/save", **club.ref(week), cancelled=False)
+    assert r.status_code == 403 and r.json()["code"] == "att_board_cancelled"
+    ok(a.post("/api/v1/attendance/breaks", json={"first_day": iso(t), "last_day": iso(t), "label": "Holiday"}))
+    assert call("session/save", **club.ref(t), cancelled=False).json()["code"] == "att_board_cancelled"
+    # a past session cancelled keeps its entries
+    past = t - timedelta(days=1)
+    ok(call("session/save", **club.ref(past), entries=[{"member_id": club.kid, "status": "present"}]))
+    gone = ok(call("session/save", **club.ref(past), cancelled=True))
+    assert gone["session"]["recorded"] == 1
+    assert ok(call("session/save", **club.ref(past), cancelled=False))["session"]["present"] == 1
+
+
+def test_review_12_session_past_midnight_with_no_days_back(club):
+    a = club.admin
+    t = today()
+    yesterday = t - timedelta(days=1)
+    night = ok(a.post("/api/v1/groups", json={"name": "Night"}))["id"]
+    ok(a.patch(f"/api/v1/members/{club.coach}", json={"groups": [
+        {"group_id": club.u12, "role": "coach", "since": "2020-01-01"},
+        {"group_id": night, "role": "coach", "since": "2020-01-01"}]}))
+    sid = ok(a.post("/api/v1/attendance/schedules", json={
+        "group_id": night, "weekday": yesterday.weekday(), "start_time": "22:00", "end_time": "00:30",
+        "valid_from": iso(t - timedelta(days=30))}))["id"]
+    ok(a.patch("/api/v1/attendance/settings", json={"back_days": 0}))
+    call = caller(club.link())
+    listed = {(x["group_id"], x["day"]): x for x in ok(call("sessions"))["items"]}
+    assert listed[(night, iso(yesterday))]["editable"]  # the evening's session, after midnight
+    assert (club.u12, iso(yesterday)) not in listed  # a normal one of yesterday is closed
+    ref = {"group_id": night, "schedule_id": sid, "day": iso(yesterday)}
+    assert ok(call("session", **ref))["editable"]
+    ok(call("session/save", **ref, entries=[{"member_id": club.coach, "status": "present"}]))
+    assert call("session/save", **club.ref(yesterday), entries=[]).json()["code"] == "att_too_old"
+
+
+def test_review_13_coach_statistics_today_roster_since_the_coachs_start(club):
+    a = club.admin
+    t = today()
+    if (t - timedelta(days=10)).year != t.year:
+        pytest.skip("early January: the days before are in another year")
+    leaver = member(a, "Lea", "Left", groups=[{"group_id": club.u12, "role": "participant", "since": "2020-01-01",
+                                               "until": iso(t - timedelta(days=2))}])
+    for d in (t - timedelta(days=10), t - timedelta(days=3)):
+        ok(a.post("/api/v1/attendance/session", json={**club.ref(d), "entries": [
+            {"member_id": club.kid, "status": "present"}, {"member_id": leaver, "status": "present"}]}))
+    newcomer = member(a, "Nico", "New", groups=[{"group_id": club.u12, "role": "coach",
+                                                 "since": iso(t - timedelta(days=5))}])
+    stats = ok(caller(club.link(newcomer))("statistics", year=t.year))
+    g = stats["groups"][0]
+    assert {m["member_id"] for m in g["members"]} == {club.kid}  # the leaver is not on today's list
+    assert g["held"] == 1 and g["members"][0]["present"] == 1  # only since the newcomer leads the group
+    board = ok(a.get("/api/v1/attendance/statistics", params={"year": t.year}))
+    u12 = next(x for x in board["groups"] if x["group_id"] == club.u12)
+    assert u12["held"] == 2 and leaver in {m["member_id"] for m in u12["members"]}
+
+
+def test_review_14_address_book_guardians_and_emergency_only(club):
+    a = club.admin
+    ok(a.patch(f"/api/v1/members/{club.kid}", json={"contacts": [
+        {"kind": "guardian", "name": "Paula Parent", "phone": "0171 7654321"},
+        {"kind": "emergency", "name": "Erik Emergency", "phone": "0171 1"},
+        {"kind": "other", "name": "Olga Other", "phone": "0171 2"}]}))
+    ok(a.post("/api/v1/attendance/settings/topic/from-template", json={}))
+    text_id = next(t["id"] for t in ok(a.get("/api/v1/consents/texts"))["items"] if t["topic"] == "coach_contact")
+    ok(a.post(f"/api/v1/members/{club.kid}/consents", json={"answers": {str(text_id): True}}))
+    call = caller(club.link())
+    kid = next(p for p in ok(call("book"))["groups"][0]["people"] if p["member_id"] == club.kid)
+    assert [c["name"] for c in kid["contacts"]] == ["Paula Parent", "Erik Emergency"]
+    assert "Olga" not in call("vcard").content.decode()
+
+
+def test_review_15_breaks_are_not_cancellations_and_deleted_coaches_keep_hours(club):
+    a = club.admin
+    t = today()
+    if (t - timedelta(days=2)).year != t.year:
+        pytest.skip("early January: the days before are in another year")
+    ok(a.post("/api/v1/attendance/breaks", json={"first_day": iso(t - timedelta(days=2)),
+                                                 "last_day": iso(t - timedelta(days=2)), "label": "Holiday"}))
+    ok(a.post("/api/v1/attendance/session", json={**club.ref(t - timedelta(days=1)), "cancelled": True}))
+    ok(a.post("/api/v1/attendance/session", json={**club.ref(t), "entries": [
+        {"member_id": club.coach, "status": "present"}]}))
+    board = ok(a.get("/api/v1/attendance/statistics", params={"year": t.year}))
+    assert next(x for x in board["groups"] if x["group_id"] == club.u12)["cancelled"] == 1
+    ok(a.request("DELETE", f"/api/v1/members/{club.coach}", json={"confirm": "Carla Coach"}))
+    board = ok(a.get("/api/v1/attendance/statistics", params={"year": t.year}))
+    assert [(x["member_id"], x["name"], x["hours"]["minutes"]) for x in board["leaders"]] == [
+        (None, "(deleted person)", 90)]
+
+
+def test_archive_closes_the_coach_link_and_guards_attendance(club):
+    from app.homepage.models import HpCoach
+
+    a = club.admin
+    t = today()
+    ok(a.patch("/api/v1/club/modules", json={"homepage": True}))
+    dep = ok(a.post("/api/v1/departments", json={"name": "Football"}))["id"]
+    ok(a.patch(f"/api/v1/groups/{club.u12}", json={"department_id": dep}))
+    ok(a.put(f"/api/v1/homepage/coaches/{club.coach}", json={"department_ids": [dep]}))
+    token = club.link()
+    ok(a.post("/api/v1/attendance/session", json={**club.ref(t - timedelta(days=5)), "entries": [
+        {"member_id": club.coach, "status": "present"}, {"member_id": club.adult, "status": "present"}]}))
+    for mid in (club.coach, club.adult):
+        ok(a.patch(f"/api/v1/members/{mid}", json={"left_on": iso(t - timedelta(days=2))}))
+        ok(a.post(f"/api/v1/members/{mid}/archive"))
+    with db.session() as s:
+        link = s.scalar(select(PersonalLink).where(PersonalLink.member_id == club.coach))
+        assert link.revoked_at is not None and s.get(HpCoach, club.coach) is None
+    ok(a.post(f"/api/v1/members/{club.coach}/unarchive"))
+    ok(a.patch(f"/api/v1/members/{club.coach}", json={"left_on": None}))
+    assert caller(token)("start").status_code == 404  # unarchiving does not bring the link back
+    # no attendance for an archived member, not even by the board on an old day
+    r = a.post("/api/v1/attendance/session", json={**club.ref(t - timedelta(days=5)), "entries": [
+        {"member_id": club.adult, "status": "absent"}]})
+    assert r.status_code == 409 and r.json()["code"] == "member_archived"
+    # the coach's statistics show nobody archived; the board's keep the earlier days
+    stats = ok(caller(club.link())("statistics", year=t.year))
+    if (t - timedelta(days=5)).year == t.year:
+        assert club.adult not in {m["member_id"] for m in stats["groups"][0]["members"]}
+        board = ok(a.get("/api/v1/attendance/statistics", params={"year": t.year}))
+        assert club.adult in {m["member_id"] for g in board["groups"] for m in g["members"]}
+    # deleting from the archive keeps the attendance without the name (the forget hook)
+    ok(a.post(f"/api/v1/members/{club.adult}/purge", json={"confirm": "Ada Adult"}))
+    with db.session() as s:
+        assert s.scalar(select(AttEntry).where(AttEntry.member_id.is_(None))) is not None
