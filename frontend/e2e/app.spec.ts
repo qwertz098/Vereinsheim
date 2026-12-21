@@ -892,3 +892,49 @@ test("competitions with long names stay inside 390 px, in the administration and
   expect(problems).toEqual([]);
   await phone.close();
 });
+
+// --- privacy notice ----------------------------------------------------------------------------------------------------
+
+for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
+  test(`privacy notice: answer the questions, read the draft, save, compare and publish versions (${label})`, async ({ admin, api }) => {
+    await api("PATCH", "/club/modules", { pettycash: true });
+    await admin.setViewportSize(size);
+    await admin.goto("/admin/settings/privacy");
+    await expect(admin.getByText("is a template, not legal advice")).toBeVisible();
+    await admin.getByLabel("Address (street, postcode, town)").fill(`Sportplatzweg 1\n12345 Beispielstadt ${label}`);
+    await admin.getByLabel("E-mail for privacy questions").fill("vorstand@tsv.example.org");
+    await admin.getByLabel("Hosting provider (name, seat)").fill("Hetzner Online GmbH, Gunzenhausen");
+    await admin.getByLabel("Federal state of the club's seat").selectOption({ label: "Bavaria" });
+    await admin.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(admin.getByText("Bayerisches Landesamt für Datenschutzaufsicht").first()).toBeVisible();
+    await expectNoOverflow(admin, "the questionnaire");
+    // the draft in German and English, with the paragraph of a module switched on
+    await admin.getByRole("button", { name: "German" }).click();
+    await expect(admin.getByRole("heading", { name: /^Datenschutzerklärung/ })).toBeVisible();
+    await expect(admin.getByText("Handkasse.", { exact: true })).toBeVisible();
+    await admin.getByRole("button", { name: "English" }).click();
+    await expect(admin.getByText("Petty cash.", { exact: true })).toBeVisible();
+    await expectNoOverflow(admin, "the draft");
+    await admin.getByRole("button", { name: "Save as version" }).click();
+    // an edited version, then the comparison of the two newest
+    await admin.getByRole("button", { name: "Edit text" }).click();
+    const box = admin.getByLabel("Edit text");
+    await box.fill(`${await box.inputValue()}\nA sentence of our own (${label}).\n`);
+    await admin.getByRole("button", { name: "Save as version" }).click();
+    await expect(admin.getByText("edited").first()).toBeVisible();
+    const versions = admin.getByRole("listitem");
+    const newest = await versions.first().locator("strong").innerText();
+    const older = await versions.nth(1).locator("strong").innerText();
+    await admin.getByLabel("Older version").selectOption({ label: older });
+    await admin.getByLabel("Newer version").selectOption({ label: newest });
+    await admin.getByRole("button", { name: "Compare", exact: true }).click();
+    await expect(admin.getByText(`+ A sentence of our own (${label}).`)).toBeVisible();
+    await expectNoOverflow(admin, "the comparison");
+    // publishing is confirmed in the page
+    await versions.first().getByRole("button", { name: "Publish" }).click();
+    await admin.getByRole("alertdialog").getByRole("button", { name: "Publish" }).click();
+    await expect(versions.first().getByText("published", { exact: true })).toBeVisible();
+    await expectNoOverflow(admin, "the versions");
+    await api("PATCH", "/club/modules", { pettycash: false });
+  });
+}

@@ -311,6 +311,19 @@ Name, Kurzname, zwei Farben und das Logo des Vereins. Sie erscheinen im Aufnahme
 
 Alles außer der Mitgliederliste ist ein Modul, das du ausschalten kannst, wenn dein Verein es nicht nutzt: Beiträge und SEPA, Aufnahmeportal, Anwesenheitslisten, Nachrichten. Ein ausgeschaltetes Modul verschwindet aus der App; seine Daten bleiben und sind beim Einschalten wieder da.
 
+### Datenschutzerklärung
+
+*Einstellungen › Datenschutzerklärung* schreibt eine Datenschutzerklärung für deinen Verein auf Deutsch und Englisch (Art. 13 und 14 DSGVO). Sie ist eine **Vorlage und keine Rechtsberatung**: Lass sie vor der Veröffentlichung von einer fachkundigen Person prüfen (Datenschutzbeauftragte, Rechtsanwalt, Landessportbund).
+
+- **Was Vereinsheim selbst weiß:** welche Module an sind und was sie verarbeiten (Mitgliederverwaltung, Einwilligungen, Beiträge und Bankdaten, Aufnahmeanträge, Anwesenheitslisten und Übungsleiter-Links, Nachrichten per E-Mail und WhatsApp, die Postfächer des Vereins, die Website, Handkasse, Übungsleiter-Abrechnung, Wettkämpfe), wie lange Daten bleiben (Aufbewahrungsjahre des Archivs, Aufnahmeanträge, Versandprotokoll, Sicherungen), ob E-Mails über einen Anbieter gehen, ob WhatsApp über die Cloud API läuft (Meta als Auftragsverarbeiter, Übermittlung in die USA) und wohin Sicherungen gehen. Ein ausgeschaltetes Modul hat keinen Absatz; schaltest du es ein, steht er im Entwurf.
+- **Was du angibst:** den Verantwortlichen (Name, Anschrift, E-Mail), wer den Verein vertritt, einen Datenschutzbeauftragten, falls es einen gibt, wo der Server läuft, wer Mail- und Sicherungsserver betreibt, Verbände und Versicherung, die Daten erhalten, und das Bundesland des Vereinssitzes: Vereinsheim nennt dann die Aufsichtsbehörde (für Vereine in Bayern das Landesamt für Datenschutzaufsicht). Außerhalb Deutschlands *Ein anderes Land* wählen und die Behörde selbst eintragen. *Weitere Hinweise* kommen so ans Ende, wie du sie schreibst (Markdown). Was du eintippst, erscheint als Text: Eine Anschrift kann keinen Link und keine Überschrift einfügen.
+- **Entwurf:** zeigt die Erklärung in beiden Sprachen, wie sie jetzt ist. *Fehlt noch* nennt, was eine Fassung braucht.
+- **Formulierung mit einer KI verbessern:** *Prompt kopieren* kopiert einen Prompt mit den Fakten der App, deinen Angaben und dem Entwurf; er bittet einen KI-Assistenten, die Formulierung zu verbessern, nichts zu erfinden und offene Fragen aufzulisten. Er enthält nie Mitgliederdaten. Die Antwort unter *Text bearbeiten* einfügen.
+- **Fassungen:** *Als Fassung speichern* behält den Text (erzeugt oder bearbeitet, mit Notiz) und woraus er entstand. *Vergleichen* zeigt die hinzugekommenen und entfernten Zeilen zweier Fassungen in der oben gewählten Sprache. Eine nie veröffentlichte Fassung lässt sich löschen; veröffentlichte bleiben als Nachweis, worüber die Mitglieder informiert wurden.
+- **Veröffentlichen:** macht die Fassung zur Datenschutzerklärung des Vereins, als nächste Version des Datenschutz-Dokuments, das Aufnahmeportal, Übungsleiter-Seite und Website in ihrer Fußzeile verlinken. Die Seite nimmt höchstens 20.000 Zeichen je Sprache.
+
+Gut zu wissen: Die Erklärung ändert sich, wenn du ein Modul ein- oder ausschaltest oder eine Einstellung änderst, die sie nennt; speichere und veröffentliche dann eine neue Fassung.
+
 ### Verwaltungsnutzer
 
 Wer in der Verwaltung arbeitet, hat ein eigenes Login und eine oder mehrere **Rollen**. Die Rollen bestimmen, was das Konto sieht und ändern darf; der Server prüft jede Anfrage, die App blendet nur aus, was abgelehnt würde.

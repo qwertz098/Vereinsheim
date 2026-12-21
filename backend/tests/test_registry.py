@@ -163,8 +163,11 @@ def test_decisions_about_roles_hold():
         else:
             assert cmd.name == "competition_public_results", cmd.name
     for cmd in REGISTRY.values():
-        if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
+        # the privacy notice generator (decisions 2026-12-21): what the club tells everyone, so the board's
+        if cmd.tags[0] in ("mail", "admins", "settings", "setup", "privacy") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
+        if cmd.tags[0] == "privacy":
+            assert cmd.access == "admin" and cmd.right == "club", cmd.name
         if cmd.tags[0] == "backup":
             assert cmd.right == "backup", cmd.name
 
@@ -407,7 +410,7 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  "coaches": "attendance",
                  "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
-             "system", "jobs", "backup"}
+             "system", "jobs", "backup", "privacy"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far
 # While its module is off, a public command answers 404 (strangers learn nothing about the module), a link command
 # module_off or "invalid link", an administration command 409 module_off. Exceptions, with the reason:

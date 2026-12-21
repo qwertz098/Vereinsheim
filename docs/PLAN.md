@@ -112,6 +112,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 ### Datenschutzerklärung (DSGVO)
 
 - Mitgelieferter Generator bzw. ein Prompt-Text für eine KI, die Vereinsname und weitere Angaben abfragt und daraus eine brauchbare Datenschutzerklärung erstellt.
+- Umgesetzt 21.12.2026: Generator aus den eingeschalteten Modulen und einem Fragebogen (de/en, Absatz je Modul), KI-Prompt mit Kopierknopf, Fassungen mit Vergleich, Veröffentlichen als Datenschutz-Dokument der Vereinsdokumente (siehe decisions.md).
 
 ### Vereins-Homepage
 

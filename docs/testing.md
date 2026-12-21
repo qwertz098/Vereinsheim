@@ -674,3 +674,21 @@ Tests in `test_coachpay_review.py` unless named otherwise.
 | Decision 5: former coaches keep the payments tab (payments only) | `test_a_former_coach_keeps_the_payments_tab` |
 | Not-a-member sessions listed with person and day | `test_coachpay::test_sessions_on_membership_boundaries` |
 | Deletion: the coach payments' draft guard runs in `archive.check_deletable` (`archive.on_deletable`, after the open items' guards), before any forget hook | `test_a_draft_refuses_the_final_deletion_before_any_forget_hook_runs` |
+
+### Privacy notice generator (2026-12-21)
+
+Tests in `test_privacy.py`; rights (tag `privacy`, board only, in `test_decisions_about_roles_hold`), CSRF, audit and "no 500" come from `test_registry.py` (`CORE_TAGS`). Browser: `frontend/e2e/app.spec.ts` ("privacy notice: …", phone and desktop).
+
+| Rule | Test |
+|---|---|
+| Every module of `modules.MODULES` has a paragraph in both languages (a new module fails until it adds one) | `test_every_module_has_a_paragraph` |
+| A module's paragraph appears only while the module is on | `test_a_module_appears_only_when_it_is_on` |
+| With every module and answer the notice stays under the terms page's 20,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
+| The 16 authorities match the questionnaire's states; Bavaria's private sector | `test_authorities_match_the_questionnaire` |
+| Answers are text: no link, script, heading, list or emphasis from what the board typed | `test_answers_are_text_never_markdown_or_html` |
+| Questionnaire: e-mail format, states, lengths, unknown fields refused; missing answers listed and saving refused (DPO contact, other authority, mail provider when e-mail goes over SMTP) | `test_questionnaire_checks`, `test_the_draft_follows_the_modules_and_settings` |
+| The draft follows modules and settings (retention years) | `test_the_draft_follows_the_modules_and_settings` |
+| Versions: draft or edited per language, too long refused, line diff, publishing as the next version of the terms page's privacy document, published versions stay, others can be deleted | `test_versions_compare_and_publish` |
+| The AI prompt holds no member data (names, e-mail, phone, IBAN, street, birth date, department) | `test_the_prompt_holds_no_member_data` |
+| The audit log holds no answers or notes | `test_the_audit_log_holds_no_answers` |
+| Only the host of the backup's Git address goes into the notice, never user or token | `test_git_hosts_only` |
