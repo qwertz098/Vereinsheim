@@ -796,3 +796,53 @@ With the module *Website* on, a competition can get its **date in the website's 
 - Deleting a group or department keeps its competitions (without the group).
 - Every entry is in the audit log with who made it (an administrator or a coach link) and the names of the fields, never results or names.
 - The module can be switched off under *Settings › Modules*; its data stays.
+
+## Halls and inventory
+
+The module *Halls and inventory* (Settings › Modules, off by default) keeps the club's halls, pitches and rooms with who uses them when, bookings of matches, events and external renters, coaches' requests, the inventory with lending, and the keys with their holders. The **board** and the new role **Halls and equipment** (a hall or equipment manager) do all of it; that role sees members' names only to lend items and hand out keys.
+
+### Facilities and their parts
+
+*Halls › Facilities › New facility*: name, kind (hall, pitch, room, lane), owner (the club's own or municipal), capacity, address and the **opening hours** per weekday (or *Always open*; type 00:00 as the end for midnight). *Add a part* divides a facility, e.g. a hall into *Third A*, *Third B* and *Third C*. A part may **span** other parts (*Thirds A+B*): it then overlaps them. Two bookings are in each other's way when their facilities share a part: the whole hall and any third, two thirds and the third they span; two different thirds are not. Parts follow the hall's opening hours and closures. A facility that has bookings is not deleted: untick *In use* instead.
+
+### Closures and school holidays
+
+*Closures* close a facility (with its parts) or every facility on some days (floor sealed, a municipal closure). **School holidays** are an editable list per federal state: add each holiday period with its state (BW, BY, BE … or any code). They close the facilities ticked *Closed in the school holidays* while the club's state under *Halls › Settings* is that one. Vereinsheim ships no holiday dates: type them from your state's ministry once a year.
+
+### Trainings of the groups
+
+The groups' weekly trainings come from the **attendance plan** (module *Attendance*), with cancelled sessions and breaks. Their facility is found by the place text of the plan (*School Street hall* finds the facility of that name, case and accents do not count; a part by its full name *School Street hall – Third A* or its own name if no other part has it). Under *Facilities › Trainings of the groups* each training can be **linked** to a facility or a part instead; the place text stays for the attendance lists. *Link those found by their place* links all at once, when the module is new.
+
+### Occupancy
+
+*Halls › Occupancy* shows a **week** (seven columns on a wide screen, the days one below the other on a phone) or a **month** (tap a day for its list) for one facility, with the parts and halls that share a part with it, or for all. Trainings, bookings, requests (dashed) and closures are shown; a **conflict** (⚠) is the same part at the same time, a closed day or a time outside the opening hours.
+
+### Bookings
+
+*Halls › Bookings › New booking*: facility, kind (match, event, rental, extra training), title, group, an external renter with a contact, the day (or several days), times, and **Repeats** every week or every other week until a last day (at most about two years; a single booking at most 31 days). Times are the club's clock: a booking at 18:00 stays at 18:00 when summer time begins or ends. A recurring booking leaves out closed days (holidays, closures) unless you untick it; *Check* lists the days it takes place and what is in its way. Saving is refused while something is in the way; tick *Save anyway* when a shared use is agreed. *Take out a day* frees a single day of a recurring booking (tap the day under *Days taken out* to take it back in). *Cancel booking* keeps it in the list as cancelled.
+
+### Coaches' requests
+
+In their coach link coaches see, under *Halls*, a facility's week (groups, bookings and closures; their own groups and requests marked) and **ask for a facility** for one of the groups they lead today: once or weekly, from today up to the settings' days ahead (default 180), at most 20 open requests. *Check* shows what is in the way. The request waits under *Halls › Bookings › Coaches' requests* (and as a number on *Halls* in the menu); *Decide …* shows the conflicts, then *Approve* (refused while something is in the way unless *Save anyway*) or *Decline* with a reason the coach sees. Coaches can withdraw open requests. Untick *Coaches may ask for facilities* in the settings to hide the part.
+
+### Calendars and the website
+
+*Calendar link* under each facility makes a link to subscribe to in a calendar program (bookings and trainings with their titles, closures; 30 days back to a year ahead). It is shown once and stored only as a hash; a new link stops the old one, *Stop the calendar link* ends it.
+
+With the module *Website* on, tick *Show the occupancy on the website* for a facility: the website's calendar page then shows its week (and its parts') with **occupied** and **closed** only, never who uses it, plus a calendar feed of the same.
+
+### Inventory and lending
+
+*Halls › Inventory*: a **single item** with an inventory number (unique), or **stock** with a quantity (balls, bibs), with category, facility and location, department, value per piece, purchase date and condition. *Lend* gives pieces to a member of today (not archived; found by name) or a group, due back after the settings' lending days (14) unless you choose a day. *Take back* closes a lending: pieces missing become a loss (stock gets fewer, a single item is lost), a damage is noted (a single item is then damaged). *Details* show the item's lendings and notes; add damage, loss, repair or notes there. Items **overdue** are listed on top; *Remind by e-mail* sends each member one e-mail (module *Messages* with a mail server; groups and members without an address are reminded in person). *Excel*, *CSV* and *PDF* (with the club's letterhead) make the inventory list in the background; the button then saves it once.
+
+### Keys
+
+*Halls › Keys*: each key with its number, the doors it opens, a facility and the usual **deposit** (information only; nothing is booked). *Hand out* gives a key to a member of today, who **signs on the screen** (or types their name and confirms it); the deposit and whether it was paid are noted. *Take back* is signed again and notes whether the deposit went back. *Reported lost* ends the issue and marks the key lost (set it *in use* again if it turns up). *History* lists everyone who held a key with a **receipt as PDF** (terms and signatures). *List as PDF* or Excel shows who holds which key.
+
+**Members who leave:** keys of members who have given notice, left, withdrawn or were archived are listed under *Keys to collect* (and counted on *Halls* in the menu); *Ask for them back by e-mail* writes to them (archived members get no e-mails: ask in person). A member who still holds a key **cannot be deleted for good**: take the key back or report it lost first.
+
+### Good to know
+
+- Deleting a member for good keeps their lendings and key records as "(deleted person)"; their signatures and notes go.
+- Every change is in the audit log with the names of the fields, never titles, renters, numbers or names.
+- The module can be switched off under *Settings › Modules*; its data stays.

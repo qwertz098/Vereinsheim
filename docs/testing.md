@@ -674,3 +674,29 @@ Tests in `test_coachpay_review.py` unless named otherwise.
 | Decision 5: former coaches keep the payments tab (payments only) | `test_a_former_coach_keeps_the_payments_tab` |
 | Not-a-member sessions listed with person and day | `test_coachpay::test_sessions_on_membership_boundaries` |
 | Deletion: the coach payments' draft guard runs in `archive.check_deletable` (`archive.on_deletable`, after the open items' guards), before any forget hook | `test_a_draft_refuses_the_final_deletion_before_any_forget_hook_runs` |
+
+### Halls and inventory (2026-12-21)
+
+The module's own tests are in `test_facilities.py` (pure rules without a database at the top, then through the API, the coach's link and the public site); rights, module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`, `test_decisions_about_roles_hold`: right `facilities` for the board and the role "facilities" only; `facility_booking_check` in `NOT_AUDITED`). Browser: `frontend/e2e/app.spec.ts` ("halls: …" at phone size and on the desktop, "halls on the coach's phone") and the halls' pages in the sideways-scrolling test.
+
+| Rule | Test |
+|---|---|
+| Parts overlap by the plain parts they take up (hall and third, two thirds and their third; not two thirds side by side); parts follow the hall's hours | `test_parts_overlap_by_what_they_take_up`, through the API `test_conflicts_between_parts_of_a_hall` |
+| Days of single, weekly and fortnightly bookings, windows keep the rhythm, skipped days | `test_days_of_single_weekly_and_fortnightly_bookings` |
+| Times overlap (back to back is fine, past midnight), opening hours with a break, closed weekdays, invalid hours | `test_times_and_opening_hours` |
+| Conflicts refused unless allowed; the check lists them; the occupancy marks both and shows only overlapping facilities | `test_conflicts_between_parts_of_a_hall` |
+| Trainings from the attendance plan by place text (case-insensitive) or link; the link frees other thirds; place text kept; none with attendance off; matching once | `test_trainings_come_from_the_attendance_plan_by_place_or_link`, `test_schedules_matched_once_by_their_place_text` |
+| Weekly booking across the change to summer time: same local time, UTC moves; school holidays of the club's state only close facilities marked so; left out or listed as conflicts; a day taken out | `test_recurring_booking_over_summer_time_and_school_holidays` |
+| Calendar link: escaping, folding to 75 octets, whole-day closures, a new link stops the old, stopping ends it | `test_recurring_booking_over_summer_time_and_school_holidays` |
+| Closures of a part close the hall's bookings, closures for all, outside opening hours, bad input (hours, parts of parts, spans), span limits, deleting a facility in use | `test_closures_and_opening_hours` |
+| Coach requests: own groups only, window, check, approval refused on conflict, decline with reason, approved request occupies, withdraw only own open ones, switched off by the setting | `test_coach_requests_and_their_approval` |
+| Coach link with only the halls on; attendance stays closed | `test_coach_link_with_only_the_halls_on` |
+| Website: only with the website on and facilities marked public; no titles or renters; public feed "Occupied"; other facilities 404 | `test_public_occupancy_shows_no_names` |
+| Lending: availability, default due day, one borrower, overdue, quantity not below what is lent, return with missing pieces and damage, single items damaged/repaired/lost, former members refused | `test_lending_due_overdue_and_losses` |
+| Reminders of overdue items by e-mail (needs messages), counted, nothing left after return | `test_reminders_of_items_overdue_by_e_mail` |
+| Inventory and key lists as XLSX, CSV (defused) and PDF, fetched once | `test_inventory_and_key_lists_as_files` |
+| Keys: signature required (a dot is none), typed name allowed, one holder at a time, receipt PDF with deposit, lost keys not issued until active again, unique numbers | `test_keys_issued_and_returned_with_signatures` |
+| Member leaving with a key: listed and counted, reminded by e-mail, final deletion refused while the key is out, afterwards "(deleted person)" without signatures, lendings kept | `test_member_who_leaves_with_a_key` |
+| Archived holder stays on the list to collect | `test_archived_holder_stays_on_the_list` |
+| Module off; audit without values; every text in every language, informal German without "Sie" | `test_module_off`, `test_audit_without_values`, `test_every_text_has_every_language` |
+| Demo: hall in thirds, trainings found, match, request, overdue item, keys issued and lost | `test_demo::test_the_demo_has_halls_with_bookings_inventory_and_keys` |

@@ -67,6 +67,14 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   personal bests, seasons; texts in `messages.py`; right "competitions"). Coaches enter their groups' results through
   the coach link (`coach.py`; `coachlinks.Coach.competition_groups`); results on the website only with the consent
   topic of the template "results_public" (`public.py`); deleted members stay as "(deleted person)" (`core.forget_member`).
+- **Halls and inventory:** module "facilities" (off by default) in `backend/app/facilities/` (tables in `schema.py`,
+  appended to migration 1; pure rules in `rules.py`: parts that overlap (`footprint`), days of recurring bookings,
+  opening hours; texts in `messages.py` with "de@du" for member texts; right and role "facilities"). Trainings come
+  from the attendance plan without changing it (`fac_schedule_link`, else the place text matched by name,
+  `core.trainings`); bookings and coaches' requests (`coach.py`, `coachlinks.Coach.facility_groups`) are checked by
+  `core.check`; calendar link and the website's anonymous occupancy in `public.py`; inventory with lending and
+  reminders (`inventory.py`, `messages.MAIL_BUILDERS`), keys with signatures (`keys.py`; `archive.on_deletable` refuses
+  deleting a holder, `on_forget` leaves "(deleted person)").
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in

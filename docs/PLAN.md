@@ -94,6 +94,11 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Wettkampfteilnahmen und Auswertungen (Kristian, 20.12.2026: „Bereite Wettkampfteilnahmen und auswertungen vor.“).
 - Umgesetzt 21.12.2026 als Modul „Wettkämpfe“ (`backend/app/competitions/`, Seite *Wettkämpfe*, anfangs aus): Disziplinen (Zeit, Weite, Punkte, Zahl oder nur Platz, besser ist weniger/mehr, Mannschaft), Wettkämpfe mit Art, Ebene, Bereich und Gruppe, Starts von Mitgliedern und Mannschaften mit Status, Platz, Ergebnis (genau als ganze Zahl), Altersklasse aus dem Geburtsjahr (einstellbar oder von Hand), Startgeld zur Information; persönliche Bestleistungen, Vereinsrekorde, Auswertung je Saison für Verein, Bereich oder Gruppe mit Rangliste, Excel/CSV; Übungsleiter tragen über ihren Link für ihre Gruppen ein und sehen deren Statistik; Termin im Website-Kalender verknüpfen oder anlegen (nie doppelt), Ergebnisse dort mit Namen nur nach Einwilligung „Wettkampfergebnisse auf der Website“; Demo mit Läufen, Turnfest, Turnier und Bestleistungen. Offen: Import von Ergebnislisten, Verbandsmeldung, Startgelder im Beitragslauf.
 
+### Hallen und Inventar
+
+- Hallen & Inventar (Kristian, 21.12.2026, Karte „Als module“): „Hallen-/Platzbelegung, Raumbuchung, Material- und Schlüsselverwaltung mit Ausgabe/Rückgabe“.
+- Umgesetzt 21.12.2026 als Modul „Hallen und Inventar“ (`backend/app/facilities/`, Seite *Hallen*, anfangs aus): Hallen, Plätze, Räume und Bahnen mit Teilen (Drittel, auch übergreifende Teile), Eigentümer, Kapazität, Öffnungszeiten, Schließungen und Schulferien je Bundesland als änderbare Liste; Belegung aus dem Trainingsplan der Anwesenheit (Ort über den Namen gefunden oder verknüpft) und aus Buchungen (einmal, wöchentlich, alle zwei Wochen; Spiele, Veranstaltungen, Fremdmieter) mit Konfliktprüfung über überlappende Teile, Schließungen und Öffnungszeiten; Woche/Monat am Telefon und am Desktop; Anfragen der Übungsleiter über ihren Link mit Zusage/Absage; Kalender-Link je Halle (iCalendar) und auf der Website die Belegung ohne Namen; Inventar mit Einzelstücken und Beständen, Ausleihe an Mitglieder oder Gruppen mit Rückgabetag, Rückgabe mit Verlust und Schaden, Erinnerungen per E-Mail, Liste als Excel/CSV/PDF; Schlüssel mit Türen, Ausgabe und Rückgabe mit Unterschrift, Pfand zur Information, verlorene Schlüssel, Quittung als PDF, Schlüssel ausscheidender Mitglieder mit Erinnerung, endgültiges Löschen gesperrt, solange ein Schlüssel aussteht; neue Rolle „Hallen und Material“; Demo mit Halle in Dritteln, Platz, Spiel, Fremdmieter, Anfrage, Inventar und Schlüsseln. Offen: mitgelieferte Ferientermine, Erinnerungen an Gruppen (Übungsleiter).
+
 ### Exporte und Statistik
 
 - Mitgliederlisten exportieren, gefiltert nach Gruppen, Bereichen usw., für Meldungen an Verbände und andere Stellen.
@@ -209,7 +214,7 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 **Vor der ersten Version (0.1.0), Checkliste** (ergänzt 21.12.2026):
 
-- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse, der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`) und der Wettkämpfe (`backend/app/competitions/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
+- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse, der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`), der Wettkämpfe (`backend/app/competitions/schema.py`) und der Hallen (`backend/app/facilities/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
 
 ## Noch offen
 
