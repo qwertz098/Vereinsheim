@@ -53,7 +53,7 @@ def pdf_text(data: bytes) -> str:
     return "\n".join(page.extract_text() for page in pypdf.PdfReader(io.BytesIO(data)).pages)
 
 
-# --- address form ------------------------------------------------------------------------------------------------------
+# --- address form -----------------------------------------------------------------------------------------------------
 
 def test_every_member_facing_text_has_both_forms_or_is_neutral():
     """Formal German ("de") never says du; the informal variant ("de@du") never says Sie; a text that says Sie has an
@@ -121,7 +121,7 @@ def test_address_form_follows_the_setting_in_mails_pdfs_and_errors(admin):
     assert "Sie nicht aufnehmen" in r.json()["detail"]
 
 
-# --- own texts ---------------------------------------------------------------------------------------------------------
+# --- own texts --------------------------------------------------------------------------------------------------------
 
 def test_placeholders_are_checked(admin):
     def code_of(code, text, lang="de"):
@@ -148,7 +148,7 @@ def test_placeholders_are_checked(admin):
 
 def test_own_text_wins_and_reset_brings_the_default_back(admin):
     mum, kid, single, ida = setup_club(admin)
-    run = final_run(admin)
+    final_run(admin)
     texts = ok(admin.patch(f"{API}/club/texts", json={"texts": {
         "pr_mail_subject": {"de": "Beitrag {period} – {club}"},
         "pr_mail_fees": {"de": "Für {names} sind {amount} fällig. <b>{due}</b> {amount}?"},
@@ -194,7 +194,7 @@ def test_portal_texts_and_invitations(admin, client):
     assert invite.startswith("Hallo Mia,") and "https://tsv.example/cancel#abc" in invite and "31.01.2027" in invite
 
 
-# --- letterhead --------------------------------------------------------------------------------------------------------
+# --- letterhead -------------------------------------------------------------------------------------------------------
 
 FOOTER = ["Vorstand: Erika Muster\nMax Muster", "IBAN DE02 1203 0000 0000 2020 51", "Amtsgericht Köln VR 4711"]
 
@@ -296,7 +296,7 @@ def test_swiss_payment_part_uses_arimo():
     assert "SIL Open Font License" in licence
 
 
-# --- terms -------------------------------------------------------------------------------------------------------------
+# --- terms ------------------------------------------------------------------------------------------------------------
 
 def test_terms_version_is_recorded_at_sign_up(admin, client):
     assert client.get(f"{API}/public/club/terms").json() == {"items": []}
