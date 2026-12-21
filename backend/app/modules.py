@@ -18,6 +18,7 @@ MODULES: dict[str, bool] = {
     "exports": True,  # member list exports, statistics and the federation report
     "mail": False,  # the club's own mail server (Stalwart container, compose.mail.yaml)
     "homepage": False,  # the club's website: pages, calendar, blog with photos
+    "pettycash": True,  # petty cash: cash books of several boxes with receipts
 }
 
 Modules = create_model("Modules", **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]

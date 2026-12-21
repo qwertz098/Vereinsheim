@@ -105,6 +105,17 @@ def test_decisions_about_roles_hold():
     assert REGISTRY["member_purge"].right == "members.delete"
     assert REGISTRY["archive_settings_update"].right == "club"
     assert REGISTRY["archive_settings"].right == "members.read"
+    # the petty cash (decisions 2026-12-21): keepers (role "pettycash") book in their own boxes, board and treasurer
+    # in all and manage boxes, categories, settings, reports and exports; nobody else sees it
+    assert {role for role in roles.ROLES if "pettycash" in may[role]} == {"board", "treasurer", "pettycash"}
+    assert {role for role in roles.ROLES if "pettycash.all" in may[role]} == {"board", "treasurer"}
+    assert may["pettycash"] == {roles.ANY, "pettycash"}
+    for cmd in REGISTRY.values():
+        if cmd.tags[0] == "pettycash":
+            manages = cmd.name.startswith(("pettycash_box_", "pettycash_category_", "pettycash_settings_update",
+                                           "pettycash_keeper", "pettycash_report", "pettycash_export",
+                                           "pettycash_book_pdf", "pettycash_receipts_zip"))
+            assert cmd.right == ("pettycash.all" if manages else "pettycash"), cmd.name
     for cmd in REGISTRY.values():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
@@ -343,7 +354,8 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  "attendance": "attendance",
                  # the coach link serves the attendance lists and the website: refused only when both are off
                  # (coachlinks.py), so the attendance run below switches the website off too
-                 "coaches": "attendance"}
+                 "coaches": "attendance",
+                 "pettycash": "pettycash"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
              "system", "jobs", "backup"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far

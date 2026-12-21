@@ -68,6 +68,9 @@ def load_commands() -> None:
     from .homepage import design as _hp_design  # noqa: F401
     from .homepage import public as _hp_public  # noqa: F401
     from .homepage import topics as _hp_topics  # noqa: F401
+    from .pettycash import boxes as _pc_boxes  # noqa: F401
+    from .pettycash import entries as _pc_entries  # noqa: F401
+    from .pettycash import reports as _pc_reports  # noqa: F401
 
 
 def create_app() -> FastAPI:

@@ -14,6 +14,7 @@ from sqlalchemy import Engine
 
 from .attendance import schema as attendance_schema
 from .homepage import schema as homepage_schema
+from .pettycash import schema as pettycash_schema
 
 V1 = """
 CREATE TABLE setting (
@@ -413,9 +414,9 @@ CREATE TABLE fee_request_file (
 );
 """
 
-# The website's and the attendance lists' tables live with their modules (app/homepage/schema.py,
-# app/attendance/schema.py).
-MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL]
+# The tables of the website, the attendance lists and the petty cash live with their modules
+# (app/homepage/schema.py, app/attendance/schema.py, app/pettycash/schema.py).
+MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pettycash_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:

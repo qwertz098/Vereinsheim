@@ -32,9 +32,10 @@ API = "/api/v1"
 
 @pytest.fixture(autouse=True)
 def no_extra_hooks():
-    """Hooks registered by a test (archive.on_forget) end with it."""
+    """Hooks registered by a test (archive.on_forget) end with it; those of the modules (registered on import) stay."""
+    kept = list(archive._EXTRA)
     yield
-    archive._EXTRA.clear()
+    archive._EXTRA[:] = kept
 
 
 def day(offset: int) -> str:
