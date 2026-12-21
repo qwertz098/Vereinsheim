@@ -14,6 +14,7 @@ import { formatDay, todayIso } from "../../dates";
 import { money } from "../../money";
 import { isPutOff, loadFeeNotices, putOff } from "../../notices";
 import { can } from "../../session";
+import type { AmendmentKind } from "../../types";
 
 interface Line {
   key: string;
@@ -42,6 +43,7 @@ interface Item {
   lines: Line[];
   end_to_end_id: string;
   iban_hint: string;
+  amendment: AmendmentKind[];
 }
 interface Run {
   id: number;
@@ -62,6 +64,7 @@ interface Run {
   due_on: string | null;
   requests: number;
   changed_debits: number;
+  amended: number;
   family_over: number;
   family_capped: number;
   family_free: number;
@@ -424,6 +427,7 @@ onMounted(async () => {
         {{ t("fees.runs.familyFree", { n: open.family_free }, open.family_free) }}
       </p>
       <p v-if="carried && open.status === 'draft'" class="note warn">{{ t("fees.runs.carryNotice", { n: carried }, carried) }}</p>
+      <p v-if="open.amended && open.status !== 'cancelled'" class="note" data-test="amended">{{ t(open.status === "draft" ? "fees.runs.amendedDraft" : "fees.runs.amended", { n: open.amended }, open.amended) }}</p>
       <p v-if="open.status === 'cancelled'" class="note">{{ t("fees.runs.cancelledBecause", [open.cancel_reason]) }}</p>
       <table class="list">
         <thead>
@@ -440,6 +444,7 @@ onMounted(async () => {
               <span v-else>{{ item.payer_name || t("fees.runs.deletedPerson") }}</span>
               <span v-if="item.family_id" class="muted small"> · {{ t("fees.runs.familyPayer") }}</span>
               <div v-if="item.iban_hint" class="muted small">{{ item.iban_hint }}</div>
+              <div v-if="item.amendment?.length" class="small amendment">{{ t("fees.runs.amendment", { what: item.amendment.map((k) => t(`fees.amendment.${k}`)).join(", ") }) }}</div>
               <div v-if="item.problem" class="small" :class="['cash', 'transfer'].includes(item.problem) ? 'muted' : 'warn'">
                 {{ t(`fees.runs.problem.${item.problem === "cash" && !period.sepa ? "cashNoSepa" : item.problem}`) }}
               </div>

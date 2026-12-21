@@ -49,3 +49,19 @@ def normalise_bic(bic: str) -> str:
 
 def bic_ok(bic: str) -> bool:
     return bool(_BIC.match(bic))
+
+
+# Where the bank's national identifier sits in the IBAN (start, end), for the countries whose layout is fixed and common
+# among club members; elsewhere the bank is taken as unknown (SWIFT IBAN registry).
+_BANK_CODE = {"DE": (4, 12), "AT": (4, 9), "CH": (4, 9), "LI": (4, 9), "NL": (4, 8), "BE": (4, 7), "LU": (4, 7),
+              "FR": (4, 9), "ES": (4, 8), "IT": (5, 10)}
+
+
+def same_bank(old: str, new: str) -> bool:
+    """True if both (normalised) IBANs belong to the same bank as far as the IBAN shows (same country and national
+    bank code); False when it differs or cannot be told."""
+    where = _BANK_CODE.get(old[:2])
+    if where is None or old[:2] != new[:2]:
+        return False
+    start, end = where
+    return len(old) >= end and old[start:end] == new[start:end]

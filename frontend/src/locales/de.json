@@ -476,7 +476,14 @@
     "export": "Exportieren",
     "bankNoSepa": "Bankverbindung",
     "showAccount": "Kontoangaben zeigen",
-    "feeClause": "Das unterschriebene Mandat enthält den Satz zu Rücklastschriftgebühren"
+    "feeClause": "Das unterschriebene Mandat enthält den Satz zu Rücklastschriftgebühren",
+    "mandateChange": "Was hat sich geändert?",
+    "mandateAmend": "Gleiches Mandat, andere Angaben",
+    "mandateAmendHint": "Das Mitglied hat ein anderes Konto oder die Referenz wurde geändert; das unterschriebene Mandat gilt weiter. Die nächste Lastschrift teilt der Bank die Änderung mit (SEPA-Änderungsangaben).",
+    "mandateNew": "Neues Mandat unterschrieben",
+    "mandateNewHint": "Das Mitglied hat ein neues Mandat unterschrieben. Neue Referenz und Tag der Unterschrift eintragen. Das alte Mandat endet; ein Stopp nach einer Rücklastschrift wird aufgehoben.",
+    "mandateChoose": "Bitte wählen, ob das Mandat gleich bleibt oder ein neues unterschrieben wurde.",
+    "mandateAmendmentPending": "Die nächste Lastschrift teilt der Bank die Änderung mit: {what}."
   },
   "families": {
     "family": "Familie",
@@ -740,7 +747,17 @@
       "creditLine": "Guthaben aus {0} – {1}",
       "cancelCollected": "{n} Lastschrift dieses Laufs gilt schon als eingezogen. Trotzdem stornieren? Ihr Einzug wird storniert. | {n} Lastschriften dieses Laufs gelten schon als eingezogen. Trotzdem stornieren? Ihr Einzug wird storniert.",
       "prenoticed": "{n} Lastschrift weicht von den Beiträgen allein ab: Der Zahler bekam, wo möglich, eine Vorabankündigung per E-Mail. | {n} Lastschriften weichen von den Beiträgen allein ab: Die Zahler bekamen, wo möglich, eine Vorabankündigung per E-Mail.",
-      "prenoticePdf": "Vorabankündigungen als PDF"
+      "prenoticePdf": "Vorabankündigungen als PDF",
+      "amendment": "Änderungsangaben: {what}",
+      "amendedDraft": "{n} Lastschrift teilt der Bank ein geändertes Mandat mit (SEPA-Änderungsangaben). | {n} Lastschriften teilen der Bank ein geändertes Mandat mit (SEPA-Änderungsangaben).",
+      "amended": "{n} Lastschrift hat der Bank ein geändertes Mandat mitgeteilt (SEPA-Änderungsangaben). | {n} Lastschriften haben der Bank ein geändertes Mandat mitgeteilt (SEPA-Änderungsangaben)."
+    },
+    "amendment": {
+      "mandate_ref": "frühere Mandatsreferenz",
+      "iban": "frühere IBAN (gleiche Bank)",
+      "account": "neues Konto (SMNDA)",
+      "creditor_id": "frühere Gläubiger-ID",
+      "creditor_name": "früherer Gläubigername"
     }
   },
   "site": {

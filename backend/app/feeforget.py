@@ -110,6 +110,13 @@ def _anonymise_file(s: Session, run: FeeRun, end_to_end: set[str]) -> None:
         ref = tx.find(f"{q}DrctDbtTx/{q}MndtRltdInf/{q}MndtId")
         if ref is not None:
             ref.text = DELETED_REF
+        details = f"{q}DrctDbtTx/{q}MndtRltdInf/{q}AmdmntInfDtls"  # the mandate before a change (amendments.py)
+        original_ref = tx.find(f"{details}/{q}OrgnlMndtId")
+        if original_ref is not None:
+            original_ref.text = DELETED_REF
+        original = tx.find(f"{details}/{q}OrgnlDbtrAcct/{q}Id/{q}IBAN")
+        if original is not None and original.text:
+            original.text = original.text[:2] + "0" * (len(original.text) - 2)
         purpose = tx.find(f"{q}RmtInf/{q}Ustrd")
         if purpose is not None:
             purpose.text = DELETED_NAME

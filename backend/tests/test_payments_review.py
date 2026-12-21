@@ -558,8 +558,8 @@ def test_decision_4_the_previous_mandate_is_kept_on_a_change(admin):
         m = s.get(Member, single["id"])
         assert m.prev_mandate_ref == before["mandate_ref"] and m.prev_iban_hint and m.mandate_changed_on
     admin.patch(f"{API}/members/{single['id']}", json={"iban": IBAN})
-    with db.session() as s:
-        assert s.get(Member, single["id"]).prev_mandate_ref == "NEU-2"
+    with db.session() as s:  # until a run delivers the details, what the bank knows stays (amendments.py)
+        assert s.get(Member, single["id"]).prev_mandate_ref == before["mandate_ref"]
 
 
 def test_decision_5_an_unconfirmed_debit_blocks_deleting_and_names_the_day(admin):

@@ -22,6 +22,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..amendments import aliases
 from ..commands import CommandError, Context
 from ..dates import today
 from ..feeruns import Line, changes_debit, fee_settings, payment_method, uses_sepa
@@ -82,9 +83,9 @@ def run_lines(s: Session, run: FeeRun, totals: dict[int, int]) -> list[tuple[int
 
 
 def stopped_payers(s: Session, payers: list[Member]) -> set[int]:
-    """Payers with a standing return for a stop reason (core.STOP_CODES) on the mandate they have now: the same
-    reference, signed on or before the day of the return. Any such return counts, not only the latest; a new mandate
-    (another reference, or signed after the return) lifts it."""
+    """Payers with a standing return for a stop reason (core.STOP_CODES) on the mandate they have now: its reference
+    or an earlier reference of the same mandate (changed as an amendment, amendments.py). Any such return counts, not
+    only the latest; only a new mandate (the member's explicit choice: new signature, new reference) lifts it."""
     by_id = {m.id: m for m in payers if m.mandate_ref}
     if not by_id:
         return set()
@@ -94,10 +95,9 @@ def stopped_payers(s: Session, payers: list[Member]) -> set[int]:
                      .where(Payment.way == "return", Payment.reverses_id.is_(None), Payment.id.not_in(reversed_ids),
                             Payment.reason.in_(sorted(core.STOP_CODES)), FeeItem.payer_member_id.in_(list(by_id))))
     out = set()
-    for pid, booked, ref in rows:
+    for pid, _booked, ref in rows:
         m = by_id.get(pid or 0)
-        if m is not None and (ref or "").lower() == (m.mandate_ref or "").lower() and \
-                (m.mandate_signed_on or "") <= booked:
+        if m is not None and (ref or "").lower() in {r.lower() for r in [m.mandate_ref or "", *aliases(m)] if r}:
             out.add(m.id)
     return out
 

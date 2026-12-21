@@ -40,6 +40,22 @@ class Creditor:
 
 
 @dataclass(frozen=True)
+class Amendment:
+    """What changed in a mandate since the bank last saw it (SEPA Core rulebook, DK annex 3; amendments.py).
+    Each field holds the value the bank knows, "" when unchanged. `smnda`: the debtor's account moved to another
+    bank (or the bank cannot be told): "SMNDA" instead of the original IBAN."""
+
+    mandate_id: str = ""
+    creditor_id: str = ""
+    creditor_name: str = ""
+    debtor_iban: str = ""
+    smnda: bool = False
+
+    def __bool__(self) -> bool:
+        return bool(self.mandate_id or self.creditor_id or self.creditor_name or self.debtor_iban or self.smnda)
+
+
+@dataclass(frozen=True)
 class Debit:
     end_to_end_id: str
     amount_cents: int
@@ -53,6 +69,7 @@ class Debit:
     debtor_town: str = ""
     debtor_street: str = ""
     debtor_postcode: str = ""
+    amendment: Amendment | None = None  # set: AmdmntInd true with the details (the sequence type stays RCUR)
 
 
 def _sub(parent: ET.Element, tag: str, text: str | None = None, **attrs: str) -> ET.Element:
@@ -72,6 +89,27 @@ def _agent(parent: ET.Element, tag: str, bic: str) -> None:
         _sub(inst, "BICFI", bic)
     else:
         _sub(_sub(inst, "Othr"), "Id", "NOTPROVIDED")
+
+
+def _amendment(mandate: ET.Element, a: Amendment) -> None:
+    """AmdmntInd and AmdmntInfDtls in the order of the schema: OrgnlMndtId, OrgnlCdtrSchmeId (Nm, Id),
+    OrgnlDbtrAcct (the original IBAN within the same bank, else "SMNDA"; the original debtor agent is never given)."""
+    _sub(mandate, "AmdmntInd", "true")
+    details = _sub(mandate, "AmdmntInfDtls")
+    if a.mandate_id:
+        _sub(details, "OrgnlMndtId", sepa_id(a.mandate_id))
+    if a.creditor_id or a.creditor_name:
+        scheme = _sub(details, "OrgnlCdtrSchmeId")
+        if a.creditor_name:
+            _sub(scheme, "Nm", sepa_text(a.creditor_name, 70))
+        if a.creditor_id:
+            other = _sub(_sub(_sub(scheme, "Id"), "PrvtId"), "Othr")
+            _sub(other, "Id", sepa_id(a.creditor_id))
+            _sub(_sub(other, "SchmeNm"), "Prtry", "SEPA")
+    if a.smnda:
+        _sub(_sub(_sub(_sub(details, "OrgnlDbtrAcct"), "Id"), "Othr"), "Id", "SMNDA")
+    elif a.debtor_iban:
+        _sub(_sub(_sub(details, "OrgnlDbtrAcct"), "Id"), "IBAN", a.debtor_iban)
 
 
 def pain008(message_id: str, creditor: Creditor, collection_date: date, debits: list[Debit],
@@ -120,6 +158,8 @@ def pain008(message_id: str, creditor: Creditor, collection_date: date, debits: 
         mandate = _sub(_sub(tx, "DrctDbtTx"), "MndtRltdInf")
         _sub(mandate, "MndtId", sepa_id(d.mandate_id))
         _sub(mandate, "DtOfSgntr", d.mandate_signed_on.isoformat())
+        if d.amendment:
+            _amendment(mandate, d.amendment)
         _agent(tx, "DbtrAgt", d.debtor_bic)
         debtor = _sub(tx, "Dbtr")
         _sub(debtor, "Nm", sepa_text(d.debtor_name, 70))

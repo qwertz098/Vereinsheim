@@ -127,7 +127,11 @@ CREATE TABLE member (
     prev_mandate_ref TEXT,
     prev_iban_enc TEXT NOT NULL DEFAULT '',
     prev_iban_hint TEXT NOT NULL DEFAULT '',
+    prev_creditor_id TEXT,
+    prev_creditor_name TEXT,
     mandate_changed_on TEXT,
+    amend_run_id INTEGER,
+    mandate_aliases TEXT NOT NULL DEFAULT '[]',
     account_enc TEXT NOT NULL DEFAULT '',
     account_hint TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT '',
@@ -263,6 +267,7 @@ CREATE TABLE fee_item (
     end_to_end_id TEXT NOT NULL DEFAULT '',
     mandate_ref TEXT NOT NULL DEFAULT '',
     iban_hint TEXT NOT NULL DEFAULT '',
+    amendment TEXT NOT NULL DEFAULT '',
     forgotten TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX ix_fee_item_run ON fee_item(run_id);

@@ -892,3 +892,35 @@ test("competitions with long names stay inside 390 px, in the administration and
   expect(problems).toEqual([]);
   await phone.close();
 });
+
+test("a changed IBAN asks: same mandate or a new one (phone)", async ({ admin, api }) => {
+  await api("PATCH", "/fees/settings", CREDITOR);
+  const signed = daysAgo(30);
+  const m = await api<{ id: number; mandate_ref: string }>("POST", "/members", { first_name: "Mia", last_name: `Mandat${LONG}`,
+    joined_on: "2020-01-01", iban: "DE89370400440532013000", account_holder: "Mia Mandat", mandate_signed_on: signed });
+  await admin.setViewportSize(PHONE);
+  await admin.goto(`/admin/members/${m.id}`);
+  await admin.getByLabel("IBAN", { exact: true }).fill("DE62370400440532013001");
+  await expect(admin.getByRole("group", { name: "What changed?" })).toBeVisible();
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByRole("alert").filter({ hasText: "Choose whether the mandate" })).toBeVisible();
+  await expectNoOverflow(admin, "the mandate choice (phone)");
+  // a new mandate needs a new reference: the server says so
+  await admin.getByLabel("New mandate signed").check();
+  await admin.getByLabel("Mandate signed on").fill(daysAgo(1));
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByText("A new mandate needs a new mandate reference")).toBeVisible();
+  await admin.getByLabel("Same mandate, other details").check();
+  await admin.getByLabel("Mandate signed on").fill(signed);
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByText("Saved")).toBeVisible();
+  await expect(admin.getByRole("group", { name: "What changed?" })).toBeHidden();
+  // the new mandate: new reference and signature day
+  await admin.getByLabel("Mandate reference").fill(`${m.mandate_ref}-NEU`);
+  await admin.getByLabel("Mandate signed on").fill(daysAgo(1));
+  await admin.getByLabel("New mandate signed").check();
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect.poll(async () => (await api<{ mandate_ref: string }>("GET", `/members/${m.id}`)).mandate_ref).toBe(`${m.mandate_ref}-NEU`);
+  await expect(admin.getByRole("group", { name: "What changed?" })).toBeHidden();
+  await expectNoOverflow(admin, "the member after a new mandate (phone)");
+});
