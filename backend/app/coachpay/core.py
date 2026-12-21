@@ -21,7 +21,7 @@ from datetime import date, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, Field
-from sqlalchemy import select, text
+from sqlalchemy import or_, select, text
 from sqlalchemy.orm import Session
 
 from .. import archive, filestore, modules, money
@@ -179,14 +179,34 @@ def declared(s: Session, member_ids: Iterable[int], year: int) -> set[int]:
                                                                CpDeclaration.year == year)))
 
 
+def next_pay_day(day: date | None = None) -> date:
+    """The default pay day: the next TARGET business day after `day` (today), when banks execute transfers."""
+    from ..sepa import add_target_days
+
+    return add_target_days(day or today(), 1)
+
+
 def planned_pay_day(run: CpRun) -> date:
-    """The day a run is paid: its pay day once final; for a draft the later of today and the period's end."""
+    """The day a run is paid: its pay day once final; for a draft the next TARGET day after the period's end (or
+    after today, if later)."""
     if run.pay_on:
         return date.fromisoformat(run.pay_on)
-    return max(today(), date.fromisoformat(run.period_end))
+    return next_pay_day(max(today(), date.fromisoformat(run.period_end)))
 
 
 # --- membership on a day ---------------------------------------------------------------------------------------------
+
+def has_own_payments(s: Session, member_id: int, since_year: int) -> bool:
+    """Sessions led (present as coach or helper) or settlements from `since_year` on: a former coach still sees
+    their payments on the coach link."""
+    first = f"{since_year}-01-01"
+    led = s.scalar(select(AttEntry.id).join(AttSession).where(
+        AttEntry.member_id == member_id, AttEntry.role.in_(LEAD), AttEntry.status == "present",
+        AttSession.day >= first).limit(1))
+    paid = s.scalar(select(CpItem.id).join(CpRun).where(CpItem.member_id == member_id, CpRun.status != "draft",
+                                                        CpRun.period_end >= first).limit(1))
+    return led is not None or paid is not None
+
 
 def member_on(m: Member, day: str) -> bool:
     """A member on `day`, in the current membership or an earlier one (someone who joined again)."""
@@ -200,6 +220,34 @@ def member_on(m: Member, day: str) -> bool:
 def needs_confirmation(rec: AttSession) -> bool:
     """Added on a coach's phone, not in the plan (decisions 2026-12-21, attendance review finding 8)."""
     return rec.schedule_id is None and rec.created_by.startswith(COACH_ACTOR)
+
+
+def length(rec: AttSession) -> int:
+    """The session's minutes; equal start and end (refused when saving, but never trusted) count 0, not 24 hours."""
+    if rec.start_time == rec.end_time:
+        return 0
+    return plan.minutes(rec.start_time, rec.end_time)
+
+
+def session_leaders(s: Session, session_ids: Iterable[int]) -> dict[int, list[int]]:
+    """Member ids entered as present coach or helper, per session (sorted)."""
+    out: dict[int, list[int]] = {}
+    for sid, mid in s.execute(select(AttEntry.session_id, AttEntry.member_id).where(
+            AttEntry.session_id.in_(list(session_ids)), AttEntry.role.in_(LEAD), AttEntry.status == "present",
+            AttEntry.member_id.is_not(None))).all():
+        if mid is not None:
+            out.setdefault(sid, []).append(mid)
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def confirmation_state(c: CpConfirmation | None, rec: AttSession, leaders: list[int]) -> str:
+    """open | confirmed | rejected | changed (confirmed or rejected for another length or other leaders: decide
+    again)."""
+    if c is None:
+        return "open"
+    if c.minutes != length(rec) or json.loads(c.leaders or "[]") != leaders:
+        return "changed"
+    return c.state
 
 
 @dataclass
@@ -217,6 +265,7 @@ class Line:
     rate_id: int | None
     amount: int
     added_by_coach: bool
+    late: bool  # of an earlier, settled period: entered or confirmed after its run was final
 
     def dump(self) -> dict[str, object]:
         return dict(self.__dict__)
@@ -228,32 +277,60 @@ class Person:
     name: str
     lines: list[Line] = field(default_factory=list)
     corrections: int = 0
+    fixes: list[dict[str, object]] = field(default_factory=list)
 
 
 @dataclass
 class Draft:
     people: dict[int, Person]
-    waiting: int = 0  # sessions added by coaches not confirmed yet
+    waiting: int = 0  # sessions added by coaches not confirmed yet (or changed since)
     rejected: int = 0
     deleted: int = 0  # sessions of people deleted for good (not paid)
-    outside: int = 0  # sessions on days the person was no member
+    outside: list[tuple[str, str]] = field(default_factory=list)  # (person, day): no member that day, not paid
     no_rate: int = 0
+    late: int = 0  # lines carried from settled periods
+
+
+def paid_pairs(s: Session) -> set[tuple[int, int]]:
+    """(session, member) that final runs paid."""
+    out: set[tuple[int, int]] = set()
+    for mid, lines in s.execute(select(CpItem.member_id, CpItem.lines).join(CpRun).where(
+            CpRun.status == "final", CpItem.member_id.is_not(None))).all():
+        if mid is not None:
+            out |= {(int(x["session_id"]), mid) for x in json.loads(lines)}
+    return out
+
+
+def _closed(s: Session, before: str) -> list[tuple[str, str]]:
+    """Periods before `before` that a final run settled."""
+    return [(a, min(b, before)) for a, b in s.execute(select(CpRun.period_start, CpRun.period_end).where(
+        CpRun.status == "final", CpRun.period_start < before)).all()]
 
 
 def compute(s: Session, start: str, end: str, run_id: int | None) -> Draft:
     """What the period pays, person by person, from the attendance lists, the confirmations and the rates, plus the
-    corrections of run `run_id`. Reads only; the same input gives the same draft."""
+    corrections of run `run_id`. Sessions of earlier periods that a final run settled but did not pay (entered or
+    confirmed later, sent late by a phone's queue) come along as lines of their own with their date. Reads only; the
+    same input gives the same draft."""
+    closed = _closed(s, start)
+    in_period = (AttSession.day >= start) & (AttSession.day <= end)
+    late_days = [(AttSession.day >= a) & (AttSession.day <= b) & (AttSession.day < start) for a, b in closed]
     rows = s.execute(
         select(AttEntry.member_id, AttEntry.role, AttSession)
         .join(AttSession, AttEntry.session_id == AttSession.id)
         .where(AttEntry.role.in_(LEAD), AttEntry.status == "present", AttSession.cancelled.is_(False),
-               AttSession.day >= start, AttSession.day <= end)
+               or_(in_period, *late_days))
         .order_by(AttSession.day, AttSession.start_time, AttSession.id)).all()
-    decided = {c.session_id: c.state for c in s.scalars(select(CpConfirmation).where(
-        CpConfirmation.session_id.in_({r[2].id for r in rows if needs_confirmation(r[2])})))}
+    paid = paid_pairs(s) if closed else set()
+    rows = [r for r in rows if r[2].day >= start or (r[0] is not None and (r[2].id, r[0]) not in paid)]
+    added = {r[2].id: r[2] for r in rows if needs_confirmation(r[2])}
+    decided = {c.session_id: c for c in s.scalars(select(CpConfirmation).where(
+        CpConfirmation.session_id.in_(list(added))))}
+    leaders = session_leaders(s, added)
+    states = {sid: confirmation_state(decided.get(sid), rec, leaders.get(sid, [])) for sid, rec in added.items()}
     member_ids = {r[0] for r in rows if r[0] is not None}
-    corrections: list[CpCorrection] = list(s.scalars(select(CpCorrection).where(CpCorrection.run_id == run_id))) \
-        if run_id is not None else []
+    corrections: list[CpCorrection] = list(s.scalars(select(CpCorrection).where(CpCorrection.run_id == run_id)
+                                                     .order_by(CpCorrection.id))) if run_id is not None else []
     member_ids |= {c.member_id for c in corrections if c.member_id is not None}
     members = {m.id: m for m in s.scalars(select(Member).where(Member.id.in_(member_ids)))}
     groups = {g.id: g for g in s.scalars(select(SportGroup))}
@@ -262,36 +339,37 @@ def compute(s: Session, start: str, end: str, run_id: int | None) -> Draft:
     waiting: set[int] = set()
     rejected: set[int] = set()
     for member_id, role, rec in rows:
-        if needs_confirmation(rec):
-            state = decided.get(rec.id)
-            if state != "confirmed":
-                (rejected if state == "rejected" else waiting).add(rec.id)
-                continue
+        if rec.id in states and states[rec.id] != "confirmed":
+            (rejected if states[rec.id] == "rejected" else waiting).add(rec.id)
+            continue
         if member_id is None:
             draft.deleted += 1
             continue
         m = members[member_id]
         if not member_on(m, rec.day):
-            draft.outside += 1
+            draft.outside.append((f"{m.first_name} {m.last_name}", rec.day))
             continue
         g = groups.get(rec.group_id)
-        minutes = plan.minutes(rec.start_time, rec.end_time)
+        minutes = length(rec)
         rate = resolve_rate(book, role, rec.day, member_id, rec.group_id, g.department_id if g else None)
         if rate is None:
             draft.no_rate += 1
+        late = rec.day < start
+        draft.late += late
         line = Line(session_id=rec.id, day=rec.day, group_id=rec.group_id, group=g.name if g else "",
                     start_time=rec.start_time, end_time=rec.end_time, role=role, minutes=minutes,
                     unit=rate.unit if rate else "", rate=rate.amount if rate else 0, rate_id=rate.id if rate else None,
                     amount=session_amount(rate.unit, rate.amount, minutes) if rate else 0,
-                    added_by_coach=needs_confirmation(rec))
+                    added_by_coach=needs_confirmation(rec), late=late)
         person = draft.people.setdefault(member_id, Person(member_id, f"{m.first_name} {m.last_name}"))
         person.lines.append(line)
     for c in corrections:
         if c.member_id is None or c.member_id not in members:
             continue
         m = members[c.member_id]
-        draft.people.setdefault(c.member_id, Person(c.member_id, f"{m.first_name} {m.last_name}")).corrections \
-            += c.amount
+        person = draft.people.setdefault(c.member_id, Person(c.member_id, f"{m.first_name} {m.last_name}"))
+        person.corrections += c.amount
+        person.fixes.append({"id": c.id, "amount": c.amount, "reason": c.reason, "created_at": c.created_at})
     draft.waiting, draft.rejected = len(waiting), len(rejected)
     return draft
 
@@ -315,7 +393,8 @@ def write_draft(s: Session, run: CpRun) -> Draft:
                       minutes=sum(x.minutes for x in p.lines), earned=earned, corrections=p.corrections,
                       amount=earned + p.corrections, allowance=kind, allowance_year=year,
                       allowance_limit=allowance_limit(s, year, kind), allowance_before=used.get(mid, 0),
-                      lines=json.dumps([x.dump() for x in p.lines], ensure_ascii=False))
+                      lines=json.dumps([x.dump() for x in p.lines], ensure_ascii=False),
+                      fixes=json.dumps(p.fixes, ensure_ascii=False))
         s.add(item)
         total += item.amount
     run.total = total
@@ -323,6 +402,28 @@ def write_draft(s: Session, run: CpRun) -> Draft:
     run.currency = club_settings.currency(s)
     s.flush()
     return draft
+
+
+def check_of(items: Iterable[CpItem]) -> str:
+    """A short hash of who gets what: finalizing refuses when it is not the one the caller saw."""
+    import hashlib
+
+    pairs = sorted((i.member_id or 0, i.amount) for i in items)
+    return hashlib.sha256(json.dumps(pairs).encode()).hexdigest()[:16]
+
+
+def set_allowance(s: Session, run: CpRun, items: list[CpItem], year: int) -> None:
+    """The allowance figures of the items for `year` (what other final runs paid then, the year's amount)."""
+    used = used_in_year(s, [i.member_id for i in items if i.member_id is not None], year, but_run=run.id)
+    for i in items:
+        i.allowance_year = year
+        i.allowance_before = used.get(i.member_id or 0, 0)
+        i.allowance_limit = allowance_limit(s, year, i.allowance)
+
+
+def over_allowance(i: CpItem) -> bool:
+    return i.allowance in ("uel", "ehrenamt") and i.allowance_limit is not None and i.amount > 0 \
+        and i.allowance_before + i.amount > i.allowance_limit
 
 
 def paid_session_ids(s: Session, session_ids: Iterable[int]) -> set[int]:
@@ -339,10 +440,10 @@ def paid_session_ids(s: Session, session_ids: Iterable[int]) -> set[int]:
 
 
 def used_rate_ids(s: Session) -> set[int]:
-    """Rates that final runs used: they stay as they are (history)."""
+    """Rates that final runs used: they stay as they are (history). A cancelled run paid nothing."""
     rows = s.execute(text(
         "SELECT DISTINCT CAST(json_extract(j.value, '$.rate_id') AS INTEGER) FROM cp_item i "
-        "JOIN cp_run r ON r.id = i.run_id, json_each(i.lines) j WHERE r.status != 'draft' "
+        "JOIN cp_run r ON r.id = i.run_id, json_each(i.lines) j WHERE r.status = 'final' "
         "AND json_extract(j.value, '$.rate_id') IS NOT NULL"))
     return {int(r[0]) for r in rows}
 
@@ -378,26 +479,49 @@ def currency_changing(s: Session, old: str, new: str) -> None:
         run.currency = new  # computed again by the next look (the stored setting changes after the hooks)
 
 
-@archive.on_forget
-def forget_member(s: Session, member_id: int) -> None:
-    """A member is deleted for good: refused while a draft run holds them (settle or correct it first); in final and
-    cancelled runs the items keep the name until the run's own retention ends (bookkeeping, like fee runs); the
-    person's rates and declarations go."""
+@archive.on_deletable
+def check_deletable(s: Session, member_id: int) -> None:
+    """Refused while a draft run holds the member (settle or delete the draft first)."""
     held = s.scalar(select(CpRun.id).join(CpItem).where(CpRun.status == "draft", CpItem.member_id == member_id)
                     .limit(1)) or s.scalar(select(CpRun.id).join(CpCorrection).where(
                         CpRun.status == "draft", CpCorrection.member_id == member_id).limit(1))
     if held is not None:
         raise CommandError("cp_delete_in_draft", 409, held)
+
+
+@archive.on_forget
+def forget_member(s: Session, member_id: int) -> None:
+    """A member is deleted for good: refused while a draft run holds them (settle or correct it first); in final and
+    cancelled runs the items keep the name until the run's own retention ends (bookkeeping, like fee runs); the
+    person's rates go. A declaration a final run relied on stays as a voucher (without the person) until that run's
+    retention ends; others go with their file."""
+    check_deletable(s, member_id)  # also checked by archive.check_deletable first
     for item in s.scalars(select(CpItem).where(CpItem.member_id == member_id)):
         item.forgotten = json.dumps({"member": True})
     for r in s.scalars(select(CpRate).where(CpRate.scope == "member", CpRate.scope_id == member_id)):
         s.delete(r)
+    years = archive.load(s).retention_years
     for d in s.scalars(select(CpDeclaration).where(CpDeclaration.member_id == member_id)):
-        f = s.get(StoredFile, d.file_id) if d.file_id else None
-        d.file_id = None
-        s.flush()
-        if f is not None:
-            filestore.delete(s, f)
+        until = [retention_until(run, years) for run in relying_runs(s, member_id, d.year)]
+        if until:
+            d.keep_until = max(until).isoformat()
+        else:
+            _drop_declaration(s, d)
+
+
+def relying_runs(s: Session, member_id: int, year: int) -> list[CpRun]:
+    """Final runs that paid the person under an allowance in `year`: they relied on the year's declaration."""
+    return list(s.scalars(select(CpRun).join(CpItem).where(
+        CpRun.status == "final", CpItem.member_id == member_id, CpItem.allowance_year == year,
+        CpItem.allowance.in_(("uel", "ehrenamt")), CpItem.amount > 0)))
+
+
+def _drop_declaration(s: Session, d: CpDeclaration) -> None:
+    f = s.get(StoredFile, d.file_id) if d.file_id else None
+    s.delete(d)
+    s.flush()
+    if f is not None:
+        filestore.delete(s, f)
 
 
 DELETED_NAME = "(geloeschte Person / deleted person)"
@@ -409,8 +533,10 @@ def retention_until(run: CpRun, years: int) -> date:
 
 
 def anonymise_due(s: Session, years: int, day: date) -> int:
-    """Items of people deleted for good, in runs whose retention is over: name, payee and IBAN hint go, and the
-    transfer file's payee name, IBAN (country and zeros: the file stays valid) and purpose. Amounts stay."""
+    """Items of people deleted for good, in runs whose retention is over: name, payee, account snapshot, IBAN hint and
+    the reasons of their corrections go, and the run's cancel reason; in the transfer file the payee's name, IBAN
+    (country and zeros: the file stays valid) and purpose. Amounts stay. Declarations kept as vouchers go once their
+    day has passed."""
     done = 0
     by_run: dict[int, list[CpItem]] = {}
     for item in s.scalars(select(CpItem).where(CpItem.forgotten != "{}")):
@@ -423,8 +549,17 @@ def anonymise_due(s: Session, years: int, day: date) -> int:
         if ids and run.file_id is not None:
             _anonymise_file(s, run, ids)
         for item in items:
+            fixes = json.loads(item.fixes or "[]")
+            for c in s.scalars(select(CpCorrection).where(CpCorrection.id.in_([f["id"] for f in fixes]))):
+                c.reason = "-"
+            item.fixes = json.dumps([{**f, "reason": ""} for f in fixes])
             item.name, item.payee_name, item.iban_hint, item.forgotten = "", "", "", "{}"
+            item.account_enc, item.bic = "", ""
             done += 1
+        run.cancel_reason = ""
+    for d in s.scalars(select(CpDeclaration).where(CpDeclaration.member_id.is_(None),
+                                                   CpDeclaration.keep_until < day.isoformat())):
+        _drop_declaration(s, d)
     return done
 
 

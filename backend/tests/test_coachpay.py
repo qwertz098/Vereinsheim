@@ -123,7 +123,15 @@ def items(run: dict) -> dict[str, dict]:
 
 
 def finalize(admin, run: dict, **kw) -> dict:
-    return ok(admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"total": run["total"], **kw}))
+    return ok(admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"check": run["check"], **kw}))
+
+
+def later(monkeypatch, day: date) -> None:
+    """Time passes: the module's today is `day` (a period of today's has ended then)."""
+    from app.coachpay import coach, rates, runs
+
+    for module in (core, runs, rates, coach):
+        monkeypatch.setattr(module, "today", lambda: day, raising=False)
 
 
 # --- pure rules ------------------------------------------------------------------------------------------------------
@@ -225,14 +233,14 @@ def test_sessions_on_membership_boundaries(admin):
     run = new_run(admin, d(1))
     lea = items(run)["Lea Muster"]
     assert [x["day"] for x in lea["lines"]] == [d(10)]
-    assert run["notices"]["outside"] == 1
+    assert run["notices"]["outside"] == [{"name": "Lea Muster", "day": d(12)}]  # listed, not paid
     # joining again: the earlier membership's days count too
     ok(admin.post(f"{API}/members/{leaver}/rejoin", json={"joined_on": d(20)}))
     assert [x["day"] for x in items(ok(admin.post(f"{API}/coachpay/runs/{run['id']}/recompute")))
             ["Lea Muster"]["lines"]] == [d(10)]
 
 
-def test_sessions_coaches_added_wait_for_the_boards_confirmation(admin):
+def test_sessions_coaches_added_wait_for_the_boards_confirmation(admin, monkeypatch):
     g = group(admin, "U12")
     coach = member(admin, "Cleo", groups=lead(g))
     rate(admin, "club", 0, "coach", "session", 1500, d(-400))
@@ -260,12 +268,17 @@ def test_sessions_coaches_added_wait_for_the_boards_confirmation(admin):
     run = ok(admin.get(f"{API}/coachpay/runs/{run['id']}"))
     assert run["total"] == 1500 and items(run)["Cleo Muster"]["lines"][0]["added_by_coach"]
     assert ok(admin.get(f"{API}/coachpay/confirmations"))["items"] == []  # nothing open
-    assert ok(admin.post(f"{API}/public/coach/payments", json={"token": token}))["sessions"][0]["state"] == "draft"
-    final = finalize(admin, run)
-    view = ok(admin.post(f"{API}/public/coach/payments", json={"token": token}))
+    draft_view = ok(admin.post(f"{API}/public/coach/payments", json={"token": token}))["sessions"][0]
+    assert (draft_view["state"], draft_view["amount"]) == ("draft", None)  # no amount before it is final
+    later(monkeypatch, date.fromisoformat(run["period_end"]) + timedelta(days=1))
+    final = finalize(admin, ok(admin.get(f"{API}/coachpay/runs/{run['id']}")))
+    view = ok(admin.post(f"{API}/public/coach/payments", json={"token": token, "year": t.year}))
     assert view["sessions"][0]["state"] == "paid" and view["sessions"][0]["amount"] == 1500
     assert [(x["run_id"], x["amount"], x["status"]) for x in view["settlements"]] == [(final["id"], 1500, "final")]
-    assert set(view) >= {"limit", "paid", "remaining", "declared"} and view["paid"] == 1500
+    # the allowance counts in the pay day's year (here: after the month's end)
+    paid_year = int(final["pay_on"][:4])
+    view = ok(admin.post(f"{API}/public/coach/payments", json={"token": token, "year": paid_year}))
+    assert view["paid"] == 1500 and view["remaining"] == view["limit"] - 1500
     # paid: the decision stays
     r = admin.post(f"{API}/coachpay/confirmations", json={"session_ids": [sid], "state": "rejected"})
     assert code(r) == "cp_session_paid"
@@ -314,22 +327,24 @@ def test_drafts_recompute_idempotently_corrections_finalize_and_cancel(admin):
     held(admin, g, d(3), {ann: ""})
     assert ok(admin.get(f"{API}/coachpay/runs/{run['id']}"))["notices"]["stale"] is True
     # finalizing computes again and refuses a total that is not the one shown
-    assert code(admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"total": run["total"]})) \
+    assert code(admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"check": run["check"]})) \
         == "cp_changed"
     run = ok(admin.post(f"{API}/coachpay/runs/{run['id']}/recompute"))
     assert run["notices"]["stale"] is False and run["total"] == 5000
     # a correction below zero is refused at finalizing
     neg = ok(admin.post(f"{API}/coachpay/runs/{run['id']}/corrections",
                         json={"member_id": ben, "amount": -100, "reason": "x"}))
-    assert code(admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"total": neg["total"]})) \
-        == "cp_negative_item"
+    assert code(admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"check": neg["check"]})) \
+        == "cp_unpaid_sessions"  # Ben's session has no rate: on purpose only
+    assert code(admin.post(f"{API}/coachpay/runs/{run['id']}/finalize",
+                           json={"check": neg["check"], "accept_unpaid": True})) == "cp_negative_item"
     cid = items(neg)["Ben Muster"]["correction_items"][0]["id"]
     run = ok(admin.delete(f"{API}/coachpay/corrections/{cid}"))
     assert code(admin.post(f"{API}/coachpay/runs/{run['id']}/finalize",
-                           json={"total": run["total"], "pay_on": (today() - timedelta(days=1)).isoformat()})) \
-        == "cp_pay_day_past"
-    final = finalize(admin, run)
-    assert final["status"] == "final" and final["has_file"] and final["pay_on"] == today().isoformat()
+                           json={"check": run["check"], "accept_unpaid": True,
+                                 "pay_on": (today() - timedelta(days=1)).isoformat()})) == "cp_pay_day_past"
+    final = finalize(admin, run, accept_unpaid=True)
+    assert final["status"] == "final" and final["has_file"] and final["pay_on"] == core.next_pay_day().isoformat()
     # locked
     assert code(admin.post(f"{API}/coachpay/runs/{run['id']}/recompute")) == "cp_run_not_draft"
     assert code(admin.post(f"{API}/coachpay/runs/{run['id']}/corrections",
@@ -360,13 +375,13 @@ def test_finalizing_needs_accounts_and_the_clubs_account(admin):
     held(admin, g, d(2), {m: "" for m in (nid, nid - 1)})
     run = new_run(admin, d(1))
     assert "no_account" in items(run)["Noa Muster"]["warnings"]
-    r = admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"total": run["total"]})
+    r = admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"check": run["check"]})
     assert code(r) == "cp_no_account" and "Noa Muster" in r.json()["detail"]
     # zero for Noa (a correction), then the club's account is needed
     run = ok(admin.post(f"{API}/coachpay/runs/{run['id']}/corrections",
                         json={"member_id": nid - 1, "amount": -1000, "reason": "paid in cash"}))
     ok(admin.patch(f"{API}/fees/settings", json={"creditor_iban": ""}))
-    assert code(admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"total": run["total"]})) \
+    assert code(admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"check": run["check"]})) \
         == "cp_no_payer"
     # the module's own account wins over the fee settings'
     assert code(admin.patch(f"{API}/coachpay/settings", json={"payer_iban": "DE00 1234"})) == "cp_bad_iban"
@@ -381,7 +396,7 @@ def test_finalizing_needs_accounts_and_the_clubs_account(admin):
 # --- allowances and declarations -------------------------------------------------------------------------------------
 
 def test_allowance_crossing_in_the_middle_of_a_run_and_declarations(admin):
-    year = today().year
+    year = core.next_pay_day().year  # the default pay day's year: the payments count there
     g = group(admin, "G")
     ute = member(admin, "Ute", groups=lead(g))
     eva = member(admin, "Eva", iban=1, groups=lead(g, "helper"))
@@ -403,7 +418,7 @@ def test_allowance_crossing_in_the_middle_of_a_run_and_declarations(admin):
         (6000, 12000, 10000)
     assert {"over_allowance", "no_declaration"} <= set(ute_item["warnings"])
     assert eva_item["warnings"] == []  # no allowance chosen: nothing to warn about
-    r = admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"total": run["total"]})
+    r = admin.post(f"{API}/coachpay/runs/{run['id']}/finalize", json={"check": run["check"]})
     assert code(r) == "cp_over_allowance" and "Ute Muster" in r.json()["detail"] and "Eva" not in r.json()["detail"]
     people = {p["name"]: p for p in ok(admin.get(f"{API}/coachpay/people", params={"year": year}))["items"]}
     assert (people["Ute Muster"]["paid"], people["Ute Muster"]["planned"], people["Ute Muster"]["remaining"],
@@ -428,7 +443,7 @@ def test_allowance_crossing_in_the_middle_of_a_run_and_declarations(admin):
     assert paper.status_code == 200 and paper.content.startswith(b"%PDF")
     run = ok(admin.get(f"{API}/coachpay/runs/{run['id']}"))
     assert "no_declaration" not in items(run)["Ute Muster"]["warnings"]
-    final = finalize(admin, run, accept_over_allowance=True)
+    final = finalize(admin, run, accept_over_allowance=[ute])
     assert items(final)["Ute Muster"]["allowance_after"] == 12000
     people = {p["name"]: p for p in ok(admin.get(f"{API}/coachpay/people", params={"year": year}))["items"]}
     assert people["Ute Muster"]["remaining"] == -2000 and people["Ute Muster"]["declaration"]["note"]
@@ -440,8 +455,11 @@ def test_allowance_crossing_in_the_middle_of_a_run_and_declarations(admin):
     ok(admin.put(f"{API}/coachpay/allowances", json={"year": year, "kind": "uel", "amount": None}))
     table = {a["year"]: a for a in ok(admin.get(f"{API}/coachpay/allowances"))["items"]}
     assert table[year]["uel_default"]
-    ok(admin.delete(f"{API}/coachpay/declarations/{decl['id']}"))
-    assert admin.get(f"{API}/coachpay/declarations/{decl['id']}/file").status_code == 404
+    # a final run paid under it: the declaration is that run's voucher and stays
+    assert code(admin.delete(f"{API}/coachpay/declarations/{decl['id']}")) == "cp_declaration_used"
+    other = ok(admin.post(f"{API}/coachpay/declarations", json={"member_id": eva, "year": year,
+                                                                "declared_on": today().isoformat()}))
+    ok(admin.delete(f"{API}/coachpay/declarations/{other['id']}"))  # Eva has no allowance: nothing relied on it
 
 
 # --- files -----------------------------------------------------------------------------------------------------------
@@ -451,7 +469,9 @@ def test_sepa_credit_transfer_file_is_valid_pain_001_001_09(admin):
     jo = member(admin, "Jörg", "Müller-Lüdenscheidt", groups=lead(g))
     swiss = member(admin, "Heidi", "Alp", iban=None, groups=lead(g), street="Bahnhofstrasse 1", postcode="3000",
                    city="Bern", country="CH")
-    ok(admin.patch(f"{API}/members/{swiss}", json={"iban": "CH9300762011623852957", "account_holder": "Heidi Alp"}))
+    ok(admin.patch(f"{API}/members/{swiss}", json={"iban": "CH9300762011623852957", "account_holder": "Heidi Alp",
+                                                   "bic": "UBSWCHZH80A"}))
+    ok(admin.patch(f"{API}/fees/settings", json={"creditor_city": "Musterstadt", "creditor_country": "DE"}))
     rate(admin, "club", 0, "coach", "hour", 1250, d(-400))
     held(admin, g, d(2), {jo: "", swiss: ""}, start="17:00", end="17:45")  # 45 minutes: 9.375 → 9.38
     run = new_run(admin, d(1))
@@ -543,7 +563,8 @@ def test_statements_list_and_sending_by_email(admin):
     assert len(FakeSmtp.sent) == 1
     mail = FakeSmtp.sent[0]
     assert mail["To"].addresses[0].addr_spec == "zoe@example.org" and "Übungsleiter-Abrechnung" in mail["Subject"]
-    assert "32,50" in mail.get_body(("plain",)).get_content()  # in Zoë's language
+    body = mail.get_body(("plain",)).get_content()
+    assert "Hallo Zoë" in body and "32,50" not in body  # in Zoë's language; the amount only in the PDF
     files = [p for p in mail.iter_attachments()]
     assert len(files) == 1 and files[0].get_content().startswith(b"%PDF")
     assert items(ok(admin.get(f"{API}/coachpay/runs/{final['id']}")))["Zoë Zahl"]["sent"] == 1
@@ -596,7 +617,7 @@ def test_deleted_coach_is_kept_in_final_runs_and_anonymised_after_the_retention(
     after = ok(admin.get(f"{API}/coachpay/runs/{final['id']}"))
     anon = next(i for i in after["items"] if i["member_id"] is None)
     assert anon["name"] == "" and anon["account"] == "" and anon["amount"] == 1200
-    xml = admin.get(f"{API}/coachpay/runs/{final['id']}/sepa").content
+    xml = admin.get(f"{API}/coachpay/runs/{final['id']}/sepa", params={"cancelled": True}).content
     SCHEMA.validate(xml)
     assert b"Dora" not in xml and b"Delete" not in xml and b"DE82000000001000000011" not in xml
     assert b"Stan Muster" in xml

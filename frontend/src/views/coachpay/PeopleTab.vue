@@ -213,6 +213,8 @@ const level = (p: Person) => (p.limit === null ? "" : p.percent > 100 ? "over" :
   margin: 0;
 }
 .person {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
   gap: 6px;

@@ -6,7 +6,8 @@ downloaded or sent by e-mail (kind "duty") through the club's outbox. Right "coa
 
 import hashlib
 import json
-from datetime import date, datetime
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
@@ -47,13 +48,13 @@ class LineOut(Out):
     rate: int
     amount: int
     added_by_coach: bool
+    late: bool = False  # of an earlier, settled period
 
 
 class CorrectionOut(Out):
     id: int
-    member_id: int | None
     amount: int
-    reason: str
+    reason: str  # "" once anonymised
     created_at: str
 
 
@@ -72,8 +73,8 @@ class ItemOut(Out):
     allowance_before: int  # paid in that year by other final runs
     allowance_after: int
     account: str  # masked IBAN or account ("" none)
-    warnings: list[str]  # no_account, iban_not_sepa, negative, no_rate, over_allowance, near_allowance,
-    # no_declaration
+    warnings: list[str]  # no_account, iban_not_sepa, address_missing, bic_missing, negative, no_rate,
+    # over_allowance, near_allowance, no_declaration
     lines: list[LineOut]
     correction_items: list[CorrectionOut]
     sent: int  # statements sent or waiting to be sent by e-mail
@@ -93,17 +94,26 @@ class RunOut(Out):
     finalized_at: str | None
     pay_on: str | None
     has_file: bool
+    downloaded_at: str | None  # the last download of the transfer file
+    downloaded_by: str  # who (the account's login)
     cancelled_at: str | None
     cancel_reason: str
 
 
+class Unpaid(Out):
+    name: str
+    day: str
+
+
 class Notices(Out):
-    waiting: int  # sessions added by coaches, not confirmed yet: not paid
+    waiting: int  # sessions added by coaches, not confirmed yet (or changed since): not paid
     rejected: int
     deleted: int  # sessions of people deleted for good
-    outside: int  # sessions on days the person was no member
+    outside: list[Unpaid]  # sessions on days the person was no member: not paid
     no_rate: int  # sessions without a rate (paid 0)
+    late: int  # sessions of earlier, settled periods carried into this run
     stale: bool  # the attendance or rates changed since the draft was computed: compute again
+    period_open: bool  # the period has not ended yet: it cannot be made final
 
 
 class RunDetail(RunOut):
@@ -111,6 +121,10 @@ class RunDetail(RunOut):
     notices: Notices
     sepa: bool  # a SEPA transfer file (euros) or a list
     may_send: bool  # the caller may send statements (right "messages" too) and e-mail is set up
+    check: str  # who gets what, hashed: finalizing gives it back
+    pay_on_default: str  # the next TARGET business day
+    allowance_years: list[int]  # the years the allowance may count for (the period's, the pay day's)
+    allowance_year: int  # the year the figures are shown for
 
 
 class Runs(Out):
@@ -120,13 +134,19 @@ class Runs(Out):
     next_end: str
 
 
+def _login(actor: str) -> str:
+    return actor.split(":", 1)[1] if actor.startswith("admin:") else actor
+
+
 def _run_out(s: Session, run: CpRun) -> RunOut:
     n = s.scalar(select(func.count()).select_from(CpItem).where(CpItem.run_id == run.id)) or 0
     return RunOut(id=run.id, period_start=run.period_start, period_end=run.period_end,
                   period=core.period_label(run.period_start, run.period_end), status=run.status,
                   currency=run.currency, total=run.total, people=n, computed_at=run.computed_at,
                   created_at=run.created_at, finalized_at=run.finalized_at, pay_on=run.pay_on,
-                  has_file=run.file_id is not None, cancelled_at=run.cancelled_at, cancel_reason=run.cancel_reason)
+                  has_file=run.file_id is not None, downloaded_at=run.downloaded_at,
+                  downloaded_by=_login(run.downloaded_by), cancelled_at=run.cancelled_at,
+                  cancel_reason=run.cancel_reason)
 
 
 def account_of(m: Member | None) -> tuple[str, str]:
@@ -140,6 +160,26 @@ def _masked(m: Member | None) -> str:
     if m is None:
         return ""
     return m.iban_hint or m.account_hint
+
+
+@dataclass
+class Payee:
+    """Where a person's money goes: the member's data for a draft, the snapshot of finalizing for a final run."""
+
+    holder: str
+    account: str  # IBAN, or other account details
+    is_iban: bool
+    bic: str
+
+
+def payee(run: CpRun, item: CpItem, m: Member | None) -> Payee:
+    if run.status != "draft":
+        account = crypto.decrypt(item.account_enc)
+        return Payee(item.payee_name, account, iban.problem(account, sepa_only=False) is None if account else False,
+                     item.bic)
+    account, other = account_of(m)
+    return Payee((m.account_holder or item.name) if m else item.name, account or other, bool(account),
+                 m.bic if m else "")
 
 
 SENT_STATES = ("sent", "sending", "pending", "demo")
@@ -156,76 +196,115 @@ def _sent(s: Session, item_ids: list[int]) -> dict[int, int]:
     return out
 
 
-def _warnings(s: Session, run: CpRun, item: CpItem, m: Member | None, warn_percent: int,
-              declared: set[int]) -> list[str]:
+def _payee_problems(run: CpRun, item: CpItem, m: Member | None) -> list[str]:
+    """What stops paying this item (drafts): no account; for euros an IBAN outside SEPA; outside the EEA no address
+    (town and country) or no BIC."""
+    if run.status != "draft" or item.amount <= 0:
+        return []
+    account, other = account_of(m)
+    if not money.is_sepa_currency(run.currency):
+        return [] if account or other else ["no_account"]
+    if not account:
+        return ["no_account"]
+    if iban.problem(account):
+        return ["iban_not_sepa"]
+    out = []
+    if sepa_transfer.needs_address(account):
+        if not (m and m.city and m.country):
+            out.append("address_missing")
+        if not (m and m.bic):
+            out.append("bic_missing")
+    return out
+
+
+def _warnings(run: CpRun, item: CpItem, m: Member | None, warn_percent: int, declared: set[int],
+              figures: tuple[int, int | None, int]) -> list[str]:
+    before, limit, _year = figures
     out = []
     if item.amount < 0:
         out.append("negative")
-    if run.status == "draft" and item.amount > 0:
-        account, other = account_of(m)
-        if money.is_sepa_currency(run.currency):
-            if not account:
-                out.append("no_account")
-            elif iban.problem(account):
-                out.append("iban_not_sepa")
-        elif not (account or other):
-            out.append("no_account")
+    out += _payee_problems(run, item, m)
     if any(x.get("unit") == "" for x in json.loads(item.lines)):
         out.append("no_rate")
-    if item.allowance in ("uel", "ehrenamt") and item.allowance_limit is not None:
-        after = item.allowance_before + item.amount
-        if after > item.allowance_limit:
+    if item.allowance in ("uel", "ehrenamt") and limit is not None:
+        after = before + item.amount
+        if after > limit and item.amount > 0:
             out.append("over_allowance")
-        elif item.allowance_limit and 100 * after >= warn_percent * item.allowance_limit:
+        elif limit and 100 * after >= warn_percent * limit:
             out.append("near_allowance")
         if item.member_id is not None and item.member_id not in declared and item.amount > 0:
             out.append("no_declaration")
     return out
 
 
-def _detail(ctx: Context, run: CpRun) -> RunDetail:
+def allowance_years(run: CpRun, pay_on: date) -> list[int]:
+    """The years a run's payments may count for: the pay day's (when it flows), and the period's when that differs
+    (a December paid in January: § 11 (1) EStG short period, § 38a (1) EStG for employees). The treasurer chooses."""
+    return sorted({pay_on.year, int(run.period_end[:4])})
+
+
+def _figures(s: Session, run: CpRun, items: list[CpItem], year: int | None) -> tuple[int, dict[int, tuple[int,
+                                                                                                         int | None,
+                                                                                                         int]]]:
+    """(year, item id -> (paid before in the year, the year's limit, year)): stored for final runs; for a draft
+    worked out for `year` without changing anything."""
+    if run.status != "draft" or year is None:
+        y = year or next((i.allowance_year for i in items if i.allowance_year), core.planned_pay_day(run).year)
+        return y, {i.id: (i.allowance_before, i.allowance_limit, i.allowance_year or y) for i in items}
+    used = core.used_in_year(s, [i.member_id for i in items if i.member_id is not None], year, but_run=run.id)
+    return year, {i.id: (used.get(i.member_id or 0, 0), core.allowance_limit(s, year, i.allowance), year)
+                  for i in items}
+
+
+def _detail(ctx: Context, run: CpRun, pay_on: date | None = None, year: int | None = None) -> RunDetail:
     s = ctx.session
     items = list(s.scalars(select(CpItem).where(CpItem.run_id == run.id).order_by(CpItem.name.collate("vh_fold"),
                                                                                     CpItem.id)))
     members = {m.id: m for m in s.scalars(select(Member).where(Member.id.in_(
         [i.member_id for i in items if i.member_id is not None])))}
-    corrections = list(s.scalars(select(CpCorrection).where(CpCorrection.run_id == run.id)
-                                 .order_by(CpCorrection.id)))
     cfg = core.load_settings(s)
-    years = {i.allowance_year for i in items if i.allowance_year}
+    default_day = core.next_pay_day()
+    day = pay_on or (date.fromisoformat(run.pay_on) if run.pay_on else default_day)
+    years = allowance_years(run, day)
+    if run.status == "draft" and (year is None or year not in years):
+        year = day.year
+    shown_year, figures = _figures(s, run, items, year)
     declared: set[int] = set()
-    for y in years:
-        declared |= {mid for mid in core.declared(s, members, y)}
+    for y in {f[2] for f in figures.values()}:
+        declared |= core.declared(s, members, y)
     sent = _sent(s, [i.id for i in items])
     out_items = []
     for i in items:
         m = members.get(i.member_id or 0)
+        before, limit, _y = figures[i.id]
         out_items.append(ItemOut(
             id=i.id, member_id=i.member_id, name=i.name, sessions=i.sessions, minutes=i.minutes, earned=i.earned,
-            corrections=i.corrections, amount=i.amount, allowance=i.allowance, allowance_year=i.allowance_year,
-            allowance_limit=i.allowance_limit, allowance_before=i.allowance_before,
-            allowance_after=i.allowance_before + i.amount,
+            corrections=i.corrections, amount=i.amount, allowance=i.allowance, allowance_year=figures[i.id][2],
+            allowance_limit=limit, allowance_before=before, allowance_after=before + i.amount,
             account=i.iban_hint if run.status != "draft" else _masked(m),
-            warnings=_warnings(s, run, i, m, cfg.warn_percent, declared),
-            lines=[LineOut(**{k: x[k] for k in LineOut.model_fields}) for x in json.loads(i.lines)],
-            correction_items=[CorrectionOut(id=c.id, member_id=c.member_id, amount=c.amount, reason=c.reason,
-                                            created_at=c.created_at) for c in corrections
-                              if c.member_id == i.member_id],
+            warnings=_warnings(run, i, m, cfg.warn_percent, declared, figures[i.id]),
+            lines=[LineOut(**{k: x[k] for k in LineOut.model_fields if k in x}) for x in json.loads(i.lines)],
+            correction_items=[CorrectionOut(**{k: f[k] for k in CorrectionOut.model_fields})
+                              for f in json.loads(i.fixes or "[]")],
             sent=sent.get(i.id, 0)))
-    draft = core.compute(s, run.period_start, run.period_end, run.id)
     stale = False
-    if run.status == "draft":
+    notices = Notices(waiting=0, rejected=0, deleted=0, outside=[], no_rate=0, late=0, stale=False,
+                      period_open=today() <= date.fromisoformat(run.period_end))
+    if run.status == "draft":  # a final run is what it is: nothing is computed for it
+        draft = core.compute(s, run.period_start, run.period_end, run.id)
         fresh = {mid: (sum(x.amount for x in p.lines) + p.corrections, len(p.lines)) for mid, p in draft.people.items()}
         stored = {i.member_id: (i.amount, i.sessions) for i in items}
         stale = fresh != stored or run.currency != club_settings.currency(s)
+        notices = Notices(waiting=draft.waiting, rejected=draft.rejected, deleted=draft.deleted,
+                          outside=[Unpaid(name=n, day=d) for n, d in draft.outside], no_rate=draft.no_rate,
+                          late=draft.late, stale=stale, period_open=notices.period_open)
     on = modules.enabled(s).get("messages", False)
     may_send = (ctx.rights is None or roles.allows(ctx.rights, "messages")) and bool(
         on and messages.email_ready(messages.sending_settings(s)))
     base = _run_out(s, run)
-    return RunDetail(**base.model_dump(), items=out_items,
-                     notices=Notices(waiting=draft.waiting, rejected=draft.rejected, deleted=draft.deleted,
-                                     outside=draft.outside, no_rate=draft.no_rate, stale=stale),
-                     sepa=money.is_sepa_currency(run.currency), may_send=may_send)
+    return RunDetail(**base.model_dump(), items=out_items, notices=notices, sepa=money.is_sepa_currency(run.currency),
+                     may_send=may_send, check=core.check_of(items), pay_on_default=default_day.isoformat(),
+                     allowance_years=years, allowance_year=shown_year)
 
 
 def _run(s: Session, run_id: int) -> CpRun:
@@ -299,12 +378,19 @@ def coachpay_run_create(ctx: Context, p: CreateIn) -> RunDetail:
     return _detail(ctx, run)
 
 
+class RunQuery(In):
+    id: int
+    pay_on: date | None = None  # a draft's allowance figures for this pay day …
+    allowance_year: int | None = None  # … and this year (one of allowance_years)
+
+
 @command("coachpay_run", "One run with each person's sessions, rates, corrections, allowance and warnings, and what "
-         "the period leaves unpaid (sessions waiting for confirmation, of deleted people, without a rate).",
-         input=ById, output=RunDetail, method="GET", path="/coachpay/runs/{id}", tag=TAG)
-def coachpay_run(ctx: Context, p: ById) -> RunDetail:
+         "the period leaves unpaid (sessions waiting for confirmation, of deleted people, without a rate, on days "
+         "without membership). For a draft, the allowance figures for a chosen pay day and year.",
+         input=RunQuery, output=RunDetail, method="GET", path="/coachpay/runs/{id}", tag=TAG)
+def coachpay_run(ctx: Context, p: RunQuery) -> RunDetail:
     core.require(ctx)
-    return _detail(ctx, _run(ctx.session, p.id))
+    return _detail(ctx, _run(ctx.session, p.id), p.pay_on, p.allowance_year)
 
 
 @command("coachpay_run_recompute", "Compute a draft again from the attendance lists, confirmations, rates and its "
@@ -369,9 +455,14 @@ def coachpay_correction_delete(ctx: Context, p: ById) -> RunDetail:
 
 class FinalizeIn(In):
     id: int
-    total: int  # the total the caller saw: refused if the draft changed meanwhile
-    pay_on: date | None = None  # the transfers' execution day (today or later; left out: today)
-    accept_over_allowance: bool = False  # pay although someone's allowance is exceeded (taxable beyond it)
+    check: str  # the run's `check` as the caller saw it: refused if who gets what changed meanwhile
+    pay_on: date | None = None  # the transfers' execution day (left out: the next TARGET business day)
+    allowance_year: int | None = None  # which year the payments count for (one of allowance_years; default pay day's)
+    accept_over_allowance: list[int] = Field(default_factory=list, max_length=500)  # members paid beyond it anyway
+    accept_unpaid: bool = False  # finalize although sessions wait for confirmation or have no rate
+
+
+PAY_DAYS_AHEAD = 15  # banks keep a transfer order at most a few weeks; a far day is more likely a typing mistake
 
 
 def _remittance(s: Session, run: CpRun, name: str) -> str:
@@ -384,82 +475,85 @@ def _remittance(s: Session, run: CpRun, name: str) -> str:
     return template
 
 
-@command("coachpay_run_finalize", "Make a draft final: computed once more (refused if the total is no longer the one "
-         "shown), every payee needs an account (an IBAN in SEPA for euro clubs), an exceeded allowance needs "
-         "accept_over_allowance. Locks the run and makes the SEPA transfer file (euros).", input=FinalizeIn,
-         output=RunDetail, method="POST", path="/coachpay/runs/{id}/finalize", tag=TAG)
+@command("coachpay_run_finalize", "Make a draft final, once its period has ended: computed once more (refused if who "
+         "gets what is no longer what was shown: `check`), sessions waiting for confirmation or without a rate need "
+         "accept_unpaid, everyone paid needs an account (euros: an IBAN in SEPA; outside the EEA with address and "
+         "BIC), each person beyond the yearly allowance needs to be named in accept_over_allowance, the pay day is a "
+         "TARGET business day within 15 days. Locks the run, keeps a snapshot of each account and makes the SEPA "
+         "transfer file (euros).", input=FinalizeIn, output=RunDetail, method="POST",
+         path="/coachpay/runs/{id}/finalize", tag=TAG)
 def coachpay_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
+    from ..feeruns import fee_settings
+    from ..sepa import target_day
+
     core.require(ctx)
     s = ctx.session
     run = _draft(s, p.id)
-    core.write_draft(s, run)
-    if run.total != p.total:
+    if today() <= date.fromisoformat(run.period_end):
+        raise CommandError("cp_period_open", 409, run.period_end)
+    draft = core.write_draft(s, run)
+    items = list(s.scalars(select(CpItem).where(CpItem.run_id == run.id).order_by(CpItem.name, CpItem.id)))
+    if core.check_of(items) != p.check:
         raise CommandError("cp_changed", 409, money.format_amount(run.total, run.currency, ctx.lang))
-    pay_on = p.pay_on or today()
+    if (draft.waiting or draft.no_rate) and not p.accept_unpaid:
+        raise CommandError("cp_unpaid_sessions", 409, draft.waiting, draft.no_rate)
+    sepa = money.is_sepa_currency(run.currency)
+    pay_on = p.pay_on or core.next_pay_day()
     if pay_on < today():
         raise CommandError("cp_pay_day_past", 400)
-    items = list(s.scalars(select(CpItem).where(CpItem.run_id == run.id).order_by(CpItem.name, CpItem.id)))
+    if pay_on > today() + timedelta(days=PAY_DAYS_AHEAD):
+        raise CommandError("cp_pay_day_far", 400, PAY_DAYS_AHEAD)
+    if sepa and not target_day(pay_on):
+        raise CommandError("cp_pay_day_not_target", 400, pay_on.isoformat())
+    years = allowance_years(run, pay_on)
+    year = p.allowance_year or pay_on.year
+    if year not in years:
+        raise CommandError("cp_bad_allowance_year", 400, " / ".join(str(y) for y in years))
     members = {m.id: m for m in s.scalars(select(Member).where(Member.id.in_(
         [i.member_id for i in items if i.member_id is not None])))}
     if negative := [i.name for i in items if i.amount < 0]:
         raise CommandError("cp_negative_item", 409, ", ".join(negative))
-    sepa = money.is_sepa_currency(run.currency)
-    accounts: dict[int, str] = {}
-    missing, not_sepa = [], []
+    problems: dict[str, list[str]] = {}
     for i in items:
-        if i.amount <= 0:
-            continue
-        account, other = account_of(members.get(i.member_id or 0))
-        if sepa:
-            if not account:
-                missing.append(i.name)
-            elif iban.problem(account):
-                not_sepa.append(i.name)
-            accounts[i.id] = account
-        elif not (account or other):
-            missing.append(i.name)
-    if missing:
-        raise CommandError("cp_no_account", 409, ", ".join(missing))
-    if not_sepa:
-        raise CommandError("cp_iban_not_sepa", 409, ", ".join(not_sepa))
-    year = pay_on.year
-    used = core.used_in_year(s, members, year, but_run=run.id)
-    over = []
-    for i in items:
-        i.allowance_year = year
-        i.allowance_before = used.get(i.member_id or 0, 0)
-        i.allowance_limit = core.allowance_limit(s, year, i.allowance)
-        if i.allowance_limit is not None and i.allowance_before + i.amount > i.allowance_limit and i.amount > 0:
-            over.append(i.name)
-    if over and not p.accept_over_allowance:
+        for code in _payee_problems(run, i, members.get(i.member_id or 0)):
+            problems.setdefault(code, []).append(i.name)
+    for code in ("no_account", "iban_not_sepa", "address_missing", "bic_missing"):
+        if code in problems:
+            raise CommandError(f"cp_{code}", 409, ", ".join(problems[code]))
+    core.set_allowance(s, run, items, year)
+    if over := [i.name for i in items if core.over_allowance(i) and i.member_id not in p.accept_over_allowance]:
         raise CommandError("cp_over_allowance", 409, ", ".join(over))
-    payable = [i for i in items if i.amount > 0]
-    look = club_settings.load(s, "look", club_settings.ClubLook)
-    for i in items:
+    for i in items:  # the snapshot: lists and files of the final run use only this
         m = members.get(i.member_id or 0)
+        account, other = account_of(m)
         i.payee_name = (m.account_holder or i.name) if m else i.name
+        i.account_enc = crypto.encrypt(account or other)
+        i.bic = m.bic if m else ""
         i.iban_hint = _masked(m)
         if i.amount > 0:
             i.end_to_end_id = f"VHCP{run.id}-{i.id}"
+    payable = [i for i in items if i.amount > 0]
     if sepa and payable:
         name, account, bic = payer(s)
         if not account or iban.problem(account):
             raise CommandError("cp_no_payer", 409)
-        from ..feeruns import fee_settings
-
         f = fee_settings(s)
-        message_id = f"VH-CP-{run.id}-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+        club_address = sepa_transfer.Address(f.creditor_country, f.creditor_city, f.creditor_street,
+                                             f.creditor_postcode)
         transfers = []
         for i in payable:
             m = members[i.member_id or 0]
+            to = crypto.decrypt(i.account_enc)
+            far = sepa_transfer.needs_address(to)
+            if far and not (club_address.town and club_address.country):
+                raise CommandError("cp_payer_address_missing", 409)
             transfers.append(sepa_transfer.Transfer(
-                i.end_to_end_id, i.amount, i.payee_name, accounts[i.id], m.bic, _remittance(s, run, i.name),
-                sepa_transfer.Address(m.country, m.city, m.street, m.postcode)
-                if sepa_transfer.needs_address(accounts[i.id]) else sepa_transfer.Address()))
-        xml = sepa_transfer.pain001(message_id, sepa_transfer.Payer(
-            name or look.name, account, bic,
-            sepa_transfer.Address(f.creditor_country, f.creditor_city, f.creditor_street, f.creditor_postcode)),
-            pay_on, transfers)
+                i.end_to_end_id, i.amount, i.payee_name, to, i.bic, _remittance(s, run, i.name),
+                sepa_transfer.Address(m.country, m.city, m.street, m.postcode) if far else sepa_transfer.Address()))
+        message_id = f"VH-CP-{run.id}-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+        look = club_settings.load(s, "look", club_settings.ClubLook)
+        xml = sepa_transfer.pain001(message_id, sepa_transfer.Payer(name or look.name, account, bic, club_address),
+                                    pay_on, transfers)
         label = core.period_label(run.period_start, run.period_end)
         stored = filestore.store().save(s, f"coach-payments-{label}-{run.id}.xml", "application/xml", xml, True,
                                         f"cp_run:{run.id}")
@@ -512,7 +606,7 @@ class ConfirmRow(Out):
     note: str
     added_by: str  # the coach whose link added it
     leaders: list[str]  # coaches and helpers entered as present
-    state: str  # open | confirmed | rejected
+    state: str  # open | confirmed | rejected | changed (length or leaders changed since the decision: decide again)
     decision_note: str
     paid: bool  # a final run paid it: the decision stays
 
@@ -552,18 +646,17 @@ def coachpay_confirmations(ctx: Context, p: ConfirmQuery) -> ConfirmList:
     groups = {g.id: g.name for g in s.scalars(select(SportGroup))}
     names = _link_member_names(s, {r.created_by for r in recs})
     paid = core.paid_session_ids(s, ids)
-    from ..attendance import plan
-
+    led = core.session_leaders(s, ids)
     items = []
     for r in recs:
         c = decided.get(r.id)
-        state = c.state if c else "open"
-        if (p.state == "open" and c is not None) or (p.state == "decided" and c is None):
+        state = core.confirmation_state(c, r, led.get(r.id, []))  # "changed": decided on other times or leaders
+        if (p.state == "open" and state not in ("open", "changed")) or (p.state == "decided" and state == "open"):
             continue
         if r.id not in leaders and c is None:
             continue  # nobody led it (yet): nothing to pay
         items.append(ConfirmRow(session_id=r.id, day=r.day, group=groups.get(r.group_id, ""), start_time=r.start_time,
-                                end_time=r.end_time, minutes=plan.minutes(r.start_time, r.end_time), place=r.place,
+                                end_time=r.end_time, minutes=core.length(r), place=r.place,
                                 note=r.note, added_by=names.get(r.created_by, ""), leaders=leaders.get(r.id, []),
                                 state=state, decision_note=c.note if c else "", paid=r.id in paid))
     return ConfirmList(items=items)
@@ -576,8 +669,9 @@ class DecideIn(In):
 
 
 @command("coachpay_confirm", "Confirm or reject sessions coaches added (or take the decision back while no final "
-         "run paid them). Drafts are computed again.", input=DecideIn, output=ConfirmList, method="POST",
-         path="/coachpay/confirmations", tag=TAG)
+         "run paid them); right coachpay.confirm (the board). A decision holds for the session's length and leaders "
+         "as they were; a change opens it again. Drafts are computed again.", input=DecideIn, output=ConfirmList,
+         method="POST", path="/coachpay/confirmations", tag=TAG, right="coachpay.confirm")
 def coachpay_confirm(ctx: Context, p: DecideIn) -> ConfirmList:
     core.require(ctx)
     s = ctx.session
@@ -588,6 +682,7 @@ def coachpay_confirm(ctx: Context, p: DecideIn) -> ConfirmList:
     changing = {sid for sid in p.session_ids if (c := s.get(CpConfirmation, sid)) is not None and c.state != p.state}
     if core.paid_session_ids(s, changing):
         raise CommandError("cp_session_paid", 409)
+    led = core.session_leaders(s, p.session_ids)
     for sid in p.session_ids:
         row = s.get(CpConfirmation, sid)
         if p.state == "open":
@@ -595,9 +690,11 @@ def coachpay_confirm(ctx: Context, p: DecideIn) -> ConfirmList:
                 s.delete(row)
             continue
         if row is None:
-            s.add(CpConfirmation(session_id=sid, state=p.state, note=p.note, decided_by=ctx.actor))
-        else:
-            row.state, row.note, row.decided_by, row.decided_at = p.state, p.note, ctx.actor, utcnow()
+            row = CpConfirmation(session_id=sid, state=p.state, decided_by=ctx.actor)
+            s.add(row)
+        # what is decided on: a later change of the times or of who led it opens the session again
+        row.state, row.note, row.decided_by, row.decided_at = p.state, p.note, ctx.actor, utcnow()
+        row.minutes, row.leaders = core.length(recs[sid]), json.dumps(led.get(sid, []))
     s.flush()
     core.recompute_drafts(s)
     ctx.audit_target = ",".join(str(x) for x in p.session_ids)[:200]
@@ -606,18 +703,28 @@ def coachpay_confirm(ctx: Context, p: DecideIn) -> ConfirmList:
 
 # --- files -----------------------------------------------------------------------------------------------------------
 
+class FileIn(In):
+    id: int
+    cancelled: bool = False  # a cancelled run's file only when asked for on purpose (it must not go to the bank)
+
+
 @command("coachpay_transfer_file", "The SEPA credit transfer file (pain.001.001.09) of a final run, for online "
-         "banking. Written to the audit log.", input=ById, output=None, method="GET",
-         path="/coachpay/runs/{id}/sepa", tag=TAG, audit=True, write=True)
-def coachpay_transfer_file(ctx: Context, p: ById) -> FileResult:
+         "banking; of a cancelled run only with cancelled=true (named so). Each download is noted on the run and "
+         "written to the audit log.", input=FileIn, output=None, method="GET", path="/coachpay/runs/{id}/sepa",
+         tag=TAG, audit=True, write=True)
+def coachpay_transfer_file(ctx: Context, p: FileIn) -> FileResult:
     core.require(ctx)
     s = ctx.session
     run = _run(s, p.id)
     f = s.get(StoredFile, run.file_id) if run.file_id else None
     if f is None:
         raise NotFound()
+    if run.status == "cancelled" and not p.cancelled:
+        raise CommandError("cp_file_cancelled", 409)
     data = filestore.read(f)
-    return FileResult(data, "application/xml", hashlib.sha256(data).hexdigest()[:16], filename=f.name)
+    run.downloaded_at, run.downloaded_by = utcnow(), ctx.actor
+    name = f"CANCELLED-{f.name}" if run.status == "cancelled" else f.name
+    return FileResult(data, "application/xml", hashlib.sha256(data).hexdigest()[:16], filename=name)
 
 
 class ListIn(In):
@@ -626,7 +733,8 @@ class ListIn(In):
 
 
 @command("coachpay_list", "A run as a list (CSV or Excel) for paying by hand or the books: per person the account, "
-         "amount, purpose, sessions and hours (every currency; a draft marked as such). Written to the audit log.",
+         "amount, purpose, sessions and hours (every currency; a draft marked as such, with today's bank data; a "
+         "final run with the accounts as they were when it was made final). Written to the audit log.",
          input=ListIn, output=None, method="GET", path="/coachpay/runs/{id}/list", tag=TAG, audit=True, write=True)
 def coachpay_list(ctx: Context, p: ListIn) -> FileResult:
     core.require(ctx)
@@ -642,7 +750,7 @@ def coachpay_list(ctx: Context, p: ListIn) -> FileResult:
     rows = []
     for i in items:
         m = members.get(i.member_id or 0)
-        account, other = account_of(m)
+        to = payee(run, i, m)  # a final run: the snapshot of finalizing, never today's bank data
         amount: Any = money.to_decimal(i.amount, run.currency)
         hours: Any = round(Decimal(i.minutes) / 60, 2)
         if p.format == "csv":
@@ -650,8 +758,8 @@ def coachpay_list(ctx: Context, p: ListIn) -> FileResult:
             hours = f"{hours:.2f}"
             if lang == "de":
                 amount, hours = amount.replace(".", ","), hours.replace(".", ",")
-        rows.append([i.name, m.member_no if m else "", (m.account_holder or i.name) if m else i.payee_name,
-                     iban.grouped(account) if account else other, m.bic if m else "", amount, run.currency,
+        rows.append([i.name, m.member_no if m else "", to.holder,
+                     iban.grouped(to.account) if to.is_iban else to.account, to.bic, amount, run.currency,
                      _remittance(s, run, i.name), run.pay_on or "", i.sessions, hours, state])
     stem = f"{message('cp_file_list', lang)}-{core.period_label(run.period_start, run.period_end)}-{run.id}"
     if p.format == "csv":
@@ -700,16 +808,17 @@ def statement(s: Session, run: CpRun, item: CpItem, lang: str) -> pdfs.Document:
         else:
             rate = message("cp_pdf_no_rate", lang)
         extra = f"\n{message('cp_pdf_added', lang)}" if x.get("added_by_coach") else ""
+        if x.get("late"):
+            extra += f"\n{message('cp_pdf_late', lang)}"
         table.rows.append(pdfs.TableRow([shown(x["day"], lang), f"{x['group']}\n{x['start_time']}–{x['end_time']}"
                                          + extra, message(f"cp_role_{x['role']}", lang),
                                          f"{x['minutes'] // 60}:{x['minutes'] % 60:02d} h", rate, m(x["amount"])]))
     table.rows.append(pdfs.TableRow(["", message("cp_pdf_earned", lang), "", f"{item.minutes // 60}:"
                                      f"{item.minutes % 60:02d} h", "", m(item.earned)], bold=True))
-    for c in s.scalars(select(CpCorrection).where(CpCorrection.run_id == run.id,
-                                                  CpCorrection.member_id == item.member_id)) \
-            if item.member_id is not None else []:
-        table.rows.append(pdfs.TableRow([shown(c.created_at[:10], lang), message("cp_pdf_correction", lang, c.reason),
-                                         "", "", "", m(c.amount)]))
+    for c in json.loads(item.fixes or "[]"):
+        table.rows.append(pdfs.TableRow([shown(c["created_at"][:10], lang),
+                                         message("cp_pdf_correction", lang, c["reason"] or "–"), "", "", "",
+                                         m(c["amount"])]))
     table.rows.append(pdfs.TableRow(["", message("cp_pdf_total", lang), "", "", "", m(item.amount)], bold=True))
     sections = [pdfs.Section(message("cp_pdf_head", lang), rows),
                 pdfs.Section(message("cp_pdf_sessions", lang), table=table)]
@@ -783,9 +892,9 @@ def mail(s: Session, item_id: int, lang: str, name: str) -> tuple[str, str, list
     lang = lang if lang in LANGUAGES else "en"
     look = club_settings.load(s, "look", club_settings.ClubLook)
     period = f"{shown(run.period_start, lang)} – {shown(run.period_end, lang)}"
-    amount = money.format_amount(item.amount, run.currency, lang)
+    # the amount only in the PDF: an e-mail passes servers that a bank statement does not
     body = "\n".join([message("cp_mail_hello", lang, name), "",
-                      message("cp_mail_body", lang, period, amount, shown(run.pay_on or "", lang)), "",
+                      message("cp_mail_body", lang, period, shown(run.pay_on or "", lang)), "",
                       message("cp_mail_attached", lang)])
     file = (f"{message('cp_file_statement', lang)}-{core.period_label(run.period_start, run.period_end)}.pdf",
             "application/pdf", pdfs.render(statement(s, run, item, lang)).data)

@@ -34,7 +34,9 @@ def seed(ctx: Context, lang: str) -> None:
     last_start, _ = core.period_of(first_this - timedelta(days=1), "month")
     done = run(ctx, "coachpay_run_create", {"day": last_start.isoformat()})
     try:
-        run(ctx, "coachpay_run_finalize", {"id": done.id, "total": done.total, "accept_over_allowance": True})
+        run(ctx, "coachpay_run_finalize", {"id": done.id, "check": done.check, "accept_unpaid": True,
+                                           "accept_over_allowance": [i.member_id for i in done.items
+                                                                     if i.member_id is not None]})
     except CommandError:
         pass  # a club without its account (another currency, no IBAN): the draft stays
     # a session a coach added on the phone yesterday (or today), not confirmed yet

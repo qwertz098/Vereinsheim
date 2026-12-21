@@ -99,6 +99,8 @@ onMounted(load);
   margin: 0;
 }
 .plain li {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;

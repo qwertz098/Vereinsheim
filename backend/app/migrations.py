@@ -391,6 +391,7 @@ CREATE TABLE message_recipient (
     mail_ref TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX ix_message_recipient_message ON message_recipient(message_id, status);
+CREATE INDEX ix_message_recipient_mail_ref ON message_recipient(mail_ref);
 CREATE TABLE member_document (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,

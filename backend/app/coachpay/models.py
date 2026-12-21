@@ -47,6 +47,9 @@ class CpRun(Base):
     cancelled_at: Mapped[str | None] = mapped_column(default=None)
     cancelled_by: Mapped[str] = mapped_column(default="")
     cancel_reason: Mapped[str] = mapped_column(default="")
+    # the last download of the transfer file (shown on the run: was it taken to the bank?)
+    downloaded_at: Mapped[str | None] = mapped_column(default=None)
+    downloaded_by: Mapped[str] = mapped_column(default="")
 
 
 class CpItem(Base):
@@ -68,7 +71,12 @@ class CpItem(Base):
     allowance_limit: Mapped[int | None] = mapped_column(default=None)
     allowance_before: Mapped[int] = mapped_column(default=0)  # used in that year by other final runs
     lines: Mapped[str] = mapped_column(default="[]")
+    fixes: Mapped[str] = mapped_column(default="[]")  # the corrections as computed: [{id, amount, reason, created_at}]
     payee_name: Mapped[str] = mapped_column(default="")
+    # snapshot at finalizing: the account paid to (IBAN or other details, encrypted) and the BIC; lists and files of
+    # a final run use only these
+    account_enc: Mapped[str] = mapped_column(default="")
+    bic: Mapped[str] = mapped_column(default="")
     iban_hint: Mapped[str] = mapped_column(default="")
     end_to_end_id: Mapped[str] = mapped_column(default="")
     # {"member": true} while the item holds a person deleted for good; anonymised after the run's retention
@@ -94,6 +102,9 @@ class CpConfirmation(Base):
     __tablename__ = "cp_confirmation"
     session_id: Mapped[int] = mapped_column(ForeignKey("att_session.id", ondelete="CASCADE"), primary_key=True)
     state: Mapped[str]  # confirmed | rejected
+    # what was decided on: the session's length and who led it (member ids, JSON); a change makes it open again
+    minutes: Mapped[int] = mapped_column(default=0)
+    leaders: Mapped[str] = mapped_column(default="[]")
     note: Mapped[str] = mapped_column(default="")
     decided_by: Mapped[str]
     decided_at: Mapped[str] = mapped_column(default=utcnow)
@@ -123,10 +134,12 @@ class CpDeclaration(Base):
     __tablename__ = "cp_declaration"
     __table_args__ = (UniqueConstraint("member_id", "year"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"))
+    # None once the person was deleted for good: kept as a voucher until `keep_until` (final runs relied on it)
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("member.id", ondelete="SET NULL"), default=None)
     year: Mapped[int]
     declared_on: Mapped[str]
     file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id", ondelete="SET NULL"), default=None)
     note: Mapped[str] = mapped_column(default="")
     recorded_by: Mapped[str]
     recorded_at: Mapped[str] = mapped_column(default=utcnow)
+    keep_until: Mapped[str | None] = mapped_column(default=None)

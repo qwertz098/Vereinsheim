@@ -66,6 +66,38 @@ MESSAGES: dict[str, dict[str, str]] = {
                       "Alle haben ihre Abrechnung schon bekommen."),
     "cp_run_cancelled": _t("not sent: the coach payment run was cancelled",
                            "nicht gesendet: die Übungsleiter-Abrechnung wurde storniert"),
+    "cp_period_open": _t("The period runs until {0}: make it final once it has ended (attendance may still come).",
+                         "Der Zeitraum läuft bis zum {0}: erst nach seinem Ende abschließen (Anwesenheit kann noch "
+                         "kommen)."),
+    "cp_unpaid_sessions": _t("{0} sessions wait for confirmation and {1} have no rate: they are not paid now. "
+                             "Confirm to finalize anyway (they come with a later run once settled).",
+                             "{0} Einheiten warten auf Bestätigung und {1} haben keinen Satz: sie werden jetzt nicht "
+                             "bezahlt. Bestätigen, um trotzdem abzuschließen (sie kommen mit einer späteren "
+                             "Abrechnung, sobald geklärt)."),
+    "cp_pay_day_far": _t("The pay day may lie at most {0} days ahead.",
+                         "Der Zahltag darf höchstens {0} Tage in der Zukunft liegen."),
+    "cp_pay_day_not_target": _t("Banks do not execute transfers on {0} (weekend or TARGET holiday): choose another "
+                                "day.",
+                                "Am {0} führen Banken keine Überweisungen aus (Wochenende oder TARGET-Feiertag): "
+                                "einen anderen Tag wählen."),
+    "cp_bad_allowance_year": _t("The payments can count for {0} only.",
+                                "Die Zahlungen können nur für {0} zählen."),
+    "cp_address_missing": _t("An account outside the EEA needs the person's town and country: {0}.",
+                             "Ein Konto außerhalb des EWR braucht Ort und Land der Person: {0}."),
+    "cp_bic_missing": _t("An account outside the EEA needs the BIC: {0}.",
+                         "Ein Konto außerhalb des EWR braucht die BIC: {0}."),
+    "cp_payer_address_missing": _t("Transfers outside the EEA need the club's address (town and country) under "
+                                   "Fees › Settings.",
+                                   "Überweisungen außerhalb des EWR brauchen die Anschrift des Vereins (Ort und Land) "
+                                   "unter Beiträge › Einstellungen."),
+    "cp_declaration_used": _t("A final run paid under this declaration: it is kept as its voucher.",
+                              "Eine abgeschlossene Abrechnung hat mit dieser Erklärung gezahlt: sie bleibt als "
+                              "Beleg."),
+    "cp_file_cancelled": _t("The run was cancelled: its transfer file must not go to the bank. Ask for it on "
+                            "purpose to keep it.",
+                            "Die Abrechnung wurde storniert: ihre Überweisungsdatei darf nicht zur Bank. Zum "
+                            "Aufbewahren ausdrücklich anfordern."),
+    "cp_pdf_late": _t("from an earlier period, settled now", "aus einem früheren Zeitraum, jetzt abgerechnet"),
     # files and words
     "cp_state_draft": _t("draft", "Entwurf"),
     "cp_state_final": _t("final", "abgeschlossen"),
@@ -126,7 +158,8 @@ MESSAGES: dict[str, dict[str, str]] = {
                         "{0} · Übungsleiter-Abrechnung · erstellt am {1}"),
     "cp_mail_subject": _t("{0}: your coach payment {1}", "{0}: deine Übungsleiter-Abrechnung {1}"),
     "cp_mail_hello": _t("Hello {0},", "Hallo {0},"),
-    "cp_mail_body": _t("for {0} the club pays you {1} on {2}.", "für {0} zahlt dir der Verein {1} am {2}."),
+    "cp_mail_body": _t("here is your coach payment statement for {0}; the club transfers the amount on {1}.",
+                       "hier ist deine Übungsleiter-Abrechnung für {0}; der Verein überweist den Betrag am {1}."),
     "cp_mail_attached": _t("Your statement with every session is attached.",
                            "Deine Abrechnung mit jeder Einheit hängt an."),
     "cp_mail_log": _t("Statements of coach payment run {0} ({1}), each person their own.",

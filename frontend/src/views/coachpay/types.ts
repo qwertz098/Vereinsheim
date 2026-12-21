@@ -11,11 +11,11 @@ export interface Line {
   rate: number;
   amount: number;
   added_by_coach: boolean;
+  late: boolean;
 }
 
 export interface Correction {
   id: number;
-  member_id: number | null;
   amount: number;
   reason: string;
   created_at: string;
@@ -56,15 +56,21 @@ export interface Run {
   finalized_at: string | null;
   pay_on: string | null;
   has_file: boolean;
+  downloaded_at: string | null;
+  downloaded_by: string;
   cancelled_at: string | null;
   cancel_reason: string;
 }
 
 export interface RunDetail extends Run {
   items: Item[];
-  notices: { waiting: number; rejected: number; deleted: number; outside: number; no_rate: number; stale: boolean };
+  notices: { waiting: number; rejected: number; deleted: number; outside: { name: string; day: string }[]; no_rate: number; late: number; stale: boolean; period_open: boolean };
   sepa: boolean;
   may_send: boolean;
+  check: string;
+  pay_on_default: string;
+  allowance_years: number[];
+  allowance_year: number;
 }
 
 export interface Runs {
@@ -97,7 +103,7 @@ export interface ConfirmRow {
   note: string;
   added_by: string;
   leaders: string[];
-  state: "open" | "confirmed" | "rejected";
+  state: "open" | "confirmed" | "rejected" | "changed";
   decision_note: string;
   paid: boolean;
 }

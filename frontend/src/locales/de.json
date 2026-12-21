@@ -2603,7 +2603,7 @@
       "toConfirm": "Einheiten bestätigen",
       "noRate": "{n} Einheit hat keinen Satz und wird mit 0 bezahlt. | {n} Einheiten haben keinen Satz und werden mit 0 bezahlt.",
       "deleted": "{n} Einheit endgültig gelöschter Personen wird nicht bezahlt. | {n} Einheiten endgültig gelöschter Personen werden nicht bezahlt.",
-      "outside": "{n} Einheit an einem Tag ohne Mitgliedschaft wird nicht bezahlt. | {n} Einheiten an Tagen ohne Mitgliedschaft werden nicht bezahlt.",
+      "outside": "{n} Einheit an einem Tag ohne Mitgliedschaft wird nicht bezahlt: | {n} Einheiten an Tagen ohne Mitgliedschaft werden nicht bezahlt:",
       "rejected": "{n} abgelehnte Einheit. | {n} abgelehnte Einheiten.",
       "deletedPerson": "(gelöschte Person)",
       "sessions": "{n} Einheit | {n} Einheiten",
@@ -2626,7 +2626,7 @@
       "finalizeSepa": "Sperrt die Abrechnung und erstellt die SEPA-Überweisungsdatei fürs Online-Banking. Jede bezahlte Person braucht eine IBAN.",
       "finalizeList": "Sperrt die Abrechnung; gezahlt wird nach der Liste (Excel oder CSV). Jede bezahlte Person braucht Kontoangaben.",
       "payDay": "Zahltag",
-      "acceptOver": "Zahlen, obwohl bei jemandem die Jahrespauschale überschritten ist (darüber steuerpflichtig)",
+      "acceptOver": "Über der Jahrespauschale (darüber steuerpflichtig): jede Person ankreuzen, um trotzdem zu zahlen",
       "finalizeButton": "Abschließen ({0})",
       "delete": "Entwurf löschen",
       "deleteConfirm": "Wirklich löschen",
@@ -2640,7 +2640,17 @@
       "sendNeeds": "Versand per E-Mail braucht das Modul Nachrichten mit Mailserver und das Recht, Nachrichten zu senden.",
       "cancel": "Abrechnung stornieren",
       "cancelWarn": "Nur stornieren, wenn die Überweisungen nicht ausgeführt (oder zurückgeholt) wurden. Die Abrechnung zählt dann nicht mehr; der Zeitraum lässt sich neu abrechnen.",
-      "cancelConfirm": "Abrechnung stornieren"
+      "cancelConfirm": "Abrechnung stornieren",
+      "downloaded": "Überweisungsdatei zuletzt heruntergeladen am {0} von {1}.",
+      "notDownloaded": "Die Überweisungsdatei wurde noch nicht heruntergeladen.",
+      "periodOpen": "Der Zeitraum läuft bis zum {0}: Anwesenheit kann noch kommen. Abschließen lässt er sich nach seinem Ende.",
+      "late": "{n} Einheit eines früheren, abgerechneten Zeitraums wird mit dieser Abrechnung bezahlt. | {n} Einheiten früherer, abgerechneter Zeiträume werden mit dieser Abrechnung bezahlt.",
+      "lateLine": "aus einem früheren Zeitraum",
+      "allowanceYear": "Zählt für die Pauschale von",
+      "allowanceYearHint": "Der Zeitraum endet in einem anderen Jahr als der Zahltag. Zahlungen zählen in dem Jahr, in dem sie fließen (§ 11 EStG); regelmäßige Zahlungen kurz nach Neujahr können für das Jahr zählen, für das sie sind (§ 11 kurze Zeit; für Arbeitnehmer § 38a Abs. 1 EStG). Bitte mit der Steuerberatung klären.",
+      "acceptUnpaid": "Abschließen, obwohl {0} Einheiten jetzt nicht bezahlt werden (warten auf Bestätigung oder ohne Satz): sie kommen mit einer späteren Abrechnung, sobald geklärt",
+      "cancelledFileConfirm": "Ich bewahre die Datei für die Unterlagen auf; sie darf nicht zur Bank",
+      "cancelledFile": "Überweisungsdatei der stornierten Abrechnung"
     },
     "confirm": {
       "intro": "Übungsleiter können auf dem Handy Einheiten anlegen, die nicht im Trainingsplan stehen (ein Spiel, ein Zusatztraining). Bezahlt werden sie erst, wenn sie hier bestätigt sind.",
@@ -2651,7 +2661,8 @@
       "states": {
         "open": "Offen",
         "confirmed": "Bestätigt",
-        "rejected": "Abgelehnt"
+        "rejected": "Abgelehnt",
+        "changed": "Seit der Entscheidung geändert"
       },
       "paid": "bezahlt",
       "addedBy": "Angelegt von {0}",
@@ -2659,7 +2670,8 @@
       "note": "Notiz (freiwillig)",
       "confirm": "{n} bestätigen | {n} bestätigen",
       "reject": "{n} ablehnen | {n} ablehnen",
-      "undo": "Entscheidung zurücknehmen"
+      "undo": "Entscheidung zurücknehmen",
+      "boardOnly": "Bestätigen darf der Vorstand."
     },
     "rates": {
       "intro": "Ein Satz gilt ab seinem Tag bis zu einem neueren desselben Geltungsbereichs und derselben Rolle. Der Satz einer Person geht vor dem der Gruppe, der der Gruppe vor dem des Bereichs, der des Bereichs vor dem des Vereins.",
@@ -2690,7 +2702,7 @@
     },
     "people": {
       "allowances": "Jahrespauschalen",
-      "allowancesHint": "Steuerfrei im Jahr (§ 3 Nr. 26 und 26a EStG). Vorgegeben für Euro-Vereine: 3.000 € / 840 € bis 2025, 3.300 € / 960 € ab 2026. Einen Betrag anklicken, um ihn zu ändern.",
+      "allowancesHint": "Steuerfrei im Jahr (§ 3 Nr. 26 und 26a EStG). Vorgegeben für Euro-Vereine: 3.000 € / 840 € bis 2025, 3.300 € / 960 € ab 2026. Einen Betrag anklicken, um ihn zu ändern. Das sind Beträge des deutschen Steuerrechts; Vereine anderswo tragen eigene oder keine ein.",
       "year": "Jahr",
       "default": "Vorgabe",
       "shipped": "Vorgabe",

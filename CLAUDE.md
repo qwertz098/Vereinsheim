@@ -57,7 +57,7 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   amounts in the club's currency (`money.py`; `settings.on_currency_change` refuses a change once booked); files are
   background jobs with temporary files (`reports.py`); PDF receipts are checked with pypdf, never rewritten.
 - **Coach payments:** module "coachpay" (off by default) in `backend/app/coachpay/` (tables in `schema.py`, appended to
-  migration 1; texts in `messages.py`; right "coachpay": board and treasurer). Runs per period computed from the
+  migration 1; texts in `messages.py`; right "coachpay": board and treasurer, "coachpay.confirm": board). Runs per period from the
   attendance lists (`core.compute`, idempotent; sessions coaches added count once confirmed), rates inherited club →
   department → group → person, allowances per year (`cp_allowance`, defaults in `core.DEFAULT_ALLOWANCES`). Transfer
   file pain.001.001.09 in `app/sepa_transfer.py` (XSD-checked in the tests); statements by e-mail through

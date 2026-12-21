@@ -216,6 +216,16 @@ def on_archive(hook: ForgetHook) -> ForgetHook:
     return hook
 
 
+# What a module must see settled before a member goes for good (`on_deletable`): raises CommandError to refuse;
+# called by check_deletable after the fee checks, before any forget hook changes anything.
+_DELETABLE: list[ForgetHook] = []
+
+
+def on_deletable(hook: ForgetHook) -> ForgetHook:
+    _DELETABLE.append(hook)
+    return hook
+
+
 def hooks() -> list[ForgetHook]:
     from . import documents, exports, feeforget, mailserver, messages, structure
 
@@ -252,6 +262,8 @@ def check_deletable(s: Session, m: Member) -> None:
     waiting = [d for c in mine if c.state == "expected" and (d := payments.assumed_day(c.run, days)) is not None]
     if waiting:  # a debit not confirmed yet may still come back (decisions 2026-12-21: names the day)
         raise CommandError("delete_debit_unconfirmed", 409, max(waiting).isoformat())
+    for check in _DELETABLE:  # the modules' own guards (a draft of the coach payments), before any hook runs
+        check(s, m.id)
     if not archivable(m, today()) and m.archived_on is None:
         return  # a current member deleted by the board: entered by mistake
     fee_row = s.get(MemberFee, m.id)

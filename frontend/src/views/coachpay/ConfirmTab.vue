@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
+import { can } from "../../session";
 import { formatDay } from "../../dates";
 import { hours, type ConfirmRow } from "./types";
 
@@ -60,7 +61,8 @@ const decide = (to: "confirmed" | "rejected" | "open", ids = chosen.value) =>
         <span class="badge" :class="r.state">{{ t(`coachpay.confirm.states.${r.state}`) }}<template v-if="r.paid"> · {{ t("coachpay.confirm.paid") }}</template></span>
       </li>
     </ul>
-    <div v-if="rows.length" class="card stack">
+    <p v-if="rows.length && !can('coachpay.confirm')" class="muted small">{{ t("coachpay.confirm.boardOnly") }}</p>
+    <div v-if="rows.length && can('coachpay.confirm')" class="card stack">
       <label class="field">
         <span>{{ t("coachpay.confirm.note") }}</span>
         <input v-model="note" maxlength="500" />
@@ -96,6 +98,7 @@ const decide = (to: "confirmed" | "rejected" | "open", ids = chosen.value) =>
 .grow {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 2px;

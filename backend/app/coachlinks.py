@@ -152,6 +152,7 @@ class Coach:
     member: Member
     groups: dict[int, str]  # led today (only with the attendance module on): group id -> coach | helper
     website: bool  # may write for the website (module on, departments chosen and still held)
+    payments: bool = False  # the own coach payments (module "coachpay"; also for former coaches, see resolve)
 
 
 def _modules_on(ctx: Context) -> dict[str, bool]:
@@ -166,19 +167,30 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     401 when the PIN is missing or wrong; 429 after too many wrong guesses."""
     check_pin(token, pin)  # first: its own short write transaction (see check_pin)
     s = ctx.session
-    on = _modules_on(ctx)
+    on = modules.enabled(ctx.session)
+    if not (on.get("attendance") or on.get("homepage") or on.get("coachpay")):
+        raise CommandError("module_off", 409, "attendance")
     link = links.resolve(s, KIND, token, ctx.client_ip)
     day = today().isoformat()
-    member = s.scalar(select(Member).where(Member.id == link.member_id, member_current(day))) \
-        if link.member_id else None
-    if member is None:
+    member = s.get(Member, link.member_id) if link.member_id else None
+    if member is None or member.archived_on is not None:
         raise CommandError("link_invalid", 404)
-    groups = led_groups(s, member.id, day) if on.get("attendance") else {}
-    website = bool(on.get("homepage")) and _website(s, member.id)
-    if not groups and not website:
+    current = s.scalar(select(Member.id).where(Member.id == member.id, member_current(day))) is not None
+    groups = led_groups(s, member.id, day) if current and on.get("attendance") else {}
+    website = current and bool(on.get("homepage")) and _website(s, member.id)
+    # a former coach (no group any more, or no longer a member) keeps the own payments while there are sessions or
+    # runs of this or last year (review of the coach payments): the link then opens that part only
+    payments = bool(on.get("coachpay")) and (bool(groups) or _has_payments(s, member.id))
+    if not groups and not website and not payments:
         raise CommandError("link_invalid", 404)
     ctx.actor = links.actor(link)
-    return Coach(link, member, groups, website)
+    return Coach(link, member, groups, website, payments)
+
+
+def _has_payments(s: Session, member_id: int) -> bool:
+    from .coachpay.core import has_own_payments
+
+    return has_own_payments(s, member_id, today().year - 1)
 
 
 # --- the coach's start ----------------------------------------------------------------------------------------------
@@ -228,7 +240,7 @@ def coach_start(ctx: Context, p: CoachIn) -> CoachStart:
                       message_groups=sendable, message_duty=bool(sendable) and cfg.coach_duty, website=coach.website,
                       groups=group_refs(ctx.session, coach.groups),
                       back_days=cfg.back_days, own_sessions=cfg.coach_sessions,
-                      payments=bool(coach.groups) and bool(on.get("coachpay")))
+                      payments=coach.payments)
 
 
 # --- the board makes, renews and blocks links ------------------------------------------------------------------------

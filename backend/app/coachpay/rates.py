@@ -11,7 +11,7 @@ from pydantic import Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import filestore, iban, money
+from .. import demoguard, filestore, iban, money
 from .. import settings as club_settings
 from ..archive import check_not_archived
 from ..attendance.models import AttEntry, AttSession
@@ -94,6 +94,8 @@ def coachpay_settings_update(ctx: Context, p: SettingsUpdate) -> SettingsOut:
         changes["payer_iban"] = iban.normalise(changes["payer_iban"])
         if iban.problem(changes["payer_iban"]):
             raise CommandError("cp_bad_iban", 400)
+        if not demoguard.iban_allowed(changes["payer_iban"]):  # no real bank data in the public demo
+            raise CommandError("demo_iban", 400, demoguard.TEST_IBANS[0])
     if changes.get("payer_bic"):
         changes["payer_bic"] = iban.normalise_bic(changes["payer_bic"])
         if not iban.bic_ok(changes["payer_bic"]):
@@ -452,7 +454,8 @@ def coachpay_declaration_save(ctx: Context, p: DeclarationIn) -> DeclarationOut:
     return DeclarationOut(id=row.id, declared_on=p.declared_on, note=row.note, file_name=name)
 
 
-@command("coachpay_declaration_delete", "Remove a declaration recorded by mistake (with its file).", input=ById,
+@command("coachpay_declaration_delete", "Remove a declaration recorded by mistake (with its file); refused once a "
+         "final run paid under the allowance of its year (it is that run's voucher).", input=ById,
          output=Ok, method="DELETE", path="/coachpay/declarations/{id}", tag=TAG)
 def coachpay_declaration_delete(ctx: Context, p: ById) -> Ok:
     core.require(ctx)
@@ -460,6 +463,8 @@ def coachpay_declaration_delete(ctx: Context, p: ById) -> Ok:
     row = s.get(CpDeclaration, p.id)
     if row is None:
         raise NotFound()
+    if row.member_id is None or core.relying_runs(s, row.member_id, row.year):
+        raise CommandError("cp_declaration_used", 409)  # a voucher of a final run: it stays
     f = s.get(StoredFile, row.file_id) if row.file_id else None
     s.delete(row)
     s.flush()

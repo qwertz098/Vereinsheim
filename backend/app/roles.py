@@ -55,6 +55,9 @@ RIGHTS: dict[str, frozenset[str]] = {
     # coach payments (decisions 2026-12-21): rates, settlement runs, confirming sessions coaches added, allowances,
     # declarations, transfer files and statements; they read who led which session and the payees' bank data
     "coachpay": frozenset({"board", "treasurer"}),
+    # confirming sessions coaches added on their phone is the board's, apart from paying them (four eyes: review of
+    # the coach payments, to be confirmed by Kristian)
+    "coachpay.confirm": frozenset({"board"}),
 }
 
 # role -> rights it grants

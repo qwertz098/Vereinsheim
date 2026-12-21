@@ -593,3 +593,28 @@ The module's own tests are in `test_coachpay.py`; rights (by name in `test_decis
 | Deleted coach: refused while in a draft, kept in final runs, rate goes, later draft counts them; anonymised only after the retention, the file stays valid | `test_deleted_coach_is_kept_in_final_runs_and_anonymised_after_the_retention` |
 | Demo: rates, a final run with a valid file, a draft with one session waiting for confirmation | `test_demo_has_rates_a_final_run_and_a_draft_waiting_for_a_confirmation` |
 | Audit without amounts, reasons, IBANs or names; every text in every language | `test_audit_holds_no_amounts_reasons_or_accounts`, `test_every_text_has_every_language_and_every_code_a_text` |
+
+### Review of the coach payments (Fable, 2026-12-21)
+
+Tests in `test_coachpay_review.py` unless named otherwise.
+
+| Finding | Test |
+|---|---|
+| 1 Finalize only after the period's end; waiting or rate-less sessions need the tick; late sessions of settled periods carried into the next draft with their date, paid once | `test_finalize_waits_for_the_period_end_unpaid_need_the_tick_and_late_sessions_come_with_the_next_run`, `test_runs_of_the_same_period_after_a_cancel_and_late_lines_do_not_count_twice` |
+| 2 Account, holder, BIC snapshot (encrypted) at finalizing; lists of final runs use it; cleared when anonymised | `test_final_runs_pay_from_the_snapshot_of_the_accounts` |
+| 3 Only final runs lock rates | `test_only_final_runs_lock_a_rate` |
+| 4 Pay day: next TARGET day by default, TARGET only, at most 15 days; outside the EEA address and BIC of the payee and the club's address | `test_pay_day_is_a_target_day_soon_and_accounts_outside_the_eea_need_address_and_bic` |
+| 5 Corrections stay with the item; reasons and the cancel reason anonymised | `test_corrections_stay_with_the_item_and_reasons_are_anonymised` |
+| 6 Allowance year chosen across New Year; figures and warnings for the choice before the tick | `test_the_allowance_year_can_be_chosen_across_new_year` |
+| 7 Declarations kept as vouchers of final runs, removed after their retention; not deletable once relied on | `test_declarations_are_kept_as_vouchers_of_final_runs`, `test_coachpay::test_allowance_crossing_in_the_middle_of_a_run_and_declarations` |
+| 8 Cancelled run's file only on purpose, named CANCELLED-; last download shown | `test_a_cancelled_runs_file_only_on_purpose_and_downloads_are_noted` |
+| 9 Public demo: payer IBAN only an invented one | `test_the_public_demo_takes_no_real_payer_iban` |
+| 10 Finalize compares who gets what (hash), not the total; allowance tick per person | `test_finalize_compares_who_gets_what_and_the_allowance_tick_is_per_person` |
+| 11 Confirmation holds for length and leaders; a change opens it again; confirming is the board's (`coachpay.confirm`) | `test_a_confirmation_opens_again_when_the_times_or_leaders_change`, `test_registry::test_decisions_about_roles_hold` |
+| 12 Coach tab without draft amounts | `test_coachpay::test_sessions_coaches_added_wait_for_the_boards_confirmation` |
+| 13 Long names at 390 px | `frontend/e2e/app.spec.ts` ("coach payments: every tab, a long name …") |
+| 14 Index on `mail_ref`; e-mail without the amount | `test_mail_ref_is_indexed_equal_times_never_pay_a_day_and_final_runs_are_not_computed_again`, `test_coachpay::test_statements_list_and_sending_by_email` |
+| 15 Equal times never pay 24 h; final runs not computed again; department rates follow today's department (documented) | same as 14 |
+| Decision 5: former coaches keep the payments tab (payments only) | `test_a_former_coach_keeps_the_payments_tab` |
+| Not-a-member sessions listed with person and day | `test_coachpay::test_sessions_on_membership_boundaries` |
+| Deletion: the coach payments' draft guard runs in `archive.check_deletable` (`archive.on_deletable`, after the open items' guards), before any forget hook | `test_a_draft_refuses_the_final_deletion_before_any_forget_hook_runs` |

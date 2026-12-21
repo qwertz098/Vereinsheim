@@ -9,10 +9,9 @@ from sqlalchemy import select
 
 from .. import coachlinks
 from .. import settings as club_settings
-from ..attendance import plan
 from ..attendance.models import AttEntry, AttSession
 from ..coachlinks import CoachIn
-from ..commands import Context, command
+from ..commands import CommandError, Context, command
 from ..dates import today
 from ..models import SportGroup
 from ..schemas import Out
@@ -34,7 +33,7 @@ class OwnSession(Out):
     role: str
     added_by_coach: bool
     state: str  # waiting | rejected | paid | draft | open
-    amount: int | None  # what a run gives for it (draft or paid)
+    amount: int | None  # what a final run paid for it (None until then)
 
 
 class OwnSettlement(Out):
@@ -61,13 +60,16 @@ class CoachPayments(Out):
 
 
 @command("coach_payments", "The coach's own payments (read only): sessions of a year led as coach or helper with "
-         "their state (waiting for confirmation, rejected, in a draft, paid), own settlements and the allowance of "
-         "the year.", input=CoachPayIn, output=CoachPayments, method="POST", path="/public/coach/payments",
-         access="link", tag="coachpay", write=False, audit=True)
+         "their state (waiting for confirmation, rejected, being settled, paid; amounts once paid), own settlements "
+         "and the allowance of the year. Also for former coaches with sessions or runs this or last year.",
+         input=CoachPayIn, output=CoachPayments, method="POST", path="/public/coach/payments", access="link",
+         tag="coachpay", write=False, audit=True)
 def coach_payments(ctx: Context, p: CoachPayIn) -> CoachPayments:
     core.require(ctx)
     s = ctx.session
     coach = coachlinks.resolve(ctx, p.token, p.pin)
+    if not coach.payments:
+        raise CommandError("link_invalid", 404)
     mid = coach.member.id
     year = p.year or today().year
     rows = s.execute(select(AttEntry.role, AttSession).join(AttSession, AttEntry.session_id == AttSession.id).where(
@@ -75,28 +77,32 @@ def coach_payments(ctx: Context, p: CoachPayIn) -> CoachPayments:
         AttSession.cancelled.is_(False), AttSession.day >= f"{year}-01-01", AttSession.day <= f"{year}-12-31")
         .order_by(AttSession.day.desc(), AttSession.start_time.desc())).all()
     groups = {g.id: g.name for g in s.scalars(select(SportGroup))}
-    decided = {c.session_id: c.state for c in s.scalars(select(CpConfirmation).where(
+    decided = {c.session_id: c for c in s.scalars(select(CpConfirmation).where(
         CpConfirmation.session_id.in_([r[1].id for r in rows])))}
-    in_runs: dict[int, tuple[str, int]] = {}  # session -> (paid | draft, amount)
+    led = core.session_leaders(s, [r[1].id for r in rows if core.needs_confirmation(r[1])])
+    in_runs: dict[int, tuple[str, int | None]] = {}  # session -> (paid | draft, amount once paid)
     items = list(s.execute(select(CpItem, CpRun).join(CpRun).where(CpItem.member_id == mid)
                            .order_by(CpRun.period_start.desc())).all())
     for item, run in items:
         if run.status == "cancelled":
             continue
         for x in json.loads(item.lines):
-            state = "paid" if run.status == "final" else "draft"
+            # a draft's amount is not shown: it may still change (the coach sees what was paid)
+            state, amount = ("paid", x["amount"]) if run.status == "final" else ("draft", None)
             if x["session_id"] not in in_runs or state == "paid":
-                in_runs[x["session_id"]] = (state, x["amount"])
+                in_runs[x["session_id"]] = (state, amount)
     sessions = []
     for role, rec in rows:
         added = core.needs_confirmation(rec)
         state, amount = in_runs.get(rec.id, ("open", None))
-        if state == "open" and added and decided.get(rec.id) != "confirmed":
-            state = "rejected" if decided.get(rec.id) == "rejected" else "waiting"
+        decision = core.confirmation_state(decided.get(rec.id), rec, led.get(rec.id, [])) if added else ""
+        if state == "open" and added and decision != "confirmed":
+            state = "rejected" if decision == "rejected" else "waiting"
         sessions.append(OwnSession(session_id=rec.id, day=rec.day, group=groups.get(rec.group_id, ""),
                                    start_time=rec.start_time, end_time=rec.end_time,
-                                   minutes=plan.minutes(rec.start_time, rec.end_time), role=role,
+                                   minutes=core.length(rec), role=role,
                                    added_by_coach=added, state=state, amount=amount))
+    # own settlements of final and cancelled runs only
     settlements = [OwnSettlement(run_id=run.id, period_start=run.period_start, period_end=run.period_end,
                                  status=run.status, pay_on=run.pay_on, sessions=item.sessions, amount=item.amount,
                                  account=item.iban_hint)

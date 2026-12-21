@@ -142,7 +142,10 @@ def test_decisions_about_roles_hold():
                 "coachpay_confirmations", "coachpay_confirm", "coachpay_transfer_file", "coachpay_list",
                 "coachpay_statement", "coachpay_statements", "coachpay_send"}
     assert {c.name for c in REGISTRY.values() if c.tags[0] == "coachpay" and c.access == "admin"} == coachpay
-    for name in coachpay:
+    # confirming sessions coaches added is the board's alone, apart from paying them (review of the coach payments)
+    assert {role for role in roles.ROLES if "coachpay.confirm" in may[role]} == {"board"}
+    assert REGISTRY["coachpay_confirm"].right == "coachpay.confirm"
+    for name in coachpay - {"coachpay_confirm"}:
         assert REGISTRY[name].right == "coachpay", name
     assert {c.name for c in REGISTRY.values() if c.tags[0] == "coachpay" and c.access == "link"} == {"coach_payments"}
     assert REGISTRY["coach_payments"].path.startswith("/public/coach/") and not REGISTRY["coach_payments"].write

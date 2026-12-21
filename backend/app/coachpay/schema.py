@@ -35,7 +35,9 @@ CREATE TABLE cp_run (
     file_id INTEGER REFERENCES stored_file(id) ON DELETE RESTRICT,
     cancelled_at TEXT,
     cancelled_by TEXT NOT NULL DEFAULT '',
-    cancel_reason TEXT NOT NULL DEFAULT ''
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    downloaded_at TEXT,
+    downloaded_by TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX ix_cp_run_period ON cp_run(period_start, period_end);
 
@@ -54,7 +56,10 @@ CREATE TABLE cp_item (
     allowance_limit INTEGER,
     allowance_before INTEGER NOT NULL DEFAULT 0,
     lines TEXT NOT NULL DEFAULT '[]',
+    fixes TEXT NOT NULL DEFAULT '[]',
     payee_name TEXT NOT NULL DEFAULT '',
+    account_enc TEXT NOT NULL DEFAULT '',
+    bic TEXT NOT NULL DEFAULT '',
     iban_hint TEXT NOT NULL DEFAULT '',
     end_to_end_id TEXT NOT NULL DEFAULT '',
     forgotten TEXT NOT NULL DEFAULT '{}',
@@ -75,6 +80,8 @@ CREATE TABLE cp_correction (
 CREATE TABLE cp_confirmation (
     session_id INTEGER PRIMARY KEY REFERENCES att_session(id) ON DELETE CASCADE,
     state TEXT NOT NULL CHECK (state IN ('confirmed', 'rejected')),
+    minutes INTEGER NOT NULL DEFAULT 0,
+    leaders TEXT NOT NULL DEFAULT '[]',
     note TEXT NOT NULL DEFAULT '',
     decided_by TEXT NOT NULL,
     decided_at TEXT NOT NULL
@@ -94,13 +101,14 @@ CREATE TABLE cp_person (
 
 CREATE TABLE cp_declaration (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+    member_id INTEGER REFERENCES member(id) ON DELETE SET NULL,
     year INTEGER NOT NULL,
     declared_on TEXT NOT NULL,
     file_id INTEGER REFERENCES stored_file(id) ON DELETE SET NULL,
     note TEXT NOT NULL DEFAULT '',
     recorded_by TEXT NOT NULL,
     recorded_at TEXT NOT NULL,
+    keep_until TEXT,
     UNIQUE (member_id, year)
 );
 """

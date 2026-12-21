@@ -23,14 +23,21 @@ const runs = ref<Runs | null>(null);
 const detail = ref<RunDetail | null>(null);
 const open = ref<number | null>(null);
 const fix = ref<{ member_id: number; name: string; amount: string; reason: string } | null>(null);
-const payOn = ref(todayIso());
-const acceptOver = ref(false);
+const payOn = ref("");
+const year = ref<number | null>(null);
+const acceptOver = ref<number[]>([]);
+const acceptUnpaid = ref(false);
+const confirmCancelledFile = ref(false);
 const cancelReason = ref("");
 const cancelling = ref(false);
 const deleting = ref(false);
 const sent = ref("");
 const selected = computed(() => Number(route.query.run) || null);
-const over = computed(() => detail.value?.items.some((i) => i.warnings.includes("over_allowance")) ?? false);
+const overItems = computed(() => detail.value?.items.filter((i) => i.warnings.includes("over_allowance")) ?? []);
+const unpaid = computed(() => (detail.value ? detail.value.notices.waiting + detail.value.notices.no_rate : 0));
+const ready = computed(
+  () => overItems.value.every((i) => i.member_id !== null && acceptOver.value.includes(i.member_id)) && (!unpaid.value || acceptUnpaid.value),
+);
 const m = (v: number | null | undefined) => (v === null || v === undefined ? "–" : money(v, locale.value, detail.value?.currency));
 const day = (iso: string | null) => formatDay(iso, locale.value);
 
@@ -38,11 +45,21 @@ async function loadList(): Promise<void> {
   runs.value = await api.get<Runs>("/coachpay/runs");
 }
 async function loadDetail(): Promise<void> {
-  detail.value = selected.value ? await api.get<RunDetail>(`/coachpay/runs/${selected.value}`) : null;
+  const query = payOn.value ? { pay_on: payOn.value, allowance_year: year.value } : undefined;
+  detail.value = selected.value ? await api.get<RunDetail>(`/coachpay/runs/${selected.value}`, query) : null;
+  if (detail.value && !payOn.value) payOn.value = detail.value.pay_on_default;
+  if (detail.value) year.value = detail.value.allowance_year;
 }
+// the allowance figures and warnings follow the chosen pay day and year, before anything is ticked
+watch([payOn, year], ([chosen], [before]) => {
+  if (before && chosen && detail.value?.status === "draft") void run(loadDetail);
+});
 onMounted(() => run(() => Promise.all([loadList(), loadDetail()])));
 watch(selected, () => {
   open.value = null;
+  payOn.value = "";
+  acceptOver.value = [];
+  acceptUnpaid.value = false;
   fix.value = null;
   sent.value = "";
   void run(loadDetail);
@@ -73,7 +90,15 @@ const addFix = () =>
 const removeFix = (id: number) => run(async () => took(await api.del<RunDetail>(`/coachpay/corrections/${id}`)));
 const finalize = () =>
   run(async () => {
-    took(await api.post<RunDetail>(`/coachpay/runs/${selected.value}/finalize`, { total: detail.value?.total, pay_on: payOn.value, accept_over_allowance: acceptOver.value }));
+    took(
+      await api.post<RunDetail>(`/coachpay/runs/${selected.value}/finalize`, {
+        check: detail.value?.check,
+        pay_on: payOn.value,
+        allowance_year: year.value,
+        accept_over_allowance: acceptOver.value,
+        accept_unpaid: acceptUnpaid.value,
+      }),
+    );
     await loadList();
   });
 const cancel = () =>
@@ -96,7 +121,11 @@ const send = () =>
     sent.value = t("coachpay.runs.sent", [out.emails, out.without_email]);
     await loadDetail();
   });
-const file = (path: string, query?: Record<string, string>) => run(() => download(`/coachpay/runs/${selected.value}${path}`, query));
+const file = (path: string, query?: Record<string, string>) =>
+  run(async () => {
+    await download(`/coachpay/runs/${selected.value}${path}`, query);
+    if (path === "/sepa") await Promise.all([loadDetail(), loadList()]); // the download is noted on the run
+  });
 function correct(i: Item | MemberHit, name?: string): void {
   fix.value = { member_id: "member_id" in i ? (i.member_id ?? 0) : i.id, name: name ?? ("name" in i ? i.name : ""), amount: "", reason: "" };
 }
@@ -135,6 +164,9 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
           <strong class="num total">{{ m(detail.total) }}</strong>
           <span v-if="detail.pay_on" class="muted"> · {{ t("coachpay.runs.payOn", [day(detail.pay_on)]) }}</span>
         </p>
+        <p v-if="detail.has_file" class="muted small">
+          {{ detail.downloaded_at ? t("coachpay.runs.downloaded", [day(detail.downloaded_at.slice(0, 10)), detail.downloaded_by]) : t("coachpay.runs.notDownloaded") }}
+        </p>
         <p v-if="detail.status === 'cancelled'" class="note warn">{{ t("coachpay.runs.cancelledBecause", [detail.cancel_reason]) }}</p>
         <template v-if="detail.status === 'draft'">
           <p v-if="detail.notices.stale" class="note warn">
@@ -146,7 +178,14 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
           </p>
           <p v-if="detail.notices.no_rate" class="note warn">{{ t("coachpay.runs.noRate", detail.notices.no_rate) }}</p>
           <p v-if="detail.notices.deleted" class="muted small">{{ t("coachpay.runs.deleted", detail.notices.deleted) }}</p>
-          <p v-if="detail.notices.outside" class="muted small">{{ t("coachpay.runs.outside", detail.notices.outside) }}</p>
+          <p v-if="detail.notices.period_open" class="note warn">{{ t("coachpay.runs.periodOpen", [day(detail.period_end)]) }}</p>
+          <p v-if="detail.notices.late" class="muted small">{{ t("coachpay.runs.late", detail.notices.late) }}</p>
+          <div v-if="detail.notices.outside.length" class="muted small">
+            {{ t("coachpay.runs.outside", detail.notices.outside.length) }}
+            <ul class="unpaid">
+              <li v-for="(o, n) in detail.notices.outside" :key="n">{{ o.name }}, {{ day(o.day) }}</li>
+            </ul>
+          </div>
           <p v-if="detail.notices.rejected" class="muted small">{{ t("coachpay.runs.rejected", detail.notices.rejected) }}</p>
         </template>
       </div>
@@ -175,7 +214,7 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
               <tbody>
                 <tr v-for="x in i.lines" :key="x.session_id">
                   <td>{{ day(x.day) }}</td>
-                  <td :data-label="t('coachpay.runs.group')">{{ x.group }} {{ x.start_time }}–{{ x.end_time }}<span v-if="x.added_by_coach" class="muted small"> · {{ t("coachpay.runs.added") }}</span></td>
+                  <td :data-label="t('coachpay.runs.group')">{{ x.group }} {{ x.start_time }}–{{ x.end_time }}<span v-if="x.added_by_coach" class="muted small"> · {{ t("coachpay.runs.added") }}</span><span v-if="x.late" class="muted small"> · {{ t("coachpay.runs.lateLine") }}</span></td>
                   <td :data-label="t('coachpay.rates.role')">{{ t(`coachpay.roles.${x.role}`) }}</td>
                   <td :data-label="t('coachpay.runs.length')">{{ hours(x.minutes) }}</td>
                   <td :data-label="t('coachpay.rates.amount')" class="num">
@@ -225,10 +264,25 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
       <div v-if="detail.status === 'draft'" class="card stack">
         <h3>{{ t("coachpay.runs.finalize") }}</h3>
         <p class="muted small">{{ detail.sepa ? t("coachpay.runs.finalizeSepa") : t("coachpay.runs.finalizeList") }}</p>
-        <label class="field narrow"><span>{{ t("coachpay.runs.payDay") }}</span><input v-model="payOn" type="date" :min="todayIso()" required /></label>
-        <label v-if="over" class="check"><input v-model="acceptOver" type="checkbox" /> {{ t("coachpay.runs.acceptOver") }}</label>
+        <div class="fields">
+          <label class="field narrow"><span>{{ t("coachpay.runs.payDay") }}</span><input v-model="payOn" type="date" :min="todayIso()" required /></label>
+          <label v-if="detail.allowance_years.length > 1" class="field narrow">
+            <span>{{ t("coachpay.runs.allowanceYear") }}</span>
+            <select v-model.number="year">
+              <option v-for="y in detail.allowance_years" :key="y" :value="y">{{ y }}</option>
+            </select>
+          </label>
+        </div>
+        <p v-if="detail.allowance_years.length > 1" class="muted small">{{ t("coachpay.runs.allowanceYearHint") }}</p>
+        <label v-if="unpaid" class="check"><input v-model="acceptUnpaid" type="checkbox" /> {{ t("coachpay.runs.acceptUnpaid", [unpaid]) }}</label>
+        <template v-if="overItems.length">
+          <p class="warn small">{{ t("coachpay.runs.acceptOver") }}</p>
+          <label v-for="i in overItems" :key="i.id" class="check">
+            <input v-model="acceptOver" type="checkbox" :value="i.member_id" /> {{ i.name }} ({{ m(i.allowance_after) }} / {{ m(i.allowance_limit) }})
+          </label>
+        </template>
         <div class="actions">
-          <button type="button" class="primary" :disabled="busy || (over && !acceptOver)" @click="finalize">{{ t("coachpay.runs.finalizeButton", [m(detail.total)]) }}</button>
+          <button type="button" class="primary" :disabled="busy || !ready || detail.notices.period_open" @click="finalize">{{ t("coachpay.runs.finalizeButton", [m(detail.total)]) }}</button>
           <button type="button" :disabled="busy" @click="recompute">{{ t("coachpay.runs.recompute") }}</button>
           <button v-if="!deleting" type="button" class="danger" @click="deleting = true">{{ t("coachpay.runs.delete") }}</button>
           <button v-else type="button" class="primary danger" :disabled="busy" @click="remove">{{ t("coachpay.runs.deleteConfirm") }}</button>
@@ -238,7 +292,11 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
       <div class="card stack">
         <h3>{{ t("coachpay.runs.files") }}</h3>
         <div class="actions">
-          <button v-if="detail.has_file" type="button" class="primary" :disabled="busy" @click="file('/sepa')">{{ t("coachpay.runs.sepaFile") }}</button>
+          <button v-if="detail.has_file && detail.status === 'final'" type="button" class="primary" :disabled="busy" @click="file('/sepa')">{{ t("coachpay.runs.sepaFile") }}</button>
+          <template v-if="detail.has_file && detail.status === 'cancelled'">
+            <label class="check"><input v-model="confirmCancelledFile" type="checkbox" /> {{ t("coachpay.runs.cancelledFileConfirm") }}</label>
+            <button type="button" :disabled="busy || !confirmCancelledFile" @click="file('/sepa', { cancelled: 'true' })">{{ t("coachpay.runs.cancelledFile") }}</button>
+          </template>
           <button type="button" :disabled="busy" @click="file('/list', { format: 'xlsx' })">{{ t("coachpay.runs.listXlsx") }}</button>
           <button type="button" :disabled="busy" @click="file('/list', { format: 'csv' })">{{ t("coachpay.runs.listCsv") }}</button>
           <button v-if="detail.items.length" type="button" :disabled="busy" @click="file('/statements')">{{ t("coachpay.runs.statements") }}</button>
@@ -295,6 +353,7 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
   justify-content: flex-start;
   gap: 4px 12px;
   width: 100%;
+  white-space: normal;
   text-align: left;
   background: var(--panel);
 }
@@ -306,6 +365,19 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
 .item-head strong:last-child,
 .run .num {
   margin-left: auto;
+}
+.item-head strong:first-child,
+.run span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.unpaid {
+  margin: 4px 0 0;
+  padding-left: 18px;
 }
 .run.active {
   border-color: var(--accent);

@@ -2603,7 +2603,7 @@
       "toConfirm": "Confirm sessions",
       "noRate": "{n} session has no rate and is paid 0. | {n} sessions have no rate and are paid 0.",
       "deleted": "{n} session of people deleted for good is not paid. | {n} sessions of people deleted for good are not paid.",
-      "outside": "{n} session on a day the person was no member is not paid. | {n} sessions on days the person was no member are not paid.",
+      "outside": "{n} session on a day the person was no member is not paid: | {n} sessions on days the person was no member are not paid:",
       "rejected": "{n} rejected session. | {n} rejected sessions.",
       "deletedPerson": "(deleted person)",
       "sessions": "{n} session | {n} sessions",
@@ -2626,7 +2626,7 @@
       "finalizeSepa": "Locks the run and makes the SEPA transfer file for online banking. Every person paid needs an IBAN.",
       "finalizeList": "Locks the run; pay from the list (Excel or CSV). Every person paid needs bank details.",
       "payDay": "Pay day",
-      "acceptOver": "Pay although someone's yearly allowance is exceeded (taxable beyond it)",
+      "acceptOver": "Over the yearly allowance (taxable beyond it): tick each person to pay anyway",
       "finalizeButton": "Make final ({0})",
       "delete": "Delete draft",
       "deleteConfirm": "Really delete",
@@ -2640,7 +2640,17 @@
       "sendNeeds": "Sending by e-mail needs the module Messages with a mail server and the right to send messages.",
       "cancel": "Cancel run",
       "cancelWarn": "Cancel only if the transfers were not made (or were taken back). The run then no longer counts; the period can be settled again.",
-      "cancelConfirm": "Cancel the run"
+      "cancelConfirm": "Cancel the run",
+      "downloaded": "Transfer file last downloaded on {0} by {1}.",
+      "notDownloaded": "The transfer file was not downloaded yet.",
+      "periodOpen": "The period runs until {0}: attendance may still come. It can be made final once it has ended.",
+      "late": "{n} session of an earlier, settled period is paid with this run. | {n} sessions of earlier, settled periods are paid with this run.",
+      "lateLine": "from an earlier period",
+      "allowanceYear": "Counts for the allowance of",
+      "allowanceYearHint": "The period ends in another year than the pay day. Payments count in the year they are paid (§ 11 EStG); regular payments paid shortly after New Year may count for the year they are for (§ 11 short period; for employees § 38a (1) EStG). Check with your tax adviser.",
+      "acceptUnpaid": "Make final although {0} sessions are not paid now (waiting for confirmation or without a rate): they come with a later run once settled",
+      "cancelledFileConfirm": "I keep this file for the records; it must not go to the bank",
+      "cancelledFile": "Transfer file of the cancelled run"
     },
     "confirm": {
       "intro": "Coaches can add sessions on their phone that are not in the training plan (a match, an extra training). They are paid only once confirmed here.",
@@ -2651,7 +2661,8 @@
       "states": {
         "open": "Open",
         "confirmed": "Confirmed",
-        "rejected": "Rejected"
+        "rejected": "Rejected",
+        "changed": "Changed since the decision"
       },
       "paid": "paid",
       "addedBy": "Added by {0}",
@@ -2659,7 +2670,8 @@
       "note": "Note (optional)",
       "confirm": "Confirm {n} | Confirm {n}",
       "reject": "Reject {n} | Reject {n}",
-      "undo": "Take the decision back"
+      "undo": "Take the decision back",
+      "boardOnly": "Confirming is the board's."
     },
     "rates": {
       "intro": "A rate holds from its day on until a newer one of the same scope and role. A person's rate wins over the group's, the group's over the department's, the department's over the club's.",
@@ -2690,7 +2702,7 @@
     },
     "people": {
       "allowances": "Yearly allowances",
-      "allowancesHint": "Tax-free per year (§ 3 No. 26 and 26a EStG). Shipped for euro clubs: 3,000 € / 840 € until 2025, 3,300 € / 960 € from 2026. Click an amount to change it.",
+      "allowancesHint": "Tax-free per year (§ 3 No. 26 and 26a EStG). Shipped for euro clubs: 3,000 € / 840 € until 2025, 3,300 € / 960 € from 2026. Click an amount to change it. These are amounts of German tax law; clubs elsewhere enter their own or none.",
       "year": "Year",
       "default": "Default",
       "shipped": "default",
