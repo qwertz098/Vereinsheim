@@ -19,7 +19,7 @@ import json
 import re
 from collections.abc import Callable
 from datetime import UTC, date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import (
@@ -85,17 +85,26 @@ WebAddress = Annotated[str, StringConstraints(strip_whitespace=True, max_length=
 
 
 def _amount(value: Any) -> Any:
-    """60, "60.00", "60,00", "1.200,50 €", "CHF 25.–" -> a decimal text; anything else is left for the validator
-    to refuse."""
-    if isinstance(value, str):
-        text = re.sub(r"[A-Za-z€$£¥\s'’]", "", value).replace(".–", "").replace(",–", "").strip()
-        if "," in text:
-            text = text.replace(".", "").replace(",", ".")
-        return text
+    """The amount as written: a text ("60.00", "1.200,50 €", "CHF 25.–") or a JSON number. It is read with
+    `money.parse` once the club's currency is known (`Runner.rate`), so "1.200" is 1200 in euros and more decimals
+    than the currency has are refused, never rounded."""
+    if isinstance(value, bool):
+        return value  # refused by the type below
+    if isinstance(value, int | float):
+        return format(Decimal(str(value)), "f")
     return value
 
 
-Amount = Annotated[Decimal, BeforeValidator(_amount), Field(ge=0, le=100_000_000, decimal_places=3)]
+def _looks_like_amount(value: str) -> str:
+    """Refused at once what is no amount in any currency (negative, letters inside); the digits are checked against
+    the club's currency later."""
+    if money.parse(value, "EUR") is None and money.parse(value, "KWD") is None:
+        raise PydanticCustomError("vh_amount", "not an amount")
+    return value
+
+
+Amount = Annotated[str, BeforeValidator(_amount), StringConstraints(strip_whitespace=True, min_length=1,
+                                                                     max_length=40), AfterValidator(_looks_like_amount)]
 
 
 # --- the file format (version 1). Every section and field is optional, except the name of a thing. ----------------
@@ -792,18 +801,22 @@ class Runner:
         if valid_from is None:
             valid_from = fee_rules.period_of(today(), months, settings.year_start_month).start
             step.text = message("setup_valid_from_default", lang, valid_from.isoformat())
-        amount = part.amount
+        currency = club_settings.currency(self.s)
+        given = money.parse(part.amount, currency)
+        if given is None or given > money.from_decimal(Decimal(100_000_000), currency):
+            step.action = "error"
+            step.text = message("setup_bad_amount", lang, part.amount, currency, money.minor_units(currency))
+            self.steps.append(step)
+            return
         per = part.per or "period"
         converted = part.kind != "admission" and per in PER_MONTHS and PER_MONTHS[per] != months
-        if converted:
-            amount = part.amount * months / PER_MONTHS[per]
-        currency = club_settings.currency(self.s)
-        cents = money.from_decimal(amount, currency)
+        cents = given
+        if converted:  # in minor units, rounded half up
+            cents = int((Decimal(given) * months / PER_MONTHS[per]).quantize(Decimal(1), rounding=ROUND_HALF_UP))
         step.after = {"amount": _money(cents, currency), "valid_from": valid_from.isoformat()}
         if converted:
-            step.after["converted"] = message(f"setup_per_{per}", lang,
-                                              money.format_amount(money.from_decimal(part.amount, currency),
-                                                                  currency, lang), months)
+            step.after["converted"] = message(f"setup_per_{per}", lang, money.format_amount(given, currency, lang),
+                                              months)
         body: dict[str, Any] = {"kind": part.kind, "department_id": department_id, "category_id": category_id,
                                 "amount_cents": cents, "valid_from": valid_from.isoformat()}
         found = self.s.scalar(select(FeeRate).where(

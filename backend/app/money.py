@@ -7,10 +7,12 @@ precious metals are left out: no club charges its fees in them.
 
 The web app formats with `Intl.NumberFormat` and the digits the server gives (`minor_units`); texts made on the server
 (PDFs, e-mails) use `format_amount`, which follows the same conventions for English and German: "€12.50",
-"CHF 12.50", "12,50 €", "12,50 CHF".
+"12,50 €", "USD 12.50" … The Swiss franc is written the Swiss way in every language, "CHF 1'234.50" (decisions
+2026-12-21: a Swiss club reads its amounts like that whatever the language of the screen).
 """
 
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+import re
+from decimal import ROUND_HALF_UP, Decimal
 
 # Active ISO 4217 currency codes (list one, as of 2025: XCG replaced ANG, ZWG replaced ZWL, SLE replaced SLL).
 CODES = frozenset("""
@@ -70,34 +72,54 @@ def from_decimal(value: Decimal, code: str) -> int:
     return int((value * (10 ** minor_units(code))).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
+_MARK = re.compile(r"^\s*(?:[A-Za-z]{3}|[€$£¥])?\s*(.*?)\s*(?:[A-Za-z]{3}|[€$£¥])?\s*$")  # a code or sign around it
+_NOISE = re.compile(r"[\s'’]")
+
+
 def parse(text: str, code: str) -> int | None:
-    """An amount as people type it ("60", "60.00", "60,00", "1.200,50 €", "1,200.50", "CHF 25") in minor units;
-    None if it is no amount or has more digits than the currency."""
-    clean = text.strip().replace(NBSP, "").replace(" ", "").replace("'", "")
-    for mark in (code, SYMBOLS.get(code, ""), "€"):
-        if mark:
-            clean = clean.replace(mark, "")
-    if not clean or clean.startswith("-"):
+    """An amount as people type it ("60", "60.00", "60,00", "1.200,50 €", "1,200.50", "CHF 1'250.–") in minor
+    units; None if it is no amount or has more digits than the currency. The same rules as `toMinor` in the web app
+    (frontend/src/money.ts):
+    - with both "," and ".", the later one is the decimal mark, the other groups thousands;
+    - one mark followed by exactly three digits groups thousands ("1.200" is 1200) in currencies with fewer than
+      three decimals, and is the decimal mark in those with three (KWD 1.200);
+    - a mark that comes more than once groups thousands, every group three digits ("1.234.567")."""
+    digits = minor_units(code)
+    clean = _NOISE.sub("", _MARK.sub(r"\1", text)).replace(".–", "").replace(",–", "")
+    clean = clean.removesuffix(".").removesuffix(",") if clean.endswith((".", ",")) and clean[:-1].isdigit() else clean
+    if not clean or not re.fullmatch(r"[0-9.,]+", clean):
         return None
-    if "," in clean and "." in clean:  # the later one is the decimal mark
-        clean = clean.replace(".", "").replace(",", ".") if clean.rfind(",") > clean.rfind(".") else \
-            clean.replace(",", "")
-    elif clean.count(",") == 1 and len(clean.split(",")[1]) != 3:
-        clean = clean.replace(",", ".")
-    elif "," in clean:
-        clean = clean.replace(",", "")  # 1,200: grouping
-    elif clean.count(".") > 1:
-        clean = clean.replace(".", "")
-    try:
-        value = Decimal(clean)
-    except InvalidOperation:
+    if "," in clean and "." in clean:
+        decimal = "," if clean.rfind(",") > clean.rfind(".") else "."
+        group = "." if decimal == "," else ","
+        whole, _, frac = clean.rpartition(decimal)
+        if not _groups_ok(whole.split(group)):
+            return None
+    else:
+        mark = "," if "," in clean else "." if "." in clean else ""
+        parts = clean.split(mark) if mark else [clean]
+        if len(parts) > 2:
+            if not _groups_ok(parts):
+                return None
+            whole, frac = "".join(parts), ""
+        elif len(parts) == 2 and len(parts[1]) == 3 and digits < 3:
+            if not _groups_ok(parts):
+                return None
+            whole, frac = "".join(parts), ""
+        elif len(parts) == 2:
+            whole, frac = parts
+        else:
+            whole, frac = parts[0], ""
+    whole = whole.replace(",", "").replace(".", "")
+    if not whole.isdigit() or (frac and not frac.isdigit()) or len(frac) > digits:
         return None
-    if not value.is_finite() or value < 0:
-        return None
-    exponent = value.as_tuple().exponent
-    if isinstance(exponent, int) and -exponent > minor_units(code):
-        return None
-    return from_decimal(value, code)
+    return int(whole) * 10 ** digits + (int(frac.ljust(digits, "0")) if frac else 0)
+
+
+def _groups_ok(parts: list[str]) -> bool:
+    """Thousands groups: 1 to 3 digits not starting with 0 ("0.123" is no grouping), then groups of three."""
+    return bool(parts[0]) and len(parts[0]) <= 3 and parts[0].isdigit() and not parts[0].startswith("0") \
+        and all(len(x) == 3 and x.isdigit() for x in parts[1:])
 
 
 def _grouped(number: str, group: str) -> tuple[str, str]:
@@ -114,6 +136,9 @@ def format_amount(minor: int, code: str, lang: str) -> str:
     """The amount for people, in the language: "€1,234.50", "CHF 12.50", "¥1,250" (en); "1.234,50 €",
     "12,50 CHF", "1.250 ¥" (de)."""
     sign = "-" if minor < 0 else ""
+    if code == "CHF":
+        whole, frac = _grouped(plain(abs(minor), code), "'")
+        return f"CHF{NBSP}{sign}{whole}.{frac}"
     whole, frac = _grouped(plain(abs(minor), code), "." if lang == "de" else ",")
     number = whole + ((("," if lang == "de" else ".") + frac) if frac else "")
     symbol = SYMBOLS.get(code)

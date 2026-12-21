@@ -82,7 +82,7 @@ A rate of the kind *Admission fee* is charged once: the club's base amount on jo
 
 ### Currencies and payment requests
 
-**One currency per club**, under *Fees › Settings* (board only). It can be changed until the first fee run is made final; amounts keep their value (60.00 stays 60.00, in yen it becomes 60), drafts are computed again. Afterwards it is fixed, because the final runs' amounts are in it. Amounts are shown in the currency and the language (`€12.50`, `12,50 €`, `CHF 12.50`); currencies without cents (yen) or with three digits (dinar) are counted in their own units.
+**One currency per club**, under *Fees › Settings* (board only). It can be changed until the first fee run is made final; amounts keep their value (60.00 stays 60.00, in yen it becomes 60), drafts are computed again. Afterwards it is fixed, because the final runs' amounts are in it. Amounts are shown in the currency and the language (`€12.50`, `12,50 €`); the Swiss franc is written the Swiss way in every language (`CHF 1'234.50`); currencies without cents (yen) or with three digits (dinar) are counted in their own units.
 
 **SEPA direct debit only in euros**, and only when switched on. Without it there is no mandate on members, no SEPA question at sign-up (the person agrees to pay by transfer after a payment request and may give an IBAN of any country or other account details), no creditor identifier and no SEPA file: everyone pays by transfer or in cash. Account details that are no IBAN are stored encrypted like IBANs and shown masked (`•••• 6789`); *Show IBAN* shows them in full (written to the audit log).
 
@@ -91,10 +91,10 @@ A rate of the kind *Admission fee* is charged once: the club's base amount on jo
 **Payment requests** go to everyone in a final run who is not in the SEPA file: transfer and cash payers, and those direct debit could not reach. Each shows what for, the amount, the club's account, a **reference** (an RF creditor reference, the same for the same item every time, so the payment can be matched) and the day to pay by, with a QR code banking apps read:
 
 - **euro:** the EPC QR code (“GiroCode”); the app fills in the transfer;
-- **Swiss franc:** the Swiss QR-bill with receipt and payment part at the foot of the page (needs a Swiss or Liechtenstein IBAN and the club's full address; with a QR-IBAN the reference is a 27-digit QR reference);
+- **Swiss franc, or euro from a Swiss or Liechtenstein account:** the Swiss QR-bill with receipt and payment part at the foot of the page (needs the club's full address; with a QR-IBAN the reference is a 27-digit QR reference that starts with the customer id your bank gave you, entered under *Fees › Settings*);
 - **other currencies:** no QR code (there is no common one); the request says so.
 
-*All as PDF* gives one page per payer for printing; each payer also has their own PDF. *Send by e-mail* shows who gets it (the payer, and contacts who receive club messages) and who has no address (print theirs); the e-mails go out in the background like messages (module *Messages* with a mail server), each with its own amount, reference, the PDF and the QR code as a picture. They count as obligatory messages: opting out of information does not stop them. WhatsApp is not used for payment requests.
+*All as PDF* makes one page per payer for printing in the background (a progress line shows how far it is), then *Save PDF* fetches it once; each payer also has their own PDF in the list. *Send by e-mail* shows who gets it (the payer, and contacts who receive club messages), who has no address (print theirs) and who has been sent one; the e-mails go out in the background like messages (module *Messages* with a mail server, and the right to send messages), each with its own amount, reference, the PDF and the QR code as a picture. *Send* goes only to those not sent one yet; *Send again to all* asks first. If the run is cancelled, requests not sent yet stay unsent. They count as obligatory messages: opting out of information does not stop them. WhatsApp is not used for payment requests.
 
 ## Sign-ups
 

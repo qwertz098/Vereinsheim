@@ -32,7 +32,9 @@ interface Settings {
   direct_debit: boolean;
   payment_days: number;
   account_details: string;
+  qr_reference_prefix: string;
   ready: boolean;
+  warnings: string[];
   currency: string;
   sepa: boolean;
   can_change_currency: boolean;
@@ -87,7 +89,7 @@ const save = () =>
       await loadLook();
       loaded.value = await api.get<Settings>("/fees/settings");
     }
-    const { currency: _c, sepa: _s, ready: _r, can_change_currency: _cc, ...wanted } = form.value;
+    const { currency: _c, sepa: _s, ready: _r, can_change_currency: _cc, warnings: _w, ...wanted } = form.value;
     const body = changed<Partial<Settings>>(loaded.value, {
       ...wanted,
       direct_debit: code === "EUR" ? form.value.direct_debit : false,
@@ -167,12 +169,17 @@ const save = () =>
         <label class="field"><span>BIC</span><input v-model="form.creditor_bic" maxlength="11" autocomplete="off" /></label>
         <label v-if="form.sepa" class="field"><span>{{ t("fees.settings.creditorId") }}</span><input v-model="form.creditor_id" maxlength="35" placeholder="DE98ZZZ09999999999" /></label>
         <label v-if="!form.sepa" class="field"><span>{{ t("fees.settings.accountDetails") }}</span><input v-model="form.account_details" maxlength="200" /></label>
+        <label v-if="/^(CH|LI)/i.test(form.creditor_iban.replace(/\s/g, ''))" class="field">
+          <span>{{ t("fees.settings.qrPrefix") }}</span>
+          <input v-model="form.qr_reference_prefix" maxlength="14" inputmode="numeric" pattern="[0-9]*" />
+        </label>
         <label class="field"><span>{{ t("members.street") }}</span><input v-model="form.creditor_street" maxlength="200" /></label>
         <label class="field"><span>{{ t("members.postcode") }}</span><input v-model="form.creditor_postcode" maxlength="12" /></label>
         <label class="field"><span>{{ t("members.city") }}</span><input v-model="form.creditor_city" maxlength="200" /></label>
         <label class="field"><span>{{ t("members.country") }}</span><input v-model="form.creditor_country" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" /></label>
       </div>
       <p class="muted">{{ t(form.sepa ? "fees.settings.creditorAddressHint" : "fees.settings.accountAddressHint") }}</p>
+      <p v-for="w in loaded?.warnings ?? []" :key="w" class="note">{{ w }}</p>
       <template v-if="form.sepa">
         <label class="field">
           <span>{{ t("fees.settings.remittance") }}</span>

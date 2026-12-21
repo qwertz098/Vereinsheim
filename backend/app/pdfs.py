@@ -298,7 +298,7 @@ class _Writer:
     def qr_block(self, block: QrBlock) -> None:
         self.need(block.size + 4 * mm)
         top = self.y
-        self.modules(block.modules, self.left, top, block.size, border=2)
+        self.modules(block.modules, self.left, top, block.size, border=4)  # the quiet zone the standards ask
         x = self.left + block.size + 6 * mm
         self.y = top - 6 * mm
         for text in block.caption:
@@ -308,8 +308,10 @@ class _Writer:
         self.y = min(self.y, top - block.size) - 2 * mm
 
     def swiss(self, part: SwissPart) -> None:
-        """The receipt (62 mm) and the payment part (148 mm) in the lowest 105 mm of the page, with the
-        perforation lines and the QR code with its Swiss cross (46 mm, cross 7 mm)."""
+        """The receipt (62 mm) and the payment part (148 mm) in the lowest 105 mm of the page, after the Style Guide
+        of the Swiss Payment Standards (IG QR-bill 2.4): titles 11 pt, headings 6 pt (receipt) and 8 pt (payment
+        part) bold, values 8 and 10 pt; the QR code 46 mm with a 5 mm quiet zone, the Swiss cross 7 mm; the amount
+        section below the quiet zone; "Acceptance point" right-aligned. The texts are those of the payload."""
         if self.y < 112 * mm:
             self.new_page()
         c = self.c
@@ -323,94 +325,92 @@ class _Writer:
         c.drawCentredString(self.width / 2, h + 1.5 * mm, self.clean(part.labels["separate"]))
         lab = part.labels
 
-        def heading(x: float, y: float, text: str, size: float) -> None:
+        def heading(x: float, y: float, text: str, size: float, right: bool = False) -> None:
             c.setFont(BOLD, size)
-            c.drawString(x, y, self.clean(text))
+            (c.drawRightString if right else c.drawString)(x, y, self.clean(text))
             self.lines.append((self.page, text))
 
-        def value(x: float, y: float, text: str, size: float, width: float) -> float:
-            for line in wrap(self.clean(text), REGULAR, size, width):
-                c.setFont(REGULAR, size)
-                c.drawString(x, y, line)
-                self.lines.append((self.page, line))
-                y -= size * 1.15
+        def values(x: float, y: float, lines: list[str], size: float, width: float) -> float:
+            for text in lines:
+                for line in wrap(self.clean(text), REGULAR, size, width):
+                    c.setFont(REGULAR, size)
+                    c.drawString(x, y, line)
+                    self.lines.append((self.page, line))
+                    y -= size + 1  # line spacing 9 pt (receipt) and 11 pt (payment part)
             return y
 
-        def blank_box(x: float, y: float, w: float, bh: float) -> None:
+        def blank_box(x: float, top: float, w: float, bh: float) -> None:
             c.setLineWidth(0.75)
-            for cx, cy, dx, dy in ((x, y, 1, -1), (x + w, y, -1, -1), (x, y - bh, 1, 1), (x + w, y - bh, -1, 1)):
+            for cx, cy, dx, dy in ((x, top, 1, -1), (x + w, top, -1, -1), (x, top - bh, 1, 1),
+                                   (x + w, top - bh, -1, 1)):
                 c.line(cx, cy, cx + dx * 3 * mm, cy)
                 c.line(cx, cy, cx, cy + dy * 2 * mm)
 
-        # receipt
-        x, w = 5 * mm, 52 * mm
-        y = h - 5 * mm - 11
-        heading(x, y, lab["receipt"], 11)
-        y -= 7 * mm
-        heading(x, y, lab["account"], 6)
-        y = value(x, y - 9, "\n".join(part.account), 8, w)
-        if part.reference:
-            y -= 1 * mm
-            heading(x, y, lab["reference"], 6)
-            y = value(x, y - 9, part.reference, 8, w)
-        y -= 1 * mm
-        heading(x, y, lab["payable_by"] if part.debtor else lab["payable_by_blank"], 6)
-        if part.debtor:
-            value(x, y - 9, "\n".join(part.debtor), 8, w)
-        else:
-            blank_box(x, y - 3, w, 20 * mm)
-        ay = 37 * mm
-        heading(x, ay, lab["currency"], 6)
-        heading(x + 12 * mm, ay, lab["amount"], 6)
-        value(x, ay - 9, part.currency, 8, 12 * mm)
-        if part.amount:
-            value(x + 12 * mm, ay - 9, part.amount, 8, 40 * mm)
-        else:
-            blank_box(x + 22 * mm, ay - 2, 30 * mm, 10 * mm)
-        heading(x + w - 25 * mm, 20 * mm, lab["acceptance"], 6)
+        def section(x: float, y: float, label: str, lines: list[str], hsize: float, vsize: float,
+                    width: float) -> float:
+            heading(x, y, label, hsize)
+            return values(x, y - vsize - 1, lines, vsize, width) - (vsize + 1) / 2
 
-        # payment part
+        # receipt: 5 mm margins, 52 mm wide
+        x, w = 5 * mm, 52 * mm
+        heading(x, h - 5 * mm - 11, lab["receipt"], 11)
+        y = h - 12 * mm - 6
+        y = section(x, y, lab["account"], part.account, 6, 8, w)
+        if part.reference:
+            y = section(x, y, lab["reference"], [part.reference], 6, 8, w)
+        if part.debtor:
+            section(x, y, lab["payable_by"], part.debtor, 6, 8, w)
+        else:
+            heading(x, y, lab["payable_by_blank"], 6)
+            blank_box(x, y - 2, w, 20 * mm)
+        amount_y = h - 68 * mm - 6  # the amount section of the receipt starts 68 mm below the top
+        heading(x, amount_y, lab["currency"], 6)
+        heading(x + 12 * mm, amount_y, lab["amount"], 6)
+        values(x, amount_y - 9, [part.currency], 8, 12 * mm)
+        if part.amount:
+            values(x + 12 * mm, amount_y - 9, [part.amount], 8, 40 * mm)
+        else:
+            blank_box(x + 22 * mm, amount_y - 2, 30 * mm, 10 * mm)
+        heading(x + w, h - 82 * mm - 6, lab["acceptance"], 6, right=True)
+
+        # payment part: title, QR code (46 mm at 67 mm, 17 mm from the top), amount below its quiet zone, then the
+        # information section at 118 mm
         px = 67 * mm
-        y = h - 5 * mm - 11
-        heading(px, y, lab["payment_part"], 11)
+        heading(px, h - 5 * mm - 11, lab["payment_part"], 11)
         qr_top = h - 17 * mm
         size = 46 * mm
         self.modules(part.modules, px, qr_top, size)
         cx, cy, cross = px + size / 2, qr_top - size / 2, 7 * mm
+        border = cross * 1.4 / 32  # the cross's white border
         c.setFillGray(1)
-        c.rect(cx - cross / 2 - 0.5 * mm, cy - cross / 2 - 0.5 * mm, cross + 1 * mm, cross + 1 * mm, stroke=0, fill=1)
+        c.rect(cx - cross / 2 - border, cy - cross / 2 - border, cross + 2 * border, cross + 2 * border, stroke=0,
+               fill=1)
         c.setFillGray(0)
         c.rect(cx - cross / 2, cy - cross / 2, cross, cross, stroke=0, fill=1)
         c.setFillGray(1)
-        arm, length = cross * 6 / 32, cross * 20 / 32
+        arm, length = cross * 3 / 32, cross * 20 / 32  # arm: half of its 6/32 width
         c.rect(cx - length / 2, cy - arm, length, 2 * arm, stroke=0, fill=1)
         c.rect(cx - arm, cy - length / 2, 2 * arm, length, stroke=0, fill=1)
         c.setFillGray(0)
-        ay = 37 * mm
-        heading(px, ay, lab["currency"], 8)
-        heading(px + 14 * mm, ay, lab["amount"], 8)
-        value(px, ay - 11, part.currency, 10, 14 * mm)
+        amount_y = qr_top - size - 5 * mm - 8  # below the quiet zone
+        heading(px, amount_y, lab["currency"], 8)
+        heading(px + 14 * mm, amount_y, lab["amount"], 8)
+        values(px, amount_y - 11, [part.currency], 10, 14 * mm)
         if part.amount:
-            value(px + 14 * mm, ay - 11, part.amount, 10, 40 * mm)
+            values(px + 14 * mm, amount_y - 11, [part.amount], 10, 37 * mm)
         else:
-            blank_box(px + 14 * mm, ay - 3, 40 * mm, 15 * mm)
+            blank_box(px + 14 * mm, amount_y - 3, 40 * mm, 15 * mm)
         tx, tw = 118 * mm, self.width - 118 * mm - 5 * mm
         y = h - 5 * mm - 8
-        heading(tx, y, lab["account"], 8)
-        y = value(tx, y - 11, "\n".join(part.account), 10, tw)
+        y = section(tx, y, lab["account"], part.account, 8, 10, tw)
         if part.reference:
-            y -= 1.5 * mm
-            heading(tx, y, lab["reference"], 8)
-            y = value(tx, y - 11, part.reference, 10, tw)
+            y = section(tx, y, lab["reference"], [part.reference], 8, 10, tw)
         if part.additional:
-            y -= 1.5 * mm
-            heading(tx, y, lab["additional"], 8)
-            y = value(tx, y - 11, part.additional, 10, tw)
-        y -= 1.5 * mm
-        heading(tx, y, lab["payable_by"] if part.debtor else lab["payable_by_blank"], 8)
+            y = section(tx, y, lab["additional"], [part.additional], 8, 10, tw)
         if part.debtor:
-            value(tx, y - 11, "\n".join(part.debtor), 10, tw)
+            section(tx, y, lab["payable_by"], part.debtor, 8, 10, tw)
         else:
+            heading(tx, y, lab["payable_by_blank"], 8)
             blank_box(tx, y - 3, 65 * mm, 25 * mm)
 
     def measure(self, sec: Section) -> float:
@@ -509,15 +509,34 @@ def render_all(docs: list[Document]) -> Rendered:
     """Several documents in one PDF, each starting on a page of its own (payment requests for printing)."""
     if not docs:
         raise ValueError("no documents")
-    w = _Writer(docs[0])
-    for i, doc in enumerate(docs):
-        if i:
+    out = Renderer()
+    for doc in docs:
+        out.add(doc)
+    return out.finish()
+
+
+class Renderer:
+    """Documents added one by one into one PDF (a background job adds a batch, reports progress, adds the next)."""
+
+    def __init__(self) -> None:
+        self.writer: _Writer | None = None
+
+    def add(self, doc: Document) -> None:
+        w = self.writer
+        if w is None:
+            w = self.writer = _Writer(doc)
+        else:
             w.end_document()
             w.c.showPage()
             w.doc, w.page, w.y = doc, w.page + 1, w.height - TOP
         w.head()
         for sec in doc.sections:
             w.section(sec)
-    w.end_document()
-    w.c.save()
-    return Rendered(w.buffer.getvalue(), w.lines, w.transliterated)
+
+    def finish(self) -> Rendered:
+        w = self.writer
+        if w is None:
+            raise ValueError("no documents")
+        w.end_document()
+        w.c.save()
+        return Rendered(w.buffer.getvalue(), w.lines, w.transliterated)

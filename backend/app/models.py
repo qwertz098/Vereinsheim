@@ -474,6 +474,19 @@ class MemberDocument(Base):
     created_at: Mapped[str] = mapped_column(default=utcnow)
 
 
+class FeeRequestFile(Base):
+    """All payment requests of a final fee run as one PDF (payrequests.py), made in the background and fetched once
+    by who asked; deleted then, at the latest after an hour."""
+
+    __tablename__ = "fee_request_file"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    actor: Mapped[str]
+    run_id: Mapped[int] = mapped_column(ForeignKey("fee_run.id", ondelete="CASCADE"))
+    lang: Mapped[str] = mapped_column(default="en")
+    file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id", ondelete="SET NULL"), default=None)
+    created_at: Mapped[str] = mapped_column(default=utcnow)
+
+
 class MemberExport(Base):
     """A member list export (exports.py) built in the background: what was asked (filters and columns, no personal
     data) and the file, which is fetched once and deleted after an hour at the latest."""

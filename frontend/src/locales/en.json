@@ -433,7 +433,8 @@
       "account": "The club's account",
       "accountIntro": "Printed on payment requests. With a Swiss IBAN and the full address, payment requests in francs carry a Swiss QR-bill (a QR-IBAN gives QR references).",
       "accountDetails": "Account without IBAN (e.g. account and routing number)",
-      "accountAddressHint": "The address is printed on payment requests (and on the Swiss QR-bill) and as the addressee of cancellations."
+      "accountAddressHint": "The address is printed on payment requests (and on the Swiss QR-bill) and as the addressee of cancellations.",
+      "qrPrefix": "Customer id for QR references (QR-IBAN only, from the bank)"
     },
     "rates": {
       "title": "Rates per period",
@@ -491,7 +492,9 @@
         "needs_address": "IBAN from outside the EEA: the bank needs BIC, street, postcode, town and country of the account holder.",
         "bad_name": "The account holder's name has no letters the bank can take: enter it in Latin letters.",
         "cash": "Pays in cash: gets a payment request, not in the SEPA file.",
-        "transfer": "Pays by transfer: gets a payment request."
+        "transfer": "Pays by transfer: gets a payment request.",
+        "cashNoSepa": "Pays in cash: gets a payment request.",
+        "iban_not_sepa": "IBAN from outside SEPA (entered without direct debit): no direct debit; enter a SEPA IBAN or set the payment method to transfer."
       },
       "recalculate": "Compute again",
       "collectionDate": "Collection date",
@@ -558,10 +561,16 @@
         "noEmail": "E-mail is not set up: switch on the module Messages and enter the mail server (Messages › Settings). Print the PDF instead.",
         "withoutEmail": "no e-mail address: print the PDF",
         "alreadySent": "sent before",
-        "send": "Send e-mails",
+        "send": "Send to {n} not sent one yet | Send to {n} not sent one yet",
         "confirmSend": "Send the payment request to {n} payer by e-mail? | Send the payment requests to {n} payers by e-mail?",
         "sent": "{n} e-mail is being sent. | {n} e-mails are being sent.",
-        "follow": "Follow under Messages"
+        "follow": "Follow under Messages",
+        "sendAgain": "Send again to all …",
+        "confirmSendAgain": "Send the payment request again to {n} payer, also to those who have it? | Send the payment requests again to all {n} payers, also to those who have them?",
+        "noRight": "Sending needs the right to send messages (board or messages role).",
+        "making": "Making the PDF: {0} of {1} …",
+        "save": "Save PDF",
+        "hintNoSepa": "Every payer of the run: by transfer or in cash. Pay by {0}."
       },
       "listOf": "of which {0}",
       "listPart": {

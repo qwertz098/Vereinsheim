@@ -4,7 +4,8 @@
   currency, and the 27-digit QR reference of Swiss QR-bills (check digit modulo 10, recursive) for a QR-IBAN.
 - EUR: the EPC QR code ("GiroCode", EPC069-12, version 002, UTF-8): banking apps fill in a SEPA credit transfer.
 - CHF (and EUR from a Swiss or Liechtenstein account): the Swiss QR-bill payload (Swiss Payment Standards,
-  Implementation Guidelines QR-bill 2.3, structured addresses only), drawn with its Swiss cross.
+  Implementation Guidelines QR-bill 2.4, valid from 2026-11-14; structured addresses only), drawn with its Swiss
+  cross. What the bill prints is read back from the payload (`swiss_printed`), so text and code never differ.
 - Other currencies have no common standard: no QR code (the request says so).
 
 The QR symbol itself comes from ReportLab's encoder (BSD, already used for the PDFs), in byte mode with the UTF-8
@@ -16,6 +17,7 @@ import io
 import re
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import lru_cache
 
 from anyascii import anyascii
 from PIL import Image
@@ -83,10 +85,14 @@ def grouped_reference(reference: str) -> str:
     return reference
 
 
-def item_reference(run_id: int, item_id: int, qr_iban: bool = False) -> str:
-    """The reference of one claim of a fee run: always the same for the same item, so a payment can be matched."""
+def item_reference(run_id: int, item_id: int, qr_iban: bool = False, prefix: str = "") -> str:
+    """The reference of one claim of a fee run: always the same for the same item, so a payment can be matched. A
+    QR reference starts with the customer id the bank gave for the QR-IBAN (`prefix`, digits), if any."""
     number = f"{run_id:05d}{item_id:07d}"
-    return qrr_reference(number) if qr_iban else rf_reference(number)
+    return qrr_reference(prefix + number.zfill(26 - len(prefix))) if qr_iban else rf_reference(number)
+
+
+QRR_PREFIX_MAX = 14  # 26 digits before the check digit, 12 of them for run and item
 
 
 # --- the EPC QR code ("GiroCode") ------------------------------------------------------------------------------------
@@ -229,6 +235,44 @@ def swiss_payload(bill: SwissBill) -> str:
     return payload
 
 
+@dataclass(frozen=True)
+class SwissPrinted:
+    """What the payment part and receipt print, taken from the payload itself."""
+
+    account: list[str]  # IBAN in blocks of four, then the creditor's address lines
+    reference: str  # grouped; "" without
+    additional: str
+    debtor: list[str]  # "" lines left out; empty: the box to fill in
+    currency: str
+    amount: str  # "1 234.50"; "" for an open amount
+
+
+def _address_lines(fields: list[str]) -> list[str]:
+    """Name, street with number, postcode and town; the country code only for addresses outside Switzerland and
+    Liechtenstein ("DE-12345 Musterstadt")."""
+    _, name, street, number, postcode, town, country = fields
+    place = f"{postcode} {town}".strip()
+    if country not in ("CH", "LI") and place:
+        place = f"{country}-{place}"
+    return [x for x in (name, f"{street} {number}".strip(), place) if x]
+
+
+def swiss_printed(payload: str) -> SwissPrinted:
+    lines = payload.split("\n")
+    iban = lines[3]
+    amount = lines[18]
+    reference = lines[28]
+    debtor = lines[20:27]
+    return SwissPrinted(
+        account=[" ".join(iban[i:i + 4] for i in range(0, len(iban), 4)), *_address_lines(lines[4:11])],
+        reference=grouped_reference(reference) if reference else "",
+        additional=lines[29],
+        debtor=_address_lines(debtor) if debtor[0] else [],
+        currency=lines[19],
+        amount=swiss_amount_text(int(Decimal(amount) * 100)) if amount else "",
+    )
+
+
 def swiss_amount_text(amount_minor: int) -> str:
     """Amounts on the bill: blocks of three digits separated by spaces, two decimals ("1 234.50")."""
     value = Decimal(amount_minor) / 100
@@ -243,12 +287,18 @@ def swiss_amount_text(amount_minor: int) -> str:
 
 # --- the QR symbol ---------------------------------------------------------------------------------------------------
 
-def matrix(payload: str, level: str = "M") -> list[list[bool]]:
-    """The modules of the QR symbol for `payload` in byte mode (UTF-8), dark = True. Level M as both standards ask."""
+@lru_cache(maxsize=4096)
+def _matrix(payload: str, level: str) -> tuple[tuple[bool, ...], ...]:
     code = qrencoder.QRCode(None, getattr(qrencoder.QRErrorCorrectLevel, level))
     code.addData(qrencoder.QR8bitByte(payload.encode("utf-8")))
     code.make()
-    return [[bool(x) for x in row] for row in code.modules]
+    return tuple(tuple(bool(x) for x in row) for row in code.modules)
+
+
+def matrix(payload: str, level: str = "M") -> list[list[bool]]:
+    """The modules of the QR symbol for `payload` in byte mode (UTF-8), dark = True. Level M as both standards ask.
+    Cached: a request's PDF and its e-mail picture use the same symbol."""
+    return [list(row) for row in _matrix(payload, level)]
 
 
 def png(payload: str, scale: int = 6, border: int = 4, swiss_cross: bool = False) -> bytes:
@@ -267,23 +317,24 @@ def png(payload: str, scale: int = 6, border: int = 4, swiss_cross: bool = False
                         pixels[(c + border) * scale + dx, (r + border) * scale + dy] = 0
     if swiss_cross:
         img = img.convert("RGB")
-        _draw_cross_png(img, size)
+        _draw_cross_png(img, size, n * scale)
     out = io.BytesIO()
     img.save(out, "PNG", optimize=True)
     return out.getvalue()
 
 
-def _draw_cross_png(img: Image.Image, size: int) -> None:
+def _draw_cross_png(img: Image.Image, size: int, symbol: int) -> None:
+    """The Swiss cross: 7 mm of the 46 mm symbol (without quiet zone), centred; a white border, a black square, a white
+    cross whose arms are 6/32 of the square wide and 20/32 long (Style Guide QR-bill)."""
     from PIL import ImageDraw
 
-    # 7 mm of 46 mm, centred: a white border, a black square, a white cross
-    side = round(size * 7 / 46)
+    side = round(symbol * 7 / 46)
     x0 = (size - side) // 2
     draw = ImageDraw.Draw(img)
     pad = max(1, side // 14)
     draw.rectangle([x0 - pad, x0 - pad, x0 + side + pad, x0 + side + pad], fill="white")
     draw.rectangle([x0, x0, x0 + side, x0 + side], fill="black")
-    arm, length = side * 6 // 32, side * 20 // 32
+    arm, length = round(side * 3 / 32), round(side * 20 / 32)  # arm: half its width (6/32 of the cross)
     cx = x0 + side // 2
     draw.rectangle([cx - length // 2, cx - arm, cx + length // 2, cx + arm], fill="white")
     draw.rectangle([cx - arm, cx - length // 2, cx + arm, cx + length // 2], fill="white")

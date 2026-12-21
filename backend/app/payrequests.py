@@ -7,33 +7,44 @@ Nachricht/PDf und QR CODE". So a run gives:
 - a payment request per payer who is not in the SEPA file (transfer and cash payers, and those direct debit could
   not reach), as PDF in the payer's language with the club's letterhead: what for, amount, the club's account, a
   reference and the date to pay by, and a QR code a banking app reads: the EPC QR code ("GiroCode") in euros, the
-  Swiss QR-bill in francs (QR reference with a QR-IBAN, else an RF creditor reference), none in other currencies;
+  Swiss QR-bill with a Swiss or Liechtenstein account (in francs or euros; QR reference with a QR-IBAN, else an RF
+  creditor reference), none in other currencies;
 - the same by e-mail through the messages' outbox (kind "duty": opting out of information does not stop it), each
   recipient with their own text, the PDF and the QR code as a picture. WhatsApp is not offered: a link opens WhatsApp
   with a text only (no PDF), and bank details are better not passed through Meta (decisions 2026-12-21).
 
-The reference of a payer is the same every time (made from run and item), so a payment can be matched later.
+The reference of a payer is the same every time (made from run and item), so a payment can be matched later. All
+requests of a run as one PDF are made by a background job (hundreds of pages take a while) and fetched once, like
+member exports; the file is temporary (deleted when fetched, at the latest after an hour, and when a member is deleted
+for good), so the requests of deleted members follow the fee runs' anonymisation (feeforget.py): every request is
+made anew from the run's items.
 """
 
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import iban, messages, modules, money, pdfs, qrpay, sheets
+from . import archive, db, filestore, iban, messages, modules, money, pdfs, qrpay, roles, sheets, worker
 from . import settings as club_settings
-from .commands import CommandError, Context, FileResult, NotFound, command
+from .commands import CommandError, Context, FileResult, NotFound, audit, command
 from .dates import shown
 from .documents import _picture
 from .feeruns import MODULE, FeeSettings, Line, fee_settings, needs_request
 from .i18n import LANGUAGES
 from .i18n import message as text_of
-from .models import FeeItem, FeeRun, Member, Message, MessageRecipient
+from .models import FeeItem, FeeRequestFile, FeeRun, Job, Member, Message, MessageRecipient, StoredFile
 from .schemas import In, Out
+
+worker.MODULE_OF["fee_requests"] = MODULE
+BATCH = 25  # requests per step of the job
+KEEP_MINUTES = 60  # an unfetched file of all requests is deleted after this
 
 # --- the pieces of a request -----------------------------------------------------------------------------------------
 
@@ -50,36 +61,59 @@ class Account:
     postcode: str
     town: str
     country: str
+    qr_prefix: str = ""  # the bank's customer id at the start of QR references (QR-IBAN only)
 
     @property
     def usable(self) -> bool:
         return bool(self.iban or self.details)
+
+    @property
+    def swiss(self) -> bool:
+        return self.iban[:2] in ("CH", "LI")
+
+    def address(self) -> qrpay.SwissAddress:
+        return qrpay.SwissAddress(self.name, self.street, self.postcode, self.town, self.country)
+
+
+@dataclass(frozen=True)
+class Letterhead:
+    """The club's name and logo, loaded once for many requests."""
+
+    name: str
+    short: str
+    logo: bytes | None
+
+
+def letterhead(s: Session) -> Letterhead:
+    look = club_settings.load(s, "look", club_settings.ClubLook)
+    return Letterhead(look.name, look.short_name or look.name, _picture(s))
 
 
 def club_account(s: Session, f: FeeSettings) -> Account:
     look = club_settings.load(s, "look", club_settings.ClubLook)
     return Account(name=f.creditor_name or look.name, iban=f.creditor_iban, bic=f.creditor_bic,
                    details=f.account_details, street=f.creditor_street, postcode=f.creditor_postcode,
-                   town=f.creditor_city, country=f.creditor_country)
+                   town=f.creditor_city, country=f.creditor_country, qr_prefix=f.qr_reference_prefix)
 
 
 QrKind = Literal["epc", "swiss", ""]
 
 
 def qr_kind(currency: str, account: Account) -> QrKind:
-    """Which QR code a transfer gets: EPC in euros (an IBAN), the Swiss QR-bill in francs (a Swiss or Liechtenstein
-    IBAN and the club's address), else none."""
-    if currency == "EUR" and account.iban:
-        return "epc"
-    if currency == "CHF" and account.iban[:2] in ("CH", "LI") and qrpay.SwissAddress(
-            account.name, account.street, account.postcode, account.town, account.country).complete():
+    """Which QR code a transfer gets: the Swiss QR-bill with a Swiss or Liechtenstein IBAN (in francs or euros, the
+    club's address complete), the EPC code in euros from any other IBAN; never the EPC code with a QR-IBAN (it is
+    no account for ordinary transfers). Else none."""
+    if currency in ("CHF", "EUR") and account.swiss and account.address().complete():
         return "swiss"
+    if currency == "EUR" and account.iban and not qrpay.is_qr_iban(account.iban):
+        return "epc"
     return ""
 
 
 def reference(run: FeeRun, item: FeeItem, account: Account) -> str:
-    """The payer's reference: a QR reference with a QR-IBAN in francs, else an RF creditor reference."""
-    return qrpay.item_reference(run.id, item.id, run.currency == "CHF" and qrpay.is_qr_iban(account.iban))
+    """The payer's reference: a QR reference with a QR-IBAN (francs or euros), else an RF creditor reference."""
+    qr = run.currency in ("CHF", "EUR") and qrpay.is_qr_iban(account.iban)
+    return qrpay.item_reference(run.id, item.id, qr, account.qr_prefix if qr else "")
 
 
 def _lang(member: Member | None, fallback: str) -> str:
@@ -102,9 +136,10 @@ def _positions(item: FeeItem, lang: str) -> list[tuple[str, int]]:
     amounts: dict[str, int] = {}
     for x in json.loads(item.lines):
         line = Line(**x)
-        names, first = grouped.setdefault(line.key, ([], line))
-        if line.name not in names:
-            names.append(line.name)
+        names, _ = grouped.setdefault(line.key, ([], line))
+        name = line.name or text_of("deleted_person", lang)
+        if name not in names:
+            names.append(name)
         amounts[line.key] = amounts.get(line.key, 0) + line.amount_cents
     out = []
     for key, (names, line) in grouped.items():
@@ -120,13 +155,11 @@ def _positions(item: FeeItem, lang: str) -> list[tuple[str, int]]:
 
 
 def _names(item: FeeItem) -> str:
-    return ", ".join(dict.fromkeys(Line(**x).name for x in json.loads(item.lines)))
+    return ", ".join(dict.fromkeys(Line(**x).name for x in json.loads(item.lines) if x.get("name")))
 
 
-def _epc(run: FeeRun, item: FeeItem, account: Account, ref: str, club: str, lang: str) -> str:
-    return qrpay.epc_payload(qrpay.EpcTransfer(
-        name=account.name, iban=account.iban, bic=account.bic, amount_minor=item.amount_cents, reference=ref,
-        note=text_of("pr_note", lang, club, f"{run.period_start[:7]}/{run.period_end[:7]}")))
+def _note(run: FeeRun, club: str, lang: str) -> str:
+    return text_of("pr_note", lang, club, f"{run.period_start[:7]}/{run.period_end[:7]}")
 
 
 def _debtor(payer: Member) -> qrpay.SwissAddress:
@@ -134,18 +167,9 @@ def _debtor(payer: Member) -> qrpay.SwissAddress:
                               payer.postcode, payer.city, payer.country)
 
 
-def _swiss(run: FeeRun, item: FeeItem, account: Account, ref: str, payer: Member, club: str,
-           lang: str) -> qrpay.SwissBill:
-    return qrpay.SwissBill(
-        iban=account.iban, creditor=qrpay.SwissAddress(account.name, account.street, account.postcode, account.town,
-                                                       account.country),
-        currency=run.currency, amount_minor=item.amount_cents, reference=ref,
-        message=text_of("pr_note", lang, club, f"{run.period_start[:7]}/{run.period_end[:7]}"), debtor=_debtor(payer))
-
-
 @dataclass
 class Request:
-    """Everything one payment request shows."""
+    """Everything one payment request shows, in one language (the QR code's texts included)."""
 
     run: FeeRun
     item: FeeItem
@@ -156,41 +180,47 @@ class Request:
     method: str  # transfer | cash
     qr: QrKind
     payload: str  # the QR code's text ("" without)
-    club: str
+    head: Letterhead
 
 
-def build(s: Session, run: FeeRun, item: FeeItem, fallback_lang: str, f: FeeSettings | None = None) -> Request:
+def build(s: Session, run: FeeRun, item: FeeItem, lang: str, f: FeeSettings | None = None,
+          head: Letterhead | None = None, *, payer_language: bool = True) -> Request:
+    """The request of one item. `payer_language`: in the payer's language if they have one (the PDF for printing),
+    else exactly `lang` (an e-mail to a contact in their language: text, PDF and QR-bill alike)."""
     f = f or fee_settings(s)
+    head = head or letterhead(s)
     payer = s.get(Member, item.payer_member_id) if item.payer_member_id else None
     if payer is None:
         raise NotFound()
-    look = club_settings.load(s, "look", club_settings.ClubLook)
-    club = look.short_name or look.name
-    lang = _lang(payer, fallback_lang)
+    if payer_language:
+        lang = _lang(payer, lang)
     account = club_account(s, f)
     ref = reference(run, item, account)
     method = _method(item)
     kind: QrKind = qr_kind(run.currency, account) if method == "transfer" else ""
     payload = ""
     if kind == "epc":
-        payload = _epc(run, item, account, ref, club, lang)
+        payload = qrpay.epc_payload(qrpay.EpcTransfer(
+            name=account.name, iban=account.iban, bic=account.bic, amount_minor=item.amount_cents, reference=ref,
+            note=_note(run, head.short, lang)))
     elif kind == "swiss":
-        payload = qrpay.swiss_payload(_swiss(run, item, account, ref, payer, club, lang))
-    return Request(run, item, payer, lang, account, ref, method, kind, payload, club)
+        payload = qrpay.swiss_payload(qrpay.SwissBill(
+            iban=account.iban, creditor=account.address(), currency=run.currency, amount_minor=item.amount_cents,
+            reference=ref, message=_note(run, head.short, lang), debtor=_debtor(payer)))
+    return Request(run, item, payer, lang, account, ref, method, kind, payload, head)
 
 
 def _address(m: Member) -> list[str]:
     return [x for x in (f"{m.first_name} {m.last_name}", m.street, f"{m.postcode} {m.city}".strip()) if x]
 
 
-def document(s: Session, r: Request) -> pdfs.Document:
+def document(r: Request, sepa_on: bool = True) -> pdfs.Document:
     lang, run, item = r.lang, r.run, r.item
-    look = club_settings.load(s, "look", club_settings.ClubLook)
     amount = money.format_amount(item.amount_cents, run.currency, lang)
     due = shown(run.due_on, lang) if run.due_on else ""
-    doc = pdfs.Document(title=text_of("pr_title", lang), club=look.name, logo=_picture(s),
-                        footer=text_of("doc_footer", lang, look.name, shown(run.finalized_at[:10] if run.finalized_at
-                                                                              else run.created_at[:10], lang)),
+    doc = pdfs.Document(title=text_of("pr_title", lang), club=r.head.name, logo=r.head.logo,
+                        footer=text_of("doc_footer", lang, r.head.name,
+                                       shown((run.finalized_at or run.created_at)[:10], lang)),
                         transliteration_note=text_of("doc_transliterated", lang))
     doc.sections.append(pdfs.Section(text_of("pr_to", lang), [("", "\n".join(_address(r.payer)))]))
     rows = [(what, money.format_amount(cents, run.currency, lang)) for what, cents in _positions(item, lang)]
@@ -216,39 +246,39 @@ def document(s: Session, r: Request) -> pdfs.Document:
         pay.qr = pdfs.QrBlock(qrpay.matrix(r.payload), [text_of("pr_qr_epc", lang)])
     elif r.qr == "swiss":
         pay.rows.append(("", text_of("pr_qr_swiss", lang)))
-        doc.swiss = _swiss_part(r)
+        doc.swiss = swiss_part(r)
     elif r.method == "transfer":
         pay.rows.append(("", text_of("pr_qr_none", lang, run.currency)))
     doc.sections.append(pay)
     return doc
 
 
-def _swiss_part(r: Request) -> pdfs.SwissPart:
-    lang, a = r.lang, r.account
-    labels = {k: text_of(f"qrb_{k}", lang) for k in ("receipt", "payment_part", "account", "reference", "additional",
-                                                     "payable_by", "payable_by_blank", "currency", "amount",
-                                                     "acceptance", "separate")}
-    debtor = _debtor(r.payer)
-    debtor_lines = [debtor.name, debtor.street, f"{debtor.country}-{debtor.postcode} {debtor.town}"] \
-        if debtor.complete() else []
-    return pdfs.SwissPart(
-        modules=qrpay.matrix(r.payload), labels=labels,
-        account=[iban.grouped(a.iban), a.name, a.street, f"{a.country}-{a.postcode} {a.town}"],
-        reference=qrpay.grouped_reference(r.reference),
-        additional=text_of("pr_note", lang, r.club, f"{r.run.period_start[:7]}/{r.run.period_end[:7]}"),
-        debtor=[x for x in debtor_lines if x], currency=r.run.currency,
-        amount=qrpay.swiss_amount_text(r.item.amount_cents))
+def swiss_part(r: Request) -> pdfs.SwissPart:
+    """The payment part prints exactly what the QR code holds (read back from the payload)."""
+    labels = {k: text_of(f"qrb_{k}", r.lang) for k in ("receipt", "payment_part", "account", "reference",
+                                                       "additional", "payable_by", "payable_by_blank", "currency",
+                                                       "amount", "acceptance", "separate")}
+    printed = qrpay.swiss_printed(r.payload)
+    return pdfs.SwissPart(modules=qrpay.matrix(r.payload), labels=labels, account=printed.account,
+                          reference=printed.reference, additional=printed.additional, debtor=printed.debtor,
+                          currency=printed.currency, amount=printed.amount)
 
 
-def mail(s: Session, item_id: int, fallback_lang: str, name: str) -> tuple[str, str, list[tuple[str, str, bytes]]]:
-    """The e-mail of one payment request: subject, text and attachments (PDF, and the QR code as PNG)."""
+class RunNotFinal(Exception):
+    """The run of a queued payment request is no longer final (cancelled): the e-mail must not go out."""
+
+
+def mail(s: Session, item_id: int, lang: str, name: str) -> tuple[str, str, list[tuple[str, str, bytes]]]:
+    """The e-mail of one payment request in the recipient's language: subject, text and attachments (PDF, and the
+    QR code as PNG). Raises RunNotFinal if the run was cancelled meanwhile."""
     item = s.get(FeeItem, item_id)
     run = s.get(FeeRun, item.run_id) if item else None
     if item is None or run is None:
         raise NotFound()
-    r = build(s, run, item, fallback_lang)
-    lang = fallback_lang if fallback_lang in LANGUAGES else r.lang
-    r.lang = lang
+    if run.status != "final":
+        raise RunNotFinal()
+    lang = lang if lang in LANGUAGES else "en"
+    r = build(s, run, item, lang, payer_language=False)
     amount = money.format_amount(item.amount_cents, run.currency, lang)
     due = shown(run.due_on, lang) if run.due_on else ""
     period = _period(run, lang)
@@ -270,11 +300,11 @@ def mail(s: Session, item_id: int, fallback_lang: str, name: str) -> tuple[str, 
     lines += ["", text_of("pr_mail_attached", lang)]
     files: list[tuple[str, str, bytes]] = []
     stem = f"{text_of('pr_file', lang)}-{run.period_start[:7]}-{item.id}"
-    files.append((f"{stem}.pdf", "application/pdf", pdfs.render(document(s, r)).data))
+    files.append((f"{stem}.pdf", "application/pdf", pdfs.render(document(r)).data))
     if r.payload:
         lines.append(text_of("pr_mail_qr", lang))
         files.append((f"{stem}-qr.png", "image/png", qrpay.png(r.payload, swiss_cross=r.qr == "swiss")))
-    subject = text_of("pr_mail_subject", lang, r.club, period)
+    subject = text_of("pr_mail_subject", lang, r.head.short, period)
     return subject, "\n".join(lines), files
 
 
@@ -374,23 +404,153 @@ def fee_run_claims(ctx: Context, p: ClaimsIn) -> FileResult:
 
 class RequestsIn(In):
     id: int
-    item_id: int | None = None  # one payer; left out: everyone who gets a request, one page each
+    item_id: int  # one payer (all of them: fee_run_requests_print, in the background)
 
 
-@command("fee_run_requests", "Payment requests of a final fee run as PDF, with a QR code for banking apps (EPC in "
-         "euros, Swiss QR-bill in francs): one payer, or everyone who is not in the SEPA file, one page each (for "
-         "printing). Every download is written to the audit log.", input=RequestsIn, output=None, method="GET",
-         path="/fees/runs/{id}/requests", tag="fees", audit=True, write=True)
-def fee_run_requests(ctx: Context, p: RequestsIn) -> FileResult:
+@command("fee_run_request", "The payment request of one payer of a final fee run as PDF, with a QR code for banking "
+         "apps (EPC in euros, Swiss QR-bill with a Swiss account). Every download is written to the audit log.",
+         input=RequestsIn, output=None, method="GET", path="/fees/runs/{id}/requests/{item_id}", tag="fees",
+         audit=True, write=True)
+def fee_run_request(ctx: Context, p: RequestsIn) -> FileResult:
     modules.require(ctx, MODULE)
     s = ctx.session
     run = _final(s, p.id)
-    f = fee_settings(s)
-    items = _request_items(s, run, [p.item_id] if p.item_id is not None else None)
-    rendered = pdfs.render_all([document(s, build(s, run, i, ctx.lang, f)) for i in items])
-    stem = text_of("pr_file", ctx.lang)
-    name = f"{stem}-{run.period_start}-{run.id}" + (f"-{p.item_id}" if p.item_id is not None else "") + ".pdf"
+    item = _request_items(s, run, [p.item_id])[0]
+    rendered = pdfs.render(document(build(s, run, item, ctx.lang)))
+    name = f"{text_of('pr_file', ctx.lang)}-{run.period_start}-{run.id}-{item.id}.pdf"
     return FileResult(rendered.data, "application/pdf", "", filename=name)
+
+
+class RunRef(In):
+    id: int
+
+
+@command("fee_run_requests_print", "Make the payment requests of everyone in a final fee run who is not in the SEPA "
+         "file as one PDF (one page each, for printing), in the background; follow the job (job_get), then fetch the "
+         "file once within an hour (fee_requests_file). Written to the audit log.", input=RunRef,
+         output=worker.JobOut, method="POST", path="/fees/runs/{id}/requests/print", tag="fees")
+def fee_run_requests_print(ctx: Context, p: RunRef) -> BaseModel:
+    modules.require(ctx, MODULE)
+    s = ctx.session
+    run = _final(s, p.id)
+    items = _request_items(s, run)
+    row = FeeRequestFile(actor=ctx.actor, run_id=run.id, lang=ctx.lang)
+    s.add(row)
+    s.flush()
+    return worker.job_out(worker.create(ctx, "fee_requests", row.id, len(items)), ctx.lang)
+
+
+def _progress(job_id: int, done: int) -> None:
+    def save(s: Session) -> None:
+        job = s.get(Job, job_id)
+        if job is not None:
+            job.done = done
+
+    worker.write(save)
+
+
+@worker.handler("fee_requests")
+def requests_job(run_: worker.Run) -> Iterator[worker.Step]:
+    """Render the requests in batches (progress after each), then store the PDF encrypted and temporary."""
+    with db.session() as s:
+        row = s.get(FeeRequestFile, run_.target_id)
+        run = s.get(FeeRun, row.run_id) if row else None
+        if row is None or run is None or run.status != "final":
+            return
+        lang, run_id = row.lang, run.id
+        ids = [i.id for i in s.scalars(select(FeeItem).where(FeeItem.run_id == run.id)
+                                       .order_by(FeeItem.payer_name.collate("vh_fold"), FeeItem.id))
+               if needs_request(i)]
+        file_name = f"{text_of('pr_file', lang)}-{run.period_start}-{run.id}.pdf"
+    out = pdfs.Renderer()
+    for start in range(0, len(ids), BATCH):
+        yield worker.Step("fee_requests", 0.0)
+        with db.session() as s:
+            run = s.get_one(FeeRun, run_id)
+            f, head = fee_settings(s), letterhead(s)
+            for item in s.scalars(select(FeeItem).where(FeeItem.id.in_(ids[start:start + BATCH]))
+                                  .order_by(FeeItem.payer_name.collate("vh_fold"), FeeItem.id)):
+                try:
+                    out.add(document(build(s, run, item, lang, f, head)))
+                except NotFound:
+                    continue  # the payer was deleted meanwhile
+        _progress(run_.job_id, min(start + BATCH, len(ids)))
+    yield worker.Step("fee_requests", 0.0)
+    if out.writer is None:
+        return
+    content = out.finish().data
+
+    def save(s: Session) -> None:
+        row = s.get(FeeRequestFile, run_.target_id)
+        if row is None:  # cleaned up meanwhile
+            return
+        stored = filestore.store().save(s, file_name, "application/pdf", content, encrypt=True,
+                                        owner=f"fee_requests:{row.id}", temporary=True)
+        row.file_id = stored.id
+
+    worker.write(save)
+
+
+def _expired(row: FeeRequestFile) -> bool:
+    return datetime.now(UTC) - datetime.fromisoformat(row.created_at) > timedelta(minutes=KEEP_MINUTES)
+
+
+def _drop(s: Session, row: FeeRequestFile) -> None:
+    if row.file_id is not None:
+        stored = s.get(StoredFile, row.file_id)
+        if stored is not None:
+            filestore.delete(s, stored)
+    s.delete(row)
+
+
+def forget_member(s: Session, member_id: int) -> None:
+    """A member is deleted for good (archive.py): files of all requests not fetched yet may hold them, so they go;
+    a file still being made is left (it is deleted unfetched within the hour)."""
+    busy = select(Job.target_id).where(Job.kind == "fee_requests", Job.finished_at.is_(None))
+    for row in s.scalars(select(FeeRequestFile).where(FeeRequestFile.id.not_in(busy))):
+        _drop(s, row)
+
+
+archive.on_forget(forget_member)
+
+
+@worker.housekeeping
+def clean_request_files() -> None:
+    limit = (datetime.now(UTC) - timedelta(minutes=KEEP_MINUTES)).replace(microsecond=0).isoformat()
+    with db.session(write=True) as s:
+        busy = select(Job.target_id).where(Job.kind == "fee_requests", Job.finished_at.is_(None))
+        for row in s.scalars(select(FeeRequestFile).where(FeeRequestFile.created_at < limit,
+                                                          FeeRequestFile.id.not_in(busy))):
+            _drop(s, row)
+
+
+class FileRef(In):
+    id: int  # the job's target_id
+
+
+@command("fee_requests_file", "Fetch the PDF of all payment requests once (only who asked for it); it is deleted "
+         "then. Written to the audit log.", input=FileRef, output=None, method="GET",
+         path="/fees/request-files/{id}", tag="fees", write=True, audit=False)
+def fee_requests_file(ctx: Context, p: FileRef) -> FileResult:
+    modules.require(ctx, MODULE)
+    s = ctx.session
+    row = s.get(FeeRequestFile, p.id)
+    if row is None or row.actor != ctx.actor:
+        raise NotFound()
+    if _expired(row):
+        raise CommandError("requests_file_gone", 410)
+    if row.file_id is None:
+        running = s.scalar(select(Job.id).where(Job.kind == "fee_requests", Job.target_id == row.id,
+                                                Job.finished_at.is_(None)))
+        raise CommandError("requests_file_not_ready", 409) if running else NotFound()
+    stored = s.get(StoredFile, row.file_id)
+    if stored is None:
+        raise NotFound()
+    content = filestore.read(stored)
+    name, media, etag = stored.name, stored.media_type, stored.sha256[:16]
+    _drop(s, row)
+    audit(ctx, "fee_requests_file", str(p.id))
+    return FileResult(content, media, etag, filename=name)
 
 
 class RecipientRow(Out):
@@ -399,14 +559,16 @@ class RecipientRow(Out):
     amount_cents: int
     method: str  # transfer | cash
     emails: list[str]  # who gets the e-mail (the payer, contacts who receive club messages)
-    sent: int  # e-mails of this request already sent (or handed to the server)
+    sent: int  # e-mails of this request sent, being sent or waiting to be sent
 
 
 class RequestsOverview(Out):
     items: list[RecipientRow]
     qr: QrKind  # the QR code transfer requests get
     email_ready: bool  # module "messages" on and a mail server set up
+    may_send: bool  # the caller may send messages (right "messages")
     without_email: int  # payers nobody can be reached for by e-mail: print their request
+    not_sent: int  # payers with an address who have not been sent one yet
 
 
 def _reachable(s: Session, payer_id: int, lang: str) -> list[messages.Person]:
@@ -414,57 +576,80 @@ def _reachable(s: Session, payer_id: int, lang: str) -> list[messages.Person]:
     return [x for x in people if x.email]
 
 
-@command("fee_run_requests_overview", "Who gets a payment request of a final fee run, and who can be reached by "
-         "e-mail (the payer, and contacts who receive club messages). Sends nothing.", input=RequestsIn,
-         output=RequestsOverview, method="GET", path="/fees/runs/{id}/requests/overview", tag="fees")
-def fee_run_requests_overview(ctx: Context, p: RequestsIn) -> RequestsOverview:
+SENT_STATES = ("sent", "sending", "pending", "demo")
+
+
+def _sent(s: Session, item_ids: list[int]) -> dict[int, int]:
+    out: dict[int, int] = {}
+    for fid in s.scalars(select(MessageRecipient.fee_item_id).where(MessageRecipient.fee_item_id.in_(item_ids),
+                                                                     MessageRecipient.status.in_(SENT_STATES))):
+        if fid is not None:
+            out[fid] = out.get(fid, 0) + 1
+    return out
+
+
+def _may_send(ctx: Context) -> bool:
+    return ctx.rights is None or roles.allows(ctx.rights, "messages")
+
+
+@command("fee_run_requests_overview", "Who gets a payment request of a final fee run, who can be reached by e-mail "
+         "(the payer, and contacts who receive club messages) and who has been sent one. Sends nothing.",
+         input=RunRef, output=RequestsOverview, method="GET", path="/fees/runs/{id}/requests/overview", tag="fees")
+def fee_run_requests_overview(ctx: Context, p: RunRef) -> RequestsOverview:
     modules.require(ctx, MODULE)
     s = ctx.session
     run = _final(s, p.id)
     items = _request_items(s, run)
-    sent: dict[int, int] = {}
-    for fid in s.scalars(select(MessageRecipient.fee_item_id).where(
-            MessageRecipient.fee_item_id.in_([i.id for i in items]),
-            MessageRecipient.status.in_(("sent", "sending", "pending", "demo")))):
-        if fid is not None:
-            sent[fid] = sent.get(fid, 0) + 1
+    sent = _sent(s, [i.id for i in items])
     rows = [RecipientRow(item_id=i.id, payer_name=i.payer_name, amount_cents=i.amount_cents, method=_method(i),
                          emails=[x.email for x in _reachable(s, i.payer_member_id or 0, ctx.lang)],
                          sent=sent.get(i.id, 0)) for i in items]
     on = modules.enabled(s).get("messages", False)
     return RequestsOverview(items=rows, qr=qr_kind(run.currency, club_account(s, fee_settings(s))),
                             email_ready=bool(on and messages.email_ready(messages.sending_settings(s))),
-                            without_email=sum(1 for r in rows if not r.emails))
+                            may_send=_may_send(ctx), without_email=sum(1 for r in rows if not r.emails),
+                            not_sent=sum(1 for r in rows if r.emails and not r.sent))
 
 
 class SendIn(In):
     id: int
     item_ids: list[int] | None = None  # left out: everyone who gets a request
+    again: bool = False  # also to those already sent one (else they are left out)
 
 
 class SendOut(Out):
     message_id: int  # follow it under Messages › Sent
     emails: int
     without_email: int
+    skipped_sent: int  # left out: already sent one (again = false)
 
 
 @command("fee_run_requests_send", "Send the payment requests of a final fee run by e-mail in the background (kind "
          "\"duty\": it reaches those who opted out of information): each recipient gets their own amount, reference "
-         "and PDF, and the QR code as a picture. Needs the module \"Messages\" with a mail server.", input=SendIn,
+         "and PDF, and the QR code as a picture. Payers already sent one are left out unless again is true. Needs the "
+         "module \"Messages\" with a mail server, and the right to send messages too.", input=SendIn,
          output=SendOut, method="POST", path="/fees/runs/{id}/requests/send", tag="fees")
 def fee_run_requests_send(ctx: Context, p: SendIn) -> SendOut:
     modules.require(ctx, MODULE)
+    if not _may_send(ctx):
+        raise CommandError("forbidden", 403)
     s = ctx.session
     run = _final(s, p.id)
     items = _request_items(s, run, p.item_ids)
     cfg = messages.sending_settings(s)
     if not modules.enabled(s).get("messages") or not messages.email_ready(cfg):
         raise CommandError("requests_need_messages", 409)
+    skipped = 0
+    if not p.again:
+        sent = _sent(s, [i.id for i in items])
+        skipped = sum(1 for i in items if sent.get(i.id))
+        items = [i for i in items if not sent.get(i.id)]
+        if not items:
+            raise CommandError("requests_all_sent", 409)
     period = _period(run, ctx.lang)
     m = Message(created_by=ctx.actor, audience_kind="members",
                 audience_names=json.dumps([i.payer_name for i in items], ensure_ascii=False), channels="email",
-                subject=text_of("pr_mail_subject", ctx.lang, club_settings.load(s, "look", club_settings.ClubLook)
-                                .name, period),
+                subject=text_of("pr_mail_subject", ctx.lang, letterhead(s).short, period),
                 body=text_of("pr_mail_body", ctx.lang, run.id, period), reply_to=cfg.reply_to, lang=ctx.lang,
                 kind="duty", route="email", fee_run_id=run.id)
     s.add(m)
@@ -485,7 +670,16 @@ def fee_run_requests_send(ctx: Context, p: SendIn) -> SendOut:
                                    about=", ".join(x.about) if x.contact_id else "", fee_item_id=item.id))
             emails += 1
     if not emails:
-        raise CommandError("no_recipients", 400)
+        raise CommandError("requests_all_sent", 409) if skipped else CommandError("no_recipients", 400)
     s.flush()
     messages.start_job(ctx, m)
-    return SendOut(message_id=m.id, emails=emails, without_email=without)
+    return SendOut(message_id=m.id, emails=emails, without_email=without, skipped_sent=skipped)
+
+
+def cancel_pending(s: Session, run_id: int) -> int:
+    """A run is cancelled: payment requests of it not sent yet are skipped (also when sending is resumed later)."""
+    rows = list(s.scalars(select(MessageRecipient).join(Message).where(
+        Message.fee_run_id == run_id, MessageRecipient.status.in_(("pending", "failed")))))
+    for r in rows:
+        r.status, r.error = "skipped", "run_cancelled"
+    return len(rows)

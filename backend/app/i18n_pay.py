@@ -38,6 +38,34 @@ PAY_MESSAGES: dict[str, dict[str, str]] = {
         "en": "Payment requests are made for a final fee run.",
         "de": "Zahlungsaufforderungen gibt es für einen abgeschlossenen Beitragslauf.",
     },
+    "requests_all_sent": {
+        "en": "Everyone with an e-mail address has been sent the payment request already. Send again to all, if "
+              "you mean to.",
+        "de": "Alle mit E-Mail-Adresse haben die Zahlungsaufforderung schon bekommen. Bei Bedarf erneut an alle "
+              "senden.",
+    },
+    "run_cancelled": {
+        "en": "not sent: the fee run was cancelled", "de": "nicht gesendet: der Beitragslauf wurde storniert",
+    },
+    "requests_file_gone": {
+        "en": "The file was deleted (fetched already, or older than an hour). Make it again.",
+        "de": "Die Datei wurde gelöscht (schon abgeholt oder älter als eine Stunde). Bitte neu erstellen.",
+    },
+    "requests_file_not_ready": {
+        "en": "The payment requests are still being made.", "de": "Die Zahlungsaufforderungen werden noch erstellt.",
+    },
+    "deleted_person": {"en": "(deleted person)", "de": "(gelöschte Person)"},
+    "iban_country_differs": {
+        "en": "The country of the club's address ({0}) is not the country of its IBAN ({1}): check it (the Swiss "
+              "QR-bill prints the address).",
+        "de": "Das Land der Vereinsanschrift ({0}) ist nicht das Land der IBAN ({1}): bitte prüfen (die Schweizer "
+              "QR-Rechnung druckt die Anschrift).",
+    },
+    "bad_qr_prefix": {
+        "en": "The customer id for QR references is digits only, at most {0}.",
+        "de": "Die Kunden-ID für QR-Referenzen besteht nur aus Ziffern, höchstens {0}.",
+    },
+    "claim_problem_iban_not_sepa": {"en": "IBAN outside SEPA", "de": "IBAN außerhalb von SEPA"},
     "no_requests": {
         "en": "Nobody in this run gets a payment request: everyone pays by direct debit.",
         "de": "In diesem Lauf bekommt niemand eine Zahlungsaufforderung: alle zahlen per Lastschrift.",
@@ -49,6 +77,10 @@ PAY_MESSAGES: dict[str, dict[str, str]] = {
     },
     "payment_consent_required": {
         "en": "Please agree to how the fees are paid.", "de": "Bitte der Zahlungsweise der Beiträge zustimmen.",
+    },
+    "setup_bad_amount": {
+        "en": "“{0}” is no amount in {1} (at most {2} decimals; “1.200” means 1200): left out.",
+        "de": "„{0}“ ist kein Betrag in {1} (höchstens {2} Nachkommastellen; „1.200“ heißt 1200): ausgelassen.",
     },
     # member import
     "import_col_account_details": {"en": "Account details (no IBAN)", "de": "Kontoangaben (keine IBAN)"},

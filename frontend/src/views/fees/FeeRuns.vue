@@ -6,7 +6,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { ApiError, api, download } from "../../api";
+import { ApiError, api, download, fetchFile, saveFile } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -77,8 +77,18 @@ interface Overview {
   items: { item_id: number; payer_name: string; amount_cents: number; method: string; emails: string[]; sent: number }[];
   qr: "epc" | "swiss" | "";
   email_ready: boolean;
+  may_send: boolean;
   without_email: number;
+  not_sent: number;
 }
+interface Job {
+  id: number;
+  target_id: number;
+  status: string;
+  done: number;
+  total: number;
+}
+const printJob = ref<Job | null>(null);
 const overview = ref<Overview | null>(null);
 const sentNote = ref("");
 const claimsFormat = ref<"xlsx" | "csv">("xlsx");
@@ -230,14 +240,16 @@ const loadOverview = () =>
     if (open.value) overview.value = await api.get<Overview>(`/fees/runs/${open.value.id}/requests/overview`);
   });
 
-async function sendRequests(): Promise<void> {
+// by default only to those not sent one yet; "again" sends to everyone with an address (after asking)
+async function sendRequests(again = false): Promise<void> {
   const r = open.value;
   const o = overview.value;
   if (!r || !o) return;
-  const reachable = o.items.length - o.without_email;
-  if (!confirm(t("fees.runs.requests.confirmSend", { n: reachable }, reachable))) return;
+  const reachable = again ? o.items.length - o.without_email : o.not_sent;
+  const question = again ? "fees.runs.requests.confirmSendAgain" : "fees.runs.requests.confirmSend";
+  if (!confirm(t(question, { n: reachable }, reachable))) return;
   await run(async () => {
-    const sent = await api.post<{ message_id: number; emails: number; without_email: number }>(`/fees/runs/${r.id}/requests/send`, {});
+    const sent = await api.post<{ message_id: number; emails: number; without_email: number }>(`/fees/runs/${r.id}/requests/send`, { again });
     sentNote.value = t("fees.runs.requests.sent", { n: sent.emails }, sent.emails);
     overview.value = await api.get<Overview>(`/fees/runs/${r.id}/requests/overview`);
   });
@@ -245,6 +257,33 @@ async function sendRequests(): Promise<void> {
 
 // claims and payment requests come in the app's language (download sends it)
 const getFile = (path: string, query: Record<string, string> = {}) => run(() => download(path, query));
+
+// all requests as one PDF: made in the background (hundreds of pages take a while), then fetched once
+let printTimer: ReturnType<typeof setTimeout> | undefined;
+function followPrint(id: number): void {
+  clearTimeout(printTimer);
+  printTimer = setTimeout(async () => {
+    try {
+      printJob.value = await api.get<Job>(`/jobs/${id}`);
+    } catch (err) {
+      error.value = err;
+      return;
+    }
+    if (printJob.value.status === "queued" || printJob.value.status === "running") followPrint(id);
+  }, 600);
+}
+const printAll = () =>
+  run(async () => {
+    if (!open.value) return;
+    printJob.value = await api.post<Job>(`/fees/runs/${open.value.id}/requests/print`);
+    followPrint(printJob.value.id);
+  });
+const savePrint = () =>
+  run(async () => {
+    if (!printJob.value) return;
+    saveFile(await fetchFile(`/fees/request-files/${printJob.value.target_id}`));
+    printJob.value = null;
+  });
 
 onMounted(() => run(load));
 </script>
@@ -315,12 +354,14 @@ onMounted(() => run(load));
               <span v-else>{{ item.payer_name || t("fees.runs.deletedPerson") }}</span>
               <span v-if="item.family_id" class="muted small"> · {{ t("fees.runs.familyPayer") }}</span>
               <div v-if="item.iban_hint" class="muted small">{{ item.iban_hint }}</div>
-              <div v-if="item.problem" class="small" :class="['cash', 'transfer'].includes(item.problem) ? 'muted' : 'warn'">{{ t(`fees.runs.problem.${item.problem}`) }}</div>
+              <div v-if="item.problem" class="small" :class="['cash', 'transfer'].includes(item.problem) ? 'muted' : 'warn'">
+                {{ t(`fees.runs.problem.${item.problem === "cash" && !period.sepa ? "cashNoSepa" : item.problem}`) }}
+              </div>
               <button
                 v-if="open.status === 'final' && !item.end_to_end_id && item.payer_member_id"
                 type="button"
                 class="link small"
-                @click="getFile(`/fees/runs/${open.id}/requests`, { item_id: String(item.id) })"
+                @click="getFile(`/fees/runs/${open.id}/requests/${item.id}`)"
               >{{ t("fees.runs.requests.one") }}</button>
             </td>
             <td :data-label="t('fees.runs.for')">
@@ -369,10 +410,14 @@ onMounted(() => run(load));
       <section v-if="open.status === 'final' && open.requests" class="inline-box stack">
         <h3>{{ t("fees.runs.requests.title", { n: open.requests }, open.requests) }}</h3>
         <p class="muted small">
-          {{ t("fees.runs.requests.hint", [formatDay(open.due_on, locale)]) }}
+          {{ t(period.sepa ? "fees.runs.requests.hint" : "fees.runs.requests.hintNoSepa", [formatDay(open.due_on, locale)]) }}
         </p>
         <div class="actions">
-          <button type="button" class="primary" :disabled="busy" @click="getFile(`/fees/runs/${open.id}/requests`)">{{ t("fees.runs.requests.pdf") }}</button>
+          <button v-if="!printJob" type="button" class="primary" :disabled="busy" @click="printAll">{{ t("fees.runs.requests.pdf") }}</button>
+          <span v-else-if="printJob.status === 'queued' || printJob.status === 'running'" class="muted" role="status">
+            {{ t("fees.runs.requests.making", [printJob.done, printJob.total]) }}
+          </span>
+          <button v-else-if="printJob.status === 'done'" type="button" class="primary" :disabled="busy" @click="savePrint">{{ t("fees.runs.requests.save") }}</button>
           <button type="button" :disabled="busy" @click="loadOverview">{{ t("fees.runs.requests.byEmail") }}</button>
         </div>
         <template v-if="overview">
@@ -387,9 +432,18 @@ onMounted(() => run(load));
             </li>
           </ul>
           <div class="actions">
-            <button type="button" class="primary" :disabled="busy || !overview.email_ready || overview.without_email === overview.items.length" @click="sendRequests">
-              {{ t("fees.runs.requests.send") }}
+            <button v-if="overview.may_send" type="button" class="primary" :disabled="busy || !overview.email_ready || !overview.not_sent" @click="sendRequests(false)">
+              {{ t("fees.runs.requests.send", { n: overview.not_sent }, overview.not_sent) }}
             </button>
+            <button
+              v-if="overview.may_send && overview.not_sent < overview.items.length - overview.without_email"
+              type="button"
+              :disabled="busy || !overview.email_ready"
+              @click="sendRequests(true)"
+            >
+              {{ t("fees.runs.requests.sendAgain") }}
+            </button>
+            <span v-if="!overview.may_send" class="muted small">{{ t("fees.runs.requests.noRight") }}</span>
           </div>
         </template>
         <p v-if="sentNote" class="note ok">{{ sentNote }} <RouterLink :to="{ name: 'messages' }">{{ t("fees.runs.requests.follow") }}</RouterLink></p>
@@ -529,6 +583,10 @@ button.link {
 .recipients {
   margin: 0;
   padding-left: 1.2em;
+}
+.inline-box button {
+  max-width: 100%;
+  white-space: normal;
 }
 .inline-box {
   padding: 10px;

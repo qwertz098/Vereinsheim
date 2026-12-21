@@ -400,3 +400,19 @@ Rules of the step rather than review findings (no review yet); each has its test
 | Setup file and member import take the currency and account details | `test_currency.py` (`test_currency_in_the_setup_file`, `test_member_import_takes_account_details`) |
 | Demo seed in francs | `test_currency.py::test_demo_seed_of_a_swiss_club` |
 | A draft fee run in a Swiss club at phone size | `frontend/e2e/app.spec.ts` ("a draft fee run in a Swiss club") |
+
+### Review of currencies and payment requests (Fable, 2026-12-21)
+
+| Finding | Test |
+|---|---|
+| 1. Setup amounts: "1.200" became 1.20 €, "12.505" was rounded; parsing differed from the web app | `test_currency_review::test_1_setup_amounts_follow_the_currency`, `test_1_setup_amounts_in_yen_have_no_decimals`; `test_money::test_amounts_as_typed`, `test_what_is_no_amount`; `frontend/src/money.test.ts` (same cases) |
+| 2. All requests as one PDF were made inside the request (25 s for 1000) | `test_currency_review::test_2_all_requests_are_a_job_with_a_temporary_file`, `test_2_files_go_when_a_member_is_deleted_for_good`, `test_2_the_matrix_is_cached` |
+| 3. Swiss cross with arms twice too wide | `test_money::test_swiss_cross_geometry` |
+| 4. QR-bill text could differ from the payload (language, cuts, street split) | `test_money::test_swiss_printed_equals_the_payload`, `test_currency_review::test_4_the_bill_is_made_once_in_the_language_of_the_mail` |
+| 5. Queued requests still went out after the run was cancelled | `test_currency_review::test_5_requests_of_a_cancelled_run_are_not_sent` |
+| 6. Direct debit switched on with a non-SEPA creditor or member IBAN | `test_currency_review::test_6_direct_debit_on_needs_sepa_ibans` |
+| 7. "Send" sent everyone again | `test_currency_review::test_7_send_again_only_when_asked` |
+| 8. IG QR-bill 2.4 layout (no CH- prefix, acceptance point, labels) | `test_currency_review::test_4_the_bill_is_made_once_in_the_language_of_the_mail` (printed lines) |
+| 9. QR codes were not read back in the tests | `test_money::test_qr_symbols_read_back` (zxing-cpp) |
+| 10. Currency formatting differed between web app and server; CHF the Swiss way | `test_money::test_amounts_as_text`; `frontend/src/money.test.ts` ("shows the club's currency") |
+| 12. EUR with a QR-IBAN got an EPC code; QR reference prefix; country of address vs IBAN; EPC quiet zone; sending without the messages right | `test_currency_review::test_12_*` |

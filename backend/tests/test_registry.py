@@ -23,7 +23,7 @@ PW = "long enough pass"
 
 # A value for each path parameter that names nothing (so allowed calls end in 404/409/422, not in a change).
 PATH_VALUES = {"id": "999999", "member_id": "999999", "document_id": "999999", "recipient_id": "999999",
-               "name": "nothing.vhbak", "topic": "nothing"}
+               "name": "nothing.vhbak", "topic": "nothing", "item_id": "999999"}
 
 
 def url(cmd, **values: str) -> str:

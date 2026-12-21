@@ -433,7 +433,8 @@
       "account": "Konto des Vereins",
       "accountIntro": "Steht auf den Zahlungsaufforderungen. Mit Schweizer IBAN und vollständiger Anschrift tragen Zahlungsaufforderungen in Franken eine Schweizer QR-Rechnung (eine QR-IBAN gibt QR-Referenzen).",
       "accountDetails": "Konto ohne IBAN (z. B. Konto- und Routing-Nummer)",
-      "accountAddressHint": "Die Anschrift steht auf den Zahlungsaufforderungen (und der Schweizer QR-Rechnung) und als Empfänger von Kündigungen."
+      "accountAddressHint": "Die Anschrift steht auf den Zahlungsaufforderungen (und der Schweizer QR-Rechnung) und als Empfänger von Kündigungen.",
+      "qrPrefix": "Kunden-ID für QR-Referenzen (nur QR-IBAN, von der Bank)"
     },
     "rates": {
       "title": "Beitragssätze je Zeitraum",
@@ -491,7 +492,9 @@
         "needs_address": "IBAN außerhalb des EWR: Die Bank braucht BIC, Straße, PLZ, Ort und Land des Kontoinhabers.",
         "bad_name": "Der Name des Kontoinhabers hat keine Buchstaben, die die Bank annimmt: in lateinischen Buchstaben eintragen.",
         "cash": "Zahlt bar: bekommt eine Zahlungsaufforderung, nicht in der SEPA-Datei.",
-        "transfer": "Zahlt per Überweisung: bekommt eine Zahlungsaufforderung."
+        "transfer": "Zahlt per Überweisung: bekommt eine Zahlungsaufforderung.",
+        "cashNoSepa": "Zahlt bar: bekommt eine Zahlungsaufforderung.",
+        "iban_not_sepa": "IBAN außerhalb von SEPA (ohne Lastschrift eingetragen): keine Lastschrift; eine SEPA-IBAN eintragen oder die Zahlungsweise auf Überweisung stellen."
       },
       "recalculate": "Neu berechnen",
       "collectionDate": "Einzugsdatum",
@@ -558,10 +561,16 @@
         "noEmail": "E-Mail ist nicht eingerichtet: Modul Nachrichten einschalten und den Mailserver eintragen (Nachrichten › Einstellungen). Sonst das PDF drucken.",
         "withoutEmail": "keine E-Mail-Adresse: PDF drucken",
         "alreadySent": "schon gesendet",
-        "send": "E-Mails senden",
+        "send": "An {n} senden, die noch keine bekommen haben | An {n} senden, die noch keine bekommen haben",
         "confirmSend": "Die Zahlungsaufforderung an {n} Zahler per E-Mail senden? | Die Zahlungsaufforderungen an {n} Zahler per E-Mail senden?",
         "sent": "{n} E-Mail wird gesendet. | {n} E-Mails werden gesendet.",
-        "follow": "Unter Nachrichten verfolgen"
+        "follow": "Unter Nachrichten verfolgen",
+        "sendAgain": "Erneut an alle senden …",
+        "confirmSendAgain": "Die Zahlungsaufforderung erneut an {n} Zahler senden, auch an die, die sie schon haben? | Die Zahlungsaufforderungen erneut an alle {n} Zahler senden, auch an die, die sie schon haben?",
+        "noRight": "Zum Senden braucht es das Recht, Nachrichten zu senden (Vorstand oder Rolle Nachrichten).",
+        "making": "PDF wird erstellt: {0} von {1} …",
+        "save": "PDF speichern",
+        "hintNoSepa": "Alle Zahler des Laufs: per Überweisung oder bar. Zahlbar bis {0}."
       },
       "listOf": "davon {0}",
       "listPart": {

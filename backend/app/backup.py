@@ -495,12 +495,13 @@ def write_backup(out_path: Path, passphrase: str | None, progress: Callable[[str
 
 
 def _drop_temporary(snap: Path) -> None:
-    """Prepared downloads (member exports, fetched once, deleted within the hour) are not part of a backup: their
-    rows go from the snapshot; their files lie in the hidden folder the archive skips."""
+    """Prepared downloads (member exports and payment requests, fetched once, deleted within the hour) are not part
+    of a backup: their rows go from the snapshot; their files lie in the hidden folder the archive skips."""
     conn = sqlite3.connect(snap)
     try:
         with conn:
             conn.execute("DELETE FROM member_export")
+            conn.execute("DELETE FROM fee_request_file")
             conn.execute(f"DELETE FROM stored_file WHERE location LIKE '{filestore.TEMPORARY}/%'")  # noqa: S608
     finally:
         conn.close()
@@ -768,7 +769,8 @@ def _copy_db(source: Path, target: Path) -> None:
 
 # --- readable export --------------------------------------------------------------------------------------------------
 
-SKIP_TABLES = {"admin_session", "api_token", "personal_link", "sqlite_sequence", "job", "member_export"}
+SKIP_TABLES = {"admin_session", "api_token", "personal_link", "sqlite_sequence", "job", "member_export",
+               "fee_request_file"}
 SKIP_COLUMNS = {"password_hash", "token_hash", "submit_hash"}
 
 

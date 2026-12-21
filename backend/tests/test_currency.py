@@ -47,6 +47,19 @@ def chf_club(admin):
         m("Cleo", email="cleo@example.org", account_details=US_ACCOUNT, account_holder="Cleo Muster")
 
 
+def print_all(admin, run_id):
+    """All payment requests as one PDF: a background job, then the file once."""
+    job = admin.post(f"/api/v1/fees/runs/{run_id}/requests/print")
+    assert job.status_code == 200, job.text
+    assert worker.wait(20)
+    target = job.json()["target_id"]
+    assert admin.get(f"/api/v1/jobs/{job.json()['id']}").json()["status"] == "done"
+    r = admin.get(f"/api/v1/fees/request-files/{target}")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
+    assert admin.get(f"/api/v1/fees/request-files/{target}").status_code == 404  # fetched once
+    return r.content
+
+
 def final_run(admin, **finalize):
     run = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
     r = admin.post(f"/api/v1/fees/runs/{run['id']}/finalize", json=finalize)
@@ -320,8 +333,8 @@ def test_payment_requests_chf_with_swiss_qr_bill(admin):
     chf_club(admin)
     final = final_run(admin)
     assert final["requests"] == 3 and final["transfer"] == 3
-    r = admin.get(f"/api/v1/fees/runs/{final['id']}/requests")
-    assert r.status_code == 200 and r.content.startswith(b"%PDF") and r.headers["content-type"] == "application/pdf"
+    pdf = print_all(admin, final["id"])
+    assert pdf.startswith(b"%PDF")
     with db.session() as s:
         run = s.get(FeeRun, final["id"])
         item = s.scalars(select(FeeItem).where(FeeItem.run_id == run.id, FeeItem.payer_name == "Anna Muster")).one()
@@ -330,11 +343,11 @@ def test_payment_requests_chf_with_swiss_qr_bill(admin):
         lines = req.payload.split("\n")
         assert lines[3] == CH_IBAN and lines[18:20] == ["120.00", "CHF"] and lines[27] == "SCOR"
         assert lines[21] == "Anna Muster" and lines[25] == "Bern"  # the payer as debtor
-        doc = payrequests.document(s, req)
+        doc = payrequests.document(req)
         assert doc.swiss is not None
         text = " ".join(t for _, t in pdfs.render(doc).lines)
     assert "Zahlungsaufforderung" in text and "Empfangsschein" in text and "Zahlteil" in text
-    assert "120,00\u00a0CHF" in text and "120.00" in text and qrpay.grouped_reference(req.reference) in text
+    assert "CHF\u00a0120.00" in text and "120.00" in text and qrpay.grouped_reference(req.reference) in text
 
 
 def test_qr_iban_gives_qr_references(admin):
@@ -361,7 +374,7 @@ def test_payment_requests_euro_with_epc_code(admin):
         assert lines[:7] == ["BCD", "002", "1", "SCT", "BYLADEM1001", CREDITOR["creditor_name"],
                              CREDITOR["creditor_iban"]]
         assert lines[7] == "EUR90.00" and lines[9] == req.reference
-        rendered = pdfs.render(payrequests.document(s, req))
+        rendered = pdfs.render(payrequests.document(req))
         text = " ".join(t for _, t in rendered.lines)
     assert "Payment request" in text and "€90.00" in text and "GiroCode" in text
     assert "Eva Muster, Ben Muster" in text  # the family fee names both
@@ -384,24 +397,24 @@ def test_payment_requests_other_currency_without_qr(admin):
         sue = payrequests.build(s, run, items["Sue Flay"], "en")
         paige = payrequests.build(s, run, items["Paige Turner"], "en")
         assert sue.qr == "" and sue.payload == "" and paige.method == "cash" and paige.qr == ""
-        sue_text = " ".join(t for _, t in pdfs.render(payrequests.document(s, sue)).lines)
-        paige_text = " ".join(t for _, t in pdfs.render(payrequests.document(s, paige)).lines)
+        sue_text = " ".join(t for _, t in pdfs.render(payrequests.document(sue)).lines)
+        paige_text = " ".join(t for _, t in pdfs.render(payrequests.document(paige)).lines)
     assert "$50.00" in sue_text and "no common QR code" in sue_text and "routing 021000021" in sue_text
     assert "in cash" in paige_text and "routing" not in paige_text
-    one = admin.get(f"/api/v1/fees/runs/{final['id']}/requests", params={"item_id": items["Sue Flay"].id})
+    one = admin.get(f"/api/v1/fees/runs/{final['id']}/requests/{items['Sue Flay'].id}")
     assert one.status_code == 200 and one.content.startswith(b"%PDF")
 
 
 def test_requests_only_for_final_runs_and_not_for_debited(admin):
     setup_club(admin)
     run = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
-    assert admin.get(f"/api/v1/fees/runs/{run['id']}/requests").json()["code"] == "requests_need_final"
+    assert admin.post(f"/api/v1/fees/runs/{run['id']}/requests/print").json()["code"] == "requests_need_final"
     final = admin.post(f"/api/v1/fees/runs/{run['id']}/finalize", json={"collection_date": WHEN}).json()
     debited = next(i for i in final["items"] if i["end_to_end_id"])
-    r = admin.get(f"/api/v1/fees/runs/{final['id']}/requests", params={"item_id": debited["id"]})
+    r = admin.get(f"/api/v1/fees/runs/{final['id']}/requests/{debited['id']}")
     assert r.status_code == 404
     _, messenger = _account(admin, "post", ["messages"])
-    assert messenger.get(f"/api/v1/fees/runs/{final['id']}/requests").status_code == 403
+    assert messenger.post(f"/api/v1/fees/runs/{final['id']}/requests/print").status_code == 403
     assert messenger.get(f"/api/v1/fees/runs/{final['id']}/claims").status_code == 403
 
 
@@ -439,7 +452,7 @@ def test_payment_requests_by_email(admin, monkeypatch):
     anna = by_to["anna@example.org"]
     assert anna["Subject"].startswith("Zahlungsaufforderung")  # in Anna's language
     body = anna.get_body(("plain",)).get_content()
-    assert "120,00\u00a0CHF" in body and "CH93 0076 2011 6238 5295 7" in body and "RF" in body
+    assert "CHF\u00a0120.00" in body and "CH93 0076 2011 6238 5295 7" in body and "RF" in body
     parts = {p.get_filename(): p for p in anna.iter_attachments()}
     pdf_name = next(n for n in parts if n.endswith(".pdf"))
     png_name = next(n for n in parts if n.endswith(".png"))
@@ -518,6 +531,6 @@ def test_demo_seed_of_a_swiss_club(tmp_path):
             transfer = next(i for i in items if i.problem == "transfer")
             req = payrequests.build(s, run, transfer, "de")
             assert req.qr == "swiss" and qrpay.rf_valid(req.reference)
-            assert payrequests.document(s, req).swiss is not None
+            assert payrequests.document(req).swiss is not None
     finally:
         engine.dispose()

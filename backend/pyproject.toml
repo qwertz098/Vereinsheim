@@ -46,6 +46,8 @@ dev = [
     "ruff>=0.17.7",
     "mypy>=2.4.1",
     "pytest-xdist>=3.8",  # tests on every core (MIT, with execnet MIT); ci.sh runs pytest -n auto
+    # QR codes of payment requests are read back in the tests (Apache-2.0; numpy-free: it reads Pillow images)
+    "zxing-cpp>=3.2.2",
 ]
 
 [tool.uv]

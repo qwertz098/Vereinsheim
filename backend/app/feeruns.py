@@ -21,11 +21,12 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import commands, crypto, demoguard, fees, filestore, iban, modules, money, sepa
+from . import commands, crypto, demoguard, fees, filestore, iban, modules, money, qrpay, sepa
 from . import settings as club_settings
 from .archive import check_not_archived
 from .commands import CommandError, Context, FileResult, NotFound, command
 from .dates import parse, today
+from .i18n import message
 from .models import (
     AdmissionFee,
     Department,
@@ -78,6 +79,8 @@ class FeeSettings(BaseModel):
     payment_days: int = Field(default=14, ge=0, le=365)  # payment requests: pay within this many days of finalizing
     # the club's account for transfers when it has no IBAN (a US account with routing number …); else creditor_iban
     account_details: str = ""
+    # the customer id a Swiss bank gave with a QR-IBAN; QR references start with it (digits, "" for none)
+    qr_reference_prefix: str = ""
 
 
 class FeeSettingsOut(Out, FeeSettings):
@@ -85,6 +88,7 @@ class FeeSettingsOut(Out, FeeSettings):
     currency: str  # the club's currency (settings: club_currency_update)
     sepa: bool  # direct debit in use: euro and direct_debit on
     can_change_currency: bool  # no fee run has been made final yet
+    warnings: list[str]  # hints in the reader's language (the club's address in another country than its IBAN)
 
 
 class FeeSettingsUpdate(In):
@@ -107,6 +111,7 @@ class FeeSettingsUpdate(In):
     direct_debit: bool | None = None  # refused for another currency than the euro
     payment_days: int | None = Field(default=None, ge=0, le=365)
     account_details: Annotated[str, StringConstraints(max_length=200)] | None = None
+    qr_reference_prefix: Annotated[str, StringConstraints(max_length=40)] | None = None
 
 
 PLACEHOLDERS = ("club", "period", "names", "member_no")
@@ -143,17 +148,21 @@ def _finalized(s: Session) -> bool:
     return s.scalar(select(FeeRun.id).where(FeeRun.status != "draft").limit(1)) is not None
 
 
-def _settings_out(s: Session, f: FeeSettings) -> FeeSettingsOut:
+def _settings_out(s: Session, f: FeeSettings, lang: str = "en") -> FeeSettingsOut:
     ready = bool(f.creditor_name and f.creditor_iban and f.creditor_id)
+    warnings = []
+    country = f.creditor_iban[:2]
+    if f.creditor_iban and (f.creditor_street or f.creditor_city) and f.creditor_country != country:
+        warnings.append(message("iban_country_differs", lang, f.creditor_country, country))
     return FeeSettingsOut(**f.model_dump(), ready=ready, currency=club_settings.currency(s), sepa=uses_sepa(s, f),
-                          can_change_currency=not _finalized(s))
+                          can_change_currency=not _finalized(s), warnings=warnings)
 
 
 @command("fee_settings", "Fee periods, notice, proration and the club's creditor data for SEPA.", input=Empty,
          output=FeeSettingsOut, method="GET", path="/fees/settings", tag="fees")
 def fee_settings_get(ctx: Context, _: Empty) -> FeeSettingsOut:
     modules.require(ctx, MODULE)
-    return _settings_out(ctx.session, fee_settings(ctx.session))
+    return _settings_out(ctx.session, fee_settings(ctx.session), ctx.lang)
 
 
 @command("fee_settings_update", "Change fee settings. Fields left out stay.", input=FeeSettingsUpdate,
@@ -166,11 +175,24 @@ def fee_settings_update(ctx: Context, p: FeeSettingsUpdate) -> FeeSettingsOut:
             changes[name] = getattr(p, name)
     if changes.get("direct_debit") and not money.is_sepa_currency(club_settings.currency(ctx.session)):
         raise CommandError("sepa_needs_euro", 409, club_settings.currency(ctx.session))
+    current = fee_settings(ctx.session)
+    if changes.get("direct_debit") and not current.direct_debit and "creditor_iban" not in changes:
+        # switched on: the stored IBAN may be one only a club without SEPA could take
+        value = current.creditor_iban
+        if value and (problem := iban.problem(value, sepa_only=True)):
+            raise CommandError(f"bad_iban_{problem}", 400, iban.grouped(value))
+    if "qr_reference_prefix" in changes:
+        prefix = changes["qr_reference_prefix"].replace(" ", "")
+        if prefix and (not prefix.isdigit() or len(prefix) > qrpay.QRR_PREFIX_MAX):
+            raise CommandError("bad_qr_prefix", 400, qrpay.QRR_PREFIX_MAX)
+        changes["qr_reference_prefix"] = prefix
     if "account_details" in changes:
         changes["account_details"] = " ".join(changes["account_details"].split())
     if "creditor_iban" in changes:
         value = iban.normalise(changes["creditor_iban"])
-        if value and (problem := iban.problem(value, sepa_only=uses_sepa(ctx.session))):
+        sepa_after = money.is_sepa_currency(club_settings.currency(ctx.session)) and changes.get(
+            "direct_debit", current.direct_debit)
+        if value and (problem := iban.problem(value, sepa_only=sepa_after)):
             raise CommandError(f"bad_iban_{problem}", 400, iban.grouped(value))
         if not demoguard.iban_allowed(value):
             raise CommandError("demo_iban", 400, demoguard.TEST_IBANS[0])
@@ -188,9 +210,9 @@ def fee_settings_update(ctx: Context, p: FeeSettingsUpdate) -> FeeSettingsOut:
         changes["creditor_country"] = changes["creditor_country"].upper()
     if "remittance" in changes and remittance_problem(changes["remittance"]):
         raise CommandError("bad_remittance", 400)
-    updated = fee_settings(ctx.session).model_copy(update=changes)
+    updated = current.model_copy(update=changes)
     club_settings.store(ctx.session, "fees", updated)
-    return _settings_out(ctx.session, updated)
+    return _settings_out(ctx.session, updated, ctx.lang)
 
 
 class CurrencyIn(In):
@@ -733,10 +755,10 @@ def admission_waive(ctx: Context, p: WaiveIn) -> AdmissionOut:
 # Why an item is not in the SEPA file. Payers with these problems stay in the run, marked, so the board sees them.
 # "cash" and "transfer" are no problems: the payer pays in cash or by transfer after a payment request (also every
 # payer of a club that does not collect by direct debit), so the item is not in the file either.
-PROBLEMS = ("no_payer", "cash", "transfer", "no_mandate", "mandate_future", "mandate_expired", "needs_address",
-            "bad_name")
-Problem = Literal["", "no_payer", "cash", "transfer", "no_mandate", "mandate_future", "mandate_expired",
-                  "needs_address", "bad_name"]
+PROBLEMS = ("no_payer", "cash", "transfer", "no_mandate", "iban_not_sepa", "mandate_future", "mandate_expired",
+            "needs_address", "bad_name")
+Problem = Literal["", "no_payer", "cash", "transfer", "no_mandate", "iban_not_sepa", "mandate_future",
+                  "mandate_expired", "needs_address", "bad_name"]
 NOT_PROBLEMS = ("cash", "transfer")
 MANDATE_MONTHS = 36  # a mandate not used for 36 months lapses (SEPA rulebook)
 
@@ -938,6 +960,8 @@ def payer_problem(s: Session, payer: Member | None, fee: MemberFee | None | _Uns
         return method
     if not (payer.iban_enc and payer.mandate_ref and payer.mandate_signed_on):
         return "no_mandate"
+    if payer.iban_hint[:2] not in iban.SEPA_LENGTHS:  # entered while the club did not collect by direct debit
+        return "iban_not_sepa"
     if payer.mandate_signed_on > today().isoformat():
         return "mandate_future"
     if mandate_lapsed(s, payer, last_used):
@@ -1261,6 +1285,9 @@ def fee_run_cancel(ctx: Context, p: CancelIn) -> RunDetail:
     if run.status != "final":
         raise CommandError("run_not_final", 409)
     run.status, run.cancelled_at, run.cancel_reason = "cancelled", utcnow(), p.reason
+    from .payrequests import cancel_pending  # imports this module
+
+    cancel_pending(ctx.session, run.id)  # queued payment requests of the run do not go out
     for row in ctx.session.scalars(select(AdmissionFee).where(AdmissionFee.run_id == run.id)):
         row.run_id, row.amount_cents, row.charged_cents = None, 0, 0  # due again; a waiver stays
     ctx.session.flush()

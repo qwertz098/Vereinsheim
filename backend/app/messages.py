@@ -1018,6 +1018,17 @@ class _Claim:
     fee_item_id: int | None = None  # a payment request: the text and files are made for this claim
 
 
+def _request_withdrawn(s: Session, r: MessageRecipient) -> str:
+    """A payment request whose fee run is no longer final (cancelled after it was queued) does not go out."""
+    if r.fee_item_id is None:
+        return ""
+    from .models import FeeItem, FeeRun
+
+    item = s.get(FeeItem, r.fee_item_id)
+    run = s.get(FeeRun, item.run_id) if item else None
+    return "" if run is not None and run.status == "final" else "run_cancelled"
+
+
 def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) -> _Claim | None | str:
     """In one transaction: is the job still running (not cancelled), is the way still set up, may the recipient
     still get it; then mark them "sending". Returns the claim, None to skip this one, or "stop"."""
@@ -1034,7 +1045,7 @@ def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) 
             raise worker.JobFailed("email_not_set_up")
         if r.channel == "whatsapp" and not whatsapp_api_ready(cfg):
             raise worker.JobFailed("whatsapp_not_set_up")  # set up again, or switched to by hand meanwhile
-        why = still_reaches(s, r, kind)
+        why = still_reaches(s, r, kind) or _request_withdrawn(s, r)
         if why:
             r.status, r.error = "skipped", why
             job.failed += 1
@@ -1124,6 +1135,8 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                     raise worker.JobFailed("send_failed", exc.reason) from exc
             except Exception as exc:  # one bad recipient (an address or name that cannot be built) must not stop all
                 status, error = "failed", f"internal:{type(exc).__name__}"
+                if type(exc).__name__ == "RunNotFinal":  # payrequests: the run was cancelled right now
+                    status, error = "skipped", "run_cancelled"
             _result(run, rid, status, error, external)
     finally:
         if mailer is not None:

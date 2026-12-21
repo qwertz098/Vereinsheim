@@ -1,11 +1,12 @@
 """Currencies and payment codes without a database: minor units, formatting, parsing, conversion, RF and QR
 references, the EPC QR code and the Swiss QR-bill payload."""
 
-import importlib.util
 import io
 from decimal import Decimal
 
 import pytest
+import zxingcpp
+from PIL import Image
 
 from app import money, qrpay
 
@@ -27,14 +28,16 @@ def test_minor_units_follow_iso_4217():
     (123450, "EUR", "en", "€1,234.50"),
     (123450, "EUR", "de", "1.234,50\u00a0€"),
     (1250, "CHF", "en", "CHF\u00a012.50"),
-    (1250, "CHF", "de", "12,50\u00a0CHF"),
+    (123450, "CHF", "de", "CHF\u00a01'234.50"),  # the Swiss franc the Swiss way in every language
+    (-123450, "CHF", "en", "CHF\u00a0-1'234.50"),
     (1250, "GBP", "en", "£12.50"),
     (1250, "USD", "en", "$12.50"),
     (1250, "JPY", "en", "¥1,250"),
     (1250, "JPY", "de", "1.250\u00a0¥"),
     (1250, "KWD", "en", "KWD\u00a01.250"),
     (5, "EUR", "en", "€0.05"),
-    (0, "CHF", "de", "0,00\u00a0CHF"),
+    (0, "CHF", "de", "CHF\u00a00.00"),
+    (1250, "SEK", "de", "12,50\u00a0SEK"),
     (-1250, "EUR", "en", "-€12.50"),
     (100_000_000_00, "USD", "en", "$100,000,000.00"),
 ])
@@ -54,13 +57,18 @@ def test_plain_amounts_for_files_and_codes():
     ("60", "EUR", 6000), ("60.00", "EUR", 6000), ("60,00", "EUR", 6000), ("1.200,50 €", "EUR", 120050),
     ("1,200.50", "USD", 120050), ("CHF 25", "CHF", 2500), ("25.5", "CHF", 2550), ("1'250.00", "CHF", 125000),
     ("1250", "JPY", 1250), ("¥1,250", "JPY", 1250), ("1.250", "KWD", 1250), ("0,05", "EUR", 5),
+    # one mark and exactly three digits groups thousands where the currency has fewer decimals (review 1)
+    ("1.200", "EUR", 120000), ("12.505", "EUR", 1250500), ("1.234.567", "EUR", 123456700), ("1,200", "CHF", 120000),
+    ("CHF 120.–", "CHF", 12000), ("25.", "EUR", 2500), ("1.234,5", "EUR", 123450),
 ])
 def test_amounts_as_typed(text, code, minor):
     assert money.parse(text, code) == minor
 
 
 @pytest.mark.parametrize(("text", "code"), [
-    ("", "EUR"), ("-5", "EUR"), ("12.345", "EUR"), ("12.5", "JPY"), ("abc", "EUR"), ("NaN", "EUR"), ("Infinity", "USD"),
+    ("", "EUR"), ("-5", "EUR"), ("12.3456", "EUR"), ("12.5", "JPY"), ("abc", "EUR"), ("NaN", "EUR"),
+    ("Infinity", "USD"), ("12.34.5", "EUR"), ("1,2345", "KWD"), ("1.23,45", "EUR"),
+    ("1e3", "EUR"), ("0.125", "EUR"),
 ])
 def test_what_is_no_amount(text, code):
     assert money.parse(text, code) is None
@@ -236,18 +244,52 @@ def test_street_and_house_number():
 
 # --- the QR symbol ---------------------------------------------------------------------------------------------------
 
-def test_qr_symbol_holds_the_payload():
-    payload = epc()
+def _read(png: bytes) -> list[str]:
+    return [r.text for r in zxingcpp.read_barcodes(Image.open(io.BytesIO(png)))]
+
+
+def test_qr_symbols_read_back():
+    """What a banking app reads is exactly the payload: EPC and the Swiss QR-bill with its cross (review 9)."""
+    payload = epc(name="Verein Größe € Ünïcode", reference="", text="Beitrag 2026/1 Mia")
     modules = qrpay.matrix(payload)
     assert len(modules) == len(modules[0]) and (len(modules) - 17) % 4 == 0  # a QR version's size
-    png = qrpay.png(payload)
-    assert png.startswith(b"\x89PNG")
-    swiss = qrpay.png(qrpay.swiss_payload(bill()), swiss_cross=True)
-    assert swiss.startswith(b"\x89PNG")
-    if importlib.util.find_spec("cv2") is None:
-        pytest.skip("OpenCV is not installed: the symbol is not read back")
-    import cv2  # noqa: PLC0415 - only where installed
-    import numpy as np
+    assert _read(qrpay.png(payload)) == [payload]
+    swiss = qrpay.swiss_payload(bill(message="Beiträge 2026 – Zürich"))
+    assert _read(qrpay.png(swiss, swiss_cross=True)) == [swiss]
 
-    image = cv2.imdecode(np.frombuffer(io.BytesIO(png).getvalue(), np.uint8), cv2.IMREAD_GRAYSCALE)
-    assert cv2.QRCodeDetector().detectAndDecode(image)[0] == payload
+
+def test_swiss_cross_geometry():
+    """7 mm of the 46 mm symbol; the arms 6/32 of the cross wide and 20/32 long (Style Guide; review 3)."""
+    payload = qrpay.swiss_payload(bill())
+    n = len(qrpay.matrix(payload))
+    scale, border = 20, 4
+    image = Image.open(io.BytesIO(qrpay.png(payload, scale=scale, border=border, swiss_cross=True))).convert("L")
+    size = image.width
+    symbol = n * scale
+    side = round(symbol * 7 / 46)
+    c = size // 2
+    px = image.getpixel
+    assert px((c, c)) == 255  # the middle of the white cross
+    assert px((c + round(side * 9 / 32), c)) == 255  # inside the horizontal arm (10/32 from the middle)
+    assert px((c + round(side * 12 / 32), c)) == 0  # past its end: the black square
+    assert px((c + round(side * 4 / 32), c + round(side * 4 / 32))) == 0  # beside the arms (half width 3/32)
+    assert px((c + round(side * 2 / 32), c + round(side * 6 / 32))) == 255  # inside the vertical arm
+    assert px((c + round(side * 15 / 32), c + round(side * 15 / 32))) == 0  # the square's corner
+    assert px((c + side // 2 + 2, c)) == 255  # the white border around the square
+
+
+def test_swiss_printed_equals_the_payload():
+    """The bill prints what the code holds: transliterated, cut and split as in the payload (review 4)."""
+    long_name = "Ελλάς Fußballclub " + "N" * 80
+    payload = qrpay.swiss_payload(bill(creditor=qrpay.SwissAddress(long_name, "Rue du Lac 3-5", "8000", "Zürich", "CH"),
+                                       debtor=qrpay.SwissAddress("Mia Muster", "Hauptstr. 1", "79539", "Lörrach", "DE"),
+                                       message="Tschüss 東京"))
+    printed = qrpay.swiss_printed(payload)
+    lines = payload.split("\n")
+    assert printed.account[0] == "CH93 0076 2011 6238 5295 7"
+    assert printed.account[1] == lines[5] and len(printed.account[1]) == 70 and "Ellas" in printed.account[1]
+    assert printed.account[2] == "Rue du Lac 3-5" and printed.account[3] == "8000 Zürich"  # no CH- before Swiss
+    assert printed.debtor == ["Mia Muster", "Hauptstr. 1", "DE-79539 Lörrach"]  # the country before others
+    assert printed.additional == lines[29] and "東" not in printed.additional
+    assert printed.amount == "120.50" and printed.currency == "CHF"
+    assert printed.reference == qrpay.grouped_reference(lines[28])

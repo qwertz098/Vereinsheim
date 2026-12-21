@@ -399,6 +399,15 @@ CREATE TABLE member_export (
     file_id INTEGER REFERENCES stored_file(id) ON DELETE SET NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE fee_request_file (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor TEXT NOT NULL,
+    run_id INTEGER NOT NULL REFERENCES fee_run(id) ON DELETE CASCADE,
+    lang TEXT NOT NULL DEFAULT 'en',
+    file_id INTEGER REFERENCES stored_file(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL
+);
 """
 
 # The website's tables live with the module (app/homepage/schema.py).
