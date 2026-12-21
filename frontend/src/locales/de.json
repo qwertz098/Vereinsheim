@@ -479,9 +479,11 @@
     "feeClause": "Das unterschriebene Mandat enthält den Satz zu Rücklastschriftgebühren",
     "mandateChange": "Was hat sich geändert?",
     "mandateAmend": "Gleiches Mandat, andere Angaben",
-    "mandateAmendHint": "Das Mitglied hat ein anderes Konto oder die Referenz wurde geändert; das unterschriebene Mandat gilt weiter. Die nächste Lastschrift teilt der Bank die Änderung mit (SEPA-Änderungsangaben).",
+    "mandateAmendHint": "Das Mitglied hat ein anderes Konto oder die Referenz wurde geändert; das unterschriebene Mandat gilt weiter. Die nächste Lastschrift teilt der Bank ein anderes Konto oder eine andere Referenz mit (SEPA-Änderungsangaben).",
     "mandateNew": "Neues Mandat unterschrieben",
     "mandateNewHint": "Das Mitglied hat ein neues Mandat unterschrieben. Neue Referenz und Tag der Unterschrift eintragen. Das alte Mandat endet; ein Stopp nach einer Rücklastschrift wird aufgehoben.",
+    "mandateSameDay": "Das neue Mandat hat denselben Tag der Unterschrift wie das alte. Den Tag der neuen Unterschrift eintragen oder den Tag bestätigen.",
+    "mandateSameDayConfirm": "Auch das neue Mandat wurde am {0} unterschrieben",
     "mandateChoose": "Bitte wählen, ob das Mandat gleich bleibt oder ein neues unterschrieben wurde.",
     "mandateAmendmentPending": "Die nächste Lastschrift teilt der Bank die Änderung mit: {what}."
   },

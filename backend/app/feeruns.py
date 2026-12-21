@@ -215,9 +215,9 @@ def fee_settings_update(ctx: Context, p: FeeSettingsUpdate) -> FeeSettingsOut:
     if "remittance" in changes and remittance_problem(changes["remittance"]):
         raise CommandError("bad_remittance", 400)
     updated = current.model_copy(update=changes)
-    if current.creditor_id and current.creditor_name:  # mandates the bank saw learn the change with their next debit
-        amendments.creditor_changed(ctx.session, current.creditor_id, current.creditor_name, updated.creditor_id,
-                                    updated.creditor_name)
+    # mandates the bank saw learn the change with their next debit
+    amendments.creditor_changed(ctx.session, current.creditor_id, current.creditor_name, updated.creditor_id,
+                                updated.creditor_name)
     club_settings.store(ctx.session, "fees", updated)
     return _settings_out(ctx.session, updated, ctx.lang)
 
@@ -1365,7 +1365,7 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
         debit = _debit(s, run, item, payer, f, club, known)
         item.end_to_end_id, item.mandate_ref, item.iban_hint = debit.end_to_end_id, debit.mandate_id, payer.iban_hint
         item.amendment = ",".join(amendments.kinds(debit.amendment))
-        amendments.finalizing(payer, run, debit.amendment)  # delivered with this run (pending again if cancelled)
+        amendments.finalizing(s, payer, run, debit.amendment)  # delivered with this run (pending again if cancelled)
         debits.append(debit)
     run.status, run.finalized_at = "final", utcnow()
     run.due_on = due_on.isoformat() if others else None

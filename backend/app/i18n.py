@@ -569,6 +569,12 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "A new mandate needs a new mandate reference, one this member has never used.",
         "de": "Ein neues Mandat braucht eine neue Mandatsreferenz, die dieses Mitglied noch nie hatte.",
     },
+    "mandate_ref_replaced": {
+        "en": "The mandate reference {0} belongs to an earlier mandate of this member that a new one replaced; choose "
+              "another reference.",
+        "de": "Die Mandatsreferenz {0} gehört zu einem früheren Mandat dieses Mitglieds, das durch ein neues ersetzt "
+              "wurde; eine andere Referenz wählen.",
+    },
     "new_mandate_signed": {
         "en": "A new mandate needs the day it was signed, not before the old mandate.",
         "de": "Ein neues Mandat braucht den Tag der Unterschrift, nicht vor dem alten Mandat.",

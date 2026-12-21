@@ -83,22 +83,28 @@ def run_lines(s: Session, run: FeeRun, totals: dict[int, int]) -> list[tuple[int
 
 
 def stopped_payers(s: Session, payers: list[Member]) -> set[int]:
-    """Payers with a standing return for a stop reason (core.STOP_CODES) on the mandate they have now: its reference
+    """Payers who are not debited on the mandate they have now (`stop_days`)."""
+    return set(stop_days(s, [m for m in payers if m.mandate_ref]))
+
+
+def stop_days(s: Session, payers: list[Member]) -> dict[int, str]:
+    """Per payer with a standing return for a stop reason (core.STOP_CODES) on the mandate they have now: its reference
     or an earlier reference of the same mandate (changed as an amendment, amendments.py). Any such return counts, not
-    only the latest; only a new mandate (the member's explicit choice: new signature, new reference) lifts it."""
-    by_id = {m.id: m for m in payers if m.mandate_ref}
+    only the latest; only a new mandate (the member's explicit choice: new signature, new reference) lifts it.
+    The value is the day of the latest one."""
+    by_id = {m.id: m for m in payers}
     if not by_id:
-        return set()
+        return {}
     reversed_ids = select(Payment.reverses_id).where(Payment.reverses_id.is_not(None))
     rows = s.execute(select(FeeItem.payer_member_id, Payment.booked_on, FeeItem.mandate_ref)
                      .join(FeeItem, Payment.item_id == FeeItem.id)
                      .where(Payment.way == "return", Payment.reverses_id.is_(None), Payment.id.not_in(reversed_ids),
                             Payment.reason.in_(sorted(core.STOP_CODES)), FeeItem.payer_member_id.in_(list(by_id))))
-    out = set()
-    for pid, _booked, ref in rows:
+    out: dict[int, str] = {}
+    for pid, booked, ref in rows:
         m = by_id.get(pid or 0)
         if m is not None and (ref or "").lower() in {r.lower() for r in [m.mandate_ref or "", *aliases(m)] if r}:
-            out.add(m.id)
+            out[m.id] = max(booked, out.get(m.id, ""))
     return out
 
 

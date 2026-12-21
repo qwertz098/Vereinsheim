@@ -444,7 +444,7 @@ onMounted(async () => {
               <span v-else>{{ item.payer_name || t("fees.runs.deletedPerson") }}</span>
               <span v-if="item.family_id" class="muted small"> · {{ t("fees.runs.familyPayer") }}</span>
               <div v-if="item.iban_hint" class="muted small">{{ item.iban_hint }}</div>
-              <div v-if="item.amendment?.length" class="small amendment">{{ t("fees.runs.amendment", { what: item.amendment.map((k) => t(`fees.amendment.${k}`)).join(", ") }) }}</div>
+              <div v-if="item.amendment.length && open.status !== 'cancelled'" class="muted small" data-test="item-amendment">{{ t("fees.runs.amendment", { what: item.amendment.map((k) => t(`fees.amendment.${k}`)).join(", ") }) }}</div>
               <div v-if="item.problem" class="small" :class="['cash', 'transfer'].includes(item.problem) ? 'muted' : 'warn'">
                 {{ t(`fees.runs.problem.${item.problem === "cash" && !period.sepa ? "cashNoSepa" : item.problem}`) }}
               </div>
@@ -665,6 +665,9 @@ onMounted(async () => {
 }
 .family-cap .actions {
   margin-top: 0;
+}
+.list td:not(:last-child) {
+  overflow-wrap: anywhere; /* a long name without spaces wraps at 390 px */
 }
 tr.problem td {
   background: color-mix(in srgb, var(--warn) 8%, transparent);

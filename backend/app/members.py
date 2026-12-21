@@ -12,6 +12,7 @@ number; clubs outside the euro) are free text, kept the same way (encrypted, mas
 import json
 from collections.abc import Callable
 from datetime import date
+from itertools import chain, count
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, model_validator
@@ -378,18 +379,21 @@ def _amendment_kinds(s: Session, m: Member) -> list[Any]:
     f = fee_settings(s)
     try:
         return amendments.kinds(amendments.pending(s, m, f.creditor_id, f.creditor_name))
-    except CommandError:  # the data key is wrong: shown elsewhere
+    except CommandError as exc:
+        if exc.code != "data_key_wrong":  # shown elsewhere
+            raise
         return []
 
 
 def _default_mandate_ref(s: Session, m: Member) -> None:
-    """With bank data but no mandate reference: M-<member number> (numbers are never reused), else M-ID<id>."""
+    """With bank data but no mandate reference: M-<member number> (numbers are never reused), else M-ID<id>; never one
+    that names, or named, another mandate."""
     if not m.iban_enc or m.mandate_ref or not uses_sepa(s):
         return
-    candidate = f"M-{m.member_no}" if m.member_no else f"M-ID{m.id}"
-    if s.scalar(select(Member.id).where(func.lower(Member.mandate_ref) == candidate.lower(), Member.id != m.id)):
-        candidate = f"M-ID{m.id}"
-    m.mandate_ref = candidate
+    candidates = chain([f"M-{m.member_no}"] if m.member_no else [], [f"M-ID{m.id}"],
+                       (f"M-ID{m.id}-{n}" for n in count(2)))
+    m.mandate_ref = next(c for c in candidates
+                         if not amendments.ref_taken(s, c, m.id) and not amendments.ref_replaced(s, m, c))
 
 
 def _move_to_family(s: Session, m: Member, family_id: int | None) -> None:
@@ -411,7 +415,8 @@ DATES = ("birth_date", "joined_on", "notice_on", "left_on", "mandate_signed_on",
 def _apply(s: Session, m: Member, p: MemberFields) -> None:
     """Write the fields given in `p` to `m` (null clears)."""
     given = p.model_fields_set
-    signed_before = m.mandate_signed_on
+    old_ref, old_signed = m.mandate_ref, m.mandate_signed_on
+    new_mandate = isinstance(p, MemberUpdate) and p.mandate_change == "new"
     for name in given & REQUIRED:
         if getattr(p, name) is None:
             raise CommandError("required", 400, name)
@@ -428,15 +433,13 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
         m.member_no = p.member_no
     if (p.mandate_ref or p.mandate_signed_on) and not uses_sepa(s):
         raise CommandError("sepa_off", 409)  # a mandate only where the club collects by direct debit
-    old_mandate = (m.mandate_ref, m.iban_enc, m.iban_hint, signed_before)
-    old_iban = ""
-    if "iban" in given and m.iban_enc and m.mandate_ref:
-        try:
-            old_iban = crypto.decrypt(m.iban_enc)
-        except crypto.InvalidToken as exc:
-            raise CommandError("data_key_wrong", 500) from exc
+    touched = bool(given & {"iban", "mandate_ref"} or p.account_details)  # account details replace the IBAN
+    old_iban = amendments.plain(m.iban_enc) if touched and old_ref else ""
     if "mandate_ref" in given:
-        _unique(s, Member.mandate_ref, p.mandate_ref, m.id, "mandate_ref_taken")
+        if p.mandate_ref and amendments.ref_taken(s, p.mandate_ref, m.id):
+            raise CommandError("mandate_ref_taken", 409, p.mandate_ref)
+        if p.mandate_ref and not new_mandate and amendments.ref_replaced(s, m, p.mandate_ref):
+            raise CommandError("mandate_ref_replaced", 400, p.mandate_ref)
         m.mandate_ref = p.mandate_ref
     if "family_id" in given:
         if p.family_id is not None and s.get(Family, p.family_id) is None:
@@ -461,17 +464,6 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
         m.iban_hint = iban.masked(value)
         if value:
             m.account_enc, m.account_hint = "", ""
-    if old_mandate[0] or amendments.aliases(m):  # it has a mandate, or had one that was removed
-        # within the same mandate the next debit tells the bank what changed; a new mandate is no amendment
-        # (amendments.py, decisions 2026-12-21)
-        if getattr(p, "mandate_change", None) == "new":
-            if "mandate_signed_on" not in given or not m.mandate_signed_on or \
-                    m.mandate_signed_on < (old_mandate[3] or ""):  # signed anew: given, not before the old one
-                raise CommandError("new_mandate_signed", 400)
-            amendments.new_mandate(s, m, old_mandate[0])
-        elif old_mandate[0] and ("iban" in given or m.mandate_ref != old_mandate[0]):
-            before = old_iban if "iban" in given else amendments.plain(m.iban_enc)  # unchanged IBAN
-            amendments.mandate_changed(s, m, old_mandate[0], before, old_mandate[2])
     if "account_details" in given:
         text = account_text(p.account_details or "")
         if text and demoguard.active():
@@ -480,6 +472,21 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
         m.account_hint = account_masked(text)
         if text:
             m.iban_enc, m.iban_hint = "", ""
+    if old_ref or amendments.aliases(m):  # it has a mandate, or had one that was removed
+        # within the same mandate the next debit tells the bank what changed; a new mandate is no amendment
+        # (amendments.py, decisions 2026-12-21)
+        if new_mandate:
+            if "mandate_signed_on" not in given or not m.mandate_signed_on or \
+                    m.mandate_signed_on < max(old_signed or "", m.prev_signed_on or ""):  # signed anew
+                raise CommandError("new_mandate_signed", 400)
+            amendments.new_mandate(s, m, old_ref)
+        else:
+            if old_ref and old_signed and not (m.mandate_ref and m.mandate_signed_on):  # removed
+                m.prev_signed_on = max(old_signed, m.prev_signed_on or "")
+            if touched:
+                amendments.mandate_changed(s, m, old_ref, old_iban)
+        if not m.mandate_ref and not m.iban_enc:
+            amendments.drop_iban(m)
     if p.departments is not None:
         _set_departments(s, m, p.departments)
     if p.groups is not None:
@@ -827,7 +834,7 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
         _set_earlier(m, p.earlier)
     _default_mandate_ref(s, m)
     if m.mandate_ref and not had_mandate and p.mandate_change is None:
-        amendments.mandate_entered(s, m)
+        amendments.mandate_entered(s, m, "mandate_signed_on" in p.model_fields_set)
     _check(m)
     _follow_admissions(s, m, joined, departments)
     s.flush()

@@ -148,12 +148,13 @@ class Member(Base):
     # that carried the details (delivered once that run is final; a cancelled run leaves them pending)
     prev_mandate_ref: Mapped[str | None] = mapped_column(default=None)
     prev_iban_enc: Mapped[str] = mapped_column(default="")  # encrypted like the IBAN
-    prev_iban_hint: Mapped[str] = mapped_column(default="")
     prev_creditor_id: Mapped[str | None] = mapped_column(default=None)
     prev_creditor_name: Mapped[str | None] = mapped_column(default=None)
-    mandate_changed_on: Mapped[str | None] = mapped_column(default=None)
+    # the signature day of a mandate that was removed: a new one is not signed before it
+    prev_signed_on: Mapped[str | None] = mapped_column(default=None)
     amend_run_id: Mapped[int | None] = mapped_column(default=None)
-    # changed again after amend_run_id: that run and the prev_* values before it (JSON, encrypted), for its cancellation
+    # changed or debited again after amend_run_id: such runs with the prev_* values before each (JSON list, encrypted),
+    # should one be cancelled
     amend_before_enc: Mapped[str] = mapped_column(default="")
     # earlier references of the current mandate (changed as amendments, JSON list): a return on one of them still
     # stops direct debits; a new mandate empties it

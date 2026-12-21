@@ -181,6 +181,13 @@ def pain008(message_id: str, creditor: Creditor, collection_date: date, debits: 
 _CREDITOR_ID = re.compile(r"^[A-Z]{2}[0-9]{2}[A-Z0-9]{3}[A-Z0-9]{1,28}$")
 
 
+def same_creditor(a: str, b: str) -> bool:
+    """Two creditor identifiers name the same creditor: the business code (positions 5 to 7, "ZZZ") is the creditor's
+    own and no part of what identifies a mandate."""
+    x, y = sepa_id(a).upper(), sepa_id(b).upper()
+    return x[:4] + x[7:] == y[:4] + y[7:]
+
+
 def creditor_id_problem(creditor_id: str) -> str | None:
     """None if the creditor identifier (Gläubiger-ID) is well formed and its check digits fit, else a code."""
     cid = re.sub(r"\s+", "", creditor_id).upper()

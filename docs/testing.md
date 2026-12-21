@@ -753,3 +753,23 @@ All in `test_touch_review.py`. Finding 9 (no transition rule for the form Sie) i
 | A creditor change reaches a mandate whose IBAN is missing at the moment | `test_creditor_change_reaches_a_mandate_without_an_iban_at_the_moment` |
 | A new mandate signed on the same day as the last one can be saved; the choice also shows after the IBAN was removed | `frontend/e2e/app.spec.ts` ("a changed IBAN asks: same mandate or a new one (phone)") |
 | A long name on the member page wraps at 390 px (found by the browser test) | `frontend/e2e/app.spec.ts` ("a changed IBAN asks …") |
+
+Review of the SEPA amendment details (Fable, 2026-12-21). Findings 12, 13, 16 and 17 are wording, styling or unused code and have no test of their own.
+
+| Finding | Test |
+|---|---|
+| 1 A return stop is lifted only with a signature day on or after the return and not before the old signature | `test_amendments::test_1_a_return_stop_needs_a_new_signature`, `test_1_the_signature_day_of_a_removed_mandate_counts` |
+| 2 Account details instead of the IBAN keep the account change | `test_amendments::test_2_account_details_instead_of_the_iban_keep_the_change`, `test_2_clearing_empty_account_details_is_no_change` |
+| 3 The reference of a replaced mandate is refused, also as the default | `test_amendments::test_3_the_reference_of_a_replaced_mandate_is_refused` |
+| 4 A reference another member has or had is refused | `test_amendments::test_4_an_earlier_reference_is_not_given_to_someone_else` |
+| 5 A creditor change counts while the other value is empty | `test_amendments::test_5_a_creditor_change_while_the_other_value_is_empty` |
+| 6 A creditor change reaches a mandate removed at the moment | `test_amendments::test_6_a_creditor_change_reaches_a_mandate_removed_at_the_moment` |
+| 7 The creditor business code is no change | `test_amendments::test_7_the_business_code_is_no_change_of_the_creditor` |
+| 8 Runs cancelled in any order, also after a later run without details (the known gap): pending again | `test_amendments::test_8_cancelled_after_a_later_run_without_details`, `test_8_two_runs_with_details_cancelled`, `test_8_the_kept_state_goes_with_the_second_debit_without_details` |
+| 9 The earlier IBAN goes with the mandate and on archiving | `test_amendments::test_9_an_earlier_iban_goes_with_the_mandate`, `test_9_archiving_drops_an_earlier_iban` |
+| 15 A new mandate drops a pending creditor change | `test_amendments::test_a_new_mandate_drops_a_pending_creditor_change` |
+| 10 A new mandate with the old signature day is asked about once | `frontend/e2e/app.spec.ts` ("a changed IBAN asks: same mandate or a new one (phone)") |
+| 18 An earlier signature day alone asks nothing | `frontend/e2e/app.spec.ts` ("a changed IBAN asks: same mandate or a new one (phone)") |
+| 11 No amendment details on the items of a cancelled run | `frontend/e2e/app.spec.ts` ("amendment details show on the member and in the run, not in a cancelled one (phone)") |
+| 14 The pending note, the run's count and the item line are shown, at 390 px | `frontend/e2e/app.spec.ts` ("amendment details show on the member and in the run, not in a cancelled one (phone)") |
+| A long name without spaces wraps in the fee run at 390 px (found by the browser test) | `frontend/e2e/app.spec.ts` ("amendment details show on the member and in the run, not in a cancelled one (phone)") |

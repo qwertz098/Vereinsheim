@@ -556,7 +556,7 @@ def test_decision_4_the_previous_mandate_is_kept_on_a_change(admin):
     admin.patch(f"{API}/members/{single['id']}", json={"mandate_ref": "NEU-2", "mandate_signed_on": SIGNED})
     with db.session() as s:
         m = s.get(Member, single["id"])
-        assert m.prev_mandate_ref == before["mandate_ref"] and m.prev_iban_hint and m.mandate_changed_on
+        assert m.prev_mandate_ref == before["mandate_ref"] and m.prev_iban_enc
     admin.patch(f"{API}/members/{single['id']}", json={"iban": IBAN})
     with db.session() as s:  # until a run delivers the details, what the bank knows stays (amendments.py)
         assert s.get(Member, single["id"]).prev_mandate_ref == before["mandate_ref"]

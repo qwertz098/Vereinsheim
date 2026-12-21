@@ -127,12 +127,16 @@ Click a claim to see its history (date, way, amount, who, note) and to record by
 
 ### Mandate changes
 
-When the IBAN, mandate reference or signature day of a member with a mandate changes, the member page asks **what changed**:
+When the IBAN or mandate reference of a member with a mandate changes, or a later signature day is entered, the member page asks **what changed**:
 
 - **Same mandate, other details:** the member moved to another account (at the same or another bank) or the reference was changed; the signed mandate stays valid. The member's **next direct debit tells the bank what changed** (SEPA amendment details): the earlier reference, the earlier IBAN when the new account is at the same bank, otherwise *SMNDA* (new account, as the SEPA rules ask since November 2016). The debit stays *recurring* (RCUR). The member page and the draft run show which debits carry such details. Several changes before the next debit are told once, against what the bank last saw; a change back needs no details.
-- **New mandate signed:** the member signed a new mandate. Give it a **new reference** (one the member never had) and the **day it was signed**. A new mandate is no amendment: no details go to the bank, pending ones are dropped, and it alone lifts a stop after a returned debit. If the old mandate was removed from the member first, a reference the member never had counts as a new mandate.
+- **New mandate signed:** the member signed a new mandate. Give it a **new reference** (one the member never had) and the **day it was signed**. A new mandate is no amendment: no details go to the bank, pending ones are dropped, and it alone lifts a stop after a returned debit. If the signature day is still that of the old mandate, the page asks once whether it is right. If the old mandate was removed from the member first, a reference the member never had counts as a new mandate only together with its signature day, not before the old signature nor before the return that stopped the payer; otherwise it is the old mandate with another reference, and a stop stays.
 
-A change of the club's **creditor identifier or name** (*Fees › Settings*) is told to the bank with the next debit of every mandate it has already seen. Details count as delivered once a run is made final; if the run is cancelled, the next run carries them again. Changes before a mandate's first debit need no details.
+A change of the club's **creditor identifier or name** (*Fees › Settings*) is told to the bank with the next debit of every mandate it has already seen. A change of only the business code in the creditor identifier (positions 5 to 7, usually *ZZZ*) needs no details. Details count as delivered once a run is made final; if the run is cancelled, the next run carries them again, also when a later run without details has gone out since. Changes before a mandate's first debit need no details.
+
+A mandate reference stands for **one mandate only**: one that another member has or had, or that belongs to a replaced mandate of the same member, is refused.
+
+**What is kept:** the earlier IBAN stays with the member, encrypted, until the change is told and the member was debited twice more without a change. It goes at once when IBAN and mandate reference are removed or the member is archived; if that mandate is used again later, the next debit says *SMNDA*. The earlier references stay, so that a stop after a returned debit still counts.
 
 ## Sign-ups
 

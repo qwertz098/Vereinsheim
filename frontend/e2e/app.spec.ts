@@ -923,14 +923,72 @@ test("a changed IBAN asks: same mandate or a new one (phone)", async ({ admin, a
   await expect.poll(async () => (await api<{ mandate_ref: string }>("GET", `/members/${m.id}`)).mandate_ref).toBe(`${m.mandate_ref}-NEU`);
   await expect(admin.getByRole("group", { name: "What changed?" })).toBeHidden();
   await expectNoOverflow(admin, "the member after a new mandate (phone)");
-  // another new mandate signed on the same day: the unchanged day is sent along
+  // another new mandate with the signature day untouched: asked once, then the unchanged day is sent along
   await admin.getByLabel("Mandate reference").fill(`${m.mandate_ref}-NEU2`);
   await admin.getByLabel("New mandate signed").check();
   await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByRole("alert").filter({ hasText: "same signature day" })).toBeVisible();
+  await expectNoOverflow(admin, "the question about the signature day (phone)");
+  expect((await api<{ mandate_ref: string }>("GET", `/members/${m.id}`)).mandate_ref).toBe(`${m.mandate_ref}-NEU`);
+  await admin.getByLabel("The new mandate was signed on").check();
+  await admin.getByRole("button", { name: "Save" }).click();
   await expect.poll(async () => (await api<{ mandate_ref: string }>("GET", `/members/${m.id}`)).mandate_ref).toBe(`${m.mandate_ref}-NEU2`);
+  // an earlier signature day alone is a correction, a later one may be a new mandate
+  await admin.getByLabel("Mandate signed on").fill(signed);
+  await expect(admin.getByRole("group", { name: "What changed?" })).toBeHidden();
+  await admin.getByLabel("Mandate signed on").fill(daysAgo(0));
+  await expect(admin.getByRole("group", { name: "What changed?" })).toBeVisible();
+  await admin.getByLabel("Mandate signed on").fill(daysAgo(1));
   // the IBAN was removed, the mandate kept: entering one asks too
   await api("PATCH", `/members/${m.id}`, { iban: null });
   await admin.reload();
   await admin.getByLabel("IBAN", { exact: true }).fill("DE62370400440532013001");
   await expect(admin.getByRole("group", { name: "What changed?" })).toBeVisible();
+});
+
+test("amendment details show on the member and in the run, not in a cancelled one (phone)", async ({ admin, api }) => {
+  // the answers are completed here: real details would need final runs on the shared server first
+  await api("PATCH", "/fees/settings", CREDITOR);
+  const rates = await api<{ items: { department_id: number | null }[] }>("GET", "/fees/rates");
+  if (!rates.items.some((r) => r.department_id === null)) await api("POST", "/fees/rates", { amount_cents: 6000, valid_from: "2020-01-01" });
+  const m = await api<{ id: number }>("POST", "/members", { first_name: "Ada", last_name: `Angabe${LONG}`, joined_on: "2020-01-01",
+    iban: "DE89370400440532013000", account_holder: "Ada Angabe", mandate_signed_on: daysAgo(30) });
+  const kinds = ["mandate_ref", "account", "creditor_id", "creditor_name"];
+  await admin.route(`**/api/v1/members/${m.id}`, async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...(await answer.json()), mandate_amendment: kinds } });
+  });
+  await admin.setViewportSize(PHONE);
+  await admin.goto(`/admin/members/${m.id}`);
+  await expect(admin.locator('[data-test="mandate-amendment"]')).toContainText("earlier mandate reference, new account (SMNDA)");
+  await expectNoOverflow(admin, "the pending amendment on the member (phone)");
+
+  const drafts = async () => {
+    const all = await api<{ items: { id: number; status: string; period_start: string }[] }>("GET", "/fees/runs");
+    for (const run of all.items.filter((r) => r.status === "draft" && r.period_start === "2026-01-01")) {
+      await api("DELETE", `/fees/runs/${run.id}`);
+    }
+  };
+  await drafts();
+  try {
+    const run = await api<{ id: number }>("POST", "/fees/runs", { period_start: "2026-01-01", unfinished_ok: true });
+    let status = "draft";
+    await admin.route(`**/api/v1/fees/runs/${run.id}`, async (route) => {
+      const answer = await route.fetch();
+      const body = (await answer.json()) as { items: { payer_member_id: number }[] };
+      const items = body.items.map((i) => (i.payer_member_id === m.id ? { ...i, amendment: kinds } : i));
+      await route.fulfill({ response: answer, json: { ...body, status, amended: 1, items } });
+    });
+    await admin.goto(`/admin/fees/runs?run=${run.id}`);
+    await expect(admin.locator('[data-test="amended"]')).toContainText("1 direct debit will tell the bank");
+    await expect(admin.locator('[data-test="item-amendment"]')).toHaveText(/^Amendment details: earlier mandate reference, new account/);
+    await expectNoOverflow(admin, "a draft with amendment details (phone)");
+    await admin.locator('[data-test="item-amendment"]').scrollIntoViewIfNeeded();
+    status = "cancelled"; // its details count as never delivered
+    await admin.goto(`/admin/fees/runs?run=${run.id}`);
+    await expect(admin.getByText("Ada Angabe").first()).toBeVisible();
+    await expect(admin.locator('[data-test="amended"], [data-test="item-amendment"]')).toHaveCount(0);
+  } finally {
+    await drafts();
+  }
 });

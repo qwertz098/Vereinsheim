@@ -33,6 +33,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import ColumnElement, func, select, text
 from sqlalchemy.orm import Session
 
+from . import amendments
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, command
 from .dates import parse, today
@@ -105,6 +106,7 @@ def archive_member(s: Session, m: Member) -> None:
     if (family := _family_paid(s, m)) is not None:  # the family's fees would go to nobody
         raise CommandError("archive_family_payer", 409, family)
     m.archived_on = day.isoformat()
+    amendments.drop_iban(m)  # an earlier IBAN is no longer needed
     for hook in _ARCHIVED:
         hook(s, m.id)
     mark_due(s, [m])

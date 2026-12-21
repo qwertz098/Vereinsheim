@@ -4,7 +4,8 @@ final run, pending again after a cancelled one, a new mandate is no amendment an
 import pytest
 from sqlalchemy import select
 
-from app import db, iban, sepa
+from app import crypto, db, iban, sepa
+from app.dates import today
 from app.models import FeeItem, FeeRun, Member
 
 from .test_feeruns import SCHEMA, WHEN
@@ -206,39 +207,50 @@ def test_a_change_after_delivery_starts_from_what_the_bank_knows(admin):
 def test_a_new_mandate_is_no_amendment(admin):
     run, mum, *_ = club_with_run(admin)
     old = mum["mandate_ref"]
-    today = run["finalized_at"][:10]
+    day = today().isoformat()
     r = admin.patch(f"{API}/members/{mum['id']}", json={"iban": OTHER_BANK, "mandate_change": "new"})
     assert r.json()["code"] == "new_mandate_signed"
     r = admin.patch(f"{API}/members/{mum['id']}", json={"iban": OTHER_BANK, "mandate_change": "new",
                                                          "mandate_ref": "NEU-EVA", "mandate_signed_on": "2020-01-01"})
     assert r.json()["code"] == "new_mandate_signed"  # not signed before the old mandate
     r = admin.patch(f"{API}/members/{mum['id']}", json={"iban": OTHER_BANK, "mandate_change": "new",
-                                                         "mandate_signed_on": today})
+                                                         "mandate_signed_on": day})
     assert r.json()["code"] == "new_mandate_ref"  # a new mandate needs a new reference
     r = admin.patch(f"{API}/members/{mum['id']}", json={"mandate_ref": old.lower(), "mandate_change": "new",
-                                                         "mandate_signed_on": today})
+                                                         "mandate_signed_on": day})
     assert r.json()["code"] == "new_mandate_ref"
-    eva = patch(admin, mum["id"], iban=OTHER_BANK, mandate_ref="NEU-EVA", mandate_signed_on=today,
+    eva = patch(admin, mum["id"], iban=OTHER_BANK, mandate_ref="NEU-EVA", mandate_signed_on=day,
                 mandate_change="new")
     assert eva["mandate_amendment"] == []
     final = next_run(admin)
     assert final["amended"] == 0 and "AmdmntInd" not in file_of(admin, final)
-    # a new mandate also drops a pending creditor change for this mandate (signed with the new data)
     with db.session() as s:
         assert s.get(Member, mum["id"]).mandate_aliases == "[]"
+
+
+def test_a_new_mandate_drops_a_pending_creditor_change(admin):
+    """It was signed with the club's new data; the other mandates still tell the change."""
+    run, mum, *_ = club_with_run(admin)
+    admin.patch(f"{API}/fees/settings", json={"creditor_id": "DE79ZZZ01234567890"})
+    eva = patch(admin, mum["id"], mandate_ref="NEU-EVA", mandate_signed_on=today().isoformat(), mandate_change="new")
+    assert eva["mandate_amendment"] == []
+    with db.session() as s:
+        assert s.get(Member, mum["id"]).prev_creditor_id is None
+    draft = next_run(admin, final=False)
+    assert item(draft, "Eva Muster")["amendment"] == [] and item(draft, "Jo Muster")["amendment"] == ["creditor_id"]
 
 
 def test_only_a_new_mandate_lifts_a_return_stop(admin):
     run, mum, kid, single, ida = club_with_run(admin)
     jo = by_payer(admin)["Jo Muster"]
     admin.post(f"{API}/payments/claims/{jo['item_id']}/return", json={"reason": "MD06"})
-    today = run["finalized_at"][:10]
+    day = today().isoformat()
     # an amendment (other reference, other signature day) is the same mandate: still stopped
-    patch(admin, single["id"], mandate_ref="JO-2", mandate_signed_on=today, mandate_change="amend")
+    patch(admin, single["id"], mandate_ref="JO-2", mandate_signed_on=day, mandate_change="amend")
     draft = next_run(admin, final=False)
     assert item(draft, "Jo Muster")["problem"] == "return_stop"
     admin.delete(f"{API}/fees/runs/{draft['id']}")
-    patch(admin, single["id"], mandate_ref="JO-3", mandate_signed_on=today, iban=OTHER_BANK, mandate_change="new")
+    patch(admin, single["id"], mandate_ref="JO-3", mandate_signed_on=day, iban=OTHER_BANK, mandate_change="new")
     draft = next_run(admin, final=False)
     assert item(draft, "Jo Muster")["problem"] == ""
 
@@ -293,7 +305,7 @@ def test_rotate_key_reencrypts_the_kept_iban(admin, monkeypatch):
     """The IBAN kept for the details is encrypted like the IBAN: changing the key must re-encrypt it too."""
     from cryptography.fernet import Fernet
 
-    from app import cli, crypto
+    from app import cli
     from app.config import settings
 
     run, mum, *_ = club_with_run(admin)
@@ -346,7 +358,7 @@ def test_changed_again_before_the_delivering_run_is_cancelled(admin):
 def test_rotate_key_reencrypts_the_state_before_a_run(admin, monkeypatch):
     from cryptography.fernet import Fernet
 
-    from app import cli, crypto
+    from app import cli
     from app.config import settings
 
     run, mum, *_ = club_with_run(admin)
@@ -373,9 +385,9 @@ def test_a_mandate_entered_after_the_old_one_was_removed(admin, again):
     run, mum, kid, single, ida = club_with_run(admin)
     jo = by_payer(admin)["Jo Muster"]
     admin.post(f"{API}/payments/claims/{jo['item_id']}/return", json={"reason": "MD06"})
-    old, today = single["mandate_ref"], run["finalized_at"][:10]
+    old, day = single["mandate_ref"], today().isoformat()
     patch(admin, single["id"], iban=None, mandate_ref=None, mandate_signed_on=None)
-    body = {"iban": OTHER_BANK, "mandate_signed_on": today}
+    body = {"iban": OTHER_BANK, "mandate_signed_on": day}
     if again == "explicit":  # said to be new, but with the old reference
         r = admin.patch(f"{API}/members/{single['id']}", json={**body, "mandate_ref": old, "mandate_change": "new"})
         assert r.json()["code"] == "new_mandate_ref"
@@ -405,3 +417,192 @@ def test_creditor_change_reaches_a_mandate_without_an_iban_at_the_moment(admin):
     patch(admin, mum["id"], iban=None)
     admin.patch(f"{API}/fees/settings", json={"creditor_id": "DE79ZZZ01234567890"})
     assert patch(admin, mum["id"], iban=EVA_IBAN)["mandate_amendment"] == ["creditor_id"]
+
+
+# --- review 2026-12-21 (docs/testing.md) ------------------------------------------------------------------------------
+
+def cancel(admin, run):
+    r = admin.post(f"{API}/fees/runs/{run['id']}/cancel", json={"reason": "Bank refused"})
+    assert r.status_code == 200, r.text
+
+
+def later_run(admin, start):
+    run = admin.post(f"{API}/fees/runs", json={"period_start": start, "unfinished_ok": True}).json()
+    r = admin.post(f"{API}/fees/runs/{run['id']}/finalize", json={"collection_date": WHEN})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def pending_of(admin, member_id):
+    return admin.get(f"{API}/members/{member_id}").json()["mandate_amendment"]
+
+
+@pytest.mark.parametrize("signed", ["not given", "before the return", "today"])
+def test_1_a_return_stop_needs_a_new_signature(admin, signed):
+    """The reference removed and another entered is a new mandate only with a signature day on or after the return."""
+    from datetime import timedelta
+
+    from .test_feeruns import setup_club
+
+    mum, kid, single, *_ = setup_club(admin)
+    patch(admin, single["id"], mandate_ref="TOM-X")
+    final_run(admin)
+    jo = by_payer(admin)["Jo Muster"]
+    admin.post(f"{API}/payments/claims/{jo['item_id']}/return", json={"reason": "MD06"})
+    patch(admin, single["id"], iban=None, mandate_ref=None)  # the signature day stays
+    day = {"before the return": today() - timedelta(days=1), "today": today()}.get(signed)
+    patch(admin, single["id"], iban=JO_IBAN, mandate_ref="TOM-Y",
+          **({"mandate_signed_on": day.isoformat()} if day else {}))
+    problem = item(next_run(admin, final=False), "Jo Muster")["problem"]
+    assert problem == ("" if signed == "today" else "return_stop")
+
+
+def test_1_the_signature_day_of_a_removed_mandate_counts(admin):
+    run, mum, *_ = club_with_run(admin)
+    day = today().isoformat()
+    patch(admin, mum["id"], mandate_signed_on=day)
+    patch(admin, mum["id"], iban=None, mandate_ref=None, mandate_signed_on=None)
+    body = {"iban": EVA_IBAN, "mandate_ref": "NEU-EVA", "mandate_signed_on": mum["mandate_signed_on"]}
+    r = admin.patch(f"{API}/members/{mum['id']}", json=body | {"mandate_change": "new"})
+    assert r.json()["code"] == "new_mandate_signed"
+    assert "mandate_ref" in patch(admin, mum["id"], **body)["mandate_amendment"]  # signed earlier: the old mandate
+
+
+def test_2_account_details_instead_of_the_iban_keep_the_change(admin):
+    run, mum, *_ = club_with_run(admin)
+    patch(admin, mum["id"], account_details="Konto 12345678 bei der Beispielbank")
+    assert patch(admin, mum["id"], iban=OTHER_BANK)["mandate_amendment"] == ["account"]
+    _, d = details(tx_of(file_of(admin, next_run(admin)), "Eva Muster"))
+    assert d.find(f"{NS}OrgnlDbtrAcct/{NS}Id/{NS}Othr/{NS}Id").text == "SMNDA"
+
+
+def test_2_clearing_empty_account_details_is_no_change(admin):
+    run, mum, *_ = club_with_run(admin)
+    assert patch(admin, mum["id"], account_details=None)["mandate_amendment"] == []
+
+
+def test_3_the_reference_of_a_replaced_mandate_is_refused(admin):
+    run, mum, *_ = club_with_run(admin)
+    old, day = mum["mandate_ref"], today().isoformat()
+    patch(admin, mum["id"], mandate_ref="NEU-1", mandate_signed_on=day, mandate_change="new")
+    r = admin.patch(f"{API}/members/{mum['id']}", json={"mandate_ref": old.lower(), "mandate_change": "amend"})
+    assert r.status_code == 400 and r.json()["code"] == "mandate_ref_replaced"
+    # nor is it given by default
+    m = patch(admin, mum["id"], mandate_ref=None)
+    assert m["mandate_ref"] == f"M-ID{mum['id']}"
+
+
+def test_4_an_earlier_reference_is_not_given_to_someone_else(admin):
+    run, mum, kid, single, ida = club_with_run(admin)
+    old = mum["mandate_ref"]
+    patch(admin, mum["id"], mandate_ref="EVA-2")
+    r = admin.patch(f"{API}/members/{single['id']}", json={"mandate_ref": old.lower()})
+    assert r.status_code == 409 and r.json()["code"] == "mandate_ref_taken"
+    # a new mandate forgets the earlier references, the final run still holds them
+    patch(admin, mum["id"], mandate_ref="EVA-3", mandate_signed_on=today().isoformat(), mandate_change="new")
+    r = admin.patch(f"{API}/members/{single['id']}", json={"mandate_ref": old})
+    assert r.status_code == 409 and r.json()["code"] == "mandate_ref_taken"
+    # a reference no final run debited, kept only as an earlier one of a mandate
+    patch(admin, ida["id"], iban=JO_IBAN, account_holder="Ida", mandate_ref="IDA-1")
+    patch(admin, ida["id"], mandate_ref="IDA-2")
+    r = admin.patch(f"{API}/members/{single['id']}", json={"mandate_ref": "IDA-1"})
+    assert r.status_code == 409 and r.json()["code"] == "mandate_ref_taken"
+
+
+@pytest.mark.parametrize("empty,change,kind", [
+    ({"creditor_name": ""}, {"creditor_id": "DE79ZZZ01234567890"}, "creditor_id"),
+    ({"creditor_id": ""}, {"creditor_name": "TSV Neu"}, "creditor_name")])
+def test_5_a_creditor_change_while_the_other_value_is_empty(admin, empty, change, kind):
+    club_with_run(admin)
+    before = admin.get(f"{API}/fees/settings").json()
+    for body in (empty, change, {k: before[k] for k in empty}):
+        assert admin.patch(f"{API}/fees/settings", json=body).status_code == 200
+    draft = next_run(admin, final=False)
+    assert [item(draft, n)["amendment"] for n in ("Eva Muster", "Jo Muster")] == [[kind], [kind]]
+
+
+def test_6_a_creditor_change_reaches_a_mandate_removed_at_the_moment(admin):
+    run, mum, *_ = club_with_run(admin)
+    patch(admin, mum["id"], iban=None, mandate_ref=None)
+    admin.patch(f"{API}/fees/settings", json={"creditor_id": "DE79ZZZ01234567890"})
+    m = patch(admin, mum["id"], iban=OTHER_BANK)
+    assert m["mandate_ref"] == mum["mandate_ref"] and m["mandate_amendment"] == ["account", "creditor_id"]
+
+
+def test_7_the_business_code_is_no_change_of_the_creditor(admin):
+    club_with_run(admin)
+    admin.patch(f"{API}/fees/settings", json={"creditor_id": "DE98ABC09999999999"})
+    draft = next_run(admin, final=False)
+    assert draft["amended"] == 0
+    admin.patch(f"{API}/fees/settings", json={"creditor_id": "DE79ABC01234567890"})
+    assert admin.get(f"{API}/fees/runs/{draft['id']}").json()["amended"] == 2
+
+
+@pytest.mark.parametrize("order", ["only the carrier", "newest first", "oldest first"])
+def test_8_cancelled_after_a_later_run_without_details(admin, order):
+    """Run A told the bank, run B went out without details; A is cancelled (with or without B): the next debit tells
+    the change again."""
+    run, mum, *_ = club_with_run(admin)
+    patch(admin, mum["id"], mandate_ref="NEU-EVA", iban=SAME_BANK)
+    a, b = next_run(admin), later_run(admin, "2027-01-01")
+    assert (a["amended"], b["amended"]) == (1, 0) and pending_of(admin, mum["id"]) == []
+    for r in {"only the carrier": [a], "newest first": [b, a], "oldest first": [a, b]}[order]:
+        cancel(admin, r)
+    assert pending_of(admin, mum["id"]) == ["mandate_ref", "iban"]
+    _, d = details(tx_of(file_of(admin, later_run(admin, "2027-07-01")), "Eva Muster"))
+    assert d.find(f"{NS}OrgnlMndtId").text == mum["mandate_ref"]
+    assert d.find(f"{NS}OrgnlDbtrAcct/{NS}Id/{NS}IBAN").text == EVA_IBAN
+
+
+@pytest.mark.parametrize("newest_first", [True, False])
+def test_8_two_runs_with_details_cancelled(admin, newest_first):
+    """Each told a change of its own: with both cancelled the bank still knows the first state."""
+    run, mum, *_ = club_with_run(admin)
+    patch(admin, mum["id"], mandate_ref="NEU-1")
+    a = next_run(admin)
+    patch(admin, mum["id"], mandate_ref="NEU-2")
+    b = later_run(admin, "2027-01-01")
+    for r in (b, a) if newest_first else (a, b):
+        cancel(admin, r)
+    _, d = details(tx_of(file_of(admin, later_run(admin, "2027-07-01")), "Eva Muster"))
+    assert d.find(f"{NS}OrgnlMndtId").text == mum["mandate_ref"]
+
+
+def test_8_the_kept_state_goes_with_the_second_debit_without_details(admin):
+    run, mum, *_ = club_with_run(admin)
+    patch(admin, mum["id"], iban=SAME_BANK)
+    next_run(admin)
+    kept = []
+    for start in ("2027-01-01", "2027-07-01"):
+        later_run(admin, start)
+        with db.session() as s:
+            kept.append(s.get(Member, mum["id"]).amend_before_enc != "")
+    assert kept == [True, False]
+
+
+def test_9_an_earlier_iban_goes_with_the_mandate(admin):
+    run, mum, *_ = club_with_run(admin)
+    patch(admin, mum["id"], iban=SAME_BANK)
+    next_run(admin)
+    patch(admin, mum["id"], iban=OTHER_BANK)  # the state before the run is kept too
+    patch(admin, mum["id"], iban=None, mandate_ref=None, mandate_signed_on=None)
+    with db.session() as s:
+        m = s.get(Member, mum["id"])
+        assert m.prev_iban_enc == "" and EVA_IBAN not in crypto.decrypt(m.amend_before_enc)
+        assert m.prev_mandate_ref == mum["mandate_ref"] and m.mandate_aliases != "[]"  # a return stop still counts
+
+
+@pytest.mark.parametrize("change", ["iban", "mandate_ref"])
+def test_9_archiving_drops_an_earlier_iban(admin, change):
+    from app import archive
+
+    run, mum, kid, single, ida = club_with_run(admin)
+    patch(admin, single["id"], **({"iban": SAME_BANK} if change == "iban" else {"mandate_ref": "JO-2"}))
+    with db.session(write=True) as s:
+        m = s.get(Member, single["id"])
+        m.left_on = "2026-06-30"
+        archive.archive_member(s, m)
+        assert (m.prev_iban_enc == "") == (change == "iban")
+        archive.unarchive_member(m)
+    # back again: another account whose bank is no longer known; the same account is not told as changed
+    assert pending_of(admin, single["id"]) == (["account"] if change == "iban" else ["mandate_ref"])

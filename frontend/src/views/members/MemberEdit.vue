@@ -295,19 +295,31 @@ function body(): Record<string, unknown> {
   return out;
 }
 
-// A member with a mandate whose IBAN, reference or signature day changes: the same mandate with other details (the
-// next debit tells the bank, backend amendments.py) or a newly signed mandate; asked, never guessed.
+// A member with a mandate whose IBAN or reference changes, or that was signed later: the same mandate with other
+// details (the next debit tells the bank, backend amendments.py) or a newly signed mandate; asked, never guessed. An
+// earlier signature day alone is a correction: no new mandate, nothing to tell.
 const mandateChoice = computed(() => {
   const m = loaded.value;
   const f = form.value;
   if (isNew.value || !m || !f || !look.sepa || !m.mandate_ref || !(m.has_iban || m.mandate_signed_on) || f.removeIban) return false;
-  return !!f.iban || f.mandate_ref !== (m.mandate_ref ?? "") || f.mandate_signed_on !== (m.mandate_signed_on ?? "");
+  return !!f.iban || f.mandate_ref !== (m.mandate_ref ?? "") || f.mandate_signed_on > (m.mandate_signed_on ?? "");
 });
 const mandateChoiceMissing = ref(false);
+// a new mandate with the signature day of the old one: rarely right, easily forgotten, so saving asks once
+const mandateSameDay = computed(() => mandateChoice.value && form.value?.mandate_change === "new"
+  && !!form.value.mandate_signed_on && form.value.mandate_signed_on === loaded.value?.mandate_signed_on);
+const sameDayAsked = ref(false);
+const sameDayConfirmed = ref(false);
+watch(mandateSameDay, () => (sameDayAsked.value = sameDayConfirmed.value = false));
 
 async function save(): Promise<void> {
   mandateChoiceMissing.value = mandateChoice.value && !form.value?.mandate_change;
   if (mandateChoiceMissing.value) {
+    document.getElementById("mandate-change")?.scrollIntoView({ block: "center" });
+    return;
+  }
+  if (mandateSameDay.value && !sameDayConfirmed.value) {
+    sameDayAsked.value = true;
     document.getElementById("mandate-change")?.scrollIntoView({ block: "center" });
     return;
   }
@@ -823,8 +835,12 @@ watch(
           <span><strong>{{ t("members.mandateNew") }}</strong><br /><span class="muted">{{ t("members.mandateNewHint") }}</span></span>
         </label>
         <p v-if="mandateChoiceMissing && !form.mandate_change" class="note warn" role="alert">{{ t("members.mandateChoose") }}</p>
+        <div v-if="mandateSameDay && sameDayAsked" class="note warn" role="alert">
+          <p>{{ t("members.mandateSameDay") }}</p>
+          <label class="check"><input v-model="sameDayConfirmed" type="checkbox" /> {{ t("members.mandateSameDayConfirm", [formatDay(form.mandate_signed_on, locale)]) }}</label>
+        </div>
       </fieldset>
-      <p v-if="loaded?.mandate_amendment?.length" class="note">
+      <p v-if="loaded?.mandate_amendment.length" class="note" data-test="mandate-amendment">
         {{ t("members.mandateAmendmentPending", { what: loaded.mandate_amendment.map((k) => t(`fees.amendment.${k}`)).join(", ") }) }}
       </p>
       <div v-if="loaded?.has_iban || loaded?.has_account_details" class="actions">
