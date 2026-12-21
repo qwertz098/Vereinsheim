@@ -1294,10 +1294,11 @@ def _merge_module_texts() -> None:
     from .homepage.messages import MESSAGES as homepage
     from .payments.messages import MESSAGES as payments
     from .pettycash.messages import MESSAGES as pettycash
+    from .privacy.messages import MESSAGES as privacy
     from .training.messages import MESSAGES as training
 
     for code, texts in [*homepage.items(), *attendance.items(), *pettycash.items(), *payments.items(),
-                        *coachpay.items(), *competitions.items(), *training.items()]:
+                        *coachpay.items(), *competitions.items(), *training.items(), *privacy.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts

@@ -90,6 +90,7 @@ def load_commands() -> None:
     from .training import public as _tr_public  # noqa: F401
     from .training import settings as _tr_settings  # noqa: F401
     from .training import stats as _tr_stats  # noqa: F401
+    from .privacy import admin as _privacy_admin  # noqa: F401
 
 
 def create_app() -> FastAPI:

@@ -361,6 +361,19 @@ Choose the text and the language; the default is shown above the field. Placehol
 
 Everything except the member list is a module you can switch off if your club does not use it: fees and SEPA, the sign-up portal, attendance lists, messages. A module switched off disappears from the app; its data stays and is back when you switch it on again.
 
+### Privacy notice
+
+*Settings › Privacy notice* writes a privacy notice for your club in German and English (GDPR Art. 13 and 14). It is a **template, not legal advice**: have it checked by a professional (data protection officer, lawyer, your sports federation) before you publish it.
+
+- **What Vereinsheim knows by itself:** which modules are on and what they process (member records, consents, fees and bank data, sign-ups, attendance lists and coach links, messages by e-mail and WhatsApp, the club's mailboxes, the website, petty cash, coach payments, competitions), how long data is kept (the archive's retention years, sign-ups, the message log, backups), whether e-mail goes through a provider, whether WhatsApp runs over the Cloud API (Meta as processor, transfer to the USA) and where backups are pushed. A module switched off has no paragraph; switch it on and the draft has one.
+- **What you answer:** the controller (name, address, e-mail), who represents the club, a data protection officer if you have one, where the server runs, who runs the mail and backup servers, federations and insurance that receive data, and the federal state of your seat: Vereinsheim then names the supervisory authority (for clubs in Bavaria the Landesamt für Datenschutzaufsicht). Outside Germany choose *Another country* and write the authority yourself. *Further notes* are added at the end as you write them (Markdown). What you type is shown as text: an address cannot add a link or a heading.
+- **Draft:** shows the notice in both languages as it is now. *Still missing* lists what a version needs.
+- **Improve the wording with an AI:** *Copy prompt* copies a prompt with the facts of the app, your answers and the draft, asking an AI assistant to improve the wording without inventing anything and to list open questions. It never holds member data. Paste the answer under *Edit text*.
+- **Versions:** *Save as version* keeps the text (generated or edited, with a note) and what it was made from. *Compare* shows the lines added and removed between two versions in the language chosen above. A version that was never published can be deleted; published ones stay as the record of what members were told.
+- **Publish:** makes the version the club's privacy notice, as the next version of the privacy document that the sign-up portal, the coach page and the website link in their footer. The terms page takes at most 20,000 characters per language.
+
+Good to know: the notice changes when you switch a module on or off or change a setting it names; save and publish a new version then.
+
 ### Administrators
 
 Everyone who works in the administration has their own login and one or more **roles**. The roles decide what the account sees and may change; the server checks every request, the app only hides what would be refused.
