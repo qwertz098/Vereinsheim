@@ -106,6 +106,9 @@ def test_seed_is_deterministic(tmp_path):
 @pytest.mark.parametrize("day", [date(2027, 1, 1), date(2027, 7, 1), date(2026, 12, 31)])
 def test_seed_works_on_any_day(tmp_path, monkeypatch, day):
     import app.dates
+    from app.main import load_commands
+
+    load_commands()  # the seed runs through the commands; without this the test only passed after others
 
     class Fixed(datetime):
         @classmethod
