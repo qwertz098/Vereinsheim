@@ -1,19 +1,17 @@
 <script setup lang="ts">
-// A coach writes for the website through a personal link (/redaktion#<token>): posts and dates of their own
+// The website part of the coach's link (/coach#<token>, CoachApp.vue): posts and dates of the coach's own
 // departments, with photos and the people on them. Everything goes to the editors for review.
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
 
 import { api, ApiError } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import EventForm from "../../components/homepage/EventForm.vue";
 import PhotoPanel from "../../components/homepage/PhotoPanel.vue";
 import PostForm from "../../components/homepage/PostForm.vue";
-import PublicFrame from "../../components/PublicFrame.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
-import { forgetLink, linkToken } from "../../publicLink";
+import type { CoachAuth } from "./types";
 import { eventDraft, eventPayload, postDraft, type EventDraft, type PostDraft } from "../../site/drafts";
 import { coachEditing } from "../../site/editing";
 import type { EventItem, PostDetail, PostItem } from "../../site/types";
@@ -30,11 +28,12 @@ interface Start {
   expires_at: string | null;
 }
 
-const KIND = "homepage";
+const props = defineProps<{ auth: CoachAuth }>();
+const emit = defineEmits<{ invalid: [] }>();
 const { t, locale } = useI18n();
-const token = linkToken(KIND, useRouter());
+const auth = props.auth;
 const start = ref<Start | null>(null);
-const editing = coachEditing(token, () => start.value?.groups ?? []);
+const editing = coachEditing(auth, () => start.value?.groups ?? []);
 const state = ref<"loading" | "ready" | "invalid" | "failed">("loading");
 const loadError = ref<unknown>(null);
 const post = ref<{ item: PostDetail | null; draft: PostDraft } | null>(null);
@@ -47,16 +46,12 @@ const ownEvents = computed(() => (start.value?.events ?? []).map((e) => ({ id: e
 const firstDepartment = () => start.value?.departments[0]?.id ?? null;
 
 async function load(): Promise<void> {
-  if (!token) {
-    state.value = "invalid";
-    return;
-  }
   try {
-    start.value = await api.post<Start>("/public/homepage/coach/start", { token });
+    start.value = await api.post<Start>("/public/homepage/coach/start", { ...auth });
     state.value = "ready";
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
-      forgetLink(KIND);
+      emit("invalid");
       state.value = "invalid";
     } else {
       loadError.value = err;
@@ -68,7 +63,7 @@ async function load(): Promise<void> {
 const openPost = (id: number | null) =>
   run(async () => {
     event.value = null;
-    const item = id ? await api.post<PostDetail>("/public/homepage/coach/post", { token, id }) : null;
+    const item = id ? await api.post<PostDetail>("/public/homepage/coach/post", { ...auth, id }) : null;
     const draft = postDraft(item, today);
     if (!item) draft.department_id = firstDepartment();
     post.value = { item, draft };
@@ -86,7 +81,7 @@ const savePost = (submit: boolean) =>
     const p = post.value;
     if (!p) return;
     if (submit && !confirm(t("homepage.coach.confirmSubmit"))) return;
-    const item = await api.post<PostDetail>("/public/homepage/coach/post/save", { token, ...p.draft, ...(p.item ? { id: p.item.id } : {}), submit });
+    const item = await api.post<PostDetail>("/public/homepage/coach/post/save", { ...auth, ...p.draft, ...(p.item ? { id: p.item.id } : {}), submit });
     post.value = { item, draft: postDraft(item, today) };
     await load();
   });
@@ -96,7 +91,7 @@ const saveEvent = (submit: boolean) =>
     const e = event.value;
     if (!e) return;
     if (submit && !confirm(t("homepage.coach.confirmSubmit"))) return;
-    const item = await api.post<EventItem>("/public/homepage/coach/event/save", { token, ...eventPayload(e.draft), ...(e.item ? { id: e.item.id } : {}), submit });
+    const item = await api.post<EventItem>("/public/homepage/coach/event/save", { ...auth, ...eventPayload(e.draft), ...(e.item ? { id: e.item.id } : {}), submit });
     event.value = { item, draft: eventDraft(item, today) };
     await load();
   });
@@ -104,7 +99,7 @@ const saveEvent = (submit: boolean) =>
 // A contribution waiting for review is the editors' until the coach takes it back to change it.
 const takeBack = (kind: "post" | "event", id: number) =>
   run(async () => {
-    await api.post("/public/homepage/coach/take-back", { token, kind, id });
+    await api.post("/public/homepage/coach/take-back", { ...auth, kind, id });
     await load();
     if (kind === "post") await openPost(id);
     else openEvent(start.value?.events.find((e) => e.id === id) ?? null);
@@ -113,7 +108,7 @@ const takeBack = (kind: "post" | "event", id: number) =>
 const removeItem = (kind: "post" | "event", id: number) =>
   run(async () => {
     if (!confirm(t("homepage.coach.confirmDelete"))) return;
-    await api.post(`/public/homepage/coach/${kind}/delete`, { token, id });
+    await api.post(`/public/homepage/coach/${kind}/delete`, { ...auth, id });
     post.value = null;
     event.value = null;
     await load();
@@ -127,7 +122,7 @@ onMounted(load);
 </script>
 
 <template>
-  <PublicFrame>
+  <div>
     <p v-if="state === 'loading'" class="muted">…</p>
     <div v-else-if="state === 'invalid'" class="card">
       <h1>{{ t("join.invalidTitle") }}</h1>
@@ -138,7 +133,6 @@ onMounted(load);
       <div class="actions"><button class="primary" type="button" @click="load">{{ t("common.retry") }}</button></div>
     </div>
     <div v-else-if="start" class="stack">
-      <h1>{{ t("homepage.coach.hello", [start.first_name]) }}</h1>
       <p class="muted">{{ t("homepage.coach.intro", [start.departments.map((d) => d.name).join(", ") || "–"]) }}</p>
       <p v-if="!start.departments.length && !start.club_wide" class="note error">{{ t("homepage.coach.noDepartments") }}</p>
       <ErrorNote :error="error" />
@@ -209,9 +203,8 @@ onMounted(load);
           <span v-if="e.review_note" class="note-mark" :title="e.review_note">{{ t("homepage.note") }}</span>
         </div>
       </section>
-      <p v-if="start.expires_at" class="muted small">{{ t("homepage.coaches.until", [formatDay(start.expires_at.slice(0, 10), locale)]) }}</p>
     </div>
-  </PublicFrame>
+  </div>
 </template>
 
 <style scoped>

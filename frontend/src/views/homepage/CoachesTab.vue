@@ -1,38 +1,34 @@
 <script setup lang="ts">
-// Coaches' links for the website: who may write about which departments; their contributions go to review.
+// Website › Coaches: who writes for the website about which departments, through their personal coach link (the
+// link itself is the general coach link: CoachLinks below; contributions go to review).
 import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import CoachLinks from "../../components/CoachLinks.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import CopyLink from "../../components/CopyLink.vue";
-import QrCode from "../../components/site/QrCode.vue";
 import { useAction } from "../../composables";
-import { formatDay } from "../../dates";
-import { publicBase } from "../../theme";
 
 interface Candidate {
   member_id: number;
   name: string;
   departments: { id: number; name: string }[];
 }
-interface CoachLink {
-  id: number;
-  member_id: number | null;
+interface WebsiteCoach {
+  member_id: number;
   name: string;
   departments: { id: number; name: string }[];
   club_wide: boolean;
-  created_at: string;
-  expires_at: string | null;
-  path?: string;
+  active: boolean;
 }
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const candidates = ref<Candidate[]>([]);
-const links = ref<CoachLink[]>([]);
+const coaches = ref<WebsiteCoach[]>([]);
 const chosen = ref<number | null>(null);
-const form = reactive({ departments: new Set<number>(), club_wide: false, days: 365 });
-const made = ref<{ name: string; url: string } | null>(null);
+const removing = ref<WebsiteCoach | null>(null);
+const form = reactive({ departments: new Set<number>(), club_wide: false });
+const links = ref<InstanceType<typeof CoachLinks> | null>(null);
 const { error, busy, run } = useAction();
 const candidate = computed(() => candidates.value.find((c) => c.member_id === chosen.value) ?? null);
 
@@ -40,37 +36,35 @@ const load = () =>
   run(async () => {
     const [c, l] = await Promise.all([
       api.get<{ items: Candidate[] }>("/homepage/coaches/candidates"),
-      api.get<{ items: CoachLink[] }>("/homepage/coaches"),
+      api.get<{ items: WebsiteCoach[] }>("/homepage/coaches"),
     ]);
     candidates.value = c.items;
-    links.value = l.items;
+    coaches.value = l.items;
   });
 
 function choose(id: number | null): void {
   chosen.value = id;
-  form.departments = new Set(candidate.value?.departments.map((d) => d.id) ?? []);
-  form.club_wide = false;
+  const current = coaches.value.find((c) => c.member_id === id);
+  form.departments = new Set(current ? current.departments.map((d) => d.id) : candidate.value?.departments.map((d) => d.id) ?? []);
+  form.club_wide = current?.club_wide ?? false;
 }
 
-const make = () =>
+const save = () =>
   run(async () => {
     if (!candidate.value) return;
-    const res = await api.post<CoachLink>("/homepage/coaches", {
-      member_id: candidate.value.member_id,
-      department_ids: [...form.departments],
-      club_wide: form.club_wide,
-      days: form.days,
-    });
-    made.value = { name: res.name, url: `${publicBase()}${res.path}` };
+    await api.put(`/homepage/coaches/${candidate.value.member_id}`, { department_ids: [...form.departments], club_wide: form.club_wide });
     chosen.value = null;
     await load();
+    await links.value?.load();
   });
 
-const revoke = (l: CoachLink) =>
+const remove = () =>
   run(async () => {
-    if (!confirm(t("homepage.coaches.confirmRevoke", [l.name]))) return;
-    await api.del(`/homepage/coaches/${l.id}`);
+    if (!removing.value) return;
+    await api.del(`/homepage/coaches/${removing.value.member_id}`);
+    removing.value = null;
     await load();
+    await links.value?.load();
   });
 
 onMounted(load);
@@ -90,7 +84,7 @@ onMounted(load);
         </select>
       </label>
       <p v-if="!candidates.length" class="muted">{{ t("homepage.coaches.noCandidates") }}</p>
-      <form v-if="candidate" class="stack" @submit.prevent="make">
+      <form v-if="candidate" class="stack" @submit.prevent="save">
         <fieldset class="departments">
           <legend>{{ t("homepage.coaches.departments") }}</legend>
           <label v-for="d in candidate.departments" :key="d.id" class="check">
@@ -99,32 +93,37 @@ onMounted(load);
           </label>
           <label class="check"><input v-model="form.club_wide" type="checkbox" /> {{ t("homepage.coaches.clubWide") }}</label>
         </fieldset>
-        <label class="field days"><span>{{ t("homepage.coaches.days") }}</span><input v-model.number="form.days" type="number" min="1" max="1095" /></label>
-        <div class="actions"><button class="primary" type="submit" :disabled="busy || (!form.departments.size && !form.club_wide)">{{ t("homepage.coaches.make") }}</button></div>
+        <div class="actions"><button class="primary" type="submit" :disabled="busy || (!form.departments.size && !form.club_wide)">{{ t("common.save") }}</button></div>
       </form>
-      <div v-if="made" class="made">
-        <QrCode :text="made.url" :label="t('homepage.coaches.qr')" :size="140" />
-        <CopyLink :link="made.url" :intro="t('homepage.coaches.made', [made.name])" />
+      <h3>{{ t("homepage.coaches.active") }}</h3>
+      <p v-if="!coaches.length" class="muted">{{ t("homepage.coaches.none") }}</p>
+      <div v-for="c in coaches" :key="c.member_id" class="link-row">
+        <strong>{{ c.name }}</strong>
+        <span class="muted grow">
+          {{ [...c.departments.map((d) => d.name), c.club_wide ? t("homepage.coaches.clubWideShort") : ""].filter(Boolean).join(", ") }}
+          <template v-if="!c.active"> · {{ t("homepage.coaches.inactive") }}</template>
+        </span>
+        <button type="button" @click="choose(c.member_id)">{{ t("common.edit") }}</button>
+        <button type="button" class="danger" @click="removing = c">{{ t("homepage.coaches.remove") }}</button>
+      </div>
+      <div v-if="removing" class="note warn">
+        <p>{{ t("homepage.coaches.confirmRemove", [removing.name]) }}</p>
+        <div class="actions">
+          <button type="button" class="danger" :disabled="busy" @click="remove">{{ t("homepage.coaches.remove") }}</button>
+          <button type="button" @click="removing = null">{{ t("common.cancel") }}</button>
+        </div>
       </div>
     </section>
     <section class="card stack">
-      <h2>{{ t("homepage.coaches.active") }}</h2>
-      <p v-if="!links.length" class="muted">{{ t("homepage.coaches.none") }}</p>
-      <div v-for="l in links" :key="l.id" class="link-row">
-        <strong>{{ l.name }}</strong>
-        <span class="muted grow">
-          {{ [...l.departments.map((d) => d.name), l.club_wide ? t("homepage.coaches.clubWideShort") : ""].filter(Boolean).join(", ") }}
-          <template v-if="l.expires_at"> · {{ t("homepage.coaches.until", [formatDay(l.expires_at.slice(0, 10), locale)]) }}</template>
-        </span>
-        <button type="button" class="danger" @click="revoke(l)">{{ t("homepage.coaches.revoke") }}</button>
-      </div>
+      <h2>{{ t("coachLinks.title") }}</h2>
+      <CoachLinks ref="links" />
     </section>
   </div>
 </template>
 
 <style scoped>
 .departments {
-  min-width: 0; /* a fieldset is as wide as its content otherwise (phones) */
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
@@ -135,19 +134,6 @@ onMounted(load);
 legend {
   font-size: 0.85rem;
   color: var(--muted);
-}
-.days {
-  max-width: 220px;
-}
-.made {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-}
-.made > :last-child {
-  flex: 1;
-  min-width: 220px;
 }
 .link-row {
   display: flex;

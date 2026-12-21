@@ -185,11 +185,51 @@ test("cancel through a personal link", async ({ admin, api, browser }) => {
   await stranger.close();
 });
 
+test("the coach's link on the phone: enter attendance, address book, message, statistics", async ({ admin, api, browser }) => {
+  void admin;
+  const group = await api<{ id: number }>("POST", "/groups", { name: "U10 Coach-Test" });
+  const coach = await api<{ id: number }>("POST", "/members", { first_name: "Cora", last_name: "Coach",
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  const kid = await api<{ id: number }>("POST", "/members", { first_name: "Kai", last_name: "Kicker",
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "participant", since: "2020-01-01" }] });
+  void kid;
+  const weekday = (new Date().getUTCDay() + 6) % 7; // today's session, Monday = 0 (the server uses the club's day)
+  for (const wd of [weekday, (weekday + 6) % 7]) {
+    await api("POST", "/attendance/schedules", { group_id: group.id, weekday: wd, start_time: "17:00",
+      end_time: "18:30", place: "Halle", valid_from: daysAgo(30) });
+  }
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  const phone = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(phone, problems);
+  await phone.goto(link.path);
+  await expect(phone.getByRole("heading", { name: "Hello Cora" })).toBeVisible();
+  await expect(phone).toHaveURL(/\/coach$/); // the token left the address at once
+  await expectNoOverflow(phone, "/coach");
+  await phone.locator("button.session").first().click();
+  await phone.getByRole("button", { name: "Everybody else present" }).click();
+  await phone.getByRole("button", { name: "Save" }).click();
+  await expect(phone.getByRole("status")).toHaveText("Saved.");
+  await expectNoOverflow(phone, "/coach (session)");
+  for (const tab of ["Contacts", "Message", "Statistics"]) {
+    await phone.getByRole("button", { name: tab, exact: true }).click();
+    await phone.waitForLoadState("networkidle");
+    await expectNoOverflow(phone, `/coach (${tab})`);
+  }
+  await expect(phone.getByText("1 sessions led")).toBeVisible();
+  // the link stays on the device (an installed app starts at /coach without it)
+  await phone.goto("/coach");
+  await expect(phone.getByRole("heading", { name: "Hello Cora" })).toBeVisible();
+  expect(problems).toEqual([]);
+  await phone.close();
+});
+
 const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/archive", "/admin/families", "/admin/structure", "/admin/fees/runs",
   "/admin/fees/rates", "/admin/fees/settings", "/admin/portal", "/admin/consents", "/admin/messages",
   "/admin/messages/settings", "/admin/settings", "/admin/settings/account", "/admin/settings/look",
   "/admin/settings/modules", "/admin/settings/backup", "/admin/settings/import", "/admin/settings/setup",
-  "/admin/settings/api", "/admin/homepage"];
+  "/admin/settings/api", "/admin/homepage", "/admin/attendance", "/admin/attendance/plan", "/admin/attendance/links",
+  "/admin/attendance/statistics", "/admin/attendance/settings"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin }) => {
   await admin.setViewportSize(PHONE);

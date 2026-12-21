@@ -48,12 +48,12 @@ export const adminEditing: Editing = {
   },
 };
 
-export function coachEditing(token: string, groups: () => GroupChoice[]): Editing {
+export function coachEditing(auth: { token: string; pin: string }, groups: () => GroupChoice[]): Editing {
   const urls = new Map<string, string>();
   return {
-    people: async (q) => ({ items: (await api.post<People>("/public/homepage/coach/people", { token, q })).items.map(personHit) }),
+    people: async (q) => ({ items: (await api.post<People>("/public/homepage/coach/people", { ...auth, q })).items.map(personHit) }),
     groups: async () => groups(),
-    preview: async (text) => (await api.post<{ html: string }>("/public/homepage/coach/preview", { token, text })).html,
+    preview: async (text) => (await api.post<{ html: string }>("/public/homepage/coach/preview", { ...auth, text })).html,
     photoSrc: () => null,
     // The picture comes with the token in the body, never in an address; kept as a data URL for this page (the
     // CSP allows pictures from this site and data: URLs only).
@@ -64,17 +64,17 @@ export function coachEditing(token: string, groups: () => GroupChoice[]): Editin
       const response = await fetch("/api/v1/public/homepage/coach/photo/file", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Vereinsheim": "1" },
-        body: JSON.stringify({ token, id: photo.id, size }),
+        body: JSON.stringify({ ...auth, id: photo.id, size }),
       });
       if (!response.ok) return "";
       const url = await readDataUrl(await response.blob());
       urls.set(key, url);
       return url;
     },
-    uploadPhoto: (postId, large, meta) => api.post<Photo>("/public/homepage/coach/photo/upload", { token, large, ...meta, post_id: postId }),
-    updatePhoto: (id, change) => api.post<Photo>("/public/homepage/coach/photo/update", { token, id, ...change }),
+    uploadPhoto: (postId, large, meta) => api.post<Photo>("/public/homepage/coach/photo/upload", { ...auth, large, ...meta, post_id: postId }),
+    updatePhoto: (id, change) => api.post<Photo>("/public/homepage/coach/photo/update", { ...auth, id, ...change }),
     deletePhoto: async (id) => {
-      await api.post("/public/homepage/coach/photo/delete", { token, id });
+      await api.post("/public/homepage/coach/photo/delete", { ...auth, id });
     },
   };
 }
