@@ -35,7 +35,8 @@
     "helpTitle": "User guide, operations and API reference (opens in a new tab)",
     "reports": "Reports",
     "attendance": "Attendance",
-    "pettycash": "Petty cash"
+    "pettycash": "Petty cash",
+    "coachpay": "Coach payments"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -166,6 +167,10 @@
     "pettycash": {
       "name": "Petty cash",
       "text": "Cash books of several boxes (main cash, kiosk, events) with receipts, cash counts, reports and exports."
+    },
+    "coachpay": {
+      "name": "Coach payments",
+      "text": "Pay coaches and helpers from the attendance lists by bank transfer, with the yearly allowances in view."
     }
   },
   "members": {
@@ -1681,7 +1686,7 @@
     "backup": "Backup",
     "about": {
       "board": "everything except backups: members, fees, settings, accounts",
-      "treasurer": "fees, fee runs and SEPA files; changes bank data (IBAN, account holder, mandate), reads the rest; member exports and statistics; every petty cash box",
+      "treasurer": "fees, fee runs and SEPA files; changes bank data (IBAN, account holder, mandate), reads the rest; member exports and statistics; every petty cash box; coach payments",
       "members": "members, families, structure, sign-up portal, consents and documents; statistics and member exports (without bank data)",
       "messages": "e-mails and WhatsApp; reads the member list (no bank data)",
       "homepage": "the club's website: pages, calendar, news with photos, coaches' links; sees members' names only to tag photos",
@@ -1999,7 +2004,8 @@
       "book": "Contacts",
       "messages": "Message",
       "stats": "Statistics",
-      "website": "Website"
+      "website": "Website",
+      "payments": "Payments"
     },
     "install": "Tip: add this page to your home screen; it then opens like an app. The link stays on this device.",
     "confirmForget": "Remove the link from this device? You need the link again to come back.",
@@ -2544,5 +2550,193 @@
     "exportMaking": "Making the file …",
     "shown": "{0} of {1} shown",
     "more": "Show more"
+  },
+  "coachpay": {
+    "tabs": {
+      "runs": "Runs",
+      "confirm": "To confirm",
+      "rates": "Rates",
+      "people": "Allowances",
+      "settings": "Settings"
+    },
+    "status": {
+      "draft": "Draft",
+      "final": "Final",
+      "cancelled": "Cancelled"
+    },
+    "roles": {
+      "coach": "Coach",
+      "helper": "Helper"
+    },
+    "periods": {
+      "month": "Month",
+      "quarter": "Quarter",
+      "half": "Half-year",
+      "year": "Year"
+    },
+    "allowance": {
+      "uel": "Übungsleiterpauschale",
+      "ehrenamt": "Ehrenamtspauschale",
+      "none": "No allowance"
+    },
+    "warnings": {
+      "no_account": "No bank account",
+      "iban_not_sepa": "IBAN not reachable by SEPA",
+      "negative": "Below zero",
+      "no_rate": "No rate",
+      "over_allowance": "Over the yearly allowance",
+      "near_allowance": "Close to the yearly allowance",
+      "no_declaration": "No declaration for the year"
+    },
+    "runs": {
+      "allMade": "Every period up to today has a run; the next one can be made once its period has begun.",
+      "next": "A new run covers {0} – {1}.",
+      "create": "Make the draft",
+      "none": "No runs yet.",
+      "people": "{n} person | {n} people",
+      "title": "Run {0} – {1}",
+      "payOn": "paid on {0}",
+      "cancelledBecause": "Cancelled: {0}",
+      "stale": "The attendance or the rates changed since this draft was computed.",
+      "recompute": "Compute again",
+      "waiting": "{n} session added by a coach waits for confirmation and is not paid yet. | {n} sessions added by coaches wait for confirmation and are not paid yet.",
+      "toConfirm": "Confirm sessions",
+      "noRate": "{n} session has no rate and is paid 0. | {n} sessions have no rate and are paid 0.",
+      "deleted": "{n} session of people deleted for good is not paid. | {n} sessions of people deleted for good are not paid.",
+      "outside": "{n} session on a day the person was no member is not paid. | {n} sessions on days the person was no member are not paid.",
+      "rejected": "{n} rejected session. | {n} rejected sessions.",
+      "deletedPerson": "(deleted person)",
+      "sessions": "{n} session | {n} sessions",
+      "day": "Date",
+      "group": "Group",
+      "length": "Length",
+      "added": "added by the coach",
+      "correction": "Correction",
+      "allowance": "{0} {1}: paid before {2}, with this {3} of {4}",
+      "account": "To the account {0}",
+      "correct": "Correct",
+      "statement": "Statement (PDF)",
+      "mailed": "statement sent",
+      "empty": "Nobody led a session of this period that is paid.",
+      "correctFor": "Correction for {0}",
+      "fixAmount": "Amount (minus to take off)",
+      "reason": "Reason",
+      "correctOther": "Correction for someone not in the list",
+      "finalize": "Make final",
+      "finalizeSepa": "Locks the run and makes the SEPA transfer file for online banking. Every person paid needs an IBAN.",
+      "finalizeList": "Locks the run; pay from the list (Excel or CSV). Every person paid needs bank details.",
+      "payDay": "Pay day",
+      "acceptOver": "Pay although someone's yearly allowance is exceeded (taxable beyond it)",
+      "finalizeButton": "Make final ({0})",
+      "delete": "Delete draft",
+      "deleteConfirm": "Really delete",
+      "files": "Files",
+      "sepaFile": "SEPA transfer file",
+      "listXlsx": "List as Excel",
+      "listCsv": "List as CSV",
+      "statements": "All statements (PDF)",
+      "send": "Send statements by e-mail",
+      "sent": "{0} e-mails go out in the background; {1} without e-mail address (print their statement).",
+      "sendNeeds": "Sending by e-mail needs the module Messages with a mail server and the right to send messages.",
+      "cancel": "Cancel run",
+      "cancelWarn": "Cancel only if the transfers were not made (or were taken back). The run then no longer counts; the period can be settled again.",
+      "cancelConfirm": "Cancel the run"
+    },
+    "confirm": {
+      "intro": "Coaches can add sessions on their phone that are not in the training plan (a match, an extra training). They are paid only once confirmed here.",
+      "show": "Show",
+      "decided": "Decided",
+      "all": "All",
+      "none": "Nothing to confirm.",
+      "states": {
+        "open": "Open",
+        "confirmed": "Confirmed",
+        "rejected": "Rejected"
+      },
+      "paid": "paid",
+      "addedBy": "Added by {0}",
+      "leaders": "Led by {0}",
+      "note": "Note (optional)",
+      "confirm": "Confirm {n} | Confirm {n}",
+      "reject": "Reject {n} | Reject {n}",
+      "undo": "Take the decision back"
+    },
+    "rates": {
+      "intro": "A rate holds from its day on until a newer one of the same scope and role. A person's rate wins over the group's, the group's over the department's, the department's over the club's.",
+      "scope": "For",
+      "role": "Role",
+      "amount": "Amount",
+      "validFrom": "Valid from",
+      "unit": "Per",
+      "scopes": {
+        "club": "The club",
+        "department": "Department",
+        "group": "Group",
+        "member": "Person"
+      },
+      "units": {
+        "session": "Session",
+        "hour": "Hour"
+      },
+      "per": {
+        "session": "{0} per session",
+        "hour": "{0} per hour"
+      },
+      "used": "paid with: stays",
+      "deleteConfirm": "Really delete",
+      "none": "No rates yet: add the club's first.",
+      "add": "Add a rate",
+      "change": "Change the rate"
+    },
+    "people": {
+      "allowances": "Yearly allowances",
+      "allowancesHint": "Tax-free per year (§ 3 No. 26 and 26a EStG). Shipped for euro clubs: 3,000 € / 840 € until 2025, 3,300 € / 960 € from 2026. Click an amount to change it.",
+      "year": "Year",
+      "default": "Default",
+      "shipped": "default",
+      "title": "People",
+      "none": "Nobody led a session in this year.",
+      "archived": "archived",
+      "allowance": "Allowance",
+      "used": "{0} of {1} paid",
+      "planned": "{0} in drafts",
+      "remaining": "{0} left",
+      "declared": "Declaration of {0}",
+      "record": "Record the declaration",
+      "declarationText": "The person declares for {0} that they do not claim this allowance (or only partly) for other activities.",
+      "declaredOn": "Declared on",
+      "note": "Note",
+      "paper": "Signed paper (photo or PDF, optional)",
+      "noAdvice": "The allowance holds once a year for all such activities together. No tax advice: check with your tax adviser."
+    },
+    "settings": {
+      "period": "A run covers",
+      "payer": "The account the club pays from",
+      "payerNow": "Pays from: {0}",
+      "payerNone": "No account yet: enter one here or the club's account under Fees › Settings.",
+      "payerName": "Account holder",
+      "payerHint": "Left empty, the club's account of the fee settings pays.",
+      "remittance": "Purpose of the transfers",
+      "remittanceHint": "Placeholders: {'{'}club{'}'}, {'{'}period{'}'} (e.g. 2026-Q2), {'{'}name{'}'}.",
+      "warnPercent": "Warn from this share of the allowance (%)",
+      "sepa": "In euros the run makes a SEPA credit transfer file (pain.001) for online banking.",
+      "noSepa": "In {0} there is no SEPA: pay from the list (Excel or CSV)."
+    },
+    "coach": {
+      "settlements": "My payments",
+      "noSettlements": "No payment yet in this year.",
+      "sessions": "My sessions",
+      "noSessions": "No session led in this year.",
+      "states": {
+        "waiting": "waits for confirmation",
+        "rejected": "not confirmed",
+        "paid": "paid",
+        "draft": "being settled",
+        "open": "not settled yet"
+      },
+      "hint": "Sessions you added yourself are paid once the board confirmed them. Questions about a payment: ask the treasurer.",
+      "declared": "Your declaration for this year is recorded.",
+      "notDeclared": "No declaration for this year recorded yet."
+    }
   }
 }

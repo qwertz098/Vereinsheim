@@ -22,6 +22,7 @@ export interface CoachStart {
   groups: GroupRef[];
   back_days: number;
   own_sessions: boolean;
+  payments: boolean;
 }
 
 export interface SessionOut {

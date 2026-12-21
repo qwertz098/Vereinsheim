@@ -44,6 +44,7 @@ export const router = createRouter({
         { path: "mail/:tab?", name: "mail", component: () => import("./views/mail/MailView.vue"), meta: { right: "club" } },
         { path: "attendance/:tab?", name: "attendance", component: () => import("./views/attendance/AttendanceView.vue"), meta: { right: "attendance" } },
         { path: "pettycash/:tab?", name: "pettycash", component: () => import("./views/pettycash/PettyCashView.vue"), meta: { right: "pettycash" } },
+        { path: "coachpay/:tab?", name: "coachpay", component: () => import("./views/coachpay/CoachPayView.vue"), meta: { right: "coachpay" } },
         { path: "homepage/:tab?", name: "homepage", component: () => import("./views/homepage/HomepageView.vue"), meta: { right: "homepage" } },
         { path: "settings/:tab?", name: "settings", component: () => import("./views/SettingsView.vue") },
       ],

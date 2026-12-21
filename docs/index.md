@@ -65,7 +65,7 @@ The demo shows the made-up club *Die Vereinsheimer*, in English and German. Its 
 
 </div>
 
-Coming soon: the club website as a module, with a role of its own. Planned: attendance lists for coaches, coach payments, petty cash, exports and statistics.
+Also as modules: the club website with a role of its own, attendance lists for coaches, coach payments, petty cash, exports and statistics.
 
 ## A look inside
 

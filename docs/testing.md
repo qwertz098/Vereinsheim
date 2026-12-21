@@ -572,3 +572,24 @@ query count of a run's computation rose by three (`test_review3c::test_run_compu
 | 23. Extra runs counted as charging a period | `test_payments_review::test_23_an_extra_run_does_not_block_taking_back_a_joining_again` |
 | Currency change converts fee settings and waiting claims | `test_payments_review::test_currency_change_converts_fee_settings_and_waiting_claims` |
 | Decisions 1, 3, 4, 5 (pre-notification, fee clause per member, previous mandate, unconfirmed debits block deleting) | `test_payments_review::test_decision_*` |
+
+### Coach payments (2026-12-21)
+
+The module's own tests are in `test_coachpay.py`; rights (by name in `test_decisions_about_roles_hold`), module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`). Browser: `frontend/e2e/app.spec.ts` ("coach payments: …", desktop flow and every tab plus the coach's tab at phone size) and the five pages in the sideways-scrolling test.
+
+| Rule | Test |
+|---|---|
+| Periods (month to year, leap year), labels for the bank statement; per-hour amounts rounded half up per session; shipped allowances 2025/2026, none in other currencies | `test_coachpay::test_periods_labels_and_rounding_per_hour` |
+| Rates inherited club → department → group → person; a rate changed in the middle of a period pays each session at its day's rate; one rate per scope, role and day; unknown scope refused | `test_rates_inherit_from_club_department_group_person_and_change_mid_period` |
+| One entry per person and session (coach and helper paid once), role changing within the period, the same person in two groups on one day | `test_one_entry_per_person_and_session_role_change_mid_period_and_two_groups` |
+| Membership boundaries: the leaving day counts, a later (backdated) day does not and is counted; an earlier membership of someone who joined again counts; cancelled sessions not paid | `test_sessions_on_membership_boundaries` |
+| Sessions coaches added: waiting, rejected, confirmed, paid (decision then fixed), the coach's read-only view of each state, the coach view refuses with the module off, `coach_start.payments` | `test_sessions_coaches_added_wait_for_the_boards_confirmation` |
+| Drafts computed again to the same items; corrections need a reason and an amount, stay; stale draft noticed; finalize refuses a changed total, a negative item, a pay day in the past; final runs locked; used rates fixed; one run per period, none for a future one; cancel with a reason, settle again | `test_drafts_recompute_idempotently_corrections_finalize_and_cancel` |
+| Finalizing needs every payee's account and the club's account; own payer account wins; IBAN and placeholders checked | `test_finalizing_needs_accounts_and_the_clubs_account` |
+| Allowance crossing in the middle of a run (warning, refused without the tick, paid with it), near the allowance, people overview (paid, planned, left, percent), declaration with checked file, Ehrenamtspauschale and defaults | `test_allowance_crossing_in_the_middle_of_a_run_and_declarations` |
+| pain.001.001.09 valid against the official XSD (sepaxml), sums, execution day, transliterated names, address outside the EEA, masked accounts on the items | `test_sepa_credit_transfer_file_is_valid_pain_001_001_09` |
+| Other currency: rates converted (JPY), no SEPA file, list with account, no German allowance, currency fixed after a final run | `test_club_in_another_currency_gets_a_list_and_rates_follow_the_currency` |
+| Statement PDF (German, correction, allowance), all statements, list as Excel; sending: final only, messages module, right "messages", one per person, in their language, already sent, pending ones skipped after a cancellation | `test_statements_list_and_sending_by_email` |
+| Deleted coach: refused while in a draft, kept in final runs, rate goes, later draft counts them; anonymised only after the retention, the file stays valid | `test_deleted_coach_is_kept_in_final_runs_and_anonymised_after_the_retention` |
+| Demo: rates, a final run with a valid file, a draft with one session waiting for confirmation | `test_demo_has_rates_a_final_run_and_a_draft_waiting_for_a_confirmation` |
+| Audit without amounts, reasons, IBANs or names; every text in every language | `test_audit_holds_no_amounts_reasons_or_accounts`, `test_every_text_has_every_language_and_every_code_a_text` |

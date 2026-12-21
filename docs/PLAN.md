@@ -78,6 +78,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Vergütung pro Einheit, getrennte Sätze für Übungsleiter und Helfer.
 - Anzeige, wie viel der jährlichen Übungsleiterpauschale bereits ausgeschöpft ist.
 - Auszahlung per Überweisung.
+- Umgesetzt 21.12.2026 als Modul „Übungsleiter-Abrechnung“ (`backend/app/coachpay/`, Seite *Übungsleiter*, anfangs aus): Sätze je Verein, Bereich, Gruppe und Person (vererbt), je Einheit oder Stunde, für Übungsleitung und Helfer, gültig ab einem Tag; Abrechnung je Monat/Quartal/Halbjahr/Jahr aus den Anwesenheitslisten (vom Übungsleiter angelegte Einheiten erst nach Bestätigung), Korrekturen mit Grund, neu berechenbar, abschließen sperrt, Storno mit Grund; SEPA-Überweisungsdatei pain.001.001.09 (Euro), sonst Liste CSV/Excel; Abrechnung je Person als PDF oder per E-Mail; Übungsleiter- und Ehrenamtspauschale je Jahr als änderbare Tabelle (ab 2026 3.300 €/960 €), je Person gewählt, gezahlt/frei, Warnung vor dem Überschreiten, Erklärung je Jahr mit Datum und Blatt; Reiter *Zahlungen* am Übungsleiter-Link (nur lesen); Recht `coachpay` für Vorstand und Kasse; gelöschte Personen nach der Aufbewahrung anonymisiert; Demo. Offen: siehe Entscheidungen 21.12.2026 (zu bestätigen).
 
 ### Handkasse
 
@@ -202,7 +203,7 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 **Vor der ersten Version (0.1.0), Checkliste** (ergänzt 21.12.2026):
 
-- Die Tabellen der Homepage (`backend/app/homepage/schema.py`) und der Anwesenheit (`backend/app/attendance/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
+- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse und der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
 
 ## Noch offen
 

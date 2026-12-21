@@ -688,3 +688,57 @@ Die Dateien werden im Hintergrund erstellt (ein Jahr Belege dauert einen Moment)
 - **Eine Sicherung zurückspielen** setzt den ganzen Verein auf den Stand von damals zurück, die Kassenbücher eingeschlossen: Buchungen nach dieser Sicherung fehlen dann und müssen neu gebucht werden.
 - Die Währung ist die des Vereins (*Beiträge › Einstellungen*). Sobald in der Handkasse etwas gebucht oder gezählt ist, lässt sie sich nicht mehr ändern; vorher gehen die Anfangsbestände mit.
 - Jede Buchung, Änderung, jedes Storno, jede Zählung und jeder Download (jeder Beleg, jede Datei) steht mit den Namen der Felder im Prüfprotokoll, nie mit Beträgen oder Texten.
+
+## Übungsleiter-Abrechnung
+
+Das Modul *Übungsleiter-Abrechnung* (Einstellungen › Module, anfangs aus) bezahlt Übungsleiter und Helfer nach den Anwesenheitslisten per Überweisung und behält die Jahrespauschalen im Blick. Es ist für den **Vorstand** und die **Kasse**; Übungsleiter sehen ihre eigenen Zahlungen über ihren Übungsleiter-Link.
+
+**Was bezahlt wird:** jede gehaltene (nicht abgesagte) Einheit des Zeitraums für jede Person, die als **Übungsleitung** oder **Helfer** *anwesend* eingetragen ist, an einem Tag, an dem sie Mitglied des Vereins war. Eine Person steht einmal auf der Liste einer Einheit, in der Rolle dieses Tages: Wer in einer Gruppe Übungsleitung und Helfer ist, wird einmal bezahlt, als Übungsleitung. Eine Einheit, die ein Übungsleiter **auf dem Handy angelegt** hat (ein Spiel, ein Zusatztraining: nicht im Plan), wird erst bezahlt, wenn der Vorstand sie bestätigt hat. Einheiten **endgültig gelöschter** Personen werden nicht bezahlt (die Abrechnung nennt ihre Zahl).
+
+### Sätze
+
+*Übungsleiter › Sätze › Satz anlegen*: für wen (den Verein, einen Bereich, eine Gruppe oder eine Person), die Rolle (Übungsleitung oder Helfer), je **Einheit** oder je **Stunde**, der Betrag und der Tag, ab dem er gilt.
+
+- **Der genaueste Satz gilt an einem Tag:** der der Person vor dem der Gruppe, der der Gruppe vor dem des Bereichs, der des Bereichs vor dem des Vereins. Zuerst den des Vereins anlegen, andere nur, wo sie abweichen.
+- **Ein neuer Satz ab einem Tag** ersetzt den älteren desselben Geltungsbereichs und derselben Rolle von da an; Einheiten davor behalten den alten. Ändert sich ein Satz mitten im Zeitraum, zahlt jede Einheit den Satz ihres Tages.
+- **Je Stunde** zahlt eine Einheit ihre Länge laut Uhr mal den Satz, auf den Cent gerundet je Einheit (45 Minuten zu 12,50 € = 9,38 €).
+- Ein Satz, mit dem eine abgeschlossene Abrechnung gezahlt hat, bleibt, wie er ist (*damit gezahlt: bleibt*); einen neuen ab einem späteren Tag anlegen. Andere lassen sich ändern oder löschen; Entwürfe folgen sofort.
+
+### Abrechnungen
+
+*Übungsleiter › Abrechnungen › Entwurf erstellen* rechnet den nächsten Zeitraum ab (Monat, Quartal, Halbjahr oder Jahr: *Einstellungen*): den letzten beendeten ohne Abrechnung, sonst den laufenden. Eine Abrechnung je Zeitraum.
+
+- Eine Person antippen zeigt ihre Einheiten mit Datum, Gruppe, Rolle, Dauer, Satz und Betrag. **Hinweise** sagen, wohin man schauen sollte: kein Bankkonto, kein Satz, nahe an oder über der Jahrespauschale, keine Erklärung für das Jahr.
+- **Korrigieren** fügt einen Betrag von Hand hinzu, plus oder minus (Fahrtkosten, eine bar bezahlte Einheit), immer mit Grund. *Korrektur für jemanden, der nicht in der Liste steht* bezahlt jemanden, der keine Einheit geleitet hat.
+- Der Entwurf wird neu berechnet, sobald sich Sätze, Bestätigungen, Pauschalen oder seine Korrekturen ändern; ändert sich die Anwesenheit, sagt die Abrechnung es: *Neu berechnen*. Neu berechnen ergibt bei gleichen Listen immer dasselbe.
+- **Abschließen:** den Zahltag wählen (heute oder später). Die Abrechnung wird noch einmal berechnet; weicht sie von dem ab, was angezeigt ist, kommt die Bitte, noch einmal hinzusehen. Jede bezahlte Person braucht ein Bankkonto am Mitglied (bei Euro-Vereinen eine per SEPA erreichbare IBAN); wird bei jemandem die Jahrespauschale überschritten, braucht es das Häkchen *Zahlen, obwohl …*. Danach ist die Abrechnung gesperrt.
+- **Entwurf löschen** entfernt einen Entwurf. Eine abgeschlossene Abrechnung wird nicht gelöscht: **Abrechnung stornieren** (mit Grund) nur, wenn ihre Überweisungen nicht ausgeführt oder zurückgeholt wurden; sie zählt dann nicht mehr, und der Zeitraum lässt sich neu abrechnen.
+
+### Von Übungsleitern angelegte Einheiten bestätigen
+
+*Übungsleiter › Zu bestätigen* zeigt Einheiten, die Übungsleiter auf dem Handy angelegt haben, mit wer sie angelegt und wer sie geleitet hat. Ankreuzen und **bestätigen** oder **ablehnen**. *Entschieden* zeigt frühere Entscheidungen; eine Entscheidung lässt sich zurücknehmen, solange keine abgeschlossene Abrechnung die Einheit bezahlt hat.
+
+### Zahlen
+
+- **SEPA-Überweisungsdatei** (Euro-Vereine): eine Datei je abgeschlossener Abrechnung (pain.001.001.09, das Format der deutschen Banken seit 2023) zum Hochladen ins Online-Banking. Sie zahlt vom Konto unter *Einstellungen* oder, leer gelassen, vom Vereinskonto unter *Beiträge › Einstellungen*. Verwendungszweck: *Einstellungen › Verwendungszweck* mit den Platzhaltern {club}, {period} und {name}.
+- **Liste als Excel oder CSV** (jede Währung): Name, Kontoinhaber, IBAN oder Konto, Betrag, Verwendungszweck und Zahltag, zum Zahlen von Hand, für andere Währungen oder die Buchhaltung.
+- **Abrechnungen:** ein PDF je Person mit jeder Einheit, jedem Satz, jeder Korrektur und der Pauschale des Jahres, mit dem Briefkopf des Vereins; *Alle Abrechnungen* als ein PDF zum Drucken; *Abrechnungen per E-Mail senden* (abgeschlossene Abrechnungen, Modul *Nachrichten* mit Mailserver und das Recht, Nachrichten zu senden): Jede Person bekommt ihre eigene als Pflichtmitteilung, auch wer Informationen abbestellt hat. Personen ohne E-Mail-Adresse werden gezählt: deren Abrechnung ausdrucken.
+
+### Pauschalen
+
+*Übungsleiter › Pauschalen*: Das deutsche Steuerrecht lässt Vergütungen für Übungsleitung und Betreuung in einem gemeinnützigen Verein bis zur **Übungsleiterpauschale** steuerfrei (§ 3 Nr. 26 EStG: 3.000 € im Jahr bis 2025, 3.300 € ab 2026), anderes Ehrenamt bis zur **Ehrenamtspauschale** (§ 3 Nr. 26a: 840 €, ab 2026 960 €). Beide Beträge sind für Euro-Vereine vorgegeben und lassen sich je Jahr ändern (einen Betrag anklicken; *Vorgabe* stellt zurück).
+
+- Je Person wählen, welche Pauschale gilt (oder *Keine Pauschale*, etwa wenn der Verein über einen Minijob zahlt). Die Liste zeigt, was abgeschlossene Abrechnungen im Jahr gezahlt haben, was Entwürfe planen und was frei ist, mit einem Balken; ein Entwurf warnt ab dem Anteil unter *Einstellungen* (Vorgabe 90 %) und wenn er die Pauschale überschreiten würde.
+- Das Jahr einer Zahlung ist das Jahr des Zahltags der Abrechnung (eine Dezember-Abrechnung, im Januar gezahlt, zählt für das Jahr des Januars).
+- **Erklärung:** Die Pauschale gilt einmal im Jahr für alle solchen Tätigkeiten zusammen, darum lassen Vereine jede Person erklären, dass sie sie nicht anderswo in Anspruch nimmt. *Erklärung erfassen* hält den Tag, eine Notiz und, freiwillig, das unterschriebene Blatt fest (Foto oder PDF, verschlüsselt gespeichert).
+
+### Auf dem Übungsleiter-Link
+
+Mit eingeschaltetem Modul hat der Übungsleiter-Link einen Reiter **Zahlungen**: die eigenen Einheiten eines Jahres mit ihrem Stand (*wartet auf Bestätigung*, *nicht bestätigt*, *wird abgerechnet*, *bezahlt*, *noch nicht abgerechnet*), die eigenen Zahlungen und wie viel der Pauschale genutzt ist. Er zeigt nur; ändern lässt sich dort nichts.
+
+### Gut zu wissen
+
+- **Buchhaltung:** Abgeschlossene Abrechnungen behalten ihre Beträge, Sätze und Namen. Wer in einem **Entwurf** steht, lässt sich nicht endgültig löschen (den Entwurf erst löschen oder abschließen). Nach dem endgültigen Löschen behalten abgeschlossene Abrechnungen den Namen, bis ihre eigene Aufbewahrung endet (die Jahre des Archivs, ab dem Ende des Jahres der Abrechnung); dann entfernt der tägliche Lauf Name, Kontoinhaber und Konto aus der Abrechnung und ihrer Überweisungsdatei, die Beträge bleiben. Sätze und Erklärungen der Person gehen mit ihr.
+- Die **Währung** ist die des Vereins. Sobald eine Abrechnung abgeschlossen ist, lässt sie sich nicht mehr ändern; vorher folgen ihr die Sätze und die Tabelle der Pauschalen. In anderen Währungen als Euro gibt es keine SEPA-Datei und keine vorgegebenen Pauschalen.
+- Alles, was etwas ändert, und jeder Download einer Datei oder Abrechnung steht mit den Namen der Felder im Prüfprotokoll, nie mit Beträgen, Gründen oder Konten.
+- Keine Steuerberatung: Pauschalen und Erklärung bitte mit der Steuerberatung klären.

@@ -1,6 +1,6 @@
 # Vereinsheim
 
-Open-source, mobile-friendly software for running a sports club (German: *Verein*): members and families, groups, membership fees with SEPA direct debit, a sign-up portal for new members, attendance lists for coaches, and later coach payments, petty cash, exports, statistics and a club website.
+Open-source, mobile-friendly software for running a sports club (German: *Verein*): members and families, groups, membership fees with SEPA direct debit, a sign-up portal for new members, attendance lists for coaches, coach payments, petty cash, exports, statistics and a club website.
 
 Built to run on your own server with Docker. The administration area with bank data is reachable only via VPN or the local network; only the website, the sign-up portal and the attendance links are public.
 

@@ -342,10 +342,11 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
   "/admin/settings/modules", "/admin/settings/backup", "/admin/settings/import", "/admin/settings/setup",
   "/admin/settings/api", "/admin/homepage", "/admin/attendance", "/admin/attendance/plan", "/admin/attendance/links",
   "/admin/attendance/statistics", "/admin/attendance/settings", "/admin/pettycash", "/admin/pettycash/boxes",
-  "/admin/pettycash/report", "/admin/pettycash/settings"];
+  "/admin/pettycash/report", "/admin/pettycash/settings", "/admin/coachpay", "/admin/coachpay/confirm",
+  "/admin/coachpay/rates", "/admin/coachpay/people", "/admin/coachpay/settings"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin, api }) => {
-  await api("PATCH", "/club/modules", { pettycash: true }); // off by default
+  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true }); // off by default
   await admin.setViewportSize(PHONE);
   for (const path of ADMIN_PAGES) {
     await admin.goto(path);
@@ -589,4 +590,82 @@ test("open items: record a payment, read a bank statement, the member's account 
   await admin.goto("/admin/fees/settings");
   await expect(admin.getByRole("heading", { name: "Payments and returns" })).toBeVisible();
   await expectNoOverflow(admin, "the payment settings (phone)");
+
+/** A coach with a bank account, a rate, a session the board recorded today and one the coach added on the phone;
+ * the draft of this month. */
+async function coachPaySetup(api: <T = Record<string, unknown>>(m: string, p: string, d?: unknown) => Promise<T>, label: string) {
+  await api("PATCH", "/club/modules", { coachpay: true, attendance: true });
+  await api("PATCH", "/coachpay/settings", { period: "month" });
+  await api("PATCH", "/fees/settings", CREDITOR);
+  const today = new Date().toISOString().slice(0, 10);
+  const group = await api<{ id: number; name: string }>("POST", "/groups", { name: `Pay ${label} ${Date.now()}` });
+  const coach = await api<{ id: number }>("POST", "/members", { first_name: "Paula", last_name: `Pay${label}`,
+    joined_on: "2020-01-01", iban: "DE02120300000000202051", account_holder: "Paula Pay",
+    groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  await api("POST", "/coachpay/rates", { scope: "group", scope_id: group.id, role: "coach", unit: "session", amount: 2500, valid_from: "2020-01-01" });
+  await api("POST", "/attendance/session", { group_id: group.id, day: today, start_time: "08:00", end_time: "09:30",
+    entries: [{ member_id: coach.id, status: "present" }] });
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  const token = link.path.split("#")[1] ?? "";
+  await api("POST", "/public/coach/session/save", { token, group_id: group.id, day: today, client_key: `e2e-${label}-key`,
+    start_time: "12:00", end_time: "13:00", entries: [{ member_id: coach.id, status: "present" }] });
+  return { group, coach, link, today };
+}
+
+test("coach payments: confirm a coach's session, correct, finalize, transfer file (desktop)", async ({ admin, api }) => {
+  const { group, today } = await coachPaySetup(api, "D");
+  // runs of this month made by other tests are cleared first (one run per period)
+  const runs = await api<{ items: { id: number; status: string; period_start: string }[] }>("GET", "/coachpay/runs");
+  for (const r of runs.items.filter((x) => x.period_start.slice(0, 7) === today.slice(0, 7))) {
+    if (r.status === "draft") await api("DELETE", `/coachpay/runs/${r.id}`);
+    if (r.status === "final") await api("POST", `/coachpay/runs/${r.id}/cancel`, { reason: "e2e" });
+  }
+  const draft = await api<{ id: number }>("POST", "/coachpay/runs", { day: today });
+  await admin.setViewportSize(DESKTOP);
+  await admin.goto(`/admin/coachpay/runs?run=${draft.id}`);
+  await expect(admin.getByText(/session added by a coach waits for confirmation/)).toBeVisible();
+  await admin.getByRole("link", { name: "Confirm sessions" }).click();
+  await expect(admin).toHaveURL(/\/admin\/coachpay\/confirm/);
+  await admin.getByRole("checkbox", { name: new RegExp(group.name) }).check();
+  await admin.getByRole("button", { name: /^Confirm 1$/ }).click();
+  await expect(admin.getByRole("checkbox", { name: new RegExp(group.name) })).toHaveCount(0);
+  await admin.goto(`/admin/coachpay/runs?run=${draft.id}`);
+  const person = admin.getByRole("button", { name: new RegExp(`Paula PayD.*2 sessions`) });
+  await expect(person).toContainText("€50.00");
+  await person.click();
+  await admin.getByRole("button", { name: "Correct", exact: true }).click();
+  await admin.getByLabel("Amount (minus to take off)").fill("-5");
+  await admin.getByLabel("Reason").fill("left early");
+  await admin.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(person).toContainText("€45.00");
+  await expectNoOverflow(admin, "a coach payment run");
+  await admin.getByRole("button", { name: /^Make final/ }).click();
+  await expect(admin.locator(".badge.final").first()).toBeVisible();
+  const download = admin.waitForEvent("download");
+  await admin.getByRole("button", { name: "SEPA transfer file" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^coach-payments-\d{4}-\d{2}-\d+\.xml$/);
+});
+
+test("coach payments: every tab and the coach's own payments on the phone", async ({ admin, api, browser }) => {
+  const { link } = await coachPaySetup(api, "P");
+  await admin.setViewportSize(PHONE);
+  for (const tab of ["runs", "confirm", "rates", "people", "settings"]) {
+    await admin.goto(`/admin/coachpay/${tab}`);
+    await expect(admin.locator("main h1").first()).toBeVisible();
+    await expectNoOverflow(admin, `/admin/coachpay/${tab}`);
+  }
+  await admin.goto("/admin/coachpay/people");
+  await expect(admin.getByText("Paula PayP")).toBeVisible();
+  await admin.getByRole("button", { name: "Record the declaration" }).first().click();
+  await expectNoOverflow(admin, "declaration form");
+  const phone = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(phone, problems);
+  await phone.goto(link.path);
+  await phone.getByRole("button", { name: "Payments" }).click();
+  await expect(phone.getByText("waits for confirmation")).toBeVisible();
+  await expect(phone.getByText("My payments")).toBeVisible();
+  await expectNoOverflow(phone, "/coach (payments)");
+  expect(problems).toEqual([]);
+  await phone.close();
 });

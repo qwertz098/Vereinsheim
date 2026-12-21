@@ -4,7 +4,7 @@ Follow the conventions in `qwertz098/Konventionen` (README). This file lists wha
 where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisions are in `docs/decisions.md`.
 
 - **What it is:** club management for a sports club: members and families, groups, fees with SEPA direct debit,
-  a sign-up portal, attendance lists, later coach payments, petty cash, exports, statistics and the club website.
+  a sign-up portal, attendance lists, coach payments, petty cash, exports, statistics and the club website.
   AGPL-3.0-or-later.
 - **Layout:** `backend/` FastAPI app (`app/`, tests in `tests/`), `frontend/` Vue 3 + Vite + TypeScript, `caddy/`
   the web server config, `scripts/` checks, `docs/` plan, decisions and the user guide.
@@ -56,6 +56,12 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   Entries are never deleted or changed in what they booked (triggers; `PRAGMA recursive_triggers` in `db.py`);
   amounts in the club's currency (`money.py`; `settings.on_currency_change` refuses a change once booked); files are
   background jobs with temporary files (`reports.py`); PDF receipts are checked with pypdf, never rewritten.
+- **Coach payments:** module "coachpay" (off by default) in `backend/app/coachpay/` (tables in `schema.py`, appended to
+  migration 1; texts in `messages.py`; right "coachpay": board and treasurer). Runs per period computed from the
+  attendance lists (`core.compute`, idempotent; sessions coaches added count once confirmed), rates inherited club →
+  department → group → person, allowances per year (`cp_allowance`, defaults in `core.DEFAULT_ALLOWANCES`). Transfer
+  file pain.001.001.09 in `app/sepa_transfer.py` (XSD-checked in the tests); statements by e-mail through
+  `messages.MAIL_BUILDERS` (`message_recipient.mail_ref`); anonymised after the retention through `archive.on_daily`.
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in

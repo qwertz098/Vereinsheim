@@ -65,7 +65,7 @@ Die Demo zeigt den erfundenen Verein *Die Vereinsheimer*, auf Deutsch und Englis
 
 </div>
 
-Bald: die Vereins-Homepage als Modul, mit eigener Rolle. Geplant: Anwesenheitslisten für Übungsleiter, Übungsleiter-Abrechnung, Handkasse, Exporte und Statistik.
+Außerdem als Module: die Vereins-Homepage mit eigener Rolle, Anwesenheitslisten für Übungsleiter, Übungsleiter-Abrechnung, Handkasse, Exporte und Statistik.
 
 ## Ein Blick hinein
 

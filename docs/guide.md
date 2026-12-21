@@ -683,3 +683,57 @@ The files are made in the background (a year of receipts takes a moment): the bu
 - **Restoring a backup** puts the whole club back as it was then, the cash books included: entries booked after that backup are gone and must be booked again.
 - The currency is the club's (*Fees › Settings*). Once anything has been booked or counted in the petty cash, it can no longer be changed; before that, the opening balances follow it.
 - Every booking, change, reversal, count and download (each receipt, each file) is in the audit log with the names of the fields, never amounts or texts.
+
+## Coach payments
+
+The module *Coach payments* (Settings › Modules, off by default) pays coaches and helpers from the attendance lists by bank transfer and keeps the yearly tax allowances in view. It is for the **board** and the **treasurer**; coaches see their own payments on their coach link.
+
+**What is paid:** every session of the period that was held (not cancelled) for each person entered as *present* as **coach** or **helper**, on a day they were a member of the club. A person is on a session's list once, in the role of that day: someone who is coach and helper of a group is paid once, as coach. A session a coach **added on the phone** (a match, an extra training: not in the plan) is paid only once the board confirmed it. Sessions of people **deleted for good** are not paid (the run says how many there are).
+
+### Rates
+
+*Coach payments › Rates › Add a rate*: for whom (the club, a department, a group or one person), the role (coach or helper), per **session** or per **hour**, the amount and the day it is valid from.
+
+- **The most specific rate wins on a day:** the person's over the group's, the group's over the department's, the department's over the club's. Set the club's first; add others only where they differ.
+- **A new rate from a day** replaces the older one of the same scope and role from then on; sessions before keep the old one. A rate changed in the middle of a period pays each session at the rate of its day.
+- **Per hour**, a session pays its clock length times the rate, rounded to the cent for each session (45 minutes at €12.50 = €9.38).
+- A rate a final run paid with stays as it is (*paid with: stays*); add a new one from a later day. Others can be changed or deleted; drafts follow at once.
+
+### Runs
+
+*Coach payments › Runs › Make the draft* settles the next period (month, quarter, half-year or year: *Settings*): the last one that has ended and has no run yet, else the current one. One run per period.
+
+- Tap a person for their sessions with date, group, role, length, rate and amount. **Warnings** tell what to look at: no bank account, no rate, close to or over the yearly allowance, no declaration for the year.
+- **Correct** adds an amount by hand, plus or minus (travel costs, a session paid in cash), always with a reason. *Correction for someone not in the list* pays someone who led no session.
+- The draft is computed again whenever rates, confirmations, allowances or its corrections change; when attendance changes, the run says so: *Compute again*. Computing again always gives the same result for the same lists.
+- **Make final:** choose the pay day (today or later). The run is computed once more; if it differs from what you see, you are asked to look again. Everyone paid needs a bank account at the member (an IBAN that SEPA reaches, for euro clubs); a person whose yearly allowance would be exceeded needs the tick *Pay although …*. The run is then locked.
+- **Delete draft** removes a draft. A final run is not deleted: **Cancel run** (with a reason) only if its transfers were not made or were taken back; it then no longer counts, and the period can be settled again.
+
+### Confirming sessions coaches added
+
+*Coach payments › To confirm* lists sessions coaches added on their phone, with who added and who led them. Tick and **Confirm** or **Reject**. *Decided* shows earlier decisions; a decision can be taken back while no final run paid the session.
+
+### Paying
+
+- **SEPA transfer file** (euro clubs): one file per final run (pain.001.001.09, the format German banks take since 2023) for the upload to online banking. It pays from the account under *Settings* or, left empty, the club's account under *Fees › Settings*. Purpose: *Settings › Purpose* with the placeholders {club}, {period} and {name}.
+- **List as Excel or CSV** (every currency): name, account holder, IBAN or account, amount, purpose and pay day, for paying by hand, other currencies or the books.
+- **Statements:** one PDF per person with every session, rate, correction and the allowance of the year, with the club's letterhead; *All statements* as one PDF for printing; *Send statements by e-mail* (final runs, module *Messages* with a mail server, and the right to send messages): each person gets their own as an obligatory message, also those who opted out of information. People without an e-mail address are counted: print theirs.
+
+### Allowances
+
+*Coach payments › Allowances*: German tax law leaves payments for training and supervising in a non-profit club tax-free up to the **Übungsleiterpauschale** (§ 3 No. 26 EStG: €3,000 a year until 2025, €3,300 from 2026), other voluntary work up to the **Ehrenamtspauschale** (§ 3 No. 26a: €840, from 2026 €960). Both amounts are shipped for euro clubs and can be changed per year (click an amount; *Default* goes back).
+
+- Per person, choose which allowance applies (or *No allowance*, for example when the club pays through a mini-job). The list shows what final runs paid in the year, what drafts plan and what is left, with a bar; a draft warns from the share set in *Settings* (default 90 %) and when it would cross the allowance.
+- The year of a payment is the year of the run's pay day (a December run paid in January counts for January's year).
+- **Declaration:** the allowance holds once a year for all such activities together, so clubs ask each person to declare that they do not claim it elsewhere. *Record the declaration* notes the day, a note and, optionally, the signed paper (photo or PDF, stored encrypted).
+
+### On the coach link
+
+With the module on, the coach link has a tab **Payments**: the own sessions of a year with their state (*waits for confirmation*, *not confirmed*, *being settled*, *paid*, *not settled yet*), the own payments, and how much of the allowance is used. It only shows; nothing can be changed there.
+
+### Good to know
+
+- **Bookkeeping:** final runs keep their amounts, rates and names. A member who is in a **draft** cannot be deleted for good (delete or finalize the draft first). After the final deletion, final runs keep the name until their own retention ends (the archive's years, from the end of the run's year); then the daily job removes name, payee and account from the run and its transfer file, the amounts stay. The person's rates and declarations go with them.
+- The **currency** is the club's. Once a run is final, it can no longer be changed; before that, rates and the allowance table follow it. In other currencies than the euro there is no SEPA file and no shipped allowance amount.
+- Everything that changes something, and every download of a file or statement, is in the audit log with the names of the fields, never amounts, reasons or accounts.
+- This is no tax advice: check the allowances and the declaration with your tax adviser.

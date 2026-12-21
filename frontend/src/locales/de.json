@@ -35,7 +35,8 @@
     "helpTitle": "Handbuch, Betrieb und API-Referenz (öffnet in einem neuen Tab)",
     "reports": "Auswertungen",
     "attendance": "Anwesenheit",
-    "pettycash": "Handkasse"
+    "pettycash": "Handkasse",
+    "coachpay": "Übungsleiter"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -166,6 +167,10 @@
     "pettycash": {
       "name": "Handkasse",
       "text": "Kassenbücher mehrerer Kassen (Hauptkasse, Kiosk, Veranstaltungen) mit Belegen, Kassenzählung, Auswertung und Export."
+    },
+    "coachpay": {
+      "name": "Übungsleiter-Abrechnung",
+      "text": "Übungsleiter und Helfer nach den Anwesenheitslisten per Überweisung bezahlen, mit Blick auf die Jahrespauschalen."
     }
   },
   "members": {
@@ -1681,7 +1686,7 @@
     "backup": "Sicherung",
     "about": {
       "board": "alles außer Sicherungen: Mitglieder, Beiträge, Einstellungen, Konten",
-      "treasurer": "Beiträge, Beitragsläufe und SEPA-Dateien; ändert Bankdaten (IBAN, Kontoinhaber, Mandat), liest den Rest; Mitgliederexporte und Statistik; alle Handkassen",
+      "treasurer": "Beiträge, Beitragsläufe und SEPA-Dateien; ändert Bankdaten (IBAN, Kontoinhaber, Mandat), liest den Rest; Mitgliederexporte und Statistik; alle Handkassen; Übungsleiter-Abrechnung",
       "members": "Mitglieder, Familien, Struktur, Aufnahmeportal, Zustimmungen und Dokumente; Statistik und Mitgliederexporte (ohne Bankdaten)",
       "messages": "E-Mails und WhatsApp; liest die Mitgliederliste (ohne Bankdaten)",
       "homepage": "die Homepage des Vereins: Seiten, Kalender, Neuigkeiten mit Fotos, Links für Übungsleiter; sieht Namen von Mitgliedern nur zum Markieren auf Fotos",
@@ -1999,7 +2004,8 @@
       "book": "Kontakte",
       "messages": "Nachricht",
       "stats": "Statistik",
-      "website": "Website"
+      "website": "Website",
+      "payments": "Zahlungen"
     },
     "install": "Tipp: Leg diese Seite auf den Startbildschirm; sie öffnet dann wie eine App. Der Link bleibt auf diesem Gerät.",
     "confirmForget": "Den Link von diesem Gerät entfernen? Zum Wiederkommen brauchst du den Link erneut.",
@@ -2544,5 +2550,193 @@
     "exportMaking": "Datei wird erstellt …",
     "shown": "{0} von {1} angezeigt",
     "more": "Mehr zeigen"
+  },
+  "coachpay": {
+    "tabs": {
+      "runs": "Abrechnungen",
+      "confirm": "Zu bestätigen",
+      "rates": "Sätze",
+      "people": "Pauschalen",
+      "settings": "Einstellungen"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "final": "Abgeschlossen",
+      "cancelled": "Storniert"
+    },
+    "roles": {
+      "coach": "Übungsleitung",
+      "helper": "Helfer"
+    },
+    "periods": {
+      "month": "Monat",
+      "quarter": "Quartal",
+      "half": "Halbjahr",
+      "year": "Jahr"
+    },
+    "allowance": {
+      "uel": "Übungsleiterpauschale",
+      "ehrenamt": "Ehrenamtspauschale",
+      "none": "Keine Pauschale"
+    },
+    "warnings": {
+      "no_account": "Kein Bankkonto",
+      "iban_not_sepa": "IBAN per SEPA nicht erreichbar",
+      "negative": "Unter null",
+      "no_rate": "Kein Satz",
+      "over_allowance": "Über der Jahrespauschale",
+      "near_allowance": "Nahe an der Jahrespauschale",
+      "no_declaration": "Keine Erklärung für das Jahr"
+    },
+    "runs": {
+      "allMade": "Jeder Zeitraum bis heute hat eine Abrechnung; die nächste lässt sich anlegen, sobald ihr Zeitraum begonnen hat.",
+      "next": "Eine neue Abrechnung umfasst {0} – {1}.",
+      "create": "Entwurf erstellen",
+      "none": "Noch keine Abrechnungen.",
+      "people": "{n} Person | {n} Personen",
+      "title": "Abrechnung {0} – {1}",
+      "payOn": "gezahlt am {0}",
+      "cancelledBecause": "Storniert: {0}",
+      "stale": "Anwesenheit oder Sätze haben sich geändert, seit dieser Entwurf berechnet wurde.",
+      "recompute": "Neu berechnen",
+      "waiting": "{n} von einem Übungsleiter angelegte Einheit wartet auf Bestätigung und wird noch nicht bezahlt. | {n} von Übungsleitern angelegte Einheiten warten auf Bestätigung und werden noch nicht bezahlt.",
+      "toConfirm": "Einheiten bestätigen",
+      "noRate": "{n} Einheit hat keinen Satz und wird mit 0 bezahlt. | {n} Einheiten haben keinen Satz und werden mit 0 bezahlt.",
+      "deleted": "{n} Einheit endgültig gelöschter Personen wird nicht bezahlt. | {n} Einheiten endgültig gelöschter Personen werden nicht bezahlt.",
+      "outside": "{n} Einheit an einem Tag ohne Mitgliedschaft wird nicht bezahlt. | {n} Einheiten an Tagen ohne Mitgliedschaft werden nicht bezahlt.",
+      "rejected": "{n} abgelehnte Einheit. | {n} abgelehnte Einheiten.",
+      "deletedPerson": "(gelöschte Person)",
+      "sessions": "{n} Einheit | {n} Einheiten",
+      "day": "Datum",
+      "group": "Gruppe",
+      "length": "Dauer",
+      "added": "vom Übungsleiter angelegt",
+      "correction": "Korrektur",
+      "allowance": "{0} {1}: vorher gezahlt {2}, mit dieser {3} von {4}",
+      "account": "Auf das Konto {0}",
+      "correct": "Korrigieren",
+      "statement": "Abrechnung (PDF)",
+      "mailed": "Abrechnung gesendet",
+      "empty": "In diesem Zeitraum hat niemand eine bezahlte Einheit geleitet.",
+      "correctFor": "Korrektur für {0}",
+      "fixAmount": "Betrag (minus zum Abziehen)",
+      "reason": "Grund",
+      "correctOther": "Korrektur für jemanden, der nicht in der Liste steht",
+      "finalize": "Abschließen",
+      "finalizeSepa": "Sperrt die Abrechnung und erstellt die SEPA-Überweisungsdatei fürs Online-Banking. Jede bezahlte Person braucht eine IBAN.",
+      "finalizeList": "Sperrt die Abrechnung; gezahlt wird nach der Liste (Excel oder CSV). Jede bezahlte Person braucht Kontoangaben.",
+      "payDay": "Zahltag",
+      "acceptOver": "Zahlen, obwohl bei jemandem die Jahrespauschale überschritten ist (darüber steuerpflichtig)",
+      "finalizeButton": "Abschließen ({0})",
+      "delete": "Entwurf löschen",
+      "deleteConfirm": "Wirklich löschen",
+      "files": "Dateien",
+      "sepaFile": "SEPA-Überweisungsdatei",
+      "listXlsx": "Liste als Excel",
+      "listCsv": "Liste als CSV",
+      "statements": "Alle Abrechnungen (PDF)",
+      "send": "Abrechnungen per E-Mail senden",
+      "sent": "{0} E-Mails gehen im Hintergrund hinaus; {1} ohne E-Mail-Adresse (Abrechnung ausdrucken).",
+      "sendNeeds": "Versand per E-Mail braucht das Modul Nachrichten mit Mailserver und das Recht, Nachrichten zu senden.",
+      "cancel": "Abrechnung stornieren",
+      "cancelWarn": "Nur stornieren, wenn die Überweisungen nicht ausgeführt (oder zurückgeholt) wurden. Die Abrechnung zählt dann nicht mehr; der Zeitraum lässt sich neu abrechnen.",
+      "cancelConfirm": "Abrechnung stornieren"
+    },
+    "confirm": {
+      "intro": "Übungsleiter können auf dem Handy Einheiten anlegen, die nicht im Trainingsplan stehen (ein Spiel, ein Zusatztraining). Bezahlt werden sie erst, wenn sie hier bestätigt sind.",
+      "show": "Anzeigen",
+      "decided": "Entschieden",
+      "all": "Alle",
+      "none": "Nichts zu bestätigen.",
+      "states": {
+        "open": "Offen",
+        "confirmed": "Bestätigt",
+        "rejected": "Abgelehnt"
+      },
+      "paid": "bezahlt",
+      "addedBy": "Angelegt von {0}",
+      "leaders": "Geleitet von {0}",
+      "note": "Notiz (freiwillig)",
+      "confirm": "{n} bestätigen | {n} bestätigen",
+      "reject": "{n} ablehnen | {n} ablehnen",
+      "undo": "Entscheidung zurücknehmen"
+    },
+    "rates": {
+      "intro": "Ein Satz gilt ab seinem Tag bis zu einem neueren desselben Geltungsbereichs und derselben Rolle. Der Satz einer Person geht vor dem der Gruppe, der der Gruppe vor dem des Bereichs, der des Bereichs vor dem des Vereins.",
+      "scope": "Für",
+      "role": "Rolle",
+      "amount": "Betrag",
+      "validFrom": "Gültig ab",
+      "unit": "Je",
+      "scopes": {
+        "club": "Den Verein",
+        "department": "Bereich",
+        "group": "Gruppe",
+        "member": "Person"
+      },
+      "units": {
+        "session": "Einheit",
+        "hour": "Stunde"
+      },
+      "per": {
+        "session": "{0} je Einheit",
+        "hour": "{0} je Stunde"
+      },
+      "used": "damit gezahlt: bleibt",
+      "deleteConfirm": "Wirklich löschen",
+      "none": "Noch keine Sätze: zuerst den des Vereins anlegen.",
+      "add": "Satz anlegen",
+      "change": "Satz ändern"
+    },
+    "people": {
+      "allowances": "Jahrespauschalen",
+      "allowancesHint": "Steuerfrei im Jahr (§ 3 Nr. 26 und 26a EStG). Vorgegeben für Euro-Vereine: 3.000 € / 840 € bis 2025, 3.300 € / 960 € ab 2026. Einen Betrag anklicken, um ihn zu ändern.",
+      "year": "Jahr",
+      "default": "Vorgabe",
+      "shipped": "Vorgabe",
+      "title": "Personen",
+      "none": "In diesem Jahr hat niemand eine Einheit geleitet.",
+      "archived": "archiviert",
+      "allowance": "Pauschale",
+      "used": "{0} von {1} gezahlt",
+      "planned": "{0} in Entwürfen",
+      "remaining": "{0} frei",
+      "declared": "Erklärung vom {0}",
+      "record": "Erklärung erfassen",
+      "declarationText": "Die Person erklärt für {0}, dass sie diese Pauschale nicht (oder nur teilweise) für andere Tätigkeiten in Anspruch nimmt.",
+      "declaredOn": "Erklärt am",
+      "note": "Notiz",
+      "paper": "Unterschriebenes Blatt (Foto oder PDF, freiwillig)",
+      "noAdvice": "Die Pauschale gilt einmal im Jahr für alle solchen Tätigkeiten zusammen. Keine Steuerberatung: mit der Steuerberatung klären."
+    },
+    "settings": {
+      "period": "Eine Abrechnung umfasst",
+      "payer": "Das Konto, von dem der Verein zahlt",
+      "payerNow": "Zahlt von: {0}",
+      "payerNone": "Noch kein Konto: hier eintragen oder das Vereinskonto unter Beiträge › Einstellungen.",
+      "payerName": "Kontoinhaber",
+      "payerHint": "Leer gelassen zahlt das Vereinskonto der Beitragseinstellungen.",
+      "remittance": "Verwendungszweck der Überweisungen",
+      "remittanceHint": "Platzhalter: {'{'}club{'}'}, {'{'}period{'}'} (z. B. 2026-Q2), {'{'}name{'}'}.",
+      "warnPercent": "Warnen ab diesem Anteil der Pauschale (%)",
+      "sepa": "In Euro erstellt die Abrechnung eine SEPA-Überweisungsdatei (pain.001) fürs Online-Banking.",
+      "noSepa": "In {0} gibt es kein SEPA: nach der Liste zahlen (Excel oder CSV)."
+    },
+    "coach": {
+      "settlements": "Meine Zahlungen",
+      "noSettlements": "In diesem Jahr noch keine Zahlung.",
+      "sessions": "Meine Einheiten",
+      "noSessions": "In diesem Jahr keine Einheit geleitet.",
+      "states": {
+        "waiting": "wartet auf Bestätigung",
+        "rejected": "nicht bestätigt",
+        "paid": "bezahlt",
+        "draft": "wird abgerechnet",
+        "open": "noch nicht abgerechnet"
+      },
+      "hint": "Selbst angelegte Einheiten werden bezahlt, sobald der Vorstand sie bestätigt hat. Fragen zu einer Zahlung: an die Kasse.",
+      "declared": "Deine Erklärung für dieses Jahr ist erfasst.",
+      "notDeclared": "Für dieses Jahr ist noch keine Erklärung erfasst."
+    }
   }
 }
