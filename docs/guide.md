@@ -927,4 +927,52 @@ In the coach link the tab *Training* lists the sessions of the groups the coach 
 - Deleting a group deletes its plans and season; deleting a weekly time keeps its plans: those of sessions with attendance entered stay with them (as single sessions), the others become plans of a free time. A plan whose weekly time was moved to another day stays on its own day.
 - Every change is in the audit log with who made it and the names of the fields, never texts or ratings; the participants' anonymous answers are not in it.
 - Notes, feedback and comments stay until their plan is deleted: better write nothing about injuries or other private matters of a person.
+- The module can be switched off under *Settings âº Modules*; its data stays.
+
+## Donations
+
+The module *Donations* (Settings › Modules, off by default) records who gave the club what and issues the receipts German donors need for their tax return (*Zuwendungsbestätigungen*, after the official samples of the Federal Ministry of Finance). The **board** and the **treasurer** use it. The receipts are German tax forms: they are printed in German whatever the language of the app, and only in euros (a club in another currency can record donations but issues no receipts). This is no tax advice; in doubt ask your tax adviser.
+
+### The club's tax data
+
+*Donations › Settings*, once, exactly as the latest notice of the tax office says:
+
+- **Issuer**: the club's name (empty: the name of Settings › Look) and address.
+- **Tax office** (its place, as printed after "Finanzamt"), **tax number**, the **kind of the latest notice** and its **date**: the *exemption notice* (Freistellungsbescheid, or the annex to the corporation tax notice) with its **last assessment period** ("2021 bis 2023"), or, for a new club, the *notice under § 60a AO* that the statute meets the requirements.
+- **Purposes promoted**, as they complete "zur Förderung …" on the receipt and as the statute says, e.g. "des Sports (§ 52 Abs. 2 Satz 1 Nr. 21 AO)".
+- **Membership fees are not deductible**: always ticked for a sports club. Membership fees of a club that promotes sport are no donations (§ 10b Abs. 1 Satz 8 EStG); every receipt then confirms that it is no membership fee, and the module has no way to certify one.
+- **Place of issue**, who signs and their function.
+
+The top of the page says **until when receipts may be issued**: five years after the date of an exemption notice, three years after a § 60a AO notice, counted to the day (§ 63 Abs. 5 AO). From the number of days in the settings (180) before that day a warning shows; after it, issuing is refused until the newer notice is entered. A notice dated in the future is refused.
+
+**Receipts made by machine:** receipts for money donations may carry a printed signature once the club has told its tax office that it issues them this way (R 10b.1 Abs. 4 EStR). Enter the day you told the tax office and draw the signature once (*Draw signature*); then tick *Make receipts for money donations by machine*. Such receipts carry the signature and the note that they were made by machine and are valid without a handwritten signature. Receipts for donations in kind and expense waivers are always signed by hand.
+
+### Donors and donations
+
+*Donations › New donation*: who gave — a **member** (name and address come from the member list), a **known donor**, or a **new external donor** (a person or company that is no member: only name and address, the least a receipt needs; *Donors* lists and changes them) — then the kind:
+
+- **Money**: day, amount and how it came (transfer, cash, direct debit, other). Up to €300 the bank statement is proof enough for the donor's tax return (§ 50 Abs. 4 EStDV); the list marks such donations, a receipt can still be issued.
+- **In kind**: the **exact description** (what, age, condition, purchase price), the **value**, the **origin** (private assets: what it would sell for today; business assets: the value of the withdrawal plus VAT; or the donor gave none although asked), how the value was found and whether documents (invoice, appraisal) are kept. Only goods count, never work or the use of something.
+- **Expense waiver** (*Aufwandsspende*): somebody waives the reimbursement the club owes them, e.g. for travel. It counts only if the claim was **granted beforehand by the statute or a contract** (or a board resolution), **in earnest and not on condition of the waiver**, the **club could have paid** it, and the waiver came **soon after it fell due**: within three months, or within a year for a regular activity (BMF letter of 24 August 2016). The form asks for these; the day of the donation is the day of the waiver. The receipt says "Verzicht auf Erstattung von Aufwendungen: Ja".
+
+A donation that a receipt certifies can be neither changed nor deleted: cancel the receipt first.
+
+**From the bank statement:** in *Fees › Bank statement*, an incoming transfer that is no fee payment shows *Book as donation*. The donation form opens with the bank's day and amount (they stay as booked) and suggests the donor whose name fits. The row then shows "booked as a donation" and is never booked as a fee payment too, also when the same statement is read again; deleting the donation offers the row again. A row that belongs to a membership fee by its reference is refused; one that only looks like a fee (the words "Beitrag" or "fee", or name and amount of an open fee) needs the tick *It is a voluntary donation, not a membership fee*.
+
+### Receipts
+
+- **One donation:** *Issue receipt* in the list (money, in kind, expense waiver).
+- **A year of a donor:** *Without a receipt in …* lists the donors whose money donations and expense waivers of the year have no receipt yet; *Collective receipt* certifies all of them on one receipt (*Sammelbestätigung*) with an annex listing each donation, its day, the amount and whether it is a waiver. A collective receipt covers exactly one calendar year (a donation of 31 December goes on that year's receipt, one of 1 January on the next). Donations in kind always get a receipt of their own.
+
+Receipts are **numbered per year of issue** without gaps ("2026-0001"). Each is drawn once from the data of that moment and **stored** (encrypted) as the club's copy, which the club must keep (§ 50 Abs. 7 EStDV); *Club's copy (PDF)* fetches it. The texts follow the official samples word for word; only the passages that apply are printed (the kind of notice, the origin of a donation in kind). A donation is certified **only once**: as long as a receipt is valid, a second one for it is refused (the database refuses it too).
+
+- **Duplicate:** a donor lost the receipt: *Duplicate for the donor* gives the stored copy marked "DUPLIKAT … ausgestellt am …" on every page; the receipt counts its duplicates.
+- **Cancel:** a receipt was wrong (amount, donor): *Cancel receipt* with a reason. It keeps its number and copy, marked cancelled; its donations can be corrected and certified again with a new number. Ask the donor to return the original: whoever issues a wrong receipt is liable for the tax lost (§ 10b Abs. 4 EStG).
+
+### Good to know
+
+- **Retention:** receipts and donations are records. They are kept for the years of the archive settings (default 10, from the end of the year), then the daily job removes the stored copy and the donor's name and address (amounts and numbers stay); external donors and members deleted for good who have nothing younger lose their name and address too.
+- **Deleting a member** for good keeps their donor record with the name and address of then, so the receipts stay complete until the retention is over; a member without donations simply goes.
+- **Currency:** once donations are recorded, the club's currency is no longer changed.
+- Every change is in the audit log with who made it and the names of the fields, never amounts or names; fetching a copy or a duplicate is logged too.
 - The module can be switched off under *Settings › Modules*; its data stays.
