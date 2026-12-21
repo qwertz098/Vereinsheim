@@ -408,10 +408,11 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
   "/admin/pettycash/report", "/admin/pettycash/settings", "/admin/coachpay", "/admin/coachpay/confirm",
   "/admin/coachpay/rates", "/admin/coachpay/people", "/admin/coachpay/settings", "/admin/competitions",
   "/admin/competitions/evaluation", "/admin/competitions/records", "/admin/competitions/disciplines",
-  "/admin/competitions/settings"];
+  "/admin/competitions/settings", "/admin/facilities", "/admin/facilities/bookings", "/admin/facilities/inventory",
+  "/admin/facilities/keys", "/admin/facilities/facilities", "/admin/facilities/settings"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin, api }) => {
-  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true }); // off by default
+  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true, facilities: true }); // off by default
   await admin.setViewportSize(PHONE);
   for (const path of ADMIN_PAGES) {
     await admin.goto(path);
@@ -889,6 +890,116 @@ test("competitions with long names stay inside 390 px, in the administration and
   await phone.getByRole("button", { name: "Statistics", exact: true }).last().click();
   await expect(phone.getByText(`Langname Athlet${LONG}${stamp}`)).toBeVisible();
   await expectNoOverflow(phone, "the coach's statistics");
+  expect(problems).toEqual([]);
+  await phone.close();
+});
+
+// --- halls and inventory -----------------------------------------------------------------------------------------------
+
+/** A day relative to today, as ISO date, in the future. */
+function daysAhead(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
+  test(`halls: a booking with a conflict of thirds, the week, a key handed out with a signature, an item lent (${label})`, async ({ admin, api }) => {
+    await api("PATCH", "/club/modules", { facilities: true });
+    const stamp = Date.now();
+    const hall = await api<{ id: number }>("POST", "/facilities", { name: `Halle ${label} ${stamp}`, kind: "hall" });
+    const third = await api<{ id: number }>("POST", "/facilities", { name: "Drittel A", kind: "part", parent_id: hall.id });
+    await api("POST", "/facilities", { name: "Drittel B", kind: "part", parent_id: hall.id });
+    const day = daysAhead(9);
+    await api("POST", "/facilities/bookings", { facility_id: third.id, title: `Punktspiel ${stamp}`, kind: "match", first_day: day,
+      start_time: "18:00", end_time: "20:00" });
+    await api("POST", "/members", { first_name: "Hanna", last_name: `Hallenwart${stamp}`, joined_on: "2020-01-01" });
+    await api("POST", "/facilities/keys", { number: `K-${label}-${stamp}`, doors: "Haupteingang", deposit: 2000 });
+    await api("POST", "/facilities/items", { name: `Bälle ${label} ${stamp}`, stock: true, quantity: 10 });
+    await api("POST", "/groups", { name: `Ballgruppe ${label} ${stamp}` });
+    await admin.setViewportSize(size);
+    // a booking of the whole hall at the same time is refused, then saved on purpose
+    await admin.goto("/admin/facilities/bookings");
+    await admin.getByRole("button", { name: "New booking" }).click();
+    await admin.locator("form").getByRole("combobox", { name: /^Facility/ }).selectOption({ label: `Halle ${label} ${stamp}` });
+    await admin.getByLabel("Title", { exact: true }).fill(`Sportfest ${stamp}`);
+    await admin.getByLabel("First day", { exact: true }).fill(day);
+    await admin.getByLabel("From", { exact: true }).fill("19:00");
+    await admin.getByLabel("To", { exact: true }).fill("21:00");
+    await expectNoOverflow(admin, "the booking form");
+    await admin.getByRole("button", { name: "Save" }).click();
+    await expect(admin.getByRole("alert")).toContainText("Something is in the way");
+    await expect(admin.getByText(`Punktspiel ${stamp}`).first()).toBeVisible();
+    await admin.getByLabel(/Save anyway/).check();
+    await admin.getByRole("button", { name: "Save" }).click();
+    await expect(admin.getByText(`Sportfest ${stamp}`).first()).toBeVisible();
+    // the week of the hall with both, marked as a conflict
+    await admin.goto("/admin/facilities");
+    await admin.getByRole("combobox", { name: /^Facility/ }).selectOption({ label: `Halle ${label} ${stamp}` });
+    // the booking day lies in the next week or the one after (Monday weeks, as the server's clock counts them)
+    const weekday = (new Date().getDay() + 6) % 7;
+    for (let i = 0; i < Math.floor((weekday + 9) / 7); i++) await admin.getByRole("button", { name: "Later" }).click();
+    await expect(admin.getByText(`Sportfest ${stamp}`)).toBeVisible();
+    await expect(admin.getByText("⚠ conflict").first()).toBeVisible();
+    await expectNoOverflow(admin, "the week of a hall");
+    await admin.getByRole("button", { name: "Month" }).click();
+    await expectNoOverflow(admin, "the month of a hall");
+    // a key handed out with a signature on the screen
+    await admin.goto("/admin/facilities/keys");
+    const keyRow = admin.locator(".row", { hasText: `K-${label}-${stamp}` });
+    await keyRow.getByRole("button", { name: "Hand out" }).click();
+    await admin.getByLabel("To a member", { exact: true }).fill(`Hallenwart${stamp}`);
+    await admin.getByRole("option", { name: new RegExp(`Hallenwart${stamp}`) }).click();
+    await sign(admin);
+    await expectNoOverflow(admin, "handing out a key");
+    await admin.locator("form").getByRole("button", { name: "Hand out" }).click();
+    await expect(keyRow).toContainText(`Hanna Hallenwart${stamp}`);
+    await expect(keyRow).toContainText("issued");
+    // an item lent to a group
+    await admin.goto("/admin/facilities/inventory");
+    const itemRow = admin.locator(".row", { hasText: `Bälle ${label} ${stamp}` });
+    await itemRow.getByRole("button", { name: "Lend" }).click();
+    await admin.getByRole("combobox", { name: /^…\ or\ to\ a\ group/ }).selectOption({ label: `Ballgruppe ${label} ${stamp}` });
+    await admin.getByLabel("Quantity", { exact: true }).fill("4");
+    await admin.locator("form").getByRole("button", { name: "Lend" }).click();
+    await expect(itemRow).toContainText("6 of 10 available");
+    await expectNoOverflow(admin, "the inventory");
+  });
+}
+
+test("halls on the coach's phone: ask for a third, the board approves", async ({ admin, api, browser }) => {
+  await api("PATCH", "/club/modules", { facilities: true });
+  const stamp = Date.now();
+  const hall = await api<{ id: number }>("POST", "/facilities", { name: `Sporthalle ${stamp}`, kind: "hall" });
+  await api("POST", "/facilities", { name: "Drittel C", kind: "part", parent_id: hall.id });
+  const group = await api<{ id: number }>("POST", "/groups", { name: `U10 Halle ${stamp}` });
+  const coach = await api<{ id: number }>("POST", "/members", { first_name: "Hella", last_name: "Hallenmeister",
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  const phone = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(phone, problems);
+  await phone.goto(link.path);
+  await expect(phone.getByRole("heading", { name: "Hello Hella" })).toBeVisible();
+  await phone.getByRole("button", { name: "Halls", exact: true }).click();
+  await phone.getByRole("combobox", { name: /^Facility/ }).selectOption({ label: `Sporthalle ${stamp} – Drittel C` });
+  await expectNoOverflow(phone, "the coach's week of a hall");
+  await phone.getByRole("button", { name: "Ask for a facility" }).click();
+  await phone.getByLabel("Title", { exact: true }).fill(`Zusatztraining ${stamp}`);
+  await phone.getByLabel("First day", { exact: true }).fill(daysAhead(3));
+  await phone.getByRole("button", { name: "Check" }).click();
+  await expect(phone.getByText("Nothing in the way.")).toBeVisible();
+  await expectNoOverflow(phone, "the coach's request");
+  await phone.getByRole("button", { name: "Send request" }).click();
+  await expect(phone.getByText("Your request was sent")).toBeVisible();
+  await expect(phone.locator(".row", { hasText: `Zusatztraining ${stamp}` })).toContainText("requested");
+  // the board decides
+  await admin.goto("/admin/facilities/bookings");
+  const row = admin.locator(".row", { hasText: `Zusatztraining ${stamp}` });
+  await row.getByRole("button", { name: "Decide …" }).click();
+  await row.getByRole("button", { name: "Approve" }).click();
+  await expect(admin.locator(".row", { hasText: `Zusatztraining ${stamp}` })).not.toContainText("Asked by");
+  await phone.reload();
+  await phone.getByRole("button", { name: "Halls", exact: true }).click();
+  await expect(phone.locator(".row", { hasText: `Zusatztraining ${stamp}` })).toContainText("approved");
   expect(problems).toEqual([]);
   await phone.close();
 });
