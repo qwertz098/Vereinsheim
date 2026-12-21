@@ -83,6 +83,14 @@ def test_decisions_about_roles_hold():
     for right in ("exports.bank", "exports.iban"):
         assert {role for role in roles.ROLES if right in may[role]} == {"board", "treasurer"}
     assert {role for role in roles.ROLES if "statistics" in may[role]} == {"board", "treasurer", "members"}
+    # the archive (decisions 2026-12-21): board and membership archive and see the archive; deleting for good, the
+    # archive's settings and the retention years only the board
+    assert {role for role in roles.ROLES if "members.delete" in may[role]} == {"board"}
+    for name in ("member_archive", "member_unarchive", "member_archive_list", "member_archive_due", "member_delete"):
+        assert REGISTRY[name].right == "members", name
+    assert REGISTRY["member_purge"].right == "members.delete"
+    assert REGISTRY["archive_settings_update"].right == "club"
+    assert REGISTRY["archive_settings"].right == "members.read"
     for cmd in REGISTRY.values():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only

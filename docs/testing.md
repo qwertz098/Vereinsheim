@@ -338,6 +338,28 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Administration tabs and public pages at 390 px without errors | `frontend/e2e/app.spec.ts` ("the website") |
 | Answers of the public site cached one minute (ETag), photo releases cached in memory | Not covered |
 
+### Archive (and its review)
+
+| Finding | Test |
+|---|---|
+| Only former members are archived (left before today, or withdrawn); refused on the leaving day | `test_archive::test_only_former_members_are_archived`, `test_archive_on_the_leaving_day_is_refused_and_the_day_after_allowed`, `test_withdrawn_member_can_be_archived` |
+| Archived members hidden from lists, counts, searches, families, messages, contact persons, exports and the website; data kept | `test_archive::test_hidden_from_lists_counts_and_searches`, `test_hidden_from_families_but_kept_in_them`, `test_hidden_from_messages`, `test_message_audiences_leave_archived_out`, `test_hidden_as_contact_person`, `test_hidden_from_exports_unless_chosen`, `test_hidden_on_the_website` |
+| Statistics and federation report count archived members on earlier days | `test_archive::test_statistics_and_report_count_archived_members_on_earlier_days` |
+| Unarchive, and joining again unarchives with the same number | `test_archive::test_unarchive_brings_the_member_back`, `test_rejoin_of_an_archived_member_unarchives_with_the_same_number` |
+| "Always archive" turns delete into archive; the board still deletes a current member entered by mistake | `test_archive::test_always_archive_turns_delete_into_archive` |
+| Deleting for good: board only, typed name (case, accents, spaces, ß as ss) | `test_archive::test_delete_needs_the_typed_name_and_the_board`, `test_purge_only_archived_board_only_with_name`, `frontend/src/names.test.ts` |
+| Every forget hook on final deletion; all or nothing | `test_archive::test_final_deletion_runs_every_hook`, `test_a_failing_hook_keeps_member_and_files` |
+| Retention from the end of the calendar year (or the later final fee run), boundary day, setting marks and unmarks, never deletes | `test_archive::test_retention_boundary_day`, `test_retention_counts_from_a_later_fee_run`, `test_retention_setting_marks_and_unmarks`, `test_daily_job_marks`, `test_finalising_a_run_updates_the_marks`, `test_one_job_failing_does_not_stop_the_other` |
+| Fee runs of deleted members anonymised after the run's own retention (lines, payer, SEPA file still valid) | `test_archive::test_fee_runs_are_anonymised_after_their_retention` |
+| Rights: board and membership archive, only the board deletes and sets the settings | `test_archive::test_rights_matrix`, `test_registry::test_decisions_about_roles_hold` |
+| Review 1: every change of an archived member refused by one guard (cancel, withdraw, links, consents, fees, waiver, rejoin undo, mailbox, edit) | `test_archive::test_every_change_of_an_archived_member_is_refused`, `test_archived_member_gets_no_mailbox` |
+| Review 1: archived members are charged for the period they left in, not later | `test_archive::test_archived_member_is_still_charged_for_the_period_they_left_in` |
+| Review 2/6: the archived page is read only; treasurer reads, messages role does not | `test_archive::test_archived_page_reading_rights`, `test_archived_member_cannot_be_changed` |
+| Review 4/5: no deletion while fees are open, in a draft, or as a family's payer; no archiving of a payer; a missing payer stops finalising | `test_archive::test_delete_refused_while_fees_are_open_or_in_a_draft`, `test_family_payer_is_neither_archived_nor_deleted`, `test_admission::test_member_deleted_while_draft_waits` |
+| Review 7: the message log forgets by stored id, also an old name; a message to the person alone loses its text | `test_archive::test_message_log_forgets_by_id_also_an_old_name` |
+| Review 11/12: archive list with mailbox and one department query; duplicates of archived members marked | `test_archive::test_archive_list_shows_the_mailbox_and_one_query_for_departments`, `test_duplicates_of_archived_members_are_marked` |
+| Review 8: header one row from 1000 px; archive page on the phone | `frontend/e2e/app.spec.ts` ("no sideways scrolling …", archive page) |
+
 ### Documentation site
 
 | Finding | Test |

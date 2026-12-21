@@ -20,7 +20,7 @@ from app import backup, db, fees, jobs, outbox, sheets, worker
 from app.dates import age_on, local, shown
 from app.models import AuditLog, Job, MessageRecipient, PersonalLink
 
-from .conftest import ADMIN, make_client
+from .conftest import ADMIN, delete_member, make_client
 from .test_feeruns import CREDITOR, SCHEMA, SIGNED, WHEN
 from .test_mailserver import API_PASSWORD, FakeStalwart
 from .test_messages import FakeSmtp
@@ -202,7 +202,7 @@ def test_club_life_from_setup_to_restore(admin, smtp):
     ok(admin.post(f"/api/v1/backup/files/{listed[0]['name']}/test", json={}))
     assert backup.wait_for_job(30).ok
     before = sorted(m["id"] for m in ok(admin.get("/api/v1/members", params={"limit": 200}))["items"])
-    ok(admin.delete(f"/api/v1/members/{club['ben']['id']}"))
+    ok(delete_member(admin, club["ben"]["id"]))  # the board deletes, with the name typed again
     r = admin.post(f"/api/v1/backup/files/{listed[0]['name']}/restore", json={"confirm": listed[0]["day"]})
     assert r.status_code == 200, r.text
     assert backup.wait_for_job(30).ok

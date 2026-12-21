@@ -1889,6 +1889,7 @@
     "settingsBoard": "Diese Einstellungen ändert der Vorstand.",
     "statusArchived": "Archiviert",
     "noMatch": "Kein archiviertes Mitglied passt zu Suche und Filtern.",
-    "mailboxStays": "Das Postfach {0} bleibt auf dem Mailserver gesperrt; unter Mail löschen."
+    "mailboxStays": "Das Postfach {0} bleibt auf dem Mailserver gesperrt; unter Mail löschen.",
+    "rejoinHint": "Ein Wiedereintritt holt das Mitglied aus dem Archiv: gleicher Datensatz, gleiche Mitgliedsnummer, eine neue Mitgliedschaft."
   }
 }

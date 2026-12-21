@@ -155,7 +155,7 @@ test("cancel through a personal link", async ({ admin, api, browser }) => {
   await stranger.close();
 });
 
-const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/families", "/admin/structure", "/admin/fees/runs",
+const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/archive", "/admin/families", "/admin/structure", "/admin/fees/runs",
   "/admin/fees/rates", "/admin/fees/settings", "/admin/portal", "/admin/consents", "/admin/messages",
   "/admin/messages/settings", "/admin/settings", "/admin/settings/account", "/admin/settings/look",
   "/admin/settings/modules", "/admin/settings/backup", "/admin/settings/import", "/admin/settings/setup",

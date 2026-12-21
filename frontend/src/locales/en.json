@@ -1889,6 +1889,7 @@
     "settingsBoard": "The board changes these settings.",
     "statusArchived": "Archived",
     "noMatch": "No archived member matches the search and filters.",
-    "mailboxStays": "The mailbox {0} stays locked on the mail server; delete it under Mail."
+    "mailboxStays": "The mailbox {0} stays locked on the mail server; delete it under Mail.",
+    "rejoinHint": "Joining again takes the member out of the archive: same record and member number, a new membership."
   }
 }
