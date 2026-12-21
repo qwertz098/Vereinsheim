@@ -787,6 +787,9 @@ The module's own tests are in `test_training.py` (pure rules without a database 
 | Library: safe Markdown, links only http(s), titles once, ages in order, discipline only with competitions, search, picture made anew and gone with the exercise, used exercises not deleted | `test_exercise_library` |
 | A plan stays with its session when the session gets a record; found by slot or record; phases of the settings; free parts need a title | `test_plan_of_a_planned_session_stays_when_it_gets_a_record`, `test_settings_lists` |
 | Free plans need times; without the attendance lists only free plans are listed | `test_free_plans_and_plans_without_attendance` |
+| A free plan (found only by its id) takes a template and the week before, also a new one with its times; no plan of another group; start and end differ on every save | `test_free_plans_take_templates_and_the_week_before`, `frontend/e2e/app.spec.ts` ("a free time takes a template") |
+| What is typed stays while another part of the page is saved (feedback and minutes done while the plan is saved, the plan while feedback or link are saved); unsaved parts are replaced only after asking | `frontend/e2e/app.spec.ts` ("typed input stays …") |
+| Texts for coaches and participants in both address forms (server and web app) | `test_errors_follow_the_clubs_address_form`, `test_every_text_has_every_language`, `test_owntexts::test_every_member_facing_text_has_both_forms_or_is_neutral`, `frontend/scripts/check-i18n.mjs`, `frontend/e2e/app.spec.ts` ("… the texts follow the club's address form") |
 | Plan on a cancelled session: none new (also in a break), an earlier one keeps but takes no feedback and counts as not held | `test_plan_on_a_cancelled_session` |
 | Template copies are deep, replace only when asked, slot template offered, one per slot, inactive exercises still copied, a plan kept as template | `test_templates_and_copies_are_independent` |
 | Coach's feedback only from the day on; done minutes kept for kept parts; taken back | `test_coach_feedback_and_done_minutes` |
@@ -795,4 +798,5 @@ The module's own tests are in `test_training.py` (pure rules without a database 
 | Coach scope: own groups, days back and ahead, the library with pictures, copying, switched off by the club; only this module on; participants' link | `test_coach_plans_own_groups_within_the_window`, `test_coach_link_with_only_training_on`, `test_coach_participant_link` |
 | Deleted coach: "(deleted person)" in plans and statistics; only coaches of the group lead | `test_deleted_coach_stays_as_deleted_person` |
 | Deleting a group takes its plans | `test_deleting_a_group_takes_its_plans` |
+| The German demo club has German tags and equipment | `test_demo_terms_are_translated` |
 | Off by default and refused; audit without texts; every text in every language | `test_off_by_default_and_refused`, `test_audit_without_values`, `test_every_text_has_every_language` |

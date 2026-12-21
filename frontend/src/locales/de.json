@@ -3291,13 +3291,13 @@
     "coachAccess": "Übungsleiter planen die Einheiten ihrer Gruppen und geben Rückmeldung über ihren Link",
     "daysBack": "Tage zurück",
     "daysAhead": "Tage voraus",
-    "participantsIntro": "Anonym: keine Namen, eine Antwort je Gerät, ein kurzer Link je Einheit. Coaches und Vorstand sehen es erst ab der eingestellten Zahl von Antworten.",
+    "participantsIntro": "Anonym: keine Namen, eine Antwort je Gerät, ein kurzer Link je Einheit. Übungsleiter und Vorstand sehen es erst ab der eingestellten Zahl von Antworten.",
     "participantFeedback": "Teilnehmende anonym um Rückmeldung bitten",
     "who": "Wer wird gefragt",
     "minAgeFeedback": "Teilnehmende ab Alter",
     "feedbackDays": "Link offen für Tage nach der Einheit",
     "minAnswers": "Gezeigt ab Antworten",
-    "coachIntro": "Plane die Einheiten deiner Gruppen und sag danach, wie es gelaufen ist.",
+    "coachIntro": "Hier planen Sie die Einheiten Ihrer Gruppen und sagen danach, wie es gelaufen ist.",
     "plansHeld": "Kein Plan gehalten. | Ein Plan gehalten. | {n} Pläne gehalten.",
     "statsRest": "Mit Rückmeldung: {0}; nicht gehalten (abgesagt oder noch voraus): {1}.",
     "ledByLabel": "Leitung",
@@ -3306,9 +3306,9 @@
   },
   "feedbackPage": {
     "title": "Wie war das Training?",
-    "anonymous": "Deine Antwort ist anonym: Es wird kein Name gefragt oder gespeichert.",
-    "answered": "Du hast schon geantwortet; erneutes Senden ändert deine Antwort.",
-    "question": "Wie hat es dir gefallen?",
+    "anonymous": "Ihre Antwort ist anonym: Es wird kein Name gefragt oder gespeichert.",
+    "answered": "Sie haben schon geantwortet; erneutes Senden ändert Ihre Antwort.",
+    "question": "Wie hat es Ihnen gefallen?",
     "scale": {
       "1": "schlecht",
       "2": "mäßig",
@@ -3320,7 +3320,7 @@
     "commentHint": "Bitte keine Namen und keine Webadressen.",
     "send": "Senden",
     "thanks": "Danke!",
-    "thanksText": "Deine Antwort ist angekommen.",
+    "thanksText": "Ihre Antwort ist angekommen.",
     "change": "Antwort ändern",
     "invalid": "Dieser Link ist nicht (mehr) offen."
   }

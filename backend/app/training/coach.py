@@ -19,7 +19,7 @@ from .. import coachlinks, filestore, modules
 from ..coachlinks import CoachIn
 from ..commands import CommandError, Context, command
 from ..dates import today
-from ..models import StoredFile
+from ..models import StoredFile, utcnow
 from ..schemas import Out
 from . import core
 from .admin import ExerciseQuery, all_tags
@@ -141,6 +141,7 @@ def coach_training_plan_save(ctx: Context, p: CoachPlanSave) -> core.PlanOut:
         plan.coach_member_id = coach.member.id
     plan.note = p.note
     core.set_items(s, cfg, p.items, plan_id=plan.id)
+    plan.updated_at = utcnow()
     ctx.audit_target = str(plan.id)
     return core.plan_out(s, plan, lang=ctx.lang)
 

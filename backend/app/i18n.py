@@ -1389,7 +1389,7 @@ def message(code: str, lang: str, *args: Any, form: str | None = None) -> str:
 # address forms or is neutral (tests/test_owntexts.py); texts for the board are not listed.
 MEMBER_FACING_PREFIXES = ("doc_", "pr_", "prenotice", "receipt_", "qrb_", "cp_mail_", "cp_pdf_", "cp_coach_",
                           "mail_footer_", "mail_unsubscribe", "own_", "terms_", "voucher_", "lh_",
-                          "comp_coach_")
+                          "comp_coach_", "tr_")
 MEMBER_FACING_CODES = frozenset({
     "consent_required", "consent_required_member", "consent_outdated", "nothing_answered", "guardian_required",
     "link_invalid", "signature_required", "signer_required", "mandate_required", "payment_consent_required",

@@ -2,7 +2,7 @@
 // The plan of one session, for the board and the coach's link alike (the page passes its API): the season's goals of
 // the day, the parts in their phases (from the library, a template or the week before), the coach's feedback after
 // the session with the minutes done, and the participants' anonymous link with their answers (from the set number on).
-import { computed, ref, watch } from "vue";
+import { computed, ref, toRaw, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { ApiError } from "../../api";
@@ -33,7 +33,8 @@ const { error, busy, run } = useAction();
 const current = ref<Plan>(props.plan);
 const items = ref<ItemInput[]>([]);
 const note = ref("");
-const dirty = ref(false);
+const dirty = ref(false); // the plan has changes that are not saved
+const fbDirty = ref(false); // so has the feedback
 const templateId = ref<number | null>(null);
 const askReplace = ref<null | { source: "last_week" | "template" }>(null);
 const shown = ref<Exercise | null>(null);
@@ -43,28 +44,46 @@ const done = ref<Record<number, string>>({});
 const saved = ref(false);
 const coachId = ref<number | null>(null);
 
-function fill(p: Plan): void {
+/** Show the server's plan. What is typed but not saved in the part that was not sent stays: the plan while feedback
+ * or the link is saved, the feedback while the plan is saved or copied (the minutes done go with their parts: a saved
+ * plan has new parts in the same order as sent, `sent` holds their ids before). */
+function fill(p: Plan, keep: { plan?: boolean; feedback?: boolean; sent?: (number | null | undefined)[] } = {}): void {
   current.value = p;
+  if (!(keep.feedback && fbDirty.value)) {
+    fb.value = { rating: p.rating, note: p.feedback_note, worked: p.feedback_worked, done: [] };
+    done.value = doneOf(p);
+    fbDirty.value = false;
+  } else {
+    const typed = done.value;
+    done.value = doneOf(p);
+    p.items.forEach((i, n) => {
+      const before = keep.sent?.[n];
+      if (before) done.value[i.id] = typed[before] ?? "";
+    });
+  }
+  if (keep.plan && dirty.value) return;
   items.value = p.items.map((i) => ({ id: i.id, phase: i.phase, exercise_id: i.exercise_id, title: i.title, minutes: i.minutes, note: i.note }));
   note.value = p.note;
   coachId.value = p.coach_member_id;
   templateId.value = p.slot_template_id ?? props.templates[0]?.id ?? null;
-  fb.value = { rating: p.rating, note: p.feedback_note, worked: p.feedback_worked, done: [] };
-  done.value = Object.fromEntries(p.items.map((i) => [i.id, i.done_minutes === null ? "" : String(i.done_minutes)]));
   dirty.value = false;
 }
+const doneOf = (p: Plan) => Object.fromEntries(p.items.map((i) => [i.id, i.done_minutes === null ? "" : String(i.done_minutes)]));
 fill(props.plan);
-watch(() => props.plan, (p) => fill(p));
+// another plan from the page (not the one this editor has just sent up itself)
+watch(() => props.plan, (p) => {
+  if (toRaw(p) !== toRaw(current.value)) fill(p);
+});
 
 const past = computed(() => current.value.day <= props.today);
 const total = computed(() => items.value.reduce((sum, i) => sum + (Number(i.minutes) || 0), 0));
 const over = computed(() => current.value.session_minutes > 0 && total.value > current.value.session_minutes);
 const whoText = computed(() => t(`training.feedbackWho.${props.feedbackWho}`, [props.feedbackMinAge]));
 
-async function act(work: () => Promise<Plan>): Promise<boolean> {
+async function act(work: () => Promise<Plan>, keep: Parameters<typeof fill>[1]): Promise<boolean> {
   const got = await run(work);
   if (!got) return false;
-  fill(got);
+  fill(got, keep);
   emit("changed", got);
   return true;
 }
@@ -74,14 +93,24 @@ function setItems(next: ItemInput[]): void {
   saved.value = false;
 }
 async function save(): Promise<void> {
-  saved.value = await act(() => props.api.save(current.value, items.value, note.value, props.chooseCoach ? coachId.value : undefined));
+  const sent = items.value.map((i) => i.id);
+  saved.value = await act(() => props.api.save(current.value, items.value, note.value, props.chooseCoach ? coachId.value : undefined), { feedback: true, sent });
 }
 async function copy(source: "last_week" | "template", replace = false): Promise<void> {
   askReplace.value = null;
+  if (!replace && dirty.value && items.value.length) {
+    askReplace.value = { source }; // parts on the screen that are not saved would go
+    return;
+  }
   await run(async () => {
     try {
+      const typedNote = dirty.value ? note.value : null;
       const got = await props.api.copy(current.value, source, templateId.value, replace);
-      fill(got);
+      fill(got, { feedback: true });
+      if (typedNote !== null && typedNote !== got.note) {
+        note.value = typedNote || got.note;
+        dirty.value = note.value !== got.note;
+      }
       emit("changed", got);
     } catch (err) {
       if (err instanceof ApiError && err.code === "tr_plan_not_empty") {
@@ -97,13 +126,13 @@ async function sendFeedback(clear = false): Promise<void> {
     const raw = done.value[i.id] ?? "";
     return { item_id: i.id, done_minutes: raw === "" ? null : Number(raw) };
   });
-  await act(() => props.api.feedback(current.value, { ...fb.value, done: doneList, clear }));
+  await act(() => props.api.feedback(current.value, { ...fb.value, done: doneList, clear }), { plan: true });
 }
 async function toggleLink(close: boolean): Promise<void> {
   const got = await run(() => props.api.link(current.value, close));
   if (!got) return;
   link.value = got.path ? `${window.location.origin}${got.path}` : "";
-  fill(got.plan);
+  fill(got.plan, { plan: true, feedback: true, sent: got.plan.items.map((i) => i.id) });
   emit("changed", got.plan);
 }
 async function show(id: number): Promise<void> {
@@ -164,7 +193,7 @@ async function show(id: number): Promise<void> {
       <span v-else-if="dirty" class="muted">{{ t("common.unsaved") }}</span>
     </div>
 
-    <section v-if="current.id && past && !current.cancelled" class="card stack">
+    <section v-if="current.id && past && !current.cancelled" class="card stack" @input="fbDirty = true">
       <h3>{{ t("training.feedbackTitle") }}</h3>
       <p class="muted">{{ current.reported ? t("training.reportedAt", [formatDay(current.feedback_at?.slice(0, 10), locale)]) : t("training.feedbackIntro") }}</p>
       <fieldset class="rating">

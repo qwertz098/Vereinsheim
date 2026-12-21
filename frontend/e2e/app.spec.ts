@@ -408,10 +408,11 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
   "/admin/pettycash/report", "/admin/pettycash/settings", "/admin/coachpay", "/admin/coachpay/confirm",
   "/admin/coachpay/rates", "/admin/coachpay/people", "/admin/coachpay/settings", "/admin/competitions",
   "/admin/competitions/evaluation", "/admin/competitions/records", "/admin/competitions/disciplines",
-  "/admin/competitions/settings"];
+  "/admin/competitions/settings", "/admin/training", "/admin/training/exercises", "/admin/training/templates",
+  "/admin/training/season", "/admin/training/statistics", "/admin/training/settings"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin, api }) => {
-  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true }); // off by default
+  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true, training: true }); // off by default
   await admin.setViewportSize(PHONE);
   for (const path of ADMIN_PAGES) {
     await admin.goto(path);
@@ -1087,5 +1088,64 @@ test("training with long names at 390 px: the administration, the coach's phone 
   await expect(kid.getByText("You answered already; sending again changes your answer.")).toBeVisible();
   expect(problems).toEqual([]);
   await kid.close();
+  await phone.close();
+});
+
+test("training: typed input stays while another part is saved, a free time takes a template, the texts follow the club's address form", async ({ admin, api, browser }) => {
+  void admin; // signed in for the API
+  await api("PATCH", "/club/modules", { training: true, attendance: true });
+  await api("PATCH", "/training/settings", { participant_feedback: true });
+  const stamp = Date.now();
+  const group = await api<{ id: number }>("POST", "/groups", { name: `Freizeit ${stamp}` });
+  const coach = await api<{ id: number }>("POST", "/members", { first_name: "Toni", last_name: `Frei${stamp}`,
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  await api("POST", "/training/templates", { name: `Kurzplan ${stamp}`, items: [{ phase: "main", title: "Staffel", minutes: 30 }] });
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  const phone = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(phone, problems);
+  await phone.goto(link.path);
+  await phone.getByRole("button", { name: "Training", exact: true }).click();
+  // a time outside the attendance plan, filled from a template before anything is saved
+  await phone.getByRole("button", { name: "Plan another time" }).click();
+  await phone.getByRole("button", { name: "Plan it" }).click();
+  await phone.getByLabel("Template").selectOption({ label: `Kurzplan ${stamp}` });
+  await phone.getByRole("button", { name: "Use template" }).click();
+  await expect(phone.locator(".title-input")).toHaveValue("Staffel");
+  // feedback typed, then the plan saved: the feedback stays; the plan typed, then the feedback saved: the plan stays
+  await phone.getByLabel("What worked").fill("Die Staffel");
+  await phone.getByText("Minutes done per part").click();
+  await phone.locator(".done input").fill("25");
+  await phone.locator(".title-input").fill("Staffel mit Ball");
+  await phone.getByRole("button", { name: "Save plan" }).click();
+  await expect(phone.getByText("Saved.")).toBeVisible();
+  await expect(phone.getByLabel("What worked")).toHaveValue("Die Staffel");
+  await expect(phone.locator(".done input")).toHaveValue("25");
+  await phone.getByLabel("Note on the plan").fill("Bälle mitbringen");
+  await phone.getByRole("button", { name: "Save feedback" }).click();
+  await expect(phone.getByText(/Feedback given on/)).toBeVisible();
+  await expect(phone.getByLabel("Note on the plan")).toHaveValue("Bälle mitbringen");
+  // parts that are not saved are not replaced without asking
+  await phone.getByRole("button", { name: "Use template" }).click();
+  await expect(phone.getByRole("button", { name: "Replace" })).toBeVisible();
+  await phone.getByRole("button", { name: "Ask the participants" }).click();
+  await expect(phone.getByLabel("Note on the plan")).toHaveValue("Bälle mitbringen");
+  const shared = (await phone.locator("code.link").textContent()) ?? "";
+  // German, formal by default and informal when the club says so, on the participants' and the coach's pages
+  for (const [form, question, intro] of [["sie", "Wie hat es Ihnen gefallen?", "Hier planen Sie"], ["du", "Wie hat es dir gefallen?", "Plane die Einheiten deiner"]] as const) {
+    await api("PATCH", "/club/texts", { address: form });
+    const context = await browser.newContext({ viewport: PHONE, locale: "de-DE" });
+    const page = await context.newPage();
+    await watch(page, problems);
+    await page.goto(shared);
+    await expect(page.getByText(question)).toBeVisible();
+    await expectNoOverflow(page, `the participants' page (${form})`);
+    await page.goto(link.path);
+    await page.getByRole("button", { name: "Training", exact: true }).click();
+    await expect(page.getByText(new RegExp(intro))).toBeVisible();
+    await context.close();
+  }
+  await api("PATCH", "/club/texts", { address: "sie" });
+  expect(problems).toEqual([]);
   await phone.close();
 });

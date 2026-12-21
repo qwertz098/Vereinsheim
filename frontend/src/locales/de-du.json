@@ -41,5 +41,14 @@
     "coach": {
       "declared": "Deine Erklärung für dieses Jahr ist erfasst."
     }
+  },
+  "training": {
+    "coachIntro": "Plane die Einheiten deiner Gruppen und sag danach, wie es gelaufen ist."
+  },
+  "feedbackPage": {
+    "anonymous": "Deine Antwort ist anonym: Es wird kein Name gefragt oder gespeichert.",
+    "answered": "Du hast schon geantwortet; erneutes Senden ändert deine Antwort.",
+    "question": "Wie hat es dir gefallen?",
+    "thanksText": "Deine Antwort ist angekommen."
   }
 }

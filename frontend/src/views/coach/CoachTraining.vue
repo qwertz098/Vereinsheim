@@ -36,7 +36,11 @@ const coachApi: PlanApi = {
   exercise: (id: number) => post<Exercise>("training/exercise", { id }),
   save: (p: Plan, items: ItemInput[], note: string) =>
     post<Plan>("training/plan/save", { ...where(p), note, items, ...(p.linked ? {} : { start_time: p.start_time, end_time: p.end_time }) }),
-  copy: (p: Plan, source, templateId, replace) => post<Plan>("training/plan/copy", { group_id: p.group_id, day: p.day, schedule_id: p.schedule_id, session_id: p.session_id, source, template_id: templateId ?? undefined, replace }),
+  copy: (p: Plan, source, templateId, replace) =>
+    post<Plan>("training/plan/copy", {
+      group_id: p.group_id, day: p.day, schedule_id: p.schedule_id, session_id: p.session_id, source, template_id: templateId ?? undefined, replace,
+      target_id: p.id ?? undefined, ...(p.linked ? {} : { start_time: p.start_time, end_time: p.end_time }),
+    }),
   feedback: (p: Plan, input: FeedbackInput) => post<Plan>("training/feedback", { plan_id: p.id, ...input }),
   link: (p: Plan, close: boolean) => post<{ path: string; plan: Plan }>("training/feedback-link", { plan_id: p.id, close }),
 };

@@ -1,6 +1,6 @@
-"""Server texts of the training plan (merged into `app.i18n.MESSAGES`; English base, German complete). Texts for
-coaches address them with "du" like the rest of the coach's link; a formal variant ("Sie") comes with the club's
-choice of address when that exists."""
+"""Server texts of the training plan (merged into `app.i18n.MESSAGES`; English base, German complete). Coaches
+and participants read them too (`i18n.MEMBER_FACING_PREFIXES`): each is neutral or has both address forms ("de": Sie,
+"de@du": du)."""
 
 MESSAGES: dict[str, dict[str, str]] = {
     "tr_deleted_person": {"en": "(deleted person)", "de": "(gelöschte Person)"},
@@ -37,8 +37,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "tr_plan_moved": {"en": "This plan belongs to another group or day.",
                       "de": "Dieser Plan gehört zu einer anderen Gruppe oder einem anderen Tag."},
     "tr_session_cancelled": {"en": "The session is cancelled: it takes no new plan and no feedback.",
-                             "de": "Die Einheit ist abgesagt: Sie bekommt keinen neuen Plan und keine "
-                                   "Rückmeldung."},
+                             "de": "Die Einheit ist abgesagt: kein neuer Plan und keine Rückmeldung mehr."},
     "tr_times_required": {"en": "A time outside the attendance plan needs a start and an end.",
                           "de": "Eine Zeit außerhalb des Anwesenheitsplans braucht Beginn und Ende."},
     "tr_bad_times": {"en": "Start and end are the same.", "de": "Beginn und Ende sind gleich."},
@@ -69,7 +68,8 @@ MESSAGES: dict[str, dict[str, str]] = {
     "tr_coach_off": {"en": "The club does not take training plans through coach links.",
                      "de": "Der Verein nimmt keine Trainingspläne über Übungsleiter-Links an."},
     "tr_not_own_group": {"en": "This session is not one of your groups'.",
-                         "de": "Diese Einheit gehört zu keiner deiner Gruppen."},
+                         "de": "Diese Einheit gehört zu keiner Ihrer Gruppen.",
+                         "de@du": "Diese Einheit gehört zu keiner deiner Gruppen."},
     "tr_coach_window": {"en": "Plans and feedback go from {0} days back to {1} days ahead; the board does the rest.",
                         "de": "Pläne und Rückmeldungen gehen von {0} Tagen zurück bis {1} Tage voraus; den Rest "
                               "macht der Vorstand."},

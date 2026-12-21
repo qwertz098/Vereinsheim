@@ -576,6 +576,8 @@ def open_plan(s: Session, ref: SessionRef, plan_id: int | None, actor: str, star
                 plan.start_time = start
             if end:
                 plan.end_time = end
+            if plan.start_time == plan.end_time:
+                raise CommandError("tr_bad_times", 400)
         return plan
     slot = locate(s, ref)
     found = plan_at(s, ref, slot)
@@ -610,14 +612,22 @@ class CopyIn(SessionRef):
     source: str = Field(pattern=r"^(last_week|template|plan)$")
     template_id: int | None = None
     plan_id: int | None = None  # source "plan": that plan
+    target_id: int | None = None  # the plan to fill, if it is there already (a free plan is found only by its id)
+    start_time: Time | None = None  # a new free plan needs them
+    end_time: Time | None = None
     replace: bool = False  # the target has items: replace them
 
 
 def copy_into(s: Session, p: CopyIn, actor: str) -> TrPlan:
     """Fill the session's plan from a template, the plan one week before (same weekly slot, else the group's plan of
     that day), or another plan. A plan with items is only replaced with `replace`."""
-    slot = locate(s, p)
-    target = plan_at(s, p, slot)
+    if p.target_id is not None:
+        target: TrPlan | None = open_plan(s, p, p.target_id, actor, p.start_time, p.end_time)
+        schedule_id = target.schedule_id if target else None
+    else:
+        slot = locate(s, p)
+        target = plan_at(s, p, slot)
+        schedule_id = slot.schedule_id if slot else None
     if target is not None and items_of(s, plan_id=target.id) and not p.replace:
         raise CommandError("tr_plan_not_empty", 409)
     if p.source == "template":
@@ -633,8 +643,8 @@ def copy_into(s: Session, p: CopyIn, actor: str) -> TrPlan:
         else:
             before = rules.week_before(p.day).isoformat()
             src = None
-            if slot is not None and slot.schedule_id is not None:
-                src = s.scalar(select(TrPlan).where(TrPlan.schedule_id == slot.schedule_id, TrPlan.day == before))
+            if schedule_id is not None:
+                src = s.scalar(select(TrPlan).where(TrPlan.schedule_id == schedule_id, TrPlan.day == before))
             if src is None:
                 src = s.scalar(select(TrPlan).where(TrPlan.group_id == p.group_id, TrPlan.day == before)
                                .order_by(TrPlan.start_time, TrPlan.id))
@@ -643,9 +653,7 @@ def copy_into(s: Session, p: CopyIn, actor: str) -> TrPlan:
         source = items_of(s, plan_id=src.id)
         note = src.note
     if target is None:
-        target = open_plan(s, p, None, actor, start=None, end=None) if slot is not None else None
-        if target is None:
-            raise CommandError("tr_times_required", 400)
+        target = open_plan(s, p, None, actor, p.start_time, p.end_time)
     copy_items(s, source, plan_id=target.id)
     if note is not None and not target.note:
         target.note = note

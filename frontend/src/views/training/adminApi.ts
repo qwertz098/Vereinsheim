@@ -13,7 +13,10 @@ export const adminPlanApi: PlanApi = {
       ...(p.linked ? {} : { start_time: p.start_time, end_time: p.end_time }),
     }),
   copy: (p: Plan, source, templateId, replace) =>
-    api.post<Plan>("/training/plans/copy", { ...where(p), source, template_id: templateId ?? undefined, replace }),
+    api.post<Plan>("/training/plans/copy", {
+      ...where(p), source, template_id: templateId ?? undefined, replace, target_id: p.id ?? undefined,
+      ...(p.linked ? {} : { start_time: p.start_time, end_time: p.end_time }),
+    }),
   feedback: (p: Plan, input: FeedbackInput) => api.post<Plan>(`/training/plans/${p.id}/feedback`, input),
   link: async (p: Plan, close: boolean) =>
     close ? { path: "", plan: await api.del<Plan>(`/training/plans/${p.id}/feedback-link`) } : api.post<{ path: string; plan: Plan }>(`/training/plans/${p.id}/feedback-link`, {}),

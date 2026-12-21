@@ -73,6 +73,15 @@ TEXTS = {
         "tactics": ("Tactics puzzles", "Mate in two: everybody solves five puzzles, then talk them through."),
     },
 }
+# tags and equipment of EXERCISES (written in English there) in the club's language
+TERMS = {"de": {
+    "endurance": "Ausdauer", "mobility": "Beweglichkeit", "passing": "Passen", "ball": "Ball",
+    "coordination": "Koordination", "game": "Spiel", "shooting": "Torschuss", "serve": "Aufschlag",
+    "defence": "Abwehr", "team": "Mannschaft", "strength": "Kraft", "balance": "Gleichgewicht", "floor": "Boden",
+    "puzzles": "Aufgaben", "mats": "Matten", "balls": "Bälle", "cones": "Hütchen", "bibs": "Leibchen",
+    "small goals": "kleine Tore", "goal": "Tor", "volleyballs": "Volleybälle", "net": "Netz", "benches": "Bänke",
+    "ropes": "Seile", "balance beam": "Schwebebalken", "chairs": "Stühle", "bands": "Bänder", "boards": "Bretter",
+    "puzzle sheets": "Aufgabenblätter"}}
 WORDS: dict[str, dict[str, Any]] = {
     "de": {"template": "Kinderturnen Montag", "macro": "Saison 2026/27", "meso": "Aufschlag und Annahme",
            "goals_macro": "Klassenerhalt in der Kreisliga, alle spielen jede Position.",
@@ -105,11 +114,13 @@ def seed(ctx: Context, lang: str) -> None:
     deps = list(s.scalars(select(Department).order_by(Department.sort, Department.id)))
     dep = dict(zip(("ball", "gym", "chess"), (d.id for d in deps), strict=False))
     ids: dict[str, int] = {}
+    terms = TERMS.get(lang, {})
     for key, d, category, minutes, intensity, lo, hi, tags, equipment in EXERCISES:
         title, description = texts[key]
         ids[key] = run(ctx, "training_exercise_save", {
             "title": title, "description": description, "minutes": minutes, "intensity": intensity,
-            "min_age": lo, "max_age": hi, "category": category, "tags": tags, "equipment": equipment,
+            "min_age": lo, "max_age": hi, "category": category, "tags": [terms.get(x, x) for x in tags],
+            "equipment": ", ".join(terms.get(x, x) for x in equipment.split(", ")),
             "department_id": dep.get(d) if d else None}).id
     groups = list(s.scalars(select(SportGroup).order_by(SportGroup.sort, SportGroup.id)))
     if len(groups) < 5:

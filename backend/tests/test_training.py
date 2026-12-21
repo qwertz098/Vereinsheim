@@ -244,6 +244,32 @@ def test_free_plans_and_plans_without_attendance(club):
     assert [r["key"] for r in rows] == [f"t{plan['id']}"]  # sessions of the attendance lists are hidden
 
 
+def test_free_plans_take_templates_and_the_week_before(club):
+    """A free plan is found only by its id: copying names it (`target_id`) or gives the times of a new one."""
+    a = club.a
+    tpl = ok(a.post(f"{API}/training/templates", json={"name": "Short", "items": [{"title": "Relay", "minutes": 30}]}))
+    free = {"group_id": club.chess, "day": iso(club.t), "source": "template", "template_id": tpl["id"]}
+    r = a.post(f"{API}/training/plans/copy", json=free)
+    assert r.status_code == 400 and r.json()["code"] == "tr_times_required"
+    made = ok(a.post(f"{API}/training/plans/copy", json={**free, "start_time": "18:00", "end_time": "19:00"}))
+    assert (made["linked"], made["session_minutes"], made["minutes"]) == (False, 60, 30)
+    named = {**free, "target_id": made["id"]}
+    assert a.post(f"{API}/training/plans/copy", json=named).json()["code"] == "tr_plan_not_empty"
+    again = ok(a.post(f"{API}/training/plans/copy", json={**named, "replace": True}))
+    assert again["id"] == made["id"] and [i["title"] for i in again["items"]] == ["Relay"]
+    # another group's plan is no target; the week before of a free time is the group's plan of that day
+    r = a.post(f"{API}/training/plans/copy", json={**named, "group_id": club.u12, "replace": True})
+    assert r.status_code == 409 and r.json()["code"] == "tr_plan_moved"
+    later = ok(a.post(f"{API}/training/plans/copy", json={
+        "group_id": club.chess, "day": iso(club.t + timedelta(days=7)), "source": "last_week",
+        "start_time": "18:30", "end_time": "19:30"}))
+    assert later["id"] != made["id"] and later["minutes"] == 30
+    # a free plan's times stay a time when it is changed
+    r = a.post(f"{API}/training/plans", json={"id": made["id"], "group_id": club.chess, "day": iso(club.t),
+                                              "start_time": "18:00", "end_time": "18:00", "items": []})
+    assert r.status_code == 400 and r.json()["code"] == "tr_bad_times"
+
+
 def test_plan_on_a_cancelled_session(club):
     a = club.a
     plan = club.plan(-7)
@@ -552,11 +578,28 @@ def test_every_text_has_every_language():
     from app.training.messages import MESSAGES
 
     for code, texts in MESSAGES.items():
-        assert set(texts) == set(i18n.LANGUAGES), code
+        assert set(texts) - {"de@du"} == set(i18n.LANGUAGES), code
+        assert i18n.member_facing(code), code  # coaches and participants read them: checked by test_owntexts
     source = "\n".join(p.read_text() for p in Path(__file__).parents[1].glob("app/training/*.py"))
     for code in set(re.findall(r'CommandError\(\s*"(tr_[a-z_]+)"', source)) | set(
             re.findall(r'message\(\s*"(tr_[a-z_]+)"', source)):
         assert code in MESSAGES, code
+
+
+def test_errors_follow_the_clubs_address_form(club):
+    token = coach_link(club)
+    body = {"token": token, "pin": "", "group_id": club.chess, "day": iso(club.t), "start_time": "18:00",
+            "end_time": "19:00"}
+
+    def detail():
+        r = make_client().post(f"{API}/public/coach/training/plan/save", json=body,
+                               headers={**PUBLIC, "Accept-Language": "de"})
+        assert r.json()["code"] == "tr_not_own_group"
+        return r.json()["detail"]
+
+    assert "Ihrer Gruppen" in detail()
+    ok(club.a.patch(f"{API}/club/texts", json={"address": "du"}))
+    assert "deiner Gruppen" in detail()
 
 
 def test_audit_without_values(club):
@@ -571,3 +614,11 @@ def test_audit_without_values(club):
     for r in rows:
         for value in ("Secret", "hidden", "covert", "sprained", "tears"):
             assert value not in f"{r.target} {r.detail}", (r.command, value)
+
+
+def test_demo_terms_are_translated():
+    """The German demo club shows German tags and equipment (they are plain text, not keys the web app translates)."""
+    from app.training.demo import EXERCISES, TERMS
+
+    used = {t for e in EXERCISES for t in [*e[7], *e[8].split(", ")] if t}
+    assert used <= set(TERMS["de"])

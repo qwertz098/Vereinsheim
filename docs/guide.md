@@ -871,10 +871,10 @@ The module *Training plan* (Settings › Modules, off by default) plans the sess
 *Training plan › Plans* lists the sessions of a week (from the attendance lists, with their breaks and cancellations) for one group or all, each with the state of its plan. Tap a session to plan it:
 
 - *Find an exercise* and *Add “…”* puts an exercise into the phase chosen under *Add to* (warm-up, main part, cool-down, or the phases of the settings) with its usual minutes; *Free part* adds a part without exercise (a water break, a talk). Change the minutes and the note of each part, move parts with ↑ ↓, remove them with ✕. The total is shown; a hint appears when the parts take longer than the session.
-- *Copy last week* takes the parts of the same weekly time one week earlier (else the group's plan of that day); *Use template* takes a template's parts. A plan with parts is replaced only after *Replace*. The copy is independent: changing it leaves the source as it is.
+- *Copy last week* takes the parts of the same weekly time one week earlier (else the group's plan of that day); *Use template* takes a template's parts. A plan with parts, saved or only on the screen, is replaced only after *Replace*. The copy is independent: changing it leaves the source as it is.
 - *Led by*: who leads the session (coaches and helpers of the group that day); a coach who plans through the link leads their plans.
 - The goals of the **season** (below) for that day are shown at the top.
-- *Plan another time* plans a time that is not in the attendance lists (a match, an extra session) with group, day and times; without the attendance lists this is the only way.
+- *Plan another time* plans a time that is not in the attendance lists (a match, an extra session) with group, day and times; without the attendance lists this is the only way. Templates and *Copy last week* work there too.
 
 A cancelled session takes no new plan; a plan made before the cancellation stays, takes no feedback and counts as not held. Times are the club's clock times: summer time moves nothing, and "last week" is seven calendar days back.
 
@@ -894,7 +894,7 @@ From the session's day on, *How did it go?* takes a rating from 1 (poor) to 5 (v
 
 ### Coaches
 
-In the coach link the tab *Training* lists the sessions of the groups the coach leads today, from the set days back to the set days ahead (default 7 and 14). The coach plans them like the board (library, free parts, templates, last week), gives feedback after the session and, if the club allows it, opens the participants' link. Planning is **online only**: without network the plan is not saved and stays on the screen (unlike attendance, there is no queue). Switching off *Coaches plan … through their link* hides the part. A coach link works with only this module on, too; with the attendance lists off, the links are made under *Training plan › Coach links*.
+In the coach link the tab *Training* lists the sessions of the groups the coach leads today, from the set days back to the set days ahead (default 7 and 14). The coach plans them like the board (library, free parts, templates, last week), gives feedback after the session and, if the club allows it, opens the participants' link. Planning is **online only**: without network the plan is not saved and stays on the screen (unlike attendance, there is no queue). The texts for coaches and participants follow the club's address form (Sie or Du, German only). Switching off *Coaches plan … through their link* hides the part. A coach link works with only this module on, too; with the attendance lists off, the links are made under *Training plan › Coach links*.
 
 ### Statistics
 

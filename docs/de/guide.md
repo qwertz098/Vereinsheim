@@ -877,10 +877,10 @@ Das Modul *Trainingsplan* (Einstellungen › Module, anfangs aus) plant die Einh
 *Trainingsplan › Pläne* zeigt die Einheiten einer Woche (aus den Anwesenheitslisten, mit Pausen und Absagen) für eine Gruppe oder alle, jede mit dem Stand ihres Plans. Eine Einheit antippen, um sie zu planen:
 
 - *Übung suchen* und *„…“ hinzufügen* setzt eine Übung in den Abschnitt, der unter *Hinzufügen zu* gewählt ist (Aufwärmen, Hauptteil, Ausklang oder die Abschnitte der Einstellungen), mit ihren üblichen Minuten; *Freier Teil* fügt einen Teil ohne Übung hinzu (Trinkpause, Besprechung). Minuten und Notiz jedes Teils ändern, mit ↑ ↓ verschieben, mit ✕ entfernen. Die Summe wird gezeigt; ein Hinweis erscheint, wenn die Teile länger dauern als die Einheit.
-- *Letzte Woche übernehmen* holt die Teile desselben wöchentlichen Termins eine Woche vorher (sonst den Plan der Gruppe an dem Tag); *Vorlage übernehmen* die Teile einer Vorlage. Ein Plan mit Teilen wird erst nach *Ersetzen* ersetzt. Die Kopie ist eigenständig: Ändern lässt die Quelle, wie sie ist.
+- *Letzte Woche übernehmen* holt die Teile desselben wöchentlichen Termins eine Woche vorher (sonst den Plan der Gruppe an dem Tag); *Vorlage übernehmen* die Teile einer Vorlage. Ein Plan mit Teilen, gespeichert oder nur auf dem Bildschirm, wird erst nach *Ersetzen* ersetzt. Die Kopie ist eigenständig: Ändern lässt die Quelle, wie sie ist.
 - *Leitung*: wer die Einheit leitet (Übungsleiter und Helfer der Gruppe an dem Tag); wer über den Link plant, leitet seine Pläne.
 - Oben stehen die Ziele der **Saison** (unten) für diesen Tag.
-- *Andere Zeit planen* plant eine Zeit, die nicht in den Anwesenheitslisten steht (ein Spiel, eine Zusatzeinheit), mit Gruppe, Tag und Uhrzeiten; ohne Anwesenheitslisten ist das der einzige Weg.
+- *Andere Zeit planen* plant eine Zeit, die nicht in den Anwesenheitslisten steht (ein Spiel, eine Zusatzeinheit), mit Gruppe, Tag und Uhrzeiten; ohne Anwesenheitslisten ist das der einzige Weg. Vorlagen und *Letzte Woche übernehmen* gehen auch dort.
 
 Eine abgesagte Einheit bekommt keinen neuen Plan; ein Plan von vor der Absage bleibt, bekommt keine Rückmeldung und zählt als nicht gehalten. Zeiten sind Uhrzeiten des Vereins: Die Sommerzeit verschiebt nichts, und „letzte Woche“ heißt sieben Kalendertage zurück.
 
@@ -900,7 +900,7 @@ Ab dem Tag der Einheit nimmt *Wie ist es gelaufen?* eine Bewertung von 1 (schlec
 
 ### Übungsleiter
 
-Im Übungsleiter-Link listet der Reiter *Training* die Einheiten der Gruppen, die die Person heute leitet, von den eingestellten Tagen zurück bis zu den Tagen voraus (Vorgabe 7 und 14). Übungsleiter planen sie wie der Vorstand (Sammlung, freie Teile, Vorlagen, letzte Woche), geben nach der Einheit Rückmeldung und öffnen, wenn der Verein es erlaubt, den Link für die Teilnehmenden. Planen geht **nur mit Netz**: Ohne Netz wird der Plan nicht gespeichert und bleibt auf dem Bildschirm (anders als bei der Anwesenheit gibt es keine Warteschlange). Wird *Übungsleiter planen … über ihren Link* abgeschaltet, verschwindet der Teil. Ein Übungsleiter-Link funktioniert auch, wenn nur dieses Modul an ist; sind die Anwesenheitslisten aus, entstehen die Links unter *Trainingsplan › Übungsleiter-Links*.
+Im Übungsleiter-Link listet der Reiter *Training* die Einheiten der Gruppen, die die Person heute leitet, von den eingestellten Tagen zurück bis zu den Tagen voraus (Vorgabe 7 und 14). Übungsleiter planen sie wie der Vorstand (Sammlung, freie Teile, Vorlagen, letzte Woche), geben nach der Einheit Rückmeldung und öffnen, wenn der Verein es erlaubt, den Link für die Teilnehmenden. Planen geht **nur mit Netz**: Ohne Netz wird der Plan nicht gespeichert und bleibt auf dem Bildschirm (anders als bei der Anwesenheit gibt es keine Warteschlange). Die Texte für Übungsleiter und Teilnehmende folgen der Anrede des Vereins (Sie oder Du). Wird *Übungsleiter planen … über ihren Link* abgeschaltet, verschwindet der Teil. Ein Übungsleiter-Link funktioniert auch, wenn nur dieses Modul an ist; sind die Anwesenheitslisten aus, entstehen die Links unter *Trainingsplan › Übungsleiter-Links*.
 
 ### Statistik
 
