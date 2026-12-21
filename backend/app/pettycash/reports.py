@@ -407,7 +407,8 @@ def _make_sheet(asked: Asked) -> Making:
             return money.to_decimal(v, code)
 
         w = _MoneyXlsx(lang, code)
-        w.add_sheet(message("pc_file_cashbook", lang), _head(lang), [18, 6, 12, 14, 40, 18, 12, 12, 12, 24, 8, 18, 22])
+        w.add_sheet(message("pc_file_cashbook", lang), _head(lang),
+                    [18, 14, 12, 14, 40, 18, 12, 12, 12, 24, 14, 18, 22])
     if asked.kind == "csv":
         w.row(_head(lang))
     start, end = (x or "" for x in core.period(asked.year, asked.month))
@@ -419,10 +420,10 @@ def _make_sheet(asked: Asked) -> Making:
             ctx = _context(s, asked)
             _, items = entries_out(ctx, box, start, end)
             for e in items:
-                w.row([box.name, e.number, e.day if asked.kind == "csv" else date.fromisoformat(e.day),
+                w.row([box.name, e.label, e.day if asked.kind == "csv" else date.fromisoformat(e.day),
                        _kind(lang, e), e.text, e.category, amount(e.amount) if e.direction == "in" else None,
                        amount(e.amount) if e.direction == "out" else None, amount(e.balance),
-                       e.receipt.name if e.receipt else "", e.reverses_number, e.created_by, e.created_at])
+                       e.receipt.name if e.receipt else "", e.reverses_label, e.created_by, e.created_at])
         yield done
     with db.session() as s:
         stem = _file_stem(asked, _job_boxes(s, asked))
@@ -433,7 +434,7 @@ def _make_sheet(asked: Asked) -> Making:
 
 # --- the cash book as PDF --------------------------------------------------------------------------------------------
 
-COLUMNS: list[tuple[float, str]] = [(11 * mm, "r"), (20 * mm, "l"), (66 * mm, "l"), (22 * mm, "r"), (22 * mm, "r"),
+COLUMNS: list[tuple[float, str]] = [(24 * mm, "l"), (20 * mm, "l"), (53 * mm, "l"), (22 * mm, "r"), (22 * mm, "r"),
                                     (25 * mm, "r")]
 
 
@@ -445,7 +446,6 @@ def book_pdf(ctx: Context, box: PcBox, year: int, month: int | None) -> pdfs.Ren
     cur = club_settings.currency(s)
     start, end = (x or "" for x in core.period(year, month))
     opening, items = entries_out(ctx, box, start, end)
-    look = club_settings.load(s, "look", club_settings.ClubLook)
     title = message("pc_pdf_title", lang, box.name, period_name(year, month, lang))
     dep = s.get(Department, box.department_id) if box.department_id else None
     keepers = ", ".join(k.name for k in keeper_names(ctx, core.keeper_rows(s, [box.id]).get(box.id, [])) if k.name)
@@ -467,15 +467,15 @@ def book_pdf(ctx: Context, box: PcBox, year: int, month: int | None) -> pdfs.Ren
                                      m(opening)]))
     for e in items:
         detail = [e.category or _kind(lang, e)]
-        if e.reverses_number:
-            detail.append(message("pc_pdf_reverses", lang, e.reverses_number))
-        if e.reversed_by_number:
-            detail.append(message("pc_pdf_reversed_by", lang, e.reversed_by_number))
+        if e.reverses_label:
+            detail.append(message("pc_pdf_reverses", lang, e.reverses_label))
+        if e.reversed_by_label:
+            detail.append(message("pc_pdf_reversed_by", lang, e.reversed_by_label))
         detail.append(message("pc_pdf_receipt", lang, e.receipt.name) if e.receipt
                       else message("pc_pdf_no_receipt", lang) if e.kind == "booking" else "")
         if e.changes:
             detail.append(message("pc_pdf_changed", lang, e.changes))
-        table.rows.append(pdfs.TableRow([str(e.number), shown(e.day, lang),
+        table.rows.append(pdfs.TableRow([e.label, shown(e.day, lang),
                                          e.text + "\n" + " · ".join(d for d in detail if d),
                                          m(e.amount) if e.direction == "in" else "",
                                          m(e.amount) if e.direction == "out" else "", m(e.balance)]))
@@ -495,7 +495,7 @@ def book_pdf(ctx: Context, box: PcBox, year: int, month: int | None) -> pdfs.Ren
     sections.append(pdfs.Section(message("pc_pdf_retention_head", lang), [("", message("pc_pdf_retention", lang))]))
     doc = letterhead.document(s, lang, title, transliteration_note=message("doc_transliterated", lang))
     doc.sections = sections
-    doc.footer = message("pc_pdf_footer", lang, look.name, box.name, shown(today(), lang))
+    letterhead.add_to_footer(doc, message("pc_pdf_footer", lang, box.name))
     return pdfs.render(doc)
 
 
@@ -540,7 +540,7 @@ def _make_zip(asked: Asked) -> Making:
                             continue
                         inner = f"{folders[e.box_id]}/{e.number:04d}_{e.day}{Path(f.name).suffix or '.bin'}"
                         z.writestr(inner, filestore.read(f))
-                        table.writerow([sheets.defuse(v) for v in (names[e.box_id], e.number, e.day, e.text, inner)])
+                        table.writerow([sheets.defuse(v) for v in (names[e.box_id], e.label, e.day, e.text, inner)])
                 yield min(start_at + ZIP_BATCH, len(ids))
             z.writestr("index.csv", "\ufeff" + index.getvalue())
         content = Path(path).read_bytes()

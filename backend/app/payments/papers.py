@@ -61,7 +61,7 @@ def receipt(s: Session, pay: Payment, lang: str) -> pdfs.Document:
     head = letterhead(s)
     amount = money.format_amount(pay.amount_cents, run.currency, lang)
     cancelled = core.is_reversed(s, pay)
-    title = text_of("receipt_title", lang, letterhead_settings.cash_receipt_no(s, pay.receipt_no, pay.booked_on))
+    title = text_of("receipt_title", lang, pay.receipt_label)
     if cancelled:
         title += " – " + text_of("receipt_cancelled", lang)
     doc = letterhead_settings.document(None, lang, title, made_on=pay.created_at[:10], head_=head.pdf, own=head.own,
@@ -101,7 +101,7 @@ def payment_receipt(ctx: Context, p: EntryRef) -> FileResult:
     rendered = pdfs.render(receipt(s, pay, ctx.lang))
     return FileResult(rendered.data, "application/pdf", "",
                       filename=f"{text_of('receipt_file', ctx.lang)}-"
-                               f"{letterhead_settings.cash_receipt_no(s, pay.receipt_no, pay.booked_on)}.pdf")
+                               f"{pay.receipt_label}.pdf")
 
 
 # --- reminders -------------------------------------------------------------------------------------------------------

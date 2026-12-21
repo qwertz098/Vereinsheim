@@ -51,6 +51,7 @@ CREATE TABLE pc_entry (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     box_id INTEGER NOT NULL REFERENCES pc_box(id) ON DELETE RESTRICT,
     number INTEGER NOT NULL,
+    label TEXT NOT NULL DEFAULT '',
     day TEXT NOT NULL,
     direction TEXT NOT NULL CHECK (direction IN ('in', 'out')),
     amount INTEGER NOT NULL CHECK (amount > 0),
@@ -73,12 +74,12 @@ BEGIN
     SELECT RAISE(ABORT, 'petty cash entries are never deleted; book a reversal');
 END;
 
-CREATE TRIGGER pc_entry_fixed BEFORE UPDATE OF box_id, number, day, direction, amount, kind, reverses_id, created_at,
-    editable_until ON pc_entry
+CREATE TRIGGER pc_entry_fixed BEFORE UPDATE OF box_id, number, label, day, direction, amount, kind, reverses_id,
+    created_at, editable_until ON pc_entry
 WHEN NEW.box_id IS NOT OLD.box_id OR NEW.number IS NOT OLD.number OR NEW.day IS NOT OLD.day
     OR NEW.direction IS NOT OLD.direction OR NEW.amount IS NOT OLD.amount OR NEW.kind IS NOT OLD.kind
     OR NEW.reverses_id IS NOT OLD.reverses_id OR NEW.created_at IS NOT OLD.created_at
-    OR NEW.editable_until IS NOT OLD.editable_until
+    OR NEW.editable_until IS NOT OLD.editable_until OR NEW.label IS NOT OLD.label
 BEGIN
     SELECT RAISE(ABORT, 'a booked petty cash entry is not changed; book a reversal');
 END;

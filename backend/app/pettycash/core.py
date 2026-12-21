@@ -28,7 +28,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import dates, filestore, modules, money
+from .. import dates, filestore, letterhead, modules, money
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound
 from ..dates import today
@@ -166,7 +166,10 @@ def add_entry(ctx: Context, box: PcBox, *, day: date, direction: str, amount: in
     booked = utcnow()
     days = load_settings(ctx.session).lock_days if editable else 0
     until = (datetime.fromisoformat(booked) + timedelta(days=days)).isoformat()
-    entry = PcEntry(box_id=box.id, number=next_number(box), day=day.isoformat(), direction=direction, amount=amount,
+    number = next_number(box)
+    entry = PcEntry(box_id=box.id, number=number, day=day.isoformat(),
+                    label=letterhead.petty_voucher_no(ctx.session, number, day.isoformat(), box.name),
+                    direction=direction, amount=amount,
                     kind=kind, text=text, category_id=category_id, reverses_id=reverses_id,
                     created_by=actor_name(ctx), created_by_user_id=ctx.user_id, created_at=booked,
                     editable_until=until)

@@ -109,10 +109,12 @@ class Texts:
 
 
 def set_address(s: Session, form: AddressForm) -> None:
-    """Store the address form; the cached one (commands.address_form) is renewed once the change is committed."""
+    """Store the address form; the cached one (commands.address_form) is renewed when the transaction ends. The
+    listeners stay for the session's life: releasing a savepoint (every step of a setup file) is an "after_commit"
+    too, long before the change is really committed or rolled back."""
     club_settings.store(s, "address", ClubAddress(form=form))
-    forget_address_form()
-    event.listen(s, "after_commit", lambda _s: forget_address_form(), once=True)
+    event.listen(s, "after_commit", lambda _s: forget_address_form())
+    event.listen(s, "after_soft_rollback", lambda _s, _previous: forget_address_form())
 
 
 def load(s: Session) -> Texts:

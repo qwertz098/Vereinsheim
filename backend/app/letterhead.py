@@ -6,8 +6,9 @@ the return address line and the DIN 5008 address field (form A or B) for letters
 footer columns (board, bank, register and tax number), page numbers and the club's colour. Generators call
 `document()`, which also gives the footer line (an own text, owntexts.py) and the page label in the reader's language.
 
-Receipt numbers: cash receipts (payments) and petty cash vouchers are numbered without gaps as before; how a number is
-shown ("Q-2027-0042") is a format with {number}, {year} and, for petty cash, {box}.
+Receipt numbers: cash receipts (payments) and petty cash entries are numbered without gaps as before; how a number is
+shown ("Q-2027-0042") is a format with {number}, {year} and, for petty cash, {box}. The label is made once, when the
+number is given, and stored with the payment or entry: a later change of the format renames nothing.
 """
 
 import base64
@@ -100,6 +101,11 @@ def document(s: Session | None, lang: str, title: str, *, made_on: str = "", hea
                          page_label=message("lh_page_of", lang), transliteration_note=transliteration_note)
 
 
+def add_to_footer(doc: pdfs.Document, detail: str) -> None:
+    """What kind of paper it is, after the club's footer line (the cash book, a coach statement)."""
+    doc.footer = f"{doc.footer} · {detail}"
+
+
 # --- receipt numbers -------------------------------------------------------------------------------------------------
 
 def receipts_of(s: Session) -> ReceiptSettings:
@@ -111,14 +117,14 @@ def receipt_label(fmt: str, digits: int, number: int, year: str = "", box: str =
     return owntexts.fill(fmt, {"number": padded, "year": year, "box": box})
 
 
-def cash_receipt_no(s: Session, number: int | None, day: str) -> str:
-    if number is None:
-        return ""
+def cash_receipt_no(s: Session, number: int, day: str) -> str:
+    """The label of a new cash receipt (payments.core.book stores it)."""
     r = receipts_of(s)
     return receipt_label(r.cash_format, r.digits, number, day[:4])
 
 
 def petty_voucher_no(s: Session, number: int, day: str, box: str) -> str:
+    """The label of a new petty cash entry (pettycash.core.add_entry stores it)."""
     r = receipts_of(s)
     return receipt_label(r.petty_format, r.digits, number, day[:4], box)
 
@@ -126,13 +132,15 @@ def petty_voucher_no(s: Session, number: int, day: str, box: str) -> str:
 _FORMAT_NAME = re.compile(r"\{([a-z]+)\}")
 
 
-def _check_format(fmt: str, allowed: set[str]) -> str:
+def _check_format(fmt: str, allowed: set[str], need: tuple[str, ...] = ("number",)) -> str:
+    """`need`: a petty cash number also names its box, for every box counts from 1."""
     fmt = fmt.strip()
     names = _FORMAT_NAME.findall(fmt)
     rest = _FORMAT_NAME.sub("", fmt)
-    if "number" not in names or not set(names) <= allowed | {"number"} or "{" in rest or "}" in rest \
+    if not set(need) <= set(names) or not set(names) <= allowed | {"number"} or "{" in rest or "}" in rest \
             or re.search(r"[\x00-\x1f]", fmt):
-        raise CommandError("receipt_format_bad", 400, ", ".join("{" + n + "}" for n in sorted(allowed)))
+        raise CommandError("receipt_format_bad", 400, ", ".join("{" + n + "}" for n in need),
+                           ", ".join("{" + n + "}" for n in sorted(allowed)))
     return fmt
 
 
@@ -213,7 +221,7 @@ def letterhead_settings_update(ctx: Context, p: LetterheadUpdate) -> LetterheadO
     if "cash_format" in changes:
         changes["cash_format"] = _check_format(changes["cash_format"], {"year"})
     if "petty_format" in changes:
-        changes["petty_format"] = _check_format(changes["petty_format"], {"year", "box"})
+        changes["petty_format"] = _check_format(changes["petty_format"], {"year", "box"}, need=("number", "box"))
     lh_changes = {k: v for k, v in changes.items() if k in LetterheadSettings.model_fields}
     r_changes = {k: v for k, v in changes.items() if k in ReceiptSettings.model_fields}
     if lh_changes:

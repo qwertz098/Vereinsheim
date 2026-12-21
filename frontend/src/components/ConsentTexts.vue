@@ -16,7 +16,7 @@ const { t } = useI18n();
 
 function termsLink(text: PublicText): string {
   const body = text.body.trim();
-  return /^(https:\/\/\S+|\/\S*)$/.test(body) ? body : "/terms/terms";
+  return /^(https:\/\/\S+|\/(?![/\\])\S*)$/.test(body) ? body : "/terms/terms";
 }
 </script>
 

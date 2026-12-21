@@ -214,7 +214,7 @@
         "2": "Register of associations … · Tax number …"
       },
       "receiptsTitle": "Receipt numbers",
-      "receiptsIntro": "Receipts are numbered without gaps; here you choose how the number is shown. {'{number}'} is required; {'{year}'} is the year of the payment, {'{box}'} the cash box.",
+      "receiptsIntro": "Receipts are numbered without gaps; here you choose how the number is shown. {'{number}'} is required; {'{year}'} is the year of the payment, {'{box}'} the cash box (required for petty cash). A receipt keeps the number it was given; a new format counts from the next one on.",
       "cashFormat": "Cash receipts (fees)",
       "pettyFormat": "Petty cash vouchers",
       "digits": "At least digits",
@@ -230,7 +230,7 @@
         "imprint": "Imprint"
       },
       "about": {
-        "terms": "Agreed to on sign-up and on confirmation links; each agreement records the version. A new version asks members again unless it only corrects the wording.",
+        "terms": "Who signs up always agrees to the current version; every agreement records its version. With a link, the record holds the address and the version, not the wording behind it.",
         "privacy": "Information only, nobody agrees to it.",
         "imprint": "Information only, nobody agrees to it."
       },
@@ -247,7 +247,11 @@
       "templateLoaded": "Template loaded in every language: adapt it, fill in every […] and delete the note at the top before publishing.",
       "open": "Open",
       "remove": "Take off",
-      "confirmRemove": "Take this page off the portal, the coach page and the website? Versions and agreements stay for the record."
+      "confirmRemove": "Take this page off the portal, the coach page and the website? Versions and agreements stay for the record.",
+      "askTitle": "Who is asked for this version?",
+      "askNew": "Only new sign-ups",
+      "askAll": "Also ask existing members",
+      "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. Publishing sends nothing. Otherwise nobody is open and earlier agreements stay valid."
     }
   },
   "errors": {
@@ -1137,7 +1141,10 @@
     "confirmEditorial": "Publish this as a correction? The answers given stay valid.",
     "templates": "Templates",
     "templatesHint": "Ready-made texts for photos and their publication, one place at a time. Adapt them to your club before publishing; they are suggestions, not legal advice.",
-    "useTemplate": "Adapt and publish"
+    "useTemplate": "Adapt and publish",
+    "askedAll": "existing members asked too",
+    "askedNew": "only new sign-ups",
+    "termsSettings": "Settings › Terms"
   },
   "portal": {
     "newLink": "New sign-up link",

@@ -128,8 +128,8 @@ OWN_MESSAGES: dict[str, dict[str, str]] = {
     },
     # --- receipt numbers ---
     "receipt_format_bad": {
-        "en": "The number format needs {{number}} and may hold {0}; other curly braces are not allowed.",
-        "de": "Das Nummernformat braucht {{number}} und darf {0} enthalten; andere geschweifte Klammern gehen nicht.",
+        "en": "The number format needs {0} and may hold {1}; other curly braces are not allowed.",
+        "de": "Das Nummernformat braucht {0} und darf {1} enthalten; andere geschweifte Klammern gehen nicht.",
     },
     # --- petty cash vouchers (pettycash_entry_voucher) ---
     "voucher_title_in": {"en": "Cash receipt {0}", "de": "Kassenbeleg {0}"},

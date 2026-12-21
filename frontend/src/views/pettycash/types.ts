@@ -43,6 +43,8 @@ export interface Entry {
   id: number;
   box_id: number;
   number: number;
+  /** the number as the club shows it, the same as on the voucher */
+  label: string;
   day: string;
   direction: Direction;
   amount: number;
@@ -53,6 +55,8 @@ export interface Entry {
   receipt: { name: string; media_type: string; size: number } | null;
   reverses_number: number | null;
   reversed_by_number: number | null;
+  reverses_label: string;
+  reversed_by_label: string;
   peer_box: string;
   created_by: string;
   created_at: string;

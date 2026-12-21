@@ -286,16 +286,6 @@ def test_letterhead_settings_are_checked(admin):
     assert letterhead.receipt_label("K-{number}", 0, 12) == "K-12"
 
 
-def test_swiss_payment_part_uses_arimo():
-    from reportlab.pdfbase import pdfmetrics
-
-    pdfs.printable("x")  # registers the fonts
-    assert pdfmetrics.getFont(pdfs.SWISS).face.name.startswith(b"Arimo") or "Arimo" in str(
-        pdfmetrics.getFont(pdfs.SWISS).face.name)
-    licence = (Path(pdfs.FONTS) / "OFL-Arimo.txt").read_text(encoding="utf-8")
-    assert "SIL Open Font License" in licence
-
-
 # --- terms ------------------------------------------------------------------------------------------------------------
 
 def test_terms_version_is_recorded_at_sign_up(admin, client):

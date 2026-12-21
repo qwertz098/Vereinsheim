@@ -353,13 +353,13 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
         <tbody>
           <template v-for="e in items" :key="e.id">
             <tr :class="{ reversed: e.reversed_by_number || e.kind === 'reversal' }">
-              <td class="num no">{{ e.number }}</td>
+              <td class="num no">{{ e.label }}</td>
               <td class="when">{{ formatDay(e.day, locale) }}</td>
               <td class="what">
                 <button type="button" class="entry-text" :aria-expanded="selected === e.id" @click="selected = selected === e.id ? null : e.id">{{ e.text }}</button>
                 <div class="muted small">
                   {{ kindLabel(e) }}
-                  <template v-if="e.reversed_by_number"> · {{ t("pettycash.book.reversedBy", [e.reversed_by_number]) }}</template>
+                  <template v-if="e.reversed_by_number"> · {{ t("pettycash.book.reversedBy", [e.reversed_by_label]) }}</template>
                   <template v-if="e.receipt">
                     · <a :href="`/api/v1/pettycash/entries/${e.id}/receipt`">{{ t("pettycash.receipt") }}</a>
                   </template>
@@ -405,7 +405,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
             <tr v-if="reversing && reversing.id === e.id" class="inline">
               <td colspan="5">
                 <form class="inline-box stack" @submit.prevent="reverse">
-                  <p>{{ t("pettycash.book.reverseQuestion", [e.number, money(e.amount)]) }}</p>
+                  <p>{{ t("pettycash.book.reverseQuestion", [e.label, money(e.amount)]) }}</p>
                   <label class="field"><span>{{ t("pettycash.book.reason") }}</span><input v-model="reversing.reason" maxlength="200" /></label>
                   <div class="actions">
                     <button type="submit" class="danger" :disabled="busy">{{ t("pettycash.book.reverseDo") }}</button>
@@ -575,9 +575,6 @@ tr.reversed .entry-text {
     display: inline-block;
     color: var(--muted);
     font-size: 0.85rem;
-  }
-  .entries td.no::before {
-    content: "#";
   }
   .entries td.amount {
     font-weight: 600;

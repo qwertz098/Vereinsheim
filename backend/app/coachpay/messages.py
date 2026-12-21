@@ -154,8 +154,7 @@ MESSAGES: dict[str, dict[str, str]] = {
                                 "others count too. No tax advice.",
                                 "Die Pauschale gilt einmal im Jahr für alle solchen Tätigkeiten zusammen; Zahlungen "
                                 "anderer zählen mit. Keine Steuerberatung."),
-    "cp_pdf_footer": _t("{0} · coach payment statement · made on {1}",
-                        "{0} · Übungsleiter-Abrechnung · erstellt am {1}"),
+    "cp_pdf_footer": _t("coach payment statement", "Übungsleiter-Abrechnung"),
     "cp_mail_subject": _t("{0}: your coach payment {1}", "{0}: Ihre Übungsleiter-Abrechnung {1}"),
     "cp_mail_hello": _t("Hello {0},", "Guten Tag {0},"),
     "cp_mail_body": _t("here is your coach payment statement for {0}; the club transfers the amount on {1}.",

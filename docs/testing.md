@@ -688,8 +688,34 @@ Tests in `test_coachpay_review.py` unless named otherwise.
 | Every generator uses the letterhead (no `pdfs.Document` outside `letterhead.py` but the demo's shop receipts); payment request, receipt, cancellation and preview carry footer columns, club name, page numbers | `test_owntexts::test_every_generator_uses_the_letterhead`, `test_letterhead_in_letters_receipts_and_documents` |
 | DIN 5008 form B: address field position, return address above, text below the field | `test_owntexts::test_din_5008_address_field_and_fold_marks` |
 | Receipt number formats checked and shown ("Q-2026-0001" on receipt and file name) | `test_owntexts::test_letterhead_settings_are_checked`, `test_letterhead_in_letters_receipts_and_documents` |
-| Swiss payment part in Arimo (OFL) | `test_owntexts::test_swiss_payment_part_uses_arimo` |
 | Terms: version recorded at sign-up (consent topic "terms"), Markdown without raw HTML or unsafe links, generic consent editor refused, remove keeps the record | `test_owntexts::test_terms_version_is_recorded_at_sign_up` |
 | Setup file: address form, letterhead, terms; preview writes nothing | `test_owntexts::test_setup_file_sets_address_form_letterhead_and_terms` |
 | A setting read once per database, never before a handler that must not hold a connection (coach PIN) | `test_attendance::test_review_4_parallel_audited_reads_with_a_pin_do_not_lock_the_database` |
 | Settings and a portal page in Du form at 390 px and desktop | `frontend/e2e/touch.spec.ts` |
+
+### Review of the individual touch (Fable, 2026-12-21)
+
+All in `test_touch_review.py`. Finding 9 (no transition rule for the form Sie) is documentation only.
+
+| Finding | Test |
+|---|---|
+| 1 A coach link with a PIN saves after a read, also with nothing cached ("database is locked") | `test_1_a_coach_link_with_a_pin_saves_after_a_read` |
+| 2 The address form is cached only once committed: setup preview, rolled back session; applied, it holds at once (look and mail text) | `test_2_a_preview_that_sets_the_form_leaves_nothing_cached`, `test_2_an_uncommitted_form_is_never_cached` |
+| 3 Footer columns wrap by measured width, no IBAN is cut, the text ends above them | `test_3_footer_columns_wrap_and_never_lose_an_iban` |
+| 4a, 7 Address zone 17.7 mm below the field's edge in forms A and B, fold marks 87/192 and 105/210, hole mark | `test_4a_7_address_zone_and_fold_marks_of_both_forms` |
+| 4b The logo stays above the address field | `test_4b_the_logo_stays_out_of_the_address_field` |
+| 4c Long recipient, sender and return lines stay in their field | `test_4c_long_lines_stay_in_their_field` |
+| 4d The plain head prints every sender line | `test_4d_the_plain_head_prints_every_sender_line` |
+| 5 Terms for new sign-ups only (first version and change): nobody open, other texts answerable, agreements kept | `test_5_terms_only_for_new_sign_ups` |
+| 5 Terms asked of existing members (first version and change), left open without blocking other texts, a correction, then a version for new sign-ups only | `test_5_terms_asked_of_existing_members_too` |
+| 5 The guardian answers for a child | `test_5_the_guardian_answers_the_terms_for_a_child` |
+| 5 Generic retire and delete refuse the topic "terms" | `test_5_the_generic_consent_commands_refuse_the_terms` |
+| 5 The setup file's link to the terms of use is a draft | `test_5_the_setup_file_makes_the_terms_of_use_a_draft` |
+| 6 A cash receipt keeps its label when the format changes (trigger) | `test_6_a_receipt_keeps_its_number_when_the_format_changes` |
+| 6, 7 `pettycash_entry_voucher` (income, expense, reversed, unknown entry); `{box}` required; list, PDF and CSV show the voucher's label | `test_6_7_petty_cash_vouchers_and_the_cash_book_show_the_same_kept_label` |
+| 7 A rendered QR-bill: every text of the payment part is set in Liberation Sans | `test_7_the_swiss_payment_part_is_set_in_liberation_sans` |
+| 8 `//host` and `/\host` are no pages of this site | `test_8_a_page_of_this_site_is_no_way_to_another_host` |
+| 10 Cash book and coach statement add their detail to the club's footer line | `test_10_the_clubs_footer_line_stays_and_the_module_adds_its_detail` |
+| 10 A long footer line stays clear of the page number | `test_10_a_long_footer_line_does_not_run_into_the_page_number` |
+| 10 The club's colour ends with the title | `test_10_the_clubs_colour_ends_with_the_title` |
+| 10 The day a link ends comes from the server | `test_10_the_day_a_link_ends_comes_from_the_server` |

@@ -42,7 +42,7 @@ from . import letterhead as club_letterhead
 from . import modules as club_modules
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, NotFound, command, run
-from .consents import Topic, Wording, current_texts
+from .consents import TERMS_TOPIC, Topic, Wording, current_texts
 from .dates import today
 from .db import fold
 from .feeruns import fee_settings
@@ -53,6 +53,7 @@ from .owntexts import ClubAddress
 from .schemas import Empty, In, Out
 from .settings import Colour
 from .structure import ClubContacts
+from .terms import is_link
 
 FORMAT = "vereinsheim-setup"
 VERSION = 1
@@ -701,9 +702,20 @@ class Runner:
                     after={k: "\n".join(v) if k == "footer" else v for k, v in wanted.items()})
         self.change(step, lambda: run(self.ctx, "letterhead_settings_update", wanted))
 
-    def terms(self, part: TermsPart) -> None:
+    def terms(self, part: TermsPart, drafts: dict[str, Draft]) -> None:
+        """Privacy notice and imprint are links the pages show; the terms of use, which bind people, become a draft
+        the board publishes."""
+        if part.terms_url is not None:
+            if not is_link(part.terms_url):
+                step = Step(section="terms", path="terms.terms_url", name=message("terms_title_terms", self.ctx.lang),
+                            action="error", text=message("terms_bad_link", self.ctx.lang))
+                self.keep(step)
+            else:
+                self.consent("terms.terms_url", ConsentPart(topic=TERMS_TOPIC, required=True, content={
+                    lang: Wording(title=message("terms_title_terms", lang), body=part.terms_url)
+                    for lang in LANGUAGES}), drafts, section="terms")
         published = {d.doc: d for d in run(self.ctx, "terms_settings", {}).items}
-        for doc in ("terms", "privacy", "imprint"):
+        for doc in ("privacy", "imprint"):
             url = getattr(part, f"{doc}_url")
             if url is None:
                 continue
@@ -897,12 +909,17 @@ class Runner:
             step.before = {"amount": _money(found.amount_cents, currency)}
             self.attempt(step, lambda: run(self.ctx, "fee_rate_update", {"id": found.id, **body}))
 
-    def consent(self, path: str, part: ConsentPart, drafts: dict[str, Draft]) -> None:
+    def consent(self, path: str, part: ConsentPart, drafts: dict[str, Draft], section: str = "consent") -> None:
         lang = self.ctx.lang
         unknown = set(part.content) - set(LANGUAGES)
         topic = part.topic or topic_of(part.content)
-        step = Step(section="consent", path=path, name=topic, action="draft",
-                    after={"languages": ", ".join(sorted(part.content)), "required": str(part.required).lower()})
+        required = part.required or topic == TERMS_TOPIC
+        if topic == TERMS_TOPIC:  # as terms_publish will store them, so the same file changes nothing twice
+            part = part.model_copy(update={"content": {
+                k: Wording(title=message("terms_title_terms", k), body=w.body.strip())
+                for k, w in part.content.items()}})
+        step = Step(section=section, path=path, name=topic, action="draft",
+                    after={"languages": ", ".join(sorted(part.content)), "required": str(required).lower()})
         if part.topic is None:
             step.after["topic"] = topic
         if unknown:
@@ -910,7 +927,7 @@ class Runner:
             step.text = message("unknown_language", lang, ", ".join(sorted(unknown)))
         else:
             published = next((t for t in current_texts(self.s) if t.topic == topic), None)
-            draft = Draft(topic=topic, required=part.required, content=part.content)
+            draft = Draft(topic=topic, required=required, content=part.content)
             if (published is not None and _same_text(published, draft)) or drafts.get(topic) == draft:
                 step.action, step.after = "unchanged", {}
             else:
@@ -976,7 +993,7 @@ def _run_all(ctx: Context, p: Parsed, problems: list[Problem], apply: bool) -> S
     if p.letterhead is not None:
         r.letterhead(p.letterhead)
     if p.terms is not None:
-        r.terms(p.terms)
+        r.terms(p.terms, drafts)
     logo_url = (p.club.logo_url or "") if p.club else ""
     website = (p.source.website or "") if p.source else ""
     if apply:
@@ -1087,6 +1104,7 @@ def setup_state(ctx: Context, _: Empty) -> SetupState:
 class DraftPublish(In):
     topic: Topic
     required: bool | None = None  # left out: as in the draft
+    ask_members: bool = False  # the terms of use: ask existing members too, not only who signs up
     content: dict[str, Wording] | None = Field(default=None, min_length=1)  # the board's edited wording
 
 
@@ -1099,9 +1117,16 @@ def setup_draft_publish(ctx: Context, p: DraftPublish) -> SetupState:
     draft = next((d for d in memory.drafts if d.topic == p.topic), None)
     if draft is None:
         raise NotFound()
-    run(ctx, "consent_text_publish", {
-        "topic": draft.topic, "required": draft.required if p.required is None else p.required,
-        "content": {k: v.model_dump() for k, v in (p.content or draft.content).items()}})
+    content = p.content or draft.content
+    if draft.topic == TERMS_TOPIC:  # published as the terms of use: a link, or the text per language
+        bodies = {lang: w.body.strip() for lang, w in content.items() if w.body.strip()}
+        url = next((b for b in bodies.values() if is_link(b)), "")
+        run(ctx, "terms_publish", {"doc": "terms", "mode": "link" if url else "text", "url": url,
+                                   "text": {} if url else bodies, "ask_members": p.ask_members})
+    else:
+        run(ctx, "consent_text_publish", {
+            "topic": draft.topic, "required": draft.required if p.required is None else p.required,
+            "content": {k: v.model_dump() for k, v in content.items()}})
     memory.drafts = [d for d in memory.drafts if d.topic != p.topic]
     club_settings.store(s, "setup", memory)
     return _state(s)

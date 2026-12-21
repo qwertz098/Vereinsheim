@@ -29,6 +29,7 @@ class Payment(Base):
     base_ref: Mapped[str | None] = mapped_column(default=None)  # indexed; the bank's entry, for all its parts
     import_id: Mapped[int | None] = mapped_column(ForeignKey("payment_import.id", ondelete="SET NULL"), default=None)
     receipt_no: Mapped[int | None] = mapped_column(unique=True, default=None)  # cash: the receipt's number
+    receipt_label: Mapped[str] = mapped_column(default="")  # as the format of that day showed it; never changes
     carried_to: Mapped[int | None] = mapped_column(ForeignKey("fee_item.id", ondelete="RESTRICT"), default=None)
     pair_id: Mapped[int | None] = mapped_column(ForeignKey("payment.id", ondelete="RESTRICT"), default=None)
     reverses_id: Mapped[int | None] = mapped_column(ForeignKey("payment.id", ondelete="RESTRICT"), unique=True,

@@ -3,10 +3,14 @@ imprint, each as the club's own text (Markdown, rendered by the website's safe r
 as a link to a page elsewhere. The portal, the coach page and the website show them in their footer.
 
 Every publication gets a version and its day. The terms of use are something members agree to, so they are the
-consent topic "terms" (consents.py): each publication is a new version of that text (required), shown on the sign-up
-form and on confirmation links; agreeing records the version like any consent (an editorial correction keeps earlier
-agreements valid). Privacy notice and imprint are information only and stay in the setting "terms". Templates
-(terms_templates.py) are starting points, marked as such, and no legal advice.
+consent topic "terms" (consents.py): each publication is a new version of that text. Who signs up always agrees to the
+current one, and agreeing records the version like any consent. For existing members the club chooses per version
+(Kristian, 2026-12-21: "Nutzungsbedingungen optional auch an bestehende Mitglieder auch bei Änderungen"): only new
+sign-ups (the default), or existing members too; they then count as open in the consent overview and get the text on
+their confirmation links, which the board sends when it wants to (publishing sends nothing). With a link instead of a
+text, the agreement records the address and the version, not the wording behind it. Privacy notice and imprint are
+information only and stay in the setting "terms". Templates (terms_templates.py) are starting points, marked as such,
+and no legal advice.
 """
 
 import json
@@ -28,7 +32,8 @@ from .schemas import Empty, In, Out
 TOPIC = consents.TERMS_TOPIC  # the consent topic of the terms of use
 Doc = Literal["terms", "privacy", "imprint"]
 DOCS: tuple[str, ...] = ("terms", "privacy", "imprint")
-_LINK = re.compile(r"^(https://[^\s<>\"]{3,490}|/[^\s<>\"]{0,490})$")
+# another site, or a page of this one: "/" and then neither "/" nor "\\" (browsers read both as another host)
+_LINK = re.compile(r"^(https://[^\s<>\"]{3,490}|/(?![/\\])[^\s<>\"]{0,490})$")
 MAX_TEXT = 20000
 
 
@@ -47,7 +52,7 @@ class StoredTerms(BaseModel):
     imprint: StoredDoc = Field(default_factory=StoredDoc)
 
 
-def _is_link(body: str) -> bool:
+def is_link(body: str) -> bool:
     return bool(_LINK.match(body.strip()))
 
 
@@ -65,7 +70,7 @@ def _doc(s: Session, doc: str) -> StoredDoc:
         content = json.loads(t.content)
         bodies = {lang: v.get("body", "") for lang, v in content.items()}
         first = next(iter(bodies.values()), "")
-        if _is_link(first):
+        if is_link(first):
             return StoredDoc(mode="link", url=first.strip(), version=t.version, updated_at=t.created_at)
         return StoredDoc(mode="text", text=bodies, version=t.version, updated_at=t.created_at)
     return getattr(club_settings.load(s, "terms", StoredTerms), doc)
@@ -128,6 +133,13 @@ def club_terms_page(ctx: Context, p: PageIn) -> PageOut:
 
 # --- the board's ------------------------------------------------------------------------------------------------------
 
+class VersionOut(Out):
+    version: int
+    created_at: str
+    editorial: bool
+    ask_members: bool
+
+
 class DocOut(Out):
     doc: str
     mode: str
@@ -136,6 +148,8 @@ class DocOut(Out):
     version: int
     updated_at: str
     accepted: int  # terms of use: members whose newest answer agrees to a version still valid
+    ask_members: bool  # terms of use: existing members are asked for the current version too
+    versions: list[VersionOut]  # terms of use: every version, the newest first
 
 
 class TermsOut(Out):
@@ -157,10 +171,16 @@ def _accepted(s: Session) -> int:
 
 def _out(s: Session) -> TermsOut:
     items = []
+    versions = [VersionOut(version=t.version, created_at=t.created_at, editorial=t.editorial,
+                           ask_members=t.ask_members)
+                for t in s.scalars(select(ConsentText).where(ConsentText.topic == TOPIC)
+                                   .order_by(ConsentText.version.desc()))]
     for doc in DOCS:
         d = _doc(s, doc)
         items.append(DocOut(doc=doc, mode=d.mode, url=d.url, text=d.text, version=d.version, updated_at=d.updated_at,
-                            accepted=_accepted(s) if doc == "terms" else 0))
+                            accepted=_accepted(s) if doc == "terms" else 0,
+                            ask_members=doc == "terms" and d.mode != "none" and versions[0].ask_members,
+                            versions=versions if doc == "terms" else []))
     return TermsOut(items=items)
 
 
@@ -176,12 +196,15 @@ class PublishIn(In):
     url: Annotated[str, StringConstraints(max_length=500)] = ""
     text: dict[str, Annotated[str, StringConstraints(max_length=MAX_TEXT)]] = Field(default_factory=dict)
     editorial: bool = False  # only the wording was corrected: agreements to the terms of use stay valid
+    # terms of use: ask existing members for this version too, or only who signs up (the default; a correction of the
+    # wording keeps the choice of the version it corrects)
+    ask_members: bool | None = None
 
 
 @command("terms_publish", "Publish a new version of the terms of use, the privacy notice or the imprint (Markdown per "
-         "language, or a link: https://… or a page of this site). The terms of use are a consent text members agree "
-         "to; unless the change is only editorial, members are asked again.", input=PublishIn, output=TermsOut,
-         method="POST", path="/club/terms", tag="settings")
+         "language, or a link: https://… or a page of this site). Who signs up always agrees to the current terms of "
+         "use; `ask_members` asks existing members for this version too (sends nothing by itself).",
+         input=PublishIn, output=TermsOut, method="POST", path="/club/terms", tag="settings")
 def terms_publish(ctx: Context, p: PublishIn) -> TermsOut:
     s = ctx.session
     if unknown := set(p.text) - set(LANGUAGES):
@@ -197,7 +220,10 @@ def terms_publish(ctx: Context, p: PublishIn) -> TermsOut:
         version = (s.scalar(select(func.max(ConsentText.version)).where(ConsentText.topic == TOPIC)) or 0) + 1
         if p.editorial and version == 1:
             raise CommandError("editorial_needs_text", 400)
-        s.add(ConsentText(topic=TOPIC, version=version, required=True, editorial=p.editorial, content=json.dumps(
+        before = _terms_text(s)
+        ask = p.ask_members if p.ask_members is not None else bool(p.editorial and before and before.ask_members)
+        s.add(ConsentText(topic=TOPIC, version=version, required=True, editorial=p.editorial, ask_members=ask,
+                          content=json.dumps(
             {lang: {"title": message("terms_title_terms", lang), "body": body} for lang, body in bodies.items()},
             ensure_ascii=False)))
         for older in s.scalars(select(ConsentText).where(ConsentText.topic == TOPIC)):

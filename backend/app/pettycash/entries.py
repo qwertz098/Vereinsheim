@@ -34,6 +34,7 @@ class EntryOut(Out):
     id: int
     box_id: int
     number: int
+    label: str  # the number as the club shows it (its format on the day it was given), on the voucher too
     day: str
     direction: Direction
     amount: int
@@ -44,6 +45,8 @@ class EntryOut(Out):
     receipt: ReceiptOut | None
     reverses_number: int | None  # this entry reverses that one
     reversed_by_number: int | None  # this entry was reversed by that one
+    reverses_label: str  # the same two as shown, "" without
+    reversed_by_label: str
     peer_box: str  # a transfer: the other box
     created_by: str
     created_at: str
@@ -75,7 +78,8 @@ def entries_out(ctx: Context, box: PcBox, start: str | None = None, end: str | N
     book = core.ordered(s, box.id)
     state = core.book_state(s, box)
     numbers = {e.id: e.number for e in book}
-    reversed_by = {e.reverses_id: e.number for e in book if e.reverses_id is not None}
+    labels = {e.id: e.label for e in book}
+    reversed_by = {e.reverses_id: e for e in book if e.reverses_id is not None}
     categories = {c.id: c.name for c in s.scalars(select(PcCategory))}
     peers = {e.peer_id for e in book if e.peer_id is not None}
     peer_box = {e.id: e.box_id for e in s.scalars(select(PcEntry).where(PcEntry.id.in_(peers)))} if peers else {}
@@ -104,12 +108,14 @@ def entries_out(ctx: Context, box: PcBox, start: str | None = None, end: str | N
                        and (e.peer_id is None or (peer is not None and peer.closed_on is None
                                                   and (visible is None or peer.id in visible))))
         out.append(EntryOut(
-            id=e.id, box_id=e.box_id, number=e.number, day=e.day, direction=e.direction,
+            id=e.id, box_id=e.box_id, number=e.number, label=e.label, day=e.day, direction=e.direction,
             amount=e.amount, kind=e.kind, text=e.text, category_id=e.category_id,
             category=categories.get(e.category_id, "") if e.category_id else "",
             receipt=ReceiptOut(name=f.name, media_type=f.media_type, size=f.size) if f else None,
             reverses_number=numbers.get(e.reverses_id) if e.reverses_id else None,
-            reversed_by_number=reversed_by.get(e.id),
+            reversed_by_number=reversed_by[e.id].number if e.id in reversed_by else None,
+            reverses_label=labels.get(e.reverses_id, "") if e.reverses_id else "",
+            reversed_by_label=reversed_by[e.id].label if e.id in reversed_by else "",
             peer_box=peer.name if peer else "", created_by=e.created_by, created_at=e.created_at, fixed=fixed,
             editable_until=e.editable_until, receipt_replaceable=not fixed and core.booked_today(e),
             can_reverse=can_reverse, changes=changes.get(e.id, 0), balance=running))
@@ -397,7 +403,7 @@ def pettycash_entry_voucher(ctx: Context, p: ById) -> FileResult:
     core.require(ctx)
     s, lang = ctx.session, ctx.lang
     e, box = core.entry_for(ctx, p.id)
-    number = letterhead.petty_voucher_no(s, e.number, e.day, box.name)
+    number = e.label
     title = message("voucher_title_in" if e.direction == "in" else "voucher_title_out", lang, number)
     if s.scalar(select(PcEntry.id).where(PcEntry.reverses_id == e.id)) is not None:
         title += f" – {message('voucher_reversed', lang)}"
@@ -405,7 +411,7 @@ def pettycash_entry_voucher(ctx: Context, p: ById) -> FileResult:
     category = s.get(PcCategory, e.category_id) if e.category_id else None
     amount = money.format_amount(e.amount, club_settings.currency(s), lang)
     rows: list[pdfs.Row] = [
-        (message("voucher_box", lang), box.name), (message("voucher_entry", lang), str(e.number)),
+        (message("voucher_box", lang), box.name), (message("voucher_entry", lang), e.label),
         (message("voucher_day", lang), shown(e.day, lang)),
         (message("voucher_kind", lang), message("voucher_kind_in" if e.direction == "in" else "voucher_kind_out",
                                                 lang)),

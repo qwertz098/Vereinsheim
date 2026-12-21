@@ -891,6 +891,7 @@ def mail_mailbox_password(ctx: Context, p: MailboxRef) -> PasswordOut:
 class LinkOut(Out):
     address: str
     path: str  # /mail-password#<token>, shown once; valid 7 days, once
+    expires_at: str | None
 
 
 @command("mail_mailbox_link", "A personal link (7 days, once) with which the volunteer chooses the mailbox's "
@@ -902,7 +903,8 @@ def mail_mailbox_link(ctx: Context, p: MailboxRef) -> LinkOut:
     b = _mailbox(ms.load_data(s), p.member_id)
     links.revoke_open(s, "mail_password", [p.member_id])
     made = links.make(s, "mail_password", member_id=p.member_id, days=7)
-    return LinkOut(address=f"{b.local}@{ms.domain_of(ms.load_config(s))[0]}", path=f"/mail-password#{made.token}")
+    return LinkOut(address=f"{b.local}@{ms.domain_of(ms.load_config(s))[0]}", path=f"/mail-password#{made.token}",
+                   expires_at=made.link.expires_at)
 
 
 @command("mail_mailbox_delete", "Delete a mailbox with all its mail on the server. Cannot be undone; `confirm` must "

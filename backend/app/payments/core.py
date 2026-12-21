@@ -29,6 +29,7 @@ from .. import money, sepa
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound
 from ..dates import today
+from ..letterhead import cash_receipt_no
 from ..models import FeeItem, FeeRun, Setting, utcnow
 from .models import FeeClaim, Payment, PaymentReminder
 
@@ -288,6 +289,7 @@ def book(s: Session, ctx: Context | None, item: FeeItem, amount: int, way: str, 
                 created_at=utcnow())
     if way == "cash" and amount > 0:
         p.receipt_no = next_receipt_no(s)
+        p.receipt_label = cash_receipt_no(s, p.receipt_no, p.booked_on)
     s.add(p)
     s.flush()
     return p

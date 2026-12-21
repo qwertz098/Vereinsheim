@@ -145,28 +145,40 @@ def command(
     return deco
 
 
-# The address form per database engine: read once, renewed by owntexts when it changes (forget_address_form). A query
-# per command would take a connection before the handler, which some handlers must not have (coachlinks.check_pin).
+# The address form of the open database: read once in a short session of its own (never in the caller's, which must
+# not have a connection or the write lock before its handler asks for one, see coachlinks.check_pin, and may hold a
+# form that is not committed yet), and renewed after a commit that changed it (owntexts.set_address).
 _address_cache: tuple[object, str] | None = None
+_address_changes = 0  # counts the changes, so a form read before one is not kept after it
+
+
+def _stored_form(s: Session) -> str:
+    row = s.get(Setting, "address")
+    form = json.loads(row.value).get("form") if row else None
+    return form if form in FORMS else FORMS[0]
 
 
 def address_form(s: Session) -> str:
-    """The club's address form for German texts (owntexts.ClubAddress, stored under "address"): "sie" or "du"."""
+    """The club's address form for German texts as committed (owntexts.ClubAddress, stored under "address"): "sie" or
+    "du". A session of another database (the demo club built aside, a restore's copy) is asked itself."""
     global _address_cache
-    bind = s.get_bind()
-    engine = getattr(bind, "engine", bind)
+    engine = db.engine()
+    if getattr(s.get_bind(), "pool", None) is not engine.pool:  # sessions that write have an engine of their own
+        return _stored_form(s)
     if _address_cache is not None and _address_cache[0] is engine:
         return _address_cache[1]
-    row = s.get(Setting, "address")
-    form = json.loads(row.value).get("form") if row else None
-    form = form if form in FORMS else FORMS[0]
-    _address_cache = (engine, form)
+    seen = _address_changes
+    with db.session() as own:
+        form = _stored_form(own)
+    if seen == _address_changes:
+        _address_cache = (engine, form)
     return form
 
 
 def forget_address_form() -> None:
-    global _address_cache
+    global _address_cache, _address_changes
     _address_cache = None
+    _address_changes += 1
 
 
 def run(ctx: Context, name: str, payload: BaseModel | dict[str, Any], *,

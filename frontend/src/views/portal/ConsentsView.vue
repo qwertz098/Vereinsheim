@@ -8,6 +8,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import { LOCALES } from "../../i18n";
+import { can } from "../../session";
 import { publicBase } from "../../theme";
 
 interface Text {
@@ -17,6 +18,7 @@ interface Text {
   required: boolean;
   editorial: boolean;
   retired: boolean;
+  ask_members: boolean;
   content: Record<string, { title: string; body: string }>;
   created_at: string;
 }
@@ -43,7 +45,7 @@ const editing = ref<{ topic: string | null; fresh: boolean; required: boolean; e
 const templates = ref<Text[]>([]);
 // Templates whose topic the club has not published yet.
 const offered = computed(() => templates.value.filter((x) => !texts.value.some((y) => y.topic === x.topic)));
-const made = ref<{ name: string; url: string }[]>([]);
+const made = ref<{ name: string; url: string; until: string }[]>([]);
 const copied = ref("");
 const chosen = reactive(new Set<number>());
 const { error, busy, run } = useAction();
@@ -95,9 +97,9 @@ const showVersions = (text: Text) =>
 
 const makeLinks = () =>
   run(async () => {
-    const res = await api.post<{ items: { member_id: number; name: string; path: string }[] }>("/consents/links", { member_ids: [...chosen] });
+    const res = await api.post<{ items: { member_id: number; name: string; path: string; expires_at: string | null }[] }>("/consents/links", { member_ids: [...chosen] });
     const base = publicBase();
-    made.value = res.items.map((i) => ({ name: i.name, url: `${base}${i.path}` }));
+    made.value = res.items.map((i) => ({ name: i.name, url: `${base}${i.path}`, until: i.expires_at?.slice(0, 10) ?? "" }));
     chosen.clear();
   });
 
@@ -107,10 +109,10 @@ async function copy(text: string): Promise<void> {
 }
 
 /** The text to send with a member's link (Settings › Texts: the club's own or the default), link put in. */
-async function copyInvite(l: { name: string; url: string }): Promise<void> {
+async function copyInvite(l: { name: string; url: string; until: string }): Promise<void> {
   const out = await run(() => api.post<{ text: string }>("/club/texts/invite", {
     code: "own_invite_consent", link: l.url, first_name: l.name.split(" ")[0],
-    valid_until: new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10),
+    valid_until: l.until,
   }));
   if (!out) return;
   try {
@@ -144,8 +146,12 @@ onMounted(() => run(load));
             <template v-if="text.retired"> · {{ t("consents.retired") }}</template>
           </span>
           <button type="button" @click="showVersions(text)">{{ t("consents.versions") }}</button>
-          <button v-if="!text.retired" type="button" @click="edit(text)">{{ t("consents.newVersion") }}</button>
-          <button type="button" :class="{ danger: !text.retired }" @click="retire(text, !text.retired)">{{ text.retired ? t("consents.askAgain") : t("consents.retire") }}</button>
+          <!-- the terms of use are published and taken off under Settings › Terms (board) -->
+          <RouterLink v-if="text.topic === 'terms' && can('club')" class="button" :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("consents.termsSettings") }}</RouterLink>
+          <template v-else-if="text.topic !== 'terms'">
+            <button v-if="!text.retired" type="button" @click="edit(text)">{{ t("consents.newVersion") }}</button>
+            <button type="button" :class="{ danger: !text.retired }" @click="retire(text, !text.retired)">{{ text.retired ? t("consents.askAgain") : t("consents.retire") }}</button>
+          </template>
         </li>
       </ul>
       <div class="actions"><button type="button" @click="edit(null)">{{ t("consents.addText") }}</button></div>
@@ -166,7 +172,7 @@ onMounted(() => run(load));
         </div>
         <details v-for="v in versions.items" :key="v.id">
           <summary>
-            {{ t("consents.version", [v.version]) }} · {{ formatDay(v.created_at.slice(0, 10), locale) }}<template v-if="v.editorial"> · {{ t("consents.editorial") }}</template>
+            {{ t("consents.version", [v.version]) }} · {{ formatDay(v.created_at.slice(0, 10), locale) }}<template v-if="v.editorial"> · {{ t("consents.editorial") }}</template><template v-if="v.topic === 'terms'"> · {{ v.ask_members ? t("consents.askedAll") : t("consents.askedNew") }}</template>
           </summary>
           <div v-for="(w, lang) in v.content" :key="lang" class="body"><strong>{{ w.title }}</strong> ({{ lang }})<br />{{ w.body }}</div>
         </details>

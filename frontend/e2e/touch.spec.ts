@@ -42,8 +42,12 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     const terms = admin.getByRole("region", { name: "Terms of use" });
     await terms.getByRole("button", { name: "Load template" }).click();
     await expect(terms.getByText(/Template loaded/)).toBeVisible();
+    await expect(terms.getByLabel("Only new sign-ups")).toBeChecked();
+    await terms.getByLabel("Also ask existing members").check();
     await terms.getByRole("button", { name: "Publish new version" }).click();
     await expect(terms.getByText(/Published: version \d+ of/)).toBeVisible();
+    await terms.getByText("Versions", { exact: true }).click();
+    await expect(terms.getByText(/existing members asked too/).first()).toBeVisible();
     const imprint = admin.getByRole("region", { name: "Imprint" });
     await imprint.getByLabel("Link to a page").check();
     await imprint.getByLabel(/Address \(https/).fill("https://tsv.example/impressum");

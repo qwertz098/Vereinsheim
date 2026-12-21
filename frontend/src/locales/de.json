@@ -214,7 +214,7 @@
         "2": "Vereinsregister … · Steuernummer …"
       },
       "receiptsTitle": "Belegnummern",
-      "receiptsIntro": "Belege werden lückenlos nummeriert; hier steht, wie die Nummer aussieht. {'{number}'} ist Pflicht; {'{year}'} ist das Jahr der Zahlung, {'{box}'} die Kasse.",
+      "receiptsIntro": "Belege werden lückenlos nummeriert; hier steht, wie die Nummer aussieht. {'{number}'} ist Pflicht; {'{year}'} ist das Jahr der Zahlung, {'{box}'} die Kasse (bei der Handkasse Pflicht). Ein Beleg behält seine Nummer, wie sie vergeben wurde; ein neues Format gilt ab dem nächsten.",
       "cashFormat": "Quittungen (Beiträge)",
       "pettyFormat": "Belege der Handkasse",
       "digits": "Mindestens Ziffern",
@@ -230,7 +230,7 @@
         "imprint": "Impressum"
       },
       "about": {
-        "terms": "Bei der Anmeldung und über Bestätigungslinks zugestimmt; jede Zustimmung hält die Fassung fest. Eine neue Fassung fragt Mitglieder erneut, außer sie korrigiert nur den Wortlaut.",
+        "terms": "Wer sich anmeldet, stimmt immer der aktuellen Fassung zu; jede Zustimmung hält ihre Fassung fest. Bei einem Link stehen Adresse und Fassung im Nachweis, nicht der Wortlaut dahinter.",
         "privacy": "Nur zur Information, niemand stimmt zu.",
         "imprint": "Nur zur Information, niemand stimmt zu."
       },
@@ -247,7 +247,11 @@
       "templateLoaded": "Vorlage in jeder Sprache geladen: anpassen, jedes […] ausfüllen und den Hinweis oben vor dem Veröffentlichen löschen.",
       "open": "Öffnen",
       "remove": "Entfernen",
-      "confirmRemove": "Diese Seite aus Portal, Übungsleiter-Seite und Website nehmen? Fassungen und Zustimmungen bleiben als Nachweis."
+      "confirmRemove": "Diese Seite aus Portal, Übungsleiter-Seite und Website nehmen? Fassungen und Zustimmungen bleiben als Nachweis.",
+      "askTitle": "Wer wird nach dieser Fassung gefragt?",
+      "askNew": "Nur neue Anmeldungen",
+      "askAll": "Auch bestehende Mitglieder fragen",
+      "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Das Veröffentlichen verschickt nichts. Sonst ist niemand offen, frühere Zustimmungen gelten weiter."
     }
   },
   "errors": {
@@ -1137,7 +1141,10 @@
     "confirmEditorial": "Als Korrektur veröffentlichen? Die gegebenen Antworten bleiben gültig.",
     "templates": "Vorlagen",
     "templatesHint": "Fertige Texte für Fotos und deren Veröffentlichung, je Ort einzeln. Vor dem Veröffentlichen an den Verein anpassen; es sind Vorschläge, keine Rechtsberatung.",
-    "useTemplate": "Anpassen und veröffentlichen"
+    "useTemplate": "Anpassen und veröffentlichen",
+    "askedAll": "auch bestehende Mitglieder gefragt",
+    "askedNew": "nur neue Anmeldungen",
+    "termsSettings": "Einstellungen › Bedingungen"
   },
   "portal": {
     "newLink": "Neuer Anmeldelink",

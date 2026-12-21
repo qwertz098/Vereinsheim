@@ -356,6 +356,9 @@ class ConsentText(Base):
     required: Mapped[bool] = mapped_column(default=False)
     # an editorial correction (typo, wording): answers to the versions before it stay valid
     editorial: Mapped[bool] = mapped_column(default=False)
+    # the terms of use (topic "terms", terms.py): existing members are asked for this version too; if not, only who
+    # signs up. Every other topic asks everybody.
+    ask_members: Mapped[bool] = mapped_column(default=True)
     content: Mapped[str]
     created_at: Mapped[str] = mapped_column(default=utcnow)
     retired_at: Mapped[str | None] = mapped_column(default=None)  # set on every version of a topic no longer asked

@@ -801,7 +801,6 @@ def statement(s: Session, run: CpRun, item: CpItem, lang: str) -> pdfs.Document:
     def m(v: int) -> str:
         return money.format_amount(v, cur, lang)
 
-    look = club_settings.load(s, "look", club_settings.ClubLook)
     period = f"{shown(run.period_start, lang)} – {shown(run.period_end, lang)}"
     rows: list[pdfs.Row] = [(message("cp_pdf_name", lang), item.name or message("cp_deleted", lang)),
                             (message("cp_pdf_period", lang), period),
@@ -852,7 +851,7 @@ def statement(s: Session, run: CpRun, item: CpItem, lang: str) -> pdfs.Document:
     title = message("cp_pdf_title", lang, core.period_label(run.period_start, run.period_end))
     doc = letterhead.document(s, lang, title, transliteration_note=message("doc_transliterated", lang))
     doc.sections = sections
-    doc.footer = message("cp_pdf_footer", lang, look.name, shown(today(), lang))
+    letterhead.add_to_footer(doc, message("cp_pdf_footer", lang))
     return doc
 
 

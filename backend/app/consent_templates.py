@@ -111,6 +111,6 @@ TEMPLATES: list[tuple[str, dict[str, tuple[str, str]]]] = [
          output=TextList, method="GET", path="/consents/templates", tag="consents")
 def consent_templates(ctx: Context, _: Empty) -> TextList:
     return TextList(items=[
-        TextOut(id=0, topic=topic, version=0, required=False, editorial=False, retired=False,
+        TextOut(id=0, topic=topic, version=0, required=False, editorial=False, ask_members=True, retired=False,
                 content={lang: Wording(title=title, body=body) for lang, (title, body) in texts.items()}, created_at="")
         for topic, texts in TEMPLATES])

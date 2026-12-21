@@ -37,6 +37,7 @@ CREATE TABLE payment (
     base_ref TEXT,
     import_id INTEGER REFERENCES payment_import(id) ON DELETE SET NULL,
     receipt_no INTEGER UNIQUE,
+    receipt_label TEXT NOT NULL DEFAULT '',
     carried_to INTEGER REFERENCES fee_item(id) ON DELETE RESTRICT,
     pair_id INTEGER REFERENCES payment(id) ON DELETE RESTRICT,
     reverses_id INTEGER UNIQUE REFERENCES payment(id) ON DELETE RESTRICT,
@@ -57,11 +58,12 @@ BEGIN
 END;
 
 CREATE TRIGGER payment_fixed BEFORE UPDATE OF item_id, booked_on, amount_cents, way, reason, bank_ref, base_ref,
-    receipt_no, carried_to, reverses_id, created_at ON payment
+    receipt_no, receipt_label, carried_to, reverses_id, created_at ON payment
 WHEN NEW.item_id IS NOT OLD.item_id OR NEW.booked_on IS NOT OLD.booked_on OR NEW.amount_cents IS NOT OLD.amount_cents
     OR NEW.way IS NOT OLD.way OR NEW.reason IS NOT OLD.reason OR NEW.bank_ref IS NOT OLD.bank_ref
     OR NEW.base_ref IS NOT OLD.base_ref OR NEW.receipt_no IS NOT OLD.receipt_no OR NEW.carried_to IS NOT OLD.carried_to
     OR NEW.reverses_id IS NOT OLD.reverses_id OR NEW.created_at IS NOT OLD.created_at
+    OR NEW.receipt_label IS NOT OLD.receipt_label
 BEGIN
     SELECT RAISE(ABORT, 'a booked payment is not changed; book a reversal');
 END;

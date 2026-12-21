@@ -306,6 +306,7 @@ CREATE TABLE consent_text (
     version INTEGER NOT NULL,
     required INTEGER NOT NULL DEFAULT 0,
     editorial INTEGER NOT NULL DEFAULT 0,
+    ask_members INTEGER NOT NULL DEFAULT 1,
     content TEXT NOT NULL,
     created_at TEXT NOT NULL,
     retired_at TEXT,

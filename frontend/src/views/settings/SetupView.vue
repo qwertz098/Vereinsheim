@@ -148,10 +148,11 @@ function setState(s: State): void {
     s.drafts.map((d) => [d.topic, Object.fromEntries(Object.entries(d.content).map(([k, v]) => [k, { ...v }]))]),
   );
 }
+const askTerms = ref(false); // the terms of use: ask existing members too, not only who signs up
 async function publish(d: Draft): Promise<void> {
-  if (d.published_version && !confirm(t("setup.drafts.confirmPublish", [d.topic, d.published_version]))) return;
+  if (d.published_version && d.topic !== "terms" && !confirm(t("setup.drafts.confirmPublish", [d.topic, d.published_version]))) return;
   const s = await stateAction.run(() =>
-    api.post<State>(`/setup/drafts/${d.topic}/publish`, { content: editing.value[d.topic] }),
+    api.post<State>(`/setup/drafts/${d.topic}/publish`, { content: editing.value[d.topic], ...(d.topic === "terms" ? { ask_members: askTerms.value } : {}) }),
   );
   if (s) setState(s);
 }
@@ -346,6 +347,7 @@ onMounted(async () => {
               <textarea v-model="w.body" rows="8"></textarea>
             </label>
           </div>
+          <label v-if="d.topic === 'terms'" class="check"><input v-model="askTerms" type="checkbox" /> {{ t("settings.terms.askAll") }}</label>
           <div class="row">
             <button class="primary" type="button" :disabled="stateAction.busy.value" @click="publish(d)">{{ t("setup.drafts.publish") }}</button>
             <button class="danger" type="button" :disabled="stateAction.busy.value" @click="discard(d)">{{ t("setup.drafts.discard") }}</button>

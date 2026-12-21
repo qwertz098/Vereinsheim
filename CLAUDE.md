@@ -44,8 +44,10 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   `i18n.MEMBER_FACING_*` names what members read; web app: `de-du.json` overlaid on `de.json` by `setAddressForm`,
   checked by `check-i18n.mjs`). Own texts with named placeholders (`owntexts.CATALOG`, filled by plain replacement).
   Every PDF comes from `letterhead.document` (no `pdfs.Document` elsewhere, a test checks it): letterhead, DIN 5008
-  window, footer columns, page numbers, receipt number formats. Terms (`app/terms.py`): terms of use are the consent
-  topic "terms", privacy notice and imprint a setting; public page `/terms/<doc>`.
+  window, footer columns, page numbers. Receipt numbers get their label when they are given (`receipt_label`,
+  `pc_entry.label`, never changed). Terms (`app/terms.py`): terms of use are the consent topic "terms", required at
+  sign-up; per version the board chooses whether existing members are asked too (`consent_text.ask_members`); privacy
+  notice and imprint are a setting; public page `/terms/<doc>`.
 - **Archive:** `app/archive.py`: former members archived (hidden everywhere, data kept, statistics of earlier days
   count them), the guard `check_not_archived` in every command that changes a member, retention marks by the daily
   job, final deletion (right `members.delete`, board, typed name) through the forget hooks; a module from another

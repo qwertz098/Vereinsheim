@@ -4,6 +4,11 @@ of what is missing, and personal links for members to confirm the current texts.
 Topics are free (privacy, rules, photos …); each new wording of a topic is a new version. A member's newest answer
 per topic counts. It is current if it answers the newest version, or a version since the last one that was not only
 an editorial correction (a typo fix keeps the answers). A retired topic is no longer asked; its answers stay.
+
+The terms of use (topic "terms", published by terms.py) are special: who signs up always agrees to them, but the club
+chooses per version whether existing members are asked as well (`ConsentText.ask_members`). While the current version
+asks them, members without a valid agreement count as open, and confirmation links show it as a text one may leave
+unanswered; otherwise nobody is open and every earlier agreement stays valid for the version it was given to.
 """
 
 import json
@@ -60,6 +65,7 @@ class TextOut(Out):
     version: int
     required: bool
     editorial: bool
+    ask_members: bool  # the terms of use: existing members are asked for this version too (other topics: always)
     retired: bool
     content: dict[str, Wording]
     created_at: str
@@ -71,6 +77,7 @@ class TextList(Out):
 
 def _out(t: ConsentText) -> TextOut:
     return TextOut(id=t.id, topic=t.topic, version=t.version, required=t.required, editorial=t.editorial,
+                   ask_members=t.ask_members,
                    retired=t.retired_at is not None,
                    content={k: Wording(**v) for k, v in json.loads(t.content).items()}, created_at=t.created_at)
 
@@ -87,13 +94,26 @@ def current_texts(s: Session, *, retired: bool = False) -> list[ConsentText]:
 
 def valid_from(s: Session) -> dict[str, int]:
     """Per topic, the oldest version whose answers still count: the newest version that was not an editorial
-    correction (answers to it and to later corrections are current)."""
+    correction (answers to it and to later corrections are current). While the terms of use ask only who signs up,
+    every earlier agreement to them counts."""
     out: dict[str, int] = {}
-    for topic, version, editorial in s.execute(
-            select(ConsentText.topic, ConsentText.version, ConsentText.editorial).order_by(ConsentText.version)):
+    asks = True
+    first = 0
+    for topic, version, editorial, ask in s.execute(
+            select(ConsentText.topic, ConsentText.version, ConsentText.editorial, ConsentText.ask_members)
+            .order_by(ConsentText.version)):
         if not editorial or topic not in out:
             out[topic] = version
+        if topic == TERMS_TOPIC:
+            asks, first = ask, first or version
+    if not asks:
+        out[TERMS_TOPIC] = first
     return out
+
+
+def asked_of_members(t: ConsentText) -> bool:
+    """Whether existing members are asked for this text (every one but terms of use for new sign-ups only)."""
+    return t.topic != TERMS_TOPIC or t.ask_members
 
 
 def wording(t: ConsentText, lang: str) -> Wording:
@@ -177,6 +197,8 @@ class RetireIn(In):
          "it again. Its versions and answers stay for the record.", input=RetireIn, output=Ok, method="POST",
          path="/consents/texts/{topic}/retire", tag="consents")
 def consent_topic_retire(ctx: Context, p: RetireIn) -> Ok:
+    if p.topic == TERMS_TOPIC:
+        raise CommandError("terms_reserved", 400)
     rows = list(ctx.session.scalars(select(ConsentText).where(ConsentText.topic == p.topic)))
     if not rows:
         raise NotFound()
@@ -192,6 +214,8 @@ class TopicIn(In):
 @command("consent_topic_delete", "Delete a topic with all its versions; only while nobody has answered it (else "
          "retire it).", input=TopicIn, output=Ok, method="DELETE", path="/consents/texts/{topic}", tag="consents")
 def consent_topic_delete(ctx: Context, p: TopicIn) -> Ok:
+    if p.topic == TERMS_TOPIC:
+        raise CommandError("terms_reserved", 400)
     s = ctx.session
     texts = list(s.scalars(select(ConsentText).where(ConsentText.topic == p.topic)))
     if not texts:
@@ -214,13 +238,14 @@ def record(s: Session, member_id: int, answers: dict[int, bool], via: Via, recor
 
 
 def check_answers(s: Session, answers: dict[int, bool], lang: str, *, sign_up: bool) -> None:
-    """Answers must name current texts only, and every required one must be agreed."""
+    """Answers must name current texts only, and every required one must be agreed. The terms of use bind who signs
+    up; on a member's confirmation link they never stand in the way of the other answers."""
     current = {t.id: t for t in current_texts(s)}
     for text_id in answers:
         if text_id not in current:
             raise CommandError("consent_outdated", 409)
     for t in current.values():
-        if t.required and not answers.get(t.id):
+        if t.required and not answers.get(t.id) and (sign_up or t.topic != TERMS_TOPIC):
             code = "consent_required" if sign_up else "consent_required_member"
             raise CommandError(code, 400, wording(t, lang).title)
 
@@ -257,6 +282,8 @@ def member_answers(s: Session, member_id: int, lang: str) -> list[Answer]:
     out = []
     for t in current_texts(s):
         got = newest.get((member_id, t.topic))
+        if got is None and not asked_of_members(t):
+            continue  # terms of use for new sign-ups only: nothing is open here
         valid = got is not None and got[1] >= since.get(t.topic, t.version)
         out.append(Answer(topic=t.topic, title=wording(t, lang).title,
                           agreed=got[0].agreed if valid and got else None,
@@ -347,7 +374,7 @@ class Overview(Out):
          input=Empty, output=Overview, method="GET", path="/consents/overview", tag="consents")
 def consent_overview(ctx: Context, _: Empty) -> Overview:
     s = ctx.session
-    texts = current_texts(s)
+    texts = [t for t in current_texts(s) if asked_of_members(t)]
     since = valid_from(s)
     members = list(s.scalars(select(Member).where(member_current(today().isoformat()))
                              .order_by(Member.last_name.collate("vh_fold"), Member.first_name.collate("vh_fold"))))
@@ -374,6 +401,7 @@ class LinkMade(Out):
     member_id: int
     name: str
     path: str  # the page with the token in its fragment: /consent#<token>
+    expires_at: str | None
 
 
 class LinksMade(Out):
@@ -401,7 +429,8 @@ def consent_links_create(ctx: Context, p: LinksIn) -> LinksMade:
     for mid in wanted:
         made = links.make(s, "consent", member_id=mid, days=60)
         m = members[mid]
-        out.append(LinkMade(member_id=mid, name=f"{m.first_name} {m.last_name}", path=f"/consent#{made.token}"))
+        out.append(LinkMade(member_id=mid, name=f"{m.first_name} {m.last_name}", path=f"/consent#{made.token}",
+                            expires_at=made.link.expires_at))
     return LinksMade(items=out)
 
 
@@ -421,13 +450,18 @@ class ConsentPage(Out):
     texts: list[PublicText]
 
 
-def public_texts(s: Session, lang: str, member_id: int | None = None) -> list[PublicText]:
+def public_texts(s: Session, lang: str, member_id: int | None = None, *, sign_up: bool = True) -> list[PublicText]:
+    """The texts of the sign-up form, or of a member's confirmation link (`sign_up` False: the terms of use only when
+    they are asked of members, and never required there)."""
     answers = {a.topic: a for a in member_answers(s, member_id, lang)} if member_id else {}
     out = []
     for t in current_texts(s):
+        if not sign_up and not asked_of_members(t):
+            continue
         w = wording(t, lang)
         a = answers.get(t.topic)
-        out.append(PublicText(id=t.id, topic=t.topic, required=t.required, title=w.title, body=w.body,
+        required = t.required and (sign_up or t.topic != TERMS_TOPIC)
+        out.append(PublicText(id=t.id, topic=t.topic, required=required, title=w.title, body=w.body,
                               agreed=a.agreed if a else None))
     return out
 
@@ -446,8 +480,8 @@ def consent_page(ctx: Context, p: links.TokenIn) -> ConsentPage:
     s = ctx.session
     link = links.resolve(s, "consent", p.token, ctx.client_ip)
     m = _link_member(s, link.member_id)
-    return ConsentPage(first_name=m.first_name,
-                       texts=public_texts(s, ctx.lang, m.id if prefill_answers(s) else None))
+    return ConsentPage(first_name=m.first_name, texts=public_texts(
+        s, ctx.lang, m.id if prefill_answers(s) else None, sign_up=False))
 
 
 class ConsentAnswerIn(links.TokenIn):

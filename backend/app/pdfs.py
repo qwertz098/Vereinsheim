@@ -6,8 +6,8 @@ the file store.
 Every document carries the club's letterhead (`Letterhead`, made from the settings by letterhead.py): logo, name and
 address, optionally a DIN 5008 address field for window envelopes (form A or B, with fold marks), a footer of up to
 three columns (board, bank, register), page numbers "Page 1 of 3" and the club's colour. The Swiss QR-bill's payment
-part is drawn after its own rules in Arimo (OFL; the design of Liberation Sans 2, which the Style Guide names), and no
-footer stands on its page.
+part is drawn after its own rules in Liberation Sans (2.1.5, OFL; one of the
+fonts the Style Guide allows), and no footer stands on its page.
 
 A signature is kept as strokes (lists of points, 0..1 of the pad's width and height) and drawn as lines, so it is sharp
 at any size and needs no image; a name typed instead of a drawn signature is printed as such. The club's logo is drawn
@@ -34,7 +34,7 @@ log = logging.getLogger(__name__)
 
 FONTS = Path(__file__).parent / "fonts"
 REGULAR, BOLD = "Plex", "Plex-SemiBold"
-SWISS, SWISS_BOLD = "Arimo", "Arimo-Bold"  # the payment part of the QR-bill (Style Guide: Arial, Helvetica, Liberation)
+SWISS, SWISS_BOLD = "LiberationSans", "LiberationSans-Bold"  # the payment part of the QR-bill (Style Guide)
 _glyphs: set[int] = set()
 
 # A logo is at most 200 KB, but a small PNG can claim a huge picture; Pillow refuses more than this many pixels.
@@ -48,8 +48,8 @@ def _fonts() -> None:
         regular = TTFont(REGULAR, str(FONTS / "IBMPlexSans-Regular.ttf"))
         pdfmetrics.registerFont(regular)
         pdfmetrics.registerFont(TTFont(BOLD, str(FONTS / "IBMPlexSans-SemiBold.ttf")))
-        pdfmetrics.registerFont(TTFont(SWISS, str(FONTS / "Arimo-Regular.ttf")))
-        pdfmetrics.registerFont(TTFont(SWISS_BOLD, str(FONTS / "Arimo-Bold.ttf")))
+        pdfmetrics.registerFont(TTFont(SWISS, str(FONTS / "LiberationSans-Regular.ttf")))
+        pdfmetrics.registerFont(TTFont(SWISS_BOLD, str(FONTS / "LiberationSans-Bold.ttf")))
         _glyphs.update(regular.face.charToGlyph)
 
 
@@ -234,7 +234,7 @@ FOOT_LINE = 3.2 * mm  # a line of the footer columns
 
 # DIN 5008 address fields (from the top of the page): where the field begins, the height of its zone for notes and
 # the return address, where the text begins after it, and the fold marks
-WINDOW = {"a": {"top": 27 * mm, "notes": 12.7 * mm, "text": 80.5 * mm, "folds": (87 * mm, 192 * mm)},
+WINDOW = {"a": {"top": 27 * mm, "notes": 17.7 * mm, "text": 80.5 * mm, "folds": (87 * mm, 192 * mm)},
           "b": {"top": 45 * mm, "notes": 17.7 * mm, "text": 98.5 * mm, "folds": (105 * mm, 210 * mm)}}
 WINDOW_LEFT, WINDOW_WIDTH, WINDOW_HEIGHT = 20 * mm, 85 * mm, 45 * mm
 INFO_LEFT = 125 * mm  # DIN 5008 information block, beside the address field
@@ -245,6 +245,21 @@ def _hex(colour: str) -> tuple[float, float, float] | None:
         return None
     n = int(colour[1:], 16)
     return ((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255
+
+
+def fit(text: str, font: str, size: float, width: float, smallest: float = 6) -> tuple[str, float]:
+    """One line for a field `width` points wide (an address in a window): set smaller, down to `smallest`, before
+    anything is cut, and a cut shows ("…")."""
+    _fonts()
+    needed = pdfmetrics.stringWidth(text, font, size)
+    if needed <= width:
+        return text, size
+    size = max(smallest, size * width / needed)
+    if pdfmetrics.stringWidth(text, font, size) <= width + 0.01:
+        return text, size
+    while text and pdfmetrics.stringWidth(text + "…", font, size) > width:
+        text = text[:-1]
+    return text.rstrip() + "…", size
 
 
 class _Writer:
@@ -270,8 +285,19 @@ class _Writer:
         self.window = self.lh.window if doc.recipient else ""  # only letters get the address field
         self.left = 25 * mm if self.window else MARGIN
         self.right = self.width - (20 * mm if self.window else MARGIN)
-        lines = max((len(c) for c in self.lh.footer_columns), default=0)
-        self.bottom = BOTTOM + lines * FOOT_LINE + (2 * mm if lines else 0)
+        # the foot of every page, wrapped once: what it needs is kept free above the bottom margin
+        columns = [col for col in self.lh.footer_columns if col][:3]
+        self.column_w = (self.right - self.left) / max(len(columns), 1)
+        self.foot = [[part for line in col for part in wrap(self.clean(line), REGULAR, 7, self.column_w - 3 * mm)]
+                     for col in columns]
+        number_w = 0.0
+        if self.lh.page_numbers:
+            number_w = pdfmetrics.stringWidth(doc.page_label.format(999), REGULAR, 7.5) + 9 * mm
+        self.foot_text = wrap(self.clean(doc.footer), REGULAR, 7.5, self.right - self.left - number_w) \
+            if doc.footer else []
+        lines = max((len(c) for c in self.foot), default=0)
+        self.foot_y = 12 * mm + max(len(self.foot_text) - 1, 0) * FOOT_LINE  # the first line of the footer text
+        self.bottom = self.foot_y + 14 * mm + lines * FOOT_LINE + (2 * mm if lines else 0)
         self.y = self.height - TOP
         self.page += 1
         self.doc_page = 1
@@ -288,7 +314,14 @@ class _Writer:
                 self.colour()
             self.c.drawString(x, self.y, value)
             self.c.setFillGray(0)
+            self.c.setStrokeGray(0)
             self.lines.append((self.page, value))
+
+    def fitted(self, x: float, value: str, font: str, size: float, width: float, gray: float = 0) -> float:
+        """A line of an address, never wider than its field; the width it takes."""
+        line, size = fit(self.clean(value), font, size, width)
+        self.text(x, line, font, size, gray)
+        return pdfmetrics.stringWidth(line, font, size)
 
     def clean(self, value: str) -> str:
         shown, changed = printable(value)
@@ -319,32 +352,24 @@ class _Writer:
         """The footer columns, the footer line and the page number ("Page 2 of" and the total, a form drawn once the
         document's last page is known)."""
         c = self.c
-        columns = [col for col in self.lh.footer_columns if col][:3]
-        if columns:
-            top = 14 * mm + 4 * mm + max(len(col) for col in columns) * FOOT_LINE
+        if self.foot:
+            top = self.foot_y + 6 * mm + max(len(col) for col in self.foot) * FOOT_LINE
             c.setLineWidth(0.4)
             c.setStrokeGray(0.75)
             self.colour()
             c.line(self.left, top, self.right, top)
             c.setStrokeGray(0)
             c.setFillGray(0.3)
-            width = (self.right - self.left) / len(columns)
-            for i, col in enumerate(columns):
-                y = top - 3.2 * mm
-                for line in col:
-                    shown = self.clean(line)
-                    while shown and pdfmetrics.stringWidth(shown, REGULAR, 7) > width - 2 * mm:
-                        shown = shown[:-1]
-                    c.setFont(REGULAR, 7)
-                    c.drawString(self.left + i * width, y, shown)
-                    self.lines.append((self.page, shown))
-                    y -= FOOT_LINE
+            c.setFont(REGULAR, 7)
+            for i, col in enumerate(self.foot):
+                for n, line in enumerate(col):
+                    c.drawString(self.left + i * self.column_w, top - (n + 1) * FOOT_LINE, line)
+                    self.lines.append((self.page, line))
         c.setFillGray(0.4)
-        if self.doc.footer:
-            c.setFont(REGULAR, 7.5)
-            text = self.clean(self.doc.footer)[:160]
-            c.drawString(self.left, 12 * mm, text)
-            self.lines.append((self.page, text))
+        c.setFont(REGULAR, 7.5)
+        for n, line in enumerate(self.foot_text):
+            c.drawString(self.left, self.foot_y - n * FOOT_LINE, line)
+            self.lines.append((self.page, line))
         if self.lh.page_numbers:
             c.setFont(REGULAR, 7.5)
             if self.doc.page_label:
@@ -382,17 +407,19 @@ class _Writer:
     def head(self) -> None:
         """The letterhead, the address (in the DIN 5008 field or under a heading) and the title."""
         doc, lh = self.doc, self.lh
-        top = self.y + 4 * mm
+        # above the address field of form A there are only 27 mm: a letter's logo stays inside them
+        top = self.height - 8 * mm if self.window else self.y + 4 * mm
         logo_w = self.logo(top)
         left_logo = logo_w and lh.logo_position == "left"
         if self.window:
-            self.window_head(logo_w)
+            self.window_head()
         else:
             x = self.left + (logo_w + 6 * mm if left_logo else 0)
-            self.text(x, self.clean(lh.name), BOLD if lh.sender else REGULAR, 10)
+            width = self.right - x - (logo_w + 6 * mm if logo_w and not left_logo else 0)
+            self.fitted(x, lh.name, BOLD if lh.sender else REGULAR, 10, width)
             self.y -= 4.2 * mm
-            for line in lh.sender[:5]:
-                self.text(x, self.clean(line)[:100], size=8, gray=0.35)
+            for line in lh.sender:
+                self.fitted(x, line, REGULAR, 8, width, gray=0.35)
                 self.y -= 3.6 * mm
             self.y = min(self.y, top - 18 * mm) - 3 * mm
         if not self.dry and _hex(lh.colour):
@@ -409,37 +436,31 @@ class _Writer:
         if doc.recipient and not self.window:
             self.section(Section(doc.to, [("", "\n".join(doc.recipient))]))
 
-    def window_head(self, logo_w: float) -> None:
-        """DIN 5008: the club's name and address in the information block on the right (under a logo there), the
+    def window_head(self) -> None:
+        """DIN 5008: the club's name and address in the information block on the right, the
         return address and the recipient in the address field, fold marks and the hole mark at the left edge."""
         lh, c = self.lh, self.c
         form = WINDOW[self.window]
-        x = INFO_LEFT
-        y = self.height - form["top"] - 2 * mm  # the information block starts beside the address field
-        if logo_w:
-            y = min(y, self.height - TOP - 16 * mm)
-        self.y = y
-        self.text(x, self.clean(lh.name)[:60], BOLD, 9.5)
+        x, width = INFO_LEFT, self.right - INFO_LEFT
+        self.y = self.height - form["top"] - 2 * mm  # the information block starts beside the address field
+        self.fitted(x, lh.name, BOLD, 9.5, width)
         self.y -= 4.4 * mm
-        for line in lh.sender[:8]:
-            self.text(x, self.clean(line)[:60], size=8.5, gray=0.3)
+        for line in lh.sender:
+            self.fitted(x, line, REGULAR, 8.5, width, gray=0.3)
             self.y -= 3.9 * mm
         field_top = self.height - form["top"]
-        left = WINDOW_LEFT + 5 * mm
+        left, width = WINDOW_LEFT + 5 * mm, WINDOW_WIDTH - 7 * mm
         if lh.sender_line:
             self.y = field_top - form["notes"] + 1.5 * mm
-            line = self.clean(lh.sender_line)
-            while line and pdfmetrics.stringWidth(line, REGULAR, 7) > WINDOW_WIDTH - 10 * mm:
-                line = line[:-1]
-            self.text(left, line, size=7, gray=0.3)
+            drawn = self.fitted(left, lh.sender_line, REGULAR, 7, width, gray=0.3)
             if not self.dry:
                 c.setLineWidth(0.3)
                 c.setStrokeGray(0.5)
-                c.line(left, self.y - 0.8 * mm, left + pdfmetrics.stringWidth(line, REGULAR, 7), self.y - 0.8 * mm)
+                c.line(left, self.y - 0.8 * mm, left + drawn, self.y - 0.8 * mm)
                 c.setStrokeGray(0)
         self.y = field_top - form["notes"] - 4.2 * mm
         for line in self.doc.recipient[:6]:
-            self.text(left, self.clean(line)[:60], size=10)
+            self.fitted(left, line, REGULAR, 10, width)
             self.y -= 4.4 * mm
         if not self.dry:
             c.setLineWidth(0.3)

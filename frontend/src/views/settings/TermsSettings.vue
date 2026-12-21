@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Settings › Terms: the club's terms of use, privacy notice and imprint, each as its own text (Markdown per
 // language) or a link; publishing makes a new version. The terms of use are agreed to on sign-up and on confirmation
-// links (consent topic "terms"). Templates are a start, marked as such, and no legal advice.
+// links (consent topic "terms"); for every version the board chooses whether existing members are asked too. Templates are a start, marked as such, and no legal advice.
 import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -20,6 +20,8 @@ interface DocOut {
   version: number;
   updated_at: string;
   accepted: number;
+  ask_members: boolean;
+  versions: { version: number; created_at: string; editorial: boolean; ask_members: boolean }[];
 }
 interface Draft {
   mode: "text" | "link";
@@ -27,6 +29,7 @@ interface Draft {
   text: Record<string, string>;
   lang: Locale;
   editorial: boolean;
+  ask: boolean; // the terms of use: ask existing members for this version too
 }
 
 const DOCS: Doc[] = ["terms", "privacy", "imprint"];
@@ -41,7 +44,7 @@ function take(list: DocOut[]): void {
   for (const d of list) {
     drafts[d.doc] = {
       mode: d.mode === "link" ? "link" : "text", url: d.url, text: { ...d.text },
-      lang: (locale.value as Locale) in LOCALES ? (locale.value as Locale) : "en", editorial: false,
+      lang: (locale.value as Locale) in LOCALES ? (locale.value as Locale) : "en", editorial: false, ask: false,
     };
   }
 }
@@ -52,6 +55,7 @@ async function publish(doc: Doc): Promise<void> {
   const d = drafts[doc];
   const out = await actions[doc].run(() => api.post<{ items: DocOut[] }>("/club/terms", {
     doc, mode: d.mode, url: d.mode === "link" ? d.url : "", text: d.mode === "text" ? d.text : {}, editorial: doc === "terms" && d.editorial,
+    ask_members: doc === "terms" && d.ask,
   }));
   if (out) take(out.items);
 }
@@ -110,8 +114,16 @@ async function loadTemplate(doc: Doc): Promise<void> {
         </label>
       </template>
       <label v-if="doc === 'terms' && items[doc].version" class="check">
-        <input v-model="drafts[doc].editorial" type="checkbox" /> {{ t("settings.terms.editorial") }}
+        <!-- a correction keeps the choice of the version it corrects, unless the board changes it below -->
+        <input v-model="drafts[doc].editorial" type="checkbox" @change="drafts[doc].ask = drafts[doc].editorial && items[doc].ask_members" />
+        {{ t("settings.terms.editorial") }}
       </label>
+      <fieldset v-if="doc === 'terms'" class="stack ask">
+        <legend>{{ t("settings.terms.askTitle") }}</legend>
+        <label class="check"><input v-model="drafts[doc].ask" type="radio" name="terms-ask" :value="false" /> {{ t("settings.terms.askNew") }}</label>
+        <label class="check"><input v-model="drafts[doc].ask" type="radio" name="terms-ask" :value="true" /> {{ t("settings.terms.askAll") }}</label>
+        <p class="muted small">{{ t("settings.terms.askHint") }}</p>
+      </fieldset>
       <ErrorNote :error="actions[doc].error.value" />
       <div class="actions">
         <button type="button" class="primary" :disabled="actions[doc].busy.value" @click="publish(doc)">{{ t("settings.terms.publish") }}</button>
@@ -119,6 +131,15 @@ async function loadTemplate(doc: Doc): Promise<void> {
         <a v-if="items[doc].mode !== 'none'" class="button" :href="items[doc].mode === 'link' ? items[doc].url : `/terms/${doc}`" target="_blank" rel="noopener">{{ t("settings.terms.open") }}</a>
         <button v-if="items[doc].mode !== 'none'" type="button" class="danger" :disabled="actions[doc].busy.value" @click="removing = doc">{{ t("settings.terms.remove") }}</button>
       </div>
+      <details v-if="items[doc].versions.length">
+        <summary>{{ t("consents.versions") }}</summary>
+        <ul class="versions">
+          <li v-for="v in items[doc].versions" :key="v.version">
+            {{ t("consents.version", [v.version]) }} · {{ formatDay(v.created_at.slice(0, 10), locale) }}<template v-if="v.editorial"> · {{ t("consents.editorial") }}</template>
+            · {{ v.ask_members ? t("consents.askedAll") : t("consents.askedNew") }}
+          </li>
+        </ul>
+      </details>
       <div v-if="removing === doc" class="note warn stack" role="alertdialog">
         <p>{{ t("settings.terms.confirmRemove") }}</p>
         <div class="actions">
@@ -136,6 +157,17 @@ async function loadTemplate(doc: Doc): Promise<void> {
   display: flex;
   gap: 24px;
   flex-wrap: wrap;
+}
+.ask {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  margin: 0;
+  min-width: 0;
+}
+.ask p,
+.versions {
+  margin: 0;
 }
 .wide {
   flex: 1 1 320px;

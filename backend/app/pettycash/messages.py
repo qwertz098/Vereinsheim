@@ -165,7 +165,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "pc_file_cashbook": {"en": "cash-book", "de": "kassenbuch"},
     "pc_file_receipts": {"en": "receipts", "de": "belege"},
     "pc_pdf_title": {"en": "Cash book {0}: {1}", "de": "Kassenbuch {0}: {1}"},
-    "pc_pdf_footer": {"en": "{0} · Cash book {1} · printed on {2}", "de": "{0} · Kassenbuch {1} · gedruckt am {2}"},
+    "pc_pdf_footer": {"en": "Cash book {0}", "de": "Kassenbuch {0}"},
     "pc_pdf_box": {"en": "Cash box", "de": "Kasse"},
     "pc_pdf_department": {"en": "Department", "de": "Bereich"},
     "pc_pdf_keepers": {"en": "Kept by", "de": "Geführt von"},

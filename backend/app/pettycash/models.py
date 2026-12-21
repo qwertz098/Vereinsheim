@@ -56,6 +56,7 @@ class PcEntry(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     box_id: Mapped[int] = mapped_column(ForeignKey("pc_box.id", ondelete="RESTRICT"))
     number: Mapped[int]
+    label: Mapped[str] = mapped_column(default="")  # the number as vouchers and lists show it, made when it was given
     day: Mapped[str]
     direction: Mapped[str]  # in | out
     amount: Mapped[int]
