@@ -19,6 +19,7 @@ export interface CoachStart {
   message_groups: number[];
   message_duty: boolean;
   website: boolean;
+  competitions: boolean;
   groups: GroupRef[];
   back_days: number;
   own_sessions: boolean;

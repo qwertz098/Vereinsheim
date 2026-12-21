@@ -16,7 +16,7 @@ export const router = createRouter({
         { path: ":path(.*)*", name: "site", component: () => import("./views/site/SiteView.vue") },
       ],
     },
-    // the coach's personal link (attendance, address book, messages, statistics, website); installable as an app
+    // the coach's personal link (attendance, address book, messages, statistics, competitions, website); installable
     { path: "/coach", name: "coach", component: () => import("./views/coach/CoachApp.vue") },
     { path: "/admin/login", name: "login", component: () => import("./views/LoginView.vue") },
     { path: "/join", name: "join", component: () => import("./views/public/JoinView.vue") },
@@ -43,6 +43,7 @@ export const router = createRouter({
         { path: "reports/:tab?", name: "reports", component: () => import("./views/reports/ReportsView.vue"), meta: { right: "statistics" } },
         { path: "mail/:tab?", name: "mail", component: () => import("./views/mail/MailView.vue"), meta: { right: "club" } },
         { path: "attendance/:tab?", name: "attendance", component: () => import("./views/attendance/AttendanceView.vue"), meta: { right: "attendance" } },
+        { path: "competitions/:tab?", name: "competitions", component: () => import("./views/competitions/CompetitionsView.vue"), meta: { right: "competitions" } },
         { path: "pettycash/:tab?", name: "pettycash", component: () => import("./views/pettycash/PettyCashView.vue"), meta: { right: "pettycash" } },
         { path: "coachpay/:tab?", name: "coachpay", component: () => import("./views/coachpay/CoachPayView.vue"), meta: { right: "coachpay" } },
         { path: "homepage/:tab?", name: "homepage", component: () => import("./views/homepage/HomepageView.vue"), meta: { right: "homepage" } },

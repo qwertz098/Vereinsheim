@@ -7,6 +7,8 @@ import { useRoute, useRouter } from "vue-router";
 import { api, ApiError } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import EventCard from "../../components/site/EventCard.vue";
+import EventResults from "../../components/site/EventResults.vue";
+import { modules } from "../../modules";
 import { setHead } from "../../site/state";
 import { href, type Resolved } from "../../site/types";
 import NotFound from "../NotFound.vue";
@@ -60,6 +62,7 @@ watch(
     <article v-else-if="shown.kind === 'event' && shown.event" class="event-page">
       <nav v-if="shown.page" class="crumbs"><RouterLink :to="href(shown.page.path)">{{ shown.page.title }}</RouterLink> ›</nav>
       <EventCard :event="shown.event" open />
+      <EventResults v-if="modules.competitions" :event-id="shown.event.id" />
     </article>
   </template>
 </template>

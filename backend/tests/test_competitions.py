@@ -480,3 +480,38 @@ def test_coach_scope_is_the_group_on_the_competition_day(club):
     ok(call("competition/entry", event_id=later, member_id=newcomer, discipline_id=club.sprint))
     # the board enters any member of the club that day
     club.entry(e, member_id=newcomer, discipline_id=club.sprint)
+
+
+def test_every_text_has_every_language():
+    import re
+    from pathlib import Path
+
+    from app import i18n
+    from app.competitions.messages import MESSAGES
+
+    for code, texts in MESSAGES.items():
+        assert set(texts) == set(i18n.LANGUAGES), code
+    source = "\n".join(p.read_text() for p in Path(__file__).parents[1].glob("app/competitions/*.py"))
+    for code in set(re.findall(r'CommandError\(\s*"(cp_[a-z_]+)"', source)) | set(
+            re.findall(r'message\(\s*"(cp_[a-z_]+)"', source)):
+        assert code in MESSAGES, code
+
+
+def test_audit_without_values(club):
+    from sqlalchemy import select
+
+    from app import db
+    from app.models import AuditLog
+
+    e = club.event(name="Secret Cup")["id"]
+    club.entry(e, member_id=club.kim, discipline_id=club.sprint, state="started", result="9.87", place=1,
+               note="sprained ankle")
+    ok(club.a.post(f"{API}/competitions/teams", json={"event_id": e, "name": "Rockets", "member_ids": [club.kim]}))
+    club.a.get(f"{API}/competitions/export", params={"what": "results"})
+    with db.session() as s:
+        rows = list(s.scalars(select(AuditLog).where(AuditLog.command.like("competition%"))))
+    assert {r.command for r in rows} >= {"competition_save", "competition_entry_save", "competition_team_save",
+                                         "competition_export"}
+    for r in rows:
+        for value in ("Secret Cup", "9.87", "sprained", "Rockets", "Kim"):
+            assert value not in f"{r.target} {r.detail}", (r.command, value)

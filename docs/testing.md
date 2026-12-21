@@ -447,6 +447,30 @@ The module's own tests are in `test_pettycash.py`; rights, module switch, CSRF, 
 | A member deleted for good leaves the keepers, the book stays; module hooks survive `test_archive`'s clean-up | `test_member_deleted_for_good_is_no_longer_keeper_and_the_book_stays` |
 | Amounts typed and shown in the club's currency | `frontend/src/money.test.ts`, `test_money_and_currency` (CHF and JPY) |
 
+### Competitions (2026-12-21)
+
+The module's own tests are in `test_competitions.py` (pure rules without a database at the top, then through the API and the coach's link); rights, module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`, `test_decisions_about_roles_hold`), plus "no 500" with the module and the website on (`test_no_command_fails_with_the_module_on`). Browser: `frontend/e2e/app.spec.ts` ("competitions: …" at phone size and on the desktop, "competitions on the coach's phone") and the five pages in the sideways-scrolling test.
+
+| Rule | Test |
+|---|---|
+| Age class by "year minus year of birth" changes on 1 January, by exact age on the birthday; none without birth date | `test_age_class_by_year_changes_at_the_turn_of_the_year`; through the API with the first day moved across the year and a class set by hand: `test_entries_results_age_classes_and_order` |
+| Typed results kept exactly (times, comma or point), more decimals refused, never rounded; round trip | `test_typed_results_are_kept_exactly` |
+| Order: times lower, points higher, place first; ties next to each other; disqualified, not started after; shared places each a medal | `test_order_of_a_result_list_and_ties`, `test_entries_results_age_classes_and_order`, `test_personal_bests_history_and_records` |
+| Personal best only when strictly better than every earlier result (an equal one is none) | `test_personal_bests_need_a_strictly_better_result`, `test_personal_bests_history_and_records` |
+| Club records per discipline, age class and category; a tie lists both, the first who set it first | `test_personal_bests_history_and_records` |
+| Seasons from January or another month ("2026/27") | `test_seasons`, `test_settings_lists_and_classes` |
+| Entry checks: result only for a start, team vs single disciplines, duplicates, member of the club on the first day, used disciplines keep how they measure | `test_entry_checks` |
+| Teams from the group's participants of the day; the team's medal counts for each member in the ranking; evaluation per group; files (XLSX, CSV in German) | `test_teams_evaluation_and_files` |
+| Deleted member: result stays as "(deleted person)", leaves teams, record keeps it, export without the name | `test_deleted_member_stays_as_deleted_person` |
+| Archived member: not entered anew, earlier entry kept, not offered in the search | `test_archived_member_is_not_entered_anew` |
+| Coach scope: own groups only, members of the group on the competition's day (not today's newcomers), no publishing, statistics | `test_coach_enters_results_of_own_group_only`, `test_coach_scope_is_the_group_on_the_competition_day` |
+| Coach days after a competition, adding competitions and entries switched off by the club | `test_coach_window_and_settings` |
+| Coach link with only this module on; attendance stays closed; module off | `test_coach_link_with_only_competitions_on` |
+| Website: only published, public dates with results ticked; named only with consent (refused, not asked, archived, deleted: "participant"); calendar date made once, never a second for the same title and day, one date per competition | `test_results_on_the_website_by_consent_and_calendar_link` |
+| Entry fees follow a currency change | `test_currency_change_converts_fees` |
+| Audit without names, results or notes; every text in every language | `test_audit_without_values`, `test_every_text_has_every_language` |
+| Demo: competitions with medals, personal bests, records, one coming up, results topic | `test_demo::test_the_demo_has_competitions_with_personal_bests` |
+
 ### Review of the petty cash (Fable, 2026-12-21)
 
 Tests in `test_pettycash_review.py` unless named otherwise.

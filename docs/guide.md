@@ -634,7 +634,7 @@ On the phone the coach opens the link once and adds the page to the home screen:
 
 - **Deleting a member** for good keeps their attendance without the name ("(deleted person)"), so counts and hours of past sessions stay right. **Archiving** a member stops their coach link and their website departments; attendance of archived members cannot be entered or changed (take them out of the archive first). **A group with attendance** cannot be deleted; end its members' group memberships instead.
 - Every entry is in the audit log with who made it (an administrator or a coach link), never with names.
-- The module can be switched off under *Settings › Modules*; its data stays. With it off, coach links open only the website part.
+- The module can be switched off under *Settings › Modules*; its data stays. With it off, coach links open only the website and competitions parts (if those modules are on).
 
 ## Petty cash
 
@@ -752,3 +752,47 @@ With the module on, the coach link has a tab **Payments**: the own sessions of a
 - **Department rates** follow the department the group belongs to today (moving a group to another department changes the rate of drafts).
 - Everything that changes something, and every download of a file or statement, is in the audit log with the names of the fields, never amounts, reasons or accounts.
 - This is no tax advice: check the allowances and the declaration with your tax adviser.
+
+## Competitions
+
+The module *Competitions* (Settings › Modules, off by default) keeps who started at which competition and how it went: league matches, tournaments, championships, races. It counts medals and personal bests, keeps the club records and evaluates a season for the club, a department or a group. Coaches enter the starts and results of their groups through their coach link. The **board** and the **membership role** do everything else.
+
+### Disciplines
+
+*Competitions › Disciplines › New discipline*: name, what is measured and which way is better:
+
+- **Time** (lower is better), typed as `12.34`, `1:02.35` or `1:02:03`; the decimals (0 to 3) say how exact.
+- **Distance**, **points** or a **number** with a unit (`m`, `P`, `kg`) and decimals; higher is better unless you choose otherwise.
+- **Place only** (a tournament, a match): no value, only the place.
+- **Team discipline** (relay, match): only teams start in it.
+
+Results are typed with a point or a comma; more decimals than the discipline has are refused, never rounded. A discipline with results keeps how it measures; switch it off (*In use*) instead of deleting it.
+
+### A competition and its results
+
+*Competitions › New competition*: name, first day (and last day of several), venue, kind and level (the lists of the settings), the group whose coaches look after it (its department follows) and a note. Then *Enter a start*: who starts (a member of the group on that day, or *Find a member* for any member of the club on the first day; archived members are not offered), discipline, an optional category ("women", "open", a weight class), state (*planned*, *registered*, *started*, *did not start*, *disqualified*) and for a start the place and the result. The **entry fee** is for information only (it does not go into fee runs). The list is sorted by discipline, category and result; places 1 to 3 are marked (shared places count for each), **PB** marks a personal best.
+
+- **Age class:** worked out from the birth date on the first day, by the federations' rule "year of the competition minus year of birth" (an U12 athlete stays U12 all year, whatever the birthday) or by the exact age (setting). It follows when the first day moves; tick *Set the age class by hand* to keep one of your own. Without a birth date there is none.
+- **Teams:** *New team* with a name, the participants of the group on that day (*Add the participants of …*) and/or members ticked one by one. A team starts like a member; its places count for each of its people in the ranking.
+- **Personal best:** a result that is better than every earlier one of the member in that discipline (an equal one is no new best); teams have none.
+
+### Coaches
+
+In the coach link a coach sees, under *Competitions*, the competitions of the groups they lead today (the last season and everything ahead), enters starts, results and teams of members who were in the group on the competition's day, and may add competitions for their groups (setting). They can change entries until 30 days after a competition (setting); older ones only the board corrects. Coaches see names, age classes and results, never birth dates; entry fees, results on the website and the calendar stay with the board. *Statistics* in the same part shows the season of each own group: competitions, starts, places, personal bests and the ranking of today's members. A coach link works with only this module on, too.
+
+### Evaluation and club records
+
+*Competitions › Evaluation*: a season (calendar year, or from the month of the settings, "2026/27") for the whole club, a department or a group: competitions, starts, members who started, places 1/2/3, personal bests and the **ranking of members** (by first, second, third places, then starts). Tap a name for the member's history with their best per discipline. *Results as Excel*, *Ranking as Excel* and *CSV* make the files (texts a spreadsheet would run as a formula are made harmless).
+
+*Competitions › Club records*: the best result per discipline, age class and category, who set it and who equalled it later; as Excel or CSV.
+
+### On the website
+
+With the module *Website* on, a competition can get its **date in the website's calendar**: *Make a date from it* adds a draft that the editors publish (a date with the same title on the same day is linked instead; never a second one), *Choose an existing date* links one. One date belongs to one competition. Tick *Show the results on the website* under *Change*: the date's page then shows the results of who started. **Members are named only with their consent** to the topic chosen under *Competitions › Settings* (the shipped text *Competition results on the website*); everybody else, archived and deleted members too, appears as "participant". Teams appear by their name.
+
+### Good to know
+
+- **Deleting a member** for good keeps their results without the name ("(deleted person)"), so result lists, medal counts and club records stay right; they leave every team. **Archived** members keep their results but cannot be entered anew.
+- Deleting a group or department keeps its competitions (without the group).
+- Every entry is in the audit log with who made it (an administrator or a coach link) and the names of the fields, never results or names.
+- The module can be switched off under *Settings › Modules*; its data stays.

@@ -406,10 +406,12 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
   "/admin/settings/api", "/admin/homepage", "/admin/attendance", "/admin/attendance/plan", "/admin/attendance/links",
   "/admin/attendance/statistics", "/admin/attendance/settings", "/admin/pettycash", "/admin/pettycash/boxes",
   "/admin/pettycash/report", "/admin/pettycash/settings", "/admin/coachpay", "/admin/coachpay/confirm",
-  "/admin/coachpay/rates", "/admin/coachpay/people", "/admin/coachpay/settings"];
+  "/admin/coachpay/rates", "/admin/coachpay/people", "/admin/coachpay/settings", "/admin/competitions",
+  "/admin/competitions/evaluation", "/admin/competitions/records", "/admin/competitions/disciplines",
+  "/admin/competitions/settings"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin, api }) => {
-  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true }); // off by default
+  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true }); // off by default
   await admin.setViewportSize(PHONE);
   for (const path of ADMIN_PAGES) {
     await admin.goto(path);
@@ -757,4 +759,92 @@ test("open items: record a payment, read a bank statement, the member's account 
   await admin.goto("/admin/fees/settings");
   await expect(admin.getByRole("heading", { name: "Payments and returns" })).toBeVisible();
   await expectNoOverflow(admin, "the payment settings (phone)");
+});
+
+// --- competitions ------------------------------------------------------------------------------------------------------
+
+for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
+  test(`competitions: a new competition, a result with a medal, evaluation and records (${label})`, async ({ admin, api }) => {
+    await api("PATCH", "/club/modules", { competitions: true });
+    const stamp = Date.now();
+    const group = await api<{ id: number }>("POST", "/groups", { name: `Sprint ${label} ${stamp}` });
+    await api("POST", "/members", { first_name: "Svea", last_name: `Sprinter${label}`, birth_date: "2015-04-01",
+      joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "participant", since: "2020-01-01" }] });
+    await api("POST", "/competitions/disciplines", { name: `60 m ${label} ${stamp}`, measure: "time", decimals: 2 });
+    await admin.setViewportSize(size);
+    await admin.goto("/admin/competitions");
+    await admin.getByRole("button", { name: "New competition" }).click();
+    await admin.getByLabel("Name of the competition").fill(`Hallensportfest ${label} ${stamp}`);
+    await admin.getByLabel("First day").fill(daysAgo(2));
+    await admin.locator("form").getByLabel("Group").first().selectOption({ label: `Sprint ${label} ${stamp}` });
+    await admin.getByRole("button", { name: "Save" }).click();
+    await expect(admin.getByRole("heading", { name: `Hallensportfest ${label} ${stamp}` })).toBeVisible();
+    await expectNoOverflow(admin, "a competition");
+    await admin.getByRole("button", { name: "Enter a start" }).click();
+    await admin.getByLabel("Who starts").selectOption({ label: `Svea Sprinter${label}` });
+    await admin.getByLabel("Discipline").selectOption({ label: `60 m ${label} ${stamp}` });
+    await admin.getByLabel("Place").fill("1");
+    await admin.getByLabel("Result").fill("9,87");
+    await admin.getByLabel("Entry fee").fill("5");
+    await expectNoOverflow(admin, "the entry form");
+    await admin.getByRole("button", { name: "Save" }).click();
+    const row = admin.getByRole("button", { name: `Change the entry of Svea Sprinter${label}` });
+    await expect(row).toContainText("9.87");
+    await expect(row).toContainText("PB");
+    await expect(row).toContainText("U12");
+    await expect(admin.getByText("Entry fees together: €5.00 (for information)")).toBeVisible();
+    // a wrong result is refused with the server's text
+    await row.click();
+    await admin.getByLabel("Result").fill("9.876");
+    await admin.getByRole("button", { name: "Save" }).click();
+    await expect(admin.getByRole("alert")).toContainText("2 decimals");
+    await admin.getByRole("button", { name: "Cancel" }).first().click();
+    await admin.getByRole("link", { name: "Evaluation" }).click();
+    await expect(admin.getByRole("button", { name: `Svea Sprinter${label}` })).toBeVisible();
+    await admin.getByRole("button", { name: `Svea Sprinter${label}` }).click();
+    await expect(admin.getByText(`60 m ${label} ${stamp}: 9.87`)).toBeVisible();
+    await expectNoOverflow(admin, "the evaluation");
+    await admin.getByRole("link", { name: "Club records" }).click();
+    await expect(admin.getByRole("heading", { name: `60 m ${label} ${stamp}` })).toBeVisible();
+    await expectNoOverflow(admin, "the club records");
+    const download = admin.waitForEvent("download");
+    await admin.getByRole("button", { name: "Club records as Excel" }).click();
+    expect((await download).suggestedFilename()).toBe("club-records.xlsx");
+  });
+}
+
+test("competitions on the coach's phone: enter a start and a result for the own group", async ({ admin, api, browser }) => {
+  void admin;
+  await api("PATCH", "/club/modules", { competitions: true });
+  const stamp = Date.now();
+  const group = await api<{ id: number }>("POST", "/groups", { name: `U14 Wettkampf ${stamp}` });
+  const coach = await api<{ id: number }>("POST", "/members", { first_name: "Wiebke", last_name: "Wettkampf",
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  await api("POST", "/members", { first_name: "Jonas", last_name: `Jumper${stamp}`, birth_date: "2013-03-03",
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "participant", since: "2020-01-01" }] });
+  await api("POST", "/competitions/disciplines", { name: `Weitsprung ${stamp}`, measure: "distance", unit: "m", decimals: 2 });
+  await api("POST", "/competitions/events", { name: `Kreismeisterschaft ${stamp}`, start_date: daysAgo(1), group_id: group.id });
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  const phone = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(phone, problems);
+  await phone.goto(link.path);
+  await expect(phone.getByRole("heading", { name: "Hello Wiebke" })).toBeVisible();
+  await phone.getByRole("button", { name: "Competitions", exact: true }).click();
+  await phone.getByRole("button", { name: new RegExp(`Kreismeisterschaft ${stamp}`) }).click();
+  await expectNoOverflow(phone, "the coach's competition");
+  await phone.getByRole("button", { name: "Enter a start" }).click();
+  await phone.getByLabel("Who starts").selectOption({ label: `Jonas Jumper${stamp}` });
+  await phone.getByLabel("Discipline").selectOption({ label: `Weitsprung ${stamp}` });
+  await phone.getByLabel("Place").fill("3");
+  await phone.getByLabel("Result (m)").fill("4,12");
+  await phone.getByRole("button", { name: "Save" }).click();
+  await expect(phone.getByRole("button", { name: `Change the entry of Jonas Jumper${stamp}` })).toContainText("4.12 m");
+  await expect(phone.getByText("Entry fee")).toHaveCount(0); // fees stay with the board
+  await phone.getByRole("button", { name: "‹ All competitions" }).click();
+  await phone.getByRole("button", { name: "Statistics", exact: true }).last().click();
+  await expect(phone.getByText(`Jonas Jumper${stamp}`)).toBeVisible();
+  await expectNoOverflow(phone, "the coach's competition statistics");
+  expect(problems).toEqual([]);
+  await phone.close();
 });

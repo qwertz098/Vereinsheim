@@ -89,6 +89,11 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Umgesetzt 21.12.2026 als Modul „Handkasse“ (`backend/app/pettycash/`, Seite *Handkasse*): mehrere Kassen mit Kassenführung (Konten mit der neuen Rolle „Handkasse“ buchen nur in ihren Kassen, Vorstand und Kasse in allen; Mitglieder ohne Konto als verantwortlich genannt), Buchungen mit laufendem Bestand, Belege als Foto oder PDF (verschlüsselt), kein negativer Bestand, Storno statt Löschen, Festschreibung nach Tagen oder Kassensturz, Kassensturz mit Differenzbuchung, Überträge zwischen Kassen und zur Bank, Auswertung je Monat/Jahr und Kategorie, Excel/CSV, PDF-Kassenbuch, Belege als ZIP, Demo mit zwei Kassen. Offen: Ablage über Docs mit dem Dateispeicher.
 - Durchsicht (Fable) eingearbeitet 21.12.2026: Vereinswährung, Währungswechsel gesperrt nach der ersten Buchung, Änderbar-bis beim Buchen festgehalten, Belege nur am Buchungstag ersetzbar und nie entfernt, Änderungsverlauf, keine Storno von Kassendifferenzen, Dateien als Hintergrundauftrag, strenge PDF-Prüfung (pypdf), Trigger und CHECKs, Bestand je Buchung nie unter null, Modul anfangs aus (Entscheidungen 21.12.2026, teils zu bestätigen).
 
+### Wettkämpfe
+
+- Wettkampfteilnahmen und Auswertungen (Kristian, 20.12.2026: „Bereite Wettkampfteilnahmen und auswertungen vor.“).
+- Umgesetzt 21.12.2026 als Modul „Wettkämpfe“ (`backend/app/competitions/`, Seite *Wettkämpfe*, anfangs aus): Disziplinen (Zeit, Weite, Punkte, Zahl oder nur Platz, besser ist weniger/mehr, Mannschaft), Wettkämpfe mit Art, Ebene, Bereich und Gruppe, Starts von Mitgliedern und Mannschaften mit Status, Platz, Ergebnis (genau als ganze Zahl), Altersklasse aus dem Geburtsjahr (einstellbar oder von Hand), Startgeld zur Information; persönliche Bestleistungen, Vereinsrekorde, Auswertung je Saison für Verein, Bereich oder Gruppe mit Rangliste, Excel/CSV; Übungsleiter tragen über ihren Link für ihre Gruppen ein und sehen deren Statistik; Termin im Website-Kalender verknüpfen oder anlegen (nie doppelt), Ergebnisse dort mit Namen nur nach Einwilligung „Wettkampfergebnisse auf der Website“; Demo mit Läufen, Turnfest, Turnier und Bestleistungen. Offen: Import von Ergebnislisten, Verbandsmeldung, Startgelder im Beitragslauf.
+
 ### Exporte und Statistik
 
 - Mitgliederlisten exportieren, gefiltert nach Gruppen, Bereichen usw., für Meldungen an Verbände und andere Stellen.
@@ -198,13 +203,13 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 **Version 1:** Mitglieder und Familien, Gruppen, Beiträge mit SEPA-Datei, Mitgliederportal, Anwesenheitslisten.
 
-**Danach:** Übungsleiter-Abrechnung, Handkasse, Exporte, Statistik, Homepage, Datenschutz-Generator, Foto-Einwilligung, Wettkampfteilnahmen und Auswertungen, Trainingsplan mit Feedback und Statistik.
+**Danach:** Übungsleiter-Abrechnung, Handkasse, Exporte, Statistik, Homepage, Datenschutz-Generator, Foto-Einwilligung, Wettkampfteilnahmen und Auswertungen (umgesetzt 21.12.2026, Modul „Wettkämpfe“), Trainingsplan mit Feedback und Statistik.
 
 **Alle Pakete optional** (ergänzt 20.12.2026): Kern ist die Mitgliederverwaltung; jedes andere Paket ist ein Modul, das sich in den Einstellungen ausschalten lässt. Eingabefelder suchen beim Tippen, wo es passt.
 
 **Vor der ersten Version (0.1.0), Checkliste** (ergänzt 21.12.2026):
 
-- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse und der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
+- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse, der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`) und der Wettkämpfe (`backend/app/competitions/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
 
 ## Noch offen
 

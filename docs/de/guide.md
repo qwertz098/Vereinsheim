@@ -638,7 +638,7 @@ Am Handy öffnet der Übungsleiter den Link einmal und legt die Seite auf den St
 
 - **Wird ein Mitglied endgültig gelöscht**, bleibt seine Anwesenheit ohne Namen („(gelöschte Person)“), damit Zählungen und Stunden vergangener Einheiten stimmen. **Archivieren** beendet den Übungsleiter-Link und die Website-Abteilungen des Mitglieds; Anwesenheit archivierter Mitglieder lässt sich weder eintragen noch ändern (erst aus dem Archiv holen). **Eine Gruppe mit Anwesenheit** lässt sich nicht löschen; beendet stattdessen die Gruppenzugehörigkeiten ihrer Mitglieder.
 - Jeder Eintrag steht im Prüfprotokoll mit dem, der ihn gemacht hat (Verwaltung oder Übungsleiter-Link), nie mit Namen.
-- Das Modul lässt sich unter *Einstellungen › Module* ausschalten; seine Daten bleiben. Ist es aus, öffnen Übungsleiter-Links nur den Website-Teil.
+- Das Modul lässt sich unter *Einstellungen › Module* ausschalten; seine Daten bleiben. Ist es aus, öffnen Übungsleiter-Links nur den Website- und den Wettkampfteil (wenn diese Module an sind).
 
 ## Handkasse
 
@@ -756,3 +756,47 @@ Mit eingeschaltetem Modul hat der Übungsleiter-Link einen Reiter **Zahlungen**:
 - **Sätze eines Bereichs** folgen dem Bereich, zu dem die Gruppe heute gehört (eine Gruppe in einen anderen Bereich verschieben ändert den Satz in Entwürfen).
 - Alles, was etwas ändert, und jeder Download einer Datei oder Abrechnung steht mit den Namen der Felder im Prüfprotokoll, nie mit Beträgen, Gründen oder Konten.
 - Keine Steuerberatung: Pauschalen und Erklärung bitte mit der Steuerberatung klären.
+
+## Wettkämpfe
+
+Das Modul *Wettkämpfe* (Einstellungen › Module, anfangs aus) hält fest, wer bei welchem Wettkampf gestartet ist und wie es ausging: Ligaspiele, Turniere, Meisterschaften, Läufe. Es zählt Platzierungen und persönliche Bestleistungen, führt die Vereinsrekorde und wertet eine Saison für den Verein, einen Bereich oder eine Gruppe aus. Übungsleiter tragen Starts und Ergebnisse ihrer Gruppen über ihren Übungsleiter-Link ein. Alles andere machen **Vorstand** und **Mitgliederverwaltung**.
+
+### Disziplinen
+
+*Wettkämpfe › Disziplinen › Neue Disziplin*: Name, was gemessen wird und was besser ist:
+
+- **Zeit** (weniger ist besser), eingegeben als `12,34`, `1:02,35` oder `1:02:03`; die Nachkommastellen (0 bis 3) sagen, wie genau.
+- **Weite/Höhe**, **Punkte** oder eine **Zahl** mit Einheit (`m`, `P`, `kg`) und Nachkommastellen; mehr ist besser, wenn nicht anders gewählt.
+- **Nur Platz** (Turnier, Spiel): kein Wert, nur der Platz.
+- **Mannschaftsdisziplin** (Staffel, Spiel): darin starten nur Mannschaften.
+
+Ergebnisse gehen mit Komma oder Punkt; mehr Nachkommastellen als die Disziplin hat, werden abgelehnt, nie gerundet. Eine Disziplin mit Ergebnissen behält, wie sie misst; statt sie zu löschen, abschalten (*In Gebrauch*).
+
+### Ein Wettkampf und seine Ergebnisse
+
+*Wettkämpfe › Neuer Wettkampf*: Name, erster Tag (und letzter bei mehreren), Ort, Art und Ebene (die Listen der Einstellungen), die Gruppe, deren Übungsleiter ihn betreuen (ihr Bereich folgt), und eine Notiz. Dann *Start eintragen*: wer startet (ein Mitglied der Gruppe an diesem Tag, oder *Mitglied suchen* für jedes Mitglied, das am ersten Tag im Verein ist; archivierte werden nicht angeboten), Disziplin, eine Kategorie nach Wahl („Frauen“, „offen“, eine Gewichtsklasse), Status (*geplant*, *gemeldet*, *gestartet*, *nicht angetreten*, *disqualifiziert*) und bei einem Start Platz und Ergebnis. Das **Startgeld** dient nur der Information (es geht in keinen Beitragslauf). Die Liste ist nach Disziplin, Kategorie und Ergebnis sortiert; Plätze 1 bis 3 sind markiert (geteilte Plätze zählen für jeden), **PB** markiert eine persönliche Bestleistung.
+
+- **Altersklasse:** aus dem Geburtstag am ersten Tag, nach der Regel der Verbände „Wettkampfjahr minus Geburtsjahr“ (wer U12 ist, bleibt es das ganze Jahr, gleich wann der Geburtstag ist) oder nach dem genauen Alter (Einstellung). Sie folgt, wenn sich der erste Tag verschiebt; mit *Altersklasse von Hand setzen* bleibt eine eigene. Ohne Geburtstag gibt es keine.
+- **Mannschaften:** *Neue Mannschaft* mit Namen, den Teilnehmern der Gruppe an diesem Tag (*Die Teilnehmer von … aufnehmen*) und/oder einzeln angekreuzten Mitgliedern. Eine Mannschaft startet wie ein Mitglied; ihre Plätze zählen in der Rangliste für jedes ihrer Mitglieder.
+- **Persönliche Bestleistung:** ein Ergebnis, das besser ist als jedes frühere des Mitglieds in dieser Disziplin (ein gleiches ist keine neue); Mannschaften haben keine.
+
+### Übungsleiter
+
+Im Übungsleiter-Link sieht ein Übungsleiter unter *Wettkämpfe* die Wettkämpfe der Gruppen, die er heute leitet (die letzte Saison und alles Kommende), trägt Starts, Ergebnisse und Mannschaften von Mitgliedern ein, die am Wettkampftag in der Gruppe waren, und darf Wettkämpfe für seine Gruppen anlegen (Einstellung). Einträge ändert er bis 30 Tage nach einem Wettkampf (Einstellung); ältere korrigiert der Vorstand. Übungsleiter sehen Namen, Altersklassen und Ergebnisse, nie Geburtstage; Startgelder, Ergebnisse auf der Website und der Kalender bleiben beim Vorstand. *Statistik* im selben Teil zeigt die Saison jeder eigenen Gruppe: Wettkämpfe, Starts, Plätze, Bestleistungen und die Rangliste der heutigen Mitglieder. Ein Übungsleiter-Link funktioniert auch, wenn nur dieses Modul an ist.
+
+### Auswertung und Vereinsrekorde
+
+*Wettkämpfe › Auswertung*: eine Saison (Kalenderjahr oder ab dem Monat der Einstellungen, „2026/27“) für den ganzen Verein, einen Bereich oder eine Gruppe: Wettkämpfe, Starts, gestartete Mitglieder, Plätze 1/2/3, Bestleistungen und die **Rangliste der Mitglieder** (nach ersten, zweiten, dritten Plätzen, dann Starts). Ein Name öffnet die Geschichte des Mitglieds mit seiner Bestleistung je Disziplin. *Ergebnisse als Excel*, *Rangliste als Excel* und *CSV* machen die Dateien (Texte, die eine Tabellenkalkulation als Formel ausführen würde, werden entschärft).
+
+*Wettkämpfe › Vereinsrekorde*: das beste Ergebnis je Disziplin, Altersklasse und Kategorie, wer es aufgestellt und wer es später eingestellt hat; als Excel oder CSV.
+
+### Auf der Website
+
+Mit dem Modul *Homepage* bekommt ein Wettkampf seinen **Termin im Kalender der Website**: *Termin daraus anlegen* legt einen Entwurf an, den die Redaktion veröffentlicht (ein Termin mit gleichem Titel am gleichen Tag wird stattdessen verknüpft; nie ein zweiter), *Vorhandenen Termin wählen* verknüpft einen. Ein Termin gehört zu einem Wettkampf. Unter *Ändern* *Ergebnisse auf der Website zeigen* ankreuzen: Die Seite des Termins zeigt dann die Ergebnisse aller Gestarteten. **Mitglieder stehen dort nur mit ihrer Einwilligung namentlich** in das Thema, das unter *Wettkämpfe › Einstellungen* gewählt ist (der mitgelieferte Text *Wettkampfergebnisse auf der Website*); alle anderen, auch archivierte und gelöschte Mitglieder, erscheinen als „Teilnehmer“. Mannschaften erscheinen mit ihrem Namen.
+
+### Gut zu wissen
+
+- **Endgültig gelöschte Mitglieder** behalten ihre Ergebnisse ohne Namen („(gelöschte Person)“), damit Ergebnislisten, Platzierungen und Vereinsrekorde stimmen; aus Mannschaften fallen sie heraus. **Archivierte** behalten ihre Ergebnisse, lassen sich aber nicht neu eintragen.
+- Wird eine Gruppe oder ein Bereich gelöscht, bleiben ihre Wettkämpfe (ohne die Gruppe).
+- Jeder Eintrag steht im Prüfprotokoll mit dem, der ihn gemacht hat (ein Verwaltungskonto oder ein Übungsleiter-Link), und den Namen der Felder, nie mit Ergebnissen oder Namen.
+- Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.

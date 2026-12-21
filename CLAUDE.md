@@ -62,6 +62,11 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   department → group → person, allowances per year (`cp_allowance`, defaults in `core.DEFAULT_ALLOWANCES`). Transfer
   file pain.001.001.09 in `app/sepa_transfer.py` (XSD-checked in the tests); statements by e-mail through
   `messages.MAIL_BUILDERS` (`message_recipient.mail_ref`); anonymised after the retention through `archive.on_daily`.
+- **Competitions:** module "competitions" (off by default) in `backend/app/competitions/` (tables in `schema.py`,
+  appended to migration 1; pure rules in `rules.py`: age classes, typed results as integers in thousandths, order,
+  personal bests, seasons; texts in `messages.py`; right "competitions"). Coaches enter their groups' results through
+  the coach link (`coach.py`; `coachlinks.Coach.competition_groups`); results on the website only with the consent
+  topic of the template "results_public" (`public.py`); deleted members stay as "(deleted person)" (`core.forget_member`).
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
