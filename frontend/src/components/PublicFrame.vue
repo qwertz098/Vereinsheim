@@ -2,14 +2,17 @@
 // The frame of every public page: club mark (its logo or the Vereinsheim mark in its colours) and name, language
 // switch, the club's colour, and the page footer. `heading`: the club's name is the page's heading (home page).
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 
-import { fullName } from "../theme";
+import { formsUnderstood, understandForms } from "../demo";
+import { fullName, look } from "../theme";
 import BrandMark from "./BrandMark.vue";
 import LanguageSwitch from "./LanguageSwitch.vue";
 import MadeWith from "./MadeWith.vue";
 
 defineProps<{ heading?: boolean }>();
 const wide = ref(false);
+const { t } = useI18n();
 </script>
 
 <template>
@@ -22,7 +25,13 @@ const wide = ref(false);
       <LanguageSwitch />
     </header>
     <main>
-      <slot />
+      <!-- the demo's public forms: nobody may take its domain for a club that asks for real data -->
+      <div v-if="look.demo && !heading && !formsUnderstood" class="card stack demo-forms" role="alertdialog">
+        <h2>{{ t("demo.formsTitle") }}</h2>
+        <p>{{ t("demo.formsText") }}</p>
+        <button type="button" class="primary" @click="understandForms">{{ t("demo.formsOk") }}</button>
+      </div>
+      <slot v-else />
     </main>
     <MadeWith />
   </div>
@@ -54,5 +63,8 @@ h1.name {
 }
 main {
   padding-bottom: 24px;
+}
+.demo-forms {
+  border: 2px solid #e0a24a;
 }
 </style>

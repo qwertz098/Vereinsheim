@@ -35,7 +35,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, selectinload
 
-from . import commands, crypto, db, links, modules, outbox, phones, worker
+from . import commands, crypto, db, demoguard, links, modules, outbox, phones, worker
 from . import settings as club_settings
 from .auth import Throttle
 from .commands import CommandError, Context, NotFound, command
@@ -254,6 +254,8 @@ def message_settings_test(ctx: Context, p: TestIn) -> Ok:
     # A read session: the network may take its time, and no write lock is held meanwhile. The audit entry (field
     # names only) is written at once in a short transaction of its own, so a failed attempt is recorded too.
     modules.require(ctx, "messages")
+    if demoguard.active():
+        raise CommandError("demo_not_sent", 409)
     wait = TEST_THROTTLE.attempt({"message-test": TEST_LIMIT})
     if wait:
         raise CommandError("too_many_attempts", 429, (wait + 59) // 60, retry_after=wait)
@@ -560,7 +562,7 @@ class RecipientOut(Out):
     about: str
     channel: Channel
     address: str  # "" once cleared after the retention time
-    # pending | sending | sent | failed | skipped | open | opened | done
+    # pending | sending | sent | demo (would be sent: demo mode) | failed | skipped | open | opened | done
     status: str
     error: str  # a code (consent_withdrawn …, see the web app) or an SMTP/HTTP code
     sent_at: str | None
@@ -718,6 +720,12 @@ def _unfinished_job(s: Session, message_id: int) -> Job | None:
 
 
 def _start(ctx: Context, m: Message) -> None:
+    if demoguard.active():
+        # the demo sends nothing: what would go out is marked so at once ("would be sent")
+        ctx.session.execute(update(MessageRecipient).where(
+            MessageRecipient.message_id == m.id, MessageRecipient.status == "pending").values(
+            status="demo", sent_at=utcnow()))
+        return
     pending = ctx.session.scalar(select(func.count()).select_from(MessageRecipient).where(
         MessageRecipient.message_id == m.id, MessageRecipient.status == "pending")) or 0
     if pending:
@@ -995,11 +1003,11 @@ def _result(run: worker.Run, rid: int, status: str, error: str, external: str) -
         r = s.get(MessageRecipient, rid)
         if r is not None:
             r.status, r.error, r.external_id = status, error, external
-            if status == "sent":
+            if status in ("sent", "demo"):
                 r.sent_at = utcnow()
         job = s.get(Job, run.job_id)
         if job is not None:
-            if status == "sent":
+            if status in ("sent", "demo"):
                 job.done += 1
             else:
                 job.failed += 1
@@ -1035,7 +1043,9 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
             cfg = claim.cfg
             status, error, external = "sent", "", ""
             try:
-                if claim.channel == "email":
+                if demoguard.active():
+                    status = "demo"  # a job left from before demo mode: still nothing goes out
+                elif claim.channel == "email":
                     if mailer is None:
                         mailer = outbox.Mailer(cfg, crypto.decrypt(cfg.smtp_password_enc))
                     text = f"{body}\n\n-- \n{club}\n{footer(claim.lang, club, claim.about, claim.as_member)}\n"

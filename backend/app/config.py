@@ -47,6 +47,14 @@ class Settings:
     untrusted_nets: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = ()
     # VH_BACKUP_DIR: where the nightly backups go (a mounted NAS path, for example); default <data>/backups
     backup_dir_env: Path | None = None
+    # VH_DEMO: the public demo club (docs/ops/demo.md): the administration opens without password as the demo board,
+    # nothing leaves the server, the database is reset to the seeded club. Refused on a database with real data.
+    demo: bool = False
+    demo_lang: str = "de"  # VH_DEMO_LANG: language of the seeded club
+    demo_reset_at: str = "03:30"  # VH_DEMO_RESET_AT: daily reset, club time (VH_TIMEZONE)
+    demo_reset_hours: int = 0  # VH_DEMO_RESET_HOURS: reset also this many hours after the last one (0: only daily)
+    demo_max_body: int = 2_000_000  # VH_DEMO_MAX_BODY: largest request body in demo mode (bytes)
+    demo_max_data_mb: int = 200  # VH_DEMO_MAX_DATA_MB: above this the demo takes no more changes until its reset
 
     @property
     def db_path(self) -> Path:
@@ -111,16 +119,52 @@ def _timezone(name: str) -> str:
     return name
 
 
+def _open_to_all(nets: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...], demo: bool) -> None:
+    if not demo and any(n.prefixlen == 0 for n in nets):
+        raise ConfigError("VH_ADMIN_NETS opens the administration to every address; that is only allowed for the "
+                          "demo (VH_DEMO=1, docs/ops/demo.md).")
+
+
+def _demo_lang(value: str) -> str:
+    if value not in ("de", "en"):
+        raise ConfigError("VH_DEMO_LANG must be de or en.")
+    return value
+
+
+def _reset_at(value: str) -> str:
+    try:
+        hour, minute = (int(x) for x in value.split(":"))
+        if not (0 <= hour < 24 and 0 <= minute < 60):
+            raise ValueError
+    except ValueError as exc:
+        raise ConfigError(f"VH_DEMO_RESET_AT: '{value}' is not a time of day (e.g. 03:30).") from exc
+    return f"{hour:02d}:{minute:02d}"
+
+
+def _int(name: str, default: int, low: int, high: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    try:
+        value = int(raw) if raw else default
+    except ValueError as exc:
+        raise ConfigError(f"{name} must be a whole number.") from exc
+    if not low <= value <= high:
+        raise ConfigError(f"{name} must lie between {low} and {high}.")
+    return value
+
+
 def load() -> Settings:
     """Read the environment. Raises ConfigError with a message for the operator."""
     dev = _flag("VH_DEV")
     web = os.environ.get("VH_WEB_DIR", "").strip()
+    demo = _flag("VH_DEMO")
+    nets = _nets(os.environ.get("VH_ADMIN_NETS", DEFAULT_ADMIN_NETS))
+    _open_to_all(nets, demo)
     return Settings(
         dev=dev,
         data_keys=_data_keys(os.environ.get("VH_DATA_KEY", ""), dev),
         data_dir=Path(os.environ.get("VH_DATA_DIR", "data" if dev else "/data")),
         web_dir=Path(web) if web else None,
-        admin_nets=_nets(os.environ.get("VH_ADMIN_NETS", DEFAULT_ADMIN_NETS)),
+        admin_nets=nets,
         public_url=os.environ.get("VH_PUBLIC_URL", "").strip().rstrip("/"),
         admin_url=os.environ.get("VH_ADMIN_URL", "").strip(),
         timezone=_timezone(os.environ.get("VH_TIMEZONE", "").strip() or "Europe/Berlin"),
@@ -128,8 +172,15 @@ def load() -> Settings:
         admin_password=_admin_password(os.environ.get("VH_ADMIN_PASSWORD", "")),
         consent_prefill=_flag("VH_CONSENT_PREFILL") if os.environ.get("VH_CONSENT_PREFILL", "").strip() else None,
         untrusted_nets=_nets(os.environ.get("VH_UNTRUSTED_NETS", "")),
-        backup_dir_env=Path(os.environ["VH_BACKUP_DIR"].strip()) if os.environ.get("VH_BACKUP_DIR", "").strip()
-        else None,
+        # the demo keeps its backups in its own volume, which its reset clears (never a NAS of a real club)
+        backup_dir_env=Path(os.environ["VH_BACKUP_DIR"].strip())
+        if os.environ.get("VH_BACKUP_DIR", "").strip() and not demo else None,
+        demo=demo,
+        demo_lang=_demo_lang(os.environ.get("VH_DEMO_LANG", "").strip() or "de"),
+        demo_reset_at=_reset_at(os.environ.get("VH_DEMO_RESET_AT", "").strip() or "03:30"),
+        demo_reset_hours=_int("VH_DEMO_RESET_HOURS", 0, 0, 168),
+        demo_max_body=_int("VH_DEMO_MAX_BODY", 2_000_000, 10_000, 25_000_000),
+        demo_max_data_mb=_int("VH_DEMO_MAX_DATA_MB", 200, 20, 100_000),
     )
 
 

@@ -16,7 +16,7 @@ from pydantic import Field, StringConstraints, ValidationError, model_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from . import consents, crypto, documents, iban, links, modules
+from . import consents, crypto, demoguard, documents, iban, links, modules
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, audit, command, input_error
 from .dates import age_on, today
@@ -287,6 +287,8 @@ def join_submit(ctx: Context, p: JoinIn) -> Ok:
         value = iban.normalise(p.iban)
         if problem := iban.problem(value):
             raise CommandError(f"bad_iban_{problem}", 400, iban.masked(value) or value[:4])
+        if not demoguard.iban_allowed(value):
+            raise CommandError("demo_iban", 400, demoguard.TEST_IBANS[0], paths=["iban"])
         if not p.account_holder:
             raise CommandError("account_holder_missing", 400)
         if mandate is not None and not p.mandate_agreed:

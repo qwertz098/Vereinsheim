@@ -10,6 +10,7 @@ How Vereinsheim runs on a server: what it needs, how it is installed and set up,
 - [Updates and rollback](updates.md) – new versions, going back to an earlier one.
 - [Data, keys and backups](data.md) – what to keep safe, the data key, passwords.
 - [Mail server](mail.md) – sending e-mail.
+- [Public demo](demo.md) – the invented demo club, open to everyone, reset every night.
 
 ## At a glance
 

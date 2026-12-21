@@ -1,0 +1,449 @@
+"""The demo club (seed), demo mode (no password, nothing leaves the server, visitors cannot lock each other out) and
+its reset."""
+
+import importlib.resources
+import json
+import socket
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+import xmlschema
+from sqlalchemy import func, select
+
+from app import config, crypto, db, demo, demogate, demoguard, iban, outbox
+from app.demo import __main__ as demo_cli
+from app.models import AdminUser, Application, FeeRun, Job, Member, MessageRecipient, Setting, StoredFile
+
+from .conftest import ADMIN, make_client
+
+SCHEMA = xmlschema.XMLSchema(str(importlib.resources.files("sepaxml") / "schemas" / "pain.008.001.08.xsd"))
+REAL_LOOKING_IBAN = "DE89370400440532013000"  # the standard example IBAN, not one of the demo's
+
+
+@pytest.fixture(autouse=True)
+def no_guard_after():
+    yield
+    demoguard._enforce = False  # an audit hook cannot be removed; the tests switch it off again
+    demogate.BUCKETS.clear()
+
+
+@pytest.fixture
+def demo_env(monkeypatch):
+    monkeypatch.setenv("VH_DEMO", "1")
+    monkeypatch.delenv("VH_ADMIN_LOGIN", raising=False)
+    config.settings.cache_clear()
+
+
+def _client():
+    c = make_client()
+    c.headers["X-Vereinsheim"] = "1"
+    return c
+
+
+def _counts() -> dict[str, int]:
+    with db.session() as s:
+        return {
+            "members": s.scalar(select(func.count()).select_from(Member)) or 0,
+            "applications": s.scalar(select(func.count()).select_from(Application)) or 0,
+        }
+
+
+def _cooldown_over() -> None:
+    earlier = (datetime.now(UTC) - timedelta(minutes=6)).replace(microsecond=0).isoformat()
+    with db.session(write=True) as s:
+        row = s.get(Setting, demo.MARKER)
+        row.value = json.dumps({**json.loads(row.value), "reset_at": earlier})
+
+
+# --- the club --------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("lang", ["de", "en"])
+def test_seed_fills_an_empty_database_with_valid_data(demo_env, lang, monkeypatch):
+    monkeypatch.setenv("VH_DEMO_LANG", lang)
+    config.settings.cache_clear()
+    c = _client()  # the demo server seeds its empty database at start
+    assert _counts() == {"members": 18, "applications": 2}
+    assert c.get("/api/v1/me").json()["login"] == "demo"
+    look = c.get("/api/v1/public/club/look").json()
+    assert look["name"] == ("Die Vereinsheimer e. V." if lang == "de" else "Sporting Chance Club")
+    assert look["demo"] is True
+    members = c.get("/api/v1/members", params={"status": "all", "limit": 100}).json()["items"]
+    assert {m["status"] for m in members} >= {"active", "leaving", "left"}
+    with db.session() as s:
+        ibans = [crypto.decrypt(m.iban_enc) for m in s.scalars(select(Member).where(Member.iban_enc != ""))]
+        run = s.scalar(select(FeeRun))
+        assert run is not None and run.status == "final"
+        statuses = set(s.scalars(select(MessageRecipient.status)))
+    assert ibans and all(iban.problem(x) is None and x in demoguard.TEST_IBANS for x in ibans)
+    assert statuses <= {"demo", "open"}  # e-mails "would be sent", WhatsApp by hand
+    file = c.get(f"/api/v1/fees/runs/{run.id}/file")
+    assert file.status_code == 200
+    SCHEMA.validate(file.content.decode())
+    assert "DE98ZZZ09999999999" in file.content.decode()
+    assert len(c.get("/api/v1/portal/applications").json()["items"]) == 2
+    assert c.get("/api/v1/consents/overview").status_code == 200
+    info = c.get("/api/v1/public/demo").json()
+    assert info["demo"] is True and info["lang"] == lang and info["last_reset"]
+
+
+def test_seed_is_deterministic(tmp_path):
+    def names(path):
+        demo.build(path, "de")
+        engine = db.make_engine(path)
+        with db.session_for(engine) as s:
+            out = [(m.member_no, m.first_name, m.last_name, m.birth_date) for m in
+                   s.scalars(select(Member).order_by(Member.id))]
+        engine.dispose()
+        return out
+
+    first, second = names(tmp_path / "a.sqlite3"), names(tmp_path / "b.sqlite3")
+    assert first == second and len(first) == 18
+
+
+@pytest.mark.parametrize("day", [date(2027, 1, 1), date(2027, 7, 1), date(2026, 12, 31)])
+def test_seed_works_on_any_day(tmp_path, monkeypatch, day):
+    import app.dates
+
+    class Fixed(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.combine(day, datetime.min.time().replace(hour=12), tz)
+
+    monkeypatch.setattr(app.dates, "datetime", Fixed)
+    demo.build(tmp_path / "club.sqlite3", "en")
+
+
+# --- 1: visitors cannot lock each other out ---------------------------------------------------------------------------
+
+def test_visitors_cannot_touch_accounts_or_sign_in(demo_env):
+    c = _client()
+    refused = [
+        c.post("/api/v1/admin-users", json={"login": "mallory", "password": "a long password 1"}),
+        c.patch("/api/v1/admin-users/1", json={"roles": []}),
+        c.delete("/api/v1/admin-users/1"),
+        c.patch("/api/v1/me", json={"name": "Mallory"}),
+        c.post("/api/v1/api-tokens", json={"name": "x"}),
+        c.post("/api/v1/auth/login", json=ADMIN),
+    ]
+    assert [r.status_code for r in refused] == [403] * len(refused)
+    assert all(r.json()["code"] == "demo_blocked" for r in refused)
+    assert c.patch("/api/v1/me", json={"language": "en"}).status_code == 200  # the language switch stays
+
+
+def test_the_demo_board_keeps_every_right_whatever_its_row_says(demo_env):
+    c = _client()
+    with db.session(write=True) as s:
+        board = s.scalar(select(AdminUser).where(AdminUser.login == "demo"))
+        board.roles = "[]"  # as if someone had taken its roles away
+    assert c.get("/api/v1/fees/runs").status_code == 200
+    assert c.get("/api/v1/backup").status_code == 200
+    # a visitor's own cookie or token counts for nothing in the demo
+    c.cookies.set("vh_session", "forged")
+    assert c.get("/api/v1/me", headers={"Authorization": "Bearer vh_forged"}).json()["login"] == "demo"
+
+
+def test_visitors_reset_publicly_at_most_every_five_minutes(demo_env):
+    c = make_client()  # no header, no account: the reset is public
+    r = c.post("/api/v1/public/demo/reset", json={})
+    assert r.status_code == 429 and r.json()["code"] == "demo_reset_wait"
+    _cooldown_over()
+    _client().post("/api/v1/members", json={"first_name": "Guest", "last_name": "Visitor", "joined_on": "2026-01-01"})
+    r = c.post("/api/v1/public/demo/reset", json={})
+    assert r.status_code == 200, r.text
+    assert r.json()["reset_in_seconds"] > 0
+    assert _counts()["members"] == 18
+
+
+def test_the_demo_domain_is_no_place_for_real_data(demo_env):
+    c = _client()
+    member = c.patch("/api/v1/members/1", json={"iban": REAL_LOOKING_IBAN})
+    assert member.status_code == 400 and member.json()["code"] == "demo_iban"
+    assert c.patch("/api/v1/members/1", json={"iban": demoguard.TEST_IBANS[3]}).status_code == 200
+    assert c.patch("/api/v1/club/look", json={"name": "Real Bank"}).json()["code"] == "demo_blocked"
+    assert c.patch("/api/v1/club/look", json={"primary": "#123456"}).status_code == 200
+    assert c.post("/api/v1/portal/links", json={"label": "x"}).json()["code"] == "demo_blocked"
+    page = c.get("/robots.txt")
+    assert "Disallow: /" in page.text and page.headers["x-robots-tag"] == "noindex"
+
+
+# --- 2: disk and a complete reset ------------------------------------------------------------------------------------
+
+def test_reset_replaces_everything_and_clears_leftovers(demo_env):
+    c = _client()
+    data = config.settings().data_dir
+    with db.session() as s:
+        kept = {row.location for row in s.scalars(select(StoredFile))}
+    made = c.post("/api/v1/members", json={"first_name": "Guest", "last_name": "Visitor", "joined_on": "2026-01-01"})
+    assert made.status_code == 200, made.text
+    (data / "files" / "2026").mkdir(parents=True, exist_ok=True)
+    (data / "files" / "2026" / "upload-of-a-visitor.pdf").write_bytes(b"%PDF")
+    leftovers = [data / ".tmp", data / ".restore-ab12", data / ".files-before-restore-cd34", data / ".ssh",
+                 data / "backups"]
+    for folder in leftovers:
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "x").write_bytes(b"x")
+    (data / "backup-state.json").write_text("{}")
+    demo.reset()
+    assert _counts()["members"] == 18
+    assert c.get("/api/v1/members", params={"q": "Visitor"}).json()["total"] == 0
+    assert not any(p.exists() for p in [*leftovers, data / "backup-state.json"])
+    with db.session() as s:
+        now_kept = {row.location for row in s.scalars(select(StoredFile))}
+    files = {p.relative_to(data / "files").as_posix() for p in (data / "files").rglob("*") if p.is_file()}
+    assert files == now_kept and len(files) == len(kept)
+
+
+def test_a_full_demo_takes_no_more_changes_but_can_be_reset(demo_env, monkeypatch):
+    monkeypatch.setenv("VH_DEMO_MAX_DATA_MB", "20")
+    config.settings.cache_clear()
+    c = _client()
+    big = config.settings().data_dir / ".tmp" / "big"
+    big.parent.mkdir(exist_ok=True)
+    big.write_bytes(b"\0" * 21_000_000)
+    demo._size_cache.clear()
+    r = c.post("/api/v1/members", json={"first_name": "A", "last_name": "B", "joined_on": "2026-01-01"})
+    assert r.status_code == 507 and r.json()["code"] == "demo_full"
+    _cooldown_over()
+    assert c.post("/api/v1/public/demo/reset", json={}).status_code == 200
+    assert not big.exists()
+    assert c.post("/api/v1/members", json={"first_name": "A", "last_name": "B",
+                                           "joined_on": "2026-01-01"}).status_code == 200
+
+
+def test_backups_stay_closed_in_the_demo(demo_env):
+    c = _client()
+    assert c.post("/api/v1/backup/run", json={}).json()["code"] == "demo_blocked"
+    assert c.post("/api/v1/backup/files/x.vhbak/restore", json={"confirm": "x"}).json()["code"] == "demo_blocked"
+    assert c.get("/api/v1/system").json()["backup_overdue"] is False  # no nightly backups to miss
+
+
+# --- 4: demo and sample ----------------------------------------------------------------------------------------------
+
+def test_a_sample_club_is_no_demo(monkeypatch):
+    monkeypatch.delenv("VH_ADMIN_LOGIN", raising=False)
+    config.settings.cache_clear()
+    assert demo_cli.main(["seed", "--lang", "en"]) == 0
+    with db.session() as s:
+        assert demo.marker(s)["kind"] == "sample" and not demo.is_demo(s)
+    assert demo_cli.main(["seed"]) == 1  # not empty: refused without --replace
+    assert demo_cli.main(["seed", "--replace"]) == 0
+    c = make_client()
+    assert c.get("/api/v1/auth/setup").json() == {"needs_setup": True}  # whoever tries it out signs up first
+    assert c.post("/api/v1/auth/setup", json={"login": "kim", "password": "a long password 1"}).status_code == 200
+    with db.session() as s:
+        assert demo.marker(s) is None  # from now on the club's own data
+    monkeypatch.setenv("VH_DEMO", "1")
+    config.settings.cache_clear()
+    with pytest.raises(SystemExit):
+        make_client()  # demo mode never opens it
+
+
+def test_demo_refuses_a_real_database(admin, monkeypatch):
+    admin.post("/api/v1/members", json={"first_name": "Real", "last_name": "Member", "joined_on": "2026-01-01"})
+    monkeypatch.setenv("VH_DEMO", "1")
+    config.settings.cache_clear()
+    with pytest.raises(SystemExit):
+        make_client()
+
+
+def test_an_empty_database_has_no_rows_at_all(tmp_path):
+    engine = db.make_engine(tmp_path / "x.sqlite3")
+    with db.session_for(engine, write=True) as s:
+        assert demo.is_empty(s)
+        s.add(Setting(key="anything", value="1"))
+        s.flush()
+        assert not demo.is_empty(s)
+    engine.dispose()
+
+
+def test_reset_is_refused_outside_demo_mode(admin):
+    r = admin.post("/api/v1/public/demo/reset", json={})
+    assert r.status_code == 409 and r.json()["code"] == "demo_off"
+    assert admin.get("/api/v1/public/demo").json()["demo"] is False
+    with pytest.raises(Exception, match="demo"):
+        demo.reset()
+
+
+# --- 7: reset races --------------------------------------------------------------------------------------------------
+
+def test_building_never_touches_the_live_database(demo_env, tmp_path):
+    _client()
+    before = _counts()
+    with db.session() as s:
+        stamp = demo.marker(s)["reset_at"]
+    with demoguard.seeding(), pytest.raises(RuntimeError):
+        db.session().__enter__()  # the guard: a build cannot reach the live club
+    demo.build(tmp_path / "aside.sqlite3", "en")
+    assert _counts() == before
+    with db.session() as s:
+        assert demo.marker(s)["reset_at"] == stamp and demo.marker(s)["lang"] == "de"
+
+
+def test_swap_is_atomic_for_an_open_reader(demo_env):
+    _client()
+    reader = db.session()
+    s = reader.__enter__()
+    before = s.scalar(select(func.count()).select_from(Member))
+    with db.session(write=True) as w:
+        w.add(Member(first_name="Extra", last_name="Person", joined_on="2026-01-01"))
+    demo.replace("de")
+    assert s.scalar(select(func.count()).select_from(Member)) == before
+    reader.__exit__(None, None, None)
+    assert _counts()["members"] == 18
+
+
+def test_no_reset_while_a_job_runs(demo_env):
+    _client()
+    with db.session(write=True) as s:
+        s.add(Job(kind="message", target_id=1, total=1, actor="test", status="running"))
+    with pytest.raises(Exception, match="background"):
+        demo.reset()
+
+
+# --- 9 and the rest of the gate --------------------------------------------------------------------------------------
+
+def test_bodies_are_counted_as_they_arrive(demo_env):
+    c = _client()
+
+    def chunks():
+        for _ in range(30):
+            yield b"x" * 100_000
+
+    r = c.post("/api/v1/members", content=chunks(), headers={"Content-Type": "application/json"})
+    assert r.status_code == 413 and r.json()["code"] == "demo_too_large"
+    assert r.headers["referrer-policy"] == "no-referrer"  # the gate sits inside SecurityHeaders
+    assert c.get("/api/v1/public/demo").headers["x-vereinsheim-demo-reset"]
+
+
+def test_writes_are_throttled_per_address(demo_env):
+    c = _client()
+    codes = [c.patch("/api/v1/me", json={"language": "de"}).status_code for _ in range(demogate.BURST + 5)]
+    assert codes.count(429) >= 4 and codes[0] == 200
+
+
+def test_nothing_leaves_the_server(demo_env, monkeypatch, tmp_path):
+    from app import backupgit, stalwart
+
+    c = _client()
+
+    def no_way_out(*_a):
+        raise AssertionError("nothing may be sent in the demo")
+
+    monkeypatch.setattr(outbox, "smtp_connect", no_way_out)
+    monkeypatch.setattr(outbox, "http_post", no_way_out)
+    sent = c.post("/api/v1/messages", json={"audience": {"kind": "club"}, "route": "email", "kind": "duty",
+                                            "subject": "Test", "body": "Hello"})
+    assert sent.status_code == 200, sent.text
+    assert {r["status"] for r in sent.json()["recipients"]} == {"demo"}
+    test = c.post("/api/v1/messages/settings/test", json={"channel": "email", "to": "x@example.org"})
+    assert test.status_code == 409 and test.json()["code"] == "demo_not_sent"
+    with pytest.raises(stalwart.MailServerError) as caught:
+        stalwart.Client("http://mail:8080", "vh", "x").call([("Core/echo", {})])
+    assert caught.value.code == "demo_blocked"
+    target = backupgit.Target(url="https://git.example.org/club/backups.git", branch="main", auth="https")
+    with pytest.raises(backupgit.RepoError) as refused:
+        backupgit.test(target, tmp_path)
+    assert refused.value.code == "demo_blocked"
+    # behind that: no connection, datagram, name lookup or other program at all
+    with pytest.raises(demoguard.Blocked):
+        socket.create_connection(("192.0.2.1", 25), timeout=1)
+    with pytest.raises(demoguard.Blocked):
+        socket.getaddrinfo("smtp.example.org", 25)
+    with pytest.raises(demoguard.Blocked):
+        socket.gethostbyname("smtp.example.org")
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp, pytest.raises(demoguard.Blocked):
+        udp.sendto(b"x", ("192.0.2.1", 53))
+    import subprocess
+
+    with pytest.raises(demoguard.Blocked):
+        subprocess.run(["true"], check=False)  # noqa: S607
+
+
+def test_the_demo_board_has_every_role_and_the_mail_addresses(demo_env):
+    c = _client()
+    assert set(c.get("/api/v1/me").json()["roles"]) >= {"board", "treasurer", "members", "messages", "backup"}
+    assert c.get("/api/v1/mail/addresses").json()["items"]
+
+
+def test_the_first_reset_catches_up_after_a_missed_one(demo_env):
+    now = datetime(2026, 12, 21, 9, 0, tzinfo=UTC)
+    assert demo.first_due(now - timedelta(days=2), now) <= now  # the server slept through a reset
+    assert demo.first_due(now - timedelta(minutes=5), now) > now
+    assert demo.first_due(None, now) == now
+
+
+def test_admin_nets_open_to_all_only_for_the_demo(monkeypatch):
+    monkeypatch.setenv("VH_ADMIN_NETS", "0.0.0.0/0,::/0")
+    with pytest.raises(config.ConfigError):
+        config.load()
+    monkeypatch.setenv("VH_DEMO", "1")
+    monkeypatch.setenv("VH_BACKUP_DIR", "/mnt/nas")
+    cfg = config.load()
+    assert cfg.demo and cfg.backup_dir_env is None  # the demo never writes to a club's NAS
+
+
+def test_without_demo_the_administration_needs_a_sign_in(client):
+    assert client.get("/api/v1/me").status_code == 401
+    assert client.get("/api/v1/public/club/look").json()["demo"] is False
+
+
+# --- review findings without a test of their own above ----------------------------------------------------------------
+
+ROOT = __import__("pathlib").Path(__file__).resolve().parents[2]
+
+
+def test_the_demo_stack_keeps_to_its_own_settings_and_network():
+    """Finding 3 (settings file) and 6 (no way out): read as text, the tests run without a YAML parser."""
+    compose = (ROOT / "compose.demo.yaml").read_text()
+    assert "name: vereinsheim-demo" in compose
+    assert compose.count("path: .env.demo") == 2  # app and Caddy read the demo's file
+    app_env = compose.split("    environment:\n", 1)[1].split("    volumes:", 1)[0]
+    lines = [line.strip() for line in app_env.splitlines()]
+    keys = {line.split(":")[0] for line in lines if line and not line.startswith("#")}
+    assert keys == {"VH_DEMO", "VH_ADMIN_NETS", "FORWARDED_ALLOW_IPS"}  # nothing overrides the file's settings
+    code = "\n".join(line for line in compose.splitlines() if not line.lstrip().startswith("#"))
+    assert "VH_DEMO_LANG" not in code and "VH_SITE:" not in code
+    assert "internal: true" in compose and "networks: [edge]" in compose
+    for page in ("docs/ops/demo.md", "docs/de/ops/demo.md", "compose.demo.yaml", "backend/app/demo/__main__.py"):
+        for line in (ROOT / page).read_text().splitlines():
+            if "docker compose" in line and "compose.demo.yaml" in line:
+                assert "--env-file .env.demo" in line, f"{page}: {line}"
+
+
+def test_caddy_of_the_demo_sends_hsts_only_for_a_real_domain_and_noindex():
+    """Finding 11."""
+    caddy = (ROOT / "caddy" / "Caddyfile.demo").read_text()
+    site = caddy.split("{$VH_SITE} {", 1)[1]
+    assert "import hsts-{$VH_HSTS:off}" in site and "Strict-Transport-Security" not in site
+    assert 'X-Robots-Tag "noindex"' in site
+
+
+def test_the_seed_data_is_clearly_invented(tmp_path):
+    """Finding 12: invented bank code, the creditor's account apart from the members', clear puns."""
+    assert all(x[4:12] == "00000000" and iban.problem(x) is None for x in demoguard.TEST_IBANS)
+    demo.build(tmp_path / "club.sqlite3", "de")
+    engine = db.make_engine(tmp_path / "club.sqlite3")
+    with db.session_for(engine) as s:
+        members = {crypto.decrypt(m.iban_enc) for m in s.scalars(select(Member).where(Member.iban_enc != ""))}
+        fee = json.loads(s.get(Setting, "fees").value)
+    engine.dispose()
+    assert fee["creditor_iban"] not in members
+    names = json.dumps(demo.CLUB, ensure_ascii=False) + json.dumps(demo.APPLICANTS, ensure_ascii=False)
+    assert "Neele" not in names and "Petra Zinn" not in names
+
+
+def test_the_web_app_uses_no_private_parts_of_the_api():
+    """Finding 14."""
+    for name in ("main.py", "demogate.py"):
+        source = (ROOT / "backend" / "app" / name).read_text()
+        assert "api._error" not in source and "import _error" not in source
+
+
+def test_the_old_clubs_backup_job_is_forgotten(demo_env):
+    """Finding 2: the backup page shows nothing of the club before the reset."""
+    from app import backup
+
+    _client()
+    backup._JOB = backup.Job(kind="backup", ok=True, code="backup_done", finished_at="2026-12-20T03:00:00+00:00")
+    demo.reset()
+    assert backup.current_job().kind == "" and not backup.current_job().finished_at

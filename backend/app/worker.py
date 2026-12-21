@@ -29,7 +29,7 @@ from sqlalchemy import event, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from . import db
+from . import db, demoguard
 from .commands import Context, NotFound, command
 from .i18n import MESSAGES
 from .i18n import message as text_of
@@ -110,6 +110,8 @@ def write(fn: Callable[[Session], Any], attempts: int = 5) -> Any:
 
 def create(ctx: Context, kind: str, target_id: int | None, total: int) -> Job:
     """A queued job in the caller's transaction; it is started after the commit (the worker must see the rows)."""
+    if demoguard.building():  # its id would point into the live database, not into the demo club built aside
+        raise RuntimeError("no background jobs while the demo club is built")
     job = Job(kind=kind, target_id=target_id, total=total, actor=ctx.actor)
     ctx.session.add(job)
     ctx.session.flush()
@@ -136,6 +138,12 @@ def _put(item: int) -> None:
             _thread = threading.Thread(target=_work, name="vh-worker", daemon=True)
             _thread.start()
         _queue.put(item)
+
+
+def running() -> bool:
+    """Whether the worker thread runs in this process."""
+    with _lock:
+        return _thread is not None and _thread.is_alive()
 
 
 def wait(timeout: float = 10.0) -> bool:

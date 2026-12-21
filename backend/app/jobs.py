@@ -28,8 +28,13 @@ def run_daily() -> None:
 
 
 def backup_tick() -> None:
-    """The nightly backup decides itself whether it is due (its hour, retried after a failure); see backup.py."""
+    """The nightly backup decides itself whether it is due (its hour, retried after a failure); see backup.py.
+    Not in the public demo: its club is invented and replaced every night."""
     from . import backup
+
+    if settings().demo:
+        backup._clean_scratch()  # leftovers of runs, if any; the demo refuses backups and its reset clears the rest
+        return
 
     backup.tick()
 

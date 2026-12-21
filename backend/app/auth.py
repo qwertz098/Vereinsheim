@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from . import config, roles
 from .commands import CommandError, Context, NotFound, command
-from .models import AdminSession, AdminUser, ApiToken, AuditLog, utcnow
+from .models import AdminSession, AdminUser, ApiToken, AuditLog, Setting, utcnow
 from .schemas import ById, Email, Empty, In, Language, Name, Ok, Out, Password, ShortText
 
 MIN_PASSWORD = config.MIN_PASSWORD
@@ -202,7 +202,15 @@ def create_first_admin(s: Session, login: str, name: str, password: str) -> Admi
                      roles=roles.dump(roles.ROLES))
     s.add(user)
     s.flush()
+    forget_sample(s)
     return user
+
+
+def forget_sample(s: Session) -> None:
+    """A real administrator makes the database the club's own: whatever came from the demo seed (`python -m app.demo
+    seed`, to try things out) is real data from now on, and demo mode will not open it without a password."""
+    if not config.settings().demo:
+        s.query(Setting).filter(Setting.key == "demo").delete()
 
 
 def sign_out(s: Session, token: str) -> None:
@@ -227,6 +235,15 @@ def user_of_api_token(s: Session, token: str) -> tuple[AdminUser, ApiToken] | No
     if user is None or user.disabled:
         return None
     return user, row
+
+
+DEMO_LOGIN = "demo"
+
+
+def demo_user(s: Session) -> AdminUser | None:
+    """The demo board of the public demo (VH_DEMO=1), made by the demo seed."""
+    user = s.scalar(select(AdminUser).where(AdminUser.login == DEMO_LOGIN))
+    return None if user is None or user.disabled else user
 
 
 def ensure_first_admin(s: Session, login: str, password: str) -> bool:
@@ -355,6 +372,7 @@ def admin_user_create(ctx: Context, p: UserCreate) -> UserOut:
                      roles=roles.dump(p.roles))
     ctx.session.add(user)
     ctx.session.flush()
+    forget_sample(ctx.session)
     _audit_roles(ctx, user)
     return user_out(user)
 

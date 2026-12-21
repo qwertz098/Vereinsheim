@@ -1,0 +1,26 @@
+# Caddy for the public demo (compose.demo.yaml, docs/ops/demo.md). One site for everything: the administration is
+# public here, because the app runs with VH_DEMO=1 and holds only the invented demo club (it refuses to start in demo
+# mode on a database with other data). Never use this file for a real club.
+
+(hsts-on) {
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+(hsts-off) {
+}
+
+{$VH_SITE} {
+	encode zstd gzip
+	header -Server
+	# HSTS only for a real domain (VH_HSTS=on in .env.demo), as in the main Caddyfile
+	import hsts-{$VH_HSTS:off}
+	# no search engine lists the demo as if it were a club's site
+	header X-Robots-Tag "noindex"
+	# visitors may upload, but only small files (the app counts VH_DEMO_MAX_BODY itself too)
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy app:8000 {
+		header_up X-Vereinsheim-Site admin
+	}
+}

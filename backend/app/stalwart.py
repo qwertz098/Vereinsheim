@@ -27,6 +27,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import demoguard
+
 log = logging.getLogger("vereinsheim.mail")
 
 STALWART_VERSION = "1.3"  # what this client was written against (docs of December 2026)
@@ -131,6 +133,8 @@ class Client:
 
     def call(self, calls: list[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
         """Run method calls in one request; returns their answers in order. A method error raises."""
+        if demoguard.active():
+            raise MailServerError("demo_blocked")  # the public demo has no mail server
         body = json.dumps({"using": USING, "methodCalls": [[m, a, f"c{i}"] for i, (m, a) in enumerate(calls)]})
         headers = {"Content-Type": "application/json", "Accept": "application/json", "Authorization": self._auth}
         status, raw = TRANSPORT[0](self.base + "/jmap/", body.encode(), headers, self.timeout)
@@ -151,6 +155,8 @@ class Client:
 
     def version(self) -> str:
         """The server's version from its JMAP session, if it names one ("" otherwise)."""
+        if demoguard.active():
+            return ""
         try:
             status, raw = TRANSPORT[0](self.base + "/jmap/session", None, {"Authorization": self._auth},
                                        self.timeout)

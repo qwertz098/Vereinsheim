@@ -1,0 +1,84 @@
+# The public demo club (docs/ops/demo.md). Always with its own settings file, never a real club's .env:
+#
+#   docker compose --env-file .env.demo -f compose.demo.yaml up -d --build
+#   docker compose --env-file .env.demo -f compose.demo.yaml exec app python -m app.demo reset
+#
+# .env.demo holds VH_SITE, VH_DATA_KEY and optionally VH_DEMO_LANG, VH_DEMO_RESET_AT, VH_DEMO_RESET_HOURS,
+# VH_DEMO_MAX_DATA_MB, VH_HSTS. `--env-file` feeds the ${…} below; `env_file` hands the same file to the containers.
+# The administration opens without password for everyone, so this stack has its own project name ("vereinsheim-demo"),
+# its own data volume and its own networks, and shares nothing with a real club. The app refuses to start in demo
+# mode on a database with other data. The app sits on an internal network only: Caddy is its one way in, and it has
+# no way out (the app also refuses outgoing connections itself). One app process (no --workers): the reset's cooldown,
+# the write throttle and the reset schedule live in its memory.
+name: vereinsheim-demo
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  app:
+    image: ${REGISTRY:-local}/vereinsheim-app:${TAG:-latest}
+    build:
+      context: .
+      target: runtime
+    restart: unless-stopped
+    env_file:
+      - path: .env.demo
+        required: true
+    environment:
+      # fixed for this stack, whatever the file says: demo mode, and the administration for every address (allowed
+      # only together with VH_DEMO=1, config.py)
+      VH_DEMO: "1"
+      VH_ADMIN_NETS: "0.0.0.0/0,::/0"
+      FORWARDED_ALLOW_IPS: ${VH_EDGE_NET:-172.31.251}.2
+    volumes:
+      - demo-data:/data
+    <<: *hardened
+    tmpfs: ["/tmp:size=64m"]
+    cpu_shares: 4096
+    cpus: ${VH_APP_CPUS:-1}
+    mem_limit: ${VH_APP_MEM:-384m}
+    networks: [edge]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    env_file:
+      - path: .env.demo
+        required: true
+    ports:
+      - "${VH_PUBLIC_BIND:-0.0.0.0}:80:80"
+      - "${VH_PUBLIC_BIND:-0.0.0.0}:443:443"
+    volumes:
+      - ./caddy/Caddyfile.demo:/etc/caddy/Caddyfile:ro
+      - demo-caddy-data:/data
+      - demo-caddy-config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      edge:
+        ipv4_address: ${VH_EDGE_NET:-172.31.251}.2
+      outside: {}
+    depends_on:
+      app: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  edge:
+    internal: true  # app and Caddy only; no route to the internet
+    ipam:
+      config:
+        - subnet: ${VH_EDGE_NET:-172.31.251}.0/24
+  outside: {}  # Caddy's way to the visitors and to Let's Encrypt
+
+volumes:
+  demo-data:
+  demo-caddy-data:
+  demo-caddy-config:

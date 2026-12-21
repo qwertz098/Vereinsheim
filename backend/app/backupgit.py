@@ -42,6 +42,8 @@ from dulwich.objects import Blob, Commit, ObjectID, ShaFile, Tree
 from dulwich.pack import UnpackedObject, full_unpacked_object
 from dulwich.refs import Ref
 
+from . import demoguard
+
 PART = 50 * 1024 * 1024
 STEP = 1024 * 1024 * 1024  # new data per push at most (hosts limit one push to about 2 GB)
 DEADLINE = 3 * 3600  # seconds a whole push may take
@@ -158,6 +160,8 @@ class _Connection:
         self.key_file: Path | None = None
 
     def __enter__(self) -> tuple[GitClient, bytes]:
+        if demoguard.active():
+            raise RepoError("demo_blocked")  # the public demo pushes nowhere
         t = self.target
         if t.auth == "ssh":
             self.ssh_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -197,6 +201,8 @@ def test(target: Target, ssh_dir: Path) -> bool:
     try:
         with _Connection(target, ssh_dir) as (client, path):
             refs = client.get_refs(path).refs
+    except RepoError:
+        raise
     except Exception as exc:  # dulwich raises many kinds (protocol, HTTP, ssh exit)
         raise RepoError("repo_failed", _why(exc)) from exc
     return _ref(target.branch) in refs

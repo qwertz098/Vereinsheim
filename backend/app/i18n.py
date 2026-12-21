@@ -652,6 +652,49 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Der Text dieser Nachricht wurde nach der Aufbewahrungszeit gelöscht; er kann nicht erneut gesendet "
               "werden.",
     },
+    "demo_not_sent": {
+        "en": "This is the demo: nothing is sent. Messages show as “would be sent”.",
+        "de": "Das ist die Demo: Es wird nichts versendet. Nachrichten erscheinen als „würde gesendet“.",
+    },
+    "demo_blocked": {
+        "en": "Not in the demo: it has no accounts, sign-in, new personal links or restores, keeps its name and "
+              "logo, and nothing leaves the server (no mail server, no Git repository).",
+        "de": "Nicht in der Demo: Sie hat keine Konten, keine Anmeldung, keine neuen persönlichen Links und keine "
+              "Wiederherstellung, behält Namen und Logo, und nichts verlässt den Server (kein Mailserver, kein "
+              "Git-Repository).",
+    },
+    "demo_iban": {
+        "en": "The demo takes only its invented IBANs (such as {0}): please enter no real bank data here.",
+        "de": "Die Demo nimmt nur ihre erfundenen IBANs (etwa {0}): Bitte hier keine echten Bankdaten eingeben.",
+    },
+    "demo_full": {
+        "en": "The demo is full for today; it takes changes again after its next reset.",
+        "de": "Die Demo ist für heute voll; Änderungen nimmt sie nach dem nächsten Zurücksetzen wieder an.",
+    },
+    "demo_slow_down": {
+        "en": "Too many changes in a short time. Please wait a moment.",
+        "de": "Zu viele Änderungen in kurzer Zeit. Bitte einen Moment warten.",
+    },
+    "demo_busy": {
+        "en": "The demo is busy with a background job; it resets once that is done.",
+        "de": "Die Demo arbeitet gerade im Hintergrund; sie wird zurückgesetzt, sobald das fertig ist.",
+    },
+    "demo_off": {
+        "en": "Only the demo can be reset (VH_DEMO=1).",
+        "de": "Nur die Demo lässt sich zurücksetzen (VH_DEMO=1).",
+    },
+    "demo_real_data": {
+        "en": "The database holds data that is not the demo club; the demo does not reset it.",
+        "de": "Die Datenbank enthält Daten, die nicht zum Demo-Verein gehören; die Demo setzt sie nicht zurück.",
+    },
+    "demo_reset_wait": {
+        "en": "The demo was reset only a moment ago. Please try again in {0} minutes.",
+        "de": "Die Demo wurde gerade erst zurückgesetzt. Bitte in {0} Minuten erneut versuchen.",
+    },
+    "demo_too_large": {
+        "en": "The demo takes uploads of at most {0} MB.",
+        "de": "Die Demo nimmt Uploads bis höchstens {0} MB an.",
+    },
     "send_failed": {"en": "Sending failed: {0}", "de": "Senden fehlgeschlagen: {0}"},
     "not_by_hand": {
         "en": "Only WhatsApp messages sent by hand can be ticked off.",

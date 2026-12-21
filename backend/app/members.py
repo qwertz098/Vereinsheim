@@ -16,7 +16,7 @@ from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, 
 from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from . import crypto, iban, links
+from . import crypto, demoguard, iban, links
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, command
 from .dates import age_on, iso, parse, today
@@ -395,6 +395,8 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
             problem = iban.problem(value)
             if problem:
                 raise CommandError(f"bad_iban_{problem}", 400, iban.masked(value) or value[:4])
+        if not demoguard.iban_allowed(value):
+            raise CommandError("demo_iban", 400, demoguard.TEST_IBANS[0])
         m.iban_enc = crypto.encrypt(value)
         m.iban_hint = iban.masked(value)
     if p.departments is not None:

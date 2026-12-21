@@ -24,6 +24,12 @@ export function whenSignedOut(handler: () => void): void {
   signedOutHandlers.push(handler);
 }
 
+/** Called with the demo's last reset (header X-Vereinsheim-Demo-Reset) on every answer of a demo server. */
+const demoStampHandlers: ((stamp: string) => void)[] = [];
+export function whenDemoStamp(handler: (stamp: string) => void): void {
+  demoStampHandlers.push(handler);
+}
+
 function withQuery(path: string, query?: Query): string {
   if (!query) return path;
   const params = new URLSearchParams();
@@ -53,6 +59,8 @@ export async function call<T>(method: string, path: string, body?: unknown, quer
   } catch {
     throw new ApiError(0, "offline", "");
   }
+  const stamp = response.headers.get("x-vereinsheim-demo-reset");
+  if (stamp) demoStampHandlers.forEach((h) => h(stamp));
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     const err = (data ?? {}) as { code?: string; detail?: string; args?: string[]; fields?: string[]; paths?: string[] };

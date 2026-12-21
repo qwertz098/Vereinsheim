@@ -706,7 +706,8 @@
       "done": "von Hand gesendet",
       "sending": "wird gesendet",
       "skipped": "nicht gesendet",
-      "unsure": "unklar (Server hielt beim Senden an)"
+      "unsure": "unklar (Server hielt beim Senden an)",
+      "demo": "würde gesendet (Demo)"
     },
     "job": {
       "queued": "wartet auf den Start",
@@ -1378,6 +1379,26 @@
       "never": "Es gibt noch keine Sicherung.",
       "open": "Sicherung öffnen",
       "ask": "Bitte der Person mit der Rolle Sicherung Bescheid geben."
+    },
+    "demo": {
+      "title": "Sicherungen",
+      "text": "Nicht in der Demo: Sie erstellt, stellt wieder her und gibt keine Sicherungen heraus. Ihr erfundener Verein wird ohnehin jede Nacht wiederhergestellt."
     }
+  },
+  "demo": {
+    "title": "Demo.",
+    "text": "Hier ist alles erfunden. Die Demo wird jede Nacht zurückgesetzt und kann von allen zurückgesetzt werden; es wird nichts versendet (keine E-Mail, kein WhatsApp, keine Bankdatei).",
+    "lastReset": "Zuletzt zurückgesetzt: {0}.",
+    "warranty": "Keine Garantie oder Gewährleistung; Nutzung auf eigenes Risiko. Bitte keine echten personenbezogenen Daten eingeben.",
+    "reset": "Demo zurücksetzen",
+    "resetConfirm": "Den Demo-Verein wiederherstellen? Alle hier gemachten Änderungen gehen verloren, für alle Besucher.",
+    "resetYes": "Jetzt zurücksetzen",
+    "wasReset": "Die Demo wurde zurückgesetzt: Du siehst den Demo-Verein wie zu Beginn.",
+    "short": "Erfundene Daten, nichts wird versendet, nächtlicher Reset.",
+    "more": "Mehr",
+    "less": "Weniger",
+    "formsTitle": "Das ist eine Demo",
+    "formsText": "Diese Seite gehört zur öffentlichen Demo von Vereinsheim, nicht zu einem echten Verein. Bitte hier nichts Echtes eingeben: keine Namen, Adressen, Telefonnummern oder Bankdaten echter Personen. Alles Eingegebene sehen alle Besucher bis zum nächsten Zurücksetzen.",
+    "formsOk": "Verstanden, Demo-Formular zeigen"
   }
 }

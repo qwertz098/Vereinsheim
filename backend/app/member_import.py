@@ -36,7 +36,7 @@ from pydantic import Field, StringConstraints, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import iban
+from . import demoguard, iban
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, command, run
 from .db import fold
@@ -546,6 +546,8 @@ def parse_row(line: int, cells: list[Any], columns: list[str], lookup: Lookup, l
         problem = iban.problem(value)
         if problem:
             row.problems.append(message(f"bad_iban_{problem}", lang, iban.masked(value) or value[:4]))
+        elif not demoguard.iban_allowed(value):
+            row.problems.append(message("demo_iban", lang, demoguard.TEST_IBANS[0]))
         else:
             p["iban"] = value
             if not p.get("account_holder"):

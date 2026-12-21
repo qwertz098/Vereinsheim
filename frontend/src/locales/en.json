@@ -706,7 +706,8 @@
       "done": "sent by hand",
       "sending": "being sent",
       "skipped": "not sent",
-      "unsure": "unclear (server stopped while sending)"
+      "unsure": "unclear (server stopped while sending)",
+      "demo": "would be sent (demo)"
     },
     "job": {
       "queued": "waiting to start",
@@ -1378,6 +1379,26 @@
       "never": "There is no backup yet.",
       "open": "Open Backup",
       "ask": "Please tell whoever has the backup role."
+    },
+    "demo": {
+      "title": "Backups",
+      "text": "Not in the demo: it makes, restores and hands out no backups. Its invented club is put back every night anyway."
     }
+  },
+  "demo": {
+    "title": "Demo.",
+    "text": "Everything here is invented. The demo resets every night and anyone can reset it; nothing is sent (no e-mail, WhatsApp or bank file).",
+    "lastReset": "Last reset: {0}.",
+    "warranty": "No guarantee or warranty; use at your own risk. Please enter no real personal data.",
+    "reset": "Reset demo",
+    "resetConfirm": "Put the demo club back as it was? Every change made here is lost, for all visitors.",
+    "resetYes": "Reset now",
+    "wasReset": "The demo was reset: you see the demo club as it was at the start.",
+    "short": "Invented data, nothing is sent, resets nightly.",
+    "more": "More",
+    "less": "Less",
+    "formsTitle": "This is a demo",
+    "formsText": "This page belongs to the public demo of Vereinsheim, not to a real club. Please enter nothing real here: no names, addresses, phone numbers or bank data of real people. Everything entered can be seen by every visitor until the next reset.",
+    "formsOk": "Understood, show the demo form"
   }
 }

@@ -7,6 +7,7 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
+import { look } from "../../theme";
 
 interface Result {
   at: string;
@@ -234,12 +235,19 @@ function testBackup(b: Backup): void {
   else void submitRow(b, "test");
 }
 
-onMounted(() => run(load));
+// the public demo makes, restores and hands out no backups (the server refuses): no buttons that only fail
+onMounted(() => {
+  if (!look.demo) void run(load);
+});
 onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
-  <div class="stack">
+  <section v-if="look.demo" class="card stack">
+    <h2>{{ t("backup.demo.title") }}</h2>
+    <p class="note" role="status">{{ t("backup.demo.text") }}</p>
+  </section>
+  <div v-else class="stack">
     <ErrorNote :error="error" />
 
     <!-- the key comes first: without it there is no encrypted backup -->

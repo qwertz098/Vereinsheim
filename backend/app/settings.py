@@ -89,6 +89,7 @@ class LookOut(Out):
     admin_url: str  # where the administration is reached (VPN/LAN), for the hint on the public site
     timezone: str  # the club's time zone: what "today" is in the app
     public_url: str  # the public site's address, for links the board hands out
+    demo: bool = False  # the public demo (VH_DEMO=1): the web app shows its banner and asks /public/demo
 
 
 def _mark_version(look: ClubLook) -> str:
@@ -103,7 +104,7 @@ def _look_out(s: Session) -> LookOut:
                    icon_url=f"/api/v1/public/club/icon?v={icon.etag}" if icon.data else "",
                    mark_url=f"/api/v1/public/club/mark?v={_mark_version(look)}",
                    admin_url=settings().admin_url, timezone=settings().timezone,
-                   public_url=settings().public_url)
+                   public_url=settings().public_url, demo=settings().demo)
 
 
 def look_version(s: Session) -> tuple[object, ...]:

@@ -24,4 +24,4 @@ def system_info(ctx: Context, _: Empty) -> SystemInfo:
     last, overdue = backup.health()
     return SystemInfo(version=__version__, schema_version=migrations.current_version(engine()), file_store="folder",
                       admin_nets=[str(n) for n in settings().admin_nets], last_good_backup=last,
-                      backup_overdue=overdue)
+                      backup_overdue=overdue and not settings().demo)  # the demo makes no nightly backups

@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import commands, crypto, fees, filestore, iban, modules, sepa
+from . import commands, crypto, demoguard, fees, filestore, iban, modules, sepa
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, NotFound, command
 from .dates import parse, today
@@ -133,6 +133,8 @@ def fee_settings_update(ctx: Context, p: FeeSettingsUpdate) -> FeeSettingsOut:
         value = iban.normalise(changes["creditor_iban"])
         if value and (problem := iban.problem(value)):
             raise CommandError(f"bad_iban_{problem}", 400, iban.grouped(value))
+        if not demoguard.iban_allowed(value):
+            raise CommandError("demo_iban", 400, demoguard.TEST_IBANS[0])
         changes["creditor_iban"] = value
     if "creditor_bic" in changes:
         value = iban.normalise_bic(changes["creditor_bic"])

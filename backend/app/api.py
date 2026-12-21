@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict, create_model
 from starlette.background import BackgroundTask
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import auth, db, roles
+from . import auth, db, demoguard, roles
 from .commands import REGISTRY, Command, CommandError, FileResult, audit, run_new
 from .commands import Context as CmdContext
 from .config import settings
@@ -95,6 +95,8 @@ def _caller(request: Request, cmd_access: str, write: bool) -> Caller:
         return Caller(actor="public", via="api", lang=lang, client_ip=ip)
     if not admin_reachable(request):
         raise CommandError("not_found", 404)
+    if settings().demo:
+        return _demo_caller(request, write, lang, ip)
     token = _bearer(request)
     touch: int | None = None
     with db.session() as s:
@@ -125,6 +127,19 @@ def _caller(request: Request, cmd_access: str, write: bool) -> Caller:
             if used is not None:
                 used.last_used_at = utcnow()
     return caller
+
+
+def _demo_caller(request: Request, write: bool, lang: str, ip: str) -> Caller:
+    """The public demo (a database with the demo club only, demo.prepare): every visitor is the demo board with every
+    right, whatever its account row says; cookies and tokens are not looked at (the demo has no other accounts, and
+    commands that would change accounts are refused). Writes still need the header of the web app."""
+    if write and request.headers.get(CSRF_HEADER) != "1":
+        raise CommandError("csrf", 403)
+    with db.session() as s:
+        user = auth.demo_user(s)
+        if user is None:
+            raise CommandError("unauthenticated", 401)
+        return Caller(actor=f"admin:{user.login}", via="ui", user_id=user.id, lang=lang, client_ip=ip, rights=None)
 
 
 def _path_params(path: str) -> list[str]:
@@ -159,6 +174,8 @@ def _endpoint(cmd: Command):
         if isinstance(given, BaseModel):
             payload.update(given.model_dump(exclude_unset=True))
         payload.update(kwargs)
+        if demoguard.refused(cmd.name, payload):
+            raise CommandError("demo_blocked", 403)
         result = await run_in_threadpool(run_new, cmd.name, payload, **caller_.model_dump())
         if isinstance(result, FileResult):
             return _file_response(request, result)
@@ -237,6 +254,8 @@ def _set_cookie(response: Response, token: str) -> None:
 def _gate(request: Request) -> str:
     if not admin_reachable(request):
         raise CommandError("not_found", 404)
+    if settings().demo:  # nobody signs in to the demo, and nobody makes an account there
+        raise CommandError("demo_blocked", 403)
     return client_ip(request)
 
 
@@ -300,7 +319,7 @@ def auth_router() -> APIRouter:
 
 # --- errors ----------------------------------------------------------------------------------------------------------
 
-def _error(request: Request, exc: CommandError) -> JSONResponse:
+def error_response(request: Request, exc: CommandError) -> JSONResponse:
     lang = lang_of(request.headers.get("accept-language"))
     extra = {k: v for k, v in exc.extra.items() if k != "retry_after"}
     body = {"detail": exc.text(lang), "code": exc.code, "args": [str(a) for a in exc.args_], **extra}
@@ -311,7 +330,7 @@ def _error(request: Request, exc: CommandError) -> JSONResponse:
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(CommandError)
     async def command_error(request: Request, exc: CommandError) -> JSONResponse:
-        return _error(request, exc)
+        return error_response(request, exc)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -321,14 +340,14 @@ def install_error_handlers(app: FastAPI) -> None:
                              for loc, e in zip(errors, exc.errors(), strict=True))
         fields = sorted({str(loc[0]) for loc in errors if loc})
         paths = sorted({".".join(str(x) for x in loc) for loc in errors if loc})
-        return _error(request, CommandError("invalid_input", 422, problems, fields=fields, paths=paths))
+        return error_response(request, CommandError("invalid_input", 422, problems, fields=fields, paths=paths))
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-        return _error(request, CommandError("not_found" if exc.status_code in (404, 405) else "internal",
+        return error_response(request, CommandError("not_found" if exc.status_code in (404, 405) else "internal",
                                             exc.status_code))
 
     @app.exception_handler(Exception)
     async def internal_error(request: Request, exc: Exception) -> JSONResponse:
         log.exception("unexpected error in %s %s", request.method, request.url.path)
-        return _error(request, CommandError("internal", 500))
+        return error_response(request, CommandError("internal", 500))

@@ -12,7 +12,7 @@ from pathlib import Path
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
-from . import migrations
+from . import demoguard, migrations
 
 _engine: Engine | None = None
 _factory: sessionmaker[Session] | None = None
@@ -68,6 +68,12 @@ def make_engine(path: Path) -> Engine:
     return engine
 
 
+def session_for(engine: Engine, write: bool = False) -> Session:
+    """A session of another engine than the open one (the caller commits and closes it)."""
+    bind = engine.execution_options(sqlite_begin="IMMEDIATE") if write else engine
+    return Session(bind, expire_on_commit=False)
+
+
 def open_db(path: Path) -> Engine:
     """Open (and create or migrate) the database at `path` and make it the one `session()` uses."""
     global _engine, _factory, _write_factory
@@ -90,6 +96,8 @@ def engine() -> Engine:
 def session(write: bool = False) -> Iterator[Session]:
     """A session that commits when the block ends without an error and rolls back otherwise. `write=True` takes the
     write lock at the first statement (see _on_begin)."""
+    if demoguard.building():  # the demo club is built aside: it must not read or write the live database
+        raise RuntimeError("the live database is not open while the demo club is built")
     factory = _write_factory if write else _factory
     if factory is None:
         raise RuntimeError("database not open")

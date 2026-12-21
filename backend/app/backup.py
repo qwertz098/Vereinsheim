@@ -377,6 +377,23 @@ def _folder_lock() -> Iterator[None]:
             fcntl.flock(f, fcntl.LOCK_UN)
 
 
+def folder_lock() -> contextlib.AbstractContextManager[None]:
+    """The lock of the backup folder, for others that replace the data underneath (the demo's reset)."""
+    return _folder_lock()
+
+
+def current_job() -> Job:
+    return _JOB
+
+
+def forget_job() -> None:
+    """Forget the last job's result (the demo's reset: it was about the old club)."""
+    global _JOB
+    with _JOB_LOCK:
+        if not _JOB.running:
+            _JOB = Job()
+
+
 def _progress(phase: str, total: int = 0) -> Callable[[int], None]:
     job = _JOB
     job.phase, job.done, job.total = phase, 0, total

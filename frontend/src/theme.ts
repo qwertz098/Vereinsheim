@@ -16,6 +16,7 @@ export interface ClubLook {
   admin_url: string;
   timezone: string;
   public_url: string;
+  demo?: boolean;
 }
 
 export const look = reactive<ClubLook>({
@@ -29,6 +30,7 @@ export const look = reactive<ClubLook>({
   admin_url: "",
   timezone: "Europe/Berlin",
   public_url: "",
+  demo: false,
 });
 
 /** The name shown in headers and the tab: the short name, else the name, else Vereinsheim. */

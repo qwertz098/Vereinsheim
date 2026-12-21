@@ -8,6 +8,7 @@ import BrandMark from "../components/BrandMark.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
 import MadeWith from "../components/MadeWith.vue";
 import WbIcon from "../components/WbIcon.vue";
+import { demo } from "../demo";
 import { loadModules, modules } from "../modules";
 import { loadFeeNotices, waitingDrafts } from "../notices";
 import { can, me, signOut } from "../session";
@@ -73,7 +74,7 @@ async function logout(): Promise<void> {
       </a>
       <LanguageSwitch />
       <span class="who muted">{{ me?.name || me?.login }}</span>
-      <button type="button" :title="t('nav.logout')" @click="logout">{{ t("nav.logout") }}</button>
+      <button v-if="!demo.demo" type="button" :title="t('nav.logout')" @click="logout">{{ t("nav.logout") }}</button>
     </header>
     <main class="content">
       <p v-if="backupOverdue" class="note warn overdue" role="status">

@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import __version__, api, auth, brand, db, jobs
+from . import __version__, api, auth, brand, db, demoguard, jobs
 from .commands import CommandError
 from .config import ConfigError, settings
 
@@ -41,6 +41,7 @@ def load_commands() -> None:
     from . import cancellation as _cancellation  # noqa: F401
     from . import consent_templates as _consent_templates  # noqa: F401
     from . import consents as _consents  # noqa: F401
+    from . import demo as _demo  # noqa: F401
     from . import documents as _documents  # noqa: F401
     from . import feeruns as _feeruns  # noqa: F401
     from . import mailcommands as _mailcommands  # noqa: F401
@@ -63,10 +64,14 @@ def create_app() -> FastAPI:
     except ConfigError as exc:
         log.error("%s", exc)
         raise SystemExit(2) from exc
+    if cfg.demo:
+        demoguard.install()  # before anything could open a connection
+        log.warning("VH_DEMO=1: public demo, the administration opens without password; nothing is sent")
     db.open_db(cfg.db_path)
     with db.session(write=True) as s:
         try:
-            if auth.ensure_first_admin(s, cfg.admin_login, cfg.admin_password):
+            # the demo has its own board (demo.seed); an administrator from .env would make it real data
+            if not cfg.demo and auth.ensure_first_admin(s, cfg.admin_login, cfg.admin_password):
                 log.info("created the first administrator '%s' from VH_ADMIN_LOGIN", cfg.admin_login)
         except CommandError as exc:
             log.error("VH_ADMIN_LOGIN/VH_ADMIN_PASSWORD: %s", exc)
@@ -74,7 +79,14 @@ def create_app() -> FastAPI:
         if auth.has_admin(s) and cfg.admin_password:
             log.warning("VH_ADMIN_PASSWORD is still set; remove it from .env, it is only used for the first start.")
     load_commands()
-    from . import worker
+    from . import demo, worker
+
+    if cfg.demo:
+        try:
+            demo.prepare()
+        except ConfigError as exc:
+            log.error("%s", exc)
+            raise SystemExit(2) from exc
 
     if interrupted := worker.recover():
         log.warning("%d background jobs were cut off by the last stop; continue them in the app", interrupted)
@@ -82,24 +94,32 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        # the daily jobs (automatic draft fee run, nightly backup) beside the web app, at start and then hourly
-        daily = asyncio.create_task(jobs.loop())
+        # the daily jobs (automatic draft fee run, nightly backup) and, in the demo, its resets run beside the web app
+        tasks = [asyncio.create_task(jobs.loop())]
+        if cfg.demo:
+            tasks.append(asyncio.create_task(demo.loop()))
         try:
             yield
         finally:
-            daily.cancel()
+            for task in tasks:
+                task.cancel()
             # stop sending at the next recipient and wait, so nothing is sent twice by a second process starting
             await asyncio.to_thread(worker.shutdown)
 
-    from .mailserver import start_background
+    if not cfg.demo:  # the demo has no mail server to keep in step
+        from .mailserver import start_background
 
-    start_background()
+        start_background()
 
     # The reference for people is in the app (Settings › API); agents read /api/openapi.json. FastAPI's own pages
     # load their scripts from a CDN, which the CSP (and "works without internet") rules out.
     app = FastAPI(title="Vereinsheim", version=__version__, docs_url=None, redoc_url=None,
                   openapi_url="/api/openapi.json", lifespan=lifespan)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
+    if cfg.demo:  # inside SecurityHeaders (added later, so outside): its own answers get the headers too
+        from .demogate import DemoGate
+
+        app.add_middleware(DemoGate, max_body=cfg.demo_max_body, max_data_bytes=cfg.demo_max_data_mb * 1_000_000)
     app.add_middleware(SecurityHeaders)
 
     api.install_error_handlers(app)
@@ -115,6 +135,12 @@ def create_app() -> FastAPI:
             log.exception("health check: database not reachable")
             return JSONResponse({"status": "error"}, status_code=503)
         return JSONResponse({"status": "ok"})
+
+    if cfg.demo:
+        @app.get("/robots.txt", include_in_schema=False)
+        def robots() -> Response:
+            # the demo is no club's site: search engines keep out (with X-Robots-Tag on every answer, demogate.py)
+            return Response("User-agent: *\nDisallow: /\n", media_type="text/plain")
 
     if cfg.web_dir and cfg.web_dir.is_dir():
         mount_web(app, cfg.web_dir)

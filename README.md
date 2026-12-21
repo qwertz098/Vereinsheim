@@ -41,6 +41,8 @@ Everything is set in `.env`; [.env.example](.env.example) lists every key with a
 
 Two doors, both through Caddy: the public site on 80/443 passes only the website, the sign-up portal, the attendance links and `/api/v1/public/*`; the administration listens on port 8443, published only on `VH_ADMIN_BIND`. Bind that to the WireGuard or LAN address of the server, never to `0.0.0.0` on a server on the internet.
 
+**Public demo:** `compose.demo.yaml` runs the invented demo club ("Die Vereinsheimer" / "Sporting Chance Club") with the administration open to everyone, nothing sent and a nightly reset; see [docs/ops/demo.md](docs/ops/demo.md). `python -m app.demo seed --lang de|en` fills an empty database with the same club as a sample for trying things out locally (the first-run page then asks for the first administrator).
+
 **Small servers:** the app container gets four times Docker's default CPU weight, so clicks stay quick while background work runs; `VH_APP_CPUS` and `VH_APP_MEM` limit it (set `VH_APP_CPUS=1` on a one-core server).
 
 ## API and AI agents
