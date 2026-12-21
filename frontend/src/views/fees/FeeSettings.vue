@@ -18,6 +18,7 @@ interface Settings {
   year_start_month: number;
   notice_weeks: number;
   proration: "month" | "period";
+  family_cap: boolean;
   creditor_name: string;
   creditor_iban: string;
   creditor_bic: string;
@@ -160,6 +161,8 @@ const save = () =>
           </select>
         </label>
       </div>
+      <label class="check"><input v-model="form.family_cap" type="checkbox" /> {{ t("fees.settings.familyCap") }}</label>
+      <p class="muted">{{ t("fees.settings.familyCapHint") }}</p>
     </section>
     <section class="card stack">
       <h2>{{ t(form.sepa ? "fees.settings.creditor" : "fees.settings.account") }}</h2>

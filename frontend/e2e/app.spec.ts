@@ -100,6 +100,54 @@ test("make a draft fee run", async ({ admin, api }) => {
   expect(runs.items.map((r) => r.status)).toContain("draft");
 });
 
+test("a draft proposes capping a family fee higher than the members' fees alone (phone)", async ({ admin, api }) => {
+  // decisions 2026-12-20 ("Familienbeitrag zur deckelung vorschlagen"); a department of its own keeps the family rate
+  // away from the other tests' members
+  await api("PATCH", "/fees/settings", { ...CREDITOR, family_cap: false });
+  const deps = await api<{ items: { id: number; name: string }[] }>("GET", "/departments");
+  const dep = deps.items.find((d) => d.name === "Familienkurs") ?? (await api<{ id: number }>("POST", "/departments", { name: "Familienkurs" }));
+  const rates = await api<{ items: { department_id: number | null; kind: string }[] }>("GET", "/fees/rates");
+  if (!rates.items.some((r) => r.department_id === dep.id)) {
+    await api("POST", "/fees/rates", { department_id: dep.id, amount_cents: 3000, valid_from: "2020-01-01" });
+    await api("POST", "/fees/rates", { kind: "family", department_id: dep.id, amount_cents: 12000, valid_from: "2020-01-01" });
+  }
+  const drafts = async () => {
+    const all = await api<{ items: { id: number; status: string; period_start: string }[] }>("GET", "/fees/runs");
+    for (const run of all.items.filter((r) => r.status === "draft" && r.period_start === "2025-07-01")) {
+      await api("DELETE", `/fees/runs/${run.id}`);
+    }
+  };
+  await drafts();
+  const course = [{ department_id: dep.id, joined_on: "2020-01-01" }];
+  const pa = await api<{ id: number }>("POST", "/members", { first_name: "Pia", last_name: "Deckel", joined_on: "2020-01-01",
+    iban: "DE89370400440532013000", account_holder: "Pia Deckel", mandate_signed_on: daysAgo(30), departments: course });
+  const kid = await api<{ id: number }>("POST", "/members", { first_name: "Tom", last_name: "Deckel", joined_on: "2020-01-01", departments: course });
+  await api("POST", "/families", { name: "Deckel", member_ids: [pa.id, kid.id], payer_member_id: pa.id });
+  try {
+    await admin.setViewportSize(PHONE);
+    await admin.goto("/admin/fees/runs");
+    await admin.getByLabel("A day in the period").fill("2025-07-01");
+    await admin.getByRole("button", { name: "Make draft" }).click();
+    const banner = admin.locator("[data-test=family-cap]");
+    await expect(banner).toContainText("more with the family fee than");
+    await expect(admin.getByText(/Family fee €120\.00 > individual €60\.00/).first()).toBeVisible();
+    await expectNoOverflow(admin, "the draft with the family hint (phone)");
+    await banner.getByRole("button", { name: "Cap family fees at the individual sum" }).click();
+    await expect(banner).toContainText("every fee run from now on");
+    await expectNoOverflow(admin, "the family cap confirmation (phone)");
+    await banner.getByRole("button", { name: "Turn on and compute again" }).click();
+    await expect(admin.getByText(/capped at the individual fees \(family fee €120\.00\)/).first()).toBeVisible();
+    const settings = await api<{ family_cap: boolean }>("GET", "/fees/settings");
+    expect(settings.family_cap).toBe(true);
+    await admin.goto("/admin/fees/settings");
+    await expect(admin.getByRole("checkbox", { name: "Family fee at most the members' fees alone" })).toBeChecked();
+    await expectNoOverflow(admin, "the fee settings with the family cap (phone)");
+  } finally {
+    await drafts();
+    await api("PATCH", "/fees/settings", { family_cap: false });
+  }
+});
+
 test("a draft fee run in a Swiss club: francs, no SEPA, transfer (phone)", async ({ admin, api }) => {
   // the club changes to francs for this test only: no run is made final, so the currency can go back afterwards
   const drafts = async () => {

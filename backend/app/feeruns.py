@@ -56,6 +56,9 @@ class FeeSettings(BaseModel):
     year_start_month: int = Field(default=1, ge=1, le=12)
     notice_weeks: int = Field(default=6, ge=0, le=52)
     proration: fees.Proration = "month"
+    # a family pays at most what its members would pay alone, per scope (decisions 2026-12-20: "Familienbeitrag zur
+    # deckelung vorschlagen"; fees.charges); off by default, a draft run proposes it where a family fee is higher
+    family_cap: bool = False
     creditor_name: str = ""
     creditor_iban: str = ""
     creditor_bic: str = ""
@@ -96,6 +99,7 @@ class FeeSettingsUpdate(In):
     year_start_month: int | None = Field(default=None, ge=1, le=12)
     notice_weeks: int | None = Field(default=None, ge=0, le=52)
     proration: fees.Proration | None = None
+    family_cap: bool | None = None
     creditor_name: Annotated[str, StringConstraints(max_length=70)] | None = None
     creditor_iban: Annotated[str, StringConstraints(max_length=42)] | None = None
     creditor_bic: Annotated[str, StringConstraints(max_length=11)] | None = None
@@ -787,6 +791,20 @@ class Line(BaseModel):
     due_on: date | None = None  # admission fees: the joining day that made it due
     # carry: the period of the earlier run ("2026-01-01/2026-06-30"); claim: its kind and note ("return_fee|AM04")
     note: str = ""
+    # family fees higher than the members' individual fees together (first line only): the family fee for the
+    # months, the individual sum, and whether the cap made it the amount (setting family_cap)
+    family_cents: int | None = None
+    individual_cents: int | None = None
+    capped: bool = False
+
+
+# Line fields stored only when set (older lines keep the same text, so a draft does not count as changed)
+_OPTIONAL = ("due_on", "note", "family_cents", "individual_cents", "capped")
+
+
+def _stored_line(x: Line) -> dict:
+    unset = {k for k in _OPTIONAL if (v := getattr(x, k)) is None or v is False or v == ""}
+    return x.model_dump(mode="json", exclude=unset)
 
 
 class ItemOut(Out):
@@ -821,6 +839,8 @@ class RunOut(Out):
     due_on: date | None  # final: by when payment requests ask to pay
     requests: int  # final: payers who get a payment request (not in the SEPA file, with a payer)
     changed_debits: int  # debits that differ from the fees alone (carried amounts, credits, further claims)
+    family_over: int  # family fees higher than the members' fees alone, not capped (a draft proposes the cap)
+    family_capped: int  # family fees lowered to the members' fees alone (setting family_cap)
     auto: bool  # made by Vereinsheim itself after the period ended (automatic draft)
     has_file: bool
     file_cents: int
@@ -842,6 +862,7 @@ class RunList(Out):
 
 def _run_out(s: Session, r: FeeRun) -> RunOut:
     items = list(s.scalars(select(FeeItem).where(FeeItem.run_id == r.id)))
+    family = [x for i in items for x in json.loads(i.lines) if x.get("individual_cents") is not None]
     collectable = r.file_cents if r.status != "draft" else sum(i.amount_cents for i in items if not i.problem)
     return RunOut(id=r.id, period_start=date.fromisoformat(r.period_start), period_end=date.fromisoformat(r.period_end),
                   kind=r.kind, status=r.status, collection_date=parse(r.collection_date),
@@ -856,6 +877,8 @@ def _run_out(s: Session, r: FeeRun) -> RunOut:
                   changed_debits=sum(1 for i in items if (i.end_to_end_id or (r.status == "draft" and not i.problem))
                                      and any(x.get("kind") in ("carry", "credit", "claim")
                                              for x in json.loads(i.lines))),
+                  family_over=sum(1 for x in family if not x.get("capped")),
+                  family_capped=sum(1 for x in family if x.get("capped")),
                   has_file=r.file_id is not None,
                   file_cents=r.file_cents, file_count=r.file_count, created_at=r.created_at,
                   finalized_at=r.finalized_at, downloaded_at=r.downloaded_at, cancelled_at=r.cancelled_at,
@@ -1027,7 +1050,7 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
             department=_department_name(names, due.department_id), kind="admission", months=0,
             amount_cents=due.to_pay, due_on=due.due_on))
         members.setdefault(m.id, m)
-    for c in fees.charges(facts, rates, _categories(s), payers, period, f.proration):
+    for c in fees.charges(facts, rates, _categories(s), payers, period, f.proration, f.family_cap):
         key = _key(c, c.member_ids[0])
         amount = c.amount_cents - collected.get(key, 0)
         if amount <= 0:
@@ -1037,7 +1060,9 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
         grouped.setdefault(group, []).extend(
             Line(key=key, member_id=mid, name=f"{members[mid].first_name} {members[mid].last_name}",
                  department_id=c.department_id, department=_department_name(names, c.department_id),
-                 kind=c.kind, months=c.months, amount_cents=amount if i == 0 else 0)
+                 kind=c.kind, months=c.months, amount_cents=amount if i == 0 else 0,
+                 **({"family_cents": c.family_cents, "individual_cents": c.individual_cents, "capped": c.capped}
+                    if i == 0 and c.over_individual else {}))
             for i, mid in enumerate(c.member_ids))
     from .payments import claims as further  # imports this module
 
@@ -1065,8 +1090,7 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
         name = (payer.account_holder or f"{payer.first_name} {payer.last_name}") if payer else lines[0].name
         fam = family_id if payer is None else payer.family_id
         problem = payer_problem(s, payer, payer_fees.get(payer.id) if payer else None, last_used, sepa_on, stopped)
-        stored = [x.model_dump(mode="json", exclude={k for k in ("due_on", "note") if not getattr(x, k)})
-                  for x in lines]
+        stored = [_stored_line(x) for x in lines]
         out.append(_Item(payer_id, fam, name, sum(x.amount_cents for x in lines), problem,
                          json.dumps(stored, ensure_ascii=False)))
     return out

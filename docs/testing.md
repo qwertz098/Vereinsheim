@@ -33,7 +33,7 @@ a run); both only make the suite faster.
 
 - **Per module** (`test_members.py`, `test_feeruns.py`, `test_portal.py`, …): the behaviour of one area through the
   API, with the review findings of that area (sections "review of step …").
-- **Pure rules without a database**: `test_fees.py` (periods, proration, families, categories), `test_sepa_days.py`
+- **Pure rules without a database**: `test_fees.py` (periods, proration, families and the family cap, categories), `test_sepa_days.py`
   (TARGET days, SEPA texts), `test_iban.py`, phone numbers in `test_messages*.py`.
 - **Scenarios** (`test_scenarios.py`): a club's life through the HTTP API as the web app calls it, set-up to
   restore, plus edge cases: 1 January, 29 February, 31 December, both daylight-saving days in Europe/Berlin, names
@@ -58,7 +58,7 @@ a run); both only make the suite faster.
 
 **Browser** (`frontend/e2e`, Playwright): sign-in with a wrong and a right password, language switch, sign-out;
 creating and changing a member at 390 px and on the desktop (with a slow server, so nothing reloads over typed
-input); a draft fee run; the public sign-up with a drawn signature (and a reload in the middle); a cancellation link
+input); a draft fee run, and one that proposes capping a family fee; the public sign-up with a drawn signature (and a reload in the middle); a cancellation link
 used once, confirmed in the page; the website's administration tabs and public pages; open items with a payment
 recorded, a bank statement read and booked, and the member's account (desktop and 390 px); no sideways scrolling on
 the main pages at 390 px. Every page fails its test on a console error, an uncaught exception, a browser dialog or a
@@ -136,6 +136,10 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Dates in server texts by language | `test_scenarios::test_year_and_leap_day_boundaries`, `test_documents::test_pdf_in_the_signers_language` |
 | Category by age on the period's first day, around 29 February | `test_fees::test_categories_by_age_and_by_hand`, `test_scenarios::test_fee_category_by_age_around_a_leap_day` |
 | New rates start with the period by default | Not covered (default of the web form) |
+| Open point 7 decided (2026-12-20, "Familienbeitrag zur deckelung vorschlagen"): family fee against the members' fees alone per scope, cap off/on, proration, joining mid-period, exempt members, categories, rounding, family of one, no person rate | `test_fees::test_family_cap_off_keeps_the_family_fee_and_tells_the_difference`, `test_family_cap_on_pays_the_individual_sum`, `test_family_cap_leaves_a_cheaper_family_fee`, `test_family_cap_per_scope`, `test_family_cap_with_proration_and_joining_mid_period`, `test_family_cap_counts_exempt_members_as_nothing`, `test_family_of_one_and_free_members`, `test_family_cap_needs_a_person_rate_to_compare` |
+| Draft shows dearer families; the setting caps them after computing again; finalizing needs the new computation; cheaper families keep their stored lines | `test_familycap::test_draft_shows_the_dearer_family_and_the_setting_caps_it`, `test_finalize_needs_the_draft_computed_again_after_the_cap`, `test_cheaper_family_fee_stores_nothing_extra` |
+| Payment requests and pre-notifications say "capped" | `test_familycap::test_payment_request_says_capped` |
+| Hint per family, banner with the button and its confirmation in the page, at 390 px | `frontend/e2e/app.spec.ts` ("a draft proposes capping a family fee …") |
 
 ### Step 3c (admission fees, automatic drafts, joining again)
 

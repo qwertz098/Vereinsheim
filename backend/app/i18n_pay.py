@@ -144,6 +144,7 @@ PAY_MESSAGES: dict[str, dict[str, str]] = {
     "pr_one_month": {"en": "1 month", "de": "1 Monat"},
     "pr_base": {"en": "membership fee", "de": "Mitgliedsbeitrag"},
     "pr_family": {"en": "family fee", "de": "Familienbeitrag"},
+    "pr_capped": {"en": "capped at the members' individual fees", "de": "gedeckelt auf die Summe der Einzelbeiträge"},
     "pr_total": {"en": "Total", "de": "Summe"},
     "pr_how": {"en": "Payment", "de": "Zahlung"},
     "pr_transfer_intro": {

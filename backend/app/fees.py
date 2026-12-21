@@ -8,8 +8,13 @@ Rules (plan, "Beiträge und SEPA"; settings in `FeeSettings`):
   started month in full; with `"period"` every started period is paid in full.
 - A family rate (per department or for the base fee) replaces the individual rates of the family's members there,
   for every month in which at least one of them belongs (a family rate of 0 makes it free); all fees of a family are
-  collected from its payer. Whether the family rate should be capped at the sum of the individual fees is still open
-  (decisions 2026-12-20).
+  collected from its payer.
+- Family cap (setting `family_cap`, off by default; decisions 2026-12-20, Kristian: "Familienbeitrag zur deckelung
+  vorschlagen"): per family and scope (base fee, each department) the family fee is compared with what its members
+  would pay alone there: each member's own rate (category first, else the standard rate) for their own months, prorated
+  and rounded like any individual fee, summed. Exempt members count 0 (they are not in the family's fee at all). With
+  the cap on, the family pays the lower of the two; off, it pays the family fee and the run shows the difference.
+  Without any person rate in that scope there is nothing to compare (no cap, no hint). Admission fees are apart.
 - A member who leaves a department and comes back within a period pays each month once.
 - Members marked as exempt (honorary members) pay nothing.
 - Who left and joined again pays for the months of every membership in the period, each month once.
@@ -120,6 +125,16 @@ class Charge:
     category_id: int | None
     months: int
     amount_cents: int
+    # family charges: the family fee for its months, and what the members would pay alone (None: no person rate in
+    # that scope); amount_cents is the lower one when `capped`
+    family_cents: int = 0
+    individual_cents: int | None = None
+    capped: bool = False
+
+    @property
+    def over_individual(self) -> bool:
+        """A family fee higher than its members' individual fees together (capped or not)."""
+        return self.kind == "family" and self.individual_cents is not None and self.individual_cents < self.family_cents
 
 
 @dataclass
@@ -182,13 +197,17 @@ def _prorated(rate: int, months: int, period: Period, proration: Proration) -> i
 
 
 def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Category],
-            payers: dict[int, int | None], period: Period, proration: Proration) -> list[Charge]:
-    """Every fee of the period. `payers` maps a family to its paying member (None if not set).
+            payers: dict[int, int | None], period: Period, proration: Proration,
+            family_cap: bool = False) -> list[Charge]:
+    """Every fee of the period. `payers` maps a family to its paying member (None if not set). With `family_cap` a
+    family pays at most what its members would pay alone in each scope.
 
     The rates in force on the first day of the period apply to the whole period."""
     table = Rates.on(rates, period.start)
     out: list[Charge] = []
     family_months: dict[tuple[int, int | None], tuple[frozenset[int], list[int]]] = {}
+    # per family and scope: each member's individual fee there (None: no person rate)
+    alone: dict[tuple[int, int | None], list[int | None]] = {}
 
     for m in members:
         if m.exempt:
@@ -209,6 +228,9 @@ def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Cate
             if m.family_id is not None and dep in table.family:
                 held, ids = family_months.get((m.family_id, dep), (frozenset(), []))
                 family_months[(m.family_id, dep)] = (held | months, [*ids, m.id])
+                own = table.for_person(dep, category)
+                alone.setdefault((m.family_id, dep), []).append(
+                    None if own is None else _prorated(own, len(months), period, proration))
                 continue
             rate = table.for_person(dep, category)
             if not rate:
@@ -218,6 +240,10 @@ def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Cate
                               _prorated(rate, len(months), period, proration)))
 
     for (family_id, scope), (months, ids) in sorted(family_months.items(), key=lambda kv: (kv[0][0], kv[0][1] or 0)):
+        full = _prorated(table.family[scope], len(months), period, proration)
+        each = alone.get((family_id, scope), [])
+        individual = sum(x or 0 for x in each) if any(x is not None for x in each) else None
+        capped = family_cap and individual is not None and individual < full
         out.append(Charge(payers.get(family_id), family_id, tuple(ids), scope, "family", None, len(months),
-                          _prorated(table.family[scope], len(months), period, proration)))
+                          individual if capped and individual is not None else full, full, individual, capped))
     return [c for c in out if c.amount_cents > 0]

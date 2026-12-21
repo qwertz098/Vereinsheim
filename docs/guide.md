@@ -61,12 +61,19 @@ Departments and groups are optional: a club can use both, only groups, only depa
 - **Periods:** month, quarter, half year or year, and the month the fee year starts. Fees are collected after a period, when joinings and leavings are known.
 - **Notice:** weeks before the end of a period. On a member, *Work out the leaving date from the notice* fills in *Member until*: the end of the period if the notice came in time, else the end of the next one.
 - **Joining or leaving during a period:** pay per month (a started month in full) or the whole period.
+- **Family fee at most the members' fees alone:** off by default; see *Family fees* below.
 - **Currency and payment:** the club's currency (euro, Swiss franc, pound, US dollar or any other ISO 4217 code), whether fees are collected by **SEPA direct debit** (euro only; can be switched off), and how many days payment requests give to pay. See *Currencies and payment requests* below.
 - **Creditor** (with direct debit) or **the club's account** (without): the club's name, IBAN, BIC, address, and with direct debit the creditor identifier (from the Deutsche Bundesbank) and the purpose on the statement. Without an IBAN (a US account, say) enter the account as text; it is printed on the payment requests.
 
 ### Rates
 
 A rate is an amount per period from a start date on; a newer rate of the same kind takes over from its day, older ones stay listed. The **base fee** applies to every member; **department rates** come on top for members of that department. **Categories** reduce a rate: with an age range (e.g. children 0–17) by the age on the first day of the period, otherwise chosen on the member. A **family rate** replaces the individual rates of a family's members, and everything a family owes is collected from its payer. On a member, *Fees* sets the category by hand, marks them exempt (honorary members) and chooses **how they pay**: *SEPA direct debit* (only when the club collects by direct debit), *transfer* or *cash*. Transfer and cash payers are never in the SEPA file; they get a payment request when the run is made final (a cash payment recorded under *Open items* gets a receipt). In a family the payer's choice counts: on the other members the choice is locked, with a link to the payer.
+
+### Family fees
+
+A family rate (for the base fee or a department) replaces the individual fees of the family's members there, for every month in which at least one of them belongs. It can happen that the family rate costs more than the members would pay alone, for instance a family of one, a family with one child at a reduced rate, or only one member in a department. A **draft fee run shows each such family** ("Family fee €120.00 > individual €95.00") and a note on top with *Cap family fees at the individual sum*. That button asks once in the page, then turns on the setting **Family fee at most the members' fees alone** (under *Settings* › *Periods and notice*, where it can be switched off again) and computes the draft again.
+
+With the setting on, a family pays the lower of the two, compared apart for the base fee and each department. The individual sum is what each member would pay alone there: their own rate (category first, else the standard rate) for their own months, prorated like any individual fee. Exempt members count as nothing; admission fees are not affected. Without any individual rate in a department there is nothing to compare and the family rate stays. A capped family fee says so in the run and on payment requests and pre-notifications ("family fee, 6 months, capped at the members' individual fees"), so the payer understands the amount. The setting applies to drafts computed from then on; final runs keep their amounts.
 
 ### Admission fees
 

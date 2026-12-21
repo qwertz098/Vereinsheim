@@ -21,6 +21,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 
 - Beitragssätze je Vereinsbereich, Ermäßigungen (z. B. Kinder, Schüler, Rentner).
 - Familienpauschale je Bereich konfigurierbar (in allen, einigen oder keinem Bereich).
+- Familienbeitrag höher als die Summe der Einzelbeiträge (ergänzt 21.12.2026, Kristian: „Familienbeitrag zur deckelung vorschlagen“): Der Entwurf eines Beitragslaufs zeigt jede solche Familie je Bereich und schlägt die Einstellung „Familienbeitrag höchstens so hoch wie die Einzelbeiträge“ vor (standardmäßig aus); eingeschaltet zahlt die Familie je Bereich den niedrigeren Betrag, Zahlungsaufforderungen nennen ihn „gedeckelt“. Geprüft: reine Regeln (beide Bereiche, Anteile, Eintritt im Zeitraum, beitragsfreie Mitglieder, Kategorien, Rundung, Familie mit einem Mitglied), Entwurf mit Hinweis und Schaltfläche über die API, Text der Zahlungsaufforderung, Browser-Test bei 390 px.
 - Abrechnungszeitraum konfigurierbar (bei uns: Halbjahr).
 - Kündigungsfrist konfigurierbar (bei uns: 6 Wochen vor Ende des Halbjahres, Austritt wirkt zum Periodenende).
 - Einzug nachträglich nach Ende des Zeitraums, damit Ein- und Austritte feststehen.

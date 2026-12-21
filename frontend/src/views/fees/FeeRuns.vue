@@ -13,6 +13,7 @@ import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { money } from "../../money";
 import { isPutOff, loadFeeNotices, putOff } from "../../notices";
+import { can } from "../../session";
 
 interface Line {
   key: string;
@@ -24,6 +25,11 @@ interface Line {
   amount_cents: number;
   due_on?: string;
   note?: string;
+  // a family fee higher than its members' fees alone (first line of the family): the family fee, the individual sum,
+  // and whether the setting family_cap made the individual sum the amount
+  family_cents?: number | null;
+  individual_cents?: number | null;
+  capped?: boolean;
 }
 interface Item {
   id: number;
@@ -55,6 +61,8 @@ interface Run {
   due_on: string | null;
   requests: number;
   changed_debits: number;
+  family_over: number;
+  family_capped: number;
   auto: boolean;
   has_file: boolean;
   file_cents: number;
@@ -76,7 +84,7 @@ interface Admission {
 }
 const openAdmissions = ref<Admission[]>([]);
 const open = ref<(Run & { items: Item[] }) | null>(null);
-const period = ref({ period_months: 6, year_start_month: 1, payment_days: 14, sepa: true });
+const period = ref({ period_months: 6, year_start_month: 1, payment_days: 14, sepa: true, family_cap: false });
 interface Overview {
   items: { item_id: number; payer_name: string; amount_cents: number; method: string; emails: string[]; sent: number }[];
   qr: "epc" | "swiss" | "";
@@ -169,7 +177,7 @@ const listParts = (r: Run) =>
 async function load(): Promise<void> {
   const [list, settings, admissions] = await Promise.all([
     api.get<{ items: Run[] }>("/fees/runs"),
-    api.get<{ period_months: number; year_start_month: number; payment_days: number; sepa: boolean }>("/fees/settings"),
+    api.get<{ period_months: number; year_start_month: number; payment_days: number; sepa: boolean; family_cap: boolean }>("/fees/settings"),
     api.get<{ items: Admission[] }>("/fees/admissions", { open: true }),
   ]);
   runs.value = list.items;
@@ -184,6 +192,7 @@ const show = (id: number) =>
   run(async () => {
     open.value = await api.get(`/fees/runs/${id}`);
     cancelling.value = null;
+    cappingAsked.value = false;
     overview.value = null;
     sentNote.value = "";
   });
@@ -202,6 +211,19 @@ async function create(): Promise<void> {
     await load();
   });
 }
+
+// Family fees higher than the members' fees alone (decisions 2026-12-20: "Familienbeitrag zur deckelung vorschlagen"):
+// the draft proposes the cap; the button asks once in the page, turns the setting on and computes the draft again.
+const cappingAsked = ref(false);
+const capFamilies = () =>
+  run(async () => {
+    const r = open.value;
+    if (!r) return;
+    await api.patch("/fees/settings", { family_cap: true });
+    open.value = await api.post(`/fees/runs/${r.id}/recalculate`);
+    cappingAsked.value = false;
+    await load();
+  });
 
 const recalculate = () =>
   run(async () => {
@@ -372,6 +394,25 @@ onMounted(async () => {
         <strong v-if="open.problems" class="warn">{{ t("fees.runs.problemsOutside", [open.problems]) }}</strong>
       </p>
       <p v-if="open.auto && open.status === 'draft'" class="muted">{{ t("fees.runs.autoHint") }}</p>
+      <div v-if="open.status === 'draft' && open.family_over" class="note warn family-cap" data-test="family-cap">
+        <span>{{ t("fees.runs.familyOverNotice", { n: open.family_over }, open.family_over) }}</span>
+        <template v-if="period.family_cap">
+          <span>{{ t("fees.runs.familyCapStale") }}</span>
+          <span class="actions"><button type="button" :disabled="busy" @click="recalculate">{{ t("fees.runs.recalculate") }}</button></span>
+        </template>
+        <template v-else-if="can('fees')">
+          <span v-if="!cappingAsked" class="actions">
+            <button type="button" :disabled="busy" @click="cappingAsked = true">{{ t("fees.runs.familyCapButton") }}</button>
+          </span>
+          <template v-else>
+            <span>{{ t("fees.runs.familyCapConfirm") }}</span>
+            <span class="actions">
+              <button type="button" class="primary" :disabled="busy" @click="capFamilies">{{ t("fees.runs.familyCapYes") }}</button>
+              <button type="button" :disabled="busy" @click="cappingAsked = false">{{ t("common.cancel") }}</button>
+            </span>
+          </template>
+        </template>
+      </div>
       <p v-if="carried && open.status === 'draft'" class="note warn">{{ t("fees.runs.carryNotice", { n: carried }, carried) }}</p>
       <p v-if="open.status === 'cancelled'" class="note">{{ t("fees.runs.cancelledBecause", [open.cancel_reason]) }}</p>
       <table class="list">
@@ -409,6 +450,10 @@ onMounted(async () => {
                   <span v-if="line.months" class="muted"> · {{ t("fees.runs.months", [line.months]) }}</span>
                 </span>
                 <span v-if="line.amount_cents" class="num muted">{{ money(line.amount_cents, locale) }}</span>
+                <span v-if="line.capped && line.family_cents != null" class="muted family-note">{{ t("fees.runs.familyCapped", [money(line.family_cents, locale)]) }}</span>
+                <span v-else-if="line.individual_cents != null && line.family_cents != null && open.status === 'draft'" class="warn family-note">{{
+                  t("fees.runs.familyOver", [money(line.family_cents, locale), money(line.individual_cents, locale)])
+                }}</span>
               </div>
             </td>
             <td :data-label="t('fees.rates.amount')" class="num">{{ money(item.amount_cents, locale) }}</td>
@@ -590,8 +635,21 @@ onMounted(async () => {
 }
 .line {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
+}
+.family-note {
+  flex-basis: 100%;
+}
+.family-cap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.family-cap .actions {
+  margin-top: 0;
 }
 tr.problem td {
   background: color-mix(in srgb, var(--warn) 8%, transparent);

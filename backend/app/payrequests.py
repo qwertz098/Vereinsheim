@@ -162,6 +162,8 @@ def positions(item: FeeItem, lang: str) -> list[tuple[str, int]]:
             what = text_of("pr_family" if line.kind == "family" else "pr_base", lang)
             what += ", " + (text_of("pr_one_month", lang) if line.months == 1 else text_of("pr_months", lang,
                                                                                             line.months))
+            if line.capped:  # the family fee lowered to the members' fees alone (setting family_cap)
+                what += ", " + text_of("pr_capped", lang)
         place = f" · {line.department}" if line.department else ""
         out.append((f"{', '.join(names)}{place} · {what}", amounts[key]))
     return out

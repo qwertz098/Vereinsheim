@@ -101,3 +101,81 @@ def test_families_keep_their_id():
     rates = [Rate("family", None, None, 9000, date(2020, 1, 1))]
     got = charges([member(1, family_id=5), member(2, family_id=6)], rates, [], {5: None, 6: None}, H1, "month")
     assert sorted(c.family_id for c in got) == [5, 6]
+
+
+# --- family cap (decisions 2026-12-20: "Familienbeitrag zur deckelung vorschlagen") ----------------------------------
+
+FAMILY = Rate("family", None, None, 12000, date(2020, 1, 1))  # 120 € per half year for the whole family
+SWIM = 7  # a department
+SWIM_PERSON = Rate("person", SWIM, None, 3000, date(2020, 1, 1))
+SWIM_FAMILY = Rate("family", SWIM, None, 5000, date(2020, 1, 1))
+KIDS_BASE = Rate("person", None, 1, 3500, date(2020, 1, 1))  # children pay 35 €
+
+
+def _family(got, scope=None):
+    return next(c for c in got if c.kind == "family" and c.department_id == scope)
+
+
+def test_family_cap_off_keeps_the_family_fee_and_tells_the_difference():
+    ms = [member(1, family_id=5), member(2, family_id=5, birth_date=date(2015, 3, 1))]  # 60 + 35 = 95
+    got = charges(ms, [BASE, KIDS_BASE, FAMILY], [KIDS], {5: 1}, H1, "month")
+    c = _family(got)
+    assert (c.amount_cents, c.family_cents, c.individual_cents, c.capped, c.over_individual) == \
+        (12000, 12000, 9500, False, True)
+
+
+def test_family_cap_on_pays_the_individual_sum():
+    ms = [member(1, family_id=5), member(2, family_id=5, birth_date=date(2015, 3, 1))]
+    c = _family(charges(ms, [BASE, KIDS_BASE, FAMILY], [KIDS], {5: 1}, H1, "month", family_cap=True))
+    assert (c.amount_cents, c.family_cents, c.individual_cents, c.capped) == (9500, 12000, 9500, True)
+    assert c.member_ids == (1, 2) and c.payer_id == 1
+
+
+def test_family_cap_leaves_a_cheaper_family_fee():
+    ms = [member(i, family_id=5) for i in (1, 2, 3)]  # 3 × 60 = 180 > 120
+    c = _family(charges(ms, [BASE, FAMILY], [], {5: 1}, H1, "month", family_cap=True))
+    assert (c.amount_cents, c.individual_cents, c.capped, c.over_individual) == (12000, 18000, False, False)
+
+
+def test_family_cap_per_scope():
+    """Base fee and department are compared apart: capped in the department only."""
+    swims = ((SWIM, date(2020, 1, 1), None),)
+    # base: 3 × 60 = 180 > 120 (family fee stays); swimming: only one swims, 30 < 50 (capped)
+    ms = [member(1, family_id=5, departments=swims), member(2, family_id=5), member(3, family_id=5)]
+    got = charges(ms, [BASE, FAMILY, SWIM_PERSON, SWIM_FAMILY], [], {5: 1}, H1, "month", family_cap=True)
+    assert (_family(got).amount_cents, _family(got).capped) == (12000, False)
+    swim = _family(got, SWIM)
+    assert (swim.amount_cents, swim.family_cents, swim.individual_cents, swim.capped) == (3000, 5000, 3000, True)
+
+
+def test_family_cap_with_proration_and_joining_mid_period():
+    """The family fee for the months of anyone in it, against each member's own months, each rounded like an
+    individual fee."""
+    ms = [member(1, family_id=5, joined_on=date(2026, 4, 1)), member(2, family_id=5, joined_on=date(2026, 6, 15))]
+    rates = [Rate("person", None, None, 6001, date(2020, 1, 1)), FAMILY]
+    c = _family(charges(ms, rates, [], {5: 1}, H1, "month", family_cap=True))
+    # family: 3 months of 120 € = 60 €; alone: 3 months of 60.01 € = 30.005 -> 30.01, 1 month 10.0017 -> 10.00
+    assert (c.months, c.family_cents, c.individual_cents, c.amount_cents) == (3, 6000, 4001, 4001)
+    c = _family(charges(ms, rates, [], {5: 1}, H1, "period", family_cap=True))
+    assert (c.family_cents, c.individual_cents, c.amount_cents) == (12000, 12002, 12000)  # every period in full
+
+
+def test_family_cap_counts_exempt_members_as_nothing():
+    ms = [member(1, family_id=5), member(2, family_id=5, exempt=True)]  # 60 alone, the honorary member 0
+    c = _family(charges(ms, [BASE, FAMILY], [], {5: 1}, H1, "month", family_cap=True))
+    assert (c.member_ids, c.individual_cents, c.amount_cents, c.capped) == ((1,), 6000, 6000, True)
+
+
+def test_family_of_one_and_free_members():
+    c = _family(charges([member(1, family_id=5)], [BASE, FAMILY], [], {5: 1}, H1, "month", family_cap=True))
+    assert (c.amount_cents, c.capped) == (6000, True)
+    # children free alone: the capped family pays nothing, so there is no charge
+    ms = [member(1, family_id=5, birth_date=date(2015, 3, 1))]
+    rates = [BASE, Rate("person", None, 1, 0, date(2020, 1, 1)), FAMILY]
+    assert charges(ms, rates, [KIDS], {5: 1}, H1, "month", family_cap=True) == []
+    assert _family(charges(ms, rates, [KIDS], {5: 1}, H1, "month")).individual_cents == 0
+
+
+def test_family_cap_needs_a_person_rate_to_compare():
+    c = _family(charges([member(1, family_id=5)], [FAMILY], [], {5: 1}, H1, "month", family_cap=True))
+    assert (c.amount_cents, c.individual_cents, c.capped, c.over_individual) == (12000, None, False, False)
