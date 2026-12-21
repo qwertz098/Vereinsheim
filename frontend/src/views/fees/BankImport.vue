@@ -5,13 +5,16 @@
 // booked twice, also when the same statement is read again.
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRoute } from "vue-router";
 
 import { api, download } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import { demo } from "../../demo";
+import { modules } from "../../modules";
 import { money, toMinor } from "../../money";
+import { can } from "../../session";
 import ClaimSearch from "./ClaimSearch.vue";
 import type { Claim } from "./payments";
 
@@ -56,6 +59,9 @@ interface Detail extends Import {
 }
 
 const { t, locale } = useI18n();
+const route = useRoute();
+// an incoming transfer that is no fee payment can be booked as a donation instead (module "donations")
+const donatable = (r: Row) => modules.donations && can("donations") && r.kind === "credit" && !r.payment_id && !r.problem;
 const imports = ref<Import[]>([]);
 const open = ref<Detail | null>(null);
 interface Pick {
@@ -256,6 +262,9 @@ const sample = () => run(() => download("/payments/imports/sample"));
               <span v-else class="small text">{{ r.match_label }}</span>
               <div v-if="r.kind === 'return' && r.charges_high" class="warn small">{{ t("payments.import.chargesHigh") }}</div>
               <div v-if="failed(r.id)" class="warn small">{{ failed(r.id) }}</div>
+              <RouterLink v-if="donatable(r)" class="small donate" :to="{ name: 'donations', params: { tab: 'donations' }, query: { entry: r.id, back: route.fullPath } }">
+                {{ t("payments.import.asDonation") }}
+              </RouterLink>
             </td>
           </tr>
         </tbody>
@@ -317,6 +326,10 @@ tr.booked td {
   min-width: 0;
 }
 .text,
+.donate {
+  display: inline-block;
+  margin-top: 4px;
+}
 .claim-cell {
   overflow-wrap: anywhere;
 }

@@ -37,7 +37,8 @@
     "attendance": "Attendance",
     "pettycash": "Petty cash",
     "coachpay": "Coach payments",
-    "competitions": "Competitions"
+    "competitions": "Competitions",
+    "donations": "Donations"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -176,6 +177,10 @@
     "competitions": {
       "name": "Competitions",
       "text": "Entries and results of competitions, personal bests, club records and evaluations; coaches enter results through their link."
+    },
+    "donations": {
+      "name": "Donations",
+      "text": "Donors, donations of money, in kind and expense waivers, and receipts after the official German samples (Zuwendungsbestätigungen)."
     }
   },
   "members": {
@@ -2510,7 +2515,8 @@
         "not_booked": "not booked by the bank yet",
         "currency": "other currency",
         "booked_before": "booked before",
-        "twice": "twice in the file"
+        "twice": "twice in the file",
+        "donation": "booked as a donation"
       },
       "notOurs": "paid out by the club",
       "collection": "Collection of the fee run {0}",
@@ -2539,7 +2545,8 @@
       "split": "Split over several claims",
       "splitSum": "{0} of {1}",
       "difference": "Differs by {0} from the debits still expected: book them one by one.",
-      "chargesHigh": "The bank's charge is above the fee in the settings: check before booking."
+      "chargesHigh": "The bank's charge is above the fee in the settings: check before booking.",
+      "asDonation": "Book as donation"
     },
     "settings": {
       "title": "Payments and returns",
@@ -2948,5 +2955,174 @@
     "overall": "Overall",
     "linkAnyway": "Link it anyway",
     "makeAnyway": "Make a new date anyway"
+  },
+  "donations": {
+    "tabs": {
+      "donations": "Donations",
+      "receipts": "Receipts",
+      "donors": "Donors",
+      "settings": "Settings"
+    },
+    "year": "Year",
+    "allYears": "All years",
+    "add": "New donation",
+    "none": "No donations in this year.",
+    "total": "Total: {0}",
+    "issued": "Receipt {0} issued and stored.",
+    "toReceipts": "To the receipts",
+    "certified": "Receipt {0}",
+    "issueOne": "Issue receipt",
+    "fromBank": "from the bank statement",
+    "small": "up to €300: the bank statement is proof enough",
+    "note": "Note",
+    "kind": "Kind",
+    "amount": "Amount",
+    "kinds": {
+      "money": "Money",
+      "in_kind": "In kind",
+      "expense": "Expense waiver"
+    },
+    "ways": {
+      "transfer": "Transfer",
+      "cash": "Cash",
+      "debit": "Direct debit",
+      "other": "Other"
+    },
+    "origins": {
+      "private": "From private assets",
+      "business": "From business assets (value of the withdrawal plus VAT)",
+      "unknown": "The donor gave no origin although asked"
+    },
+    "bases": {
+      "statute": "The statute",
+      "contract": "A contract or board resolution"
+    },
+    "open": {
+      "title": "Without a receipt in {0}",
+      "intro": "Money donations and expense waivers of a year go on one collective receipt per donor; donations in kind get a receipt each (in the list below).",
+      "count": "{0} money donations or waivers",
+      "inKind": "{0} in kind",
+      "noAddress": "address missing",
+      "collective": "Collective receipt"
+    },
+    "bank": {
+      "don_row_not_bookable": "This row of the bank statement cannot become a donation (not an incoming transfer in the club's currency, or already booked).",
+      "don_booked_before": "This row of the bank statement is already booked as a donation.",
+      "don_fee_payment": "This row belongs to a membership fee (matched by its reference). Membership fees of a sports club are no donations; book it as a fee payment."
+    },
+    "fields": {
+      "issuer_name": "name of the club",
+      "issuer_address": "address of the club",
+      "tax_office": "tax office",
+      "tax_number": "tax number",
+      "notice_date": "date of the notice",
+      "notice_period": "assessment period of the exemption notice",
+      "purposes": "purposes promoted",
+      "place": "place of issue"
+    },
+    "state": {
+      "currency": "Receipts are German tax forms in euros; the club's currency is {0}. Donations can be recorded, receipts cannot be issued.",
+      "missing": "Receipts need: {0} (tab Settings).",
+      "expired": "The notice allowed receipts until {0}. Enter the newer notice of the tax office in the settings.",
+      "soon": "The notice allows receipts until {0} ({1} days left). Apply for the new notice in time.",
+      "ok": "Receipts may be issued until {0} (§ 63 Abs. 5 AO)."
+    },
+    "form": {
+      "fromBank": "From the bank statement: {0}, {1}, {2}",
+      "who": "Who gave",
+      "member": "Member",
+      "knownDonor": "Known donor",
+      "newDonor": "New external donor",
+      "chosen": "Chosen: {0}",
+      "waivedOn": "Day of the waiver",
+      "day": "Day of the donation",
+      "value": "Value",
+      "way": "Received as",
+      "description": "Exact description: what, age, condition, purchase price",
+      "origin": "Origin",
+      "valuation": "How the value was found (invoice, appraisal …)",
+      "documents": "Documents of the valuation are kept (invoice, appraisal)",
+      "inKindHint": "Only goods count, never work or the use of something. From private assets the value is what it would sell for today; keep the documents with the club's copy.",
+      "expenseWhat": "Which expenses (e.g. travel to the tournament)",
+      "basis": "The claim was granted by",
+      "grantedOn": "Granted on",
+      "dueOn": "Fell due on",
+      "regular": "From a regular activity (waiver within a year instead of three months)",
+      "earnest": "The claim was granted in earnest and not on condition of the waiver",
+      "able": "The club could have paid the claim, when it was granted and when it was waived",
+      "expenseHint": "An expense waiver (Aufwandsspende) counts only for a claim granted beforehand by the statute or a contract and waived soon after it fell due; the receipt says \"Verzicht auf Erstattung von Aufwendungen: Ja\".",
+      "maybeFee": "This booking may be a membership fee. Membership fees of a sports club are no donations and get no receipt.",
+      "notFee": "It is a voluntary donation, not a membership fee"
+    },
+    "donors": {
+      "intro": "Members who gave appear here with their donations; their name and address come from the member list. External donors need only a name and the address for the receipt.",
+      "search": "Search donors",
+      "add": "New external donor",
+      "name": "Name or company",
+      "country": "Country (if not Germany)",
+      "minimal": "Only what a receipt needs. Donors with donations are kept as records until the retention is over.",
+      "delete": "Remove donor",
+      "member": "Member {0}",
+      "archived": "archived",
+      "count": "{0} donations, {1}",
+      "open": "{0} without receipt",
+      "anonymised": "(anonymised)",
+      "forgotten": "former member, deleted",
+      "external": "external",
+      "none": "No donors yet."
+    },
+    "receipts": {
+      "none": "No receipts yet.",
+      "kinds": {
+        "money": "Money",
+        "in_kind": "In kind",
+        "collective": "Collective receipt"
+      },
+      "lines": "{0} donations in {1}",
+      "issued": "issued {0}",
+      "machine": "made by machine",
+      "duplicates": "{0} duplicates, last {1}",
+      "cancelledOn": "Cancelled on {0}: {1}",
+      "reason": "Reason",
+      "cancelHint": "The receipt keeps its number and copy; its donations can be corrected and certified again. Ask the donor to return the original.",
+      "cancel": "Cancel receipt",
+      "file": "Club's copy (PDF)",
+      "duplicate": "Duplicate for the donor"
+    },
+    "settings": {
+      "intro": "Receipts follow the official German samples and are printed in German. Enter the data of the latest notice of the tax office exactly as it stands there. No tax advice: check with your tax adviser.",
+      "issuer": "Issuer",
+      "issuerName": "Name of the club",
+      "street": "Street",
+      "postcode": "Postcode",
+      "city": "City",
+      "tax": "Tax status",
+      "taxOffice": "Tax office (place)",
+      "taxNumber": "Tax number",
+      "noticeKind": "Latest notice",
+      "kinds": {
+        "exemption": "Exemption notice (Freistellungsbescheid or annex to the corporation tax notice)",
+        "60a": "Notice under § 60a AO (statute meets the requirements)"
+      },
+      "noticeDate": "Date of the notice",
+      "noticePeriod": "Last assessment period",
+      "purposes": "Purposes promoted",
+      "purposesHint": "Completes \"zur Förderung …\" on the receipt, as in the statute, e.g. \"des Sports (§ 52 Abs. 2 Satz 1 Nr. 21 AO)\".",
+      "feesNotDeductible": "Membership fees are not deductible (sports clubs: always ticked; the receipt confirms it is no membership fee)",
+      "signing": "Signature",
+      "place": "Place of issue",
+      "signerName": "Who signs",
+      "signerRole": "Function",
+      "warnDays": "Warn days before the notice runs out",
+      "machine": "Receipts made by machine",
+      "machineHint": "Receipts for money donations may carry a printed signature once the club has told the tax office that it uses this procedure (R 10b.1 Abs. 4 EStR). Donations in kind and expense waivers are always signed by hand.",
+      "machineOn": "Make receipts for money donations by machine",
+      "machineNotified": "Tax office told on",
+      "signatureStored": "A signature is stored for printing.",
+      "signatureNone": "No signature stored.",
+      "signature": "Signature for machine-made receipts",
+      "draw": "Draw signature",
+      "clearSignature": "Remove signature"
+    }
   }
 }
