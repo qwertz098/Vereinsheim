@@ -209,7 +209,8 @@ def hooks() -> list[ForgetHook]:
 
 
 def check_deletable(s: Session, m: Member) -> None:
-    """What must be settled before a member goes for good: they pay for a family; a draft fee run holds them; for a
+    """What must be settled before a member goes for good: they pay for a family; a draft fee run holds them; claims
+    they pay are not settled (owed, a debit not yet confirmed, a credit) or a further claim waits for a run; for a
     former member, a fee period of their membership that has no final run yet (the fees are not collected)."""
     from . import modules
     from .feeruns import fee_settings
@@ -223,6 +224,15 @@ def check_deletable(s: Session, m: Member) -> None:
         FeeRun.status == "draft", (FeeItem.payer_member_id == m.id) | in_lines).limit(1))
     if draft is not None:
         raise CommandError("delete_in_draft", 409, draft)
+    from .payments import core as payments
+    from .payments.models import FeeClaim
+
+    unsettled = [c for c in payments.claims(s, payer_ids=[m.id])
+                 if c.state in (*payments.OWED, "expected", "credit")]
+    pending = s.scalar(select(func.count()).select_from(FeeClaim).where(FeeClaim.member_id == m.id,
+                                                                         FeeClaim.run_id.is_(None)))
+    if unsettled or pending:
+        raise CommandError("delete_open_items", 409, len(unsettled) + (pending or 0))
     if not archivable(m, today()) and m.archived_on is None:
         return  # a current member deleted by the board: entered by mistake
     fee_row = s.get(MemberFee, m.id)

@@ -1026,17 +1026,27 @@ class _Claim:
     unsubscribe: str
     cfg: MessageSettings
     fee_item_id: int | None = None  # a payment request: the text and files are made for this claim
+    level: int = 0  # a payment reminder (1 or 2)
 
 
-def _request_withdrawn(s: Session, r: MessageRecipient) -> str:
-    """A payment request whose fee run is no longer final (cancelled after it was queued) does not go out."""
+def _request_withdrawn(s: Session, r: MessageRecipient, level: int = 0) -> str:
+    """A payment request whose fee run is no longer final (cancelled after it was queued) does not go out, nor a
+    reminder of a claim settled meanwhile."""
     if r.fee_item_id is None:
         return ""
     from .models import FeeItem, FeeRun
 
     item = s.get(FeeItem, r.fee_item_id)
     run = s.get(FeeRun, item.run_id) if item else None
-    return "" if run is not None and run.status == "final" else "run_cancelled"
+    if run is None or run.status != "final":
+        return "run_cancelled"
+    if level:
+        from .payments import core
+
+        state = core.claim(s, r.fee_item_id)
+        if state.state not in core.OWED or state.open_cents <= 0:
+            return "paid_meanwhile"
+    return ""
 
 
 def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) -> _Claim | None | str:
@@ -1055,7 +1065,8 @@ def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) 
             raise worker.JobFailed("email_not_set_up")
         if r.channel == "whatsapp" and not whatsapp_api_ready(cfg):
             raise worker.JobFailed("whatsapp_not_set_up")  # set up again, or switched to by hand meanwhile
-        why = still_reaches(s, r, kind) or _request_withdrawn(s, r)
+        level = m.reminder_level if (m := s.get(Message, r.message_id)) is not None else 0
+        why = still_reaches(s, r, kind) or _request_withdrawn(s, r, level)
         if why:
             r.status, r.error = "skipped", why
             job.failed += 1
@@ -1065,7 +1076,7 @@ def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) 
             unsubscribe = unsubscribe_line(s, r.lang or fallback_lang, json.loads(r.people or "[]"), r.member_id)
         r.status = "sending"
         return _Claim(rid, r.channel, r.address, r.name, r.lang or fallback_lang, r.about, r.as_member,
-                      unsubscribe, cfg, r.fee_item_id)
+                      unsubscribe, cfg, r.fee_item_id, level)
 
     return worker.write(go)
 
@@ -1127,7 +1138,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
 
                         with db.session() as rs:
                             own_subject, own_body, files = payrequests.mail(rs, claim.fee_item_id, claim.lang,
-                                                                            claim.name)
+                                                                            claim.name, claim.level)
                     text = f"{own_body}\n\n-- \n{club}\n{footer(claim.lang, club, claim.about, claim.as_member)}\n"
                     if claim.unsubscribe:
                         text += f"{claim.unsubscribe}\n"
@@ -1147,6 +1158,8 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                 status, error = "failed", f"internal:{type(exc).__name__}"
                 if type(exc).__name__ == "RunNotFinal":  # payrequests: the run was cancelled right now
                     status, error = "skipped", "run_cancelled"
+                elif type(exc).__name__ == "PaidMeanwhile":  # a reminder of a claim settled right now
+                    status, error = "skipped", "paid_meanwhile"
             _result(run, rid, status, error, external)
     finally:
         if mailer is not None:

@@ -124,6 +124,12 @@ def test_decisions_about_roles_hold():
         assert REGISTRY[name].right == "pettycash.all", name
     for name in keepers:
         assert REGISTRY[name].right == "pettycash", name
+    # the payment status (step 3b): board and treasurer, reading and changing alike; e-mail reminders also check
+    # the right "messages" inside (payments/papers.py)
+    for cmd in REGISTRY.values():
+        if cmd.tags[0] == "payments":
+            assert cmd.right == "fees", cmd.name
+    assert {role for role in roles.ROLES if "fees" in may[role]} == {"board", "treasurer"}
     for cmd in REGISTRY.values():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
@@ -257,10 +263,14 @@ def test_no_command_answers_500_to_empty_or_odd_input(admin):
     assert failed == []
 
 
+# GETs without input that answer 404 on purpose in a new installation, with the reason
+NOT_A_LIST = {"payment_import_sample": "a made-up bank statement exists only in a demo or sample club"}
+
+
 def test_every_list_works_on_an_empty_database(admin):
     """The first start: every GET without required input answers 200 (or 409 for a module that is off)."""
     for cmd in ADMIN_COMMANDS:
-        if cmd.method != "GET" or "{" in cmd.path:
+        if cmd.method != "GET" or "{" in cmd.path or cmd.name in NOT_A_LIST:
             continue
         if any(f.is_required() for f in cmd.input.model_fields.values()):
             continue

@@ -271,7 +271,9 @@ class FeeRun(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     period_start: Mapped[str]
     period_end: Mapped[str]
-    kind: Mapped[str] = mapped_column(default="main")  # main | supplement (what the main run of the period missed)
+    # main | supplement (what the main run of the period missed) | extra (further claims asked for at once with
+    # payment requests, e.g. a return debit fee: payments/claims.py; no period of its own, final from the start)
+    kind: Mapped[str] = mapped_column(default="main")
     status: Mapped[str] = mapped_column(default="draft")  # draft | final | cancelled
     collection_date: Mapped[str | None] = mapped_column(default=None)
     message_id: Mapped[str | None] = mapped_column(default=None)
@@ -436,6 +438,8 @@ class Message(Base):
     body_cleared_at: Mapped[str | None] = mapped_column(default=None)
     # payment requests of a fee run: each recipient gets the text and PDF of their own claim (fee_item_id)
     fee_run_id: Mapped[int | None] = mapped_column(ForeignKey("fee_run.id", ondelete="SET NULL"), default=None)
+    # payment reminders (payments): 1 or 2; each recipient gets the reminder of their claim (fee_item_id)
+    reminder_level: Mapped[int] = mapped_column(default=0)
 
 
 class MessageRecipient(Base):

@@ -28,6 +28,15 @@ def run_daily() -> None:
             log.info("made the draft fee run %s automatically", run_id)
     except Exception:
         log.exception("automatic draft fee runs failed")
+    try:  # SEPA debits whose collection lies far enough back count as collected (unless returned)
+        from .payments import core as payments
+
+        with db.session(write=True) as s:
+            booked = payments.book_assumed(s)
+        if booked:
+            log.info("%d SEPA debits taken as collected", booked)
+    except Exception:
+        log.exception("taking SEPA debits as collected failed")
     try:  # on its own: a failure above must not stop the archive's marks (and the other way round)
         with db.session(write=True) as s:  # marks archived members past retention; never deletes
             due = archive.run_daily(s)

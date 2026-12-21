@@ -509,6 +509,7 @@ def test_fee_runs_are_anonymised_after_their_retention(admin, monkeypatch):
     mum, kid, single, _ = setup_club(admin)
     run = admin.post(f"{API}/fees/runs", json={"period_start": "2026-01-01"}).json()
     admin.post(f"{API}/fees/runs/{run['id']}/finalize", json={"collection_date": WHEN})
+    _collected()  # the debits went through (unsettled claims keep their payer: payments)
     # Eva (who paid for the family) and her son leave, are archived and deleted for good
     # (at the end of the half-year the run collected, and the family has no payer any more)
     with db.session(write=True) as s:
@@ -664,6 +665,14 @@ def test_family_payer_is_neither_archived_nor_deleted(admin):
     assert archive_it(admin, payer["id"]).status_code == 200
 
 
+def _collected() -> None:
+    """The daily job, far ahead: every SEPA debit of a final run counts as collected (payments/core.py)."""
+    from app.payments import core
+
+    with db.session(write=True) as s:
+        core.book_assumed(s, date(2099, 1, 1))
+
+
 def test_delete_refused_while_fees_are_open_or_in_a_draft(admin, monkeypatch):
     """Finding 4: no fees get lost, and a missing payer stops the finalisation."""
     from .test_feeruns import CREDITOR, SIGNED, WHEN
@@ -677,11 +686,15 @@ def test_delete_refused_while_fees_are_open_or_in_a_draft(admin, monkeypatch):
     # in a draft fee run
     assert delete(admin, gone["id"], "Geht Muster").json()["code"] == "delete_in_draft"
     admin.post(f"{API}/fees/runs/{first['id']}/finalize", json={"collection_date": WHEN})
+    _collected()
     # H2 2024 has no final run yet: its fees are not collected
     r = delete(admin, gone["id"], "Geht Muster")
     assert r.json()["code"] == "delete_fees_open" and r.json()["args"][0] == "2024-07-01"
     second = admin.post(f"{API}/fees/runs", json={"period_start": "2024-07-01"}).json()
     admin.post(f"{API}/fees/runs/{second['id']}/finalize", json={"collection_date": WHEN})
+    # its debit is not confirmed yet: it may still come back (payments, decisions 2026-12-21)
+    assert delete(admin, gone["id"], "Geht Muster").json()["code"] == "delete_open_items"
+    _collected()
     assert delete(admin, gone["id"], "Geht Muster").json() == {"ok": True, "archived": False}
     # a payer deleted after a draft was made: finalising stops instead of leaving them out silently
     third = admin.post(f"{API}/fees/runs", json={"period_start": "2025-01-01"}).json()

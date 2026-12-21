@@ -143,6 +143,13 @@ def test_member_deleted_after_charge(admin):
     member(admin, "Jo", iban=IBAN, account_holder="Jo Muster", mandate_signed_on=SIGNED)
     run = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
     admin.post(f"/api/v1/fees/runs/{run['id']}/finalize", json={"collection_date": WHEN})
+    from datetime import date
+
+    from app import db
+    from app.payments import core
+
+    with db.session(write=True) as s:  # the debits went through (an unconfirmed one keeps its payer: payments)
+        core.book_assumed(s, date(2099, 1, 1))
     assert delete_member(admin, eva["id"]).status_code == 200
     r = admin.post(f"/api/v1/fees/runs/{run['id']}/cancel", json={"reason": "refused"})
     assert r.status_code == 200, r.text

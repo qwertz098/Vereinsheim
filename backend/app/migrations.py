@@ -14,6 +14,7 @@ from sqlalchemy import Engine
 
 from .attendance import schema as attendance_schema
 from .homepage import schema as homepage_schema
+from .payments import schema as payments_schema
 from .pettycash import schema as pettycash_schema
 
 V1 = """
@@ -358,7 +359,8 @@ CREATE TABLE message (
     kind TEXT NOT NULL DEFAULT 'info',
     route TEXT NOT NULL DEFAULT 'both',
     body_cleared_at TEXT,
-    fee_run_id INTEGER REFERENCES fee_run(id) ON DELETE SET NULL
+    fee_run_id INTEGER REFERENCES fee_run(id) ON DELETE SET NULL,
+    reminder_level INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX ix_message_created ON message(created_at);
 
@@ -414,9 +416,9 @@ CREATE TABLE fee_request_file (
 );
 """
 
-# The tables of the website, the attendance lists and the petty cash live with their modules
-# (app/homepage/schema.py, app/attendance/schema.py, app/pettycash/schema.py).
-MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pettycash_schema.SQL]
+# The tables of the website, the attendance lists, the petty cash and the payments live with their modules
+# (app/homepage/schema.py, app/attendance/schema.py, app/pettycash/schema.py, app/payments/schema.py).
+MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pettycash_schema.SQL + payments_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:

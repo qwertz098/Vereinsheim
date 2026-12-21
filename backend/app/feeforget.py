@@ -5,8 +5,9 @@ in the runs (and the SEPA file) that charged them, so the books stay complete. T
 whom it held (`FeeItem.forgotten`). Once the run's own retention period is over (the archive's setting, counted from
 the end of the year its period ended, or it was made final if later, like the member's), the daily job anonymises:
 names of deleted members in the lines and as payer become "" (the web app shows "deleted person"), IBAN hint and
-mandate reference go, and in the SEPA file the debtor's name, address, IBAN (kept as country + zeros, so the file
-stays valid), mandate reference and purpose are replaced. Amounts, totals, dates and the run itself stay.
+mandate reference go (so do the counterparty and note of the payments booked on their claims), and in the SEPA file
+the debtor's name, address, IBAN (kept as country + zeros, so the file stays valid), mandate reference and purpose are
+replaced. Amounts, totals, dates and the run itself stay.
 """
 
 import json
@@ -19,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from . import filestore
 from .models import FeeItem, FeeRun, StoredFile
+from .payments.models import Payment
 from .sepa import NS
 
 log = logging.getLogger("vereinsheim.feeforget")
@@ -38,6 +40,10 @@ def forget_member(s: Session, member_id: int) -> None:
         if any(x.get("member_id") == member_id for x in json.loads(item.lines)):
             note["members"] = sorted({*note.get("members", []), member_id})
         item.forgotten = json.dumps(note)
+    from .payments.models import FeeClaim  # further claims hold the payer's name twice; the item keeps it
+
+    for claim in s.scalars(select(FeeClaim).where(FeeClaim.member_id == member_id)):
+        claim.payer_name = ""
 
 
 def run_retention_until(run: FeeRun, years: int) -> date:
@@ -69,6 +75,8 @@ def anonymise_due(s: Session, years: int, day: date) -> int:
             item.lines = json.dumps(lines, ensure_ascii=False)
             if note.get("payer"):
                 item.payer_name, item.iban_hint, item.mandate_ref = "", "", ""
+                for pay in s.scalars(select(Payment).where(Payment.item_id == item.id)):
+                    pay.counterparty, pay.note = "", ""  # names from bank statements, notes typed by hand
             item.forgotten = "{}"
             done += 1
     if done:

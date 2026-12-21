@@ -555,3 +555,30 @@ def test_the_demo_has_attendance_and_makes_no_coach_links(demo_env):
                                                      "month": today().strftime("%Y-%m")}).json()
     held = sum(r["present"] + r["excused"] + r["absent"] for r in month["rows"])
     assert held > 0 or today().day <= 7 or stats["groups"]
+
+
+def test_demo_has_payments_and_a_sample_statement_that_fits(demo_env):
+    """Payment status in the demo: most debits collected, one returned with its fee, a cash payment with a receipt,
+    a transfer paid in full and one in part; the sample statement matches the open claims."""
+    import base64
+
+    from app import worker
+
+    c = _client()
+    page = c.get("/api/v1/payments/claims", params={"state": "all"}).json()
+    states = [x["state"] for x in page["items"]]
+    assert states.count("returned") == 1 and "paid" in states and "part" in states
+    assert c.get("/api/v1/payments/further").json()["items"][0]["kind"] == "return_fee"
+    cash = next(x for x in page["items"] if x["method"] == "cash" and x["state"] == "paid")
+    entry = c.get(f"/api/v1/payments/claims/{cash['item_id']}").json()["entries"][0]
+    assert entry["receipt_no"] == 1
+    assert c.get(f"/api/v1/payments/entries/{entry['id']}/receipt").content.startswith(b"%PDF")
+    sample = c.get("/api/v1/payments/imports/sample")
+    assert sample.status_code == 200 and b"camt.053.001.08" in sample.content
+    r = c.post("/api/v1/payments/imports", json={"file_name": "sample.xml",
+                                                 "data": base64.b64encode(sample.content).decode()})
+    assert r.status_code == 200, r.text
+    assert worker.wait(20)
+    rows = c.get(f"/api/v1/payments/imports/{r.json()['id']}").json()["rows"]
+    assert {x["kind"] for x in rows} == {"credit", "return", "debit"}
+    assert sum(1 for x in rows if x["suggested"]) >= 2  # by reference and the return by end-to-end id

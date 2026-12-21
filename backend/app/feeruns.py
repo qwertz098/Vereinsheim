@@ -756,26 +756,31 @@ def admission_waive(ctx: Context, p: WaiveIn) -> AdmissionOut:
 # Why an item is not in the SEPA file. Payers with these problems stay in the run, marked, so the board sees them.
 # "cash" and "transfer" are no problems: the payer pays in cash or by transfer after a payment request (also every
 # payer of a club that does not collect by direct debit), so the item is not in the file either.
+# "return_stop": the payer's last debit came back for a reason that forbids collecting again (MD06 refund, AC04
+# account closed …) until a new mandate is given (payments/core.py RETURN_REASONS).
 PROBLEMS = ("no_payer", "cash", "transfer", "no_mandate", "iban_not_sepa", "mandate_future", "mandate_expired",
-            "needs_address", "bad_name")
+            "needs_address", "bad_name", "return_stop")
 Problem = Literal["", "no_payer", "cash", "transfer", "no_mandate", "iban_not_sepa", "mandate_future",
-                  "mandate_expired", "needs_address", "bad_name"]
+                  "mandate_expired", "needs_address", "bad_name", "return_stop"]
 NOT_PROBLEMS = ("cash", "transfer")
 MANDATE_MONTHS = 36  # a mandate not used for 36 months lapses (SEPA rulebook)
 
 
 class Line(BaseModel):
     # what is charged: p:<member>:<department or 0>, f:<family>:<department or 0>,
-    # a:<member>:<department or 0>:<due day> (admission fee)
+    # a:<member>:<department or 0>:<due day> (admission fee), o:<item> (the open amount of an earlier claim, carried
+    # over), x:<further claim> (a return debit fee …; payments/claims.py)
     key: str
     member_id: int
     name: str
     department_id: int | None
     department: str  # "" = base fee
-    kind: Literal["person", "family", "admission"]
+    kind: Literal["person", "family", "admission", "carry", "claim"]
     months: int
     amount_cents: int  # a family fee is shown on its first line, the others have 0
     due_on: date | None = None  # admission fees: the joining day that made it due
+    # carry: the period of the earlier run ("2026-01-01/2026-06-30"); claim: its kind and note ("return_fee|AM04")
+    note: str = ""
 
 
 class ItemOut(Out):
@@ -795,7 +800,7 @@ class RunOut(Out):
     id: int
     period_start: date
     period_end: date
-    kind: Literal["main", "supplement"]
+    kind: Literal["main", "supplement", "extra"]
     status: Literal["draft", "final", "cancelled"]
     collection_date: date | None
     total_cents: int
@@ -949,9 +954,11 @@ UNSET = _Unset()
 
 
 def payer_problem(s: Session, payer: Member | None, fee: MemberFee | None | _Unset = UNSET,
-                  last_used: dict[tuple[int, str], str] | None = None, sepa_on: bool | None = None) -> str:
+                  last_used: dict[tuple[int, str], str] | None = None, sepa_on: bool | None = None,
+                  stopped: set[int] | None = None) -> str:
     """Why fees cannot be collected from this payer by direct debit ("" if they can; "cash" and "transfer" are the
-    other ways of paying). `fee`, `last_used` and `sepa_on` may be preloaded (a fee run looks at many payers)."""
+    other ways of paying). `fee`, `last_used`, `sepa_on` and `stopped` (payers whose last return forbids another
+    debit) may be preloaded (a fee run looks at many payers)."""
     if payer is None:
         return "no_payer"
     if isinstance(fee, _Unset):
@@ -971,6 +978,12 @@ def payer_problem(s: Session, payer: Member | None, fee: MemberFee | None | _Uns
         return "bad_name"
     if sepa.outside_eea(payer.iban_hint) and not (payer.bic and payer.city and payer.country):
         return "needs_address"
+    if stopped is None:
+        from .payments.claims import stopped_payers
+
+        stopped = stopped_payers(s, [payer])
+    if payer.id in stopped:
+        return "return_stop"
     return ""
 
 
@@ -1016,6 +1029,10 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
                  department_id=c.department_id, department=_department_name(names, c.department_id),
                  kind=c.kind, months=c.months, amount_cents=amount if i == 0 else 0)
             for i, mid in enumerate(c.member_ids))
+    from .payments import claims as further  # imports this module
+
+    for payer_id, line in further.run_lines(s, run):  # pending further claims, open amounts carried over
+        grouped.setdefault((payer_id, None), []).append(line)
     # the payers in one go: a family payer need not be a member in the period himself
     payer_ids = sorted({pid for pid, _ in grouped if pid is not None})
     missing = [pid for pid in payer_ids if pid not in members]
@@ -1024,13 +1041,15 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
     payer_fees = {r.member_id: r for r in s.scalars(select(MemberFee).where(MemberFee.member_id.in_(payer_ids)))}
     last_used = _last_used(s, payer_ids)
     sepa_on = uses_sepa(s, f)
+    stopped = further.stopped_payers(s, [members[pid] for pid in payer_ids if pid in members])
     out = []
     for (payer_id, family_id), lines in grouped.items():
         payer = members.get(payer_id) if payer_id else None
         name = (payer.account_holder or f"{payer.first_name} {payer.last_name}") if payer else lines[0].name
         fam = family_id if payer is None else payer.family_id
-        problem = payer_problem(s, payer, payer_fees.get(payer.id) if payer else None, last_used, sepa_on)
-        stored = [x.model_dump(mode="json", exclude={"due_on"} if x.due_on is None else None) for x in lines]
+        problem = payer_problem(s, payer, payer_fees.get(payer.id) if payer else None, last_used, sepa_on, stopped)
+        stored = [x.model_dump(mode="json", exclude={k for k in ("due_on", "note") if not getattr(x, k)})
+                  for x in lines]
         out.append(_Item(payer_id, fam, name, sum(x.amount_cents for x in lines), problem,
                          json.dumps(stored, ensure_ascii=False)))
     return out
@@ -1055,9 +1074,9 @@ def _write(s: Session, run: FeeRun, items: list[_Item]) -> None:
 
 
 def _open_runs(s: Session, period: fees.Period) -> list[FeeRun]:
-    """Runs (not cancelled) whose period meets `period`."""
+    """Runs (not cancelled, not extra runs of further claims) whose period meets `period`."""
     return list(s.scalars(select(FeeRun).where(
-        FeeRun.status != "cancelled", FeeRun.period_start <= period.end.isoformat(),
+        FeeRun.status != "cancelled", FeeRun.kind != "extra", FeeRun.period_start <= period.end.isoformat(),
         FeeRun.period_end >= period.start.isoformat()).order_by(FeeRun.id)))
 
 
@@ -1221,6 +1240,9 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
         run.message_id, run.file_id = message_id, stored.id
     run.file_cents, run.file_count = sum(d.amount_cents for d in debits), len(debits)
     _charge_admissions(s, run, f)
+    from .payments import claims as further
+
+    further.on_finalize(s, run)  # carried open amounts are settled by this run, further claims charged by it
     s.flush()
     from . import archive
 
@@ -1285,6 +1307,9 @@ def fee_run_cancel(ctx: Context, p: CancelIn) -> RunDetail:
     run = _load(ctx.session, p.id)
     if run.status != "final":
         raise CommandError("run_not_final", 409)
+    from .payments import claims as further
+
+    further.on_cancel(ctx.session, run)  # refused once money was booked on it; carried amounts open again
     run.status, run.cancelled_at, run.cancel_reason = "cancelled", utcnow(), p.reason
     from .payrequests import cancel_pending  # imports this module
 

@@ -121,6 +121,8 @@ def _lang(member: Member | None, fallback: str) -> str:
 
 
 def _period(run: FeeRun, lang: str) -> str:
+    if run.kind == "extra":  # further claims asked for on one day (payments/claims.py)
+        return shown(run.period_start, lang)
     return f"{shown(run.period_start, lang)} – {shown(run.period_end, lang)}"
 
 
@@ -145,6 +147,14 @@ def _positions(item: FeeItem, lang: str) -> list[tuple[str, int]]:
     for key, (names, line) in grouped.items():
         if line.kind == "admission":
             what = text_of("pr_admission", lang)
+        elif line.kind == "carry":
+            start, _, end = line.note.partition("/")
+            what = text_of("pr_carry", lang, f"{shown(start, lang)} – {shown(end, lang)}")
+        elif line.kind == "claim":
+            kind, _, note = line.note.partition("|")
+            what = text_of("pr_return_fee", lang) if kind == "return_fee" else text_of("pr_charge", lang)
+            if note:
+                what += f" ({note})"
         else:
             what = text_of("pr_family" if line.kind == "family" else "pr_base", lang)
             what += ", " + (text_of("pr_one_month", lang) if line.months == 1 else text_of("pr_months", lang,
@@ -181,12 +191,17 @@ class Request:
     qr: QrKind
     payload: str  # the QR code's text ("" without)
     head: Letterhead
+    level: int = 0  # a reminder: 1 or 2 (payments)
+    open_cents: int = 0  # what is asked for: the whole claim, or what is still open (a reminder)
+    due: str = ""  # ISO day to pay by
 
 
 def build(s: Session, run: FeeRun, item: FeeItem, lang: str, f: FeeSettings | None = None,
-          head: Letterhead | None = None, *, payer_language: bool = True) -> Request:
+          head: Letterhead | None = None, *, payer_language: bool = True, level: int = 0,
+          open_cents: int | None = None, due_on: str | None = None) -> Request:
     """The request of one item. `payer_language`: in the payer's language if they have one (the PDF for printing),
-    else exactly `lang` (an e-mail to a contact in their language: text, PDF and QR-bill alike)."""
+    else exactly `lang` (an e-mail to a contact in their language: text, PDF and QR-bill alike). A reminder
+    (`level` 1 or 2) asks for `open_cents` by `due_on`."""
     f = f or fee_settings(s)
     head = head or letterhead(s)
     payer = s.get(Member, item.payer_member_id) if item.payer_member_id else None
@@ -197,17 +212,21 @@ def build(s: Session, run: FeeRun, item: FeeItem, lang: str, f: FeeSettings | No
     account = club_account(s, f)
     ref = reference(run, item, account)
     method = _method(item)
+    if level and method == "sepa":
+        method = "transfer"  # a reminder of a returned debit asks for a transfer
+    amount = item.amount_cents if open_cents is None else open_cents
     kind: QrKind = qr_kind(run.currency, account) if method == "transfer" else ""
     payload = ""
     if kind == "epc":
         payload = qrpay.epc_payload(qrpay.EpcTransfer(
-            name=account.name, iban=account.iban, bic=account.bic, amount_minor=item.amount_cents, reference=ref,
+            name=account.name, iban=account.iban, bic=account.bic, amount_minor=amount, reference=ref,
             note=_note(run, head.short, lang)))
     elif kind == "swiss":
         payload = qrpay.swiss_payload(qrpay.SwissBill(
-            iban=account.iban, creditor=account.address(), currency=run.currency, amount_minor=item.amount_cents,
+            iban=account.iban, creditor=account.address(), currency=run.currency, amount_minor=amount,
             reference=ref, message=_note(run, head.short, lang), debtor=_debtor(payer)))
-    return Request(run, item, payer, lang, account, ref, method, kind, payload, head)
+    return Request(run, item, payer, lang, account, ref, method, kind, payload, head, level, amount,
+                   due_on if due_on is not None else (run.due_on or ""))
 
 
 def _address(m: Member) -> list[str]:
@@ -216,16 +235,26 @@ def _address(m: Member) -> list[str]:
 
 def document(r: Request, sepa_on: bool = True) -> pdfs.Document:
     lang, run, item = r.lang, r.run, r.item
-    amount = money.format_amount(item.amount_cents, run.currency, lang)
-    due = shown(run.due_on, lang) if run.due_on else ""
-    doc = pdfs.Document(title=text_of("pr_title", lang), club=r.head.name, logo=r.head.logo,
+    amount = money.format_amount(r.open_cents, run.currency, lang)
+    due = shown(r.due, lang) if r.due else ""
+    title = text_of(f"pr_title_reminder{r.level}", lang) if r.level else text_of("pr_title", lang)
+    doc = pdfs.Document(title=title, club=r.head.name, logo=r.head.logo,
                         footer=text_of("doc_footer", lang, r.head.name,
                                        shown((run.finalized_at or run.created_at)[:10], lang)),
                         transliteration_note=text_of("doc_transliterated", lang))
     doc.sections.append(pdfs.Section(text_of("pr_to", lang), [("", "\n".join(_address(r.payer)))]))
     rows = [(what, money.format_amount(cents, run.currency, lang)) for what, cents in _positions(item, lang)]
-    rows.append((text_of("pr_total", lang), amount))
-    doc.sections.append(pdfs.Section(text_of("pr_fees", lang, _period(run, lang)), rows))
+    rows.append((text_of("pr_total", lang), money.format_amount(item.amount_cents, run.currency, lang)))
+    if r.open_cents != item.amount_cents:
+        rows.append((text_of("pr_paid_already", lang),
+                     money.format_amount(item.amount_cents - r.open_cents, run.currency, lang)))
+        rows.append((text_of("pr_still_open", lang), amount))
+    heading = text_of("pr_further", lang, _period(run, lang)) if run.kind == "extra" else \
+        text_of("pr_fees", lang, _period(run, lang))
+    doc.sections.append(pdfs.Section(heading, rows))
+    if r.level:
+        doc.sections.append(pdfs.Section(text_of("pr_reminder_head", lang),
+                                         [("", text_of(f"pr_reminder_text{r.level}", lang))]))
     intro = text_of("pr_cash_intro" if r.method == "cash" else "pr_transfer_intro", lang, amount, due)
     pay = pdfs.Section(text_of("pr_how", lang), [("", intro), (text_of("pr_amount", lang), amount)],
                        keep_together=True)
@@ -268,9 +297,30 @@ class RunNotFinal(Exception):
     """The run of a queued payment request is no longer final (cancelled): the e-mail must not go out."""
 
 
-def mail(s: Session, item_id: int, lang: str, name: str) -> tuple[str, str, list[tuple[str, str, bytes]]]:
-    """The e-mail of one payment request in the recipient's language: subject, text and attachments (PDF, and the
-    QR code as PNG). Raises RunNotFinal if the run was cancelled meanwhile."""
+class PaidMeanwhile(Exception):
+    """A queued reminder's claim has been paid (or settled) meanwhile: the e-mail must not go out."""
+
+
+def reminder_args(s: Session, item: FeeItem, level: int) -> tuple[int, str]:
+    """What a reminder of `level` asks for now (the open amount) and by when (as recorded with the reminder).
+    Raises PaidMeanwhile when nothing is owed any more."""
+    from .payments import core
+    from .payments.models import PaymentReminder
+
+    state = core.claim(s, item.id)
+    if state.state not in core.OWED or state.open_cents <= 0:
+        raise PaidMeanwhile()
+    due = s.scalar(select(PaymentReminder.due_on).where(PaymentReminder.item_id == item.id,
+                                                        PaymentReminder.level == level)
+                   .order_by(PaymentReminder.id.desc()).limit(1))
+    return state.open_cents, due or ""
+
+
+def mail(s: Session, item_id: int, lang: str, name: str, level: int = 0) -> tuple[str, str, list[tuple[str, str,
+                                                                                                     bytes]]]:
+    """The e-mail of one payment request (or reminder, `level` 1 or 2) in the recipient's language: subject, text
+    and attachments (PDF, and the QR code as PNG). Raises RunNotFinal if the run was cancelled meanwhile,
+    PaidMeanwhile if a reminded claim is settled."""
     item = s.get(FeeItem, item_id)
     run = s.get(FeeRun, item.run_id) if item else None
     if item is None or run is None:
@@ -278,11 +328,16 @@ def mail(s: Session, item_id: int, lang: str, name: str) -> tuple[str, str, list
     if run.status != "final":
         raise RunNotFinal()
     lang = lang if lang in LANGUAGES else "en"
-    r = build(s, run, item, lang, payer_language=False)
-    amount = money.format_amount(item.amount_cents, run.currency, lang)
-    due = shown(run.due_on, lang) if run.due_on else ""
+    if level:
+        open_cents, due_on = reminder_args(s, item, level)
+        r = build(s, run, item, lang, payer_language=False, level=level, open_cents=open_cents, due_on=due_on)
+    else:
+        r = build(s, run, item, lang, payer_language=False)
+    amount = money.format_amount(r.open_cents, run.currency, lang)
+    due = shown(r.due, lang) if r.due else ""
     period = _period(run, lang)
     lines = [text_of("pr_mail_hello", lang, name), "",
+             text_of(f"pr_mail_reminder{level}", lang, period, _names(item), amount) if level else
              text_of("pr_mail_fees", lang, period, _names(item), amount), "",
              text_of("pr_cash_intro" if r.method == "cash" else "pr_transfer_intro", lang, amount, due), ""]
     if r.method == "transfer":
@@ -304,7 +359,7 @@ def mail(s: Session, item_id: int, lang: str, name: str) -> tuple[str, str, list
     if r.payload:
         lines.append(text_of("pr_mail_qr", lang))
         files.append((f"{stem}-qr.png", "image/png", qrpay.png(r.payload, swiss_cross=r.qr == "swiss")))
-    subject = text_of("pr_mail_subject", lang, r.head.short, period)
+    subject = text_of(f"pr_mail_subject_reminder{level}" if level else "pr_mail_subject", lang, r.head.short, period)
     return subject, "\n".join(lines), files
 
 
