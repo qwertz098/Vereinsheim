@@ -351,18 +351,18 @@ def _members(s: Session, a: Audience, day: str) -> tuple[list[Member], list[str]
         if not a.ids or len(groups) != len(set(a.ids)):
             raise CommandError("unknown_group", 400, min(set(a.ids) - {g.id for g in groups}) if a.ids else 0)
         names = sorted((g.name for g in groups), key=fold)
-        query = query.where(member_current(day), Member.id.in_(
+        query = query.where(member_current(day), Member.archived_on.is_(None), Member.id.in_(
             select(MemberGroup.member_id).where(MemberGroup.group_id.in_(a.ids), group_current(day))))
     elif a.kind == "department":
         deps = list(s.scalars(select(Department).where(Department.id.in_(a.ids))))
         if not a.ids or len(deps) != len(set(a.ids)):
             raise CommandError("unknown_department", 400, min(set(a.ids) - {d.id for d in deps}) if a.ids else 0)
         names = sorted((d.name for d in deps), key=fold)
-        query = query.where(member_current(day), Member.id.in_(
+        query = query.where(member_current(day), Member.archived_on.is_(None), Member.id.in_(
             select(MemberDepartment.member_id).where(MemberDepartment.department_id.in_(a.ids),
                                                      department_current(day))))
     else:
-        query = query.where(member_current(day))
+        query = query.where(member_current(day), Member.archived_on.is_(None))
     members = list(s.scalars(query.order_by(Member.last_name.collate("vh_fold"),
                                             Member.first_name.collate("vh_fold"), Member.id)))
     if a.kind == "members":
@@ -615,17 +615,27 @@ def forget_member(s: Session, member_id: int) -> None:
     rows = s.scalars(select(MessageRecipient).where(or_(
         MessageRecipient.member_id == member_id, MessageRecipient.contact_id.in_(contact_ids),
         *(MessageRecipient.people.like(f'%"{k}"%') for k in keys))))
-    full = f"{m.first_name} {m.last_name}"
     touched: set[int] = set()
     for r in rows:
         if keys & set(json.loads(r.people or "[]")) or r.member_id == member_id or r.contact_id in contact_ids:
             r.name, r.about, r.address = "", "", ""
             touched.add(r.message_id)
-    for msg in s.scalars(select(Message).where(Message.id.in_(touched), Message.audience_kind == "members")):
-        names = json.loads(msg.audience_names)
-        if full in names:
-            names[names.index(full)] = ""
+    # chosen by id (the name may have changed since): their place in the names goes, whatever it said
+    chosen = s.scalars(select(Message).where(Message.audience_kind == "members",
+                                             Message.audience_ids.like(f"%{member_id}%")))
+    for msg in chosen:
+        ids, names = json.loads(msg.audience_ids), json.loads(msg.audience_names)
+        if member_id in ids and len(ids) == len(names):
+            names[ids.index(member_id)] = ""
             msg.audience_names = json.dumps(names, ensure_ascii=False)
+            touched.add(msg.id)
+    # a message to nobody else: its subject and text were about this person alone
+    for msg in s.scalars(select(Message).where(Message.id.in_(touched))):
+        others = s.scalar(select(func.count()).select_from(MessageRecipient).where(
+            MessageRecipient.message_id == msg.id, MessageRecipient.name != ""))
+        if not others:
+            msg.subject, msg.body = "", ""
+            msg.body_cleared_at = msg.body_cleared_at or utcnow()
 
 
 def _counts(s: Session, ids: list[int]) -> dict[int, dict[str, int]]:
@@ -781,8 +791,12 @@ def message_send(ctx: Context, p: Compose) -> MessageDetail:
     preview, people = _preview(s, p, ctx.lang)
     _refuse(preview.warnings)
     used = _used(people)
+    chosen = list(s.scalars(select(Member.id).where(Member.id.in_(p.audience.ids)).order_by(
+        Member.last_name.collate("vh_fold"), Member.first_name.collate("vh_fold"), Member.id))) \
+        if p.audience.kind == "members" else []
     m = Message(created_by=ctx.actor, audience_kind=p.audience.kind,
                 audience_names=json.dumps(preview.audience_names, ensure_ascii=False),
+                audience_ids=json.dumps(chosen),
                 channels=",".join(c for c in ("email", "whatsapp") if c in used),
                 whatsapp_mode=cfg.whatsapp_mode if "whatsapp" in used else "", subject=p.subject, body=p.body,
                 reply_to=p.reply_to or cfg.reply_to, lang=ctx.lang, kind=p.kind, route=p.route)

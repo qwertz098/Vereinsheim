@@ -340,6 +340,7 @@ CREATE TABLE message (
     created_by TEXT NOT NULL DEFAULT '',
     audience_kind TEXT NOT NULL,
     audience_names TEXT NOT NULL DEFAULT '[]',
+    audience_ids TEXT NOT NULL DEFAULT '[]',
     channels TEXT NOT NULL,
     whatsapp_mode TEXT NOT NULL DEFAULT '',
     subject TEXT NOT NULL DEFAULT '',

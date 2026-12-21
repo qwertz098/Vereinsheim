@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from . import commands, crypto, links, mailrules, modules, stalwart, worker
 from . import mailserver as ms
 from . import settings as club_settings
+from .archive import check_not_archived
 from .commands import CommandError, Context, FileResult, NotFound, command
 from .dates import today
 from .i18n import message
@@ -786,8 +787,9 @@ def mail_mailbox_create(ctx: Context, p: MailboxIn) -> MailboxCreated:
     s = ctx.session
     cfg, data = ms.load_config(s), ms.load_data(s)
     domain, _ = ms.ready(cfg)
-    if s.get(Member, p.member_id) is None:
+    if (owner := s.get(Member, p.member_id)) is None:
         raise CommandError("unknown_member", 400, p.member_id)
+    check_not_archived(owner)
     if any(b.member_id == p.member_id for b in data.mailboxes):
         raise CommandError("mail_has_mailbox", 409)
     _check_local(s, data, p.local)

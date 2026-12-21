@@ -127,7 +127,7 @@ onMounted(() =>
     <button type="button" @click="filter.import_batch = ''">{{ t("members.importBatchClear") }}</button>
   </p>
   <ErrorNote :error="error || search.error.value" />
-  <p class="muted count">{{ t("members.count", [total]) }}</p>
+  <p class="muted count">{{ t("members.count", total) }}</p>
   <div class="card">
     <p v-if="loaded && !rows.length" class="muted">{{ t("members.none") }}</p>
     <table v-else-if="rows.length" class="list">

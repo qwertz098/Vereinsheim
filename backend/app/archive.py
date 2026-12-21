@@ -11,9 +11,10 @@ good after typing the member's name. Archived members can be deleted for good fr
 
 Retention: from the end of the calendar year of the last day of membership (or of the withdrawal), or of the last
 final fee run that charged the member if that is later (fees are collected after the period: the bookkeeping record
-is younger than the leaving day), the setting's years (default 10, like the German retention of accounting records,
-§ 147 AO). The daily job marks archived members whose period is over; the archive view and the start page show a
-notice. Nothing is ever deleted by itself.
+is younger than the leaving day), the setting's years. Default 10: German law asks to keep books and records 10 years
+and booking vouchers 8 years since 2025 (§ 147 Abs. 3 AO); member and fee records count as records. No legal advice:
+clubs check with their tax adviser. The daily job marks archived members whose period is over; the archive view and
+the start page show a notice. Nothing is ever deleted by itself.
 
 Final deletion runs every forget hook: documents and their files (documents.py), the club's contact persons
 (structure.py), the message log (messages.py), function addresses of the mail server (mailserver.py), prepared
@@ -36,7 +37,7 @@ from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, command
 from .dates import parse, today
 from .db import fold
-from .models import Department, FeeItem, FeeRun, Member, MemberDepartment
+from .models import Department, Family, FeeItem, FeeRun, Member, MemberDepartment, MemberFee
 from .schemas import ById, Empty, In, Ok, Out
 
 log = logging.getLogger("vereinsheim.archive")
@@ -69,10 +70,30 @@ def not_archived() -> ColumnElement[bool]:
     return Member.archived_on.is_(None)
 
 
+def check_not_archived(m: Member | None) -> None:
+    """The one guard of every command that changes a member: an archived record stays as it is (read only) until it
+    is taken out of the archive or the person joins again."""
+    if m is not None and m.archived_on is not None:
+        raise CommandError("member_archived", 409, m.archived_on)
+
+
+def check_may_read(ctx: Context, m: Member | None) -> None:
+    """An archived record is read by those who look after members or fees (Kristian: the treasurer, "Ja, nur
+    lesen"), not by the messages role, who has nothing to send them."""
+    if m is None or m.archived_on is None or ctx.rights is None:
+        return
+    if "members" not in ctx.rights and "fees" not in ctx.rights:
+        raise CommandError("forbidden", 403)
+
+
 def archivable(m: Member, day: date) -> bool:
     """Former members only: left before `day` (not on the leaving day itself, they are still a member), or withdrawn
     before the membership began (it never took effect)."""
     return m.withdrawn_on is not None or (m.left_on is not None and m.left_on < day.isoformat())
+
+
+def _family_paid(s: Session, m: Member) -> str | None:
+    return s.scalar(select(Family.name).where(Family.payer_member_id == m.id).limit(1))
 
 
 def archive_member(s: Session, m: Member) -> None:
@@ -81,6 +102,8 @@ def archive_member(s: Session, m: Member) -> None:
     day = today()
     if not archivable(m, day):
         raise CommandError("archive_current", 409)
+    if (family := _family_paid(s, m)) is not None:  # the family's fees would go to nobody
+        raise CommandError("archive_family_payer", 409, family)
     m.archived_on = day.isoformat()
     mark_due(s, [m])
 
@@ -173,7 +196,48 @@ def hooks() -> list[ForgetHook]:
             exports.forget_member, feeforget.forget_member, *_EXTRA]
 
 
+def check_deletable(s: Session, m: Member) -> None:
+    """What must be settled before a member goes for good: they pay for a family; a draft fee run holds them; for a
+    former member, a fee period of their membership that has no final run yet (the fees are not collected)."""
+    from . import modules
+    from .feeruns import fee_settings
+    from .fees import next_period, period_of
+
+    if (family := _family_paid(s, m)) is not None:
+        raise CommandError("delete_family_payer", 409, family)
+    in_lines = text("EXISTS (SELECT 1 FROM json_each(fee_item.lines) j "
+                    "WHERE json_extract(j.value, '$.member_id') = :mid)").bindparams(mid=m.id)
+    draft = s.scalar(select(FeeRun.id).join(FeeItem).where(
+        FeeRun.status == "draft", (FeeItem.payer_member_id == m.id) | in_lines).limit(1))
+    if draft is not None:
+        raise CommandError("delete_in_draft", 409, draft)
+    if not archivable(m, today()) and m.archived_on is None:
+        return  # a current member deleted by the board: entered by mistake
+    fee_row = s.get(MemberFee, m.id)
+    if not modules.enabled(s).get("fees") or (fee_row is not None and fee_row.exempt):
+        return
+    finals = set(s.execute(select(FeeRun.period_start, FeeRun.period_end).where(
+        FeeRun.status == "final", FeeRun.kind == "main")).all())
+    if not finals:
+        return  # the club does not collect fees with Vereinsheim (yet)
+    first = min(start for start, _ in finals)
+    cfg = fee_settings(s)
+    spans = [(e.joined_on, e.left_on) for e in m.earlier]
+    if m.withdrawn_on is None:
+        spans.append((m.joined_on, m.left_on or today().isoformat()))
+    for joined, left in spans:
+        start = max(joined, first)
+        if start > left:
+            continue
+        period = period_of(date.fromisoformat(start), cfg.period_months, cfg.year_start_month)
+        while period.start.isoformat() <= left:
+            if (period.start.isoformat(), period.end.isoformat()) not in finals:
+                raise CommandError("delete_fees_open", 409, period.start.isoformat(), period.end.isoformat())
+            period = next_period(period, cfg.period_months, cfg.year_start_month)
+
+
 def delete_for_good(s: Session, m: Member) -> None:
+    check_deletable(s, m)
     for hook in hooks():
         hook(s, m.id)
     s.delete(m)
@@ -269,6 +333,7 @@ class ArchiveRow(Out):
     retention_until: date | None
     due: bool  # the retention period is over (marked by the daily job)
     departments: list[str]  # those of the last membership
+    mailbox: str  # the member's mailbox on the club's mail server ("" without one): it stays until deleted there
 
 
 class ArchivePage(Out):
@@ -311,13 +376,18 @@ def member_archive_list(ctx: Context, p: ArchiveQuery) -> ArchivePage:
     members = list(s.scalars(query.order_by(*order, Member.id).limit(p.limit).offset(p.offset)))
     charged = _last_charged(s, [m.id for m in members])
     deps: dict[int, list[str]] = {}
-    for m in members:
-        if m.left_on:
-            for (name,) in s.execute(select(Department.name).join(MemberDepartment).where(
-                    MemberDepartment.member_id == m.id, MemberDepartment.joined_on >= m.joined_on)
-                    .order_by(Department.sort, Department.name.collate("vh_fold"))):
-                if name not in deps.setdefault(m.id, []):
-                    deps[m.id].append(name)
+    joined = {m.id: m.joined_on for m in members}
+    for mid, name, since in s.execute(  # one query for the page: departments of each last membership
+            select(MemberDepartment.member_id, Department.name, MemberDepartment.joined_on).join(Department)
+            .where(MemberDepartment.member_id.in_(list(joined)))
+            .order_by(Department.sort, Department.name.collate("vh_fold"))):
+        if since >= joined[mid] and name not in deps.setdefault(mid, []):
+            deps[mid].append(name)
+    from . import mailserver
+
+    mail = mailserver.load_data(s)
+    domain = mailserver.domain_of(mailserver.load_config(s))[0] if mail.mailboxes else ""
+    boxes = {b.member_id: f"{b.local}@{domain}" for b in mail.mailboxes}
     due = s.scalar(select(func.count()).select_from(Member).where(Member.retention_due_on.is_not(None))) or 0
     return ArchivePage(total=total, due=due, retention_years=cfg.retention_years, items=[ArchiveRow(
         id=m.id, member_no=m.member_no, first_name=m.first_name, last_name=m.last_name,
@@ -325,7 +395,8 @@ def member_archive_list(ctx: Context, p: ArchiveQuery) -> ArchivePage:
         left_on=parse(m.left_on), withdrawn_on=parse(m.withdrawn_on),
         archived_on=date.fromisoformat(m.archived_on or ""),
         retention_until=retention_until(m, cfg.retention_years, charged.get(m.id)),
-        due=m.retention_due_on is not None, departments=deps.get(m.id, [])) for m in members])
+        due=m.retention_due_on is not None, departments=deps.get(m.id, []), mailbox=boxes.get(m.id, ""))
+        for m in members])
 
 
 class DueOut(Out):

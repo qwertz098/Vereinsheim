@@ -370,6 +370,7 @@ class Known(NamedTuple):
     no: str | None
     first: str
     last: str
+    archived: bool = False  # an archived former member: they come back by joining again, not by an import
 
 
 @dataclass
@@ -411,10 +412,13 @@ class Lookup:
         self.by_no: dict[str, Known] = {}
         self.by_ref: dict[str, int] = {}
         self.by_line: dict[int, int] = {}
-        for mid, no, first, last, birth, ref, their_batch, line in s.execute(
+        self.archived: set[int] = set()
+        for mid, no, first, last, birth, ref, their_batch, line, archived in s.execute(
                 select(Member.id, Member.member_no, Member.first_name, Member.last_name, Member.birth_date,
-                       Member.mandate_ref, Member.import_batch, Member.import_line)).all():
-            known = Known(mid, birth, no, fold(first), fold(last))
+                       Member.mandate_ref, Member.import_batch, Member.import_line, Member.archived_on)).all():
+            known = Known(mid, birth, no, fold(first), fold(last), archived is not None)
+            if archived is not None:
+                self.archived.add(mid)
             self.by_name.setdefault((known.first, known.last), []).append(known)
             if no:
                 self.by_no[no.lower()] = known
@@ -625,6 +629,8 @@ def parse_row(line: int, cells: list[Any], columns: list[str], lookup: Lookup, l
             row.problems.append(message("member_no_taken", lang, no))
         if known is not None:
             row.duplicate_of = known.id
+            if known.archived:
+                row.warnings.append(message("import_duplicate_archived", lang, known.no or known.id))
             same_no = bool(no and known.no and no.lower() == known.no.lower())
             row.confirmed = bool(p.get("birth_date") and p.get("birth_date") == known.birth) or same_no
             row.exact = same_no and p.get("birth_date") == known.birth
@@ -989,7 +995,7 @@ def _families(ctx: Context, rows: list[Row], p: ImportRun, result: ImportResult)
         ids: list[int] = []
         for r in members:
             mid = lookup.by_line.get(r.line)
-            if mid is None and r.duplicate_of is not None and r.confirmed:
+            if mid is None and r.duplicate_of is not None and r.confirmed and r.duplicate_of not in lookup.archived:
                 mid = r.duplicate_of
             if mid is not None and mid not in ids:
                 ids.append(mid)

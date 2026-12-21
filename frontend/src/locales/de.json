@@ -174,7 +174,7 @@
     "statusAll": "Alle",
     "allDepartments": "Alle Bereiche",
     "allGroups": "Alle Gruppen",
-    "count": "{0} Mitglieder",
+    "count": "keine Mitglieder | ein Mitglied | {n} Mitglieder",
     "none": "Keine Mitglieder gefunden.",
     "more": "Mehr anzeigen",
     "no": "Mitgl.-Nr.",
@@ -945,7 +945,8 @@
     "prefill": "Bestätigungslinks zeigen die bisherigen Antworten des Mitglieds (sonst nur den Vornamen)",
     "prefillForced": "Vom Server festgelegt (VH_CONSENT_PREFILL); der Schalter hier wirkt nicht.",
     "keepDays": "Nicht angenommene Anmeldungen löschen nach (Tagen)",
-    "returnFeeClause": "Das Mandat sagt, dass Bankgebühren für eine vom Mitglied verschuldete Rücklastschrift weiterberechnet werden"
+    "returnFeeClause": "Das Mandat sagt, dass Bankgebühren für eine vom Mitglied verschuldete Rücklastschrift weiterberechnet werden",
+    "duplicateArchived": "Ein archiviertes früheres Mitglied kommt zurück, indem es auf seiner Seite wieder eintritt (gleicher Datensatz, gleiche Nummer), nicht durch Annehmen dieser Anmeldung als neues Mitglied."
   },
   "brand": {
     "madeWith": "Erstellt mit Vereinsheim"
@@ -1884,8 +1885,10 @@
     "alwaysArchive": "Immer archivieren statt löschen",
     "alwaysArchiveHint": "Dann archiviert „Mitglied löschen“ ein früheres Mitglied stattdessen; endgültig löschen geht nur hier im Archiv.",
     "retentionYears": "Aufbewahrung in Jahren",
-    "retentionHint": "Gezählt ab dem Ende des Jahres, in dem die Mitgliedschaft endete (oder ihr letzter Beitrag eingezogen wurde, wenn später). 10 Jahre verlangt das deutsche Recht für Buchungsbelege. Gelöscht wird nichts von selbst: Es kommt ein Hinweis.",
+    "retentionHint": "Gezählt ab dem Ende des Jahres, in dem die Mitgliedschaft endete (oder ihr letzter Beitrag eingezogen wurde, wenn später). Das deutsche Recht verlangt für Bücher und Aufzeichnungen 10 Jahre, für Buchungsbelege 8 Jahre (seit 2025); Mitglieder- und Beitragsdaten zählen als Aufzeichnungen. Bitte mit eurer Steuerberatung klären; keine Rechtsberatung. Gelöscht wird nichts von selbst: Es kommt ein Hinweis.",
     "settingsBoard": "Diese Einstellungen ändert der Vorstand.",
-    "statusArchived": "Archiviert"
+    "statusArchived": "Archiviert",
+    "noMatch": "Kein archiviertes Mitglied passt zu Suche und Filtern.",
+    "mailboxStays": "Das Postfach {0} bleibt auf dem Mailserver gesperrt; unter Mail löschen."
   }
 }

@@ -247,7 +247,7 @@ def resolve(s: Session, cfg: MailConfig, data: MailData) -> Resolved:
     departments = {d.id: d for d in s.scalars(select(Department))}
     groups = {g.id: g for g in s.scalars(select(SportGroup))}
     resolver = Resolver(s, list(departments.values()), list(groups.values()))
-    current = {m.id: m for m in s.scalars(select(Member).where(member_current(day)))}
+    current = {m.id: m for m in s.scalars(select(Member).where(member_current(day), Member.archived_on.is_(None)))}
     boxes = {b.member_id: b for b in data.mailboxes
              if not effectively_locked(b, current.get(b.member_id) or s.get(Member, b.member_id), cfg, day)}
     r = Resolved()

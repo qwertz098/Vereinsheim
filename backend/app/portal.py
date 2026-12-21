@@ -360,6 +360,7 @@ class Duplicate(Out):
     id: int
     name: str
     member_no: str | None
+    archived: bool = False  # an archived former member: join them again on their page instead of accepting
 
 
 class ApplicationOut(ApplicationRow):
@@ -428,7 +429,8 @@ def _duplicates(s: Session, person: dict) -> list[Duplicate]:
         func.vh_fold(Member.first_name) == func.vh_fold(person["first_name"]),
         func.vh_fold(Member.last_name) == func.vh_fold(person["last_name"]),
         or_(Member.birth_date.is_(None), Member.birth_date == person.get("birth_date"))).limit(5))
-    return [Duplicate(id=m.id, name=f"{m.first_name} {m.last_name}", member_no=m.member_no) for m in rows]
+    return [Duplicate(id=m.id, name=f"{m.first_name} {m.last_name}", member_no=m.member_no,
+                      archived=m.archived_on is not None) for m in rows]
 
 
 @command("application_get", "One sign-up with what the person entered (the IBAN masked), the texts as answered and "

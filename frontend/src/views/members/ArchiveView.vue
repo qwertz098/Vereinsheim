@@ -26,6 +26,7 @@ interface Row {
   retention_until: string | null;
   due: boolean;
   departments: string[];
+  mailbox: string; // the member's mailbox on the club's mail server ("" without one): it stays until deleted under Mail
 }
 interface Page {
   total: number;
@@ -76,6 +77,7 @@ watch(
   },
   { deep: true },
 );
+const filtered = computed(() => !!(filter.q || filter.kind !== "all" || filter.due || filter.left_from || filter.left_to));
 const settingsDirty = computed(() => JSON.stringify(settings.value) !== JSON.stringify(saved.value));
 
 async function more(): Promise<void> {
@@ -145,9 +147,9 @@ onMounted(() =>
     <label class="check"><input v-model="filter.due" type="checkbox" /> {{ t("archive.onlyDue") }}</label>
   </div>
   <ErrorNote :error="error || search.error.value" />
-  <p class="muted count">{{ t("members.count", [page?.total ?? 0]) }}</p>
+  <p class="muted count">{{ t("members.count", page?.total ?? 0) }}</p>
   <div class="card">
-    <p v-if="page && !rows.length" class="muted">{{ t("archive.none") }}</p>
+    <p v-if="page && !rows.length" class="muted">{{ filtered ? t("archive.noMatch") : t("archive.none") }}</p>
     <table v-else-if="rows.length" class="list">
       <thead>
         <tr>
@@ -186,7 +188,7 @@ onMounted(() =>
               <TypedConfirm
                 :name="`${r.first_name} ${r.last_name}`"
                 :busy="busy"
-                :warning="r.due ? '' : t('archive.notDueWarning', [formatDay(r.retention_until, locale)])"
+                :warning="[r.due ? '' : t('archive.notDueWarning', [formatDay(r.retention_until, locale)]), r.mailbox ? t('archive.mailboxStays', [r.mailbox]) : ''].filter(Boolean).join(' ')"
                 @confirm="purge(r, $event)"
                 @cancel="asking = null"
               />

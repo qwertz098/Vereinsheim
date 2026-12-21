@@ -21,14 +21,20 @@ WAKE_SECONDS = 3600
 def run_daily() -> None:
     from . import archive, feeruns
 
-    with db.session(write=True) as s:
-        made = feeruns.auto_draft(s)
-    for run_id in made:
-        log.info("made the draft fee run %s automatically", run_id)
-    with db.session(write=True) as s:  # marks archived members past retention; never deletes
-        due = archive.run_daily(s)
-    if due:
-        log.info("%d archived members are past their retention period", due)
+    try:
+        with db.session(write=True) as s:
+            made = feeruns.auto_draft(s)
+        for run_id in made:
+            log.info("made the draft fee run %s automatically", run_id)
+    except Exception:
+        log.exception("automatic draft fee runs failed")
+    try:  # on its own: a failure above must not stop the archive's marks (and the other way round)
+        with db.session(write=True) as s:  # marks archived members past retention; never deletes
+            due = archive.run_daily(s)
+        if due:
+            log.info("%d archived members are past their retention period", due)
+    except Exception:
+        log.exception("archive retention marks failed")
 
 
 def backup_tick() -> None:

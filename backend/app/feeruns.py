@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from . import commands, crypto, demoguard, fees, filestore, iban, modules, sepa
 from . import settings as club_settings
+from .archive import check_not_archived
 from .commands import CommandError, Context, FileResult, NotFound, command
 from .dates import parse, today
 from .models import (
@@ -399,6 +400,7 @@ def member_fee_update(ctx: Context, p: MemberFeeUpdate) -> MemberFeeOut:
     m = s.get(Member, p.id)
     if m is None:
         raise NotFound()
+    check_not_archived(m)
     row = s.get(MemberFee, m.id) or MemberFee(member_id=m.id)
     if "category_id" in p.model_fields_set:
         if p.category_id is not None and s.get(FeeCategory, p.category_id) is None:
@@ -623,6 +625,7 @@ class WaiveIn(In):
 def admission_waive(ctx: Context, p: WaiveIn) -> AdmissionOut:
     modules.require(ctx, MODULE)
     s = ctx.session
+    check_not_archived(s.get(Member, p.member_id))
     due = next((d for d in admissions_due(s, fee_settings(s), _rates(s), member_ids=[p.member_id])
                 if d.department_id == p.department_id and d.due_on == p.due_on), None)
     if due is None:
@@ -739,7 +742,10 @@ def _facts(s: Session, period: fees.Period) -> tuple[list[fees.MemberFacts], dic
     earlier = select(MemberPeriod.member_id).where(MemberPeriod.joined_on <= end, MemberPeriod.left_on >= start)
     members = list(s.scalars(select(Member).where(
         ((Member.joined_on <= end) & ((Member.left_on.is_(None)) | (Member.left_on >= start)))
-        | Member.id.in_(earlier)).options(selectinload(Member.earlier))))
+        | Member.id.in_(earlier))
+        # an archived member counts only in periods begun before the archiving (they had left by then anyway)
+        .where(or_(Member.archived_on.is_(None), Member.archived_on > start))
+        .options(selectinload(Member.earlier))))
     ids = [m.id for m in members]
     deps: dict[int, list[tuple[int, date, date | None]]] = {}
     for md in s.scalars(select(MemberDepartment).where(MemberDepartment.member_id.in_(ids))):
@@ -1060,8 +1066,8 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
     debits = []
     for item in collectable:
         payer = s.get(Member, item.payer_member_id) if item.payer_member_id else None
-        if payer is None:
-            continue
+        if payer is None:  # deleted since the draft was made: the run must be made again, never a silent gap
+            raise CommandError("payer_missing", 409, item.payer_name)
         debit = _debit(run, item, payer, f, club)
         item.end_to_end_id, item.mandate_ref, item.iban_hint = debit.end_to_end_id, debit.mandate_id, payer.iban_hint
         debits.append(debit)
@@ -1077,6 +1083,9 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
     run.file_cents, run.file_count = sum(d.amount_cents for d in debits), len(debits)
     _charge_admissions(s, run, f)
     s.flush()
+    from . import archive
+
+    archive.mark_due(s)  # a final run can move the retention of archived members it charged
     return _run_detail(s, run)
 
 

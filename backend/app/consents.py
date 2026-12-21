@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from . import links
 from . import settings as club_settings
+from .archive import check_not_archived
 from .commands import CommandError, Context, NotFound, command
 from .config import settings
 from .dates import today
@@ -311,8 +312,10 @@ class RecordIn(In):
          output=MemberConsents, method="POST", path="/members/{id}/consents", tag="consents")
 def member_consents_record(ctx: Context, p: RecordIn) -> MemberConsents:
     s = ctx.session
-    if s.get(Member, p.id) is None:
+    m = s.get(Member, p.id)
+    if m is None:
         raise NotFound()
+    check_not_archived(m)
     current = {t.id for t in current_texts(s)}
     if set(p.answers) - current:
         raise CommandError("consent_outdated", 409)

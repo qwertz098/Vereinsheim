@@ -39,6 +39,11 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   catch-all route in `frontend/src/views/site/`, editing in `views/homepage/`. Markdown is rendered on the server
   (`markdown.py`, no raw HTML); pictures are made anew with Pillow (`images.py`); a photo is public only when
   published content uses it and everybody tagged agreed (`consent.py`, topics chosen in `topics.py`).
+- **Archive:** `app/archive.py`: former members archived (hidden everywhere, data kept, statistics of earlier days
+  count them), the guard `check_not_archived` in every command that changes a member, retention marks by the daily
+  job, final deletion (right `members.delete`, board, typed name) through the forget hooks; a module from another
+  branch registers its own with `archive.on_forget`. Fee runs keep deleted people until their own retention ends
+  (`app/feeforget.py`).
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in

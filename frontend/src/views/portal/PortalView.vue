@@ -35,7 +35,7 @@ interface Detail extends Row {
   mandate_agreed: boolean;
   answers: { id: number; title: string; version: number; current: boolean; agreed: boolean }[];
   message: string;
-  possible_duplicates: { id: number; name: string; member_no: string | null }[];
+  possible_duplicates: { id: number; name: string; member_no: string | null; archived: boolean }[];
 }
 interface Settings {
   prefill_answers: boolean;
@@ -135,7 +135,9 @@ onMounted(() => run(load));
         {{ t("portal.duplicates") }}
         <template v-for="(m, i) in open.possible_duplicates" :key="m.id">
           <template v-if="i">, </template><RouterLink :to="{ name: 'member', params: { id: m.id } }">{{ m.name }}<template v-if="m.member_no"> ({{ m.member_no }})</template></RouterLink>
+          <span v-if="m.archived" class="muted"> · {{ t("archive.statusArchived") }}</span>
         </template>
+        <template v-if="open.possible_duplicates.some((m) => m.archived)"><br />{{ t("portal.duplicateArchived") }}</template>
       </p>
       <dl class="facts">
         <template v-if="open.person">

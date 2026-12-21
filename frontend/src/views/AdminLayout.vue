@@ -164,10 +164,11 @@ nav a.router-link-active {
   margin: 0 auto;
   padding: 16px;
 }
-/* Desktop: one row. The menu wraps inside its own box when it is long, so the help link, language and the user's
-   name stay together at the right instead of the name falling onto a line of its own; the help link shows only
-   its icon where the row is tight. */
-@media (min-width: 720px) {
+/* Wide screens: one row. The menu wraps inside its own box when it is long, so the help link, language and the
+   user's name stay together at the right instead of the name falling onto a line of its own; help and settings show
+   only their icon (name as title and label) until the row is wide enough for all texts. Below 1000 px the header
+   wraps as before: the menu takes a row of its own. */
+@media (min-width: 1000px) {
   .top {
     flex-wrap: nowrap;
   }
@@ -193,8 +194,7 @@ nav a.router-link-active {
     text-overflow: ellipsis;
   }
 }
-@media (min-width: 720px) and (max-width: 1399px) {
-  /* help and settings: icon only, the name stays as title and label */
+@media (min-width: 1000px) and (max-width: 1599px) {
   .help-text {
     display: none;
   }

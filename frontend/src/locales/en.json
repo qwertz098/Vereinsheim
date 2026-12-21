@@ -174,7 +174,7 @@
     "statusAll": "All",
     "allDepartments": "All departments",
     "allGroups": "All groups",
-    "count": "{0} members",
+    "count": "no members | one member | {n} members",
     "none": "No members found.",
     "more": "Show more",
     "no": "Member no.",
@@ -945,7 +945,8 @@
     "prefill": "Confirmation links show the member's earlier answers (else only the first name)",
     "prefillForced": "Set by the server (VH_CONSENT_PREFILL); the switch here has no effect.",
     "keepDays": "Delete sign-ups not accepted after (days)",
-    "returnFeeClause": "The mandate says that bank fees for a return debit the member is responsible for are passed on"
+    "returnFeeClause": "The mandate says that bank fees for a return debit the member is responsible for are passed on",
+    "duplicateArchived": "An archived former member comes back by joining again on their page (same record and number), not by accepting this sign-up as a new member."
   },
   "brand": {
     "madeWith": "Made with Vereinsheim"
@@ -1884,8 +1885,10 @@
     "alwaysArchive": "Always archive instead of deleting",
     "alwaysArchiveHint": "Then “Delete member” archives a former member instead; deleting for good is only possible here in the archive.",
     "retentionYears": "Retention in years",
-    "retentionHint": "Counted from the end of the year in which the membership ended (or its last fee was collected, if later). 10 years is what German law asks for accounting records. Nothing is deleted by itself: you get a notice.",
+    "retentionHint": "Counted from the end of the year in which the membership ended (or its last fee was collected, if later). German law asks to keep books and records 10 years and booking vouchers 8 years (since 2025); member and fee records count as records. Please check with your tax adviser; this is no legal advice. Nothing is deleted by itself: you get a notice.",
     "settingsBoard": "The board changes these settings.",
-    "statusArchived": "Archived"
+    "statusArchived": "Archived",
+    "noMatch": "No archived member matches the search and filters.",
+    "mailboxStays": "The mailbox {0} stays locked on the mail server; delete it under Mail."
   }
 }

@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from . import crypto, demoguard, iban, links
 from . import settings as club_settings
+from .archive import check_may_read, check_not_archived
 from .commands import CommandError, Context, NotFound, command
 from .dates import age_on, iso, parse, today
 from .feeruns import leaving_day
@@ -542,12 +543,6 @@ def _check(m: Member) -> None:
                 raise CommandError("department_overlap", 400)
 
 
-def check_not_archived(m: Member) -> None:
-    """Archived members are kept as they are: unarchive first (or join again)."""
-    if m.archived_on is not None:
-        raise CommandError("member_archived", 409, m.archived_on)
-
-
 def _load(s: Session, member_id: int) -> Member:
     m = s.get(Member, member_id)
     if m is None:
@@ -711,7 +706,9 @@ def member_search(ctx: Context, p: SearchQuery) -> MemberHits:
 @command("member_get", "One member with contacts, departments, groups and masked bank data.", input=ById,
          output=MemberOut, method="GET", path="/members/{id}", tag="members")
 def member_get(ctx: Context, p: ById) -> MemberOut:
-    return member_out(ctx.session, _load(ctx.session, p.id))
+    m = _load(ctx.session, p.id)
+    check_may_read(ctx, m)
+    return member_out(ctx.session, m)
 
 
 @command("member_create", "Add a member. Without a member number the next one is taken (numbers are never handed "
@@ -803,7 +800,9 @@ class MemberDeleted(Out):
 
 @command("member_delete", "Delete a member, for example someone entered by mistake or a former member whose data "
          "must go. With the setting \"always archive\" a former member is archived instead (answer: archived). "
-         "Otherwise only the board deletes, for good, with `confirm` = the member's name. Members who simply leave "
+         "Otherwise (and for a current member entered by mistake) only the board deletes, for good, with `confirm` = "
+         "the member's name; refused while they pay for a family, are in a draft fee run, or (former members) a fee "
+         "period of their membership has no final run yet. Members who simply leave "
          "get a leaving date instead.", input=MemberDeleteIn, output=MemberDeleted, method="DELETE",
          path="/members/{id}", tag="members")
 def member_delete(ctx: Context, p: MemberDeleteIn) -> MemberDeleted:
@@ -814,9 +813,11 @@ def member_delete(ctx: Context, p: MemberDeleteIn) -> MemberDeleted:
     if archive.load(s).always_archive:
         if m.archived_on is not None:
             raise CommandError("already_archived", 409, m.archived_on)
-        archive.archive_member(s, m)
-        ctx.audit_target = str(m.id)
-        return MemberDeleted(archived=True)
+        if archive.archivable(m, today()) or not archive.may_delete(ctx):
+            archive.archive_member(s, m)  # a current member: refused there, unless the board deletes below
+            ctx.audit_target = str(m.id)
+            return MemberDeleted(archived=True)
+        # a current member is no former member to archive: the board deletes one entered by mistake for good
     if not archive.may_delete(ctx):
         raise CommandError("forbidden", 403)
     if not archive.name_matches(m, p.confirm):
@@ -866,6 +867,7 @@ def member_rejoin(ctx: Context, p: RejoinIn) -> MemberOut:
 def member_rejoin_undo(ctx: Context, p: ById) -> MemberOut:
     s = ctx.session
     m = _load(s, p.id)
+    check_not_archived(m)
     if not m.earlier:
         raise CommandError("not_rejoined", 409)
     if (run_id := _charged_in(s, m)) is not None:
@@ -929,6 +931,7 @@ def cancel_membership(s: Session, m: Member, notice_on: date, left_on: date | No
     """Record a cancellation received on `notice_on`: the last day (default: the earliest by the notice rules), every
     department membership ends with it; before the start a withdrawal instead (no last day, no fees). Open
     cancellation links of the member stop working. Returns what happened and the last day."""
+    check_not_archived(m)
     if m.withdrawn_on is not None:
         raise CommandError("already_withdrawn", 409, m.withdrawn_on)
     outcome = outcome_of(m, notice_on)
@@ -956,6 +959,7 @@ def cancel_membership(s: Session, m: Member, notice_on: date, left_on: date | No
 def take_back_cancellation(s: Session, m: Member, by: str) -> MemberDocument:
     """The member stays after all: notice and last day (or the withdrawal) are cleared, department memberships that
     ended with the cancellation run on, and the document is marked as taken back (it stays as a record)."""
+    check_not_archived(m)
     doc_id = cancellation_on_file(s, m)
     doc = s.get(MemberDocument, doc_id) if doc_id is not None else None
     if doc is None:
@@ -993,6 +997,7 @@ def member_leaving_date(ctx: Context, p: LeavingIn) -> LeavingOut:
          right="bank")
 def member_bank_get(ctx: Context, p: ById) -> BankOut:
     m = _load(ctx.session, p.id)
+    check_may_read(ctx, m)
     try:
         plain = crypto.decrypt(m.iban_enc)
     except crypto.InvalidToken as exc:

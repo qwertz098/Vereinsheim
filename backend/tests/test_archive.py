@@ -23,10 +23,18 @@ from app.models import (
     StoredFile,
 )
 
+from .test_mailserver import fake, mail  # noqa: F401 - fixtures
 from .test_portal import texts
 from .test_roles import _account
 
 API = "/api/v1"
+
+
+@pytest.fixture(autouse=True)
+def no_extra_hooks():
+    """Hooks registered by a test (archive.on_forget) end with it."""
+    yield
+    archive._EXTRA.clear()
 
 
 def day(offset: int) -> str:
@@ -250,11 +258,16 @@ def test_always_archive_turns_delete_into_archive(admin):
     assert admin.get(f"{API}/members/{m['id']}").json()["archived_on"] == day(0)
     assert delete(admin, m["id"], "Fritz Früher").json()["code"] == "already_archived"
     current = member(admin, "Anna")
-    assert delete(admin, current["id"], "Anna Muster").json()["code"] == "archive_current"
+    # a current member is no former member: the membership role is refused ...
+    assert delete(ms, current["id"], "Anna Muster").json()["code"] == "archive_current"
     assert admin.get(f"{API}/members/{current['id']}").status_code == 200
+    # ... the board deletes one entered by mistake for good, with the typed name (review, finding 3)
+    assert delete(admin, current["id"]).json()["code"] == "delete_confirm"
+    assert delete(admin, current["id"], "Anna Muster").json() == {"ok": True, "archived": False}
     # off again: deleting deletes
     admin.patch(f"{API}/members/archive/settings", json={"always_archive": False})
-    assert delete(admin, current["id"], "Anna Muster").json()["archived"] is False
+    other = former(admin, "Otto")
+    assert delete(admin, other["id"], "Otto Früher").json()["archived"] is False
 
 
 def test_purge_only_archived_board_only_with_name(admin):
@@ -324,15 +337,12 @@ def test_final_deletion_runs_every_hook(admin):
         log = list(s.scalars(select(MessageRecipient).order_by(MessageRecipient.id)))
         assert [(r.name, r.about, r.address) for r in log[:2]] == [("", "", ""), ("", "", "")]
         assert log[2].name == "Ole Anders" and len(rows) == 1  # the others stay, statuses too
-        assert json.loads(s.get(Message, message_id).audience_names) == ["", "Ole Anders"]
         assert mailserver.load_data(s).addresses[0].member_ids == [other["id"]]  # mail function address
     club = admin.get(f"{API}/club/contacts").json()  # club contact person
     assert club["own_contact_member_id"] is None and club["deputy"]["member_id"] == other["id"]
     assert seen == [child["id"]]  # hooks of other modules
     detail = admin.get(f"{API}/messages/{message_id}").json()
     assert "(deleted person)" in [r["name"] for r in detail["recipients"]]
-    assert detail["audience_names"] == ["(deleted person)", "Ole Anders"]
-    archive._EXTRA.clear()
 
 
 # --- retention -------------------------------------------------------------------------------------------------------
@@ -499,9 +509,12 @@ def test_fee_runs_are_anonymised_after_their_retention(admin, monkeypatch):
     run = admin.post(f"{API}/fees/runs", json={"period_start": "2026-01-01"}).json()
     admin.post(f"{API}/fees/runs/{run['id']}/finalize", json={"collection_date": WHEN})
     # Eva (who paid for the family) and her son leave, are archived and deleted for good
+    # (at the end of the half-year the run collected, and the family has no payer any more)
     with db.session(write=True) as s:
         for mid in (mum["id"], kid["id"]):
-            s.get(Member, mid).left_on = day(-1)
+            s.get(Member, mid).left_on = "2026-06-30"
+    family = admin.get(f"{API}/members/{mum['id']}").json()["family"]["id"]
+    admin.patch(f"{API}/families/{family}", json={"payer_member_id": None})
     for m in (mum, kid):
         assert archive_it(admin, m["id"]).status_code == 200
         assert purge(admin, m["id"], f"{m['first_name']} Muster").status_code == 200
@@ -544,3 +557,249 @@ def _fee_run(run_id: int) -> FeeRun:
         run = s.get(FeeRun, run_id)
         s.expunge(run)
         return run
+
+
+
+# --- review of the archive (Fable), each finding with its regression test --------------------------------------------
+
+def test_every_change_of_an_archived_member_is_refused(admin):
+    """Finding 1: one guard in every command that changes a member."""
+    from .test_portal import texts as consent_texts
+
+    privacy, _ = consent_texts(admin)
+    admin.patch(f"{API}/fees/settings", json={"creditor_name": "TSV", "creditor_iban": "DE02120300000000202051",
+                                               "creditor_id": "DE98ZZZ09999999999"})
+    m = member(admin, "Wanda", joined=day(20))
+    admin.post(f"{API}/members/{m['id']}/cancel", json={"notice_on": day(0), "via": "letter"})  # withdrawn
+    left = former(admin, "Lutz", left="2020-06-30")
+    admin.post(f"{API}/members/{left['id']}/rejoin", json={"joined_on": "2021-01-01"})
+    admin.patch(f"{API}/members/{left['id']}", json={"left_on": day(-1)})
+    for x in (m, left):
+        assert archive_it(admin, x["id"]).status_code == 200
+    calls = [
+        ("POST", f"/members/{m['id']}/cancel/withdraw", {}),  # would make the withdrawn person a member again
+        ("POST", f"/members/{left['id']}/cancel", {"notice_on": day(0), "via": "letter"}),
+        ("POST", f"/members/{m['id']}/cancel-link", {}),
+        ("POST", f"/members/{m['id']}/consents", {"answers": {str(privacy["id"]): True}}),
+        ("PATCH", f"/members/{m['id']}/fee", {"exempt": True}),
+        ("PUT", "/fees/admissions/waiver", {"member_id": m["id"], "department_id": None, "due_on": m["joined_on"],
+                                            "waived_all": True, "reason": "x"}),
+        ("POST", f"/members/{left['id']}/rejoin/undo", {}),
+        ("PATCH", f"/members/{m['id']}", {"city": "Bonn"}),
+    ]
+    for method, path, body in calls:
+        r = admin.request(method, API + path, json=body)
+        assert r.status_code == 409 and r.json()["code"] == "member_archived", (path, r.text)
+    with db.session() as s:
+        assert s.get(Member, m["id"]).withdrawn_on is not None
+
+
+def test_archived_member_gets_no_mailbox(mail):  # noqa: F811 - the fixture
+    """Finding 1: mail_mailbox_create uses the shared guard."""
+    m = former(mail)
+    archive_it(mail, m["id"])
+    r = mail.post(f"{API}/mail/mailboxes", json={"member_id": m["id"], "local": "fritz"})
+    assert r.status_code == 409 and r.json()["code"] == "member_archived", r.text
+
+
+def test_message_audiences_leave_archived_out(admin):
+    """Finding 1: group, department and club audiences."""
+    dep = admin.post(f"{API}/departments", json={"name": "Ball"}).json()["id"]
+    grp = admin.post(f"{API}/groups", json={"name": "U10", "department_id": dep}).json()["id"]
+    member(admin, "Bleibt", email="b@x.org", departments=[{"department_id": dep, "joined_on": "2015-01-01"}],
+           groups=[{"group_id": grp}])
+    gone = former(admin, "Weg", email="w@x.org", departments=[{"department_id": dep, "joined_on": "2015-01-01"}],
+                  groups=[{"group_id": grp}])
+    archive_it(admin, gone["id"])
+    for audience in ({"kind": "group", "ids": [grp]}, {"kind": "department", "ids": [dep]}, {"kind": "club"}):
+        r = admin.post(f"{API}/messages/preview", json={"audience": audience, "subject": "S", "body": "B",
+                                                         "kind": "info", "route": "email"})
+        assert r.status_code == 200, r.text
+        assert [p["name"] for p in r.json()["people"]] == ["Bleibt Muster"], audience
+
+
+def test_archived_member_is_still_charged_for_the_period_they_left_in(admin):
+    """Finding 1 (fee-run selection): archived members count only in periods begun before the archiving."""
+    from .test_feeruns import CREDITOR, SIGNED
+
+    admin.patch(f"{API}/fees/settings", json=CREDITOR)
+    admin.post(f"{API}/fees/rates", json={"amount_cents": 6000, "valid_from": "2020-01-01"})
+    m = former(admin, iban="DE89370400440532013000", account_holder="Fritz Früher", mandate_signed_on=SIGNED)
+    archive_it(admin, m["id"])
+    start = date(today().year, 1 if today().month <= 6 else 7, 1)
+    if day(-1) < start.isoformat():  # left in the previous period: that one, then
+        start = date(start.year - (start.month == 1), 7 if start.month == 1 else 1, 1)
+    run = admin.post(f"{API}/fees/runs", json={"period_start": start.isoformat(), "unfinished_ok": True}).json()
+    assert [i["payer_name"] for i in run["items"]] == ["Fritz Früher"], run
+
+
+def test_archived_page_reading_rights(admin):
+    """Finding 6: the treasurer reads (Kristian: "Ja, nur lesen"), the messages role does not."""
+    m = former(admin, iban="DE89370400440532013000", account_holder="Fritz Früher")
+    archive_it(admin, m["id"])
+    _, cash = _account(admin, "kasse", ["treasurer"])
+    _, post = _account(admin, "post", ["messages"])
+    assert cash.get(f"{API}/members/{m['id']}").status_code == 200
+    assert cash.get(f"{API}/members/{m['id']}/bank").status_code == 200
+    assert cash.get(f"{API}/members/{m['id']}/documents").status_code == 200
+    r = cash.patch(f"{API}/members/{m['id']}", json={"account_holder": "X"})
+    assert r.status_code == 409 and "board or the membership role" in r.json()["detail"]
+    for path in ("", "/documents"):
+        assert post.get(f"{API}/members/{m['id']}{path}").status_code == 403
+    active = member(admin, "Anna")
+    assert post.get(f"{API}/members/{active['id']}").status_code == 200  # only archived records are closed
+
+
+def test_family_payer_is_neither_archived_nor_deleted(admin):
+    """Findings 4 and 5."""
+    payer = former(admin, "Paul")
+    kid = former(admin, "Kim")
+    fam = admin.post(f"{API}/families", json={"name": "Früher", "member_ids": [payer["id"], kid["id"]],
+                                              "payer_member_id": payer["id"]}).json()
+    r = archive_it(admin, payer["id"])
+    assert r.status_code == 409 and r.json()["code"] == "archive_family_payer" and "Früher" in r.json()["detail"]
+    assert delete(admin, payer["id"], "Paul Früher").json()["code"] == "delete_family_payer"
+    admin.patch(f"{API}/families/{fam['id']}", json={"payer_member_id": None})
+    assert archive_it(admin, payer["id"]).status_code == 200
+
+
+def test_delete_refused_while_fees_are_open_or_in_a_draft(admin, monkeypatch):
+    """Finding 4: no fees get lost, and a missing payer stops the finalisation."""
+    from .test_feeruns import CREDITOR, SIGNED, WHEN
+
+    admin.patch(f"{API}/fees/settings", json=CREDITOR)
+    admin.post(f"{API}/fees/rates", json={"amount_cents": 6000, "valid_from": "2020-01-01"})
+    bank = {"iban": "DE89370400440532013000", "mandate_signed_on": SIGNED}
+    stay = member(admin, "Bleibt", joined="2024-01-01", account_holder="Bleibt Muster", **bank)
+    gone = member(admin, "Geht", joined="2024-01-01", left_on="2024-12-31", account_holder="Geht Muster", **bank)
+    first = admin.post(f"{API}/fees/runs", json={"period_start": "2024-01-01"}).json()
+    # in a draft fee run
+    assert delete(admin, gone["id"], "Geht Muster").json()["code"] == "delete_in_draft"
+    admin.post(f"{API}/fees/runs/{first['id']}/finalize", json={"collection_date": WHEN})
+    # H2 2024 has no final run yet: its fees are not collected
+    r = delete(admin, gone["id"], "Geht Muster")
+    assert r.json()["code"] == "delete_fees_open" and r.json()["args"][0] == "2024-07-01"
+    second = admin.post(f"{API}/fees/runs", json={"period_start": "2024-07-01"}).json()
+    admin.post(f"{API}/fees/runs/{second['id']}/finalize", json={"collection_date": WHEN})
+    assert delete(admin, gone["id"], "Geht Muster").json() == {"ok": True, "archived": False}
+    # a payer deleted after a draft was made: finalising stops instead of leaving them out silently
+    third = admin.post(f"{API}/fees/runs", json={"period_start": "2025-01-01"}).json()
+    with db.session(write=True) as s:  # deleted behind the draft's back (the delete command refuses that)
+        s.delete(s.get(Member, stay["id"]))
+    from app import feeruns
+
+    monkeypatch.setattr(feeruns, "_fingerprint", lambda _: "same")  # past the check for changed data
+    r = admin.post(f"{API}/fees/runs/{third['id']}/finalize", json={"collection_date": WHEN})
+    assert r.status_code == 409 and r.json()["code"] == "payer_missing"
+
+
+def test_message_log_forgets_by_id_also_an_old_name(admin):
+    """Finding 7: chosen members by stored id (the name changed since); a message to them alone loses its text."""
+    from .test_messages import setup_mail
+
+    setup_mail(admin)
+    m = former(admin, "Fritz", email="f@x.org")
+    o = member(admin, "Ole", email="o@x.org")
+    alone = admin.post(f"{API}/messages", json={"audience": {"kind": "members", "ids": [m["id"]]},
+                                                 "subject": "Für dich", "body": "Persönlich", "kind": "duty",
+                                                 "route": "email"}).json()
+    both = admin.post(f"{API}/messages", json={"audience": {"kind": "members", "ids": [m["id"], o["id"]]},
+                                                "subject": "Euch", "body": "Beide", "kind": "duty",
+                                                "route": "email"}).json()
+    admin.patch(f"{API}/members/{m['id']}", json={"first_name": "Fred"})  # renamed after the message went out
+    archive_it(admin, m["id"])
+    assert purge(admin, m["id"], "Fred Früher").status_code == 200
+    with db.session() as s:
+        a, b = s.get(Message, alone["id"]), s.get(Message, both["id"])
+        assert (a.subject, a.body) == ("", "") and a.body_cleared_at is not None
+        assert json.loads(b.audience_names) == ["", "Ole Muster"] and b.subject == "Euch"
+        names = sorted(r.name for r in s.scalars(select(MessageRecipient)))
+    assert names == ["", "", "Ole Muster"]
+
+
+def test_finalising_a_run_updates_the_marks(admin):
+    """Finding 11: a final run can change the retention of archived members; the marks follow at once."""
+    from .test_feeruns import CREDITOR, WHEN
+
+    admin.patch(f"{API}/fees/settings", json=CREDITOR)
+    admin.post(f"{API}/fees/rates", json={"amount_cents": 6000, "valid_from": "2020-01-01"})
+    member(admin, "Zahlt", iban="DE89370400440532013000", account_holder="Zahlt Muster",
+           mandate_signed_on=(today() - timedelta(days=30)).isoformat())
+    m = former(admin, left="2001-01-31")
+    archive_it(admin, m["id"])
+    with db.session(write=True) as s:
+        s.get(Member, m["id"]).retention_due_on = None
+    run = admin.post(f"{API}/fees/runs", json={"period_start": "2024-01-01"}).json()
+    admin.post(f"{API}/fees/runs/{run['id']}/finalize", json={"collection_date": WHEN})
+    assert admin.get(f"{API}/members/archive/due").json()["due"] == 1
+
+
+def test_one_job_failing_does_not_stop_the_other(admin, monkeypatch):
+    """Finding 11: separate tries in the daily job."""
+    from app import feeruns
+
+    m = former(admin, left="2001-01-31")
+    archive_it(admin, m["id"])
+    with db.session(write=True) as s:
+        s.get(Member, m["id"]).retention_due_on = None
+
+    def broken(s):
+        raise RuntimeError("draft failed")
+
+    monkeypatch.setattr(feeruns, "auto_draft", broken)
+    jobs.run_daily()
+    assert admin.get(f"{API}/members/archive/due").json()["due"] == 1
+
+
+def test_archive_list_shows_the_mailbox_and_one_query_for_departments(admin):
+    dep = admin.post(f"{API}/departments", json={"name": "Ball"}).json()["id"]
+    m = former(admin, departments=[{"department_id": dep, "joined_on": "2000-01-01"}])
+    archive_it(admin, m["id"])
+    with db.session(write=True) as s:
+        data = mailserver.load_data(s)
+        data.mailboxes.append(mailserver.Mailbox(member_id=m["id"], local="fritz", quota_mb=100, created_at="x"))
+        mailserver.store_data(s, data)
+        cfg = mailserver.load_config(s)
+        cfg.domain = "verein.example"
+        __import__("app.settings", fromlist=["store"]).store(s, "mail_config", cfg)
+    row = admin.get(f"{API}/members/archive").json()["items"][0]
+    assert row["departments"] == ["Ball"] and row["mailbox"].startswith("fritz@")
+
+
+def test_duplicates_of_archived_members_are_marked(admin):
+    """Finding 12: sign-ups and the member import name an archived former member as such."""
+    import base64
+
+    from app import portal
+
+    m = member(admin, "Mia", "Neu", joined="2020-01-01", birth_date="2014-05-01", left_on="2022-12-31")
+    archive_it(admin, m["id"])
+    with db.session() as s:
+        hits = portal._duplicates(s, {"first_name": "Mia", "last_name": "Neu", "birth_date": "2014-05-01"})
+    assert [(h.id, h.archived) for h in hits] == [(m["id"], True)]
+    csv = "Vorname;Nachname;Geburtsdatum;Eintritt\nMia;Neu;01.05.2014;01.01.2024\n"
+    r = admin.post(f"{API}/members/import/preview", json={"file": base64.b64encode(csv.encode()).decode()})
+    row = r.json()["rows"][0]
+    assert row["duplicate_of"] == m["id"] and any("archived" in x for x in row["texts"]), row
+
+
+def test_a_failing_hook_keeps_member_and_files(admin):
+    """Finding 14: final deletion is all or nothing."""
+    from app.config import settings
+
+    m = member(admin, "Kim", "Kind")
+    admin.post(f"{API}/members/{m['id']}/cancel", json={"notice_on": "2025-01-10", "via": "letter"})
+    archive_it(admin, m["id"])
+    with db.session() as s:
+        doc = s.scalars(select(MemberDocument)).one()
+        path = settings().data_dir / "files" / s.get(StoredFile, doc.file_id).location
+
+    def broken(s, mid):
+        raise RuntimeError("website down")
+
+    archive.on_forget(broken)
+    with pytest.raises(RuntimeError), db.session(write=True) as s:
+        archive.delete_for_good(s, s.get(Member, m["id"]))
+    with db.session() as s:
+        assert s.get(Member, m["id"]) is not None and s.scalars(select(MemberDocument)).one() is not None
+    assert path.exists()

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from . import documents, links, modules
 from . import settings as club_settings
+from .archive import check_not_archived
 from .commands import CommandError, Context, NotFound, command
 from .dates import age_on, parse, today
 from .feeruns import leaving_day
@@ -24,10 +25,12 @@ from .models import Member, MemberDocument, PersonalLink, utcnow
 from .schemas import ById, In, Name, Out
 
 
-def _member(s: Session, member_id: int) -> Member:
+def _member(s: Session, member_id: int, change: bool = True) -> Member:
     m = s.get(Member, member_id)
     if m is None:
         raise NotFound()
+    if change:
+        check_not_archived(m)
     return m
 
 
@@ -124,7 +127,7 @@ def cancel_link_create(ctx: Context, p: ById) -> LinkMade:
          "itself is shown only when made).", input=ById, output=LinkState, method="GET",
          path="/members/{id}/cancel-link", tag="members")
 def cancel_link_get(ctx: Context, p: ById) -> LinkState:
-    _member(ctx.session, p.id)
+    _member(ctx.session, p.id, change=False)
     link = _open_link(ctx.session, p.id)
     return LinkState(open=link is not None, created_at=link.created_at if link else None,
                      expires_at=link.expires_at if link else None)

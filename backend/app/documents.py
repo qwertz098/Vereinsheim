@@ -282,8 +282,11 @@ def doc_out(d: MemberDocument) -> DocumentOut:
 @command("member_documents", "A member's signed documents (application, cancellation, withdrawal), the newest first.",
          input=ById, output=DocumentList, method="GET", path="/members/{id}/documents", tag="members")
 def member_documents(ctx: Context, p: ById) -> DocumentList:
-    if ctx.session.get(Member, p.id) is None:
+    from .archive import check_may_read
+
+    if (m := ctx.session.get(Member, p.id)) is None:
         raise NotFound()
+    check_may_read(ctx, m)
     rows = ctx.session.scalars(select(MemberDocument).where(MemberDocument.member_id == p.id)
                                .order_by(MemberDocument.id.desc()))
     return DocumentList(items=[doc_out(d) for d in rows])
@@ -303,6 +306,9 @@ def member_document_file(ctx: Context, p: DocumentRef) -> FileResult:
     doc = s.get(MemberDocument, p.document_id)
     if doc is None or doc.member_id != p.id:
         raise NotFound()
+    from .archive import check_may_read
+
+    check_may_read(ctx, s.get(Member, p.id))
     row = s.get(StoredFile, doc.file_id)
     if row is None:
         raise NotFound()

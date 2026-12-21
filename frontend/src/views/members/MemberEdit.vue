@@ -307,6 +307,7 @@ async function save(): Promise<void> {
 // name typed again, unless the setting "always archive" makes the delete button archive.
 const alwaysArchive = ref(false);
 const deleteAsk = ref(false);
+const readOnly = computed(() => !!loaded.value?.archived_on);
 const archivable = computed(() => loaded.value?.status === "left" || loaded.value?.status === "withdrawn");
 async function loadArchiveSettings(): Promise<void> {
   alwaysArchive.value = (await api.get<{ always_archive: boolean }>("/members/archive/settings")).always_archive;
@@ -490,7 +491,17 @@ watch(
         <button v-if="can('members')" type="button" :disabled="busy" @click="unarchive">{{ t("archive.unarchive") }}</button>
         <RouterLink v-if="can('members')" :to="{ name: 'member-archive' }">{{ t("archive.open") }}</RouterLink>
       </div>
+      <div v-if="can('members') && loaded.status === 'left'" class="actions rejoin">
+        <label class="field">
+          <span>{{ t("members.rejoinOn") }}</span>
+          <input v-model="rejoinOn" type="date" :min="dayAfter(loaded.left_on)" />
+        </label>
+        <button type="button" :disabled="busy || !rejoinOn" @click="rejoin">{{ t("members.rejoin") }}</button>
+      </div>
+      <p v-if="can('members') && loaded.status === 'left'" class="muted small">{{ t("archive.rejoinHint") }}</p>
     </section>
+    <!-- an archived record is read only: everything below is shown, nothing can be changed -->
+    <fieldset class="plain stack" :disabled="readOnly">
     <section class="card stack">
       <h2>{{ t("members.person") }}</h2>
       <div class="fields">
@@ -554,7 +565,7 @@ watch(
         <button type="button" @click="suggestLeaving">{{ t("members.suggestLeaving") }}</button>
       </div>
       <p v-if="form.left_on && !loaded?.cancellation_id" class="muted">{{ t("members.leavingHint") }}</p>
-      <div v-if="loaded?.status === 'left'" class="actions rejoin">
+      <div v-if="loaded?.status === 'left' && !readOnly" class="actions rejoin">
         <label class="field">
           <span>{{ t("members.rejoinOn") }}</span>
           <input v-model="rejoinOn" type="date" :min="dayAfter(loaded.left_on)" @input="rejoinAsk = false" />
@@ -667,7 +678,7 @@ watch(
           <label class="field"><span>{{ t("members.until") }}</span><input v-model="dep.left_on" type="date" /></label>
           <button type="button" class="danger" @click="form.departments.splice(i, 1)">{{ t("common.remove") }}</button>
         </div>
-        <div>
+        <div v-if="!readOnly">
           <button type="button" @click="form.departments.push({ id: null, department_id: structure.items[0]?.id ?? null, joined_on: form.joined_on || todayIso(), left_on: '' })">
             {{ t("members.addDepartment") }}
           </button>
@@ -699,6 +710,7 @@ watch(
           </ul>
         </details>
         <SearchSelect
+          v-if="!readOnly"
           :model-value="addGroup"
           :options="groups.filter((x) => !form?.groups.some((y) => y.group_id === x.id))"
           :label="t('members.addGroup')"
@@ -737,7 +749,7 @@ watch(
           <button type="button" class="danger" @click="form.contacts.splice(i, 1)">{{ t("common.remove") }}</button>
         </div>
       </div>
-      <div class="actions">
+      <div v-if="!readOnly" class="actions">
         <button type="button" @click="addContact('guardian')">{{ t("members.addGuardian") }}</button>
         <button type="button" @click="addContact('emergency')">{{ t("members.addEmergency") }}</button>
         <button type="button" @click="addContact('other')">{{ t("members.addOther") }}</button>
@@ -863,16 +875,19 @@ watch(
       <textarea v-model="form.notes" rows="3" maxlength="4000" />
     </section>
 
+    </fieldset>
+
     <section v-if="!isNew && can('members') && !loaded?.archived_on" class="card stack">
       <div class="danger-zone">
         <span class="muted">{{ archivable ? t("archive.archiveHint") : t("archive.archiveCurrentHint") }}</span>
         <button type="button" :disabled="busy || !archivable || dirty" @click="archiveMember">{{ t("archive.archive") }}</button>
       </div>
-      <div v-if="!alwaysArchive" class="danger-zone">
+      <!-- with "always archive", the board still deletes a current member entered by mistake -->
+      <div v-if="!alwaysArchive || (can('members.delete') && !archivable)" class="danger-zone">
         <span class="muted">{{ can("members.delete") ? t("members.deleteHint") : t("archive.deleteBoardOnly") }}</span>
         <button v-if="can('members.delete') && !deleteAsk" type="button" class="danger" @click="deleteAsk = true">{{ t("members.delete") }}</button>
       </div>
-      <p v-else class="muted small">{{ t("archive.alwaysArchiveOn") }}</p>
+      <p v-if="alwaysArchive && archivable" class="muted small">{{ t("archive.alwaysArchiveOn") }}</p>
       <TypedConfirm
         v-if="deleteAsk && loaded"
         :name="`${loaded.first_name} ${loaded.last_name}`"
@@ -1019,6 +1034,12 @@ h3 {
   align-items: center;
   flex-wrap: wrap;
   margin-top: 8px;
+}
+fieldset.plain {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
 }
 .archived-note {
   background: color-mix(in srgb, var(--warn, #a86400) 12%, var(--panel));

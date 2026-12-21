@@ -612,8 +612,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     "application_done": {
         "en": "This sign-up was accepted already.", "de": "Diese Anmeldung wurde schon angenommen."},
     "member_archived": {
-        "en": "This member was archived on {0}. Take them out of the archive first (or let them join again).",
-        "de": "Dieses Mitglied wurde am {0} archiviert. Erst aus dem Archiv holen (oder wieder eintreten lassen).",
+        "en": "This member was archived on {0} and can only be read. The board or the membership role can take them "
+              "out of the archive (or let them join again).",
+        "de": "Dieses Mitglied wurde am {0} archiviert und kann nur gelesen werden. Vorstand oder "
+              "Mitgliederverwaltung können es aus dem Archiv holen (oder wieder eintreten lassen).",
     },
     "already_archived": {
         "en": "This member is in the archive already (since {0}). Deleting for good is done in the archive.",
@@ -629,6 +631,34 @@ MESSAGES: dict[str, dict[str, str]] = {
     "delete_confirm": {
         "en": "To delete for good, type the member's first and last name exactly as shown.",
         "de": "Zum endgültigen Löschen Vor- und Nachnamen des Mitglieds genau wie angezeigt eintippen.",
+    },
+    "archive_family_payer": {
+        "en": "This member pays for the family “{0}”. Choose another payer for the family first.",
+        "de": "Dieses Mitglied zahlt für die Familie „{0}“. Zuerst einen anderen Zahler für die Familie wählen.",
+    },
+    "delete_family_payer": {
+        "en": "This member pays for the family “{0}”. Choose another payer for the family first.",
+        "de": "Dieses Mitglied zahlt für die Familie „{0}“. Zuerst einen anderen Zahler für die Familie wählen.",
+    },
+    "delete_in_draft": {
+        "en": "The draft fee run {0} still holds this member. Make it final or delete it first.",
+        "de": "Der Entwurf des Beitragslaufs {0} enthält dieses Mitglied noch. Erst abschließen oder löschen.",
+    },
+    "delete_fees_open": {
+        "en": "The fees of the period {0} – {1} are not collected yet (no final fee run). Run it first, so they are "
+              "not lost.",
+        "de": "Die Beiträge des Zeitraums {0} – {1} sind noch nicht eingezogen (kein abgeschlossener Beitragslauf). "
+              "Erst den Lauf machen, damit sie nicht verloren gehen.",
+    },
+    "payer_missing": {
+        "en": "The payer “{0}” was deleted after this draft was made. Recalculate the run first.",
+        "de": "Der Zahler „{0}“ wurde gelöscht, nachdem dieser Entwurf entstand. Erst den Lauf neu berechnen.",
+    },
+    "import_duplicate_archived": {
+        "en": "The same person as the archived former member {0}. To bring them back, open them in the archive and "
+              "let them join again rather than importing a second record.",
+        "de": "Dieselbe Person wie das archivierte frühere Mitglied {0}. Um sie zurückzuholen, im Archiv öffnen und "
+              "wieder eintreten lassen, statt einen zweiten Datensatz zu importieren.",
     },
     "person_deleted": {"en": "(deleted person)", "de": "(gelöschte Person)"},
     "not_left": {
