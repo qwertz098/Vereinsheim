@@ -335,7 +335,7 @@ Choose the text and the language; the default is shown above the field. Placehol
 
 ### Letterhead
 
-*Settings › Letterhead* is the head and foot of every PDF: payment requests and reminders, cash receipts, pre-notifications, coach statements, the cash book, petty cash vouchers, applications and cancellations.
+*Settings › Letterhead* is the head and foot of every PDF: payment requests and reminders, cash receipts, pre-notifications, coach statements, the cash book, petty cash vouchers, donation receipts, applications and cancellations.
 
 - **Logo** right, left or none (the logo of the club look; an SVG or WebP logo is replaced by the square icon).
 - **Address and contact** of the club, one line each; empty, the club's address of the fee settings is used.
@@ -965,6 +965,8 @@ A donation that a receipt certifies can be neither changed nor deleted: cancel t
 - **A year of a donor:** *Without a receipt in …* lists the donors whose money donations and expense waivers of the year have no receipt yet; *Collective receipt* certifies all of them on one receipt (*Sammelbestätigung*) with an annex listing each donation, its day, the amount and whether it is a waiver. A collective receipt covers exactly one calendar year (a donation of 31 December goes on that year's receipt, one of 1 January on the next). Donations in kind always get a receipt of their own.
 
 Receipts are **numbered per year of issue** without gaps ("2026-0001"). Each is drawn once from the data of that moment and **stored** (encrypted) as the club's copy, which the club must keep (§ 50 Abs. 7 EStDV); *Club's copy (PDF)* fetches it. The texts follow the official samples word for word; only the passages that apply are printed (the kind of notice, the origin of a donation in kind). A donation is certified **only once**: as long as a receipt is valid, a second one for it is refused (the database refuses it too).
+
+A receipt carries the logo, colour, footer columns and page numbers of the club's letterhead (*Settings › Letterhead*); above the title stands the issuer from the donation settings, and the footer names the receipt instead of the club's own footer line. An official receipt may take **one A4 page** at most and carry neither thanks nor advertising on its front: keep such texts out of the footer columns. Long texts are set smaller, then the footer columns are left out; if it still does not fit, issuing is refused until the purposes, the description or the address are shorter.
 
 - **Duplicate:** a donor lost the receipt: *Duplicate for the donor* gives the stored copy marked "DUPLIKAT … ausgestellt am …" on every page; the receipt counts its duplicates.
 - **Cancel:** a receipt was wrong (amount, donor): *Cancel receipt* with a reason. It keeps its number and copy, marked cancelled; its donations can be corrected and certified again with a new number. Ask the donor to return the original: whoever issues a wrong receipt is liable for the tax lost (§ 10b Abs. 4 EStG).

@@ -94,8 +94,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Donations:** module "donations" (off by default) in `backend/app/donations/` (tables and triggers in `schema.py`,
   appended to migration 1; texts in `messages.py`, the official German receipt wording in `messages.FORM`, never
   translated; right "donations": board and treasurer). Receipts (Zuwendungsbestätigungen) after the BMF samples of
-  2013 (`forms.py`, euros only, one page, amounts in words `words.py`), checked against the notice's age on the day of
-  issue (`core.valid_until`, § 63 Abs. 5 AO), numbered per year, stored as the club's copy, duplicates are the stored
+  2013 (`forms.py`, euros only, on the letterhead with the issuer on top, one page, amounts in words `words.py`),
+  checked against the notice's age on the day of issue (`core.valid_until`, § 63 Abs. 5 AO), numbered per year, stored as the club's copy, duplicates are the stored
   copy stamped, cancelled never deleted, a donation certified once (trigger `don_line_once`). Membership fees are never
   donations. Bank rows become donations through `payments.core.on_booked_elsewhere` (`bank.py`); retention through
   `archive.on_daily`, deleted members through `archive.on_forget`.

@@ -218,6 +218,7 @@ class Document:
     recipient: list[str] = field(default_factory=list)  # a letter's address: in the window, else under `to`
     to: str = ""  # the heading of the address without a window ("To")
     page_label: str = ""  # "Page {0} of": the total follows; "" numbers pages without the total
+    zoom: float = 1  # below 1 the whole page is drawn smaller (a paper that must stay on one page)
 
 
 @dataclass
@@ -270,7 +271,6 @@ class _Writer:
         self.c.setTitle(doc.title)
         self.c.setAuthor(doc.club)
         self.c.setCreator("Vereinsheim")
-        self.width, self.height = A4
         self.page = 0
         self.doc_no = 0  # documents in this file (each counts its own pages)
         self.dry = False  # measuring: move down without drawing
@@ -282,6 +282,8 @@ class _Writer:
         """Start a document on a new page (the first one, or the next of several in one file)."""
         self.doc = doc
         self.lh = doc.letterhead or Letterhead(name=doc.club, logo=doc.logo)
+        self.width, self.height = A4[0] / doc.zoom, A4[1] / doc.zoom
+        self.zoom()
         self.window = self.lh.window if doc.recipient else ""  # only letters get the address field
         self.left = 25 * mm if self.window else MARGIN
         self.right = self.width - (20 * mm if self.window else MARGIN)
@@ -302,6 +304,11 @@ class _Writer:
         self.page += 1
         self.doc_page = 1
         self.doc_no += 1
+
+    def zoom(self) -> None:
+        """At the start of every page: the canvas forgets its scale with each new one."""
+        if self.doc.zoom != 1:
+            self.c.scale(self.doc.zoom, self.doc.zoom)
 
     # drawing primitives (skipped while measuring)
 
@@ -338,6 +345,7 @@ class _Writer:
             return
         self.footer()
         self.c.showPage()
+        self.zoom()
         self.page += 1
         self.doc_page += 1
         self.y = self.height - TOP

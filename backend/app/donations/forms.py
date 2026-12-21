@@ -7,7 +7,8 @@ so a receipt can be drawn again the same way. A duplicate is the stored original
 
 import io
 import json
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 
 from pypdf import PdfReader, PdfWriter
 from reportlab.lib.pagesizes import A4
@@ -15,12 +16,19 @@ from reportlab.lib.units import mm
 from reportlab.pdfgen.canvas import Canvas
 
 from .. import money, pdfs
+from ..commands import CommandError
 from ..dates import shown
 from . import words
 from .core import DonationSettings
 from .messages import FORM
 
 TICK, NO_TICK = FORM["ticked"], FORM["unticked"]
+# The letter of 2013 asks for no more than one A4 page: a receipt that needs more is drawn smaller, then without the
+# letterhead's footer columns, and refused if it still runs over.
+ZOOMS = (1.0, 0.93, 0.86, 0.8)
+HEAD_WIDTH, LOGO_WIDTH = 166 * mm, 66 * mm  # pdfs.py: the page without its margins; the widest logo with its gap
+Facsimile = tuple[list[list[tuple[float, float]]], float]
+MakeDocument = Callable[[str], pdfs.Document]  # letterhead.document for a title
 COLUMNS: list[tuple[float, str]] = [(32 * mm, "l"), (58 * mm, "l"), (46 * mm, "l"), (30 * mm, "r")]
 
 
@@ -70,12 +78,20 @@ def _status(tax: dict) -> str:
     return f"{TICK} " + FORM["exemption" if tax["notice_kind"] == "exemption" else "60a"].format(**values)
 
 
-def document(snap: Snapshot, logo: bytes | None, facsimile: tuple[list[list[tuple[float, float]]], float] | None
-             ) -> list[pdfs.Document]:
-    """The receipt (and, for a collective receipt, its annex) as documents for `pdfs.render_all`."""
+def issuer_head(lh: pdfs.Letterhead, tax: dict) -> pdfs.Letterhead:
+    """The club's letterhead (logo, colour, footer columns, page numbers) with the issuer as the sample wants it above
+    the title: name and address from the tax data, which may differ from the letterhead's, wrapped and never cut."""
+    width = HEAD_WIDTH - (LOGO_WIDTH if lh.logo and lh.logo_position != "none" else 0)
+    name = pdfs.wrap(FORM["issuer"].format(tax["issuer_name"]), pdfs.BOLD, 10, width)
+    address = pdfs.wrap(tax["issuer_address"], pdfs.REGULAR, 8, width)
+    return replace(lh, name=name[0], sender=[*name[1:], *address], window="")
+
+
+def document(snap: Snapshot, make: MakeDocument, facsimile: Facsimile | None) -> list[pdfs.Document]:
+    """The receipt (and, for a collective receipt, its annex) as documents for `pdfs.render_all`. The footer names the
+    receipt instead of the club's own footer line: thanks and advertising are not allowed on the front."""
     tax = snap.tax
     title = FORM[f"title_{snap.kind}"]
-    club = FORM["issuer"].format(", ".join(x for x in (tax["issuer_name"], tax["issuer_address"]) if x))
     donor = ", ".join([snap.donor_name, *snap.donor_address])
     head = pdfs.Section(FORM["number"].format(snap.number), [("", FORM["subtitle"])])
     who = pdfs.Section(FORM["donor"], [("", donor)])
@@ -101,10 +117,10 @@ def document(snap: Snapshot, logo: bytes | None, facsimile: tuple[list[list[tupl
     rows.append(("", FORM["used_for"].format(purposes=tax["purposes"])))
     if tax.get("fees_not_deductible") and snap.kind != "in_kind":
         rows.append(("", FORM["fees_head"]))
-        rows.append(("", f"{TICK} " + FORM["fees_collective" if snap.kind == "collective" else "fees_single"]))
+        rows.append(("", f"{TICK} " + FORM["fees"]))
     if snap.kind == "collective":
-        rows.append(("", FORM["waiver_annex"]))
         rows.append(("", FORM["no_other"]))
+        rows.append(("", FORM["waiver_annex"]))
     machine = snap.machine and facsimile is not None
     strokes, ratio = facsimile if machine and facsimile else ([], 4.0)
     note = FORM["machine"].format(office=tax.get("machine_office", ""), date=shown(tax.get("machine_notified_on"),
@@ -116,21 +132,38 @@ def document(snap: Snapshot, logo: bytes | None, facsimile: tuple[list[list[tupl
                              else "amount"], rows, signatures=[sig])
     hint = pdfs.Section(FORM["hint"], [("", FORM["hint_liability"]), ("", FORM["hint_age"])])
     footer = FORM["footer"].format(tax["issuer_name"], snap.number)
-    docs = [pdfs.Document(title=title, club=club, logo=logo, sections=[head, who, body, hint], footer=footer)]
+
+    def paper(title_: str, sections: list[pdfs.Section]) -> pdfs.Document:
+        doc = make(title_)
+        lh = issuer_head(doc.letterhead or pdfs.Letterhead(name=doc.club), tax)
+        return replace(doc, club=tax["issuer_name"], letterhead=lh, sections=sections, footer=footer)
+
+    docs = [paper(title, [head, who, body, hint])]
     if snap.kind == "collective":
         table = pdfs.Table(COLUMNS, [FORM["col_day"], FORM["col_kind"], FORM["col_waiver"], FORM["col_amount"]])
         for x in snap.lines:
             table.rows.append(pdfs.TableRow([shown(x.received_on, "de"), FORM["kind_money"],
                                              FORM["yes" if x.waiver else "no"], _euro(x.amount)]))
         table.rows.append(pdfs.TableRow(["", FORM["sum"], "", _euro(snap.total)], bold=True))
-        docs.append(pdfs.Document(title=FORM["annex_title"], club=club, logo=logo, footer=footer, sections=[
+        docs.append(paper(FORM["annex_title"], [
             pdfs.Section(FORM["annex_head"].format(snap.number, snap.donor_name), [("", donor)], table=table)]))
     return docs
 
 
-def render(snap: Snapshot, logo: bytes | None, facsimile: tuple[list[list[tuple[float, float]]], float] | None
-           ) -> pdfs.Rendered:
-    return pdfs.render_all(document(snap, logo, facsimile))
+def on_one_page(doc: pdfs.Document) -> pdfs.Document:
+    lh = doc.letterhead or pdfs.Letterhead(name=doc.club)
+    tries = [replace(doc, zoom=z) for z in ZOOMS]
+    if lh.footer_columns:
+        tries.append(replace(doc, zoom=ZOOMS[-1], letterhead=replace(lh, footer_columns=[])))
+    for candidate in tries:
+        if pdfs.render(candidate).lines[-1][0] == 1:
+            return candidate
+    raise CommandError("don_page_full", 409)
+
+
+def render(snap: Snapshot, make: MakeDocument, facsimile: Facsimile | None) -> pdfs.Rendered:
+    receipt, *annex = document(snap, make, facsimile)
+    return pdfs.render_all([on_one_page(receipt), *annex])
 
 
 def stamp(original: bytes, text: str) -> bytes:

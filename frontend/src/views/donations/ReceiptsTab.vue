@@ -69,7 +69,7 @@ async function cancel(r: Receipt): Promise<void> {
               r.kind === "collective" ? t("donations.receipts.lines", [r.lines.length, r.period_start.slice(0, 4)]) : formatDay(r.period_start, locale),
               t("donations.receipts.issued", [formatDay(r.issued_on, locale)]),
               r.machine ? t("donations.receipts.machine") : "",
-              r.duplicates ? t("donations.receipts.duplicates", [r.duplicates, formatDay(r.last_duplicate_on, locale)]) : "",
+              r.duplicates ? t("donations.receipts.duplicates", [r.duplicates, formatDay(r.last_duplicate_on, locale)], r.duplicates) : "",
             ]
               .filter(Boolean)
               .join(" · ")

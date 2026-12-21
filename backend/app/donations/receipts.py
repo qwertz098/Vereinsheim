@@ -14,10 +14,9 @@ from pydantic import Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import filestore
+from .. import filestore, letterhead
 from ..commands import CommandError, Context, FileResult, NotFound, command
 from ..dates import shown, today
-from ..documents import letterhead_logo
 from ..i18n import message
 from ..members import Day
 from ..models import StoredFile
@@ -122,7 +121,7 @@ def _issue(ctx: Context, donor: DonDonor, kind: str, donations: list[DonDonation
                           total=r.total, donor_name=name, donor_address=address, tax=tax, lines=lines,
                           machine=machine)
     facsimile = (cfg.facsimile.strokes, cfg.facsimile.ratio) if machine and cfg.facsimile else None
-    data = forms.render(snap, letterhead_logo(s), facsimile).data
+    data = forms.render(snap, lambda title: letterhead.document(s, "de", title, made_on=issued_on_), facsimile).data
     stored = filestore.store().save(s, f"Zuwendungsbestaetigung-{number}.pdf", "application/pdf", data, True,
                                     f"don_receipt:{r.id}")
     r.file_id = stored.id

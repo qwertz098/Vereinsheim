@@ -469,8 +469,9 @@ def donation_update(ctx: Context, p: DonationUpdate) -> DonationOut:
     core.check_not_certified(s, d)
     _check(ctx, p)
     donor = _donor(ctx, p)
-    if d.bank_ref is not None and (p.amount != d.amount or p.kind != "money"):
-        p = p.model_copy(update={"amount": d.amount, "kind": "money"})  # what the bank booked stays
+    if d.bank_ref is not None:  # what the bank booked stays
+        p = p.model_copy(update={"amount": d.amount, "kind": "money", "way": "transfer",
+                                 "received_on": date.fromisoformat(d.received_on)})
     _apply(d, p, donor)
     s.flush()
     return donation_out(ctx, d)

@@ -14,7 +14,7 @@ from pypdf import PdfReader
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
-from app import db, worker
+from app import db, pdfs, worker
 from app.donations import core, forms, words
 from app.donations.messages import FORM
 from app.donations.models import DonDonor, DonReceipt
@@ -279,6 +279,68 @@ def test_collective_receipt_keeps_to_its_calendar_year(admin):
     assert open_["items"] == []
 
 
+def test_collective_receipt_has_the_wording_and_order_of_the_sample(admin):
+    """BMF-Schreiben vom 7. November 2013, Anlage 14: compared with a published copy on 2026-12-21."""
+    m = member(admin)
+    d = ok(give(admin, m["id"], when=f"{LAST}-03-01"))
+    rec = ok(issue(admin, donor_id=d["donor_id"], year=LAST))
+    body = flat(pdf_text(stored_pdf(admin, rec["id"]))[:1])
+    at = -1
+    for part in ("Gesamtbetrag der Zuwendung", "Zeitraum der Sammelbestätigung", "verwendet wird.",
+                 "Nur für steuerbegünstigte Einrichtungen",
+                 "dass es sich nicht um einen Mitgliedsbeitrag handelt, dessen Abzug nach § 10b Abs. 1",
+                 "weder formelle Zuwendungsbestätigungen noch Beitragsquittungen oder Ähnliches ausgestellt wurden und "
+                 "werden.", "ist der Anlage zur Sammelbestätigung zu entnehmen.", "(Ort, Datum und Unterschrift"):
+        assert (found := body.find(part)) > at, part
+        at = found
+
+
+# --- the letterhead --------------------------------------------------------------------------------------------------
+
+FULL_HEAD = {"sender": "\n".join(f"Zeile {i} der Anschrift" for i in range(1, 9)), "window": "b",
+             "footer": ["\n".join(f"Spalte {c} Zeile {i} mit einem langen Text zum Umbrechen" for i in range(1, 5))
+                        for c in "ABC"]}
+LONG_NAME = {"first": "Maximiliane-Josephine", "last": "von Hohenzollern-Sigmaringen-Musterstein",
+             "street": "Lange Straße der Deutschen Einheit 123a, Hinterhaus, 3. Obergeschoss links"}
+
+
+def test_receipt_on_the_clubs_letterhead_keeps_to_one_page(admin):
+    """The footer columns are the letterhead's; above the title stands the issuer of the tax data, never cut; the
+    club's own footer line (it may thank or advertise) stays off the official form."""
+    ok(admin.patch(f"{API}/club/letterhead", json=FULL_HEAD))
+    ok(admin.patch(f"{API}/club/texts", json={"texts": {"doc_footer": {"de": "Danke! {club}"}}}))
+    issuer = "Turn- und Sportverein von 1862 Musterstadt mit allen seinen Abteilungen und Förderkreisen " * 2
+    ok(admin.patch(f"{API}/donations/settings", json={
+        "issuer_name": issuer.strip(), "purposes": "des Sports und der Jugendhilfe " * 10}))
+    m = member(admin, **LONG_NAME)
+    d = ok(give(admin, m["id"], when=f"{LAST}-03-01"))
+    for rec in (ok(issue(admin, donation_id=d["id"])),
+                ok(issue(admin, donor_id=ok(give(admin, m["id"], when=f"{LAST}-04-01"))["donor_id"], year=LAST))):
+        pages = pdf_text(stored_pdf(admin, rec["id"]))
+        assert len(pages) == (2 if rec["kind"] == "collective" else 1)
+        first = flat(pages[:1])
+        assert f"Aussteller: {issuer.strip()} Sportweg 1, 12345 Musterstadt" in first
+        assert first.index("Aussteller:") < first.index("Bestätigung über Geld" if rec["kind"] == "money" else
+                                                         "Sammelbestätigung über Geld")
+        assert "Zeile 8 der Anschrift" not in first and "Danke!" not in first and "(§ 63 Abs. 5 AO)" in first
+        assert f"Zuwendungsbestätigung Nr. {rec['number']}" in first and "Seite 1 von" in first
+
+
+def test_letterhead_footer_columns_on_a_receipt(admin):
+    ok(admin.patch(f"{API}/club/letterhead", json={"footer": ["Vorstand: Erika Muster", "", "VR 4711"]}))
+    rec = ok(issue(admin, donation_id=ok(give(admin, member(admin)["id"]))["id"]))
+    body = flat(pdf_text(stored_pdf(admin, rec["id"])))
+    assert "Vorstand: Erika Muster" in body and "VR 4711" in body
+
+
+def test_receipt_that_cannot_fit_one_page_is_refused(admin):
+    m = member(admin)
+    d = ok(give(admin, m["id"], kind="in_kind", origin="private", description="Fußball, neu\n" * 70))
+    assert code(issue(admin, donation_id=d["id"])) == "don_page_full"
+    # nothing was numbered or stored
+    assert ok(admin.get(f"{API}/donations/receipts"))["items"] == []
+
+
 def test_numbering_cancellation_reissue_and_nothing_certified_twice(admin):
     m = member(admin)
     a, b = ok(give(admin, m["id"], amount=1000)), ok(give(admin, m["id"], amount=2000))
@@ -396,7 +458,8 @@ def test_membership_fees_are_no_donations_and_bank_rows_become_donations_once(ad
     assert {r["remittance"]: r["problem"] for r in again["rows"]}["Spende Hallenboden"] == "donation"
     # the bank's amount stays when the donation is corrected; deleting offers the row again
     ok(admin.put(f"{API}/donations/{d['id']}", json={**body, "amount": 5, "note": "Hallenboden"}))
-    assert ok(admin.get(f"{API}/donations/{d['id']}"))["amount"] == 10000
+    kept = ok(admin.get(f"{API}/donations/{d['id']}"))
+    assert (kept["amount"], kept["received_on"], kept["way"]) == (10000, gift["booked_on"], "transfer")
     ok(admin.delete(f"{API}/donations/{d['id']}"))
     rows = {r["id"]: r for r in ok(admin.get(f"{API}/payments/imports/{imp['id']}"))["rows"]}
     assert rows[gift["id"]]["problem"] == ""
@@ -483,6 +546,6 @@ def test_module_off_refuses_and_snapshot_renders_again(admin):
                                "purposes": "des Sports", "fees_not_deductible": False, "place": "Ort",
                                "signer": ""},
                           lines=[forms.Line("2026-12-01", "money", 100, False)], machine=False)
-    out = forms.render(snap, None, None)
+    out = forms.render(snap, lambda title: pdfs.Document(title=title, club="TSV"), None)
     shown = " ".join(t for _, t in out.lines)
     assert "Mitgliedsbeitrag handelt" not in shown and "ein Euro" in shown

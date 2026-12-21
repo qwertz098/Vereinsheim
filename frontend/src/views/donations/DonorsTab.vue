@@ -81,11 +81,11 @@ async function remove(): Promise<void> {
       <li v-for="d in shown" :key="d.id">
         <RouterLink v-if="d.member_id" class="row" :to="{ name: 'member', params: { id: d.member_id } }">
           <strong>{{ d.name }}</strong>
-          <span class="muted small">{{ [t("donations.donors.member", [d.member_no]), d.archived ? t("donations.donors.archived") : "", t("donations.donors.count", [d.donations, money(d.total, locale)]), d.open ? t("donations.donors.open", [d.open]) : ""].filter(Boolean).join(" · ") }}</span>
+          <span class="muted small">{{ [t("donations.donors.member", [d.member_no]), d.archived ? t("donations.donors.archived") : "", t("donations.donors.count", [d.donations, money(d.total, locale)], d.donations), d.open ? t("donations.donors.open", [d.open]) : ""].filter(Boolean).join(" · ") }}</span>
         </RouterLink>
         <button v-else type="button" class="row" :disabled="d.anonymised" @click="edit(d)">
           <strong>{{ d.name || t("donations.donors.anonymised") }}</strong>
-          <span class="muted small">{{ [d.forgotten ? t("donations.donors.forgotten") : t("donations.donors.external"), d.address.join(", "), t("donations.donors.count", [d.donations, money(d.total, locale)]), d.open ? t("donations.donors.open", [d.open]) : ""].filter(Boolean).join(" · ") }}</span>
+          <span class="muted small">{{ [d.forgotten ? t("donations.donors.forgotten") : t("donations.donors.external"), d.address.join(", "), t("donations.donors.count", [d.donations, money(d.total, locale)], d.donations), d.open ? t("donations.donors.open", [d.open]) : ""].filter(Boolean).join(" · ") }}</span>
         </button>
       </li>
     </ul>

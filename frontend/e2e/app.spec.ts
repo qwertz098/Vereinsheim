@@ -1342,12 +1342,33 @@ test("donations: record a donation, issue a receipt, duplicate and cancel (deskt
   const dup = admin.waitForEvent("download");
   await receipt.getByRole("button", { name: "Duplicate for the donor" }).click();
   expect((await dup).suggestedFilename()).toMatch(/duplicate/);
-  await expect(receipt).toContainText("1 duplicates");
+  await expect(receipt).toContainText("1 duplicate,");
   await receipt.getByRole("button", { name: "Cancel receipt" }).click();
   await receipt.getByLabel("Reason").fill("wrong amount");
   await receipt.getByRole("button", { name: "Cancel receipt" }).click();
   await expect(receipt).toContainText("wrong amount");
   await expectNoOverflow(admin, "the receipts");
+});
+
+test("donations: a refused donation keeps its new donor, saving again does not add a second one", async ({ admin, api }) => {
+  await donationsSetup(api);
+  const name = `Neue Spenderin ${Date.now()}`;
+  await admin.setViewportSize(DESKTOP);
+  await admin.goto("/admin/donations");
+  await admin.getByRole("button", { name: "New donation" }).click();
+  await admin.getByLabel("New external donor").check();
+  await admin.getByLabel("Name or company").fill(name);
+  await admin.getByLabel("Kind").selectOption("expense");
+  await admin.getByLabel("Amount").fill("30");
+  await admin.getByLabel("Granted on").fill(daysAgo(300));
+  await admin.getByLabel("Fell due on").fill(daysAgo(20));
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByText(/Confirm that the claim was granted/)).toBeVisible(); // the confirmations are missing
+  for (const box of [/in earnest/, /could have paid/]) await admin.getByRole("checkbox", { name: box }).check();
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.locator(".item", { hasText: name }).last()).toContainText("€30.00");
+  const donors = await api<{ items: unknown[] }>("GET", `/donations/donors?q=${encodeURIComponent(name)}`);
+  expect(donors.items).toHaveLength(1);
 });
 
 test("donations at 390 px: every tab, long names, a collective receipt and a bank row booked as donation", async ({ admin, api }) => {
@@ -1384,8 +1405,13 @@ test("donations at 390 px: every tab, long names, a collective receipt and a ban
   await admin.getByLabel("New external donor").check();
   await expect(admin.getByLabel("Name or company")).toHaveValue("Paula Gönner");
   await expectNoOverflow(admin, "a donation from a bank row (phone)");
+  // a slow server: the form's own address ends in "back=/admin/fees/import", so only the path tells that it was left
+  await admin.route("**/api/v1/donations", async (r) => {
+    if (r.request().method() === "POST") await new Promise((done) => setTimeout(done, 1000));
+    await r.continue();
+  });
   await admin.getByRole("button", { name: "Save" }).click();
-  await expect(admin).toHaveURL(/\/admin\/fees\/import$/);
+  await expect(admin).toHaveURL((url) => url.pathname === "/admin/fees/import");
   const donations = await api<{ items: { donor_name: string; amount: number; from_bank: boolean }[] }>("GET", `/donations?year=${year}`);
   expect(donations.items.find((d) => d.donor_name === "Paula Gönner")).toMatchObject({ amount: 7500, from_bank: true });
 });

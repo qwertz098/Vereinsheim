@@ -335,7 +335,7 @@ Text und Sprache wählen; die Vorgabe steht über dem Feld. Platzhalter in gesch
 
 ### Briefkopf
 
-*Einstellungen › Briefkopf* ist Kopf und Fuß jedes PDFs: Zahlungsaufforderungen und Erinnerungen, Quittungen, Vorabankündigungen, Übungsleiter-Abrechnungen, Kassenbuch, Belege der Handkasse, Aufnahmeanträge und Kündigungen.
+*Einstellungen › Briefkopf* ist Kopf und Fuß jedes PDFs: Zahlungsaufforderungen und Erinnerungen, Quittungen, Vorabankündigungen, Übungsleiter-Abrechnungen, Kassenbuch, Belege der Handkasse, Zuwendungsbestätigungen, Aufnahmeanträge und Kündigungen.
 
 - **Logo** rechts, links oder ohne (das Logo aus dem Aussehen; ein SVG- oder WebP-Logo wird durch das quadratische Symbol ersetzt).
 - **Anschrift und Kontakt** des Vereins, je Zeile eins; leer gilt die Anschrift aus den Beitragseinstellungen.
@@ -971,6 +971,8 @@ Eine Spende, die eine Bestätigung bescheinigt, lässt sich weder ändern noch l
 - **Ein Jahr eines Spenders:** *Ohne Bestätigung im Jahr …* listet die Spender, deren Geldzuwendungen und Aufwandsverzichte des Jahres noch keine Bestätigung haben; *Sammelbestätigung* bescheinigt alle auf einer Bestätigung mit einer Anlage, die jede Zuwendung mit Tag, Betrag und Verzicht ja/nein aufführt. Eine Sammelbestätigung umfasst genau ein Kalenderjahr (eine Spende vom 31. Dezember kommt auf die Bestätigung dieses Jahres, eine vom 1. Januar auf die des nächsten). Sachzuwendungen bekommen immer eine eigene Bestätigung.
 
 Bestätigungen werden **je Ausstellungsjahr lückenlos nummeriert** („2026-0001“). Jede wird einmal aus den Angaben dieses Augenblicks erstellt und als Doppel des Vereins **abgelegt** (verschlüsselt), das der Verein aufbewahren muss (§ 50 Abs. 7 EStDV); *Doppel des Vereins (PDF)* holt es. Die Texte folgen wörtlich den amtlichen Mustern; gedruckt werden nur die zutreffenden Passagen (die Art des Bescheids, die Herkunft einer Sachzuwendung). Eine Spende wird **nur einmal** bestätigt: Solange eine Bestätigung gilt, wird eine zweite dafür abgelehnt (auch von der Datenbank).
+
+Eine Bestätigung trägt Logo, Farbe, Fußzeilen-Spalten und Seitenzahlen des Briefkopfs (*Einstellungen › Briefkopf*); über dem Titel steht der Aussteller aus den Einstellungen der Spenden, und die Fußzeile nennt die Bestätigung statt der eigenen Fußzeile des Vereins. Eine amtliche Bestätigung darf höchstens **eine DIN-A4-Seite** lang sein und auf der Vorderseite weder Danksagung noch Werbung tragen: Solche Texte gehören nicht in die Fußzeilen-Spalten. Lange Texte werden kleiner gesetzt, dann entfallen die Fußzeilen-Spalten; passt es immer noch nicht, wird das Ausstellen abgelehnt, bis Zwecke, Bezeichnung oder Anschrift kürzer sind.
 
 - **Duplikat:** Ein Spender hat die Bestätigung verloren: *Duplikat für den Spender* gibt das abgelegte Doppel mit dem Vermerk „DUPLIKAT … ausgestellt am …“ auf jeder Seite; die Bestätigung zählt ihre Duplikate.
 - **Stornieren:** Eine Bestätigung war falsch (Betrag, Spender): *Bestätigung stornieren* mit Grund. Sie behält Nummer und Doppel und ist als storniert markiert; ihre Spenden lassen sich korrigieren und mit neuer Nummer neu bestätigen. Den Spender um Rückgabe des Originals bitten: Wer eine unrichtige Bestätigung ausstellt, haftet für die entgangene Steuer (§ 10b Abs. 4 EStG).

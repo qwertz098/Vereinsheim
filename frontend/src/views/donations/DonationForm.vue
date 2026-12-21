@@ -76,7 +76,14 @@ async function save(): Promise<void> {
     let donor: Record<string, number> = {};
     if (who.value === "member" && memberId.value) donor = { member_id: memberId.value };
     else if (who.value === "donor" && donorId.value) donor = { donor_id: donorId.value };
-    else if (who.value === "new" && fresh.value.name.trim()) donor = { donor_id: (await api.post<Donor>("/donations/donors", fresh.value)).id };
+    else if (who.value === "new" && fresh.value.name.trim()) {
+      const added = await api.post<Donor>("/donations/donors", fresh.value);
+      donor = { donor_id: added.id };
+      // if the donation is refused, saving again must not add the donor once more
+      donors.value.push(added);
+      donorId.value = added.id;
+      who.value = "donor";
+    }
     const body: Record<string, unknown> = { ...donor, ...f, amount: amount ?? 0 };
     for (const key of ["claim_granted_on", "claim_due_on"]) if (!body[key]) delete body[key];
     if (f.kind !== "expense") delete body.claim_basis;

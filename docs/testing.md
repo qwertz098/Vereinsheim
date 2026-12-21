@@ -905,3 +905,9 @@ The module's own tests are in `test_donations.py` (and `test_demo::test_the_demo
 | External donors minimal, kept with donations; member donors changed in the member list | `test_external_donors_minimal_and_kept_while_they_have_donations` |
 | Deleted member keeps donor record; anonymised (file, name, address) after the retention | `test_deleted_member_keeps_receipts_until_the_retention_then_anonymised` |
 | Audit without names or amounts; module off; fee line only with the setting | `test_audit_holds_no_names_or_amounts`, `test_module_off_refuses_and_snapshot_renders_again` |
+| Collective receipt: wording and order of the official sample (annex 14: "einen Mitgliedsbeitrag", "oder Ähnliches", annex reference last) | `test_collective_receipt_has_the_wording_and_order_of_the_sample` |
+| Receipts on the club's letterhead: footer columns and page number, issuer above the title and never cut, no own footer line (thanks, advertising), one A4 page however long the texts | `test_receipt_on_the_clubs_letterhead_keeps_to_one_page`, `test_letterhead_footer_columns_on_a_receipt` |
+| A receipt that cannot fit one page is refused, nothing numbered or stored | `test_receipt_that_cannot_fit_one_page_is_refused` |
+| A donation from the bank statement keeps the bank's day, amount and way when edited | `test_membership_fees_are_no_donations_and_bank_rows_become_donations_once` |
+| A refused donation with a new external donor does not add the donor twice when saved again | `frontend/e2e/app.spec.ts` ("a refused donation keeps its new donor …") |
+| The e2e test read the donations before the save had finished: the form's address ends in `back=/admin/fees/import`, so the wait matched at once (a slowed save shows it) | `frontend/e2e/app.spec.ts` ("donations at 390 px …") |

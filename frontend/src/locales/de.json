@@ -3486,8 +3486,8 @@
     "open": {
       "title": "Ohne Bestätigung im Jahr {0}",
       "intro": "Geldzuwendungen und Aufwandsverzichte eines Jahres kommen je Spender auf eine Sammelbestätigung; Sachzuwendungen bekommen je eine eigene Bestätigung (in der Liste unten).",
-      "count": "{0} Geldzuwendungen oder Verzichte",
-      "inKind": "{0} Sachzuwendungen",
+      "count": "{0} Geldzuwendung oder Verzicht | {0} Geldzuwendungen oder Verzichte",
+      "inKind": "{0} Sachzuwendung | {0} Sachzuwendungen",
       "noAddress": "Anschrift fehlt",
       "collective": "Sammelbestätigung"
     },
@@ -3550,7 +3550,7 @@
       "delete": "Spender entfernen",
       "member": "Mitglied {0}",
       "archived": "archiviert",
-      "count": "{0} Spenden, {1}",
+      "count": "{0} Spende, {1} | {0} Spenden, {1}",
       "open": "{0} ohne Bestätigung",
       "anonymised": "(anonymisiert)",
       "forgotten": "ehemaliges Mitglied, gelöscht",
@@ -3567,7 +3567,7 @@
       "lines": "{0} Zuwendungen im Jahr {1}",
       "issued": "ausgestellt {0}",
       "machine": "maschinell erstellt",
-      "duplicates": "{0} Duplikate, zuletzt {1}",
+      "duplicates": "{0} Duplikat, zuletzt {1} | {0} Duplikate, zuletzt {1}",
       "cancelledOn": "Storniert am {0}: {1}",
       "reason": "Grund",
       "cancelHint": "Die Bestätigung behält Nummer und Doppel; ihre Spenden lassen sich korrigieren und neu bestätigen. Den Spender um Rückgabe des Originals bitten.",

@@ -3486,8 +3486,8 @@
     "open": {
       "title": "Without a receipt in {0}",
       "intro": "Money donations and expense waivers of a year go on one collective receipt per donor; donations in kind get a receipt each (in the list below).",
-      "count": "{0} money donations or waivers",
-      "inKind": "{0} in kind",
+      "count": "{0} money donation or waiver | {0} money donations or waivers",
+      "inKind": "{0} in kind | {0} in kind",
       "noAddress": "address missing",
       "collective": "Collective receipt"
     },
@@ -3550,7 +3550,7 @@
       "delete": "Remove donor",
       "member": "Member {0}",
       "archived": "archived",
-      "count": "{0} donations, {1}",
+      "count": "{0} donation, {1} | {0} donations, {1}",
       "open": "{0} without receipt",
       "anonymised": "(anonymised)",
       "forgotten": "former member, deleted",
@@ -3567,7 +3567,7 @@
       "lines": "{0} donations in {1}",
       "issued": "issued {0}",
       "machine": "made by machine",
-      "duplicates": "{0} duplicates, last {1}",
+      "duplicates": "{0} duplicate, last {1} | {0} duplicates, last {1}",
       "cancelledOn": "Cancelled on {0}: {1}",
       "reason": "Reason",
       "cancelHint": "The receipt keeps its number and copy; its donations can be corrected and certified again. Ask the donor to return the original.",

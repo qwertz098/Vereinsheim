@@ -104,7 +104,7 @@ async function remove(d: Donation): Promise<void> {
     </p>
     <DonationForm v-if="editing" :key="editing === 'new' ? 'new' : editing.id" :donation="editing === 'new' ? null : editing" :bank-row="bankRow" @saved="done" @cancel="done" />
     <template v-else>
-      <div class="actions">
+      <div class="actions top">
         <label class="field narrow">
           <span>{{ t("donations.year") }}</span>
           <select v-model.number="year">
@@ -123,7 +123,7 @@ async function remove(d: Donation): Promise<void> {
               <span class="num">{{ money(o.total, locale) }}</span>
             </div>
             <div class="muted small">
-              {{ [t("donations.open.count", [o.count]), o.in_kind ? t("donations.open.inKind", [o.in_kind]) : "", o.address_ok ? "" : t("donations.open.noAddress")].filter(Boolean).join(" · ") }}
+              {{ [t("donations.open.count", [o.count], o.count), o.in_kind ? t("donations.open.inKind", [o.in_kind], o.in_kind) : "", o.address_ok ? "" : t("donations.open.noAddress")].filter(Boolean).join(" · ") }}
             </div>
             <div class="actions">
               <button v-if="o.count" type="button" :disabled="busy || !settings?.can_issue" @click="issueYear(o)">{{ t("donations.open.collective") }}</button>
@@ -197,5 +197,8 @@ async function remove(d: Donation): Promise<void> {
 }
 .narrow {
   max-width: 200px;
+}
+.top {
+  align-items: end;
 }
 </style>

@@ -135,6 +135,12 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Eine Sammelbestätigung umfasst nur Geldzuwendungen und Aufwandsverzichte; Sachzuwendungen bekommen je "
               "eine eigene Bestätigung.",
     },
+    "don_page_full": {
+        "en": "The receipt does not fit on one A4 page, the most an official receipt may take. Shorten the purposes "
+              "in the settings, the description of the donation in kind or the address.",
+        "de": "Die Bestätigung passt nicht auf eine DIN-A4-Seite, mehr darf eine amtliche Bestätigung nicht haben. Die "
+              "Zwecke in den Einstellungen, die Bezeichnung der Sachzuwendung oder die Anschrift kürzen.",
+    },
     # file names and other texts of the server
     "don_file_receipt": {"en": "donation-receipt", "de": "Zuwendungsbestaetigung"},
     "don_file_duplicate": {"en": "donation-receipt-duplicate", "de": "Zuwendungsbestaetigung-Duplikat"},
@@ -188,15 +194,13 @@ FORM: dict[str, str] = {
     "used_for": "Es wird bestätigt, dass die Zuwendung nur zur Förderung {purposes} verwendet wird.",
     "fees_head": "Nur für steuerbegünstigte Einrichtungen, bei denen die Mitgliedsbeiträge steuerlich nicht abziehbar "
                  "sind:",
-    "fees_single": "Es wird bestätigt, dass es sich nicht um einen Mitgliedsbeitrag handelt, dessen Abzug nach "
+    "fees": "Es wird bestätigt, dass es sich nicht um einen Mitgliedsbeitrag handelt, dessen Abzug nach "
                    "§ 10b Abs. 1 des Einkommensteuergesetzes ausgeschlossen ist.",
-    "fees_collective": "Es wird bestätigt, dass es sich nicht um Mitgliedsbeiträge handelt, dessen Abzug nach "
-                       "§ 10b Abs. 1 des Einkommensteuergesetzes ausgeschlossen ist.",
     "waiver_annex": "Ob es sich um den Verzicht auf Erstattung von Aufwendungen handelt, ist der Anlage zur "
                     "Sammelbestätigung zu entnehmen.",
     "no_other": "Es wird bestätigt, dass über die in der Gesamtsumme enthaltenen Zuwendungen keine weiteren "
-                "Bestätigungen, weder formelle Zuwendungsbestätigungen noch Beitragsquittungen o. ä., ausgestellt "
-                "wurden und werden.",
+                "Bestätigungen, weder formelle Zuwendungsbestätigungen noch Beitragsquittungen oder Ähnliches "
+                "ausgestellt wurden und werden.",
     "signature": "(Ort, Datum und Unterschrift des Zuwendungsempfängers)",
     "machine": "Diese Zuwendungsbestätigung wurde maschinell erstellt; die Nutzung des Verfahrens wurde dem "
                "Finanzamt {office} am {date} angezeigt (R 10b.1 Abs. 4 EStR). Sie ist ohne eigenhändige Unterschrift "
