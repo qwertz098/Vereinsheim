@@ -134,6 +134,10 @@ h1 {
   border-color: var(--accent);
   background: var(--accent-soft, rgba(31, 111, 209, 0.12));
 }
+.stars label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .stars input {
   position: absolute;
   opacity: 0;

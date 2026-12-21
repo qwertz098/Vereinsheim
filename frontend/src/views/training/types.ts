@@ -3,26 +3,30 @@ export const CATEGORIES = ["warmup", "technique", "tactics", "fitness", "coordin
 export const PHASES = ["warmup", "main", "cooldown"];
 export const INTENSITIES = ["low", "medium", "high"] as const;
 
-export interface Exercise {
+/** An exercise in a list; the one that is opened has the rest (`Exercise`). */
+export interface ExerciseRow {
   id: number;
   title: string;
-  description: string;
-  description_html: string;
+  category: string;
+  tags: string[];
   minutes: number | null;
   intensity: string;
+  department_name: string;
+  active: boolean;
+}
+
+export interface Exercise extends ExerciseRow {
+  description: string;
+  description_html: string;
   equipment: string;
   min_age: number | null;
   max_age: number | null;
-  category: string;
-  tags: string[];
   links: string[];
   department_id: number | null;
-  department_name: string;
   discipline_id: number | null;
   discipline_name: string;
   picture: boolean;
   picture_version: number;
-  active: boolean;
   used: number;
   picture_data?: string;
 }
@@ -63,6 +67,7 @@ export interface Cycle {
 
 export interface Answers {
   count: number;
+  needed: number;
   shown: boolean;
   average: number | null;
   comments: string[];
@@ -122,7 +127,6 @@ export interface TemplateChoice {
 
 export interface Template extends TemplateChoice {
   note: string;
-  department_id: number | null;
   schedule_id: number | null;
   items: Item[];
 }
@@ -183,7 +187,7 @@ export interface Statistics {
 
 /** What the plan editor needs of its page: the administration's API or the coach's link. */
 export interface PlanApi {
-  searchExercises(q: string): Promise<Exercise[]>;
+  searchExercises(q: string): Promise<ExerciseRow[]>;
   exercise(id: number): Promise<Exercise>;
   save(plan: Plan, items: ItemInput[], note: string, coachMemberId?: number | null): Promise<Plan>;
   copy(plan: Plan, source: "last_week" | "template", templateId: number | null, replace: boolean): Promise<Plan>;

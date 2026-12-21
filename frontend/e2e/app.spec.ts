@@ -1,6 +1,8 @@
 // The web app in a real browser against the real server: sign-in, members at phone size and on the desktop, a fee
 // run, the public sign-up with a drawn signature, a cancellation link, the language switch, and on every page: no
 // sideways scrolling at 390 px, no console error, no CSP violation (fixtures.ts).
+import type { Page } from "@playwright/test";
+
 import { ADMIN } from "./global-setup";
 import { DESKTOP, expect, expectNoOverflow, PHONE, sign, test, watch } from "./fixtures";
 
@@ -994,6 +996,19 @@ test("amendment details show on the member and in the run, not in a cancelled on
   }
 });
 
+/** Leaving a page with unsaved input asks in the browser's dialog, as on the member form; elsewhere one is a fault. */
+async function answer(page: Page, accept: boolean, leave: () => Promise<void>): Promise<void> {
+  page.removeAllListeners("dialog");
+  const asked = page.waitForEvent("dialog").then((d) => (accept ? d.accept() : d.dismiss()));
+  await Promise.all([asked, leave()]);
+}
+
+/** A link for members leads to the public site's address; the test's server is the same one on another port. */
+function pathOf(link: string | null): string {
+  const { pathname, hash } = new URL(link ?? "");
+  return `${pathname}${hash}`;
+}
+
 /** Today's weekday as the server counts it (0 Monday … 6 Sunday). */
 function weekdayToday(): number {
   return (new Date().getUTCDay() + 6) % 7;
@@ -1002,6 +1017,7 @@ function weekdayToday(): number {
 test("training plan: a new exercise, today's session planned from the library, feedback, statistics (desktop)", async ({ admin, api }) => {
   await api("PATCH", "/club/modules", { training: true, attendance: true });
   const stamp = Date.now();
+  await api("PATCH", "/training/settings", { participant_feedback: true });
   const group = await api<{ id: number }>("POST", "/groups", { name: `Turnzwerge ${stamp}` });
   await api("POST", "/attendance/schedules", { group_id: group.id, weekday: weekdayToday(), start_time: "16:00", end_time: "17:00", valid_from: daysAgo(30) });
   await admin.setViewportSize(DESKTOP);
@@ -1025,11 +1041,35 @@ test("training plan: a new exercise, today's session planned from the library, f
   await admin.getByLabel("What worked").fill("Alles");
   await admin.getByRole("button", { name: "Save feedback" }).click();
   await expect(admin.getByText(/Feedback given on/)).toBeVisible();
-  await admin.getByRole("button", { name: "‹ Back to the week" }).click();
+  // the participants' link leads to the public site, not to the administration's own address (review 1)
+  await admin.getByRole("button", { name: "Ask the participants" }).click();
+  const shared = (await admin.locator("code.link").textContent()) ?? "";
+  expect(shared).toMatch(/^http:\/\/[^/:]+\/feedback#/);
+  expect(shared.startsWith(new URL(admin.url()).origin)).toBe(false);
+  // an unsaved part is not thrown away without asking (review 9), nor by another tab of the page
+  await admin.getByLabel("Free part (without exercise)").fill("Dehnen");
+  await admin.getByRole("button", { name: "Add part" }).click();
+  await expect(admin.getByRole("button", { name: "Move “Abschlusskreis” up" })).toBeEnabled();
+  await answer(admin, false, () => admin.getByRole("button", { name: "‹ Back to the week" }).click());
+  await expect(admin.locator(".title-input")).toHaveCount(2);
+  await answer(admin, false, () => admin.getByRole("link", { name: "Templates" }).click());
+  await expect(admin.locator(".title-input")).toHaveCount(2);
+  await answer(admin, true, () => admin.getByRole("button", { name: "‹ Back to the week" }).click());
   await expect(admin.getByText(/2 parts · 20 min · reported, rating 4/)).toBeVisible();
   await admin.goto("/admin/training/statistics");
   await expect(admin.getByRole("cell", { name: "balance" })).toBeVisible();
   await expectNoOverflow(admin, "the training statistics");
+  // deleting asks first and says what goes with the plan (review 8)
+  await admin.goto("/admin/training");
+  await admin.getByLabel("Group").selectOption({ label: `Turnzwerge ${stamp}` });
+  await admin.getByRole("button", { name: new RegExp(`Turnzwerge ${stamp} · 16:00–17:00`) }).click();
+  await admin.getByRole("button", { name: "Delete plan" }).click();
+  await expect(admin.getByText("The coach's feedback goes with it.")).toBeVisible();
+  await admin.getByRole("button", { name: "Cancel" }).click();
+  await expect(admin.locator(".title-input")).toHaveValue("Abschlusskreis");
+  await admin.getByRole("button", { name: "Delete plan" }).click();
+  await admin.getByRole("button", { name: "Delete plan" }).click(); // the one that asks takes its place
+  await expect(admin.getByText("no plan yet")).toBeVisible();
 });
 
 test("training with long names at 390 px: the administration, the coach's phone and the participants' page", async ({ admin, api, browser }) => {
@@ -1073,13 +1113,20 @@ test("training with long names at 390 px: the administration, the coach's phone 
   await phone.getByRole("button", { name: "Ask the participants" }).click();
   const shared = await phone.locator("code.link").textContent();
   expect(shared).toContain("/feedback#");
+  // another part of the coach's page asks while a plan is not saved (review 9)
+  await phone.getByLabel("Note on the plan").fill("Hütchen");
+  await answer(phone, false, () => phone.getByRole("button", { name: "Attendance", exact: true }).click());
+  await expect(phone.getByLabel("Note on the plan")).toHaveValue("Hütchen");
   await expectNoOverflow(phone, "the coach's plan with feedback");
   // the participants' page: no name asked, one answer per device
   const kid = await browser.newPage({ viewport: PHONE });
   await watch(kid, problems);
-  await kid.goto(shared ?? "");
+  await kid.goto(pathOf(shared));
   await expect(kid.getByRole("heading", { name: "How was training?" })).toBeVisible();
   await expectNoOverflow(kid, "the participants' page");
+  // the keyboard shows where it is (review 21)
+  await kid.locator(".stars input").first().focus();
+  expect(await kid.locator(".stars label").first().evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
   await kid.getByText("great").click();
   await kid.getByLabel("Anything else? (optional)").fill("Mehr Spiele");
   await kid.getByRole("button", { name: "Send" }).click();
@@ -1137,7 +1184,7 @@ test("training: typed input stays while another part is saved, a free time takes
     const context = await browser.newContext({ viewport: PHONE, locale: "de-DE" });
     const page = await context.newPage();
     await watch(page, problems);
-    await page.goto(shared);
+    await page.goto(pathOf(shared));
     await expect(page.getByText(question)).toBeVisible();
     await expectNoOverflow(page, `the participants' page (${form})`);
     await page.goto(link.path);

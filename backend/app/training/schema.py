@@ -4,11 +4,12 @@ modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them (tests/test
 - `tr_exercise`: the exercise library (Markdown description, default minutes, intensity, equipment, ages, category,
   tags, department, optionally a discipline of competitions, links, a picture made anew by the image helper).
 - `tr_template`: a reusable plan (for any group, or for one weekly slot of the attendance plan: `schedule_id`).
-- `tr_plan`: the plan of one training session: by its weekly slot and day (`schedule_id`, `day`), by an added
-  session of the attendance lists (`session_id`), or free (group, day and times only). The times are copied when it is
-  made, so a plan keeps them when its slot goes. The coach's feedback lives on the plan; `coach_member_id` is who
-  leads it (`coach_forgotten`: a deleted person). `feedback_link_id`: the participants' link (a personal link of kind
-  "feedback", hashed like every link).
+- `tr_plan`: the plan of one training session: by its weekly slot and day (`schedule_id`, `day`), by an added session
+  of the attendance lists (`session_id`), or free (group, day and times only). The times are copied when it is made, so
+  a plan keeps them when its slot goes; the trigger `tr_plan_keeps_record` then moves it to the record of its day, if
+  there is one (that stays as a single session), so a held session keeps its plan. The coach's feedback lives on the
+  plan; `coach_member_id` is who leads it (`coach_forgotten`: a deleted person). `feedback_link_id`: the participants'
+  link (a personal link of kind "feedback", hashed like every link).
 - `tr_item`: one part of a plan or template in its phase (warm-up, main part, cool-down …): an exercise or free text,
   planned minutes, done minutes (the coach's feedback), note.
 - `tr_cycle`: the season plan of a group: macro cycles and meso cycles inside them, with goals.
@@ -43,7 +44,6 @@ CREATE TABLE tr_template (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE COLLATE NOCASE,
     note TEXT NOT NULL DEFAULT '',
-    department_id INTEGER REFERENCES department(id) ON DELETE SET NULL,
     schedule_id INTEGER REFERENCES att_schedule(id) ON DELETE SET NULL,
     created_by TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
@@ -74,6 +74,12 @@ CREATE TABLE tr_plan (
 );
 CREATE INDEX ix_tr_plan_group_day ON tr_plan(group_id, day);
 CREATE INDEX ix_tr_plan_coach ON tr_plan(coach_member_id);
+CREATE TRIGGER tr_plan_keeps_record BEFORE DELETE ON att_schedule
+BEGIN
+    UPDATE tr_plan SET schedule_id = NULL,
+        session_id = (SELECT r.id FROM att_session r WHERE r.schedule_id = OLD.id AND r.day = tr_plan.day)
+    WHERE schedule_id = OLD.id;
+END;
 
 CREATE TABLE tr_item (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

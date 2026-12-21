@@ -227,9 +227,10 @@ def test_plan_of_a_planned_session_stays_when_it_gets_a_record(club):
                                                          "session_id": session_id}))
     assert by_record["id"] == plan["id"]
     # saving again keeps one plan; a phase must be one of the settings
-    club.plan(items=[{"phase": "main", "title": "Water break", "minutes": 5}])
-    assert club.plan(items=[{"phase": "nap", "title": "x"}], status=400)["code"] == "tr_unknown_phase"
-    assert club.plan(items=[{"phase": "main"}], status=400)["code"] == "tr_item_needs_title"
+    again = club.plan(id=plan["id"], items=[{"phase": "main", "title": "Water break", "minutes": 5}])
+    assert again["id"] == plan["id"]
+    assert club.plan(id=plan["id"], items=[{"phase": "nap", "title": "x"}], status=400)["code"] == "tr_unknown_phase"
+    assert club.plan(id=plan["id"], items=[{"phase": "main"}], status=400)["code"] == "tr_item_needs_title"
 
 
 def test_free_plans_and_plans_without_attendance(club):
@@ -412,30 +413,28 @@ def test_participants_feedback_is_anonymous_and_limited(club):
     assert (mine["rating"], mine["comment"]) == (2, "Too long")
     # below the set number nothing is shown, from it the average and the comments sorted by text
     hidden = ok(a.get(f"{API}/training/plans/{plan['id']}"))["answers"]
-    assert hidden == {"count": 2, "shown": False, "average": None, "comments": []}
+    assert hidden == {"count": 2, "needed": 3, "shown": False, "average": None, "comments": []}
     assert send("device-cccccccccccccccc", 3, comment="see www.spam.example").json()["code"] \
         == "tr_feedback_no_links"
     ok(send("device-dddddddddddddddd", 3, website="http://bot"))  # the honeypot: accepted, nothing stored
     ok(send("device-cccccccccccccccc", 3, comment="ok"))
     shown = ok(a.get(f"{API}/training/plans/{plan['id']}"))["answers"]
-    assert shown == {"count": 3, "shown": True, "average": 3.0, "comments": ["ok", "Too long"]}
-    # nothing that names anyone: no device key, no address, no time of day; audit only field names
+    assert shown == {"count": 3, "needed": 3, "shown": True, "average": 3.0, "comments": ["ok", "Too long"]}
+    # nothing that names anyone: no device key, no address, no time of day, also not in the audit log
     with db.session() as s:
         rows = list(s.scalars(select(TrAnswer)))
         assert all(len(r.device_hash) == 64 and "device" not in r.device_hash for r in rows)
         assert all(r.created_on == iso(club.t) for r in rows)
         audit = [x for x in s.scalars(select(AuditLog).where(AuditLog.command == "training_feedback_send"))]
-    assert audit and all("Fun" not in x.detail and "device-" not in x.detail and "testclient" not in x.detail
-                         for x in audit)
+    assert audit == []
     columns = set(TrAnswer.__table__.columns.keys())
     assert columns == {"id", "plan_id", "device_hash", "rating", "comment", "created_on"}
-    # rate limit per address and hour (four sends so far counted; the refused and the bot's are not)
+    # rate limit per link, address and hour (four sends so far counted; the refused and the bot's are not)
     for n in range(public.PER_ADDRESS - 4):
         ok(send(f"device-{n:016d}"))
     r = send("device-zzzzzzzzzzzzzzzz")
     assert r.status_code == 429 and r.json()["code"] == "tr_feedback_wait"
     # closing the link: the page is gone, answers stay
-    public.SENDS.forgive("tr-feedback:link-ip:192.168.1.20")
     ok(a.delete(f"{API}/training/plans/{plan['id']}/feedback-link"))
     assert c.post(f"{API}/public/training/feedback/page", headers=PUBLIC, json={"token": token}).status_code == 404
     assert ok(a.get(f"{API}/training/plans/{plan['id']}"))["answers"]["count"] > 3
@@ -448,7 +447,7 @@ def test_feedback_link_ends_after_the_set_days(club):
     r = a.post(f"{API}/training/plans/{old['id']}/feedback-link")
     assert r.status_code == 409 and r.json()["code"] == "tr_feedback_closed"
     recent = ok(a.post(f"{API}/training/plans/{club.plan(-7)['id']}/feedback-link"))
-    assert recent["plan"]["feedback_link"]["open"] and recent["plan"]["feedback_link"]["until"]
+    assert recent["plan"]["feedback_link"] == {"open": True, "until": iso(club.t)}  # its last day
 
 
 # --- statistics ------------------------------------------------------------------------------------------------------
@@ -471,7 +470,7 @@ def test_statistics(club):
     cats = {r["key"]: r for r in st["categories"]}
     assert (cats["game"]["planned"], cats["game"]["done"]) == (180, 145)
     tags = {r["key"]: r["planned"] for r in st["tags"]}
-    assert tags == {"ball": 180, "team": 180, "run": 60}  # case-insensitive, each tag once
+    assert tags == {"Ball": 180, "team": 180, "run": 60}  # each tag once, as the club writes it
     group = next(g for g in st["groups"] if g["group_id"] == club.u12)
     # present 1,2,3,4,1 with ratings 1,2,3,4,1: perfectly correlated; the session without a plan had 2
     assert (group["sessions"], group["with_plan"], group["correlation"]) == (6, 5, 1.0)

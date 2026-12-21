@@ -5,41 +5,29 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import ErrorNote from "../../components/ErrorNote.vue";
 import { useLatest } from "../../composables";
 import { categoryLabel, phaseLabel } from "./labels";
-import type { Exercise, ItemInput } from "./types";
+import { insertPart, movePart, neighbour, setPhase } from "./parts";
+import type { ExerciseRow, ItemInput } from "./types";
 
-const props = defineProps<{ items: ItemInput[]; phases: string[]; search: (q: string) => Promise<Exercise[]>; disabled?: boolean }>();
+const props = defineProps<{ items: ItemInput[]; phases: string[]; search: (q: string) => Promise<ExerciseRow[]>; disabled?: boolean }>();
 const emit = defineEmits<{ "update:items": [ItemInput[]]; show: [number] }>();
 const { t } = useI18n();
 const phase = ref(props.phases[1] ?? props.phases[0] ?? "");
 const q = ref("");
-const found = ref<Exercise[]>([]);
+const found = ref<ExerciseRow[]>([]);
 const free = ref("");
 const finder = useLatest(() => props.search(q.value), (v) => (found.value = v));
+const findError = finder.error;
 const total = computed(() => props.items.reduce((sum, i) => sum + (Number(i.minutes) || 0), 0));
 const phases = computed(() => [...new Set([...props.phases, ...props.items.map((i) => i.phase)])]);
 
 function put(next: ItemInput[]): void {
   emit("update:items", next);
 }
-/** New parts go after the last part of their phase (the list stays in phase order). */
-function insert(item: ItemInput): void {
-  const next = [...props.items];
-  const order = phases.value;
-  let at = next.length;
-  for (let i = next.length - 1; i >= 0; i--) {
-    const p = next[i];
-    if (p && order.indexOf(p.phase) <= order.indexOf(item.phase)) {
-      at = i + 1;
-      break;
-    }
-    at = i;
-  }
-  next.splice(at, 0, item);
-  put(next);
-}
-function addExercise(e: Exercise): void {
+const insert = (item: ItemInput) => put(insertPart(props.items, item, phases.value));
+function addExercise(e: ExerciseRow): void {
   insert({ phase: phase.value, exercise_id: e.id, title: e.title, minutes: e.minutes ?? 10, note: "" });
 }
 function addFree(): void {
@@ -49,13 +37,6 @@ function addFree(): void {
 }
 function change(index: number, patch: Partial<ItemInput>): void {
   put(props.items.map((i, n) => (n === index ? { ...i, ...patch } : i)));
-}
-function move(index: number, by: number): void {
-  const next = [...props.items];
-  const [item] = next.splice(index, 1);
-  if (!item) return;
-  next.splice(Math.max(0, Math.min(next.length, index + by)), 0, item);
-  put(next);
 }
 function remove(index: number): void {
   put(props.items.filter((_, n) => n !== index));
@@ -68,22 +49,24 @@ function remove(index: number): void {
     <ol class="parts">
       <li v-for="(item, n) in items" :key="n" class="part">
         <div class="head">
-          <span class="phase">{{ phaseLabel(t, item.phase) }}</span>
+          <select class="phase" :value="item.phase" :aria-label="t('training.phaseOf', [item.title])" :disabled="disabled" @change="put(setPhase(items, n, ($event.target as HTMLSelectElement).value, phases))">
+            <option v-for="p in phases" :key="p" :value="p">{{ phaseLabel(t, p) }}</option>
+          </select>
           <button v-if="item.exercise_id" type="button" class="link title" :disabled="disabled" @click="emit('show', item.exercise_id)">{{ item.title }}</button>
           <input v-else class="title-input" :value="item.title" :aria-label="t('training.partTitle')" maxlength="200" :disabled="disabled" @input="change(n, { title: ($event.target as HTMLInputElement).value })" />
         </div>
         <div class="row">
           <label class="field minutes">
             <span>{{ t("training.minutes") }}</span>
-            <input type="number" min="0" max="600" :value="item.minutes" :disabled="disabled" @input="change(n, { minutes: Number(($event.target as HTMLInputElement).value) || 0 })" />
+            <input type="number" min="0" max="600" :value="item.minutes" :disabled="disabled" @input="change(n, { minutes: Math.round(Number(($event.target as HTMLInputElement).value)) || 0 })" />
           </label>
           <label class="field part-note">
             <span>{{ t("training.partNote") }}</span>
             <input :value="item.note" maxlength="1000" :disabled="disabled" @input="change(n, { note: ($event.target as HTMLInputElement).value })" />
           </label>
           <div v-if="!disabled" class="tools">
-            <button type="button" :aria-label="t('training.up', [item.title])" :disabled="n === 0" @click="move(n, -1)">↑</button>
-            <button type="button" :aria-label="t('training.down', [item.title])" :disabled="n === items.length - 1" @click="move(n, 1)">↓</button>
+            <button type="button" :aria-label="t('training.up', [item.title])" :disabled="neighbour(items, n, -1) < 0" @click="put(movePart(items, n, -1))">↑</button>
+            <button type="button" :aria-label="t('training.down', [item.title])" :disabled="neighbour(items, n, 1) < 0" @click="put(movePart(items, n, 1))">↓</button>
             <button type="button" class="danger" :aria-label="t('training.removePart', [item.title])" @click="remove(n)">✕</button>
           </div>
         </div>
@@ -101,8 +84,9 @@ function remove(index: number): void {
         <span>{{ t("training.findExercise") }}</span>
         <input v-model="q" type="search" maxlength="100" @input="finder.soon()" @focus="finder.now()" />
       </label>
+      <ErrorNote :error="findError" />
       <ul v-if="found.length" class="found">
-        <li v-for="e in found.slice(0, 12)" :key="e.id">
+        <li v-for="e in found" :key="e.id">
           <button type="button" class="pick" :aria-label="t('training.addExercise', [e.title])" @click="addExercise(e)">
             <strong>{{ e.title }}</strong>
             <span class="muted">{{ [categoryLabel(t, e.category), e.minutes ? t("training.minutesShort", [e.minutes]) : ""].filter(Boolean).join(" · ") }}</span>
@@ -141,9 +125,10 @@ function remove(index: number): void {
   min-width: 0;
 }
 .phase {
-  font-size: 0.8rem;
-  color: var(--muted);
-  text-transform: uppercase;
+  font-size: 0.85rem;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
 }
 .title,
 .head strong {

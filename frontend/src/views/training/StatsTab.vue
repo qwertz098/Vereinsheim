@@ -9,11 +9,12 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { todayIso } from "../../dates";
+import { monthTitle } from "../../site/dates";
 import { loadGroups, type GroupChoice } from "../attendance/groups";
 import { addDays, categoryLabel, phaseLabel } from "./labels";
 import type { MinutesRow, Statistics } from "./types";
 
-const { t, n } = useI18n();
+const { t, n, locale } = useI18n();
 const { error, run } = useAction();
 const groups = ref<GroupChoice[]>([]);
 const query = ref({ first: addDays(todayIso(), -90), last: todayIso(), group_id: null as number | null, coach_member_id: null as number | null });
@@ -80,7 +81,7 @@ const tables = (s: Statistics): { key: string; rows: MinutesRow[]; label: (k: st
           <thead><tr><th>{{ t("training.month") }}</th><th class="num">{{ t("training.plansHead") }}</th><th class="num">{{ t("training.planned") }}</th><th class="num">{{ t("training.done") }}</th><th class="num">{{ t("training.coachRating") }}</th><th class="num">{{ t("training.participantRating") }}</th></tr></thead>
           <tbody>
             <tr v-for="m in stats.months" :key="m.month">
-              <td>{{ m.month }}</td><td class="num">{{ m.plans }}</td><td class="num">{{ m.planned }}</td><td class="num">{{ m.done }}</td>
+              <td>{{ monthTitle(Number(m.month.slice(0, 4)), Number(m.month.slice(5)), locale) }}</td><td class="num">{{ m.plans }}</td><td class="num">{{ m.planned }}</td><td class="num">{{ m.done }}</td>
               <td class="num">{{ avg(m.rating) }} <span class="muted">({{ m.ratings }})</span></td>
               <td class="num">{{ avg(m.participants) }} <span class="muted">({{ m.answers }})</span></td>
             </tr>

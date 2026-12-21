@@ -340,6 +340,7 @@ NOT_AUDITED = {
     "homepage_preview": "renders the Markdown being typed, stores nothing",
     "homepage_coach_preview": "renders the Markdown a coach is typing, stores nothing",
     "coach_message_preview": "lists the recipients, changes nothing",
+    "training_feedback_send": "the participants' anonymous answer: an entry would hold its time of day",
     "own_text_preview": "fills a text with made-up values, stores nothing",
     "own_text_invite": "fills the text of a personal link the caller already holds, stores nothing",
 }

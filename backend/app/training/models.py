@@ -35,13 +35,12 @@ class TrExercise(Base):
 
 
 class TrTemplate(Base):
-    """A reusable plan; `schedule_id` makes it the template of one weekly slot of the attendance plan."""
+    """A reusable plan; `schedule_id` makes it the template of one weekly slot of the attendance lists."""
 
     __tablename__ = "tr_template"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(unique=True)
     note: Mapped[str] = mapped_column(default="")
-    department_id: Mapped[int | None] = mapped_column(ForeignKey("department.id", ondelete="SET NULL"), default=None)
     schedule_id: Mapped[int | None] = mapped_column(ForeignKey("att_schedule.id", ondelete="SET NULL"), default=None)
     created_by: Mapped[str] = mapped_column(default="")
     created_at: Mapped[str] = mapped_column(default=utcnow)

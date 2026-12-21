@@ -793,10 +793,42 @@ The module's own tests are in `test_training.py` (pure rules without a database 
 | Plan on a cancelled session: none new (also in a break), an earlier one keeps but takes no feedback and counts as not held | `test_plan_on_a_cancelled_session` |
 | Template copies are deep, replace only when asked, slot template offered, one per slot, inactive exercises still copied, a plan kept as template | `test_templates_and_copies_are_independent` |
 | Coach's feedback only from the day on; done minutes kept for kept parts; taken back | `test_coach_feedback_and_done_minutes` |
-| Participants: off by default, one answer per device (changeable), no names, address or time stored, device hashed with the plan, shown from the set number, comments sorted, no links, honeypot, rate limit per address, link closes, ends after the set days | `test_participants_feedback_is_anonymous_and_limited`, `test_feedback_link_ends_after_the_set_days` |
+| Participants: off by default, one answer per device (changeable), no names, address or time stored, device hashed with the plan, shown from the set number, comments sorted, no links, honeypot, rate limit per link and address, link closes, ends after the set days | `test_participants_feedback_is_anonymous_and_limited`, `test_feedback_link_ends_after_the_set_days` |
 | Statistics: categories, tags, planned vs done, months, attendance with and without plan, correlation, per coach, period limit | `test_statistics` |
 | Coach scope: own groups, days back and ahead, the library with pictures, copying, switched off by the club; only this module on; participants' link | `test_coach_plans_own_groups_within_the_window`, `test_coach_link_with_only_training_on`, `test_coach_participant_link` |
 | Deleted coach: "(deleted person)" in plans and statistics; only coaches of the group lead | `test_deleted_coach_stays_as_deleted_person` |
 | Deleting a group takes its plans | `test_deleting_a_group_takes_its_plans` |
 | The German demo club has German tags and equipment | `test_demo_terms_are_translated` |
 | Off by default and refused; audit without texts; every text in every language | `test_off_by_default_and_refused`, `test_audit_without_values`, `test_every_text_has_every_language` |
+
+### Review of the training plan (Fable, 2026-12-21)
+
+Server tests in `test_training_review.py`. Findings 17 (names), 25 (unused code) and 26 (imports) are wording and tidying without a test.
+
+| Finding | Test |
+|---|---|
+| 1 The participants' link made in the administration leads to the public site | `frontend/e2e/app.spec.ts` ("training plan: …") |
+| 2 Titles and template names with ß or umlauts clash (409, no 500), whatever their capitals | `test_2_titles_clash_whatever_their_letters` |
+| 3, 29 Category filter and search fold letters; the search knows the shown category names (the same as the web app's) | `test_3_29_31_filter_and_search_fold_letters_and_know_category_names`, `test_29_the_search_knows_the_categories_as_the_web_app_shows_them` |
+| 4 Monthly participants' average only from sessions with enough answers | `test_4_the_statistics_keep_ratings_below_the_set_number` |
+| 5 No audit entry (time of day) of an anonymous answer | `test_5_sending_an_answer_leaves_no_time_of_day`, `test_registry` (`NOT_AUDITED`) |
+| 6 A plan whose weekly time was moved is listed without slot and opens by its id (board and coach) | `test_6_a_plan_whose_weekly_time_moved_opens_by_its_id` |
+| 7 Deleting a weekly time keeps the plans of held sessions with them; the statistics stay | `test_7_deleting_a_weekly_time_keeps_plans_with_their_held_sessions` |
+| 8 Deleting asks in the page and says what goes along | `frontend/e2e/app.spec.ts` ("training plan: …"), `frontend/src/views/training/review.test.ts` |
+| 9 An unsaved plan is left only after asking (back, tabs of both pages) and stays after midnight | `frontend/e2e/app.spec.ts` ("training plan: …", "training with long names …"), `frontend/src/views/training/review.test.ts` |
+| 10 Answers from the session's day on and only while it is not cancelled | `test_10_answers_only_from_the_sessions_day_and_while_it_is_held`, `frontend/src/views/training/review.test.ts` |
+| 11 The link ends with the last day in the club's time zone | `test_11_the_link_ends_with_the_last_day_of_the_club` |
+| 12 Statistics show categories and tags as the club writes them | `test_12_statistics_show_names_as_the_club_writes_them` |
+| 13 A whole group, and two, answer from one network; the limit holds per link | `test_13_a_whole_group_answers_from_one_network` |
+| 14 Exercise lists are short rows, the picker asks for 12 | `test_14_lists_are_short_and_can_be_limited` |
+| 15 Pictures are made smaller in the browser | `frontend/src/views/training/review.test.ts` |
+| 16 A plan made meanwhile is not replaced | `test_16_a_plan_made_meanwhile_is_not_replaced` |
+| 18 Parts move inside their phase; the phase can be changed | `frontend/src/views/training/review.test.ts` |
+| 19 The coach's free time offers only the club's days | `frontend/src/views/training/review.test.ts` |
+| 20 A failed exercise search says so | `frontend/src/views/training/review.test.ts` |
+| 21 The rating shows the keyboard focus | `frontend/e2e/app.spec.ts` ("training with long names …") |
+| 22 Days near year 1 or 9999 are refused (no 500) | `test_22_days_out_of_the_calendar_are_refused` |
+| 23 Ended participants' links are deleted | `test_23_ended_participants_links_are_deleted` |
+| 24 The device key is not in the readable export | `test_24_the_readable_export_leaves_the_device_key_out` |
+| 27, 28, 30 The set number of answers is named; months in the reader's language; whole minutes | `frontend/src/views/training/review.test.ts` |
+| 31 Categories no longer in the settings stay in the form and the filter | `frontend/src/views/training/review.test.ts`, `test_3_29_31_…` |

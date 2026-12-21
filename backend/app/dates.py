@@ -1,7 +1,7 @@
 """The club's calendar: "today" is the date in the club's time zone (VH_TIMEZONE, default Europe/Berlin), not the
 server's (containers run in UTC), so a membership that ends on 31 December is still active at 00:30 on that day."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
 from .config import settings
@@ -17,6 +17,11 @@ def iso(d: date | None) -> str | None:
 
 def parse(text: str | None) -> date | None:
     return date.fromisoformat(text) if text else None
+
+
+def end_of_day(day: date) -> str:
+    """The last second of a day of the club as a stored UTC timestamp (as `utcnow` writes them)."""
+    return datetime.combine(day, time(23, 59, 59), ZoneInfo(settings().timezone)).astimezone(UTC).isoformat()
 
 
 def age_on(birth: date, day: date) -> int:

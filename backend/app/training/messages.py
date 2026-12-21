@@ -38,11 +38,13 @@ MESSAGES: dict[str, dict[str, str]] = {
                       "de": "Dieser Plan gehört zu einer anderen Gruppe oder einem anderen Tag."},
     "tr_session_cancelled": {"en": "The session is cancelled: it takes no new plan and no feedback.",
                              "de": "Die Einheit ist abgesagt: kein neuer Plan und keine Rückmeldung mehr."},
-    "tr_times_required": {"en": "A time outside the attendance plan needs a start and an end.",
-                          "de": "Eine Zeit außerhalb des Anwesenheitsplans braucht Beginn und Ende."},
+    "tr_times_required": {"en": "A time outside the weekly times needs a start and an end.",
+                          "de": "Eine Zeit außerhalb der Trainingszeiten braucht Beginn und Ende."},
     "tr_bad_times": {"en": "Start and end are the same.", "de": "Beginn und Ende sind gleich."},
     "tr_not_a_coach": {"en": "This member does not lead the group on that day.",
                        "de": "Dieses Mitglied leitet die Gruppe an diesem Tag nicht."},
+    "tr_plan_exists": {"en": "This session has been planned in the meantime. Open it again to see that plan.",
+                       "de": "Diese Einheit wurde inzwischen geplant. Zum Ansehen des Plans die Einheit neu öffnen."},
     "tr_plan_not_empty": {"en": "The plan has parts already. Replace them?",
                           "de": "Der Plan hat schon Teile. Ersetzen?"},
     "tr_no_source": {"en": "There is no plan to copy (a week before, the group had none at that time).",
@@ -73,4 +75,12 @@ MESSAGES: dict[str, dict[str, str]] = {
     "tr_coach_window": {"en": "Plans and feedback go from {0} days back to {1} days ahead; the board does the rest.",
                         "de": "Pläne und Rückmeldungen gehen von {0} Tagen zurück bis {1} Tage voraus; den Rest "
                               "macht der Vorstand."},
+    # the shipped categories as the web app names them (training.categories in its locales): for the search
+    "tr_category_warmup": {"en": "Warm-up", "de": "Aufwärmen"},
+    "tr_category_technique": {"en": "Technique", "de": "Technik"},
+    "tr_category_tactics": {"en": "Tactics", "de": "Taktik"},
+    "tr_category_fitness": {"en": "Fitness", "de": "Kondition"},
+    "tr_category_coordination": {"en": "Coordination", "de": "Koordination"},
+    "tr_category_game": {"en": "Game", "de": "Spiel"},
+    "tr_category_cooldown": {"en": "Cool-down", "de": "Ausklang"},
 }

@@ -9,10 +9,12 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction, useLatest } from "../../composables";
 import { modules } from "../../modules";
+import { photoForUpload } from "../../site/resize";
+import DeleteButton from "./DeleteButton.vue";
 import ExerciseDetail from "./ExerciseDetail.vue";
 import { pictureUrl } from "./adminApi";
 import { categoryLabel } from "./labels";
-import { INTENSITIES, type Exercise, type Settings } from "./types";
+import { INTENSITIES, type Exercise, type ExerciseRow, type Settings } from "./types";
 
 interface Form {
   id?: number;
@@ -36,7 +38,8 @@ interface Form {
 }
 const { t } = useI18n();
 const { error, busy, run } = useAction();
-const items = ref<Exercise[]>([]);
+const items = ref<ExerciseRow[]>([]);
+const used = ref<string[]>([]); // the categories of the exercises
 const tags = ref<string[]>([]);
 const settings = ref<Settings | null>(null);
 const departments = ref<{ id: number; name: string }[]>([]);
@@ -45,11 +48,13 @@ const filter = ref({ q: "", category: "", tag: "", inactive: false });
 const form = ref<Form | null>(null);
 const shown = ref<Exercise | null>(null);
 
-const query = () => api.get<{ items: Exercise[]; tags: string[] }>("/training/exercises", { q: filter.value.q, category: filter.value.category, tag: filter.value.tag, inactive: filter.value.inactive });
+const query = () => api.get<{ items: ExerciseRow[]; tags: string[]; categories: string[] }>("/training/exercises", { q: filter.value.q, category: filter.value.category, tag: filter.value.tag, inactive: filter.value.inactive });
 const finder = useLatest(query, (v) => {
   items.value = v.items;
   tags.value = v.tags;
+  used.value = v.categories;
 });
+const findError = finder.error;
 onMounted(() =>
   run(async () => {
     settings.value = await api.get<Settings>("/training/settings");
@@ -61,6 +66,9 @@ onMounted(() =>
   }),
 );
 const categories = computed(() => settings.value?.categories ?? []);
+// also those no longer in the settings: exercises keep them until they are changed
+const filterCategories = computed(() => [...categories.value, ...used.value.filter((u) => !categories.value.some((c) => c.toLowerCase() === u.toLowerCase()))]);
+const formCategories = computed(() => [...new Set([...categories.value, form.value?.category ?? ""])].filter(Boolean));
 const fresh = (): Form => ({ title: "", description: "", minutes: 10, intensity: "", equipment: "", min_age: null, max_age: null, category: categories.value[0] ?? "", tags: "", links: "", department_id: null, discipline_id: null, active: true, used: 0, picture: false, newPicture: null, removePicture: false });
 const edit = (e: Exercise): Form => ({
   id: e.id, title: e.title, description: e.description, minutes: e.minutes, intensity: e.intensity, equipment: e.equipment, min_age: e.min_age, max_age: e.max_age,
@@ -68,14 +76,19 @@ const edit = (e: Exercise): Form => ({
   used: e.used, picture: e.picture, newPicture: null, removePicture: false,
 });
 const num = (v: number | string | null) => (v === null || v === "" ? null : Number(v));
-function choose(ev: Event): void {
+const load = (id: number) => run(() => api.get<Exercise>(`/training/exercises/${id}`));
+async function show(id: number): Promise<void> {
+  shown.value = (await load(id)) ?? null;
+}
+async function change(id: number): Promise<void> {
+  const e = await load(id);
+  if (e) form.value = edit(e);
+}
+async function choose(ev: Event): Promise<void> {
   const file = (ev.target as HTMLInputElement).files?.[0];
-  if (!file || !form.value) return;
-  const reader = new FileReader();
-  reader.addEventListener("load", () => {
-    if (form.value) form.value.newPicture = String(reader.result);
-  });
-  reader.readAsDataURL(file);
+  const f = form.value;
+  if (!file || !f) return;
+  f.newPicture = (await run(() => photoForUpload(file))) ?? null;
 }
 async function save(): Promise<void> {
   const f = form.value;
@@ -105,7 +118,7 @@ async function remove(): Promise<void> {
 
 <template>
   <div class="stack">
-    <ErrorNote :error="error" />
+    <ErrorNote :error="error ?? findError" />
     <p class="muted">{{ t("training.libraryIntro") }}</p>
     <form v-if="form" class="card stack" @submit.prevent="save">
       <div class="fields">
@@ -114,7 +127,7 @@ async function remove(): Promise<void> {
           <span>{{ t("training.category") }}</span>
           <select v-model="form.category">
             <option value="">{{ t("training.other") }}</option>
-            <option v-for="c in categories" :key="c" :value="c">{{ categoryLabel(t, c) }}</option>
+            <option v-for="c in formCategories" :key="c" :value="c">{{ categoryLabel(t, c) }}</option>
           </select>
         </label>
         <label class="field"><span>{{ t("training.minutes") }}</span><input v-model.number="form.minutes" type="number" min="1" max="600" /></label>
@@ -157,7 +170,7 @@ async function remove(): Promise<void> {
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button type="button" @click="form = null">{{ t("common.cancel") }}</button>
-        <button v-if="form.id && !form.used" type="button" class="danger" @click="remove">{{ t("training.deleteExercise") }}</button>
+        <DeleteButton v-if="form.id && !form.used" :label="t('training.deleteExercise')" :question="t('training.confirmDeleteExercise')" :busy="busy" @confirm="remove" />
       </div>
     </form>
     <template v-else>
@@ -168,7 +181,7 @@ async function remove(): Promise<void> {
           <span>{{ t("training.category") }}</span>
           <select v-model="filter.category" @change="finder.now()">
             <option value="">{{ t("training.any") }}</option>
-            <option v-for="c in categories" :key="c" :value="c">{{ categoryLabel(t, c) }}</option>
+            <option v-for="c in filterCategories" :key="c" :value="c">{{ categoryLabel(t, c) }}</option>
           </select>
         </label>
         <label class="field">
@@ -184,11 +197,11 @@ async function remove(): Promise<void> {
       <ul class="list">
         <li v-for="e in items" :key="e.id">
           <div class="row">
-            <button type="button" class="open" @click="shown = e">
+            <button type="button" class="open" @click="show(e.id)">
               <strong>{{ e.title }}</strong>
               <span class="muted">{{ [categoryLabel(t, e.category), e.minutes ? t("training.minutesShort", [e.minutes]) : "", e.department_name, e.active ? "" : t("training.inactive")].filter(Boolean).join(" · ") }}</span>
             </button>
-            <button type="button" :aria-label="t('training.changeExercise', [e.title])" @click="form = edit(e)">{{ t("common.change") }}</button>
+            <button type="button" :aria-label="t('training.changeExercise', [e.title])" @click="change(e.id)">{{ t("common.change") }}</button>
           </div>
         </li>
       </ul>

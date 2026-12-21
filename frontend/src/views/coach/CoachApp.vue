@@ -35,6 +35,7 @@ const loadError = ref<unknown>(null);
 const pinInput = ref("");
 const pinError = ref<unknown>(null);
 const tab = ref<Tab>("attendance");
+const training = ref<InstanceType<typeof CoachTraining> | null>(null);
 const confirmForget = ref(false);
 const hasStored = ref(Boolean(storedToken()));
 const waiting = ref(0);
@@ -98,6 +99,12 @@ async function load(pin = ""): Promise<void> {
       if (opened.state === "newInvalid") candidate.value = "";
       state.value = opened.state;
   }
+}
+
+/** Another part of the page; a plan that is not saved is left only after asking. */
+function choose(name: Tab): void {
+  if (name === tab.value || (training.value && !training.value.mayLeave())) return;
+  tab.value = name;
 }
 
 async function sendPin(): Promise<void> {
@@ -209,13 +216,13 @@ onBeforeUnmount(() => {
     <div v-else-if="start" class="stack">
       <h1>{{ t("homepage.coach.hello", [start.first_name]) }}</h1>
       <nav class="coach-tabs" :aria-label="t('coachApp.sections')">
-        <button v-for="name in tabs" :key="name" type="button" :class="{ active: tab === name }" :aria-current="tab === name ? 'page' : undefined" @click="tab = name">
+        <button v-for="name in tabs" :key="name" type="button" :class="{ active: tab === name }" :aria-current="tab === name ? 'page' : undefined" @click="choose(name)">
           {{ t(`coachApp.tabs.${name}`) }}
         </button>
       </nav>
-      <!-- keyed by the day: after midnight the parts load anew -->
+      <!-- keyed by the day: after midnight the parts load anew (the training by itself, an unsaved plan stays) -->
       <CoachAttendance v-if="tab === 'attendance'" :key="`a${start.today}`" :auth="auth" :start="start" />
-      <CoachTraining v-else-if="tab === 'training'" :key="`t${start.today}`" :auth="auth" :start="start" />
+      <CoachTraining v-else-if="tab === 'training'" ref="training" :auth="auth" :start="start" />
       <CoachBook v-else-if="tab === 'book'" :key="`b${start.today}`" :auth="auth" :start="start" />
       <CoachMessages v-else-if="tab === 'messages'" :key="`m${start.today}`" :auth="auth" :start="start" />
       <CoachStats v-else-if="tab === 'stats'" :key="`s${start.today}`" :auth="auth" :start="start" />

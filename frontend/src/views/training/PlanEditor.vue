@@ -10,6 +10,7 @@ import CopyLink from "../../components/CopyLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
+import { publicBase } from "../../theme";
 import ExerciseDetail from "./ExerciseDetail.vue";
 import ItemsEditor from "./ItemsEditor.vue";
 import { phaseLabel } from "./labels";
@@ -42,6 +43,7 @@ const link = ref("");
 const fb = ref<FeedbackInput>({ rating: null, note: "", worked: "", done: [] });
 const done = ref<Record<number, string>>({});
 const saved = ref(false);
+defineExpose({ unsaved: computed(() => dirty.value || fbDirty.value) }); // the page asks before it is left
 const coachId = ref<number | null>(null);
 
 /** Show the server's plan. What is typed but not saved in the part that was not sent stays: the plan while feedback
@@ -124,14 +126,14 @@ async function copy(source: "last_week" | "template", replace = false): Promise<
 async function sendFeedback(clear = false): Promise<void> {
   const doneList = current.value.items.map((i) => {
     const raw = done.value[i.id] ?? "";
-    return { item_id: i.id, done_minutes: raw === "" ? null : Number(raw) };
+    return { item_id: i.id, done_minutes: raw === "" ? null : Math.round(Number(raw)) }; // whole minutes
   });
   await act(() => props.api.feedback(current.value, { ...fb.value, done: doneList, clear }), { plan: true });
 }
 async function toggleLink(close: boolean): Promise<void> {
   const got = await run(() => props.api.link(current.value, close));
   if (!got) return;
-  link.value = got.path ? `${window.location.origin}${got.path}` : "";
+  link.value = got.path ? `${publicBase()}${got.path}` : "";
   fill(got.plan, { plan: true, feedback: true, sent: got.plan.items.map((i) => i.id) });
   emit("changed", got.plan);
 }
@@ -217,7 +219,7 @@ async function show(id: number): Promise<void> {
     </section>
     <p v-else-if="current.id && !past" class="muted">{{ t("training.feedbackLater") }}</p>
 
-    <section v-if="current.id && participantFeedback && !current.cancelled" class="card stack">
+    <section v-if="current.id && past && participantFeedback && !current.cancelled" class="card stack">
       <h3>{{ t("training.participantsTitle") }}</h3>
       <p class="muted">{{ whoText }}</p>
       <CopyLink v-if="link" :link="link" :intro="t('training.linkIntro')" />
@@ -228,7 +230,7 @@ async function show(id: number): Promise<void> {
       </div>
       <template v-if="current.answers && current.answers.count">
         <p v-if="current.answers.shown">{{ t("training.answersAverage", [current.answers.count, current.answers.average ?? "–"]) }}</p>
-        <p v-else class="muted">{{ t("training.answersHidden", current.answers.count) }}</p>
+        <p v-else class="muted">{{ t("training.answersHidden", { n: current.answers.count, needed: current.answers.needed }, current.answers.count) }}</p>
         <ul v-if="current.answers.comments.length" class="comments">
           <li v-for="(c, n) in current.answers.comments" :key="n">{{ c }}</li>
         </ul>

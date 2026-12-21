@@ -9,6 +9,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { loadGroups, type GroupChoice } from "../attendance/groups";
+import DeleteButton from "./DeleteButton.vue";
 import type { Cycle } from "./types";
 
 type Form = Omit<Cycle, "id"> & { id?: number };
@@ -42,6 +43,10 @@ async function save(): Promise<void> {
     await load();
   }
 }
+const deleteQuestion = computed(() => {
+  const inside = items.value.filter((c) => c.parent_id !== null && c.parent_id === form.value?.id).length;
+  return inside ? t("training.confirmDeleteMacro", inside) : t("training.confirmDeleteCycle");
+});
 async function remove(): Promise<void> {
   const id = form.value?.id;
   if (id === undefined) return;
@@ -78,7 +83,7 @@ const span = (c: Cycle) => `${formatDay(c.first_day, locale.value)} – ${format
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button type="button" @click="form = null">{{ t("common.cancel") }}</button>
-        <button v-if="form.id" type="button" class="danger" @click="remove">{{ t("common.delete") }}</button>
+        <DeleteButton v-if="form.id" :label="t('common.delete')" :question="deleteQuestion" :busy="busy" @confirm="remove" />
       </div>
     </form>
     <template v-else-if="groupId !== null">

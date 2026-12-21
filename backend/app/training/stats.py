@@ -13,10 +13,12 @@ from .. import modules
 from ..attendance import core as att
 from ..commands import CommandError, Context, command
 from ..dates import today
+from ..db import fold
 from ..models import Member, SportGroup
 from ..schemas import In, Out
 from . import core, rules
 from .models import TrAnswer, TrExercise, TrItem, TrPlan
+from .settings import load as load_settings
 
 TAG = "training"
 MAX_DAYS = 3 * 366
@@ -36,8 +38,8 @@ class MonthRow(Out):
     done: int
     rating: float | None  # the coaches' average
     ratings: int
-    participants: float | None  # the participants' average (all answers of the month)
-    answers: int
+    participants: float | None  # the participants' average, of the plans with enough answers (`min_answers`)
+    answers: int  # how many answers it is made of
 
 
 class GroupRow(Out):
@@ -84,8 +86,10 @@ def facts(s: Session, group_ids: list[int], first: date, last: date,
           coach_member_id: int | None = None
           ) -> tuple[list[rules.PlanFacts], dict[str, att.SessionOut], dict[str, int]]:
     """What the rules need of the plans of these groups and days, the attendance sessions by key, and which plan
-    each session has (session key -> plan id)."""
+    each session has (session key -> plan id). Answers count only from the plans that show theirs (`min_answers`):
+    one participant's rating is not told by the statistics either."""
     t = today()
+    cfg = load_settings(s)
     plans = list(s.scalars(select(TrPlan).where(TrPlan.group_id.in_(group_ids), TrPlan.day >= first.isoformat(),
                                                 TrPlan.day <= last.isoformat())))
     if coach_member_id is not None:
@@ -96,10 +100,18 @@ def facts(s: Session, group_ids: list[int], first: date, last: date,
     items: dict[int, list[TrItem]] = {}
     for i in s.scalars(select(TrItem).where(TrItem.plan_id.in_([p.id for p in plans]))):
         items.setdefault(i.plan_id or 0, []).append(i)
-    exercises = {e.id: e for e in s.scalars(select(TrExercise))}
+    # each category and tag under its first spelling (case and accents do not count)
+    spelling = {fold(c): c for c in cfg.categories}
+    tag_spelling: dict[str, str] = {}
+    exercises: dict[int, tuple[str, tuple[str, ...]]] = {}
+    for eid, own, tags in s.execute(select(TrExercise.id, TrExercise.category, TrExercise.tags)
+                                         .order_by(TrExercise.id)):
+        exercises[eid] = (spelling.setdefault(fold(own), own),
+                          tuple(dict.fromkeys(tag_spelling.setdefault(fold(t), t) for t in json.loads(tags))))
     answers = {pid: (int(n), int(total or 0)) for pid, n, total in s.execute(
         select(TrAnswer.plan_id, func.count(), func.sum(TrAnswer.rating))
-        .where(TrAnswer.plan_id.in_([p.id for p in plans])).group_by(TrAnswer.plan_id)).all()}
+        .where(TrAnswer.plan_id.in_([p.id for p in plans])).group_by(TrAnswer.plan_id)
+        .having(func.count() >= cfg.min_answers)).all()}
     out = []
     planned_sessions: dict[str, int] = {}
     for p in plans:
@@ -110,10 +122,8 @@ def facts(s: Session, group_ids: list[int], first: date, last: date,
         cancelled = session.cancelled if session is not None else False
         rows = []
         for i in items.get(p.id, []):
-            e = exercises.get(i.exercise_id or 0)
-            rows.append(rules.Item(i.minutes, i.done_minutes, e.category.casefold() if e else rules.OTHER,
-                                   tuple(dict.fromkeys(t.casefold() for t in json.loads(e.tags))) if e else (),
-                                   i.phase))
+            category, item_tags = exercises.get(i.exercise_id or 0, (rules.OTHER, ()))
+            rows.append(rules.Item(i.minutes, i.done_minutes, category, item_tags, i.phase))
         n, total = answers.get(p.id, (0, 0))
         out.append(rules.PlanFacts(
             plan_id=p.id, group_id=p.group_id, day=day, coach=p.coach_member_id, coach_forgotten=p.coach_forgotten,
@@ -168,8 +178,8 @@ def statistics(s: Session, group_ids: list[int], first: date, last: date, lang: 
 
 
 class StatsQuery(In):
-    first: date | None = None  # default: 90 days back
-    last: date | None = None  # default: today
+    first: core.Day | None = None  # default: 90 days back
+    last: core.Day | None = None  # default: today
     group_id: int | None = None
     coach_member_id: int | None = None
     department_id: int | None = Field(default=None)

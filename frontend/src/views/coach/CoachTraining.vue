@@ -2,7 +2,7 @@
 // The training part of the coach's link: the sessions of the own groups (the club's days back and ahead) with their
 // plans; a session opens its plan (the same editor as in the administration), with feedback after the session and,
 // where the club allows it, the participants' link. Online only: a plan that cannot be saved stays on the screen.
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
@@ -10,14 +10,18 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import PlanEditor from "../training/PlanEditor.vue";
-import { weekdayName } from "../training/labels";
-import type { Exercise, FeedbackInput, ItemInput, Plan, PlanApi, SessionRow, TemplateChoice } from "../training/types";
+import { PICKED } from "../training/adminApi";
+import { addDays, weekdayName } from "../training/labels";
+import { useUnsaved } from "../training/unsaved";
+import type { Exercise, ExerciseRow, FeedbackInput, ItemInput, Plan, PlanApi, SessionRow, TemplateChoice } from "../training/types";
 import type { CoachAuth, CoachStart } from "./types";
 
 interface Listing {
   items: SessionRow[];
   templates: TemplateChoice[];
   phases: string[];
+  days_back: number;
+  days_ahead: number;
   participant_feedback: boolean;
   feedback_who: string;
   feedback_min_age: number;
@@ -27,12 +31,15 @@ const { t, locale } = useI18n();
 const { error, run } = useAction();
 const list = ref<Listing | null>(null);
 const plan = ref<Plan | null>(null);
+const editor = ref<InstanceType<typeof PlanEditor> | null>(null);
+const { mayLeave } = useUnsaved(() => editor.value?.unsaved ?? false);
+defineExpose({ mayLeave }); // the page asks before it shows another part
 const free = ref<{ group_id: number | null; day: string; start_time: string; end_time: string } | null>(null);
 
 const post = <T,>(path: string, body: Record<string, unknown> = {}) => api.post<T>(`/public/coach/${path}`, { ...props.auth, ...body });
-const where = (p: Plan) => ({ group_id: p.group_id, day: p.day, schedule_id: p.schedule_id, session_id: p.session_id, plan_id: p.linked ? undefined : (p.id ?? undefined) });
+const where = (p: Plan) => ({ group_id: p.group_id, day: p.day, schedule_id: p.schedule_id, session_id: p.session_id, plan_id: p.id ?? undefined });
 const coachApi: PlanApi = {
-  searchExercises: async (q: string) => (await post<{ items: Exercise[] }>("training/exercises", { q })).items,
+  searchExercises: async (q: string) => (await post<{ items: ExerciseRow[] }>("training/exercises", { q, limit: PICKED })).items,
   exercise: (id: number) => post<Exercise>("training/exercise", { id }),
   save: (p: Plan, items: ItemInput[], note: string) =>
     post<Plan>("training/plan/save", { ...where(p), note, items, ...(p.linked ? {} : { start_time: p.start_time, end_time: p.end_time }) }),
@@ -50,6 +57,10 @@ const load = () =>
     list.value = await post<Listing>("training");
   });
 onMounted(load);
+// a new day: other sessions; an open plan stays as it is
+watch(() => props.start.today, () => {
+  if (!plan.value) void load();
+});
 async function open(r: SessionRow): Promise<void> {
   const got = await run(() => post<Plan>("training/plan", { group_id: r.group_id, day: r.day, schedule_id: r.schedule_id ?? undefined, session_id: r.session_id ?? undefined, plan_id: !r.schedule_id && !r.session_id ? r.plan?.id : undefined }));
   if (got) plan.value = got;
@@ -65,6 +76,7 @@ function openFree(): void {
   free.value = null;
 }
 async function back(): Promise<void> {
+  if (!mayLeave()) return;
   plan.value = null;
   await load();
 }
@@ -79,7 +91,7 @@ const status = (r: SessionRow) =>
     <ErrorNote :error="error" />
     <template v-if="plan && list">
       <button type="button" class="link" @click="back">{{ t("training.backToSessions") }}</button>
-      <PlanEditor :plan="plan" :api="coachApi" :phases="list.phases" :templates="list.templates" :today="start.today"
+      <PlanEditor ref="editor" :plan="plan" :api="coachApi" :phases="list.phases" :templates="list.templates" :today="start.today"
         :participant-feedback="list.participant_feedback" :feedback-who="list.feedback_who" :feedback-min-age="list.feedback_min_age" @changed="plan = $event" />
     </template>
     <template v-else-if="list">
@@ -90,10 +102,11 @@ const status = (r: SessionRow) =>
           <label class="field"><span>{{ t("training.group") }}</span>
             <select v-model="free.group_id" required><option v-for="g in start.groups" :key="g.id" :value="g.id">{{ g.name }}</option></select>
           </label>
-          <label class="field"><span>{{ t("training.day") }}</span><input v-model="free.day" type="date" required /></label>
+          <label class="field"><span>{{ t("training.day") }}</span><input v-model="free.day" type="date" :min="addDays(start.today, -list.days_back)" :max="addDays(start.today, list.days_ahead)" required /></label>
           <label class="field"><span>{{ t("training.from") }}</span><input v-model="free.start_time" type="time" required /></label>
           <label class="field"><span>{{ t("training.to") }}</span><input v-model="free.end_time" type="time" required /></label>
         </div>
+        <p class="muted small">{{ t("training.coachWindow", [formatDay(addDays(start.today, -list.days_back), locale), formatDay(addDays(start.today, list.days_ahead), locale)]) }}</p>
         <div class="actions"><button class="primary" type="submit">{{ t("training.planIt") }}</button><button type="button" @click="free = null">{{ t("common.cancel") }}</button></div>
       </form>
       <p v-if="!list.items.length" class="muted">{{ t("training.noSessions") }}</p>

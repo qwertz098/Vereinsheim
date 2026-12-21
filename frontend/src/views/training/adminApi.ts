@@ -1,11 +1,13 @@
 // The plan editor's API in the administration (right "training").
 import { api } from "../../api";
-import type { Exercise, FeedbackInput, ItemInput, Plan, PlanApi } from "./types";
+import type { Exercise, ExerciseRow, FeedbackInput, ItemInput, Plan, PlanApi } from "./types";
+
+export const PICKED = 12; // exercises a search in the plan shows
 
 const where = (p: Plan) => ({ group_id: p.group_id, day: p.day, schedule_id: p.schedule_id, session_id: p.session_id });
 
 export const adminPlanApi: PlanApi = {
-  searchExercises: async (q: string) => (await api.get<{ items: Exercise[] }>("/training/exercises", { q })).items,
+  searchExercises: async (q: string) => (await api.get<{ items: ExerciseRow[] }>("/training/exercises", { q, limit: PICKED })).items,
   exercise: (id: number) => api.get<Exercise>(`/training/exercises/${id}`),
   save: (p: Plan, items: ItemInput[], note: string, coachMemberId?: number | null) =>
     api.post<Plan>("/training/plans", {

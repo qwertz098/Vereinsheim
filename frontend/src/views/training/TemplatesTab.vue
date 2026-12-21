@@ -8,6 +8,7 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { adminPlanApi } from "./adminApi";
+import DeleteButton from "./DeleteButton.vue";
 import ItemsEditor from "./ItemsEditor.vue";
 import { weekdayName } from "./labels";
 import type { ItemInput, Settings, Slot, Template } from "./types";
@@ -79,7 +80,7 @@ async function remove(): Promise<void> {
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button type="button" @click="form = null">{{ t("common.cancel") }}</button>
-        <button v-if="form.id" type="button" class="danger" @click="remove">{{ t("training.deleteTemplate") }}</button>
+        <DeleteButton v-if="form.id" :label="t('training.deleteTemplate')" :question="t('training.confirmDeleteTemplate')" :busy="busy" @confirm="remove" />
       </div>
     </form>
     <template v-else>

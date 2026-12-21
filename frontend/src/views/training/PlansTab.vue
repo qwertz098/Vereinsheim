@@ -11,9 +11,11 @@ import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { loadGroups, type GroupChoice } from "../attendance/groups";
 import { adminPlanApi, pictureUrl } from "./adminApi";
+import DeleteButton from "./DeleteButton.vue";
 import { addDays, monday, weekdayName } from "./labels";
 import PlanEditor from "./PlanEditor.vue";
 import type { Plan, SessionRow, Settings, Template } from "./types";
+import { useUnsaved } from "./unsaved";
 
 const { t, locale } = useI18n();
 const { error, busy, run } = useAction();
@@ -24,6 +26,8 @@ const rows = ref<SessionRow[]>([]);
 const settings = ref<Settings | null>(null);
 const templates = ref<Template[]>([]);
 const plan = ref<Plan | null>(null);
+const editor = ref<InstanceType<typeof PlanEditor> | null>(null);
+const { mayLeave } = useUnsaved(() => editor.value?.unsaved ?? false);
 const keepName = ref<string | null>(null);
 const free = ref<{ group_id: number | null; day: string; start_time: string; end_time: string } | null>(null);
 
@@ -66,6 +70,11 @@ function openFree(): void {
   };
   free.value = null;
 }
+// feedback and answers cannot be asked again: say what goes with the plan
+const deleteQuestion = computed(() => {
+  const answers = plan.value?.answers?.count ?? 0;
+  return [t("training.confirmDeletePlan"), plan.value?.reported ? t("training.confirmDeleteFeedback") : "", answers ? t("training.confirmDeleteAnswers", answers) : ""].filter(Boolean).join(" ");
+});
 async function remove(): Promise<void> {
   const id = plan.value?.id;
   if (!id) return;
@@ -84,6 +93,7 @@ async function keep(): Promise<void> {
   }
 }
 async function back(): Promise<void> {
+  if (!mayLeave()) return;
   plan.value = null;
   await load();
 }
@@ -99,14 +109,14 @@ const status = (r: SessionRow) =>
       <div class="actions">
         <button type="button" class="link" @click="back">{{ t("training.backToWeek") }}</button>
         <button v-if="plan.id && keepName === null" type="button" :disabled="busy" @click="keepName = ''">{{ t("training.keepAsTemplate") }}</button>
-        <button v-if="plan.id" type="button" class="danger" :disabled="busy" @click="remove">{{ t("training.deletePlan") }}</button>
+        <DeleteButton v-if="plan.id" :label="t('training.deletePlan')" :question="deleteQuestion" :busy="busy" @confirm="remove" />
       </div>
       <form v-if="keepName !== null" class="actions" @submit.prevent="keep">
         <label class="field"><span>{{ t("training.templateName") }}</span><input v-model="keepName" required maxlength="200" /></label>
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button type="button" @click="keepName = null">{{ t("common.cancel") }}</button>
       </form>
-      <PlanEditor :plan="plan" :api="adminPlanApi" :phases="settings.phases" :templates="templates" :today="todayIso()"
+      <PlanEditor ref="editor" :plan="plan" :api="adminPlanApi" :phases="settings.phases" :templates="templates" :today="todayIso()"
         :participant-feedback="settings.participant_feedback" :feedback-who="settings.feedback_who" :feedback-min-age="settings.feedback_min_age"
         :picture-url="pictureUrl" choose-coach @changed="plan = $event" />
     </template>

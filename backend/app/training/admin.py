@@ -2,6 +2,8 @@
 library with pictures, templates, plans of sessions with the coach's feedback and the participants' link, and the
 season plan (macro and meso cycles) of a group."""
 
+import json
+from collections.abc import Iterable
 from datetime import date
 from typing import Annotated, Literal
 
@@ -10,9 +12,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .. import filestore, modules
+from ..attendance.models import AttSchedule
 from ..commands import CommandError, Context, FileResult, NotFound, command
+from ..dates import today
+from ..db import fold
 from ..homepage import images
-from ..models import Department, StoredFile
+from ..models import SportGroup, StoredFile, utcnow
 from ..schemas import ById, Empty, In, Line, Ok, Out
 from . import core, rules
 from .models import TrCycle, TrExercise, TrTemplate
@@ -37,30 +42,33 @@ class ExerciseQuery(In):
     age: int | None = Field(default=None, ge=0, le=120)
     department_id: int | None = None
     inactive: bool = False  # also exercises switched off
+    limit: int | None = Field(default=None, ge=1, le=200)  # only the first ones (a picker)
 
 
 class Exercises(Out):
-    items: list[core.ExerciseOut]
+    items: list[core.ExerciseRow]
     tags: list[str]  # every tag in use (for the filter and suggestions)
+    categories: list[str]  # every category in use, also those no longer in the settings
 
 
-def all_tags(s: Session) -> list[str]:
-    import json
-
+def _once(names: Iterable[str]) -> list[str]:
+    """Each name once (case and accents do not count), in the first spelling, sorted."""
     found: dict[str, str] = {}
-    for raw in s.scalars(select(TrExercise.tags)):
-        for t in json.loads(raw):
-            found.setdefault(t.casefold(), t)
-    return sorted(found.values(), key=str.casefold)
+    for name in names:
+        found.setdefault(fold(name), name)
+    return [found[key] for key in sorted(found) if key]
 
 
-@command("training_exercises", "The exercise library, searched by words, category, tag, age and department.",
+@command("training_exercises", "The exercise library, searched by words, category, tag, age and department (short "
+         "rows; one exercise has the rest).",
          input=ExerciseQuery, output=Exercises, method="GET", path="/training/exercises", tag=TAG)
 def training_exercises(ctx: Context, p: ExerciseQuery) -> Exercises:
     s = _require(ctx)
     rows = core.search_exercises(s, q=p.q, category=p.category, tag=p.tag, age=p.age, department_id=p.department_id,
-                                 active_only=not p.inactive)
-    return Exercises(items=core.exercise_outs(s, rows), tags=all_tags(s))
+                                 active_only=not p.inactive, limit=p.limit, lang=ctx.lang)
+    tags = s.scalars(select(TrExercise.tags).order_by(TrExercise.id))
+    return Exercises(items=core.exercise_rows(s, rows), tags=_once(t for raw in tags for t in json.loads(raw)),
+                     categories=_once(s.scalars(select(TrExercise.category).order_by(TrExercise.id))))
 
 
 class ExerciseSave(core.ExerciseFields):
@@ -146,7 +154,6 @@ class TemplateOut(Out):
     id: int
     name: str
     note: str
-    department_id: int | None
     schedule_id: int | None
     items: list[core.ItemOut]
     minutes: int
@@ -170,10 +177,6 @@ Templates.model_rebuild()
 
 
 def _slots(s: Session) -> list[SlotChoice]:
-    from ..attendance.models import AttSchedule
-    from ..dates import today
-    from ..models import SportGroup
-
     t = today().isoformat()
     rows = s.execute(select(AttSchedule, SportGroup.name).join(SportGroup, SportGroup.id == AttSchedule.group_id)
                      .where((AttSchedule.valid_until.is_(None)) | (AttSchedule.valid_until >= t))
@@ -184,7 +187,7 @@ def _slots(s: Session) -> list[SlotChoice]:
 
 def template_out(s: Session, t: TrTemplate) -> TemplateOut:
     items = core.item_outs(s, core.items_of(s, template_id=t.id))
-    return TemplateOut(id=t.id, name=t.name, note=t.note, department_id=t.department_id, schedule_id=t.schedule_id,
+    return TemplateOut(id=t.id, name=t.name, note=t.note, schedule_id=t.schedule_id,
                        items=items, minutes=sum(i.minutes for i in items))
 
 
@@ -200,7 +203,6 @@ class TemplateSave(In):
     id: int | None = None
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     note: core.Note = ""
-    department_id: int | None = None
     schedule_id: int | None = None
     items: list[core.ItemIn] = Field(default_factory=list, max_length=core.MAX_ITEMS)
 
@@ -213,13 +215,7 @@ def training_template_save(ctx: Context, p: TemplateSave) -> TemplateOut:
     t = s.get(TrTemplate, p.id) if p.id is not None else TrTemplate(created_by=ctx.actor)
     if t is None:
         raise NotFound()
-    from sqlalchemy import func
-
-    if s.scalar(select(TrTemplate.id).where(func.lower(TrTemplate.name) == p.name.casefold(),
-                                            TrTemplate.id != (t.id or 0))) is not None:
-        raise CommandError("tr_template_exists", 409, p.name)
-    if p.department_id is not None and s.get(Department, p.department_id) is None:
-        raise CommandError("tr_unknown_department", 400)
+    core.check_name(s, TrTemplate.name, p.name, t.id, "tr_template_exists")
     if p.schedule_id is not None:
         if core.schedule_group(s, p.schedule_id) is None:
             raise CommandError("tr_unknown_slot", 400)
@@ -227,7 +223,7 @@ def training_template_save(ctx: Context, p: TemplateSave) -> TemplateOut:
                                                      TrTemplate.id != (t.id or 0)))
         if other is not None:
             raise CommandError("tr_slot_has_template", 409)
-    t.name, t.note, t.department_id, t.schedule_id = p.name, p.note, p.department_id, p.schedule_id
+    t.name, t.note, t.schedule_id = p.name, p.note, p.schedule_id
     if t.id is None:
         s.add(t)
     s.flush()
@@ -256,10 +252,7 @@ class TemplateFromPlan(In):
 def training_template_from_plan(ctx: Context, p: TemplateFromPlan) -> TemplateOut:
     s = _require(ctx)
     plan = core.plan_or_404(s, p.plan_id)
-    from sqlalchemy import func
-
-    if s.scalar(select(TrTemplate.id).where(func.lower(TrTemplate.name) == p.name.casefold())) is not None:
-        raise CommandError("tr_template_exists", 409, p.name)
+    core.check_name(s, TrTemplate.name, p.name, None, "tr_template_exists")
     t = TrTemplate(name=p.name, note=plan.note, created_by=ctx.actor)
     s.add(t)
     s.flush()
@@ -270,8 +263,8 @@ def training_template_from_plan(ctx: Context, p: TemplateFromPlan) -> TemplateOu
 # --- sessions and plans ----------------------------------------------------------------------------------------------
 
 class SessionQuery(In):
-    first: date
-    last: date
+    first: core.Day
+    last: core.Day
     group_id: int | None = None  # None: every group
 
 
@@ -286,8 +279,6 @@ def training_sessions(ctx: Context, p: SessionQuery) -> SessionRows:
     s = _require(ctx)
     if p.last < p.first or (p.last - p.first).days > MAX_DAYS:
         raise CommandError("tr_bad_period", 400, MAX_DAYS)
-    from ..models import SportGroup
-
     groups = [p.group_id] if p.group_id is not None else list(s.scalars(select(SportGroup.id)))
     return SessionRows(items=core.session_rows(s, groups, p.first, p.last, ctx.lang))
 
@@ -320,7 +311,8 @@ class PlanSave(core.PlanSaveBase):
 
 @command("training_plan_save", "Plan a session: its parts (phases with exercises or free text, minutes, notes) and "
          "who leads it. A session of the attendance lists by its slot and day or its record; without them a free "
-         "time (times required). A cancelled session takes no new plan.", input=PlanSave, output=core.PlanOut,
+         "time (times required). A cancelled session takes no new plan, and a session planned meanwhile needs the "
+         "plan's id.", input=PlanSave, output=core.PlanOut,
          method="POST", path="/training/plans", tag=TAG)
 def training_plan_save(ctx: Context, p: PlanSave) -> core.PlanOut:
     s = _require(ctx)
@@ -332,8 +324,6 @@ def training_plan_save(ctx: Context, p: PlanSave) -> core.PlanOut:
         plan.coach_forgotten = False if p.coach_member_id is not None else plan.coach_forgotten
     plan.note = p.note
     core.set_items(s, load_settings(s), p.items, plan_id=plan.id)
-    from ..models import utcnow
-
     plan.updated_at = utcnow()
     ctx.audit_target = str(plan.id)
     return core.plan_out(s, plan, lang=ctx.lang)
@@ -377,7 +367,7 @@ class LinkMade(Out):
 
 
 @command("training_feedback_link", "Open the participants' anonymous feedback for a session: a new short link (an "
-         "earlier one stops), open until the set days after the session. Needs the setting.", input=ById,
+         "earlier one stops), from the session's day on until the set days after it. Needs the setting.", input=ById,
          output=LinkMade, method="POST", path="/training/plans/{id}/feedback-link", tag=TAG)
 def training_feedback_link(ctx: Context, p: ById) -> LinkMade:
     s = _require(ctx)
@@ -421,8 +411,8 @@ class CycleSave(In):
     parent_id: int | None = None  # a meso cycle's macro cycle
     kind: Literal["macro", "meso"]
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-    first_day: date
-    last_day: date
+    first_day: core.Day
+    last_day: core.Day
     goals: core.Note = ""
 
 

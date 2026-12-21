@@ -660,9 +660,9 @@ The table most federations ask for once a year (Bestandserhebung of the Landessp
 
 Under **Attendance** (module *Attendance lists*, on by default) the club keeps who was at which training. Coaches enter it on their phone through their personal **coach link**; the board and the membership role set up the plan, correct entries and see the month and the statistics.
 
-### Training plan
+### Weekly times
 
-*Attendance › Training plan*: per group, *Add weekly session* with weekday, time from–to, place and the first day (optionally the last). Every week then has a planned session; nothing has to be created by hand. **Breaks** (holidays, the hall closed) take the planned sessions of those days out, for one group or all. Times are the club's clock times: a session at 18:00 stays at 18:00 when summer time begins or ends.
+*Attendance › Weekly times*: per group, *Add weekly session* with weekday, time from–to, place and the first day (optionally the last). Every week then has a planned session; nothing has to be created by hand. **Breaks** (holidays, the hall closed) take the planned sessions of those days out, for one group or all. Times are the club's clock times: a session at 18:00 stays at 18:00 when summer time begins or ends.
 
 ### Who is on a list
 
@@ -864,17 +864,19 @@ The module *Training plan* (Settings › Modules, off by default) plans the sess
 
 ### Exercises
 
-*Training plan › Exercises › New exercise*: title, category (the list of the settings), usual minutes, intensity, ages (from, up to), department, equipment, a description in Markdown (**bold**, lists, links; no raw HTML, no pictures from other sites), tags, links (only `http://` or `https://`; videos are **linked, never embedded**, so no other site learns who reads the plan) and a picture. The picture is made anew on the server (at most 1200 pixels, without metadata); a drawing of the set-up is best, people should not be recognisable. With the module *Competitions* on, an exercise can name a discipline. The search finds words in title, equipment, category and tags, filters by category and tag; *Show exercises switched off* lists the others. An exercise that a plan or template uses is switched off (*In use* unticked) instead of deleted; plans keep it.
+*Training plan › Exercises › New exercise*: title, category (the list of the settings), usual minutes, intensity, ages (from, up to), department, equipment, a description in Markdown (**bold**, lists, links; no raw HTML, no pictures from other sites), tags, links (only `http://` or `https://`; videos are **linked, never embedded**, so no other site learns who reads the plan) and a picture. The picture is made anew on the server (at most 1200 pixels, without metadata); a drawing of the set-up is best, people should not be recognisable. With the module *Competitions* on, an exercise can name a discipline. The search finds words in title, equipment, category and tags (accents and capitals do not matter), filters by category and tag; *Show exercises switched off* lists the others. An exercise that a plan or template uses is switched off (*In use* unticked) instead of deleted; plans keep it.
 
 ### Plans of a week
 
 *Training plan › Plans* lists the sessions of a week (from the attendance lists, with their breaks and cancellations) for one group or all, each with the state of its plan. Tap a session to plan it:
 
-- *Find an exercise* and *Add “…”* puts an exercise into the phase chosen under *Add to* (warm-up, main part, cool-down, or the phases of the settings) with its usual minutes; *Free part* adds a part without exercise (a water break, a talk). Change the minutes and the note of each part, move parts with ↑ ↓, remove them with ✕. The total is shown; a hint appears when the parts take longer than the session.
+- *Find an exercise* and *Add “…”* puts an exercise into the phase chosen under *Add to* (warm-up, main part, cool-down, or the phases of the settings) with its usual minutes; *Free part* adds a part without exercise (a water break, a talk). Change the minutes and the note of each part, move parts within their phase with ↑ ↓, give a part another phase with the choice before its title, remove it with ✕. The total is shown; a hint appears when the parts take longer than the session.
 - *Copy last week* takes the parts of the same weekly time one week earlier (else the group's plan of that day); *Use template* takes a template's parts. A plan with parts, saved or only on the screen, is replaced only after *Replace*. The copy is independent: changing it leaves the source as it is.
 - *Led by*: who leads the session (coaches and helpers of the group that day); a coach who plans through the link leads their plans.
 - The goals of the **season** (below) for that day are shown at the top.
 - *Plan another time* plans a time that is not in the attendance lists (a match, an extra session) with group, day and times; without the attendance lists this is the only way. Templates and *Copy last week* work there too.
+- Leaving a plan that is not saved asks first. If somebody else planned the session while it was open and empty, saving says so instead of replacing their plan.
+- *Delete plan* asks and names what goes with it: the coach's feedback and the participants' answers cannot be restored.
 
 A cancelled session takes no new plan; a plan made before the cancellation stays, takes no feedback and counts as not held. Times are the club's clock times: summer time moves nothing, and "last week" is seven calendar days back.
 
@@ -890,24 +892,25 @@ A cancelled session takes no new plan; a plan made before the cancellation stays
 
 From the session's day on, *How did it go?* takes a rating from 1 (poor) to 5 (very good), what worked and notes. Under *Minutes done per part* enter the minutes only where they differed from the plan; empty means as planned. *Take the feedback back* removes it again.
 
-**Participants' feedback** (setting, off by default): *Ask the participants* makes a short link for the session, shown once to copy and share with the group (participants from the set age, or their parents, as the setting says). The page asks for a rating and an optional comment, **no name**; it is anonymous: no address of the sender and no time of day are stored, and each device answers once (sending again changes its answer). Comments with web addresses are refused, and many answers from one network within an hour wait. The link stays open until the set days after the session; *New link* stops the earlier one, *Close the link* ends it (answers stay). Average and comments are shown only from the set number of answers on (default 3), the comments sorted by their text, not by when they came. In a small group a comment can still point to a person: say so when sharing the link.
+**Participants' feedback** (setting, off by default): *Ask the participants* (from the session's day on, not for a cancelled session) makes a short link for the session, shown once to copy and share with the group (participants from the set age, or their parents, as the setting says). The page asks for a rating and an optional comment, **no name**; it is anonymous: no address of the sender and no time of day are stored (nor does the audit log mention answers), and each device answers once (sending again changes its answer). Comments with web addresses are refused, and more than 100 answers from one network within an hour wait. The link stays open until the end of the last of the set days after the session (and closes when the session is cancelled); *New link* stops the earlier one, *Close the link* ends it (answers stay). Average and comments are shown only from the set number of answers on (default 3), the comments sorted by their text, not by when they came. In a small group a comment can still point to a person: say so when sharing the link.
 
 ### Coaches
 
-In the coach link the tab *Training* lists the sessions of the groups the coach leads today, from the set days back to the set days ahead (default 7 and 14). The coach plans them like the board (library, free parts, templates, last week), gives feedback after the session and, if the club allows it, opens the participants' link. Planning is **online only**: without network the plan is not saved and stays on the screen (unlike attendance, there is no queue). The texts for coaches and participants follow the club's address form (Sie or Du, German only). Switching off *Coaches plan … through their link* hides the part. A coach link works with only this module on, too; with the attendance lists off, the links are made under *Training plan › Coach links*.
+In the coach link the tab *Training* lists the sessions of the groups the coach leads today, from the set days back to the set days ahead (default 7 and 14). The coach plans them like the board (library, free parts, templates, last week; another time within the same days), gives feedback after the session and, if the club allows it, opens the participants' link. Planning is **online only**: without network the plan is not saved and stays on the screen (unlike attendance, there is no queue). The texts for coaches and participants follow the club's address form (Sie or Du, German only). Switching off *Coaches plan … through their link* hides the part. A coach link works with only this module on, too; with the attendance lists off, the links are made under *Training plan › Coach links*.
 
 ### Statistics
 
 *Training plan › Statistics* for a period, a group and a coach:
 
 - **Minutes per category, tag and phase**, planned and done. A plan counts once its day has come and its session was not cancelled; *done* counts only plans with feedback. The categories and tags are those of the exercises as they are now; an exercise with several tags counts for each; free parts count as "other".
-- **Per month**: plans, minutes, the coaches' average rating and the participants' average with the number of answers.
+- **Per month**: plans, minutes, the coaches' average rating and the participants' average with the number of answers. Only sessions with at least the set number of answers count here, so the table never shows a single participant's rating.
 - **Attendance per group** (with the attendance lists on): sessions with attendance entered, the average present with and without a plan, and the correlation of the coach's rating with the number present (from 5 sessions with both; it shows going together, not cause).
 - **Per coach**: plans, with feedback, minutes, average rating.
 
 ### Good to know
 
 - **Deleting a member** for good keeps the plans they led, led by "(deleted person)"; the statistics keep them.
-- Deleting a group deletes its plans and season; deleting a weekly time keeps its plans as plans of a free time.
-- Every change is in the audit log with who made it and the names of the fields, never texts or ratings.
+- Deleting a group deletes its plans and season; deleting a weekly time keeps its plans: those of sessions with attendance entered stay with them (as single sessions), the others become plans of a free time. A plan whose weekly time was moved to another day stays on its own day.
+- Every change is in the audit log with who made it and the names of the fields, never texts or ratings; the participants' anonymous answers are not in it.
+- Notes, feedback and comments stay until their plan is deleted: better write nothing about injuries or other private matters of a person.
 - The module can be switched off under *Settings › Modules*; its data stays.

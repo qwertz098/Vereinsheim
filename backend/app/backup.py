@@ -771,7 +771,7 @@ def _copy_db(source: Path, target: Path) -> None:
 
 SKIP_TABLES = {"admin_session", "api_token", "personal_link", "sqlite_sequence", "job", "member_export",
                "fee_request_file"}
-SKIP_COLUMNS = {"password_hash", "token_hash", "submit_hash"}
+SKIP_COLUMNS = {"password_hash", "token_hash", "submit_hash", "device_hash"}
 
 
 def write_export(out_path: Path, lang: str, progress: Callable[[int], None] | None = None, note: str = "") -> None:

@@ -41,9 +41,10 @@ class Made:
 
 
 def make(s: Session, kind: str, *, member_id: int | None = None, group_id: int | None = None, label: str = "",
-         days: int | None = None, single_use: bool = True) -> Made:
+         days: int | None = None, expires_at: str | None = None, single_use: bool = True) -> Made:
+    """A new link; it ends `days` from now, or at `expires_at` (a stored UTC timestamp)."""
     token = secrets.token_urlsafe(32)
-    expires = (datetime.now(UTC) + timedelta(days=days)).replace(microsecond=0).isoformat() if days else None
+    expires = (datetime.now(UTC) + timedelta(days=days)).replace(microsecond=0).isoformat() if days else expires_at
     link = PersonalLink(kind=kind, token_hash=token_hash(token), member_id=member_id, group_id=group_id, label=label,
                         expires_at=expires, single_use=single_use)
     s.add(link)

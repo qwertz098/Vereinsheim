@@ -13,6 +13,7 @@ import base64
 from datetime import date, timedelta
 
 from pydantic import Field
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import coachlinks, filestore, modules
@@ -22,7 +23,8 @@ from ..dates import today
 from ..models import StoredFile, utcnow
 from ..schemas import Out
 from . import core
-from .admin import ExerciseQuery, all_tags
+from .admin import ExerciseQuery
+from .models import TrItem, TrTemplate
 from .settings import TrainingSettings
 from .settings import load as load_settings
 
@@ -45,9 +47,9 @@ def _own(coach: coachlinks.Coach, group_id: int) -> None:
         raise CommandError("tr_not_own_group", 403)
 
 
-def _window(cfg: TrainingSettings, day: date, *, ahead: bool = True) -> None:
+def _window(cfg: TrainingSettings, day: date) -> None:
     t = today()
-    if day < t - timedelta(days=cfg.coach_days_back) or (ahead and day > t + timedelta(days=cfg.coach_days_ahead)):
+    if day < t - timedelta(days=cfg.coach_days_back) or day > t + timedelta(days=cfg.coach_days_ahead):
         raise CommandError("tr_coach_window", 403, cfg.coach_days_back, cfg.coach_days_ahead)
 
 
@@ -58,10 +60,6 @@ class TemplateChoice(Out):
 
 
 def template_choices(s: Session) -> list[TemplateChoice]:
-    from sqlalchemy import func, select
-
-    from .models import TrItem, TrTemplate
-
     minutes = dict(s.execute(select(TrItem.template_id, func.sum(TrItem.minutes))
                              .where(TrItem.template_id.is_not(None)).group_by(TrItem.template_id)).all())
     return [TemplateChoice(id=t.id, name=t.name, minutes=int(minutes.get(t.id) or 0))
@@ -71,9 +69,7 @@ def template_choices(s: Session) -> list[TemplateChoice]:
 class CoachTraining(Out):
     items: list[core.SessionRow]
     templates: list[TemplateChoice]
-    categories: list[str]
     phases: list[str]
-    tags: list[str]
     days_back: int
     days_ahead: int
     participant_feedback: bool
@@ -90,8 +86,7 @@ def coach_training(ctx: Context, p: CoachIn) -> CoachTraining:
     t = today()
     rows = core.session_rows(s, list(coach.training_groups), t - timedelta(days=cfg.coach_days_back),
                              t + timedelta(days=cfg.coach_days_ahead), ctx.lang)
-    return CoachTraining(items=rows, templates=template_choices(s), categories=cfg.categories,
-                         phases=cfg.phases, tags=all_tags(s),
+    return CoachTraining(items=rows, templates=template_choices(s), phases=cfg.phases,
                          days_back=cfg.coach_days_back, days_ahead=cfg.coach_days_ahead,
                          participant_feedback=cfg.participant_feedback, feedback_who=cfg.feedback_who,
                          feedback_min_age=cfg.feedback_min_age)
@@ -101,10 +96,10 @@ class CoachPlanIn(CoachIn, core.SessionRef):
     plan_id: int | None = None  # a free plan (no session of the attendance lists)
 
 
-def _plan_for(s: Session, coach: coachlinks.Coach, cfg: TrainingSettings, p: CoachPlanIn, *,
-              ahead: bool = True) -> tuple[core.TrPlan | None, core.Slot | None]:
+def _plan_for(s: Session, coach: coachlinks.Coach, cfg: TrainingSettings, p: CoachPlanIn
+              ) -> tuple[core.TrPlan | None, core.Slot | None]:
     _own(coach, p.group_id)
-    _window(cfg, p.day, ahead=ahead)
+    _window(cfg, p.day)
     if p.plan_id is not None:
         plan = core.plan_or_404(s, p.plan_id)
         if plan.group_id != p.group_id or plan.day != p.day.isoformat():
@@ -219,7 +214,7 @@ class CoachExerciseQuery(CoachIn, ExerciseQuery):
 
 
 class CoachExercises(Out):
-    items: list[core.ExerciseOut]
+    items: list[core.ExerciseRow]
 
 
 @command("coach_training_exercises", "The exercise library (exercises in use), searched like in the "
@@ -228,8 +223,9 @@ class CoachExercises(Out):
 def coach_training_exercises(ctx: Context, p: CoachExerciseQuery) -> CoachExercises:
     s = ctx.session
     _coach(ctx, p)
-    rows = core.search_exercises(s, q=p.q, category=p.category, tag=p.tag, age=p.age, department_id=p.department_id)
-    return CoachExercises(items=core.exercise_outs(s, rows))
+    rows = core.search_exercises(s, q=p.q, category=p.category, tag=p.tag, age=p.age, department_id=p.department_id,
+                                 limit=p.limit, lang=ctx.lang)
+    return CoachExercises(items=core.exercise_rows(s, rows))
 
 
 class CoachExerciseIn(CoachIn):
