@@ -3,6 +3,7 @@ spring's general assembly with signed minutes, a resolution and an election that
 general assembly with its agenda, a motion and invitations made."""
 
 from datetime import date, timedelta
+from typing import Any
 
 from sqlalchemy import select
 
@@ -11,7 +12,7 @@ from ..dates import today
 from ..members import member_current
 from ..models import Member
 
-TEXT = {
+TEXT: dict[str, dict[str, Any]] = {
     "de": {"general": "Mitgliederversammlung", "board": "Vorstand", "youth": "Jugendversammlung",
            "chair": "1. Vorsitz", "deputy": "2. Vorsitz", "treasurer": "Kassenwart", "secretary": "Schriftführung",
            "warden": "Jugendwart", "auditor": "Kassenprüfung", "past": "Mitgliederversammlung {0}",

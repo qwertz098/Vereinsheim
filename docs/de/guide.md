@@ -323,6 +323,7 @@ Wer in der Verwaltung arbeitet, hat ein eigenes Login und eine oder mehrere **Ro
 | Nachrichten | E-Mails und WhatsApp (später); liest die Mitgliederliste, keine Bankdaten |
 | Homepage | die Homepage des Vereins: Seiten, Kalender, Neuigkeiten mit Fotos, Links für Übungsleiter; Namen von Mitgliedern nur zum Markieren und für Kontakte |
 | Handkasse | nur die Kassen, die das Konto führt: buchen, stornieren, Kasse zählen, ihr Kassenbuch als PDF oder Excel; sonst nichts |
+| Schriftführung | führt Sitzungen im Modul *Versammlungen*: Anwesenheit, Abstimmungen, ausgezählte Wahlen, Protokoll und Unterschriften; liest Gremien und Sitzungen; sonst nichts (keine Mitgliederliste) |
 | Sicherung | Sicherungen, Download aller Daten, Zurückspielen, Sicherungsschlüssel und Repository |
 
 - **Hinzufügen:** Benutzername, Name, E-Mail und ein erstes Passwort (mindestens 10 Zeichen, zweimal), Rollen ankreuzen, dann *Hinzufügen*. Das Passwort der Person mitteilen; sie ändert es unter *Mein Konto*.
@@ -799,4 +800,42 @@ Mit dem Modul *Homepage* bekommt ein Wettkampf seinen **Termin im Kalender der W
 - **Endgültig gelöschte Mitglieder** behalten ihre Ergebnisse ohne Namen („(gelöschte Person)“) und ohne Notiz, damit Ergebnislisten, Platzierungen und Vereinsrekorde stimmen; ein solches Ergebnis lässt sich korrigieren, aber niemand anderem geben; aus Mannschaften fallen sie heraus. **Archivierte** behalten ihre Ergebnisse, lassen sich aber nicht neu eintragen.
 - Wird eine Gruppe oder ein Bereich gelöscht, bleiben ihre Wettkämpfe (ohne die Gruppe).
 - Jeder Eintrag steht im Prüfprotokoll mit dem, der ihn gemacht hat (ein Verwaltungskonto oder ein Übungsleiter-Link), und den Namen der Felder, nie mit Ergebnissen oder Namen.
+- Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
+
+## Versammlungen
+
+Das Modul *Versammlungen* (Einstellungen › Module, anfangs aus) führt die Sitzungen der Gremien des Vereins, wie es die Satzung sagt: Mitgliederversammlung, Vorstand, Abteilungs- oder Jugendversammlung, Ausschüsse. Es lädt fristgerecht ein, führt am Tag die Anwesenheitsliste, zählt Beschlussfähigkeit, Abstimmungen und Wahlen, schreibt das Protokoll mit den eingefügten Ergebnissen, lässt es unterschreiben und legt es als PDF ab; dazu die Ämter des Vereins mit Inhabern und Amtszeiten. Der **Vorstand** macht alles; die Rolle **Schriftführung** führt die Sitzung und schreibt und unterschreibt das Protokoll. Es gilt Ihre Satzung: Vereinsheim setzt um, was Sie einstellen; keine Rechtsberatung.
+
+### Gremien und Ämter
+
+*Versammlungen › Gremien und Ämter › Neues Gremium*: Name, Art, Bereich und die Regeln der Satzung:
+
+- **Wer stimmt ab:** die Mitglieder des Vereins, die Mitglieder eines Bereichs oder die Inhaber der Ämter des Gremiums (der Vorstand). Dazu: **ab Alter** und **bis Alter** (am Tag der Sitzung: Wer an dem Tag 16 wird, stimmt ab), **Monate Mitgliedschaft**, **nur aktive Mitglieder** (am Tag in einer Gruppe). Mitglieder ohne Geburtstag gelten als alt genug; die Einladung sagt, wie viele.
+- **Minderjährige:** nicht eingeladen, **Erziehungsberechtigte mit eingeladen** (eine Kopie an die Erziehungsberechtigten von Mitgliedern unter 18, ohne eigene Stimme) oder **Erziehungsberechtigte stimmen für sie** (Mitglieder unter dem Alter stimmen über einen Erziehungsberechtigten ab; die Erziehungsberechtigten bekommen die Einladung). Erziehungsberechtigte sind die Kontakte des Mitglieds der Art *Erziehungsberechtigte(r)*, die Vereinsnachrichten bekommen.
+- **Einladung:** Tage der Frist, Formen (E-Mail, Brief, Website), die Frist für Anträge in Tagen vor der Sitzung.
+- **Vollmachten** erlaubt und wie viele ein anwesendes Mitglied tragen darf; **Beschlussfähigkeit** (keine, eine Zahl Anwesender oder Prozent der Stimmberechtigten, aufgerundet); ob **Enthaltungen** als abgegebene Stimmen **zählen** (meist nicht); ob die Sitzungen in den **Kalender** der Website kommen (Mitglieder- und Abteilungsversammlungen ja, Vorstand nein).
+
+Jedes Gremium hat **Ämter** (Vorsitz, Stellvertretung, Kasse, Schriftführung, Jugendwart, Kassenprüfung …) mit Sitzen, den Jahren einer Amtszeit (0: offen) und ob jemand **bis zur Nachfolge im Amt bleibt**. *Inhaber hinzufügen* trägt jemanden von Hand ein (bestellt, nachgewählt, aus der Zeit vor Vereinsheim); *Amtszeit beenden* bei Rücktritt oder Abberufung; *Verlauf* zeigt, wer das Amt wann hatte und warum es endete. **Bald endende Amtszeiten** (in 90 Tagen, Einstellung) und abgelaufene stehen oben.
+
+### Eine Sitzung und ihre Einladung
+
+*Sitzungen › Neue Sitzung*: Gremium, Titel, ordentlich oder außerordentlich, Tag, Zeiten, Ort und/oder ein Online-Link, ein Hinweis für die Einladung. Unter *Vorbereitung*: die **Tagesordnung** (Information, Beschluss, Satzungsänderung, Wahl mit Amt und Sitzen; die Mehrheit, die jeder Punkt braucht: einfach, absolut, zwei Drittel, drei Viertel; geheim), Unterlagen zur Tagesordnung (PDF oder Bild, bis 10 MB, sie gehen mit der E-Mail) und die **Anträge** mit dem Tag ihres Eingangs (nach der Frist: als *verspätet* markiert).
+
+*Einladung* zeigt den **letzten Tag** je Form und wie viele eine E-Mail oder einen Brief bekommen. Die Frist wird vorsichtig gezählt: „14 Tage“ heißt 14 volle Tage zwischen dem Tag, an dem die Einladung rausgeht, und dem Tag der Sitzung, beide nicht mitgezählt; ein Brief kommt um seine Laufzeit dazu (Einstellung, 3). Ein letzter Tag an einem Samstag, Sonntag oder Feiertag rückt auf den Werktag davor (bundesweite Feiertage; die Ihres Landes unter *Einstellungen*). Es zählen die Tage des Vereinskalenders, die Sommerzeit ändert nichts. *Jetzt einladen* schickt die E-Mails über den Nachrichten-Ausgang (Vereinspflicht: auch an alle, die Informationen abbestellt haben; jeder in seiner Sprache mit Tagesordnung und der Einladung als PDF) und führt die anderen als **Briefe zum Drucken** (*Briefe zum Drucken*: ein PDF, als gedruckt markiert). Nach dem letzten Tag warnt Vereinsheim und lädt erst nach *Trotzdem einladen* ein: Eine verspätete Einladung kann die Sitzung anfechtbar machen. *Noch Fehlende einladen* erreicht inzwischen eingetretene Mitglieder. Wer eine eingeladene Sitzung verlegt, lädt neu ein. Mit der Website bekommt die Sitzung einen **Termin-Entwurf** in deren Kalender (die Redaktion veröffentlicht ihn); eine Absage nimmt einen Entwurf weg.
+
+### Am Tag
+
+*Sitzung eröffnen*: Die am Tag Stimmberechtigten werden für die Beschlussfähigkeit gezählt. Die **Anwesenheit** ist fürs Handy gemacht: oben die anwesenden Stimmen gegen die Beschlussfähigkeit, eine Suche, ein Tipp auf *Da*. *Vollmacht* gibt die Stimme eines Abwesenden einem Anwesenden (über die Grenze des Gremiums hinaus abgelehnt); für Minderjährige, für die Erziehungsberechtigte stimmen, *Erziehungsberechtigte(r) da* mit dem Namen; *Geht* nimmt die Stimme (und getragene Vollmachten) weg; Gäste haben keine Stimme.
+
+**Abstimmungen:** Ja, Nein, Enthaltungen und ungültige als Zahlen (nie, wer wie gestimmt hat) und der beschlossene Wortlaut; das Ergebnis folgt der Mehrheit des Punkts. Stimmengleichheit ist abgelehnt; mehr Stimmen als Anwesende werden abgelehnt. **Wahlen:** Kandidaten (Mitglieder oder ein Name), Stimmen je Kandidat, bei mehreren Sitzen die Zahl gültiger Stimmzettel; gleiche Stimmen um den letzten Sitz wählen niemanden: *Weiterer Wahlgang* behält den ersten im Protokoll. Gewählte *nehmen an*; dann zeigt *Ins Amt übernehmen …* die neuen Amtszeiten (ab dem Tag der Sitzung für die Jahre des Amts) und die Amtszeiten, die am Tag davor enden, und *Übernehmen* trägt sie ein. Übernehmen kann nur der Vorstand.
+
+### Protokoll
+
+*Protokoll*: Versammlungsleitung und Protokollführung, Eröffnung, Notizen je Punkt, beschlossener Wortlaut, Schluss; Anwesenheit (mit Vollmachten, Erziehungsberechtigten, Gästen und wer gegangen ist), Beschlussfähigkeit, Abstimmungen und Wahlen kommen von selbst ins PDF. *Entwurf (PDF)* jederzeit. Nach *Sitzung schließen* **unterschreiben** Versammlungsleitung und Protokollführung auf dem Bildschirm (oder tippen ihren Namen). Sobald beide unterschrieben haben, ist das PDF abgelegt und die Sitzung **gesperrt**: Nichts daran ändert sich mehr; eine Berichtigung ist ein Beschluss der nächsten Sitzung. Eine Änderung vor der zweiten Unterschrift nimmt die erste zurück. Danach schickt der Vorstand das Protokoll per E-Mail (an die Anwesenden oder alle Stimmberechtigten; braucht das Modul *Nachrichten*) und erstellt eine **Zusammenfassung für die Website** (ein Beitragsentwurf; Namen der Gewählten nur mit Häkchen).
+
+### Gut zu wissen
+
+- Mitglieder, die **austreten**, beenden ihre Amtszeiten an ihrem letzten Tag (nachts), **archivierte** am Tag der Archivierung. Endgültiges Löschen eines Mitglieds behält seinen Namen in Ämtern, Kandidaturen, Anträgen und der Anwesenheit abgehaltener Sitzungen: Das sind Unterlagen des Vereins; Einladungen gehen.
+- Eine Sitzung mit Einladungen oder eine abgehaltene bleibt: absagen (mit Grund); wartende Einladungen einer abgesagten Sitzung gehen nicht mehr raus.
+- Das Prüfprotokoll nennt Befehl und Felder, nie Namen, Texte oder Ergebnisse.
 - Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.

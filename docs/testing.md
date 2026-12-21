@@ -471,6 +471,35 @@ The module's own tests are in `test_competitions.py` (pure rules without a datab
 | Audit without names, results or notes; every text in every language | `test_audit_without_values`, `test_every_text_has_every_language` |
 | Demo: competitions with medals, personal bests, records, one coming up, results topic | `test_demo::test_the_demo_has_competitions_with_personal_bests` |
 
+### Assemblies (2026-12-21)
+
+The module's own tests are in `test_assembly.py` (pure rules without a database at the top, then through the API);
+rights, module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`, every
+command classified by name in `test_decisions_about_roles_hold`), plus "no 500" with the module and the website on.
+Browser: `frontend/e2e/app.spec.ts` ("assemblies: check-in with a proxy, a vote, signed minutes" at phone size and on the
+desktop) and the three pages in the sideways-scrolling test. Demo: `test_demo::test_the_demo_has_assemblies_with_signed_minutes_and_invitations`.
+
+| Rule | Test |
+|---|---|
+| Invitation deadline: full days, letters add their days, Saturday/Sunday move to the working day before | `test_latest_invite_day_counts_full_days_and_moves_off_weekends` |
+| Holidays: Good Friday (Easter), 1 January, Christmas, the settings' own days; without national holidays | `test_latest_invite_day_skips_holidays` |
+| Across summer and winter time: calendar days, not 24-hour steps | `test_latest_invite_day_across_summer_time_counts_calendar_days` |
+| Late is judged by the club's local day (00:30 in Berlin is still the previous day in UTC); refused without `late_ok`, marked late after | `test_late_invitation_is_refused_unless_confirmed_by_the_local_day` |
+| Voting right by age on the meeting's day (birthday that day, 29 February), no birth date, youth up to an age, months of membership, active members | `test_voting_right_by_age_on_the_meetings_day`, through the API `test_voting_rights_on_the_meetings_day_and_guardians` |
+| Minors: guardians vote (one vote, invited instead), guardians invited (copy, no vote), a minor without guardian gets a letter | `test_voting_rights_on_the_meetings_day_and_guardians`, `test_a_meeting_from_invitation_to_signed_minutes` |
+| Quorum: none, a number, percent rounded up; majorities: abstentions counted or not, tie rejected, exactly two thirds and three quarters, absolute of those present, no votes | `test_quorum_and_majorities`, `test_quorum_from_a_fixed_number_and_board_of_office_holders` |
+| Elections: tie for one seat, single candidate against no, several seats with a tie at the cut, ballots with several votes, absolute majority with abstentions | `test_elections_with_ties_and_several_seats` |
+| Election applied after preview and acceptance; re-elected holder gets a new term, the longest-serving other gives the seat; non-members are not applied | `test_election_with_several_seats_and_reelection`, `test_a_meeting_from_invitation_to_signed_minutes` |
+| Proxies: only to a present member, limit per member, none where the body allows none; leaving takes the proxies carried | `test_a_meeting_from_invitation_to_signed_minutes`, `test_quorum_from_a_fixed_number_and_board_of_office_holders` |
+| Invitation by e-mail (own language, agenda, PDF and attachment), letters for those without e-mail, again for newcomers, moving needs reinvite | `test_a_meeting_from_invitation_to_signed_minutes` |
+| Cancelled meeting: queued invitations withdrawn, nothing more sent | `test_cancelled_meeting_withdraws_queued_invitations` |
+| Minutes: draft PDF with attendance, proxies, guardians, guests, results and earlier ballots; signing only when closed; a change takes the signature back; locked after both: every change refused, stored PDF unchanged; sent to those present | `test_a_meeting_from_invitation_to_signed_minutes` |
+| Terms end on leaving (nightly), archive; deletion keeps the name; archived members are not made holders | `test_terms_end_on_leaving_archive_and_deletion_keeps_the_name` |
+| Past their end: until a successor (listed as expiring) or ended by the night | `test_terms_past_their_end_last_until_a_successor_unless_the_office_says_otherwise` |
+| Secretary: conducts, cannot invite, change bodies or read the member list | `test_secretary_conducts_the_meeting_but_does_not_invite_or_apply` |
+| Website: draft date follows the meeting, board meetings stay out, cancelling removes the draft, summary as draft post with names only when asked | `test_website_calendar_draft_and_summary` |
+| Module off; audit without names or texts; every text in every language (and "de@du" only beside "de") | `test_off_by_default_and_refused`, `test_audit_without_values`, `test_every_text_has_every_language` |
+
 ### Review of competitions (Fable, 2026-12-21)
 
 | Finding | Test |

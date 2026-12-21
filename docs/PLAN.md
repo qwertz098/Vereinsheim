@@ -94,6 +94,11 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Wettkampfteilnahmen und Auswertungen (Kristian, 20.12.2026: „Bereite Wettkampfteilnahmen und auswertungen vor.“).
 - Umgesetzt 21.12.2026 als Modul „Wettkämpfe“ (`backend/app/competitions/`, Seite *Wettkämpfe*, anfangs aus): Disziplinen (Zeit, Weite, Punkte, Zahl oder nur Platz, besser ist weniger/mehr, Mannschaft), Wettkämpfe mit Art, Ebene, Bereich und Gruppe, Starts von Mitgliedern und Mannschaften mit Status, Platz, Ergebnis (genau als ganze Zahl), Altersklasse aus dem Geburtsjahr (einstellbar oder von Hand), Startgeld zur Information; persönliche Bestleistungen, Vereinsrekorde, Auswertung je Saison für Verein, Bereich oder Gruppe mit Rangliste, Excel/CSV; Übungsleiter tragen über ihren Link für ihre Gruppen ein und sehen deren Statistik; Termin im Website-Kalender verknüpfen oder anlegen (nie doppelt), Ergebnisse dort mit Namen nur nach Einwilligung „Wettkampfergebnisse auf der Website“; Demo mit Läufen, Turnfest, Turnier und Bestleistungen. Offen: Import von Ergebnislisten, Verbandsmeldung, Startgelder im Beitragslauf.
 
+### Versammlungen und Gremien
+
+- Mitgliederversammlung & Gremien (Kristian, 21.12.2026, „Als module“): fristgerechte Einladung nach Satzung, Tagesordnung, Anwesenheit/Stimmrecht, Wahlen, Beschlüsse, Protokoll als PDF, Vorstandsämter mit Amtszeiten.
+- Umgesetzt 21.12.2026 als Modul „Versammlungen“ (`backend/app/assembly/`, Seite *Versammlungen*, anfangs aus): Gremien mit den Regeln der Satzung (Kreis der Stimmberechtigten, Alter am Tag, Monate, aktive Mitglieder, Minderjährige über Erziehungsberechtigte, Frist und Formen der Einladung, Antragsfrist, Vollmachten mit Grenze, Beschlussfähigkeit, Enthaltungen), Ämter mit Sitzen, Amtszeiten und Verlauf, bald endende oben; Sitzungen mit Tagesordnung, Anhängen, Anträgen, Einladung per E-Mail (Pflicht), Brief und Website mit Fristwarnung (Wochenende, Feiertage, Postlaufzeit), Anwesenheit fürs Handy, Abstimmungen und Wahlen mit Mehrheiten, Gleichstand und weiterem Wahlgang, Übernehmen ins Amt; Protokoll mit eingefügten Ergebnissen, Unterschriften, gesperrtem PDF, Versand und Website-Zusammenfassung; neue Rolle „Schriftführung“. Entscheidungen in `docs/decisions.md`.
+
 ### Exporte und Statistik
 
 - Mitgliederlisten exportieren, gefiltert nach Gruppen, Bereichen usw., für Meldungen an Verbände und andere Stellen.
@@ -203,13 +208,13 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 **Version 1:** Mitglieder und Familien, Gruppen, Beiträge mit SEPA-Datei, Mitgliederportal, Anwesenheitslisten.
 
-**Danach:** Übungsleiter-Abrechnung, Handkasse, Exporte, Statistik, Homepage, Datenschutz-Generator, Foto-Einwilligung, Wettkampfteilnahmen und Auswertungen (umgesetzt 21.12.2026, Modul „Wettkämpfe“), Trainingsplan mit Feedback und Statistik.
+**Danach:** Übungsleiter-Abrechnung, Handkasse, Exporte, Statistik, Homepage, Datenschutz-Generator, Foto-Einwilligung, Wettkampfteilnahmen und Auswertungen (umgesetzt 21.12.2026, Modul „Wettkämpfe“), Versammlungen und Gremien (umgesetzt 21.12.2026, Modul „Versammlungen“), Trainingsplan mit Feedback und Statistik.
 
 **Alle Pakete optional** (ergänzt 20.12.2026): Kern ist die Mitgliederverwaltung; jedes andere Paket ist ein Modul, das sich in den Einstellungen ausschalten lässt. Eingabefelder suchen beim Tippen, wo es passt.
 
 **Vor der ersten Version (0.1.0), Checkliste** (ergänzt 21.12.2026):
 
-- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse, der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`) und der Wettkämpfe (`backend/app/competitions/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
+- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse, der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`) der Wettkämpfe (`backend/app/competitions/schema.py`) und der Versammlungen (`backend/app/assembly/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
 
 ## Noch offen
 

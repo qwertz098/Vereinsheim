@@ -18,13 +18,13 @@ export interface Me {
 }
 
 /** Fixed roles (backend app/roles.py), in the order they are shown. */
-export const ROLES = ["board", "treasurer", "members", "messages", "homepage", "pettycash", "backup"] as const;
+export const ROLES = ["board", "treasurer", "members", "messages", "homepage", "pettycash", "secretary", "backup"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const me = ref<Me | null>(null);
 
 /** Whether the signed-in account may use what needs `right` (backend app/roles.py: club, members.read, members,
- * members.delete, bank, fees, messages, backup, exports, exports.iban, statistics, pettycash, pettycash.all, coachpay, competitions). Only to hide what would be refused; the server decides. */
+ * members.delete, bank, fees, messages, backup, exports, exports.iban, statistics, pettycash, pettycash.all, coachpay, competitions, assembly, assembly.minutes). Only to hide what would be refused; the server decides. */
 export function can(right: string): boolean {
   return right === "any" || (me.value?.rights ?? []).includes(right);
 }

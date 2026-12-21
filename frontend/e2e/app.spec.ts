@@ -408,10 +408,10 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
   "/admin/pettycash/report", "/admin/pettycash/settings", "/admin/coachpay", "/admin/coachpay/confirm",
   "/admin/coachpay/rates", "/admin/coachpay/people", "/admin/coachpay/settings", "/admin/competitions",
   "/admin/competitions/evaluation", "/admin/competitions/records", "/admin/competitions/disciplines",
-  "/admin/competitions/settings"];
+  "/admin/competitions/settings", "/admin/assembly", "/admin/assembly/bodies", "/admin/assembly/settings"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin, api }) => {
-  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true }); // off by default
+  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true, assembly: true }); // off by default
   await admin.setViewportSize(PHONE);
   for (const path of ADMIN_PAGES) {
     await admin.goto(path);
@@ -892,3 +892,59 @@ test("competitions with long names stay inside 390 px, in the administration and
   expect(problems).toEqual([]);
   await phone.close();
 });
+
+// --- assemblies --------------------------------------------------------------------------------------------------------
+
+for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
+  test(`assemblies: check-in with a proxy, a vote, signed minutes (${label})`, async ({ admin, api }) => {
+    await api("PATCH", "/club/modules", { assembly: true });
+    const stamp = Date.now();
+    // a committee whose members are the holders of its office: only the people of this test are entitled
+    const body = await api<{ id: number }>("POST", "/assembly/bodies", { name: `Committee ${label} ${stamp}`, kind: "committee",
+      voters: "offices", proxies: true, proxy_limit: 1, quorum_kind: "count", quorum_value: 2, invite_forms: ["email"] });
+    const office = await api<{ id: number }>("POST", "/assembly/offices", { body_id: body.id, name: "Member", kind: "member", seats: 3 });
+    for (const first of ["Ina", "Ole", "Pia"]) {
+      const m = await api<{ id: number }>("POST", "/members", { first_name: first, last_name: `Gremium${label}`, birth_date: "1980-01-01",
+        joined_on: "2020-01-01" });
+      await api("POST", "/assembly/terms", { office_id: office.id, member_id: m.id, start_on: "2024-01-01" });
+    }
+    const meeting = await api<{ id: number }>("POST", "/assembly/meetings", { body_id: body.id, title: `Sitting ${label} ${stamp}`,
+      day: daysAgo(0), start_time: "18:00", place: "Club room" });
+    await api("POST", "/assembly/items", { meeting_id: meeting.id, title: "New balls", kind: "resolution" });
+    await admin.setViewportSize(size);
+    await admin.goto(`/admin/assembly?meeting=${meeting.id}`);
+    await admin.getByRole("button", { name: "Open the meeting" }).click();
+    await admin.getByRole("button", { name: "Check-in", exact: true }).click();
+    await expectNoOverflow(admin, "the check-in list");
+    const row = (first: string) => admin.locator("ul.people > li").filter({ hasText: `${first} Gremium${label}` });
+    await row("Ina").getByRole("button", { name: "Here" }).click();
+    await expect(row("Ina")).toContainText("here");
+    await row("Ole").getByRole("button", { name: "Proxy" }).click();
+    await row("Ole").getByLabel(/Proxy to a member/).selectOption({ label: `Ina Gremium${label}` });
+    await row("Ole").getByRole("button", { name: "Save" }).click();
+    await expect(row("Ina")).toContainText("carries 1");
+    await expect(admin.getByText("needed: quorum reached")).toBeVisible();
+    await expectNoOverflow(admin, "the check-in list with a proxy");
+    await admin.getByRole("button", { name: "Votes", exact: true }).click();
+    await admin.getByLabel("Yes").fill("2");
+    await admin.getByRole("button", { name: "Record" }).click();
+    await expect(admin.locator(".outcome")).toContainText("adopted");
+    await expectNoOverflow(admin, "votes");
+    await admin.getByRole("button", { name: "Minutes", exact: true }).click();
+    await admin.getByLabel("Chair").fill(`Ina Gremium${label}`);
+    await admin.getByLabel("Minute taker").fill(`Pia Gremium${label}`);
+    await admin.getByRole("button", { name: "Save" }).click();
+    await expect(admin.getByText("Saved.")).toBeVisible();
+    await admin.getByRole("button", { name: "Close the meeting" }).click();
+    for (const role of ["Chair", "Minute taker"]) {
+      await admin.locator("ul.plain li").filter({ hasText: `${role}:` }).getByRole("button", { name: "Sign" }).click();
+      await sign(admin);
+      await expectNoOverflow(admin, "signing the minutes");
+      await admin.locator("form.inline-box").getByRole("button", { name: "Sign", exact: true }).click();
+      await expect(admin.locator("ul.plain li").filter({ hasText: `${role}:` })).toContainText("signed on screen");
+    }
+    await expect(admin.getByText("Signed by both")).toBeVisible();
+    await expect(admin.getByRole("button", { name: "Signed minutes (PDF)" })).toBeVisible();
+    await expectNoOverflow(admin, "signed minutes");
+  });
+}

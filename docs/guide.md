@@ -323,6 +323,7 @@ Everyone who works in the administration has their own login and one or more **r
 | Messages | e-mails and WhatsApp (later); reads the member list, no bank data |
 | Website | the club's website: pages, calendar, news with photos, coaches' links; members' names only to tag photos and choose contacts |
 | Petty cash | only the cash boxes the account keeps: book, reverse, count the cash, their cash book as PDF or Excel; nothing else |
+| Secretary | conducts meetings of the module *Assemblies*: check-in, votes, elections counted, minutes and signatures; reads bodies and meetings; nothing else (no member list) |
 | Backup | backups, downloads of all data, restore, backup key and repository |
 
 - **Add:** fill in username, name, e-mail and a first password (at least 10 characters, twice), tick the roles, then *Add*. Tell the person the password; they change it under *My account*.
@@ -795,4 +796,42 @@ With the module *Website* on, a competition can get its **date in the website's 
 - **Deleting a member** for good keeps their results without the name ("(deleted person)") and without the note, so result lists, medal counts and club records stay right; such a result can still be corrected, never given to somebody else; they leave every team. **Archived** members keep their results but cannot be entered anew.
 - Deleting a group or department keeps its competitions (without the group).
 - Every entry is in the audit log with who made it (an administrator or a coach link) and the names of the fields, never results or names.
+- The module can be switched off under *Settings › Modules*; its data stays.
+
+## Assemblies
+
+The module *Assemblies* (Settings › Modules, off by default) runs the meetings of the club's bodies as the statutes say: the general assembly, the board, a department's or the youth's assembly, committees. It invites in time, keeps the check-in list on the day, counts quorum, votes and elections, writes the minutes with the results inserted, has them signed and stores them as PDF; the offices of the club with their holders and terms come along. The **board** does everything; the role **Secretary** conducts the meeting and writes and signs the minutes. Your statutes decide: Vereinsheim carries out what you set; no legal advice.
+
+### Bodies and offices
+
+*Assemblies › Bodies and offices › New body*: name, kind, department, and the rules of the statutes:
+
+- **Who may vote:** the club's members, a department's members, or the holders of the body's own offices (the board). On top: **from age** and **up to age** (on the meeting's day: who turns 16 that day votes), **months of membership**, **only active members** (in a group on the day). Members without a birth date count as old enough; the invitation says how many.
+- **Minors:** not invited, **guardians invited too** (a copy for the guardians of members under 18, no vote of their own), or **guardians vote for them** (members below the age vote through one guardian; the guardians get the invitation). Guardians are the member's contacts of the kind *guardian* who receive club messages.
+- **Invitation:** days of notice, forms (e-mail, letter, website), the deadline for motions in days before the meeting.
+- **Proxies** allowed and how many one present member may carry; **quorum** (none, a number present, or a percent of those entitled, rounded up); whether **abstentions count** as votes cast (usually not); whether meetings go into the website's **calendar** (general and departments' meetings yes, the board's no).
+
+Each body has **offices** (chair, deputy, treasurer, secretary, youth warden, auditor …) with seats, the years of a term (0: open) and whether a holder **stays in office until a successor** is chosen. *Add a holder* records somebody by hand (appointed, co-opted, from before Vereinsheim); *End the term* when somebody resigns or is removed; *History* shows who held the office when and why it ended. **Terms ending soon** (within 90 days, setting) and terms past their end are listed on top.
+
+### A meeting and its invitation
+
+*Meetings › New meeting*: body, title, ordinary or extraordinary, day, times, place and/or an online link, a note for the invitation. Under *Preparation*: the **agenda** (information, resolution, change of the statutes, election with its office and seats; the majority each needs: simple, absolute, two thirds, three quarters; secret ballot), files for the agenda (PDF or picture, up to 10 MB, they go with the e-mail), and the **motions** with the day they came in (later than the deadline: marked *late*).
+
+*Invitation* shows the **latest day** per form and how many get an e-mail or a letter. The deadline is counted carefully: “14 days” means 14 full days between the day the invitation goes out and the meeting's day, neither counted; a letter adds the days it travels (setting, 3). A last day on a Saturday, Sunday or holiday moves to the working day before (Germany's nationwide holidays; your state's under *Settings*). Days are those of the club's calendar, so summer time changes nothing. *Invite now* sends the e-mails through the outbox (an obligation: also to those who unsubscribed from information; each in their language with the agenda and the invitation as PDF) and lists the others as **letters to print** (*Letters to print*: one PDF, marked printed). After the latest day Vereinsheim warns and invites only after *Invite anyway*: a late invitation can make the meeting contestable. *Invite those still missing* reaches members who joined since. Moving an invited meeting means inviting again. With the website on, the meeting gets a **draft date** in its calendar (the editors publish it); cancelling takes a draft away.
+
+### On the day
+
+*Open the meeting*: those entitled on its day are counted for the quorum. **Check-in** is made for a phone: votes present against the quorum on top, a search, one tap on *Here*. *Proxy* gives an absent member's vote to a present one (refused beyond the body's limit); for a minor whose guardian votes, *Guardian here* with the guardian's name; *Leaves* takes the vote (and the proxies carried) away; guests have no vote.
+
+**Votes:** yes, no, abstentions and invalid, as counts (never who voted how), and the wording decided; the outcome follows the item's majority. A tie is rejected; more votes than present are refused. **Elections:** candidates (members, or a name), votes per candidate, for several seats the number of valid ballots; equal votes for the last seat elect nobody: *A further ballot* keeps the first in the minutes. Elected candidates *accept*; then *Apply to the office …* shows the new terms (from the meeting's day for the office's years) and the terms that end the day before, and *Apply* makes them. Only the board applies.
+
+### Minutes
+
+*Minutes*: chair and minute taker, opening, notes per item, the wording decided, closing; attendance (with proxies, guardians, guests and who left), quorum, votes and elections come into the PDF by themselves. *Draft (PDF)* any time. After *Close the meeting* chair and minute taker **sign** on the screen (or type their name). Once both signed, the PDF is stored and the meeting is **locked**: nothing of it changes any more; a correction is a resolution of the next meeting. A change before the second signature takes the first one back. Afterwards the board sends the minutes by e-mail (to those present or everybody entitled; needs the module *Messages*) and makes a **summary for the website** (a draft post; names of those elected only when ticked).
+
+### Good to know
+
+- Members who **leave** end their terms on their last day (nightly), **archived** members on the day they are archived. Deleting a member for good keeps their name in offices, candidacies, motions and the attendance of held meetings: these are records of the association; invitations go.
+- A meeting with invitations or held is kept: cancel it (with a reason); queued invitations of a cancelled meeting do not go out.
+- The audit log names the command and the fields, never names, texts or results.
 - The module can be switched off under *Settings › Modules*; its data stays.

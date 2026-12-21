@@ -405,6 +405,8 @@ class PeopleQuery(In):
 class Person(Out):
     member_id: int
     name: str
+    first_name: str
+    last_name: str
     member_no: str | None
 
 
@@ -429,4 +431,5 @@ def assembly_people(ctx: Context, p: PeopleQuery) -> People:
                                 func.vh_fold(Member.last_name).like(pattern), Member.member_no == w))
     hits = s.scalars(query.order_by(Member.last_name.collate("vh_fold"), Member.first_name.collate("vh_fold"))
                      .limit(20))
-    return People(items=[Person(member_id=m.id, name=core.name_of(m), member_no=m.member_no) for m in hits])
+    return People(items=[Person(member_id=m.id, name=core.name_of(m), first_name=m.first_name, last_name=m.last_name,
+                                member_no=m.member_no) for m in hits])
