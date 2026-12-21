@@ -8,8 +8,8 @@ review finding gets a regression test that fails without its fix, and a row in t
 
 | What | Command | Time (2 cores) |
 |---|---|---|
-| Everything before a push | `./ci.sh` | about 2 min |
-| Backend tests | `cd backend && uv run pytest -q -n auto` (one worker per core) | about 1 min |
+| Everything before a push | `./ci.sh` | about 2.5 min (more on a busy machine) |
+| Backend tests | `cd backend && uv run pytest -q -n auto` (one worker per core) | about 1.5 min |
 | One backend file or test | `uv run pytest tests/test_scenarios.py -k restart` | seconds |
 | Slowest backend tests | `uv run pytest --durations=25` | |
 | Frontend unit tests | `cd frontend && npm test` (vitest) | 2 s |
