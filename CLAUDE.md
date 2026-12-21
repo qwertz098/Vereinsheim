@@ -88,8 +88,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Privacy notice:** `backend/app/privacy/` (tag "privacy", board only; table in `schema.py`, appended to migration 1):
   facts from the modules and settings (`facts.py`, never member data), questionnaire (`answers.py`), the notice per
   GDPR Art. 13/14 in de/en (`texts.py`; **every module in `modules.MODULES` needs a paragraph in `MODULE_TEXTS`**, a
-  test fails otherwise), AI prompt (`prompt.py`), versions with diff, publishing into the terms page's privacy
-  document (`seam.py`, setting "terms"; mirrors `app/terms.py` of the touch branch until it is merged).
+  test fails otherwise), AI prompt (`prompt.py`), versions with diff, publishing as the club's privacy
+  notice (`terms.publish_info`, /terms/privacy). German texts neutral or in both address forms (`_l(…, du)`, a test checks).
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in

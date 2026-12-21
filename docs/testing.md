@@ -847,6 +847,9 @@ Tests in `test_privacy.py`; rights (tag `privacy`, board only, in `test_decision
 | Questionnaire: e-mail format, states, lengths, unknown fields refused; missing answers listed and saving refused (DPO contact, other authority, mail provider when e-mail goes over SMTP) | `test_questionnaire_checks`, `test_the_draft_follows_the_modules_and_settings` |
 | The draft follows modules and settings (retention years) | `test_the_draft_follows_the_modules_and_settings` |
 | Versions: draft or edited per language, too long refused, line diff, publishing as the next version of the terms page's privacy document, published versions stay, others can be deleted | `test_versions_compare_and_publish` |
+| German text only in the club's address form (every module, option and the frame; Sie and Du), the prompt names the form, a saved version keeps its own | `test_the_german_text_keeps_one_address_form`, `test_the_notice_follows_the_clubs_address_form` |
+| A published version is what /terms/privacy shows, edited there afterwards it counts as made elsewhere, taken off it is no longer live | `test_the_terms_page_shows_the_published_version` |
+| An answer changed while one language is being edited reaches the other language of the saved version; the two newest versions are offered for comparison | `frontend/e2e/app.spec.ts` ("privacy notice: …") |
 | The AI prompt holds no member data (names, e-mail, phone, IBAN, street, birth date, department) | `test_the_prompt_holds_no_member_data` |
 | The audit log holds no answers or notes | `test_the_audit_log_holds_no_answers` |
 | Only the host of the backup's Git address goes into the notice, never user or token | `test_git_hosts_only` |

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The privacy notice generator (backend app/privacy): questionnaire, draft from the modules switched on, AI prompt,
-// saved versions with comparison, publishing on the terms page.
+// saved versions with comparison, publishing as the club's privacy notice (/terms/privacy).
 import { computed, nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -90,6 +90,7 @@ const versions = ref<Versions | null>(null);
 const lang = ref<Lang>(locale.value.startsWith("de") ? "de" : "en");
 const editing = ref(false);
 const edited = ref<Record<Lang, string>>({ de: "", en: "" });
+let before: Record<Lang, string> = { de: "", en: "" }; // the draft when editing began: a language left as it was stays the draft
 const note = ref("");
 const shown = ref<Version | null>(null);
 
@@ -103,6 +104,7 @@ async function loadAll(): Promise<void> {
   authorities.value = a.authorities;
   draft.value = await api.get<Draft>("/privacy/draft");
   versions.value = await api.get<Versions>("/privacy/versions");
+  suggestCompare();
 }
 onMounted(() => loading.run(loadAll));
 
@@ -121,17 +123,19 @@ async function saveAnswers(): Promise<void> {
 
 function startEdit(): void {
   if (!draft.value) return;
-  edited.value = { ...draft.value.text };
+  before = { ...draft.value.text };
+  edited.value = { ...before };
   editing.value = true;
 }
 
 async function saveVersion(): Promise<void> {
-  const text = editing.value && draft.value
-    ? Object.fromEntries((["de", "en"] as Lang[]).filter((l) => edited.value[l] !== draft.value!.text[l]).map((l) => [l, edited.value[l]]))
+  const text = editing.value
+    ? Object.fromEntries((["de", "en"] as Lang[]).filter((l) => edited.value[l] !== before[l]).map((l) => [l, edited.value[l]]))
     : undefined;
   await drafting.run(async () => {
     shown.value = await api.post<Version>("/privacy/versions", { text, note: note.value });
     versions.value = await api.get<Versions>("/privacy/versions");
+    suggestCompare();
     editing.value = false;
     note.value = "";
   });
@@ -164,6 +168,7 @@ async function remove(item: Item): Promise<void> {
     await api.del(`/privacy/versions/${item.id}`);
     if (shown.value?.item.id === item.id) shown.value = null;
     versions.value = await api.get<Versions>("/privacy/versions");
+    suggestCompare();
   });
 }
 
@@ -171,6 +176,13 @@ async function remove(item: Item): Promise<void> {
 const diffA = ref<number | null>(null);
 const diffB = ref<number | null>(null);
 const diff = ref<{ lines: DiffLine[]; added: number; removed: number } | null>(null);
+/** Offers the two newest versions; a comparison shown of others is gone with its choice. */
+function suggestCompare(): void {
+  const items = versions.value?.items ?? [];
+  diffB.value = items[0]?.id ?? null;
+  diffA.value = items[1]?.id ?? null;
+  diff.value = null;
+}
 async function compare(): Promise<void> {
   if (diffA.value === null || diffB.value === null) return;
   await listing.run(async () => {
@@ -218,7 +230,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
           <span>{{ t(`privacy.f.${key}`) }}</span>
           <textarea v-if="MULTILINE.has(key)" v-model="form[key] as string" rows="3" maxlength="500" />
           <input v-else v-model="form[key] as string" :type="key === 'controller_email' ? 'email' : 'text'"
-                 :placeholder="key === 'controller_name' ? clubName : ''" maxlength="200" />
+                 :placeholder="key === 'controller_name' ? clubName : ''" :maxlength="key === 'controller_phone' ? 50 : 200" />
         </label>
       </div>
       <label class="check"><input v-model="form.dpo" type="checkbox" /> {{ t("privacy.f.dpo") }}</label>
@@ -294,7 +306,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
         <button v-for="l in ['de', 'en'] as Lang[]" :key="l" type="button" :class="{ primary: lang === l }"
                 :aria-pressed="lang === l" @click="lang = l">{{ t(`privacy.lang.${l}`) }}</button>
       </div>
-      <textarea v-if="editing" v-model="edited[lang]" class="markdown" rows="24" :aria-label="t('privacy.edit')" />
+      <textarea v-if="editing" v-model="edited[lang]" class="markdown" rows="24" maxlength="20000" :aria-label="t('privacy.edit')" />
       <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
       <div v-else class="prose" v-html="draft.html[lang]" />
       <div class="actions wrap">
@@ -319,6 +331,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
     <section v-if="versions" class="card stack" aria-labelledby="privacy-versions">
       <h2 id="privacy-versions">{{ t("privacy.versions") }}</h2>
       <p v-if="versions.published_elsewhere" class="note warn">{{ t("privacy.elsewhere") }}</p>
+      <p v-if="versions.items.some((v) => v.live)"><a href="/terms/privacy" target="_blank" rel="noopener">{{ t("privacy.openPage") }}</a></p>
       <p v-if="!versions.items.length" class="muted">{{ t("privacy.noVersions") }}</p>
       <ul class="versions">
         <li v-for="v in versions.items" :key="v.id">
@@ -384,11 +397,12 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
 .privacy h2 {
   font-size: 1.15rem;
 }
-.privacy h3 {
+.privacy .stack > h3 {
   font-size: 1rem;
+  margin-top: 16px;
 }
 .field.wide {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
 }
 .field textarea,
 .markdown {
@@ -412,6 +426,13 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
   gap: 8px;
   align-items: center;
 }
+.actions.wrap select {
+  width: auto;
+}
+.actions.wrap input {
+  flex: 1 1 240px;
+  width: auto;
+}
 .prose {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -421,10 +442,10 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
   overflow-wrap: anywhere;
   background: var(--panel);
 }
-.versions {
+.stack > .versions {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin-bottom: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;

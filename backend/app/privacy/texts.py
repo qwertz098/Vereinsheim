@@ -5,6 +5,9 @@ whole (like setup_prompt.py) rather than in sentences in i18n.py: each paragraph
 `modules.MODULES` needs one (tests/test_privacy.py fails otherwise): a new module that processes personal data writes
 its paragraph here; one that does not returns "".
 
+German texts address the reader in the club's form: neutral where that reads well, else `_l(lang, de, en, du)` with the
+informal variant (`lang` is then "de@du", as in i18n.py; a test checks that no text mixes the forms).
+
 What the board answered is put in as text, never as Markdown (`esc`): an address cannot add a link or a heading. Only
 the field `extra` is the board's own Markdown; the renderer of the website shows it safely either way.
 """
@@ -13,11 +16,13 @@ import re
 from collections.abc import Callable
 from datetime import date
 
+from ..dates import shown
 from .answers import Answers
 from .authorities import AUTHORITIES
 from .facts import Facts
 
 LANGS = ("de", "en")
+INFORMAL = "de@du"  # German for clubs that address their members informally (only inside this module)
 _SPECIAL = re.compile(r"([\\`*_\[\]#!|<>~&])")
 _LINE_START = re.compile(r"^(\d+)([.)])|^([-+=])")
 
@@ -30,12 +35,15 @@ def esc(text: str) -> str:
     return "  \n".join(line for line in lines if line)
 
 
-def _l(lang: str, de: str, en: str) -> str:
+def _l(lang: str, de: str, en: str, du: str = "") -> str:
+    """The text in `lang`: "de" (formal or neutral), "de@du" (`du`, the informal variant, if the text has one), "en"."""
+    if lang == INFORMAL:
+        return du or de
     return de if lang == "de" else en
 
 
 def _day(d: date, lang: str) -> str:
-    return d.strftime("%d.%m.%Y") if lang == "de" else d.isoformat()
+    return shown(d.isoformat(), "en" if lang == "en" else "de")
 
 
 # --- module paragraphs ------------------------------------------------------------------------------------------------
@@ -43,8 +51,8 @@ def _day(d: date, lang: str) -> str:
 def _fees(f: Facts, a: Answers, lang: str) -> str:
     sepa = _l(lang,
               " Für die SEPA-Lastschrift geben wir Name, IBAN, Mandatsreferenz, Betrag und Verwendungszweck an unsere "
-              "Bank weiter, die sie an die Bank des Zahlungspflichtigen übermittelt. Vor einem geänderten "
-              "Einzugsbetrag erhalten Sie eine Vorabankündigung.",
+              "Bank weiter, die sie an die Bank des Zahlungspflichtigen übermittelt. Einen geänderten "
+              "Einzugsbetrag kündigen wir vorher an.",
               " For SEPA direct debits we pass name, IBAN, mandate reference, amount and remittance information to "
               "our bank, which sends them to the payer's bank. You receive a pre-notification when an amount "
               "changes.") if f.sepa else ""
@@ -110,7 +118,7 @@ def _messages(f: Facts, a: Answers, lang: str) -> str:
               "**Nachrichten.** Wir informieren Mitglieder und ihre Kontaktpersonen (z. B. Eltern) per E-Mail und "
               "WhatsApp. Pflichtmitteilungen (Beiträge, Einladungen zur Mitgliederversammlung) beruhen auf Art. 6 "
               "Abs. 1 lit. b DSGVO, allgemeine Vereinsinformationen auf unserem berechtigten Interesse (lit. f); "
-              "ihnen können Sie jederzeit widersprechen (Abmeldelink in jeder E-Mail). Im Versandprotokoll "
+              "ein Widerspruch dagegen ist jederzeit möglich (Abmeldelink in jeder E-Mail). Im Versandprotokoll "
               f"löschen wir Inhalte und Adressen nach {f.message_keep_days} Tagen." + wa,
               "**Messages.** We inform members and their contacts (e.g. parents) by e-mail and WhatsApp. Obligatory "
               "messages (fees, invitations to the general meeting) rest on Art. 6(1)(b) GDPR, general club news on "
@@ -158,9 +166,9 @@ def _homepage(f: Facts, a: Answers, lang: str) -> str:
     return _l(lang,
               "**Website.** Unsere Website setzt keine Cookies, nutzt kein Tracking und keine Analysedienste und lädt "
               "keine Inhalte, Schriften oder Karten von fremden Servern. Der Server speichert keine "
-              "Zugriffsprotokolle. Beim Aufruf verarbeitet er Ihre IP-Adresse kurzzeitig, um die Seite "
+              "Zugriffsprotokolle. Beim Aufruf verarbeitet er die IP-Adresse kurzzeitig, um die Seite "
               "auszuliefern (Art. 6 Abs. 1 lit. f DSGVO). Die gewählte Sprache und, bei Übungsleitern, ihr "
-              "persönlicher Link werden nur in Ihrem Browser gespeichert (§ 25 Abs. 2 TDDDG). Ansprechpartner "
+              "persönlicher Link werden nur im eigenen Browser gespeichert (§ 25 Abs. 2 TDDDG). Ansprechpartner "
               "nennen wir mit Namen nur mit Einwilligung." + photos,
               "**Website.** Our website sets no cookies, uses no tracking or analytics and loads no content, fonts or "
               "maps from other servers. The server keeps no access logs. When you visit, it processes your IP "
@@ -255,9 +263,9 @@ def _core(f: Facts, a: Answers, lang: str) -> list[str]:
                  "member (Art. 14 GDPR); we use them to reach the parents of minors and someone in an emergency "
                  "(Art. 6(1)(b) and (f) GDPR).")
     consent = _l(lang,
-                 "**Einwilligungen.** Wozu Sie eingewilligt haben (z. B. Fotos, WhatsApp, Veröffentlichungen), "
+                 "**Einwilligungen.** Erteilte Einwilligungen (z. B. Fotos, WhatsApp, Veröffentlichungen) "
                  "speichern wir mit der Version des Textes, dem Zeitpunkt und dem Weg (Art. 6 Abs. 1 lit. a und Art. 7 "
-                 "Abs. 1 DSGVO). Sie können eine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen.",
+                 "Abs. 1 DSGVO). Jede Einwilligung lässt sich jederzeit mit Wirkung für die Zukunft widerrufen.",
                  "**Consents.** What you agreed to (e.g. photos, WhatsApp, publications) is stored with the version of "
                  "the text, the time and the way (Art. 6(1)(a) and Art. 7(1) GDPR). You can withdraw a consent at any "
                  "time with effect for the future.")
@@ -386,18 +394,22 @@ def _authority(a: Answers, lang: str) -> str:
               "Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Für uns zuständig "
               f"ist: {who}{extra}",
               "You can lodge a complaint with a data protection supervisory authority (Art. 77 GDPR). Responsible for "
-              f"us is: {who}{extra}")
+              f"us is: {who}{extra}",
+              "Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Für uns zuständig "
+              f"ist: {who}{extra}")
 
 
 def generate(f: Facts, a: Answers, lang: str, day: date) -> str:
-    """The privacy notice in `lang` ("de" or "en") as Markdown."""
+    """The privacy notice in `lang` ("de" or "en") as Markdown, German in the club's address form."""
+    if lang == "de" and f.address_form == "du":
+        lang = INFORMAL
     club = esc(a.controller_name or f.club_name)
     n = 0
 
-    def h(title_de: str, title_en: str) -> str:
+    def h(title_de: str, title_en: str, title_du: str = "") -> str:
         nonlocal n
         n += 1
-        return f"## {n}. {_l(lang, title_de, title_en)}"
+        return f"## {n}. {_l(lang, title_de, title_en, title_du)}"
 
     parts = [
         _l(lang, f"# Datenschutzerklärung – {club}", f"# Privacy notice – {club}"),
@@ -409,7 +421,8 @@ def generate(f: Facts, a: Answers, lang: str, day: date) -> str:
            "and answers. Have it checked by a professional before publishing, then remove this note."),
         _l(lang, "Hier informieren wir Sie, wie wir als Verein personenbezogene Daten verarbeiten (Art. 13 und 14 "
                  "DSGVO).",
-           "This notice explains how we as a club process personal data (Art. 13 and 14 GDPR)."),
+           "This notice explains how we as a club process personal data (Art. 13 and 14 GDPR).",
+           "Hier informieren wir dich, wie wir als Verein personenbezogene Daten verarbeiten (Art. 13 und 14 DSGVO)."),
         h("Verantwortlicher", "Controller"),
         _controller(f, a, lang),
     ]
@@ -423,7 +436,7 @@ def generate(f: Facts, a: Answers, lang: str, day: date) -> str:
     parts += [h("Empfänger", "Recipients"), "\n".join(f"- {r}" for r in _recipients(f, a, lang)),
               h("Übermittlung in Drittländer", "Transfers to third countries"), _third_countries(f, a, lang),
               h("Speicherdauer", "How long we keep data"), "\n".join(f"- {r}" for r in _retention(f, a, lang)),
-              h("Ihre Rechte", "Your rights"),
+              h("Ihre Rechte", "Your rights", "Deine Rechte"),
               _l(lang,
                  "Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), "
                  "Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Eine Einwilligung "
@@ -432,14 +445,21 @@ def generate(f: Facts, a: Answers, lang: str, day: date) -> str:
                  "You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), "
                  "restriction of processing (Art. 18) and data portability (Art. 20). You can withdraw a consent at "
                  "any time (Art. 7(3)); processing before the withdrawal stays lawful. Please write to the address "
-                 "above."),
+                 "above.",
+                 "Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), "
+                 "Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Eine Einwilligung "
+                 "kannst du jederzeit widerrufen (Art. 7 Abs. 3); die Verarbeitung bis zum Widerruf bleibt "
+                 "rechtmäßig. Wende dich dazu an die oben genannte Adresse."),
               _l(lang,
                  "**Widerspruchsrecht (Art. 21 DSGVO):** Verarbeiten wir Daten auf Grund unseres berechtigten "
                  "Interesses (Art. 6 Abs. 1 lit. f DSGVO), können Sie aus Gründen Ihrer besonderen Situation "
                  "jederzeit widersprechen. Allgemeinen Vereinsinformationen können Sie ohne Begründung widersprechen.",
                  "**Right to object (Art. 21 GDPR):** Where we process data on our legitimate interest (Art. 6(1)(f) "
                  "GDPR), you can object at any time on grounds relating to your particular situation. You can object "
-                 "to general club news without giving reasons."),
+                 "to general club news without giving reasons.",
+                 "**Widerspruchsrecht (Art. 21 DSGVO):** Verarbeiten wir Daten auf Grund unseres berechtigten "
+                 "Interesses (Art. 6 Abs. 1 lit. f DSGVO), kannst du aus Gründen deiner besonderen Situation "
+                 "jederzeit widersprechen. Allgemeinen Vereinsinformationen kannst du ohne Begründung widersprechen."),
               h("Beschwerderecht", "Right to complain"), _authority(a, lang),
               h("Pflicht zur Angabe", "Whether you must provide data"),
               _l(lang,

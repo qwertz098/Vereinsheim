@@ -1,5 +1,5 @@
 """Commands of the privacy notice generator (tag "privacy", right "club": the board). Questionnaire, draft with the AI
-prompt, saved versions, comparing two versions, publishing one on the terms page (`seam.py`)."""
+prompt, saved versions, comparing two versions, publishing one as the club's privacy notice (`terms.py`)."""
 
 import difflib
 import json
@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from pydantic import Field, StringConstraints
 from sqlalchemy import func, select
 
-from .. import dates
+from .. import dates, terms
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound, command
 from ..homepage.markdown import render
@@ -16,7 +16,7 @@ from ..models import utcnow
 from ..schemas import ById, Empty, In, Ok, Out
 from . import answers as answers_mod
 from . import facts as facts_mod
-from . import prompt, seam, texts
+from . import prompt, texts
 from .answers import Answers, AnswersIn
 from .authorities import AUTHORITIES
 from .models import PrivacyVersion
@@ -82,7 +82,7 @@ def privacy_draft(ctx: Context, _: Empty) -> DraftOut:
     f, a, text = _draft(ctx)
     return DraftOut(text=text, html={k: render(v) for k, v in text.items()}, facts=f,
                     missing=answers_mod.missing(a, f.model_dump()),
-                    too_long=[k for k, v in text.items() if len(v) > seam.MAX_TEXT])
+                    too_long=[k for k, v in text.items() if len(v) > terms.MAX_TEXT])
 
 
 class PromptIn(In):
@@ -118,7 +118,7 @@ class VersionsOut(Out):
     published_elsewhere: bool  # the terms page shows a text that is not one of these versions (edited or a link)
 
 
-def _item(v: PrivacyVersion, live: seam.StoredDoc) -> VersionItem:
+def _item(v: PrivacyVersion, live: terms.StoredDoc) -> VersionItem:
     return VersionItem(id=v.id, version=v.version, edited=v.edited, note=v.note, created_at=v.created_at,
                        published_at=v.published_at, published_as=v.published_as,
                        live=live.mode == "text" and v.published_as == live.version)
@@ -126,7 +126,7 @@ def _item(v: PrivacyVersion, live: seam.StoredDoc) -> VersionItem:
 
 def _versions(ctx: Context) -> VersionsOut:
     s = ctx.session
-    live = seam.published(s)
+    live = terms.published(s, "privacy")
     rows = list(s.scalars(select(PrivacyVersion).order_by(PrivacyVersion.version.desc())))
     items = [_item(v, live) for v in rows]
     return VersionsOut(items=items, published_version=live.version if live.mode != "none" else 0,
@@ -139,7 +139,7 @@ def privacy_versions(ctx: Context, _: Empty) -> VersionsOut:
     return _versions(ctx)
 
 
-Markdown = Annotated[str, StringConstraints(max_length=seam.MAX_TEXT)]
+Markdown = Annotated[str, StringConstraints(max_length=terms.MAX_TEXT)]
 
 
 class SaveIn(In):
@@ -157,7 +157,7 @@ class VersionOut(Out):
 
 def _version_out(ctx: Context, v: PrivacyVersion) -> VersionOut:
     text: dict[str, str] = json.loads(v.text)
-    return VersionOut(item=_item(v, seam.published(ctx.session)), text=text,
+    return VersionOut(item=_item(v, terms.published(ctx.session, "privacy")), text=text,
                       html={k: render(t) for k, t in text.items()}, answers=json.loads(v.answers),
                       facts=json.loads(v.facts))
 
@@ -173,8 +173,8 @@ def privacy_version_save(ctx: Context, p: SaveIn) -> VersionOut:
     edited: dict[str, str] = {k: t.replace("\r\n", "\n").strip() + "\n" for k, t in (p.text or {}).items()
                               if t.strip()}
     text = {**draft, **edited}
-    if too_long := [k for k, t in text.items() if len(t) > seam.MAX_TEXT]:
-        raise CommandError("privacy_too_long", 400, ", ".join(too_long), seam.MAX_TEXT)
+    if too_long := [k for k, t in text.items() if len(t) > terms.MAX_TEXT]:
+        raise CommandError("privacy_too_long", 400, ", ".join(too_long), terms.MAX_TEXT)
     number = (s.scalar(select(func.max(PrivacyVersion.version))) or 0) + 1
     v = PrivacyVersion(version=number, text=json.dumps(text, ensure_ascii=False),
                        answers=a.model_dump_json(), facts=f.model_dump_json(),
@@ -215,7 +215,7 @@ def privacy_version_delete(ctx: Context, p: ById) -> Ok:
          output=VersionsOut, method="POST", path="/privacy/versions/{id}/publish", tag=TAG)
 def privacy_publish(ctx: Context, p: ById) -> VersionsOut:
     v = _get(ctx, p.id)
-    doc = seam.publish(ctx.session, json.loads(v.text))
+    doc = terms.publish_info(ctx.session, "privacy", json.loads(v.text))
     v.published_at = doc.updated_at
     v.published_as = doc.version
     return _versions(ctx)

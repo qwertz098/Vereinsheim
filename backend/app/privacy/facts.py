@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import archive, backup, consents, feeruns, mailserver, messages, modules, money
 from .. import settings as club_settings
+from ..commands import address_form
 from ..competitions import settings as comp_settings
 from ..homepage import topics as hp_topics
 
@@ -17,6 +18,7 @@ from ..homepage import topics as hp_topics
 class Facts(BaseModel):
     modules: dict[str, bool]
     club_name: str
+    address_form: Literal["sie", "du"]  # how German texts address the reader (setting "address")
     retention_years: int  # archive: kept after the end of the year a membership ended (and its last fee)
     signup_keep_days: int  # sign-ups not accepted are deleted after this
     message_keep_days: int  # bodies and addresses in the message log are cleared after this
@@ -54,6 +56,7 @@ def collect(s: Session) -> Facts:
     return Facts(
         modules=on,
         club_name=club_settings.load(s, "look", club_settings.ClubLook).name,
+        address_form="du" if address_form(s) == "du" else "sie",
         retention_years=archive.load(s).retention_years,
         signup_keep_days=consents.portal_settings(s).keep_days,
         message_keep_days=msg.keep_days,

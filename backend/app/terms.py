@@ -62,7 +62,8 @@ def _terms_text(s: Session) -> ConsentText | None:
     return t if t is not None and t.retired_at is None else None
 
 
-def _doc(s: Session, doc: str) -> StoredDoc:
+def published(s: Session, doc: str) -> StoredDoc:
+    """What is published of "terms", "privacy" or "imprint" now (mode "none": nothing)."""
     if doc == "terms":
         t = _terms_text(s)
         if t is None:
@@ -74,6 +75,18 @@ def _doc(s: Session, doc: str) -> StoredDoc:
             return StoredDoc(mode="link", url=first.strip(), version=t.version, updated_at=t.created_at)
         return StoredDoc(mode="text", text=bodies, version=t.version, updated_at=t.created_at)
     return getattr(club_settings.load(s, "terms", StoredTerms), doc)
+
+
+def publish_info(s: Session, doc: Literal["privacy", "imprint"], texts: dict[str, str], url: str = "") -> StoredDoc:
+    """Publish the privacy notice or the imprint as its next version: a link (`url`), else the text per language. Also
+    used by the privacy notice generator (privacy/admin.py)."""
+    stored = club_settings.load(s, "terms", StoredTerms)
+    text = {} if url else {lang: t.strip() for lang, t in texts.items()}
+    new = StoredDoc(mode="link" if url else "text", url=url, text=text,
+                    version=getattr(stored, doc).version + 1, updated_at=utcnow())
+    setattr(stored, doc, new)
+    club_settings.store(s, "terms", stored)
+    return new
 
 
 # --- public ----------------------------------------------------------------------------------------------------------
@@ -98,7 +111,7 @@ class PublicTerms(Out):
 def club_terms(ctx: Context, _: Empty) -> PublicTerms:
     items = []
     for doc in DOCS:
-        d = _doc(ctx.session, doc)
+        d = published(ctx.session, doc)
         if d.mode != "none":
             items.append(PublicDoc(doc=doc, mode=d.mode, url=d.url, version=d.version, updated_at=d.updated_at,
                                    titles={lang: message(f"terms_title_{doc}", lang) for lang in LANGUAGES}))
@@ -123,7 +136,7 @@ class PageOut(Out):
          "language it has), with its version.", input=PageIn, output=PageOut, method="GET",
          path="/public/club/terms/page", access="public", tag="settings")
 def club_terms_page(ctx: Context, p: PageIn) -> PageOut:
-    d = _doc(ctx.session, p.doc)
+    d = published(ctx.session, p.doc)
     lang = ctx.lang
     text = d.text.get(lang) or d.text.get(DEFAULT) or next(iter(d.text.values()), "")
     stamp = message("terms_version", lang, d.version, d.updated_at[:10]) if d.version else ""
@@ -176,7 +189,7 @@ def _out(s: Session) -> TermsOut:
                 for t in s.scalars(select(ConsentText).where(ConsentText.topic == TOPIC)
                                    .order_by(ConsentText.version.desc()))]
     for doc in DOCS:
-        d = _doc(s, doc)
+        d = published(s, doc)
         items.append(DocOut(doc=doc, mode=d.mode, url=d.url, text=d.text, version=d.version, updated_at=d.updated_at,
                             accepted=_accepted(s) if doc == "terms" else 0,
                             ask_members=doc == "terms" and d.mode != "none" and versions[0].ask_members,
@@ -230,12 +243,7 @@ def terms_publish(ctx: Context, p: PublishIn) -> TermsOut:
             older.retired_at = None
         s.flush()
     else:
-        stored = club_settings.load(s, "terms", StoredTerms)
-        old: StoredDoc = getattr(stored, p.doc)
-        setattr(stored, p.doc, StoredDoc(mode=p.mode, url=url if p.mode == "link" else "",
-                                         text=texts if p.mode == "text" else {}, version=old.version + 1,
-                                         updated_at=utcnow()))
-        club_settings.store(s, "terms", stored)
+        publish_info(s, p.doc, texts, url if p.mode == "link" else "")
     return _out(s)
 
 

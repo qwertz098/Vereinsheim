@@ -1,15 +1,17 @@
 """Privacy notice generator: every module has its paragraph and only modules switched on appear, the questionnaire's
 checks, answers put in as text (no Markdown, no HTML), versions with comparison and publishing on the terms page, the
-AI prompt without member data, the supervisory authorities."""
+AI prompt without member data, the German text in the club's address form, the supervisory authorities."""
 
 from datetime import date
 from typing import get_args
 
 import pytest
 
-from app import modules
+from app import modules, terms
 from app.homepage.markdown import render
-from app.privacy import answers, authorities, facts, seam, texts
+from app.privacy import answers, authorities, facts, texts
+
+from .test_owntexts import DU, SIE
 
 API = "/api/v1"
 
@@ -36,10 +38,10 @@ def ok(r, status=200):
     return r.json()
 
 
-def _facts(**on: bool) -> facts.Facts:
+def _facts(form="sie", **on: bool) -> facts.Facts:
     return facts.Facts(modules={k: on.get(k, False) for k in modules.MODULES}, club_name="TSV Beispiel",
-                       retention_years=10, signup_keep_days=90, message_keep_days=90, email="smtp", whatsapp="api",
-                       sepa=True, backups_nightly=True, backup_keep_daily=14, backup_keep_monthly=12,
+                       address_form=form, retention_years=10, signup_keep_days=90, message_keep_days=90, email="smtp",
+                       whatsapp="api", sepa=True, backups_nightly=True, backup_keep_daily=14, backup_keep_monthly=12,
                        backup_host="github.com", photos_consent=True, results_consent=True)
 
 
@@ -69,8 +71,23 @@ def test_everything_on_fits_the_terms_page():
                         backup_provider="GitHub Inc., USA", backup_third_country=True, email_provider="Strato AG")
     for lang in texts.LANGS:
         md = texts.generate(_facts(**dict.fromkeys(modules.MODULES, True)), a, lang, date(2026, 12, 21))
-        assert len(md) < seam.MAX_TEXT, (lang, len(md))
+        assert len(md) < terms.MAX_TEXT, (lang, len(md))
         assert "Vorlage – keine Rechtsberatung" in md or "Template – not legal advice" in md
+
+
+def test_the_german_text_keeps_one_address_form():
+    """Every module and option: with Sie no text says du, with Du none says Sie; English is the same in both."""
+    a = answers.Answers(**{**FULL, "state": "other"}, authority_other="Behörde", dpo=True, dpo_contact="x",
+                        hosting_third_country=True, federations="Verband", backup_third_country=True)
+    on = dict.fromkeys(modules.MODULES, True)
+    day = date(2026, 12, 21)
+    for more in ({}, {"whatsapp": "links", "photos_consent": False, "results_consent": False, "sepa": False,
+                      "email": "own", "backup_host": "", "backups_nightly": False}):
+        formal, informal = _facts(**on).model_copy(update=more), _facts("du", **on).model_copy(update=more)
+        sie, du = texts.generate(formal, a, "de", day), texts.generate(informal, a, "de", day)
+        assert SIE.search(sie) and not DU.search(sie), DU.search(sie)
+        assert DU.search(du) and not SIE.search(du), SIE.search(du)
+        assert texts.generate(formal, a, "en", day) == texts.generate(informal, a, "en", day)
 
 
 def test_authorities_match_the_questionnaire():
@@ -138,17 +155,17 @@ def test_versions_compare_and_publish(admin):
     assert ok(admin.get(f"{API}/privacy/diff", params={"a": v1["item"]["id"], "b": v2["item"]["id"],
                                                          "lang": "en"}))["added"] == 0
     # too long for the terms page
-    r = admin.post(f"{API}/privacy/versions", json={"text": {"de": "x" * (seam.MAX_TEXT + 1)}})
+    r = admin.post(f"{API}/privacy/versions", json={"text": {"de": "x" * (terms.MAX_TEXT + 1)}})
     assert r.status_code == 422
     # publish: the next version of the terms page's privacy document
     out = ok(admin.post(f"{API}/privacy/versions/{v1['item']['id']}/publish", json={}))
     assert out["published_version"] == 1 and [i["live"] for i in out["items"]] == [False, True]
     out = ok(admin.post(f"{API}/privacy/versions/{v2['item']['id']}/publish", json={}))
     assert out["published_version"] == 2 and [i["live"] for i in out["items"]] == [True, False]
-    from app import db, settings
+    from app import db
 
     with db.session() as s:
-        stored = settings.load(s, seam.KEY, seam.StoredTerms).privacy
+        stored = terms.published(s, "privacy")
     assert stored.mode == "text" and stored.version == 2 and stored.text["de"].endswith("Ein eigener Satz.")
     # a published version stays, another can go
     r = admin.delete(f"{API}/privacy/versions/{v1['item']['id']}")
@@ -157,6 +174,39 @@ def test_versions_compare_and_publish(admin):
     ok(admin.delete(f"{API}/privacy/versions/{v3['item']['id']}"))
     assert admin.get(f"{API}/privacy/versions/{v3['item']['id']}").status_code == 404
     assert [i["version"] for i in ok(admin.get(f"{API}/privacy/versions"))["items"]] == [2, 1]
+
+
+def test_the_notice_follows_the_clubs_address_form(admin):
+    ok(admin.patch(f"{API}/privacy/answers", json=FULL))
+    formal = ok(admin.post(f"{API}/privacy/versions", json={}))
+    assert "Ihre Rechte" in formal["text"]["de"]
+    ok(admin.patch(f"{API}/club/texts", json={"address": "du"}))
+    draft = ok(admin.get(f"{API}/privacy/draft"))
+    assert "Deine Rechte" in draft["text"]["de"] and "Your rights" in draft["text"]["en"]
+    assert '"address_form": "du"' in ok(admin.get(f"{API}/privacy/prompt"))["prompt"]
+    kept = ok(admin.get(f"{API}/privacy/versions/{formal['item']['id']}"))
+    assert kept["text"] == formal["text"]
+
+
+def test_the_terms_page_shows_the_published_version(admin):
+    def live():
+        out = ok(admin.get(f"{API}/privacy/versions"))
+        return out["items"][0]["live"], out["published_elsewhere"], out["published_version"]
+
+    ok(admin.patch(f"{API}/privacy/answers", json=FULL))
+    v = ok(admin.post(f"{API}/privacy/versions", json={}))["item"]["id"]
+    ok(admin.post(f"{API}/privacy/versions/{v}/publish", json={}))
+    page = ok(admin.get(f"{API}/public/club/terms/page", params={"doc": "privacy"},
+                        headers={"Accept-Language": "de"}))
+    assert page["mode"] == "text" and page["version"] == 1 and "Mitgliederverwaltung" in page["html"]
+    assert live() == (True, False, 1)
+    # the board writes its own text on the terms page: the generator's version is no longer what members read
+    ok(admin.post(f"{API}/club/terms", json={"doc": "privacy", "mode": "text", "text": {"de": "Eigenes"}}))
+    assert live() == (False, True, 2)
+    ok(admin.post(f"{API}/privacy/versions/{v}/publish", json={}))
+    assert live() == (True, False, 3)
+    ok(admin.post(f"{API}/club/terms/remove", json={"doc": "privacy"}))
+    assert live() == (False, False, 0)
 
 
 def test_the_prompt_holds_no_member_data(admin):

@@ -1220,18 +1220,27 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await admin.getByRole("button", { name: "English" }).click();
     await expect(admin.getByText("Petty cash.", { exact: true })).toBeVisible();
     await expectNoOverflow(admin, "the draft");
+    const versions = admin.getByRole("region", { name: "Versions" }).locator("ul.versions > li");
+    const before = await versions.count();
     await admin.getByRole("button", { name: "Save as version" }).click();
+    await expect(versions).toHaveCount(before + 1);
     // an edited version, then the comparison of the two newest
     await admin.getByRole("button", { name: "Edit text" }).click();
     const box = admin.getByLabel("Edit text");
     await box.fill(`${await box.inputValue()}\nA sentence of our own (${label}).\n`);
+    // an answer changed meanwhile still reaches the language that was not edited
+    await admin.getByLabel("Phone").fill(`01234 ${label}`);
+    await admin.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.poll(async () => (await api<{ answers: { controller_phone: string } }>("GET", "/privacy/answers")).answers.controller_phone)
+      .toBe(`01234 ${label}`);
     await admin.getByRole("button", { name: "Save as version" }).click();
-    await expect(admin.getByText("edited").first()).toBeVisible();
-    const versions = admin.getByRole("listitem");
+    await expect(versions).toHaveCount(before + 2);
+    await expect(versions.first().getByText("edited", { exact: true })).toBeVisible();
     const newest = await versions.first().locator("strong").innerText();
     const older = await versions.nth(1).locator("strong").innerText();
-    await admin.getByLabel("Older version").selectOption({ label: older });
-    await admin.getByLabel("Newer version").selectOption({ label: newest });
+    // the two newest are offered
+    await expect(admin.getByLabel("Older version").locator("option:checked")).toHaveText(older);
+    await expect(admin.getByLabel("Newer version").locator("option:checked")).toHaveText(newest);
     await admin.getByRole("button", { name: "Compare", exact: true }).click();
     await expect(admin.getByText(`+ A sentence of our own (${label}).`)).toBeVisible();
     await expectNoOverflow(admin, "the comparison");
@@ -1240,6 +1249,16 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await admin.getByRole("alertdialog").getByRole("button", { name: "Publish" }).click();
     await expect(versions.first().getByText("published", { exact: true })).toBeVisible();
     await expectNoOverflow(admin, "the versions");
+    await admin.getByRole("button", { name: "German" }).click();
+    await versions.first().getByRole("button", { name: "Show" }).click();
+    await expect(admin.getByText(`Telefon: 01234 ${label}`).last()).toBeVisible();
+    expect(await admin.getByText(`Telefon: 01234 ${label}`).count()).toBe(2); // the draft and the saved version
+    // what visitors read, from the link beside the versions
+    await expect(admin.getByRole("link", { name: "Open the published page" })).toHaveAttribute("href", "/terms/privacy");
+    await admin.goto("/terms/privacy");
+    await expect(admin.getByText(`A sentence of our own (${label}).`)).toBeVisible();
+    await expectNoOverflow(admin, "the published notice");
+    await api("POST", "/club/terms/remove", { doc: "privacy" });
     await api("PATCH", "/club/modules", { pettycash: false });
   });
 }

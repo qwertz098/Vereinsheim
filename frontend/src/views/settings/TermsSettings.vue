@@ -90,6 +90,7 @@ async function loadTemplate(doc: Doc): Promise<void> {
         <template v-if="doc === 'terms' && items[doc].mode !== 'none'"> · {{ t("settings.terms.accepted", [items[doc].accepted]) }}</template>
       </p>
       <p class="muted small">{{ t(`settings.terms.about.${doc}`) }}</p>
+      <p v-if="doc === 'privacy'"><RouterLink :to="{ name: 'settings', params: { tab: 'privacy' } }">{{ t("settings.terms.generator") }}</RouterLink></p>
       <div class="choice" role="radiogroup" :aria-label="t(`settings.terms.title.${doc}`)">
         <label class="check"><input v-model="drafts[doc].mode" type="radio" :name="`mode-${doc}`" value="text" /> {{ t("settings.terms.modeText") }}</label>
         <label class="check"><input v-model="drafts[doc].mode" type="radio" :name="`mode-${doc}`" value="link" /> {{ t("settings.terms.modeLink") }}</label>

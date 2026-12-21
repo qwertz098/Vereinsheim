@@ -22,8 +22,9 @@ Your task:
    silently: list it under "Open questions for the board" at the end.
 3. Keep every fact: retention periods, names, addresses, providers, the supervisory authority. Keep placeholders in
    […] and mention them in the open questions.
-4. Keep the note at the top that the text is a template and not legal advice.
-5. Answer with the improved notice in Markdown (headings with #, lists with -, no HTML), in {language}, followed by
+4. In German, address the reader as the facts say (address_form: "sie" formally, "du" informally), as the draft does.
+5. Keep the note at the top that the text is a template and not legal advice.
+6. Answer with the improved notice in Markdown (headings with #, lists with -, no HTML), in {language}, followed by
    the open questions.
 
 Facts of the software (JSON):
@@ -49,8 +50,10 @@ Deine Aufgabe:
    hat), ergänze es nicht stillschweigend, sondern liste es am Ende unter „Offene Fragen an den Vorstand“.
 3. Behalte alle Fakten: Speicherfristen, Namen, Adressen, Anbieter, die Aufsichtsbehörde. Platzhalter in […] bleiben
    stehen und kommen in die offenen Fragen.
-4. Behalte den Hinweis oben, dass der Text eine Vorlage und keine Rechtsberatung ist.
-5. Antworte mit der verbesserten Erklärung in Markdown (Überschriften mit #, Listen mit -, kein HTML) auf {language},
+4. Sprich die Leser auf Deutsch so an, wie es in den Fakten steht (address_form: "sie" förmlich, "du" informell) und
+   wie der Entwurf es tut.
+5. Behalte den Hinweis oben, dass der Text eine Vorlage und keine Rechtsberatung ist.
+6. Antworte mit der verbesserten Erklärung in Markdown (Überschriften mit #, Listen mit -, kein HTML) auf {language},
    danach die offenen Fragen.
 
 Fakten der Software (JSON):
