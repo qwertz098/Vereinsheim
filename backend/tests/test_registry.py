@@ -164,6 +164,11 @@ def test_decisions_about_roles_hold():
             assert cmd.path.startswith("/public/coach/"), cmd.name
         else:
             assert cmd.name == "competition_public_results", cmd.name
+    # donations (decisions 2026-12-21): right "donations" for board and treasurer, no new role; administration only
+    # (no public or link command: donors' names and amounts never leave the admin site)
+    assert {role for role in roles.ROLES if "donations" in may[role]} == {"board", "treasurer"}
+    donations = [c for c in REGISTRY.values() if c.tags[0] == "donations"]
+    assert donations and all(c.access == "admin" and c.right == "donations" for c in donations)
     # training plan (decisions 2026-12-21): board and membership role, no new role; coaches only through their link
     # (under /public/coach/), participants only through the feedback page (two commands, by name)
     assert {role for role in roles.ROLES if "training" in may[role]} == {"board", "members"}
@@ -427,7 +432,7 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  # when all are off (coachlinks.py), so the attendance run below switches the others off too
                  "coaches": "attendance",
                  "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions",
-                 "training": "training"}
+                 "training": "training", "donations": "donations"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
              "system", "jobs", "backup", "privacy"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far

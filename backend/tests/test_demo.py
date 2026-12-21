@@ -623,3 +623,15 @@ def test_the_demo_has_a_training_plan_with_feedback(demo_env):
     assert stats["reported"] and stats["categories"] and any(m["answers"] for m in stats["months"])
     answered = [c.get(f"/api/v1/training/plans/{r['plan']['id']}").json()["answers"] for r in planned]
     assert any(a["shown"] and a["comments"] for a in answered)
+
+
+def test_the_demo_has_donations_and_a_collective_receipt(demo_env):
+    c = _client()
+    assert c.get("/api/v1/public/club/modules").json()["donations"]
+    settings = c.get("/api/v1/donations/settings").json()
+    assert settings["can_issue"] and not settings["missing"]
+    kinds = {d["kind"] for d in c.get("/api/v1/donations").json()["items"]}
+    assert kinds == {"money", "in_kind", "expense"}
+    receipts = c.get("/api/v1/donations/receipts").json()["items"]
+    assert [r["kind"] for r in receipts] == ["collective"] and len(receipts[0]["lines"]) == 3
+    assert c.get(f"/api/v1/donations/receipts/{receipts[0]['id']}/file").status_code == 200

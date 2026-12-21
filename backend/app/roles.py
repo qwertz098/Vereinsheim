@@ -64,6 +64,8 @@ RIGHTS: dict[str, frozenset[str]] = {
     # training plan: exercise library, templates, session plans, feedback, season, statistics, settings (decisions
     # 2026-12-21); coaches plan and report their groups' sessions through their link
     "training": frozenset({"board", "members"}),
+    # donations and receipts (decisions 2026-12-21): donors, donations, receipts, the club's tax data
+    "donations": frozenset({"board", "treasurer"}),
 }
 
 # role -> rights it grants
@@ -87,6 +89,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "coaches": ("coaches", "coaches"),
     "competitions": ("competitions", "competitions"),
     "training": ("training", "training"),
+    "donations": ("donations", "donations"),
     "pettycash": ("pettycash", "pettycash"),  # boxes the caller keeps; managing them needs "pettycash.all"
     "coachpay": ("coachpay", "coachpay"),
     "mail": ("club", "club"),  # the club's own mail server: addresses, mailboxes, DNS; board only
