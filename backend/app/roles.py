@@ -58,6 +58,9 @@ RIGHTS: dict[str, frozenset[str]] = {
     # confirming sessions coaches added on their phone is the board's, apart from paying them (four eyes: review of
     # the coach payments, to be confirmed by Kristian)
     "coachpay.confirm": frozenset({"board"}),
+    # competitions: events, entries, results, evaluations, records, settings (decisions 2026-12-21); coaches enter
+    # their groups' results through their link
+    "competitions": frozenset({"board", "members"}),
 }
 
 # role -> rights it grants
@@ -79,6 +82,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "homepage": ("homepage", "homepage"),
     "attendance": ("attendance", "attendance"),
     "coaches": ("coaches", "coaches"),
+    "competitions": ("competitions", "competitions"),
     "pettycash": ("pettycash", "pettycash"),  # boxes the caller keeps; managing them needs "pettycash.all"
     "coachpay": ("coachpay", "coachpay"),
     "mail": ("club", "club"),  # the club's own mail server: addresses, mailboxes, DNS; board only

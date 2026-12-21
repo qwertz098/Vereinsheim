@@ -149,6 +149,19 @@ def test_decisions_about_roles_hold():
         assert REGISTRY[name].right == "coachpay", name
     assert {c.name for c in REGISTRY.values() if c.tags[0] == "coachpay" and c.access == "link"} == {"coach_payments"}
     assert REGISTRY["coach_payments"].path.startswith("/public/coach/") and not REGISTRY["coach_payments"].write
+    # competitions (decisions 2026-12-21): board and membership role, no new role; choosing the consent topic for
+    # results on the website needs the right to manage consents; coaches only through their link, under /public/coach/
+    assert {role for role in roles.ROLES if "competitions" in may[role]} == {"board", "members"}
+    for cmd in REGISTRY.values():
+        if cmd.tags[0] != "competitions":
+            continue
+        if cmd.access == "admin":
+            topic = cmd.name in ("competition_topic_update", "competition_topic_from_template")
+            assert cmd.right == ("members" if topic else "competitions"), cmd.name
+        elif cmd.access == "link":
+            assert cmd.path.startswith("/public/coach/"), cmd.name
+        else:
+            assert cmd.name == "competition_public_results", cmd.name
     for cmd in REGISTRY.values():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
@@ -389,10 +402,10 @@ def test_openapi_builds_and_names_every_route(client):
 MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "portal", "messages": "messages",
                  "mail": "mail", "exports": "exports", "statistics": "exports", "homepage": "homepage",
                  "attendance": "attendance",
-                 # the coach link serves the attendance lists and the website: refused only when both are off
-                 # (coachlinks.py), so the attendance run below switches the website off too
+                 # the coach link serves the attendance lists, the website and competitions: refused only when all
+                 # three are off (coachlinks.py), so the attendance run below switches the other two off too
                  "coaches": "attendance",
-                 "pettycash": "pettycash", "coachpay": "coachpay"}
+                 "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
              "system", "jobs", "backup"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far
@@ -422,9 +435,9 @@ def test_every_tag_is_core_or_a_module():
 def test_module_commands_refuse_when_switched_off(admin, module):
     """With the module off, each of its commands stops at modules.require before it looks at its input (the input
     here is empty and unvalidated, so anything that runs before the check fails the test)."""
-    # the coach link (tag "coaches") also opens the website: it is off only with both modules off
+    # the coach link (tag "coaches") also opens the website and competitions: it is off only with all three off
     admin.patch("/api/v1/club/modules", json={
-        m: m != module and not (module == "attendance" and m == "homepage") for m in modules.MODULES})
+        m: m != module and not (module == "attendance" and m in ("homepage", "competitions")) for m in modules.MODULES})
     wrong = []
     for cmd in REGISTRY.values():
         if MODULE_OF_TAG.get(cmd.tags[0]) != module:

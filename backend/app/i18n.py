@@ -1265,12 +1265,13 @@ def _merge_module_texts() -> None:
     """Texts of modules kept beside their code (one place per module, fewer clashes between branches)."""
     from .attendance.messages import MESSAGES as attendance
     from .coachpay.messages import MESSAGES as coachpay
+    from .competitions.messages import MESSAGES as competitions
     from .homepage.messages import MESSAGES as homepage
     from .payments.messages import MESSAGES as payments
     from .pettycash.messages import MESSAGES as pettycash
 
     for code, texts in [*homepage.items(), *attendance.items(), *pettycash.items(), *payments.items(),
-                        *coachpay.items()]:
+                        *coachpay.items(), *competitions.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts

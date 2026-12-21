@@ -4,7 +4,9 @@ an account (plan, "Anwesenheitslisten"; decisions 2026-12-21):
 - the attendance lists, address book, messages and statistics of the groups they lead (module "attendance",
   `app/attendance/coach.py`),
 - their contributions to the website (module "homepage", `app/homepage/coach.py`), for the departments the editors
-  chose (`HpCoach`, kept per member).
+  chose (`HpCoach`, kept per member),
+- the competitions of the groups they lead: entries and results, and their groups' statistics (module
+  "competitions", `app/competitions/coach.py`).
 
 What a link covers is worked out again on every use: the groups where the member is coach or helper today
 (`group_current`), and the website departments still held. A member who left the club, or holds none of these roles
@@ -27,7 +29,7 @@ Archiving a member stops their coach link and drops their website departments (`
 import hashlib
 import hmac
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Annotated
 
 from pydantic import Field, StringConstraints
@@ -153,11 +155,12 @@ class Coach:
     groups: dict[int, str]  # led today (only with the attendance module on): group id -> coach | helper
     website: bool  # may write for the website (module on, departments chosen and still held)
     payments: bool = False  # the own coach payments (module "coachpay"; also for former coaches, see resolve)
+    competition_groups: dict[int, str] = field(default_factory=dict)  # led today, with the module "competitions" on
 
 
 def _modules_on(ctx: Context) -> dict[str, bool]:
     on = modules.enabled(ctx.session)
-    if not (on.get("attendance") or on.get("homepage")):
+    if not (on.get("attendance") or on.get("homepage") or on.get("competitions")):
         raise CommandError("module_off", 409, "attendance")
     return on
 
@@ -168,7 +171,7 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     check_pin(token, pin)  # first: its own short write transaction (see check_pin)
     s = ctx.session
     on = modules.enabled(ctx.session)
-    if not (on.get("attendance") or on.get("homepage") or on.get("coachpay")):
+    if not (on.get("attendance") or on.get("homepage") or on.get("coachpay") or on.get("competitions")):
         raise CommandError("module_off", 409, "attendance")
     link = links.resolve(s, KIND, token, ctx.client_ip)
     day = today().isoformat()
@@ -176,15 +179,17 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     if member is None or member.archived_on is not None:
         raise CommandError("link_invalid", 404)
     current = s.scalar(select(Member.id).where(Member.id == member.id, member_current(day))) is not None
-    groups = led_groups(s, member.id, day) if current and on.get("attendance") else {}
+    led = led_groups(s, member.id, day) if current and (on.get("attendance") or on.get("competitions")) else {}
+    groups = led if on.get("attendance") else {}
+    competition_groups = led if on.get("competitions") else {}
     website = current and bool(on.get("homepage")) and _website(s, member.id)
     # a former coach (no group any more, or no longer a member) keeps the own payments while there are sessions or
     # runs of this or last year (review of the coach payments): the link then opens that part only
     payments = bool(on.get("coachpay")) and (bool(groups) or _has_payments(s, member.id))
-    if not groups and not website and not payments:
+    if not groups and not website and not payments and not competition_groups:
         raise CommandError("link_invalid", 404)
     ctx.actor = links.actor(link)
-    return Coach(link, member, groups, website, payments)
+    return Coach(link, member, groups, website, payments, competition_groups)
 
 
 def _has_payments(s: Session, member_id: int) -> bool:
@@ -210,7 +215,8 @@ class CoachStart(Out):
     message_groups: list[int]  # the groups the coach may send to (as helper only where the club allows it)
     message_duty: bool  # the club lets coaches send club duty messages too
     website: bool  # the website part
-    groups: list[GroupRef]
+    competitions: bool  # the competitions of the groups led today
+    groups: list[GroupRef]  # led today (attendance or competitions)
     back_days: int  # attendance may be entered for today and this many days back
     own_sessions: bool  # the coach may add sessions that are not in the plan
     payments: bool  # the own coach payments (module "coachpay", read only)
@@ -238,7 +244,8 @@ def coach_start(ctx: Context, p: CoachIn) -> CoachStart:
     return CoachStart(first_name=coach.member.first_name, expires_at=coach.link.expires_at,
                       today=today().isoformat(), attendance=bool(coach.groups), messages=bool(sendable),
                       message_groups=sendable, message_duty=bool(sendable) and cfg.coach_duty, website=coach.website,
-                      groups=group_refs(ctx.session, coach.groups),
+                      competitions=bool(coach.competition_groups),
+                      groups=group_refs(ctx.session, coach.groups or coach.competition_groups),
                       back_days=cfg.back_days, own_sessions=cfg.coach_sessions,
                       payments=coach.payments)
 
@@ -295,7 +302,8 @@ def _rows(s: Session, on: dict[str, bool]) -> list[CoachRow]:
         link = newest.get(m.id)
         out.append(CoachRow(
             member_id=m.id, name=f"{m.first_name} {m.last_name}", groups=group_refs(s, groups), website=m.id in site,
-            candidate=bool(groups and on.get("attendance")) or bool(website and on.get("homepage")),
+            candidate=bool(groups and (on.get("attendance") or on.get("competitions")))
+            or bool(website and on.get("homepage")),
             link=LinkState(id=link.id, state=_state(link), created_at=link.created_at, expires_at=link.expires_at,
                            pin=bool(link.pin_hash), pin_failures=link.pin_failures) if link else None))
     return out

@@ -89,13 +89,26 @@ TEMPLATES: list[tuple[str, dict[str, tuple[str, str]]]] = [
                "given, for example to let us know when training is cancelled or after an accident. Without this "
                "consent they see the name only.\n\n" + _REVOKE_EN),
     }),
+    ("results_public", {
+        "de": ("Wettkampfergebnisse auf der Website",
+               "Ich bin einverstanden, dass der Verein Ergebnisse von Wettkämpfen, an denen ich bzw. mein Kind "
+               "teilnehme, auf seiner Website mit Vor- und Nachnamen veröffentlicht (Platz, Zeit, Punkte, "
+               "Altersklasse, Mannschaft). Ohne diese Einwilligung erscheint das Ergebnis dort nur als "
+               "„Teilnehmer“. Im Internet veröffentlichte Angaben können weltweit abgerufen und von Dritten "
+               "kopiert werden.\n\n" + _REVOKE_DE),
+        "en": ("Competition results on the website",
+               "I agree that the club publishes results of competitions in which I or my child take part on its "
+               "website with first and last name (place, time, points, age class, team). Without this consent the "
+               "result appears there only as \"participant\". Details published on the internet can be seen worldwide "
+               "and copied by others.\n\n" + _REVOKE_EN),
+    }),
 ]
 
 
 @command("consent_templates", "Ready-made consent texts the board can adapt and publish: photos and videos in the "
          "club, and their publication one place at a time (website, social media, press, print); contact details for "
-         "coaches. Suggestions, not legal advice.", input=Empty, output=TextList, method="GET",
-         path="/consents/templates", tag="consents")
+         "coaches; competition results on the website. Suggestions, not legal advice.", input=Empty,
+         output=TextList, method="GET", path="/consents/templates", tag="consents")
 def consent_templates(ctx: Context, _: Empty) -> TextList:
     return TextList(items=[
         TextOut(id=0, topic=topic, version=0, required=False, editorial=False, retired=False,

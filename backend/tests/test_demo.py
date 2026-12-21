@@ -584,3 +584,17 @@ def test_demo_has_payments_and_a_sample_statement_that_fits(demo_env):
     rows = c.get(f"/api/v1/payments/imports/{r.json()['id']}").json()["rows"]
     assert {x["kind"] for x in rows} == {"credit", "return", "debit"}
     assert sum(1 for x in rows if x["suggested"]) >= 2  # by reference and the return by end-to-end id
+
+
+def test_the_demo_has_competitions_with_personal_bests(demo_env):
+    c = _client()
+    assert c.get("/api/v1/public/club/modules").json()["competitions"]
+    seasons = c.get("/api/v1/competitions/seasons").json()["seasons"]
+    events = [e for s in seasons for e in c.get("/api/v1/competitions/events", params={"season": s}).json()["items"]]
+    assert len(events) >= 5 and any(e["medals"][0] for e in events)
+    assert any(e["start_date"] > e["updated_at"][:10] for e in events)  # one coming up
+    runs = sorted((e for e in events if e["kind"] == "race"), key=lambda e: e["start_date"])
+    later = c.get(f"/api/v1/competitions/events/{runs[-1]['id']}").json()
+    assert any(x["pb"] for x in later["items"]) and not all(x["pb"] for x in later["items"])
+    assert c.get("/api/v1/competitions/records").json()["items"]
+    assert c.get("/api/v1/competitions/settings").json()["results_ok"]

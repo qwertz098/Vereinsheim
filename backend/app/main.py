@@ -66,6 +66,11 @@ def load_commands() -> None:
     from .coachpay import coach as _cp_coach  # noqa: F401
     from .coachpay import rates as _cp_rates  # noqa: F401
     from .coachpay import runs as _cp_runs  # noqa: F401
+    from .competitions import admin as _comp_admin  # noqa: F401
+    from .competitions import coach as _comp_coach  # noqa: F401
+    from .competitions import evaluations as _comp_evaluations  # noqa: F401
+    from .competitions import public as _comp_public  # noqa: F401
+    from .competitions import settings as _comp_settings  # noqa: F401
     from .homepage import admin as _hp_admin  # noqa: F401
     from .homepage import coach as _hp_coach  # noqa: F401
     from .homepage import design as _hp_design  # noqa: F401

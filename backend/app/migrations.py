@@ -14,6 +14,7 @@ from sqlalchemy import Engine
 
 from .attendance import schema as attendance_schema
 from .coachpay import schema as coachpay_schema
+from .competitions import schema as competitions_schema
 from .homepage import schema as homepage_schema
 from .payments import schema as payments_schema
 from .pettycash import schema as pettycash_schema
@@ -426,11 +427,11 @@ CREATE TABLE fee_request_file (
 );
 """
 
-# The tables of the website, the attendance lists, the petty cash, the payments and the coach payments live with
-# their modules (app/homepage/schema.py, app/attendance/schema.py, app/pettycash/schema.py, app/payments/schema.py,
-# app/coachpay/schema.py).
+# The tables of the website, the attendance lists, the petty cash, the payments, the coach payments and competitions
+# live with their modules (app/homepage/schema.py, app/attendance/schema.py, app/pettycash/schema.py,
+# app/payments/schema.py, app/coachpay/schema.py, app/competitions/schema.py).
 MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pettycash_schema.SQL + payments_schema.SQL
-                         + coachpay_schema.SQL]
+                         + coachpay_schema.SQL + competitions_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:
