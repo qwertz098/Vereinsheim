@@ -73,6 +73,12 @@ def test_decisions_about_roles_hold():
     assert {"fees", "bank", "bank.write", "members.read"} <= may["treasurer"] and "members" not in may["treasurer"]
     assert "bank" not in may["messages"] and "members.read" in may["messages"]
     assert "fees" not in may["members"] and "messages" not in may["members"]
+    # exports (decisions 2026-12-21): lists for board, treasurer and membership; bank columns and full IBANs only for
+    # board and treasurer ("Ja, ohne Bankdaten"); statistics read by the same three
+    assert {role for role in roles.ROLES if "exports" in may[role]} == {"board", "treasurer", "members"}
+    for right in ("exports.bank", "exports.iban"):
+        assert {role for role in roles.ROLES if right in may[role]} == {"board", "treasurer"}
+    assert {role for role in roles.ROLES if "statistics" in may[role]} == {"board", "treasurer", "members"}
     for cmd in REGISTRY.values():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
@@ -82,34 +88,61 @@ def test_decisions_about_roles_hold():
 
 # --- rights, sites and sessions over HTTP ----------------------------------------------------------------------------
 
-def test_role_matrix_for_every_command(admin):
+@pytest.mark.parametrize("who", [*roles.ROLES, "none", "token:treasurer"])
+def test_role_matrix_for_every_command(admin, who):
     """Each role (and an account without roles, and an API token) calls every administration command: refused with
-    403 exactly when roles.py says so, before the input is read."""
-    callers = {role: account(admin, f"r-{role}", [role]) for role in roles.ROLES}
-    callers["none"] = account(admin, "r-none", [])
-    token = admin.post("/api/v1/api-tokens", json={"name": "t", "roles": ["treasurer"]}).json()["token"]
-    bot = make_client()
-    bot.headers["Authorization"] = f"Bearer {token}"
-    callers["token:treasurer"] = bot
+    403 exactly when roles.py says so, before the input is read. One test per caller, so they run side by side."""
+    role_list = [] if who == "none" else [who.split(":")[-1]]
+    if who.startswith("token:"):
+        token = admin.post("/api/v1/api-tokens", json={"name": "t", "roles": role_list}).json()["token"]
+        c = make_client()
+        c.headers["Authorization"] = f"Bearer {token}"
+    else:
+        c = account(admin, f"r-{who}", role_list)
+    rights = roles.rights_of(role_list)
     wrong = []
-    for who, c in callers.items():
-        role_list = [] if who == "none" else [who.split(":")[-1]]
-        rights = roles.rights_of(role_list)
-        for cmd in ADMIN_COMMANDS:
-            r = call(c, cmd)
-            refused = r.status_code == 403 and r.json().get("code") == "forbidden"
-            if refused == roles.allows(rights, cmd.right) or r.status_code >= 500:
-                wrong.append((who, cmd.name, r.status_code, r.json().get("code")))
+    for cmd in ADMIN_COMMANDS:
+        r = call(c, cmd)
+        refused = r.status_code == 403 and r.json().get("code") == "forbidden"
+        if refused == roles.allows(rights, cmd.right) or r.status_code >= 500:
+            wrong.append((cmd.name, r.status_code, r.json().get("code")))
     assert wrong == []
 
 
-def test_admin_routes_refuse_the_public_site(admin):
+def test_export_column_rights_for_every_role(admin):
+    """Rights inside the export command (decisions 2026-12-21): every bank column needs "exports.bank", the full
+    IBAN also "exports.iban", a consent filter "members"; for each role, refused exactly where roles.py says."""
+    from app import exports, worker
+
+    bank_columns = sorted(k for k, c in exports.COLUMNS.items() if c.bank)
+    assert {"iban", "account_holder"} <= set(bank_columns)
+    wrong = []
+    for role in roles.ROLES:
+        c = account(admin, f"x-{role}", [role])
+        rights = roles.rights_of([role])
+        if not roles.allows(rights, "exports"):
+            continue  # the command itself is refused (role matrix above)
+        tries = [({"columns": ["last_name", col]}, "exports.bank") for col in bank_columns]
+        tries.append(({"columns": ["last_name", "iban"], "full_iban": True}, "exports.iban"))
+        tries.append(({"columns": ["last_name"], "consent_topic": "photos"}, "members"))
+        for body, needs in tries:
+            r = c.post("/api/v1/exports", json={"format": "csv", **body})
+            allowed = roles.allows(rights, needs) and (needs != "exports.iban" or roles.allows(rights, "exports.bank"))
+            if (r.status_code == 403) == allowed or r.status_code >= 500:
+                wrong.append((role, body, r.status_code))
+    assert worker.wait(20)
+    assert wrong == []
+    options = account(admin, "x-office", ["members"]).get("/api/v1/exports/options").json()
+    assert {o["key"] for o in options["columns"] if not o["allowed"]} == set(bank_columns)
+
+
+@pytest.mark.parametrize("bogus", [True, False])
+def test_admin_routes_refuse_the_public_site(admin, bogus):
     """Caddy marks requests of the public site; no administration route answers them, signed in or not, with or
     without input (404 as if the route did not exist)."""
     for cmd in ADMIN_COMMANDS:
-        for bogus in (True, False):
-            r = call(admin, cmd, bogus=bogus, headers={"X-Vereinsheim-Site": "public"})
-            assert r.status_code == 404 and r.json()["code"] == "not_found", (cmd.name, r.status_code)
+        r = call(admin, cmd, bogus=bogus, headers={"X-Vereinsheim-Site": "public"})
+        assert r.status_code == 404 and r.json()["code"] == "not_found", (cmd.name, r.status_code)
     for path in ("/api/v1/auth/login", "/api/v1/auth/setup"):
         assert admin.post(path, json={}, headers={"X-Vereinsheim-Site": "public"}).status_code == 404
     # neither from outside the administration networks
@@ -143,8 +176,9 @@ def test_public_routes_answer_on_the_public_site(client):
                 (cmd.name, r.status_code)
         else:
             r = client.request(cmd.method, url(cmd), json={"token": "x" * 43}, headers=public)
-            assert r.status_code in (404, 409, 422), (cmd.name, r.status_code)
-            assert r.json()["code"] in ("link_invalid", "invalid_input", "module_off"), (cmd.name, r.json())
+            assert r.status_code in (404, 409, 422), (cmd.name, r.status_code)  # demo_reset: 409 outside the demo
+            codes = ("demo_off",) if cmd.name == "demo_reset" else ("link_invalid", "invalid_input", "module_off")
+            assert r.json()["code"] in codes, (cmd.name, r.json())
 
 
 def test_changing_commands_need_the_csrf_header(admin):
@@ -194,6 +228,7 @@ NOT_AUDITED = {
     "setup_preview": "reads the file, changes nothing",
     "backup_repo_test": "tries the connection, changes nothing in the data",
     "message_preview": "lists the recipients, changes nothing",
+    "demo_reset": "only with VH_DEMO=1; replaces the whole demo database, its audit log included",
 }
 
 
@@ -268,7 +303,7 @@ def test_openapi_builds_and_names_every_route(client):
 
 # tag -> module whose commands carry it; tags not here belong to the core (never switched off).
 MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "portal", "messages": "messages",
-                 "mail": "mail"}
+                 "mail": "mail", "exports": "exports", "statistics": "exports"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
              "system", "jobs", "backup"}
 NOT_BUILT_YET = {"attendance"}  # modules without commands so far

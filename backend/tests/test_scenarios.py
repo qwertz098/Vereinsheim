@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from sqlalchemy import select
 
-from app import backup, db, fees, jobs, outbox, worker
+from app import backup, db, fees, jobs, outbox, sheets, worker
 from app.dates import age_on, local, shown
 from app.models import AuditLog, Job, MessageRecipient, PersonalLink
 
@@ -462,7 +462,7 @@ def test_invalid_session_and_token(client):
 
 # --- spreadsheet formulas ---------------------------------------------------------------------------------------------
 
-FORMULAS = ["=HYPERLINK(\"http://evil.example\",\"x\")", "+1+1", "-2+3", "@SUM(A1)", "\tTab", "\rCR"]
+FORMULAS = ["=HYPERLINK(\"http://evil.example\",\"x\")", "+1+1", "-2+3", "@SUM(A1)", "＝1+1", "＠SUM(A1)"]
 
 
 def test_formulas_from_an_import_are_defused_in_every_export(admin):
@@ -491,7 +491,7 @@ def test_formulas_from_an_import_are_defused_in_every_export(admin):
             text = z.read(name).decode("utf-8-sig")
             for row in csv.reader(io.StringIO(text), delimiter=","):
                 for cell in row:
-                    assert not cell.startswith(("=", "+", "-", "@", "\t", "\r")) or _numeric(cell), (name, cell)
+                    assert not cell.startswith(sheets.FORMULA_START) or _numeric(cell), (name, cell)
 
 
 def _numeric(cell: str) -> bool:

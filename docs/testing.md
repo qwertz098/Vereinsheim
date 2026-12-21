@@ -8,8 +8,8 @@ review finding gets a regression test that fails without its fix, and a row in t
 
 | What | Command | Time (2 cores) |
 |---|---|---|
-| Everything before a push | `./ci.sh` | about 3 min |
-| Backend tests | `cd backend && uv run pytest -q -n auto` (one worker per core) | 45 s |
+| Everything before a push | `./ci.sh` | about 2 min |
+| Backend tests | `cd backend && uv run pytest -q -n auto` (one worker per core) | about 1 min |
 | One backend file or test | `uv run pytest tests/test_scenarios.py -k restart` | seconds |
 | Slowest backend tests | `uv run pytest --durations=25` | |
 | Frontend unit tests | `cd frontend && npm test` (vitest) | 2 s |
@@ -268,6 +268,42 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Repository: foreign head, shrinking, passwords in addresses | `test_backup::test_repo_guards_foreign_head_shrinking_and_passwords` |
 | Nightly backup on the daylight-saving days | `test_scenarios::test_daylight_saving_days_in_berlin` |
 | Unpacking only up to the free space; SSH keep-alive, HTTPS time limit, 3 h per push; host key fingerprint | Not covered (needs a full disk or a slow remote) |
+
+### Public demo
+
+| Finding | Test |
+|---|---|
+| Every visitor is the demo board with fixed full rights; accounts, cookies and tokens do not count | `test_demo::test_the_demo_board_keeps_every_right_whatever_its_row_says`, `test_the_demo_board_has_every_role_and_the_mail_addresses` |
+| Sign-in, first run, accounts, roles, tokens, own name and password, club name and logo, new links refused | `test_demo::test_visitors_cannot_touch_accounts_or_sign_in` |
+| Only the demo's invented IBANs, `example.org`, reserved phone ranges | `test_demo::test_the_demo_domain_is_no_place_for_real_data`, `test_the_seed_data_is_clearly_invented` |
+| Reset is a public command, at most every five minutes for everyone | `test_demo::test_visitors_reset_publicly_at_most_every_five_minutes`, `test_registry::test_public_routes_answer_on_the_public_site` |
+| Backups switched off in the demo | `test_demo::test_backups_stay_closed_in_the_demo` |
+| Data folder limit; 60 changes a minute per address; bodies counted as they arrive | `test_demo::test_a_full_demo_takes_no_more_changes_but_can_be_reset`, `test_writes_are_throttled_per_address`, `test_bodies_are_counted_as_they_arrive` |
+| Reset replaces everything, keeps the backup lock, refused while a job runs, never touches the live database while building, atomic swap | `test_demo::test_reset_replaces_everything_and_clears_leftovers`, `test_no_reset_while_a_job_runs`, `test_building_never_touches_the_live_database`, `test_swap_is_atomic_for_an_open_reader` |
+| A seeded sample is no demo; the demo refuses a real database; reset refused outside demo mode | `test_demo::test_a_sample_club_is_no_demo`, `test_demo_refuses_a_real_database`, `test_reset_is_refused_outside_demo_mode` |
+| Nothing leaves the server (datagrams, name lookups, programs) | `test_demo::test_nothing_leaves_the_server` |
+| Own compose settings and internal network; HSTS only for a real domain, `noindex` | `test_demo::test_the_demo_stack_keeps_to_its_own_settings_and_network`, `test_caddy_of_the_demo_sends_hsts_only_for_a_real_domain_and_noindex` |
+| Administration networks open to all only in the demo | `test_demo::test_admin_nets_open_to_all_only_for_the_demo`, `test_without_demo_the_administration_needs_a_sign_in` |
+| The seed is valid, deterministic and works on any day | `test_demo::test_seed_fills_an_empty_database_with_valid_data`, `test_seed_is_deterministic`, `test_seed_works_on_any_day` |
+
+### Exports and statistics
+
+| Finding | Test |
+|---|---|
+| XLSX: every text a string cell, no apostrophe; control characters left out, refused on input and import | `test_exports::test_export_xlsx_with_dates_and_formula_text`, `test_control_characters`, `test_import_refuses_control_characters` |
+| CSV: apostrophe before `= + - @`, tab, line break, full-width forms, phone numbers with `+` | `test_exports::test_defuse`, `test_export_csv_defuses_and_is_fetched_once`, `test_scenarios::test_formulas_from_an_import_are_defused_in_every_export` (also the backup's readable export) |
+| Windows-1252 and tab as separator | `test_exports::test_export_windows_1252_and_tab` |
+| File fetched once by who asked; own unfetched exports of the last hour listed | `test_exports::test_rights`, `test_search_text_not_kept_and_mine` |
+| Export files never in a backup | `test_exports::test_export_files_not_in_backups` |
+| Search text not kept | `test_exports::test_search_text_not_kept_and_mine` |
+| Rights: lists for board, treasurer, membership; bank columns and full IBAN only board and treasurer; consent filter only with `members` | `test_exports::test_rights`, `test_iban_masked_unless_ticked_and_allowed`, `test_consent_filter_needs_member_right`, `test_registry::test_export_column_rights_for_every_role`, `test_registry::test_role_matrix_for_every_command`, `test_registry::test_decisions_about_roles_hold` |
+| Preset names unique, also against the shipped ones | `test_exports::test_preset_names_unique` |
+| One day per file: status, departments, groups, age, category on that day | `test_exports::test_one_day_per_file`, `test_group_history_and_counts_by_day` |
+| Import filter of the list; order as the member list | `test_exports::test_import_batch_filter`, `test_export_order_is_the_member_lists` |
+| Sheet titles (no apostrophe, not "History", unique, 31 characters) | `test_exports::test_sheet_titles` |
+| Statistics before the first joining; withdrawn never counted; historic counts | `test_exports::test_statistics_before_first_joining`, `test_statistics_withdrawn_never_counts`, `test_statistics_historic` |
+| Old files expire, also an expired export until housekeeping | `test_exports::test_old_files_expire`, `test_expired_export_stays_until_housekeeping` |
+| Module off | `test_exports::test_module_off`, `test_registry::test_module_commands_refuse_when_switched_off` |
 
 ### Documentation site
 
