@@ -674,3 +674,22 @@ Tests in `test_coachpay_review.py` unless named otherwise.
 | Decision 5: former coaches keep the payments tab (payments only) | `test_a_former_coach_keeps_the_payments_tab` |
 | Not-a-member sessions listed with person and day | `test_coachpay::test_sessions_on_membership_boundaries` |
 | Deletion: the coach payments' draft guard runs in `archive.check_deletable` (`archive.on_deletable`, after the open items' guards), before any forget hook | `test_a_draft_refuses_the_final_deletion_before_any_forget_hook_runs` |
+
+### Individual touch: texts, letterhead, terms (2026-12-21)
+
+| Requirement | Test |
+|---|---|
+| Every member-facing German text has both address forms or is neutral (server); "Sie" without a variant, "du" in a formal text and variants of board texts refused | `test_owntexts::test_every_member_facing_text_has_both_forms_or_is_neutral`, `test_both_forms_render_for_every_member_facing_text` |
+| The same for the web app's pages members see (the files the portal, coach page and website import; overlay `de-du.json`) | `frontend/scripts/check-i18n.mjs` (part of `npm run build`) |
+| The setting reaches e-mails sent in the background, their PDFs and errors on public pages; English untouched | `test_owntexts::test_address_form_follows_the_setting_in_mails_pdfs_and_errors` |
+| Placeholders: unknown, missing required, braces, one line, length, control characters, unknown language refused; preview with made-up values | `test_owntexts::test_placeholders_are_checked` |
+| Own text wins over the default per language, reset brings the default back; no markup read, values never read as placeholders | `test_owntexts::test_own_text_wins_and_reset_brings_the_default_back`, `test_values_are_never_read_as_placeholders_or_formats` |
+| Portal texts in every language in the club's form; invitation texts with the link | `test_owntexts::test_portal_texts_and_invitations` |
+| Every generator uses the letterhead (no `pdfs.Document` outside `letterhead.py` but the demo's shop receipts); payment request, receipt, cancellation and preview carry footer columns, club name, page numbers | `test_owntexts::test_every_generator_uses_the_letterhead`, `test_letterhead_in_letters_receipts_and_documents` |
+| DIN 5008 form B: address field position, return address above, text below the field | `test_owntexts::test_din_5008_address_field_and_fold_marks` |
+| Receipt number formats checked and shown ("Q-2026-0001" on receipt and file name) | `test_owntexts::test_letterhead_settings_are_checked`, `test_letterhead_in_letters_receipts_and_documents` |
+| Swiss payment part in Arimo (OFL) | `test_owntexts::test_swiss_payment_part_uses_arimo` |
+| Terms: version recorded at sign-up (consent topic "terms"), Markdown without raw HTML or unsafe links, generic consent editor refused, remove keeps the record | `test_owntexts::test_terms_version_is_recorded_at_sign_up` |
+| Setup file: address form, letterhead, terms; preview writes nothing | `test_owntexts::test_setup_file_sets_address_form_letterhead_and_terms` |
+| A setting read once per database, never before a handler that must not hold a connection (coach PIN) | `test_attendance::test_review_4_parallel_audited_reads_with_a_pin_do_not_lock_the_database` |
+| Settings and a portal page in Du form at 390 px and desktop | `frontend/e2e/touch.spec.ts` |

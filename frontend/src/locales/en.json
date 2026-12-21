@@ -245,7 +245,6 @@
       "publish": "Publish new version",
       "template": "Load template",
       "templateLoaded": "Template loaded in every language: adapt it, fill in every […] and delete the note at the top before publishing.",
-      "confirmTemplate": "Replace the text in the editor with the template?",
       "open": "Open",
       "remove": "Take off",
       "confirmRemove": "Take this page off the portal, the coach page and the website? Versions and agreements stay for the record."

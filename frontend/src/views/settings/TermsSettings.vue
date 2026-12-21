@@ -56,8 +56,9 @@ async function publish(doc: Doc): Promise<void> {
   if (out) take(out.items);
 }
 
+const removing = ref<Doc | null>(null);
 async function remove(doc: Doc): Promise<void> {
-  if (!window.confirm(t("settings.terms.confirmRemove"))) return;
+  removing.value = null;
   const out = await actions[doc].run(() => api.post<{ items: DocOut[] }>("/club/terms/remove", { doc }));
   if (out) take(out.items);
 }
@@ -65,7 +66,6 @@ async function remove(doc: Doc): Promise<void> {
 const templateFor = ref<Doc | null>(null);
 async function loadTemplate(doc: Doc): Promise<void> {
   const d = drafts[doc];
-  if (Object.values(d.text).some((x) => x.trim()) && !window.confirm(t("settings.terms.confirmTemplate"))) return;
   const out = await actions[doc].run(() => api.get<{ text: Record<string, string> }>("/club/terms/template", { doc }));
   if (out) {
     d.mode = "text";
@@ -117,7 +117,14 @@ async function loadTemplate(doc: Doc): Promise<void> {
         <button type="button" class="primary" :disabled="actions[doc].busy.value" @click="publish(doc)">{{ t("settings.terms.publish") }}</button>
         <button type="button" :disabled="actions[doc].busy.value" @click="loadTemplate(doc)">{{ t("settings.terms.template") }}</button>
         <a v-if="items[doc].mode !== 'none'" class="button" :href="items[doc].mode === 'link' ? items[doc].url : `/terms/${doc}`" target="_blank" rel="noopener">{{ t("settings.terms.open") }}</a>
-        <button v-if="items[doc].mode !== 'none'" type="button" class="danger" :disabled="actions[doc].busy.value" @click="remove(doc)">{{ t("settings.terms.remove") }}</button>
+        <button v-if="items[doc].mode !== 'none'" type="button" class="danger" :disabled="actions[doc].busy.value" @click="removing = doc">{{ t("settings.terms.remove") }}</button>
+      </div>
+      <div v-if="removing === doc" class="note warn stack" role="alertdialog">
+        <p>{{ t("settings.terms.confirmRemove") }}</p>
+        <div class="actions">
+          <button type="button" class="danger" @click="remove(doc)">{{ t("settings.terms.remove") }}</button>
+          <button type="button" @click="removing = null">{{ t("common.cancel") }}</button>
+        </div>
       </div>
     </section>
   </div>

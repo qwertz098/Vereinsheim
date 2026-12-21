@@ -202,4 +202,5 @@ INFORMAL: dict[str, str] = {
     "cp_mail_attached": "Deine Abrechnung mit jeder Einheit hängt an.",
     "att_not_own_group": "Das ist keine deiner Gruppen.",
     "coach_pin_required": "Gib die PIN deines Links ein.",
+    "comp_not_own_group": "Dieser Wettkampf gehört zu keiner deiner Gruppen.",
 }

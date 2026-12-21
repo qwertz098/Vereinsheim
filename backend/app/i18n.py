@@ -1294,7 +1294,7 @@ for _code, _texts in OWN_MESSAGES.items():
         raise RuntimeError(f"duplicate message {_code}")
     MESSAGES[_code] = _texts
 for _code, _informal in INFORMAL.items():
-    MESSAGES[_code]["de@du"] = _informal  # a KeyError here: the variant names a text that is gone
+    MESSAGES[_code] = {**MESSAGES[_code], "de@du": _informal}  # (a copy: the module's own table stays as it is)
 
 
 def lang_of(accept_language: str | None) -> str:
@@ -1373,13 +1373,14 @@ def message(code: str, lang: str, *args: Any, form: str | None = None) -> str:
 # Texts members, parents and coaches read (e-mails, PDFs for them, their pages): codes and code prefixes. Each has both
 # address forms or is neutral (tests/test_owntexts.py); texts for the board are not listed.
 MEMBER_FACING_PREFIXES = ("doc_", "pr_", "prenotice", "receipt_", "qrb_", "cp_mail_", "cp_pdf_", "cp_coach_",
-                          "mail_footer_", "mail_unsubscribe", "own_", "terms_", "voucher_", "lh_")
+                          "mail_footer_", "mail_unsubscribe", "own_", "terms_", "voucher_", "lh_",
+                          "comp_coach_")
 MEMBER_FACING_CODES = frozenset({
     "consent_required", "consent_required_member", "consent_outdated", "nothing_answered", "guardian_required",
     "link_invalid", "signature_required", "signer_required", "mandate_required", "payment_consent_required",
     "holder_signature_required", "account_holder_not_signer", "whatsapp_no_phone", "coach_pin_required",
     "coach_pin_wrong", "coach_pin_locked", "att_not_own_group", "att_helper_messages", "att_message_limit",
-    "att_too_old", "att_no_duty", "att_board_cancelled", "deleted_person", "method_cash",
+    "att_too_old", "att_no_duty", "att_board_cancelled", "deleted_person", "method_cash", "comp_not_own_group",
 })
 
 

@@ -307,6 +307,41 @@ Name, short name, two colours and the logo of the club. They appear on the sign-
 - The logo may be at most 200 KB (PNG, JPEG, WebP or SVG, SVG saved as UTF-8). A PNG, JPEG or WebP picture larger than 1024 pixels is scaled down when you choose it.
 - **Your club instead of Vereinsheim:** the app comes as *Vereinsheim* with its own mark (a roof over three people). Your club's name and logo replace it everywhere: page header, sign-in, public pages, the page title and link previews (for example when a sign-up link is shared in WhatsApp), the icon in the browser tab and the app icon on the phone. For the icons Vereinsheim places your logo on a white square, so a wide or transparent logo also makes a proper icon; in the page header the logo sits on a small white background, so a dark logo stays visible in dark mode. Without a logo of your own the club gets the Vereinsheim mark in its two colours: the second colour is the person in the middle; if it is close to the main colour, that person gets an outline. *Preview* shows the header and the icons as they will appear, before you save, and says whether the stored or a newly chosen logo is shown. Once your club has its own name or logo, a small link "Made with Vereinsheim" at the foot of the pages leads to Vereinsheim's source code.
 
+### Texts: Sie or Du, and the club's own words
+
+*Settings › Texts* decides how Vereinsheim's German texts speak to members, parents and coaches: formally (*Sie*, the default) or informally (*Du*). It applies to everything they read: the e-mails the club sends (payment requests, reminders, pre-notifications, coach statements, the footer of every e-mail), the PDFs, the portal's pages (sign-up, confirmation and cancellation links, unsubscribing, the mailbox password), the coach page and the error messages on these pages. The administration keeps its own style, and English texts are not affected.
+
+Below, the club can replace texts with its own words, per language:
+
+- **E-mails:** subject, greeting and text of payment requests, the two reminders and the pre-notification, the coach statement, and the footer that says why someone gets an e-mail.
+- **PDFs:** the small line at the foot of every PDF.
+- **Portal pages:** the intro and the thanks of the sign-up and of confirmation links.
+- **Texts with personal links:** what goes with a sign-up, confirmation, cancellation, mailbox password or coach link. Where such a link is shown in the app, *Copy text with link* copies this text with the link filled in, ready for an e-mail or chat.
+
+Choose the text and the language; the default is shown above the field. Placeholders in curly braces (*{club}*, *{name}*, *{amount}*, *{due}*, *{link}* …) are filled in; the buttons under the field add them. Some are required (a payment request needs *{amount}*, a link text needs *{link}*); a placeholder the text does not know is refused, as are braces around anything else. *Preview* shows the text with made-up values; *Back to the default* removes the own text. Own texts are plain text with line breaks, no Markdown; they are never read as markup, neither in e-mails nor in PDFs or on the pages.
+
+### Letterhead
+
+*Settings › Letterhead* is the head and foot of every PDF: payment requests and reminders, cash receipts, pre-notifications, coach statements, the cash book, petty cash vouchers, applications and cancellations.
+
+- **Logo** right, left or none (the logo of the club look; an SVG or WebP logo is replaced by the square icon).
+- **Address and contact** of the club, one line each; empty, the club's address of the fee settings is used.
+- **Letters in window envelopes:** with *DIN 5008 form B* (or *form A*) every letter with an addressee (payment requests, reminders, pre-notifications) puts the address in the window field (20 mm from the left, 45 mm or 27 mm from the top), the return address in small type above it, the club's address in the information block on the right, and fold and hole marks at the left edge. Papers without an addressee keep the simple head.
+- **Footer:** up to three columns, e.g. board, bank, register of associations and tax number. They stand on every page except the page with a Swiss QR-bill (its payment part must stay free).
+- **Page numbers** ("Page 1 of 3") and **title and lines in the club's main colour** (black when the colour is too light to read).
+- **Receipt numbers:** receipts are numbered without gaps as before; the format says how the number is shown, e.g. *Q-{year}-{number}* with at least four digits gives *Q-2027-0042*. Cash receipts of fees may use *{year}*, petty cash vouchers also *{box}*.
+
+*Sample letter (PDF)* shows the saved letterhead. The Swiss QR-bill's payment part keeps its own layout and uses the font Arimo (the design of Liberation Sans, which the Swiss style guide names).
+
+### Terms of use, privacy notice and imprint
+
+*Settings › Terms* publishes the club's terms of use, privacy notice and imprint. Each is either the club's own text (Markdown, per language) or a link (to the club's website, *https://…*, or a page of this site, */…*). Links to them stand at the foot of the portal's pages, the coach page and the website; an own text opens as a page of its own (*/terms/terms*, */terms/privacy*, */terms/imprint*).
+
+- **Templates:** *Load template* fills in a neutral template in every language, clearly marked as a template. It is a start, not legal advice: adapt it, fill in every […] and have it checked before publishing.
+- **Versions:** every *Publish new version* counts the version up and keeps its day; the pages show "Version 3 of …".
+- **Terms of use are agreed to:** they appear on the sign-up form and on confirmation links as a required text; agreeing records the version, like any consent (*Consents*, topic *terms*). A new version asks members again, unless you tick that only the wording was corrected. The page shows how many members agreed to a valid version.
+- **Take off** removes a text from the pages; the versions of the terms of use and every agreement stay for the record.
+
 ### Modules
 
 Everything except the member list is a module you can switch off if your club does not use it: fees and SEPA, the sign-up portal, attendance lists, messages. A module switched off disappears from the app; its data stays and is back when you switch it on again.
@@ -687,6 +722,8 @@ A wrong entry is **reversed**: tap it, *Reverse*, give a reason. The reversal bo
 A **wrong count** is not reversed: count again. The new count books the difference to the wrong one, and both stay in the book.
 
 ### Reports and files
+
+**Voucher of an entry:** in the cash book, tap an entry and *Voucher (PDF)*: a cash receipt for income or a payment voucher for an expense, with the club's letterhead, the number in the club's format (*Settings › Letterhead*) and lines to sign, for example where a shop gave no receipt.
 
 *Petty cash › Reports* (board and treasurer): a month or a year, one box or all, with the balance before and after, income and expenses per category (transfers, bank and cash count differences apart) and the entries without a receipt. The total of all boxes leaves transfers between boxes out of income and expenses and shows them on a line of their own.
 

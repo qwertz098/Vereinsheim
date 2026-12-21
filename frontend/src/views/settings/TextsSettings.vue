@@ -76,6 +76,11 @@ async function showPreview(): Promise<void> {
   if (out) preview.value = out.text;
 }
 
+/** A placeholder as it is written in a text: {name}. */
+function ph(name: string): string {
+  return `{${name}}`;
+}
+
 function insert(name: string): void {
   draft.value = `${draft.value}{${name}}`;
 }
@@ -128,8 +133,8 @@ function insert(name: string): void {
         </label>
         <p class="muted small">
           {{ t("settings.texts.placeholders") }}
-          <button v-for="name in item.placeholders" :key="name" type="button" class="chip" @click="insert(name)">{{ `{${name}}` }}</button>
-          <span v-if="item.required.length"> · {{ t("settings.texts.required", [item.required.map((n) => `{${n}}`).join(", ")]) }}</span>
+          <button v-for="name in item.placeholders" :key="name" type="button" class="chip" @click="insert(name)">{{ ph(name) }}</button>
+          <span v-if="item.required.length"> · {{ t("settings.texts.required", [item.required.map(ph).join(", ")]) }}</span>
           · {{ t("settings.texts.limit", [draft.length, item.limit]) }}
         </p>
         <ErrorNote :error="saving.error.value || previewing.error.value" />

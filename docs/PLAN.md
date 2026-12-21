@@ -125,6 +125,13 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Kalender: Kontakt, Anhang, einzelne Termine als Download und QR-Code aufs Handy (ergänzt 20.12.2026).
 - Seiten in zwei Ebenen, jede Seite mit statischem Inhalt und optionalem Blog (ergänzt 20.12.2026).
 
+### Individueller Touch (ergänzt 21.12.2026)
+
+- Homepage-Gestaltung (umgesetzt 20.12.2026, siehe oben).
+- Anrede Sie/Du für alle deutschen Texte an Mitglieder, Eltern und Übungsleiter; eigene Texte des Vereins für E-Mails, PDF-Fußzeile, Portal und Texte zu persönlichen Links, mit Platzhaltern, Vorschau und Zurücksetzen (umgesetzt 21.12.2026).
+- Ein Briefkopf für jedes PDF (Logo, Anschrift, DIN-5008-Anschriftfeld, Fußzeile mit drei Spalten, Seitenzahlen, Vereinsfarbe); Belegnummern im eigenen Format; Belege der Handkasse als PDF (umgesetzt 21.12.2026).
+- Nutzungsbedingungen, Datenschutzhinweise und Impressum mit Fassungen, Vorlagen und Links in den Fußzeilen; Zustimmung zu den Nutzungsbedingungen bei der Anmeldung mit Fassung (umgesetzt 21.12.2026).
+
 ## Sicherheit und Zugriff
 
 - Gestufter Zugang nach Zugangsweg:

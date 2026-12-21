@@ -117,7 +117,7 @@ async function copyInvite(l: { name: string; url: string }): Promise<void> {
     await navigator.clipboard.writeText(out.text);
     copied.value = `text:${l.url}`;
   } catch {
-    window.prompt(t("portal.copyInvite"), out.text); // no clipboard: the text to select by hand
+    copied.value = ""; // no clipboard (insecure context): the link can still be copied by hand
   }
 }
 

@@ -307,6 +307,41 @@ Name, Kurzname, zwei Farben und das Logo des Vereins. Sie erscheinen im Aufnahme
 - Das Logo darf höchstens 200 KB groß sein (PNG, JPEG, WebP oder SVG, SVG in UTF-8 gespeichert). Ein PNG-, JPEG- oder WebP-Bild über 1024 Pixel wird beim Auswählen verkleinert.
 - **Dein Verein statt Vereinsheim:** Die App kommt als *Vereinsheim* mit eigenem Zeichen (ein Dach über drei Leuten). Name und Logo deines Vereins ersetzen es überall: Kopfzeile, Anmeldung, öffentliche Seiten, Seitentitel und Linkvorschau (etwa wenn ein Anmeldelink in WhatsApp geteilt wird), das Symbol im Browser-Tab und das App-Symbol auf dem Handy. Für die Symbole setzt Vereinsheim dein Logo auf ein weißes Quadrat, so wird auch aus einem breiten oder transparenten Logo ein ordentliches Symbol; in der Kopfzeile steht das Logo auf einem kleinen weißen Grund, damit ein dunkles Logo auch im dunklen Modus sichtbar bleibt. Ohne eigenes Logo bekommt der Verein das Vereinsheim-Zeichen in seinen beiden Farben: Die Zweitfarbe ist die Person in der Mitte; liegt sie nah an der Hauptfarbe, bekommt diese Person einen Rand. Die *Vorschau* zeigt Kopfzeile und Symbole so, wie sie erscheinen werden, schon vor dem Speichern, und sagt, ob das gespeicherte oder ein neu gewähltes Logo zu sehen ist. Sobald dein Verein eigenen Namen oder eigenes Logo hat, führt unten auf den Seiten ein kleiner Link „Erstellt mit Vereinsheim“ zum Quellcode von Vereinsheim.
 
+### Texte: Sie oder Du und eigene Worte
+
+*Einstellungen › Texte* legt fest, wie die deutschen Texte von Vereinsheim Mitglieder, Eltern und Übungsleiter ansprechen: mit *Sie* (Vorgabe) oder mit *Du*. Das gilt für alles, was sie lesen: die E-Mails des Vereins (Zahlungsaufforderungen, Erinnerungen, Vorabankündigungen, Übungsleiter-Abrechnungen, die Fußzeile jeder E-Mail), die PDFs, die Seiten des Portals (Anmeldung, Bestätigungs- und Kündigungslinks, Abmelden, Postfach-Passwort), die Übungsleiter-Seite und die Fehlermeldungen dort. Die Verwaltung behält ihren eigenen Ton, englische Texte bleiben unberührt.
+
+Darunter kann der Verein Texte durch eigene Worte ersetzen, je Sprache:
+
+- **E-Mails:** Betreff, Anrede und Text von Zahlungsaufforderung, beiden Erinnerungen und Vorabankündigung, die Übungsleiter-Abrechnung und die Fußzeile, die sagt, warum jemand eine E-Mail bekommt.
+- **PDFs:** die kleine Zeile am Fuß jedes PDFs.
+- **Seiten des Portals:** Einleitung und Dank der Anmeldung und der Bestätigungslinks.
+- **Texte zu persönlichen Links:** was zu einem Anmelde-, Bestätigungs-, Kündigungs-, Postfach- oder Übungsleiter-Link geschrieben wird. Wo die App einen solchen Link zeigt, kopiert *Text mit Link kopieren* diesen Text mit eingesetztem Link, fertig für E-Mail oder Chat.
+
+Text und Sprache wählen; die Vorgabe steht über dem Feld. Platzhalter in geschweiften Klammern (*{club}*, *{name}*, *{amount}*, *{due}*, *{link}* …) werden ausgefüllt; die Knöpfe unter dem Feld fügen sie ein. Manche sind Pflicht (eine Zahlungsaufforderung braucht *{amount}*, ein Linktext *{link}*); ein Platzhalter, den der Text nicht kennt, wird abgelehnt, ebenso Klammern um anderes. *Vorschau* zeigt den Text mit erfundenen Werten; *Zurück zur Vorgabe* entfernt den eigenen Text. Eigene Texte sind einfacher Text mit Zeilenumbrüchen, kein Markdown; sie werden nie als Auszeichnung gelesen, weder in E-Mails noch in PDFs oder auf den Seiten.
+
+### Briefkopf
+
+*Einstellungen › Briefkopf* ist Kopf und Fuß jedes PDFs: Zahlungsaufforderungen und Erinnerungen, Quittungen, Vorabankündigungen, Übungsleiter-Abrechnungen, Kassenbuch, Belege der Handkasse, Aufnahmeanträge und Kündigungen.
+
+- **Logo** rechts, links oder ohne (das Logo aus dem Aussehen; ein SVG- oder WebP-Logo wird durch das quadratische Symbol ersetzt).
+- **Anschrift und Kontakt** des Vereins, je Zeile eins; leer gilt die Anschrift aus den Beitragseinstellungen.
+- **Briefe im Fensterumschlag:** Mit *DIN 5008 Form B* (oder *Form A*) setzt jeder Brief mit Empfänger (Zahlungsaufforderungen, Erinnerungen, Vorabankündigungen) die Anschrift ins Fensterfeld (20 mm von links, 45 bzw. 27 mm von oben), die Rücksendeangabe klein darüber, die Anschrift des Vereins in den Informationsblock rechts und Falz- und Lochmarken an den linken Rand. Papiere ohne Empfänger behalten den einfachen Kopf.
+- **Fußzeile:** bis zu drei Spalten, z. B. Vorstand, Bank, Vereinsregister und Steuernummer. Sie stehen auf jeder Seite außer der Seite mit einer Schweizer QR-Rechnung (deren Zahlteil frei bleiben muss).
+- **Seitenzahlen** („Seite 1 von 3“) und **Titel und Linien in der Hauptfarbe** (schwarz, wenn die Farbe zu hell zum Lesen ist).
+- **Belegnummern:** Belege werden wie bisher lückenlos nummeriert; das Format sagt, wie die Nummer aussieht, z. B. ergibt *Q-{year}-{number}* mit mindestens vier Ziffern *Q-2027-0042*. Quittungen über Beiträge können *{year}* nutzen, Belege der Handkasse auch *{box}*.
+
+*Beispielbrief (PDF)* zeigt den gespeicherten Briefkopf. Der Zahlteil der Schweizer QR-Rechnung behält seinen eigenen Aufbau und nutzt die Schrift Arimo (die Gestaltung von Liberation Sans, die der Schweizer Style Guide nennt).
+
+### Nutzungsbedingungen, Datenschutzhinweise und Impressum
+
+*Einstellungen › Bedingungen* veröffentlicht Nutzungsbedingungen, Datenschutzhinweise und Impressum des Vereins. Jedes ist entweder ein eigener Text (Markdown, je Sprache) oder ein Link (auf die Website des Vereins, *https://…*, oder eine Seite dieser Website, */…*). Links dahin stehen am Fuß der Seiten des Portals, der Übungsleiter-Seite und der Website; ein eigener Text öffnet als eigene Seite (*/terms/terms*, */terms/privacy*, */terms/imprint*).
+
+- **Vorlagen:** *Vorlage laden* setzt eine neutrale Vorlage in jeder Sprache ein, deutlich als Vorlage gekennzeichnet. Sie ist ein Anfang, keine Rechtsberatung: anpassen, jedes […] ausfüllen und vor dem Veröffentlichen prüfen lassen.
+- **Fassungen:** Jedes *Neue Fassung veröffentlichen* zählt die Fassung hoch und hält den Tag fest; die Seiten zeigen „Fassung 3 vom …“.
+- **Nutzungsbedingungen werden zugestimmt:** Sie stehen im Anmeldeformular und auf Bestätigungslinks als Pflichttext; die Zustimmung hält die Fassung fest wie jede Zustimmung (*Zustimmungen*, Thema *terms*). Eine neue Fassung fragt Mitglieder erneut, außer du hakst an, dass nur der Wortlaut korrigiert wurde. Die Seite zeigt, wie viele Mitglieder einer gültigen Fassung zugestimmt haben.
+- **Entfernen** nimmt einen Text von den Seiten; die Fassungen der Nutzungsbedingungen und alle Zustimmungen bleiben als Nachweis.
+
 ### Module
 
 Alles außer der Mitgliederliste ist ein Modul, das du ausschalten kannst, wenn dein Verein es nicht nutzt: Beiträge und SEPA, Aufnahmeportal, Anwesenheitslisten, Nachrichten. Ein ausgeschaltetes Modul verschwindet aus der App; seine Daten bleiben und sind beim Einschalten wieder da.
@@ -693,6 +728,8 @@ Eine falsche Buchung wird **storniert:** antippen, *Stornieren*, Grund angeben. 
 Eine **falsche Zählung** wird nicht storniert: noch einmal zählen. Die neue Zählung bucht die Differenz zur falschen, beide bleiben im Buch.
 
 ### Auswertung und Dateien
+
+**Beleg einer Buchung:** im Kassenbuch eine Buchung antippen und *Beleg (PDF)*: ein Kassenbeleg für eine Einnahme oder ein Auszahlungsbeleg für eine Ausgabe, mit dem Briefkopf des Vereins, der Nummer im Format des Vereins (*Einstellungen › Briefkopf*) und Linien zum Unterschreiben, etwa wenn ein Laden keinen Beleg gegeben hat.
 
 *Handkasse › Auswertung* (Vorstand und Kasse): ein Monat oder ein Jahr, eine Kasse oder alle, mit dem Bestand davor und danach, Einnahmen und Ausgaben je Kategorie (Überträge, Bank und Kassendifferenzen getrennt) und den Buchungen ohne Beleg. Die Summe aller Kassen lässt Überträge zwischen Kassen aus Einnahmen und Ausgaben heraus und zeigt sie in einer eigenen Zeile.
 

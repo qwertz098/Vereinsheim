@@ -53,7 +53,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "comp_coach_off": {"en": "The club does not take competition entries through coach links.",
                      "de": "Der Verein nimmt keine Wettkampfeinträge über Übungsleiter-Links an."},
     "comp_not_own_group": {"en": "This competition is not one of your groups'.",
-                         "de": "Dieser Wettkampf gehört zu keiner deiner Gruppen."},
+                         "de": "Dieser Wettkampf gehört zu keiner Ihrer Gruppen."},
     "comp_coach_too_old": {
         "en": "Entries can be changed up to {0} days after a competition; the board corrects older ones.",
         "de": "Einträge lassen sich bis {0} Tage nach einem Wettkampf ändern; ältere korrigiert der Vorstand."},

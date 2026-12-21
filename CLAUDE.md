@@ -39,6 +39,13 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   catch-all route in `frontend/src/views/site/`, editing in `views/homepage/`. Markdown is rendered on the server
   (`markdown.py`, no raw HTML); pictures are made anew with Pillow (`images.py`); a photo is public only when
   published content uses it and everybody tagged agreed (`consent.py`, topics chosen in `topics.py`).
+- **Own touch:** address form Sie/Du (`app/owntexts.py`, setting "address", put into `i18n.ADDRESS` by `commands.run`
+  and the worker; formal German under "de", the informal variant under "de@du" in `i18n_own.py` or beside the text;
+  `i18n.MEMBER_FACING_*` names what members read; web app: `de-du.json` overlaid on `de.json` by `setAddressForm`,
+  checked by `check-i18n.mjs`). Own texts with named placeholders (`owntexts.CATALOG`, filled by plain replacement).
+  Every PDF comes from `letterhead.document` (no `pdfs.Document` elsewhere, a test checks it): letterhead, DIN 5008
+  window, footer columns, page numbers, receipt number formats. Terms (`app/terms.py`): terms of use are the consent
+  topic "terms", privacy notice and imprint a setting; public page `/terms/<doc>`.
 - **Archive:** `app/archive.py`: former members archived (hidden everywhere, data kept, statistics of earlier days
   count them), the guard `check_not_archived` in every command that changes a member, retention marks by the daily
   job, final deletion (right `members.delete`, board, typed name) through the forget hooks; a module from another
