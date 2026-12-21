@@ -916,7 +916,8 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await admin.getByRole("button", { name: "Open the meeting" }).click();
     await admin.getByRole("button", { name: "Check-in", exact: true }).click();
     await expectNoOverflow(admin, "the check-in list");
-    const row = (first: string) => admin.locator("ul.people > li").filter({ hasText: `${first} Gremium${label}` });
+    // by the name in bold: a proxy's row names its holder too
+    const row = (first: string) => admin.locator("ul.people > li").filter({ has: admin.locator("strong", { hasText: `${first} Gremium${label}` }) });
     await row("Ina").getByRole("button", { name: "Here" }).click();
     await expect(row("Ina")).toContainText("here");
     await row("Ole").getByRole("button", { name: "Proxy" }).click();
