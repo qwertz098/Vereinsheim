@@ -256,7 +256,7 @@ function body(): Record<string, unknown> {
   else if (f.removeIban) out.iban = null;
   if (changed("departments"))
     out.departments = f.departments.map((x) => ({ id: x.id ?? undefined, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on || null }));
-  if (changed("earlier"))
+  if (before && changed("earlier")) // earlier memberships exist only on a saved member (made by rejoining)
     out.earlier = f.earlier.map((e) => ({ id: e.id, joined_on: e.joined_on, notice_on: e.notice_on || null, left_on: e.left_on }));
   if (changed("groups"))
     out.groups = f.groups.map((g) => ({
@@ -466,7 +466,7 @@ watch(
         </label>
         <label class="field">
           <span>{{ t("members.no") }}</span>
-          <input v-model="form.member_no" maxlength="20" pattern="[A-Za-z0-9./\-]+" :placeholder="t('members.noAuto')" />
+          <input v-model="form.member_no" maxlength="20" pattern="[A-Za-z0-9.\/\-]+" :placeholder="t('members.noAuto')" />
         </label>
       </div>
     </section>

@@ -48,5 +48,5 @@ export function saveDraft(kind: string, draft: unknown): void {
 }
 
 /** Shapes the server checks, for the browser to check first (same patterns as the server). */
-export const PHONE_PATTERN = "[0-9+()/ .\\-]*";
+export const PHONE_PATTERN = "[0-9+\\(\\)\\/ .\\-]*"; // escaped for the "v" flag browsers use for pattern=
 export const EMAIL_PATTERN = "[^@\\s]+@[^@\\s]+\\.[^@\\s]+";
