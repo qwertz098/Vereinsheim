@@ -63,7 +63,7 @@ const fresh = (): EventInput => ({
 });
 const asInput = (e: CompetitionEvent): EventInput => ({
   name: e.name, start_date: e.start_date, end_date: e.end_date, place: e.place, kind: e.kind, level: e.level,
-  department_id: null, group_id: e.group_id, results_public: false, note: e.note,
+  department_id: null, group_id: e.group_id, results_public: false, note: "",
 });
 const fields = (x: EventInput) => ({ name: x.name, start_date: x.start_date, end_date: x.end_date, place: x.place, kind: x.kind, level: x.level, group_id: x.group_id, note: x.note });
 async function saveEvent(x: EventInput): Promise<void> {
@@ -132,7 +132,7 @@ async function back(): Promise<void> {
         <section v-for="g in stats.groups" :key="g.group_id" class="card stack">
           <h3>{{ g.name }}</h3>
           <p class="muted">{{ t("competitions.groupLine", [g.competitions, g.starts, g.medals.join(" / "), g.pbs]) }}</p>
-          <table v-if="g.ranking.length" class="plain">
+          <div v-if="g.ranking.length" class="scroll"><table class="plain">
             <thead><tr><th>{{ t("competitions.member") }}</th><th class="num">{{ t("competitions.starts") }}</th><th class="num">1.</th><th class="num">2.</th><th class="num">3.</th><th class="num">{{ t("competitions.pbs") }}</th></tr></thead>
             <tbody>
               <tr v-for="r in g.ranking" :key="r.member_id ?? 0">
@@ -142,7 +142,7 @@ async function back(): Promise<void> {
                 <td class="num">{{ r.pbs || "" }}</td>
               </tr>
             </tbody>
-          </table>
+          </table></div>
         </section>
       </template>
     </template>
@@ -180,5 +180,18 @@ async function back(): Promise<void> {
 }
 .season {
   max-width: 200px;
+}
+.scroll {
+  overflow-x: auto;
+}
+.plain td:first-child {
+  overflow-wrap: anywhere;
+  min-width: 8em;
+}
+h2,
+h3,
+p,
+.event {
+  overflow-wrap: anywhere;
 }
 </style>

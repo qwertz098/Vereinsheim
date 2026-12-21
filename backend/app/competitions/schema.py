@@ -7,8 +7,10 @@ modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them (tests/test
   of the website's calendar (`hp_event_id` is unique: a date is never linked twice).
 - `comp_team`, `comp_team_member`: a team at one event (a group or put together for the day).
 - `comp_entry`: one start of a member or a team in a discipline: state, place, measured value (an integer in
-  thousandths of the unit: milliseconds, millimetres, thousandths of a point), age class, entry fee (informational,
-  minor units of the club's currency). A deleted member's entries stay without the person (`member_id` empty,
+  thousandths of the unit: milliseconds, millimetres, thousandths of a point; below zero only in a discipline that
+  allows it), age class, entry fee (informational,
+  minor units of the club's currency). `comp_download`: a file of results made in the background, fetched once
+  (temporary, like the petty cash's). A deleted member's entries stay without the person (`member_id` empty,
   `forgotten` set), so results, medal counts and club records keep their history (decisions 2026-12-21).
 """
 
@@ -20,6 +22,7 @@ CREATE TABLE comp_discipline (
     unit TEXT NOT NULL DEFAULT '',
     decimals INTEGER NOT NULL DEFAULT 2 CHECK (decimals BETWEEN 0 AND 3),
     better TEXT NOT NULL DEFAULT 'lower' CHECK (better IN ('lower', 'higher')),
+    allow_negative INTEGER NOT NULL DEFAULT 0,
     team INTEGER NOT NULL DEFAULT 0,
     department_id INTEGER REFERENCES department(id) ON DELETE SET NULL,
     active INTEGER NOT NULL DEFAULT 1,
@@ -77,7 +80,7 @@ CREATE TABLE comp_entry (
     state TEXT NOT NULL DEFAULT 'planned'
         CHECK (state IN ('planned', 'registered', 'started', 'dns', 'dsq')),
     place INTEGER CHECK (place IS NULL OR place >= 1),
-    value INTEGER CHECK (value IS NULL OR value >= 0),
+    value INTEGER,
     fee INTEGER CHECK (fee IS NULL OR fee >= 0),
     note TEXT NOT NULL DEFAULT '',
     created_by TEXT NOT NULL DEFAULT '',
@@ -89,4 +92,13 @@ CREATE TABLE comp_entry (
 CREATE INDEX ix_comp_entry_event ON comp_entry(event_id);
 CREATE INDEX ix_comp_entry_member ON comp_entry(member_id);
 CREATE INDEX ix_comp_entry_discipline ON comp_entry(discipline_id);
+
+CREATE TABLE comp_download (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor TEXT NOT NULL,
+    lang TEXT NOT NULL DEFAULT 'en',
+    params TEXT NOT NULL DEFAULT '{}',
+    file_id INTEGER REFERENCES stored_file(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL
+);
 """

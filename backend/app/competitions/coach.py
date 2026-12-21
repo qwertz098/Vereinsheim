@@ -3,9 +3,11 @@ entering who starts and their results, teams, and statistics of the own groups (
 
 Scope as in the attendance lists: the groups the coach leads today; who may be entered are the members of the
 competition's group on its first day (`group_current`). Coaches see names, age classes and results, never birth
-dates or contact data. They may change entries until `coach_days` after the competition's last day (settings), add
-competitions for their groups if the club allows it, and never publish results on the website or link the
-calendar: that stays with the board and the membership role.
+dates or contact data, nor entry fees and the board's notes (review of competitions, finding 1: coaches neither send
+nor get them, and their saves keep what is stored). They may change entries until `coach_days` after the
+competition's last day (settings) and add competitions for their groups if the club allows it; the days of a
+competition stay once its first day has passed; a department only of their groups. Publishing results on the website
+and linking the calendar stay with the board and the membership role.
 """
 
 from datetime import date, timedelta
@@ -52,7 +54,7 @@ def _own_event(s: Session, coach: coachlinks.Coach, event_id: int, *, change: bo
     return e
 
 
-class CoachEvent(core.EventOut):
+class CoachEvent(core.EventBase):
     editable: bool
 
 
@@ -84,7 +86,7 @@ class CoachEventIn(CoachIn):
     event_id: int
 
 
-class CoachEventDetail(core.EventDetail):
+class CoachEventDetail(core.CoachDetail):
     editable: bool
     roster: list[core.PersonRef]  # the group's members on the first day
     disciplines: list[DisciplineOut]  # active ones
@@ -106,7 +108,7 @@ def coach_competition(ctx: Context, p: CoachEventIn) -> CoachEventDetail:
     return _detail(s, _own_event(s, coach, p.event_id, change=False), ctx.lang)
 
 
-class CoachEventSave(CoachIn, core.EventFields):
+class CoachEventSave(CoachIn, core.EventInBase):
     event_id: int | None = None
 
 
@@ -118,21 +120,36 @@ def coach_competition_save(ctx: Context, p: CoachEventSave) -> CoachEventDetail:
     coach = _coach(ctx, p)
     if p.group_id not in coach.competition_groups:
         raise CommandError("comp_not_own_group", 403)
+    days = load_settings(s).coach_days
+    if p.department_id is not None and p.department_id not in _own_departments(s, coach):
+        raise CommandError("comp_not_own_group", 403)
     if p.event_id is None:
         if not load_settings(s).coach_events:
             raise CommandError("comp_coach_no_events", 403)
-        if p.end_date is not None and p.end_date + timedelta(days=load_settings(s).coach_days) < today() or \
-                p.start_date + timedelta(days=load_settings(s).coach_days) < today():
-            raise CommandError("comp_coach_too_old", 403, load_settings(s).coach_days)
+        if (p.end_date or p.start_date) + timedelta(days=days) < today():  # the last day counts, as for changes
+            raise CommandError("comp_coach_too_old", 403, days)
         e = CompEvent(created_by=ctx.actor)
     else:
         e = _own_event(s, coach, p.event_id, change=True)
+        begun = date.fromisoformat(e.start_date) < today()
+        if begun and (p.start_date.isoformat(), (p.end_date or p.start_date).isoformat()) != (e.start_date,
+                                                                                             core.last_day(e)):
+            raise CommandError("comp_coach_dates_fixed", 403)  # results were held on those days
+        if p.department_id is None:
+            p = p.model_copy(update={"department_id": e.department_id if p.group_id == e.group_id else None})
     core.apply_event(s, e, p)
     ctx.audit_target = str(e.id)
     return _detail(s, e, ctx.lang)
 
 
-class CoachEntryIn(CoachIn, core.EntryFields):
+def _own_departments(s: Session, coach: coachlinks.Coach) -> set[int]:
+    from ..models import SportGroup
+
+    return {d for d in s.scalars(select(SportGroup.department_id).where(
+        SportGroup.id.in_(list(coach.competition_groups)))) if d is not None}
+
+
+class CoachEntryIn(CoachIn, core.EntryInBase):
     event_id: int
     id: int | None = None
 
@@ -145,7 +162,7 @@ def coach_competition_entry_save(ctx: Context, p: CoachEntryIn) -> CoachEventDet
     coach = _coach(ctx, p)
     e = _own_event(s, coach, p.event_id, change=True)
     entry = core.entry_for(s, e, p.id) if p.id is not None else None
-    entry = core.save_entry(s, e, entry, p, ctx.actor, group_only=True)
+    entry = core.save_entry(s, e, entry, p, ctx.actor, ctx.lang, group_only=True)
     ctx.audit_target = str(entry.id)
     return _detail(s, e, ctx.lang)
 

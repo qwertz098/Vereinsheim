@@ -133,6 +133,17 @@ def club(admin):
     return Club(admin)
 
 
+def export(client, headers=None, **params):
+    """A file of competitions: asked for, made in the background, fetched once (review, finding 12)."""
+    from app import worker
+
+    job = ok(client.post(f"{API}/competitions/export", json=params, headers=headers or {}))
+    assert worker.wait(20)
+    r = client.get(f"{API}/competitions/downloads/{job['target_id']}", headers=headers or {})
+    assert r.status_code == 200, r.text
+    return r
+
+
 def by_name(event):
     return {x["name"]: x for x in event["items"]}
 
@@ -224,7 +235,8 @@ def test_personal_bests_history_and_records(club):
     detail = ok(club.a.get(f"{API}/competitions/events/{e}"))
     assert [x["name"] for x in detail["items"]] == ["Kim Kid", "Ada Adult"]  # 38.5 points before 37.25
     gym = [r for r in ok(club.a.get(f"{API}/competitions/records"))["items"] if r["discipline_name"] == "All-round"]
-    assert {r["age_class"]: r["result"] for r in gym} == {"U12": "38.50", "Senior": "37.25"}
+    assert [(r["overall"], r["age_class"], r["result"]) for r in gym] == [
+        (True, "", "38.50"), (False, "U12", "38.50"), (False, "Senior", "37.25")]
 
 
 def test_teams_evaluation_and_files(club):
@@ -249,12 +261,10 @@ def test_teams_evaluation_and_files(club):
     from openpyxl import load_workbook
 
     for what in ("results", "records", "ranking"):
-        r = club.a.get(f"{API}/competitions/export", params={"what": what})
-        assert r.status_code == 200, r.text
+        r = export(club.a, what=what)
         sheet = load_workbook(BytesIO(r.content)).active
         assert sheet is not None and sheet.max_row >= 2
-    csv = club.a.get(f"{API}/competitions/export", params={"format": "csv", "what": "results"},
-                     headers={"Accept-Language": "de"})
+    csv = export(club.a, headers={"Accept-Language": "de"}, format="csv", what="results")
     text = csv.content.decode("utf-8-sig")
     assert "Wettkampf" in text and "gestartet" in text and "Relay day" in text
 
@@ -272,7 +282,7 @@ def test_deleted_member_stays_as_deleted_person(club):
         == ["Kim Kid"]
     rec = ok(club.a.get(f"{API}/competitions/records"))["items"][0]
     assert rec["holders"][0]["forgotten"] and rec["result"] == "9.50"  # records keep the anonymised result
-    text = club.a.get(f"{API}/competitions/export", params={"format": "csv", "what": "records"}).content.decode()
+    text = export(club.a, format="csv", what="records").content.decode()
     assert "(deleted person)" in text and "Ada" not in text
 
 
@@ -507,7 +517,7 @@ def test_audit_without_values(club):
     club.entry(e, member_id=club.kim, discipline_id=club.sprint, state="started", result="9.87", place=1,
                note="sprained ankle")
     ok(club.a.post(f"{API}/competitions/teams", json={"event_id": e, "name": "Rockets", "member_ids": [club.kim]}))
-    club.a.get(f"{API}/competitions/export", params={"what": "results"})
+    export(club.a, what="results")
     with db.session() as s:
         rows = list(s.scalars(select(AuditLog).where(AuditLog.command.like("competition%"))))
     assert {r.command for r in rows} >= {"competition_save", "competition_entry_save", "competition_team_save",

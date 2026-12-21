@@ -13,6 +13,7 @@ export interface Discipline {
   unit: string;
   decimals: number;
   better: "lower" | "higher";
+  allow_negative: boolean;
   team: boolean;
   department_id: number | null;
   active: boolean;
@@ -52,8 +53,8 @@ export interface Entry {
   place: number | null;
   value: number | null;
   result: string;
-  fee: number | null;
-  note: string;
+  fee?: number | null; // the board's only
+  note?: string;
   medal: number;
   pb: boolean;
   updated_at: string;
@@ -73,10 +74,10 @@ export interface CompetitionEvent {
   group_name: string;
   hp_event_id: number | null;
   results_public: boolean;
-  note: string;
+  note?: string; // the board's only
   entries: number;
   medals: number[];
-  fees: number;
+  fees?: number;
   updated_at: string;
 }
 
@@ -84,6 +85,8 @@ export interface EventDetail extends CompetitionEvent {
   items: Entry[];
   teams: Team[];
   roster: PersonRef[];
+  categories: string[]; // used so far, for suggestions
+  age_classes: string[]; // of the settings
 }
 
 export interface AdminEvent extends EventDetail {
@@ -128,8 +131,8 @@ export interface EntryInput {
   state: EntryState;
   place: number | null;
   result: string;
-  fee: number | null;
-  note: string;
+  fee?: number | null;
+  note?: string;
 }
 
 export interface TeamInput {

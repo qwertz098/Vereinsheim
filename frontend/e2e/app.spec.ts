@@ -807,8 +807,10 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await admin.getByRole("link", { name: "Club records" }).click();
     await expect(admin.getByRole("heading", { name: `60 m ${label} ${stamp}` })).toBeVisible();
     await expectNoOverflow(admin, "the club records");
-    const download = admin.waitForEvent("download");
+    // files are made in the background, then saved on a click (review of competitions, finding 12)
     await admin.getByRole("button", { name: "Club records as Excel" }).click();
+    const download = admin.waitForEvent("download");
+    await admin.getByRole("button", { name: "Save: Club records as Excel" }).click();
     expect((await download).suggestedFilename()).toBe("club-records.xlsx");
   });
 }
@@ -845,6 +847,48 @@ test("competitions on the coach's phone: enter a start and a result for the own 
   await phone.getByRole("button", { name: "Statistics", exact: true }).last().click();
   await expect(phone.getByText(`Jonas Jumper${stamp}`)).toBeVisible();
   await expectNoOverflow(phone, "the coach's competition statistics");
+  expect(problems).toEqual([]);
+  await phone.close();
+});
+
+test("competitions with long names stay inside 390 px, in the administration and on the coach's phone", async ({ admin, api, browser }) => {
+  // review of competitions, finding 8: names without a place to break must wrap, places of any width fit
+  await api("PATCH", "/club/modules", { competitions: true });
+  const stamp = Date.now();
+  const group = await api<{ id: number }>("POST", "/groups", { name: `Gruppe${LONG}${stamp}` });
+  const coach = await api<{ id: number }>("POST", "/members", { first_name: "Lang", last_name: `Trainer${LONG}`,
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  const athlete = await api<{ id: number }>("POST", "/members", { first_name: "Langname", last_name: `Athlet${LONG}${stamp}`,
+    birth_date: "2012-02-02", joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "participant", since: "2020-01-01" }] });
+  const discipline = await api<{ id: number }>("POST", "/competitions/disciplines", { name: `Disziplin${LONG}${stamp}`, measure: "time", decimals: 2 });
+  const event = await api<{ id: number }>("POST", "/competitions/events", { name: `Wettkampf${LONG}${stamp}`, start_date: daysAgo(1),
+    group_id: group.id, place: `Ort${LONG}` });
+  await api("POST", "/competitions/entries", { event_id: event.id, member_id: athlete.id, discipline_id: discipline.id,
+    category: `Kategorie${LONG}`, state: "started", place: 12345, result: "1:02:03.45" });
+  await api("POST", "/competitions/teams", { event_id: event.id, name: `Mannschaft${LONG}`, member_ids: [athlete.id] });
+  await admin.setViewportSize(PHONE);
+  for (const path of [`/admin/competitions?event=${event.id}`, "/admin/competitions", "/admin/competitions/evaluation",
+    "/admin/competitions/records", "/admin/competitions/disciplines"]) {
+    await admin.goto(path);
+    await admin.waitForLoadState("networkidle");
+    await expectNoOverflow(admin, path);
+  }
+  await admin.goto(`/admin/competitions?event=${event.id}`);
+  await admin.getByRole("button", { name: new RegExp(`Change the entry of Langname Athlet`) }).click();
+  await expectNoOverflow(admin, "the entry form with long names");
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  const phone = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(phone, problems);
+  await phone.goto(link.path);
+  await phone.getByRole("button", { name: "Competitions", exact: true }).click();
+  await expectNoOverflow(phone, "the coach's competitions");
+  await phone.getByRole("button", { name: new RegExp(`Wettkampf${LONG}${stamp}`) }).click();
+  await expectNoOverflow(phone, "the coach's competition");
+  await phone.getByRole("button", { name: "‹ All competitions" }).click();
+  await phone.getByRole("button", { name: "Statistics", exact: true }).last().click();
+  await expect(phone.getByText(`Langname Athlet${LONG}${stamp}`)).toBeVisible();
+  await expectNoOverflow(phone, "the coach's statistics");
   expect(problems).toEqual([]);
   await phone.close();
 });

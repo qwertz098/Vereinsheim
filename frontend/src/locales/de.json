@@ -658,7 +658,8 @@
     "shareHint": "Dauerhafter Kurzlink zu diesem Termin:",
     "results": "Ergebnisse",
     "participant": "Teilnehmer",
-    "dsq": "Disq."
+    "dsq": "Disq.",
+    "team": "Mannschaft"
   },
   "homepage": {
     "open": "Homepage öffnen",
@@ -2777,7 +2778,8 @@
       "evaluation": "Auswertung",
       "records": "Vereinsrekorde",
       "disciplines": "Disziplinen",
-      "settings": "Einstellungen"
+      "settings": "Einstellungen",
+      "links": "Übungsleiter-Links"
     },
     "kinds": {
       "league": "Ligaspiel",
@@ -2941,6 +2943,10 @@
     "coachTooOld": "Einträge lassen sich bis {0} Tage nach einem Wettkampf ändern; ältere korrigiert der Vorstand.",
     "groupLine": "{0} Wettkämpfe, {1} Starts, Plätze 1/2/3: {2}, {3} Bestleistungen",
     "eventName": "Name des Wettkampfs",
-    "kindsLabel": "Arten (eine je Zeile)"
+    "kindsLabel": "Arten (eine je Zeile)",
+    "allowNegative": "Werte unter null (Abzüge)",
+    "overall": "Gesamt",
+    "linkAnyway": "Trotzdem verknüpfen",
+    "makeAnyway": "Trotzdem neuen Termin anlegen"
   }
 }

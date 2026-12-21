@@ -14,7 +14,7 @@ from .. import modules
 from ..commands import CommandError, Context, NotFound, command
 from ..dates import today
 from ..members import member_current
-from ..models import Member, MemberGroup, SportGroup
+from ..models import Department, Member, MemberGroup, SportGroup
 from ..schemas import ById, Empty, In, Name, Ok, Out
 from . import core, rules
 from .models import CompDiscipline, CompEvent
@@ -37,6 +37,7 @@ class DisciplineOut(Out):
     unit: str
     decimals: int
     better: str
+    allow_negative: bool
     team: bool
     department_id: int | None
     active: bool
@@ -54,8 +55,8 @@ def discipline_outs(s: Session, active_only: bool = False) -> list[DisciplineOut
     if active_only:
         query = query.where(CompDiscipline.active.is_(True))
     return [DisciplineOut(id=d.id, name=d.name, measure=d.measure, unit=d.unit, decimals=d.decimals, better=d.better,
-                          team=d.team, department_id=d.department_id, active=d.active, sort=d.sort,
-                          used=used.get(d.id, 0)) for d in s.scalars(query)]
+                          allow_negative=d.allow_negative, team=d.team, department_id=d.department_id,
+                          active=d.active, sort=d.sort, used=used.get(d.id, 0)) for d in s.scalars(query)]
 
 
 @command("competition_disciplines", "The disciplines: what is measured (time, distance, points, a number or only the "
@@ -72,6 +73,7 @@ class DisciplineIn(In):
     unit: Annotated[str, StringConstraints(max_length=20)] = ""
     decimals: int = Field(default=2, ge=0, le=3)
     better: rules.Better | None = None  # none: lower for times, higher for everything else
+    allow_negative: bool = False  # points below zero (penalties); only for points and numbers
     team: bool = False
     department_id: int | None = None
     active: bool = True
@@ -79,7 +81,8 @@ class DisciplineIn(In):
 
 
 @command("competition_discipline_save", "Add or change a discipline. How a used discipline measures (measure, "
-         "decimals, which way is better, team) stays: its results were entered that way.", input=DisciplineIn,
+         "decimals, which way is better, values below zero, team) stays: its results were entered that way.",
+         input=DisciplineIn,
          output=DisciplineOut, method="POST", path="/competitions/disciplines", tag=TAG)
 def competition_discipline_save(ctx: Context, p: DisciplineIn) -> DisciplineOut:
     s = _require(ctx)
@@ -87,14 +90,19 @@ def competition_discipline_save(ctx: Context, p: DisciplineIn) -> DisciplineOut:
     if d is None:
         raise NotFound()
     better = p.better or ("lower" if p.measure == "time" else "higher")
+    negative = p.allow_negative and p.measure in ("points", "number")
     if p.id is not None and core.count_used(s).get(d.id) and (
-            d.measure, d.decimals, d.better, d.team) != (p.measure, p.decimals, better, p.team):
+            d.measure, d.decimals, d.better, d.team, d.allow_negative) != (p.measure, p.decimals, better, p.team,
+                                                                         negative):
         raise CommandError("comp_discipline_used", 409)
+    if p.department_id is not None and s.get(Department, p.department_id) is None:
+        raise CommandError("comp_unknown_department", 400)
     clash = s.scalar(select(CompDiscipline.id).where(func.lower(CompDiscipline.name) == p.name.lower(),
                                                    CompDiscipline.id != (d.id or 0)))
     if clash is not None:
         raise CommandError("comp_discipline_exists", 409, p.name)
     d.name, d.measure, d.decimals, d.better, d.team = p.name, p.measure, p.decimals, better, p.team
+    d.allow_negative = negative
     d.unit = "" if p.measure in ("time", "place") else p.unit
     d.department_id, d.active, d.sort = p.department_id, p.active, p.sort
     if p.id is None:
@@ -240,7 +248,7 @@ def competition_entry_save(ctx: Context, p: EntryIn) -> EventFull:
     s = _require(ctx)
     e = core.event_for(s, p.event_id)
     entry = core.entry_for(s, e, p.id) if p.id is not None else None
-    entry = core.save_entry(s, e, entry, p, ctx.actor, group_only=False)
+    entry = core.save_entry(s, e, entry, p, ctx.actor, ctx.lang, group_only=False)
     ctx.audit_target = str(entry.id)
     return full(s, e, ctx.lang)
 
@@ -303,7 +311,7 @@ class People(Out):
 
 
 @command("competition_people", "Search as you type for members who may start at a competition: members of the club "
-         "on its first day, not archived (name and today's groups).", input=PeopleQuery, output=People,
+         "on its first day, not archived (name and their groups on that day).", input=PeopleQuery, output=People,
          method="GET", path="/competitions/people", tag=TAG)
 def competition_people(ctx: Context, p: PeopleQuery) -> People:
     s = _require(ctx)
@@ -335,7 +343,11 @@ class CalendarIn(In):
     id: int
     hp_event_id: int | None = None  # link this date
     create: bool = False  # or make a date from the competition (a draft), or link the one that is already there
-    unlink: bool = False
+    unlink: bool = False  # takes "results on the website" back too
+    anyway: bool = False  # create although dates overlap the competition's days, or link a date far from them
+
+
+FAR_DAYS = 7  # a date further from the competition's days is linked only when confirmed
 
 
 class CalendarChoice(Out):
@@ -386,6 +398,7 @@ def competition_calendar(ctx: Context, p: CalendarIn) -> EventFull:
     e = core.event_for(s, p.id)
     if p.unlink:
         e.hp_event_id = None
+        e.results_public = False  # a date linked later shows nothing until ticked again (review, finding 10)
         s.flush()
         return full(s, e, ctx.lang)
     _homepage(ctx)
@@ -397,11 +410,24 @@ def competition_calendar(ctx: Context, p: CalendarIn) -> EventFull:
         target = s.get(HpEvent, p.hp_event_id)
         if target is None:
             raise NotFound()
+        first, last = date.fromisoformat(e.start_date), date.fromisoformat(core.last_day(e))
+        t_first = date.fromisoformat(target.start_date)
+        t_last = date.fromisoformat(target.end_date or target.start_date)
+        gap = max((t_first - last).days, (first - t_last).days, 0)
+        if gap > FAR_DAYS and not p.anyway:  # a date of another weekend is most likely the wrong one
+            raise CommandError("comp_calendar_far", 409, gap)
     elif p.create:
         if e.hp_event_id is not None and s.get(HpEvent, e.hp_event_id) is not None:
             raise CommandError("comp_calendar_linked", 409)
         target = s.scalar(select(HpEvent).where(HpEvent.start_date == e.start_date,
                                                 func.vh_fold(HpEvent.title) == func.vh_fold(e.name)).limit(1))
+        if target is None and not p.anyway:
+            # dates on the same days may be this competition under another title: offer them before making one
+            overlap = s.scalar(select(HpEvent.id).where(
+                HpEvent.start_date <= core.last_day(e),
+                func.coalesce(HpEvent.end_date, HpEvent.start_date) >= e.start_date).limit(1))
+            if overlap is not None:
+                raise CommandError("comp_calendar_overlap", 409)
         if target is None:
             target = HpEvent(author=ctx.actor, slug="", code="")
             content.apply_event(s, target, HpEventFields(

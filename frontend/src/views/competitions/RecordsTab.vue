@@ -3,9 +3,10 @@
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { api, download } from "../../api";
+import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
+import FileButton from "../pettycash/FileButton.vue";
 import { formatDay } from "../../dates";
 
 interface Holder {
@@ -21,6 +22,7 @@ interface RecordRow {
   discipline_id: number;
   discipline_name: string;
   unit: string;
+  overall: boolean; // the best of all age classes
   age_class: string;
   category: string;
   result: string;
@@ -40,7 +42,6 @@ onMounted(() =>
     items.value = (await api.get<{ items: RecordRow[] }>("/competitions/records")).items;
   }),
 );
-const file = (format: string) => run(() => download("/competitions/export", { what: "records", format }));
 </script>
 
 <template>
@@ -51,8 +52,8 @@ const file = (format: string) => run(() => download("/competitions/export", { wh
     <section v-for="[name, rows] in byDiscipline" :key="name" class="card stack">
       <h2>{{ name }}</h2>
       <ul class="records">
-        <li v-for="r in rows" :key="`${r.age_class}|${r.category}`">
-          <span class="cls">{{ [r.age_class || t("competitions.open"), r.category].filter(Boolean).join(" · ") }}</span>
+        <li v-for="r in rows" :key="`${r.overall}|${r.age_class}|${r.category}`" :class="{ overall: r.overall }">
+          <span class="cls">{{ [r.overall ? t("competitions.overall") : r.age_class, r.category].filter(Boolean).join(" · ") }}</span>
           <strong class="res">{{ r.result }} {{ r.unit }}</strong>
           <span v-for="h in r.holders" :key="h.entry_id" class="holder">
             {{ h.name || t("competitions.deletedPerson") }}, {{ formatDay(h.start_date, locale) }}, {{ h.first ? h.event_name : `${h.event_name} (${t("competitions.equalled")})` }}
@@ -61,8 +62,8 @@ const file = (format: string) => run(() => download("/competitions/export", { wh
       </ul>
     </section>
     <div v-if="items.length" class="actions">
-      <button type="button" @click="file('xlsx')">{{ t("competitions.fileRecords") }}</button>
-      <button type="button" @click="file('csv')">{{ t("competitions.fileCsv") }}</button>
+      <FileButton path="/competitions/export" download="/competitions/downloads" :body="{ what: 'records', format: 'xlsx' }" :label="t('competitions.fileRecords')" @error="error = $event" />
+      <FileButton path="/competitions/export" download="/competitions/downloads" :body="{ what: 'records', format: 'csv' }" :label="t('competitions.fileCsv')" @error="error = $event" />
     </div>
   </div>
 </template>
@@ -75,7 +76,7 @@ const file = (format: string) => run(() => download("/competitions/export", { wh
 }
 .records li {
   display: grid;
-  grid-template-columns: minmax(5em, auto) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, auto) auto minmax(0, 1fr);
   gap: 4px 12px;
   padding: 6px 0;
   border-bottom: 1px solid var(--line);
@@ -83,9 +84,21 @@ const file = (format: string) => run(() => download("/competitions/export", { wh
 .holder {
   grid-column: 3;
   overflow-wrap: anywhere;
+  min-width: 0;
+}
+.overall .cls {
+  font-weight: 600;
+}
+h2 {
+  overflow-wrap: anywhere;
 }
 .res {
   font-variant-numeric: tabular-nums;
+}
+.cls,
+.res {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 @media (max-width: 600px) {
   .records li {

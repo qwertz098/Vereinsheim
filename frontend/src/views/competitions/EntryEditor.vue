@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // The result list of one competition with its form: who starts (a member of the group's list or found by name, or a
 // team), discipline, category, state, place, the result as typed (the server checks it), entry fee and note; and
-// the teams. Used by the administration and by the coach's link (which passes no search and no fees).
+// the teams. Used by the administration and by the coach's link (which passes no search and no `board`: coaches
+// neither see nor send entry fees and the board's notes). An entry of a deleted person keeps having nobody; its result
+// can be corrected.
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -13,7 +15,7 @@ const props = defineProps<{
   detail: EventDetail;
   disciplines: Discipline[];
   editable: boolean;
-  fees?: boolean;
+  board?: boolean; // entry fees and notes (the administration)
   busy?: boolean;
   search?: (q: string) => Promise<PersonRef[]>;
   saveEntry: (entry: EntryInput) => Promise<boolean>;
@@ -68,7 +70,7 @@ function edit(entry: Entry): void {
     whoName: entry.name || t("competitions.deletedPerson"), discipline_id: entry.discipline_id, category: entry.category,
     byHand: entry.age_class_by_hand, age_class: entry.age_class, state: entry.state,
     place: entry.place === null ? "" : String(entry.place), result: entry.result,
-    fee: entry.fee === null ? "" : fromMinor(entry.fee), note: entry.note,
+    fee: entry.fee === null || entry.fee === undefined ? "" : fromMinor(entry.fee), note: entry.note ?? "",
   };
 }
 
@@ -88,7 +90,7 @@ async function submit(): Promise<void> {
     team_id: who.startsWith("t") ? Number(who.slice(1)) : null, discipline_id: f.discipline_id,
     category: f.category.trim(), age_class: f.byHand ? f.age_class.trim() : null, state: f.state,
     place: String(f.place ?? "").trim() ? Number(f.place) : null, result: String(f.result ?? "").trim(),
-    fee: props.fees && String(f.fee ?? "").trim() ? toMinor(String(f.fee)) : null, note: f.note,
+    ...(props.board ? { fee: String(f.fee ?? "").trim() ? toMinor(String(f.fee)) : null, note: f.note } : {}),
   });
   if (done) form.value = null;
 }
@@ -151,7 +153,7 @@ const groups = computed(() => {
         </li>
       </ul>
     </div>
-    <p v-if="fees && detail.fees" class="muted small">{{ t("competitions.feesTotal", [money(detail.fees, locale)]) }}</p>
+    <p v-if="board && detail.fees" class="muted small">{{ t("competitions.feesTotal", [money(detail.fees, locale)]) }}</p>
 
     <form v-if="form" class="card stack entry-form" @submit.prevent="submit">
       <h3>{{ form.id ? form.whoName : t("competitions.addEntry") }}</h3>
@@ -181,7 +183,7 @@ const groups = computed(() => {
             <option v-for="d in usable" :key="d.id" :value="d.id">{{ d.name }}{{ d.team ? ` (${t("competitions.team")})` : "" }}</option>
           </select>
         </label>
-        <label class="field"><span>{{ t("competitions.category") }}</span><input v-model="form.category" maxlength="200" /></label>
+        <label class="field"><span>{{ t("competitions.category") }}</span><input v-model="form.category" maxlength="200" list="comp-categories" /></label>
         <label class="field">
           <span>{{ t("competitions.state") }}</span>
           <select v-model="form.state"><option v-for="s in STATES" :key="s" :value="s">{{ t(`competitions.states.${s}`) }}</option></select>
@@ -193,11 +195,13 @@ const groups = computed(() => {
             <input v-model="form.result" inputmode="decimal" autocomplete="off" :placeholder="resultHint" />
           </label>
         </template>
-        <label v-if="fees" class="field"><span>{{ t("competitions.fee") }}</span><input v-model="form.fee" inputmode="decimal" /></label>
+        <label v-if="board" class="field"><span>{{ t("competitions.fee") }}</span><input v-model="form.fee" inputmode="decimal" /></label>
       </div>
       <label class="check"><input v-model="form.byHand" type="checkbox" /> {{ t("competitions.ageByHand") }}</label>
-      <label v-if="form.byHand" class="field age"><span>{{ t("competitions.ageClass") }}</span><input v-model="form.age_class" maxlength="40" /></label>
-      <label class="field"><span>{{ t("competitions.note") }}</span><input v-model="form.note" maxlength="1000" /></label>
+      <label v-if="form.byHand" class="field age"><span>{{ t("competitions.ageClass") }}</span><input v-model="form.age_class" maxlength="40" list="comp-classes" /></label>
+      <label v-if="board" class="field"><span>{{ t("competitions.note") }}</span><input v-model="form.note" maxlength="1000" /></label>
+      <datalist id="comp-categories"><option v-for="c in detail.categories" :key="c" :value="c" /></datalist>
+      <datalist id="comp-classes"><option v-for="c in detail.age_classes" :key="c" :value="c" /></datalist>
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button type="button" @click="form = null">{{ t("common.cancel") }}</button>
@@ -253,7 +257,7 @@ const groups = computed(() => {
 }
 .entry {
   display: grid;
-  grid-template-columns: 2.2em minmax(0, 1fr) auto;
+  grid-template-columns: minmax(2.2em, auto) minmax(0, 1fr) auto;
   gap: 8px;
   width: 100%;
   text-align: left;
@@ -276,13 +280,15 @@ const groups = computed(() => {
 }
 .res {
   text-align: right;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .place {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.9em;
+  min-width: 1.9em;
+  padding: 0 4px;
   height: 1.9em;
   border-radius: 50%;
   font-weight: 600;
@@ -334,8 +340,17 @@ const groups = computed(() => {
 .age {
   max-width: 220px;
 }
+h3,
+h2 {
+  overflow-wrap: anywhere;
+}
 h3 {
   margin: 8px 0 4px;
   font-size: 1rem;
+}
+.teams li,
+.pick label {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 </style>

@@ -5,7 +5,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
-import { api } from "../../api";
+import { api, ApiError } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -44,7 +44,7 @@ const fresh = (): EventInput => ({
 });
 const asInput = (e: CompetitionEvent): EventInput => ({
   name: e.name, start_date: e.start_date, end_date: e.end_date, place: e.place, kind: e.kind, level: e.level,
-  department_id: e.department_id, group_id: e.group_id, results_public: e.results_public, note: e.note,
+  department_id: e.department_id, group_id: e.group_id, results_public: e.results_public, note: e.note ?? "",
 });
 const days = (e: CompetitionEvent) =>
   e.end_date ? `${formatDay(e.start_date, locale.value)} – ${formatDay(e.end_date, locale.value)}` : formatDay(e.start_date, locale.value);
@@ -130,7 +130,25 @@ const deleteTeam = (id: number) => apply(() => api.post<AdminEvent>("/competitio
 const search = async (q: string): Promise<PersonRef[]> =>
   (await api.get<{ items: PersonRef[] }>("/competitions/people", { event_id: detail.value?.id, q })).items;
 
-const calendar = (body: Record<string, unknown>) => apply(() => api.post<AdminEvent>(`/competitions/events/${detail.value?.id}/calendar`, body));
+// Making a date offers the dates on the same days first; a date far from the competition is linked only when confirmed
+// (the server answers comp_calendar_overlap / comp_calendar_far; the button below sends `anyway` then).
+const pending = ref<{ code: string; body: Record<string, unknown> } | null>(null);
+async function calendar(body: Record<string, unknown>): Promise<void> {
+  pending.value = null;
+  try {
+    detail.value = await api.post<AdminEvent>(`/competitions/events/${detail.value?.id}/calendar`, body);
+    calendarChoices.value = [];
+    error.value = null;
+  } catch (err) {
+    if (err instanceof ApiError && (err.code === "comp_calendar_overlap" || err.code === "comp_calendar_far")) {
+      pending.value = { code: err.code, body };
+      if (err.code === "comp_calendar_overlap") await chooseDate();
+      error.value = err;
+      return;
+    }
+    error.value = err;
+  }
+}
 const chooseDate = () =>
   run(async () => {
     calendarChoices.value = (await api.get<{ items: typeof calendarChoices.value }>(`/competitions/events/${detail.value?.id}/calendar`)).items;
@@ -184,7 +202,7 @@ const chooseDate = () =>
       </div>
       <EventForm v-if="editing && settings" :value="asInput(detail)" :kinds="settings.kinds" :levels="settings.levels" :groups="groups" :departments="departments" admin :busy="busy" @save="update" @cancel="editing = false" />
 
-      <EntryEditor :detail="detail" :disciplines="disciplines" editable fees :busy="busy" :search="search" :save-entry="saveEntry" :delete-entry="deleteEntry" :save-team="saveTeam" :delete-team="deleteTeam" />
+      <EntryEditor :detail="detail" :disciplines="disciplines" editable board :busy="busy" :search="search" :save-entry="saveEntry" :delete-entry="deleteEntry" :save-team="saveTeam" :delete-team="deleteTeam" />
 
       <section v-if="modules.homepage" class="card stack">
         <h2>{{ t("competitions.calendar") }}</h2>
@@ -201,6 +219,9 @@ const chooseDate = () =>
           <div class="actions">
             <button type="button" @click="calendar({ create: true })">{{ t("competitions.makeDate") }}</button>
             <button type="button" @click="chooseDate">{{ t("competitions.chooseDate") }}</button>
+          </div>
+          <div v-if="pending" class="actions">
+            <button type="button" @click="calendar({ ...pending.body, anyway: true })">{{ t(pending.code === "comp_calendar_far" ? "competitions.linkAnyway" : "competitions.makeAnyway") }}</button>
           </div>
           <ul v-if="calendarChoices.length" class="choices">
             <li v-for="c in calendarChoices" :key="c.id">
@@ -249,5 +270,12 @@ const chooseDate = () =>
 .choices button {
   white-space: normal;
   text-align: left;
+  overflow-wrap: anywhere;
+}
+h2,
+p,
+.event strong,
+.event span {
+  overflow-wrap: anywhere;
 }
 </style>

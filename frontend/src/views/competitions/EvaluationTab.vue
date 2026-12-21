@@ -4,9 +4,10 @@
 import { onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { api, download } from "../../api";
+import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
+import FileButton from "../pettycash/FileButton.vue";
 import { formatDay } from "../../dates";
 import { departmentOptions, groupOptions } from "../../structure";
 import type { Structure } from "../../types";
@@ -58,7 +59,7 @@ const show = (memberId: number | null) =>
   run(async () => {
     history.value = await api.get<History>(`/competitions/members/${memberId}`);
   });
-const file = (what: string, format: string) => run(() => download("/competitions/export", { ...filter(), what, format }));
+const body = (what: string, format: string) => ({ ...filter(), what, format });
 
 onMounted(async () => {
   await run(async () => {
@@ -132,9 +133,9 @@ watch([season, scope], load);
           </table>
         </div>
         <div class="actions">
-          <button type="button" @click="file('results', 'xlsx')">{{ t("competitions.fileResults") }}</button>
-          <button type="button" @click="file('ranking', 'xlsx')">{{ t("competitions.fileRanking") }}</button>
-          <button type="button" @click="file('results', 'csv')">{{ t("competitions.fileCsv") }}</button>
+          <FileButton path="/competitions/export" download="/competitions/downloads" :body="body('results', 'xlsx')" :label="t('competitions.fileResults')" @error="error = $event" />
+          <FileButton path="/competitions/export" download="/competitions/downloads" :body="body('ranking', 'xlsx')" :label="t('competitions.fileRanking')" @error="error = $event" />
+          <FileButton path="/competitions/export" download="/competitions/downloads" :body="body('results', 'csv')" :label="t('competitions.fileCsv')" @error="error = $event" />
         </div>
       </section>
       <section v-if="history" class="card stack">
@@ -200,6 +201,7 @@ watch([season, scope], load);
   overflow-x: auto;
 }
 .link {
+  overflow-wrap: anywhere;
   border: 0;
   background: none;
   padding: 0;
@@ -212,6 +214,11 @@ watch([season, scope], load);
 .plainlist {
   margin: 0;
   padding-left: 1.2em;
+  overflow-wrap: anywhere;
+}
+h2,
+p {
+  overflow-wrap: anywhere;
 }
 .pb {
   color: var(--ok);

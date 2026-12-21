@@ -8,7 +8,10 @@ import { useI18n } from "vue-i18n";
 import { api, ApiError, fetchFile, saveFile } from "../../api";
 import type { Job } from "../messages/types";
 
-const props = defineProps<{ path: string; body: Record<string, unknown>; label: string }>();
+// `download`: where the finished file is fetched (the petty cash's by default; competitions use the same button)
+const props = withDefaults(defineProps<{ path: string; body: Record<string, unknown>; label: string; download?: string }>(), {
+  download: "/pettycash/downloads",
+});
 const emit = defineEmits<{ error: [unknown] }>();
 const { t } = useI18n();
 const job = ref<(Job & { target_id: number }) | null>(null);
@@ -44,7 +47,7 @@ async function save(): Promise<void> {
   const target = job.value.target_id;
   job.value = null;
   try {
-    saveFile(await fetchFile(`/pettycash/downloads/${target}`));
+    saveFile(await fetchFile(`${props.download}/${target}`));
   } catch (err) {
     emit("error", err);
   }

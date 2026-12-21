@@ -19,6 +19,7 @@ class CompDiscipline(Base):
     unit: Mapped[str] = mapped_column(default="")  # shown after the value ("m", "pts", "kg"); time has none
     decimals: Mapped[int] = mapped_column(default=2)
     better: Mapped[str] = mapped_column(default="lower")  # lower | higher
+    allow_negative: Mapped[bool] = mapped_column(default=False)  # points below zero (penalties); off by default
     team: Mapped[bool] = mapped_column(default=False)
     department_id: Mapped[int | None] = mapped_column(ForeignKey("department.id", ondelete="SET NULL"), default=None)
     active: Mapped[bool] = mapped_column(default=True)
@@ -89,3 +90,16 @@ class CompEntry(Base):
     created_by: Mapped[str] = mapped_column(default="")
     created_at: Mapped[str] = mapped_column(default=utcnow)
     updated_at: Mapped[str] = mapped_column(default=utcnow, onupdate=utcnow)
+
+
+class CompDownload(Base):
+    """A file of competitions asked for (results, ranking or records as Excel or CSV), made by a background job and
+    fetched once by who asked; the file is temporary (deleted when fetched, at the latest after an hour)."""
+
+    __tablename__ = "comp_download"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    actor: Mapped[str]
+    lang: Mapped[str] = mapped_column(default="en")
+    params: Mapped[str] = mapped_column(default="{}")  # JSON: what, season, department, group, format, encoding …
+    file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id", ondelete="SET NULL"), default=None)
+    created_at: Mapped[str] = mapped_column(default=utcnow)

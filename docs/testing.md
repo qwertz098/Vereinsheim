@@ -471,6 +471,25 @@ The module's own tests are in `test_competitions.py` (pure rules without a datab
 | Audit without names, results or notes; every text in every language | `test_audit_without_values`, `test_every_text_has_every_language` |
 | Demo: competitions with medals, personal bests, records, one coming up, results topic | `test_demo::test_the_demo_has_competitions_with_personal_bests` |
 
+### Review of competitions (Fable, 2026-12-21)
+
+| Finding | Test |
+|---|---|
+| 1. Coaches got and could set entry fees and the board's notes | `test_competitions_review::test_1_coaches_never_see_or_change_fees_and_notes` |
+| 2. Website: team names without the members' consent, classes typed by hand, disqualifications shown | `test_2_website_teams_classes_and_disqualified` |
+| 3. A discipline with an unknown department answered 500 | `test_3_discipline_with_unknown_department` |
+| 4. Coach links only under Attendance; the coach's start ignored "coaches enter" | `test_4_coach_start_follows_the_setting`; the tab: `frontend/e2e` ("no sideways scrolling …" opens `/admin/competitions`) |
+| 5. Entries of deleted people could not be corrected or were given away; notes stayed | `test_5_forgotten_entries_stay_nobodys` |
+| 6. Coaches moved the days of a competition held; creation judged by the first day | `test_6_coach_dates_fixed_once_begun_and_new_by_last_day` |
+| 7. Age classes did not follow class list, counting or birth dates; names untrimmed | `test_7_age_classes_follow_settings_and_birth_dates` |
+| 8. Long names ran out of 390 px; fixed place column | `frontend/e2e` ("competitions with long names stay inside 390 px …") |
+| 9. "Women" and "women" were two categories; no overall record | `test_9_case_insensitive_categories_and_overall_records` |
+| 10. Calendar: dates made beside existing ones, far dates linked silently, results stayed public after unlinking | `test_10_calendar_offers_overlaps_confirms_far_dates_and_unlink_resets` |
+| 11. "1:2.35", time 0, "1,234" in English taken; no negative points | `test_11_parsing_rules`, `test_11_negative_points_only_where_allowed`; `frontend/src/views/competitions/labels.test.ts` (writing values like the server) |
+| 12. Files made in the request, personal bests per competition | `test_12_export_is_a_job_fetched_once` |
+| 13. Public results formatted in the server's language and cached publicly | `test_13_public_results_raw_and_uncached` |
+| 14. Coach saves dropped the department, any department; grown fee not savable | `test_14_coach_department_and_grown_fees` |
+
 ### Review of the petty cash (Fable, 2026-12-21)
 
 Tests in `test_pettycash_review.py` unless named otherwise.

@@ -5,13 +5,14 @@ the website name a member in published results (template "results_public"; unset
 import json
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import consent_templates, consents, modules
 from .. import settings as club_settings
 from ..commands import CommandError, Context, command
+from ..dates import today
 from ..models import ConsentText
 from ..schemas import Empty, In, Line, Out
 from . import rules
@@ -25,7 +26,7 @@ LEVELS = ("club", "district", "state", "national", "international")
 
 
 class AgeClassModel(BaseModel):
-    name: Annotated[str, Field(min_length=1, max_length=40)]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
     min_age: int | None = Field(default=None, ge=0, le=120)
     max_age: int | None = Field(default=None, ge=0, le=120)
 
@@ -92,9 +93,6 @@ def competition_settings(ctx: Context, _: Empty) -> SettingsOut:
     return out(ctx.session, ctx.lang)
 
 
-Entry = Annotated[str, Field(min_length=1, max_length=60)]
-
-
 class SettingsUpdate(In):
     kinds: list[Line] | None = Field(default=None, max_length=30)
     levels: list[Line] | None = Field(default=None, max_length=30)
@@ -123,15 +121,22 @@ class SettingsUpdate(In):
         return self
 
 
-@command("competition_settings_update", "Change the settings of competitions; fields left out stay. Age classes of "
-         "entries set by hand stay; the others follow the new classes when an entry or its competition is saved.",
+@command("competition_settings_update", "Change the settings of competitions; fields left out stay. When the age "
+         "classes or how the age is counted change, the classes worked out from birth dates follow for competitions "
+         "from today on (earlier ones keep theirs; classes set by hand stay).",
          input=SettingsUpdate, output=SettingsOut, method="PATCH", path="/competitions/settings", tag=TAG)
 def competition_settings_update(ctx: Context, p: SettingsUpdate) -> SettingsOut:
     modules.require(ctx, "competitions")
     s = ctx.session
     changes = p.model_dump(exclude_none=True)
-    club_settings.store(s, KEY, load(s).model_copy(update={
+    before = load(s)
+    club_settings.store(s, KEY, before.model_copy(update={
         k: ([AgeClassModel(**c) for c in v] if k == "age_classes" else v) for k, v in changes.items()}))
+    after = load(s)
+    if (after.age_classes, after.age_basis) != (before.age_classes, before.age_basis):
+        from .core import refresh_from
+
+        refresh_from(s, today().isoformat())
     return out(s, ctx.lang)
 
 

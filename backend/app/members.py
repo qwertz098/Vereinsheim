@@ -10,6 +10,7 @@ number; clubs outside the euro) are free text, kept the same way (encrypted, mas
 """
 
 import json
+from collections.abc import Callable
 from datetime import date
 from typing import Annotated, Any, Literal
 
@@ -777,6 +778,7 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
     s = ctx.session
     m = _load(s, p.id)
     check_not_archived(m)
+    birth = m.birth_date
     joined = {0: m.joined_on} | {e.id: e.joined_on for e in m.earlier}
     departments = {d.id: (d.department_id, d.joined_on) for d in m.departments}
     before = (m.notice_on, m.left_on)
@@ -792,7 +794,15 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
     _check(m)
     _follow_admissions(s, m, joined, departments)
     s.flush()
+    if m.birth_date != birth:
+        for hook in BIRTH_DATE_HOOKS:
+            hook(s, m.id)
     return member_out(s, m)
+
+
+# What modules do when a member's birth date changes (competitions work out coming age classes again); they register
+# here on import, so this module imports none of them.
+BIRTH_DATE_HOOKS: list[Callable[[Session, int], None]] = []
 
 
 def _set_earlier(m: Member, rows: list[EarlierIn]) -> None:

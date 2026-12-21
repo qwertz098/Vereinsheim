@@ -59,7 +59,31 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Einträge lassen sich bis {0} Tage nach einem Wettkampf ändern; ältere korrigiert der Vorstand."},
     "comp_coach_no_events": {"en": "The club does not let coaches add competitions.",
                            "de": "Der Verein lässt Übungsleiter keine Wettkämpfe anlegen."},
+    "comp_forgotten_fixed": {
+        "en": "This entry belongs to a deleted person: its result can be corrected, but it cannot be given to "
+              "somebody else.",
+        "de": "Dieser Eintrag gehört zu einer gelöschten Person: Das Ergebnis lässt sich korrigieren, aber nicht "
+              "jemand anderem geben."},
+    "comp_ambiguous_result": {
+        "en": "“{0}” could be a number with thousands: type it without the separator, or with the other decimal mark.",
+        "de": "„{0}“ könnte eine Zahl mit Tausenderpunkt sein: ohne Trennzeichen oder mit Dezimalkomma eingeben."},
+    "comp_zero_time": {"en": "A time of nothing is no result.", "de": "Eine Zeit von null ist kein Ergebnis."},
+    "comp_fee_too_high": {"en": "The entry fee is too high.", "de": "Das Startgeld ist zu hoch."},
+    "comp_calendar_overlap": {
+        "en": "The website's calendar has dates on these days already: choose one of them, or make a new date anyway.",
+        "de": "Der Kalender der Website hat an diesen Tagen schon Termine: einen davon wählen oder trotzdem einen "
+              "neuen anlegen."},
+    "comp_calendar_far": {
+        "en": "This date lies {0} days away from the competition. Link it anyway?",
+        "de": "Dieser Termin liegt {0} Tage vom Wettkampf entfernt. Trotzdem verknüpfen?"},
+    "comp_coach_dates_fixed": {
+        "en": "The competition has begun: its days stay; the board corrects them.",
+        "de": "Der Wettkampf hat begonnen: Seine Tage bleiben; der Vorstand korrigiert sie."},
+    "comp_file_gone": {"en": "The file is gone (fetched already or older than an hour). Make it again.",
+                       "de": "Die Datei ist nicht mehr da (schon abgeholt oder älter als eine Stunde). Neu erstellen."},
+    "comp_file_not_ready": {"en": "The file is still being made.", "de": "Die Datei wird noch erstellt."},
     # files
+    "comp_overall": {"en": "Overall", "de": "Gesamt"},
     "comp_deleted_person": {"en": "(deleted person)", "de": "(gelöschte Person)"},
     "comp_yes": {"en": "yes", "de": "ja"},
     "comp_sheet_results": {"en": "Results", "de": "Ergebnisse"},

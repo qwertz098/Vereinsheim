@@ -222,6 +222,14 @@ class CoachStart(Out):
     payments: bool  # the own coach payments (module "coachpay", read only)
 
 
+def _competition_entries(s: Session) -> bool:
+    """The club takes competition entries through coach links (else the part stays hidden: review of competitions,
+    finding 4)."""
+    from .competitions.settings import load
+
+    return load(s).coach_entries
+
+
 def group_refs(s: Session, groups: dict[int, str]) -> list[GroupRef]:
     if not groups:
         return []
@@ -244,7 +252,7 @@ def coach_start(ctx: Context, p: CoachIn) -> CoachStart:
     return CoachStart(first_name=coach.member.first_name, expires_at=coach.link.expires_at,
                       today=today().isoformat(), attendance=bool(coach.groups), messages=bool(sendable),
                       message_groups=sendable, message_duty=bool(sendable) and cfg.coach_duty, website=coach.website,
-                      competitions=bool(coach.competition_groups),
+                      competitions=bool(coach.competition_groups) and _competition_entries(ctx.session),
                       groups=group_refs(ctx.session, coach.groups or coach.competition_groups),
                       back_days=cfg.back_days, own_sessions=cfg.coach_sessions,
                       payments=coach.payments)

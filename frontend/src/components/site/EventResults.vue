@@ -5,22 +5,28 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import { formatValue } from "../../views/competitions/labels";
 
 interface Result {
-  name: string;
+  name: string; // "" when not named
   team: boolean;
   discipline: string;
+  measure: string;
+  decimals: number;
   unit: string;
   category: string;
   age_class: string;
-  state: string;
   place: number | null;
-  result: string;
+  value: number | null;
   medal: number;
 }
 
 const props = defineProps<{ eventId: number }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const shown = (r: Result) => {
+  const text = formatValue(r.value, r.measure, r.decimals, locale.value);
+  return text && r.unit ? `${text} ${r.unit}` : text;
+};
 const data = ref<{ shown: boolean; items: Result[] } | null>(null);
 watch(
   () => props.eventId,
@@ -52,9 +58,9 @@ const blocks = computed(() => {
       <h3 v-if="b.key">{{ b.key }}</h3>
       <ol class="list">
         <li v-for="(r, i) in b.items" :key="i">
-          <span class="place">{{ r.state === "dsq" ? t("site.dsq") : r.place ? `${r.place}.` : "" }}</span>
-          <span class="who">{{ r.name || t("site.participant") }}<span v-if="r.age_class" class="muted"> · {{ r.age_class }}</span></span>
-          <span class="res">{{ r.result && r.unit ? `${r.result} ${r.unit}` : r.result }}</span>
+          <span class="place">{{ r.place ? `${r.place}.` : "" }}</span>
+          <span class="who">{{ r.name || (r.team ? t("site.team") : t("site.participant")) }}<span v-if="r.age_class" class="muted"> · {{ r.age_class }}</span></span>
+          <span class="res">{{ shown(r) }}</span>
         </li>
       </ol>
     </div>
@@ -72,7 +78,7 @@ const blocks = computed(() => {
 }
 .list li {
   display: grid;
-  grid-template-columns: 3em minmax(0, 1fr) auto;
+  grid-template-columns: minmax(2.5em, auto) minmax(0, 1fr) auto;
   gap: 8px;
   padding: 4px 0;
   border-bottom: 1px solid var(--line, #ddd);

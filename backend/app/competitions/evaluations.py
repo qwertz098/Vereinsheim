@@ -5,28 +5,31 @@
 Counting rules (decisions 2026-12-21): a start is an entry with the state "started"; a medal is a started entry on
 place 1 to 3 (shared places count for each); a team's medal counts once for the team and for each of its members in
 the ranking; personal bests are individual (rules.personal_bests); a club record is the best started value of a
-member (or a team in a team discipline) per discipline and age class (entries without age class count as "open"); an
-equal value later is listed beside it ("equalled"); deleted people stay as "(deleted person)"."""
+member (or a team in a team discipline) per discipline and category, overall and per age class (entries without age
+class count only overall); an equal value later is listed beside it ("equalled"); deleted people stay as "(deleted
+person)". Files are made by a background job and fetched once, like the petty cash's (review, finding 12)."""
 
-import hashlib
+import json
 from collections import defaultdict
-from datetime import date
+from collections.abc import Generator, Iterator
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
-from pydantic import Field
+from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from .. import modules, money, sheets
+from .. import db, filestore, modules, money, sheets, worker
 from .. import settings as club_settings
-from ..commands import Context, FileResult, NotFound, command
+from ..commands import CommandError, Context, FileResult, NotFound, audit, command
+from ..db import fold
 from ..i18n import message
 from ..members import group_current
-from ..models import Member, MemberGroup, SportGroup
-from ..schemas import In, Out
+from ..models import Job, Member, MemberGroup, SportGroup, StoredFile
+from ..schemas import ById, In, Out
 from . import core, rules
 from .admin import TAG, season_bounds
-from .models import CompDiscipline, CompEntry, CompEvent, CompTeam, CompTeamMember
+from .models import CompDiscipline, CompDownload, CompEntry, CompEvent, CompTeam, CompTeamMember
 
 
 def _require(ctx: Context) -> Session:
@@ -133,7 +136,8 @@ class Evaluation(Out):
 
 
 def evaluate(s: Session, first: date, last: date, *, department_id: int | None = None,
-             group_ids: list[int] | None = None, member_ids: set[int] | None = None) -> tuple[
+             group_ids: list[int] | None = None, member_ids: set[int] | None = None,
+             with_bests: bool = True) -> tuple[
                  list[CompEvent], list[Ranked], list[int], int, int, int]:
     """Competitions of the period (of a department or of groups), and per member starts, medals and personal bests.
     With `member_ids` only these members are ranked (a coach's groups today)."""
@@ -153,7 +157,7 @@ def evaluate(s: Session, first: date, last: date, *, department_id: int | None =
                 CompTeamMember.team_id.in_(tids))):
             team_people[tid].append(mid)
     pbs = core.personal_bests(s, {(x.member_id, x.discipline_id) for x in entries
-                                  if x.member_id and x.discipline_id}, until=last.isoformat())
+                                  if x.member_id and x.discipline_id}, until=last.isoformat()) if with_bests else set()
     in_period = {x.id for x in entries}
     per: dict[int | None, list[int]] = {}  # member -> starts, gold, silver, bronze, pbs
     forgotten = [0, 0, 0, 0, 0]
@@ -220,7 +224,8 @@ class Record(Out):
     discipline_name: str
     unit: str
     measure: str
-    age_class: str  # "" open
+    overall: bool  # the best of all age classes (entries without an age class count here only)
+    age_class: str  # "" for the overall row
     category: str
     result: str
     value: int
@@ -231,39 +236,52 @@ class Records(Out):
     items: list[Record]
 
 
+OVERALL = "\x00overall"  # the key of the overall row (no age class folds to it)
+
+
 def records(s: Session, lang: str, discipline_id: int | None = None) -> list[Record]:
+    """Per discipline and category the overall best and the best per age class; categories and classes match
+    whatever their case or accents (review of competitions, finding 9), shown in the first spelling met."""
     query = (select(CompEntry, CompEvent, CompDiscipline).join(CompEvent, CompEvent.id == CompEntry.event_id)
              .join(CompDiscipline, CompDiscipline.id == CompEntry.discipline_id)
-             .where(CompEntry.state == "started", CompEntry.value.is_not(None), CompDiscipline.measure != "place"))
+             .where(CompEntry.state == "started", CompEntry.value.is_not(None), CompDiscipline.measure != "place")
+             .order_by(CompEvent.start_date, CompEntry.id))
     if discipline_id is not None:
         query = query.where(CompEntry.discipline_id == discipline_id)
     best: dict[tuple[int, str, str], list[tuple[CompEntry, CompEvent, CompDiscipline]]] = {}
+    spelling: dict[str, str] = {}
     for entry, event, d in s.execute(query):
-        key = (d.id, entry.age_class, entry.category)
-        found = best.get(key)
         assert entry.value is not None  # noqa: S101 - filtered above
-        if found is None or rules.is_better(entry.value, found[0][0].value or 0, d.better):
-            best[key] = [(entry, event, d)]
-        elif entry.value == found[0][0].value:
-            found.append((entry, event, d))
+        spelling.setdefault(fold(entry.age_class), entry.age_class)
+        spelling.setdefault(fold(entry.category), entry.category)
+        keys = [(d.id, OVERALL, fold(entry.category))]
+        if entry.age_class:
+            keys.append((d.id, fold(entry.age_class), fold(entry.category)))
+        for key in keys:
+            found = best.get(key)
+            if found is None or rules.is_better(entry.value, found[0][0].value or 0, d.better):
+                best[key] = [(entry, event, d)]
+            elif entry.value == found[0][0].value:
+                found.append((entry, event, d))
     members = {m.id: core.name_of(m) for m in s.scalars(select(Member).where(Member.id.in_(
         {e.member_id for rows in best.values() for e, _, _ in rows if e.member_id})))}
     teams = {t.id: t.name for t in s.scalars(select(CompTeam).where(CompTeam.id.in_(
         {e.team_id for rows in best.values() for e, _, _ in rows if e.team_id})))}
     out = []
-    for (_, age_class, category), rows in best.items():
-        rows.sort(key=lambda r: (r[1].start_date, r[0].id))
+    for (_, age_key, category_key), rows in best.items():
         e0, _, d = rows[0]
+        overall = age_key == OVERALL
         out.append(Record(
-            discipline_id=d.id, discipline_name=d.name, unit=d.unit, measure=d.measure, age_class=age_class,
-            category=category, result=rules.format_value(e0.value, d.measure, d.decimals, lang), value=e0.value or 0,
+            discipline_id=d.id, discipline_name=d.name, unit=d.unit, measure=d.measure, overall=overall,
+            age_class="" if overall else spelling[age_key], category=spelling.get(category_key, ""),
+            result=rules.format_value(e0.value, d.measure, d.decimals, lang), value=e0.value or 0,
             holders=[Holder(entry_id=e.id, name=members.get(e.member_id, "") if e.member_id else
                             teams.get(e.team_id, "") if e.team_id else "", forgotten=e.forgotten,
                             team=e.team_id is not None, event_name=ev.name, start_date=ev.start_date, first=i == 0)
                      for i, (e, ev, _) in enumerate(rows)]))
-    order = {name.casefold(): i for i, name in enumerate(_class_order(s))}
-    out.sort(key=lambda r: (r.discipline_name.casefold(), order.get(r.age_class.casefold(), len(order)),
-                            r.age_class.casefold(), r.category.casefold()))
+    order = {fold(name): i for i, name in enumerate(_class_order(s))}
+    out.sort(key=lambda r: (fold(r.discipline_name), fold(r.category), not r.overall,
+                            order.get(fold(r.age_class), len(order)), fold(r.age_class)))
     return out
 
 
@@ -277,8 +295,8 @@ class RecordsIn(In):
     discipline_id: int | None = None
 
 
-@command("competition_records", "The club records: the best result per discipline, age class and category, with "
-         "who set it (and who equalled it later).", input=RecordsIn, output=Records, method="GET",
+@command("competition_records", "The club records: per discipline and category the overall best and the best per "
+         "age class, with who set it (and who equalled it later).", input=RecordsIn, output=Records, method="GET",
          path="/competitions/records", tag=TAG)
 def competition_records(ctx: Context, p: RecordsIn) -> Records:
     return Records(items=records(_require(ctx), ctx.lang, p.discipline_id))
@@ -306,60 +324,166 @@ def _deleted(lang: str) -> str:
     return message("comp_deleted_person", lang)
 
 
-@command("competition_export", "Results of a season, its ranking of members, or the club records as Excel or CSV.",
-         input=ExportIn, output=None, method="GET", path="/competitions/export", tag=TAG, write=False, audit=True)
-def competition_export(ctx: Context, p: ExportIn) -> FileResult:
+JOB = "competitions_file"
+KEEP_MINUTES = 60  # an unfetched file is deleted after this
+worker.MODULE_OF[JOB] = "competitions"
+
+
+@command("competition_export", "Make the results of a season, its ranking of members, or the club records as Excel "
+         "or CSV in the background (texts a spreadsheet would run as formulas are defused). Follow the job "
+         "(job_get), then fetch the file once within an hour (competition_download).", input=ExportIn,
+         output=worker.JobOut, method="POST", path="/competitions/export", tag=TAG)
+def competition_export(ctx: Context, p: ExportIn) -> BaseModel:
     s = _require(ctx)
-    lang = ctx.lang
-    year, first, last, label = season_bounds(s, p.season)
+    year, first, last, _ = season_bounds(s, p.season)
+    total = 1
+    if p.what == "results":
+        total = max(1, len(evaluate(s, first, last, department_id=p.department_id, with_bests=False,
+                                    group_ids=[p.group_id] if p.group_id is not None else None)[0]))
+    row = CompDownload(actor=ctx.actor, lang=ctx.lang, params=json.dumps({**p.model_dump(), "season": year}))
+    s.add(row)
+    s.flush()
+    ctx.audit_target = str(row.id)
+    return worker.job_out(worker.create(ctx, JOB, row.id, total), ctx.lang)
+
+
+def _expired(row: CompDownload) -> bool:
+    return datetime.now(UTC) - datetime.fromisoformat(row.created_at) > timedelta(minutes=KEEP_MINUTES)
+
+
+def _drop(s: Session, row: CompDownload) -> None:
+    if row.file_id is not None and (stored := s.get(StoredFile, row.file_id)) is not None:
+        filestore.delete(s, stored)
+    s.delete(row)
+
+
+@worker.housekeeping
+def clean_downloads() -> None:
+    """Files nobody fetched go after an hour (those still being made stay until their job ends)."""
+    limit = (datetime.now(UTC) - timedelta(minutes=KEEP_MINUTES)).replace(microsecond=0).isoformat()
+    with db.session(write=True) as s:
+        busy = select(Job.target_id).where(Job.kind == JOB, Job.finished_at.is_(None))
+        for row in s.scalars(select(CompDownload).where(CompDownload.created_at < limit,
+                                                        CompDownload.id.not_in(busy))):
+            _drop(s, row)
+
+
+@command("competition_download", "Fetch a file of competitions made in the background once (only who asked for it); "
+         "it is deleted then. Written to the audit log.", input=ById, output=None, method="GET",
+         path="/competitions/downloads/{id}", tag=TAG, write=True, audit=False)
+def competition_download(ctx: Context, p: ById) -> FileResult:
+    s = _require(ctx)
+    row = s.get(CompDownload, p.id)
+    if row is None or row.actor != ctx.actor:
+        raise NotFound()
+    if _expired(row):
+        raise CommandError("comp_file_gone", 410)
+    if row.file_id is None:
+        running = s.scalar(select(Job.id).where(Job.kind == JOB, Job.target_id == row.id,
+                                                Job.finished_at.is_(None)))
+        raise CommandError("comp_file_not_ready", 409) if running else NotFound()
+    stored = s.get(StoredFile, row.file_id)
+    if stored is None:
+        raise NotFound()
+    content = filestore.read(stored)
+    name, media, etag = stored.name, stored.media_type, stored.sha256[:16]
+    _drop(s, row)
+    audit(ctx, "competition_download", str(p.id))
+    return FileResult(content, media, etag, filename=name, headers={"Cache-Control": "no-store"})
+
+
+Made = tuple[bytes, str, str]  # content, media type, file name
+
+
+def make_file(s: Session, p: ExportIn, lang: str) -> Generator[int, None, Made]:
+    """The rows of the file, a competition at a time (yields how many are done), then the file. Personal bests are
+    worked out once for the whole file (review of competitions, finding 12)."""
+    _, first, last, label = season_bounds(s, p.season)
     t = lambda code: message(code, lang)  # noqa: E731
     rows: list[list[object]] = []
+    groups = [p.group_id] if p.group_id is not None else None
     if p.what == "records":
         head = [t("comp_col_discipline"), t("comp_col_age_class"), t("comp_col_category"), t("comp_col_result"),
                 t("comp_col_unit"), t("comp_col_name"), t("comp_col_competition"), t("comp_col_date")]
         for rec in records(s, lang):
             for h in rec.holders:
-                rows.append([rec.discipline_name, rec.age_class, rec.category, rec.result, rec.unit,
-                             h.name or _deleted(lang), h.event_name, date.fromisoformat(h.start_date)])
+                rows.append([rec.discipline_name, rec.age_class or t("comp_overall"), rec.category, rec.result,
+                             rec.unit, h.name or _deleted(lang), h.event_name, date.fromisoformat(h.start_date)])
         title, name = t("comp_sheet_records"), "club-records"
     elif p.what == "ranking":
-        _, ranking, _, _, _, _ = evaluate(s, first, last, department_id=p.department_id,
-                                          group_ids=[p.group_id] if p.group_id is not None else None)
+        ranking = evaluate(s, first, last, department_id=p.department_id, group_ids=groups)[1]
         head = [t("comp_col_name"), t("comp_col_starts"), t("comp_col_gold"), t("comp_col_silver"),
-                t("comp_col_bronze"),
-                t("comp_col_pbs")]
+                t("comp_col_bronze"), t("comp_col_pbs")]
         rows = [[x.name, x.starts, *x.medals, x.pbs] for x in ranking]
         title, name = t("comp_sheet_ranking"), f"ranking-{label.replace('/', '-')}"
     else:
         currency = club_settings.currency(s)
-        events, _, _, _, _, _ = evaluate(s, first, last, department_id=p.department_id,
-                                         group_ids=[p.group_id] if p.group_id is not None else None)
+        events = evaluate(s, first, last, department_id=p.department_id, group_ids=groups, with_bests=False)[0]
         head = [t("comp_col_date"), t("comp_col_competition"), t("comp_col_place_of"), t("comp_col_kind"),
                 t("comp_col_level"), t("comp_col_name"), t("comp_col_discipline"), t("comp_col_category"),
                 t("comp_col_age_class"), t("comp_col_state"), t("comp_col_rank"), t("comp_col_result"),
-                t("comp_col_unit"),
-                t("comp_col_pb"), f"{t('comp_col_fee')} ({currency})", t("comp_col_note")]
-        for ev in sorted(events, key=lambda e: (e.start_date, e.id)):
-            for o in core.entry_outs(s, core.sorted_entries(s, ev.id), lang):
+                t("comp_col_unit"), t("comp_col_pb"), f"{t('comp_col_fee')} ({currency})", t("comp_col_note")]
+        entries = {ev.id: core.sorted_entries(s, ev.id) for ev in events}
+        pbs = core.personal_bests(s, {(x.member_id, x.discipline_id) for es in entries.values() for x in es
+                                      if x.member_id and x.discipline_id})
+        for done, ev in enumerate(sorted(events, key=lambda e: (e.start_date, e.id)), start=1):
+            for o in core.entry_outs(s, entries[ev.id], lang, pbs=pbs):
                 rows.append([date.fromisoformat(ev.start_date), ev.name, ev.place, _label("kind", ev.kind, lang),
                              _label("level", ev.level, lang), o.name or _deleted(lang), o.discipline_name,
                              o.category, o.age_class, _label("state", o.state, lang), o.place, o.result, o.unit,
                              t("comp_yes") if o.pb else "",
                              None if o.fee is None else float(money.to_decimal(o.fee, currency)), o.note])
+            yield done
         title, name = t("comp_sheet_results"), f"results-{label.replace('/', '-')}"
     if p.format == "csv":
         w = sheets.CsvWriter(p.encoding, p.delimiter)
         w.row(head)
         for line in rows:
             w.row(line)
-        content, media, ext = w.bytes(), "text/csv; charset=" + p.encoding, "csv"
-    else:
-        book = sheets.XlsxWriter(lang)
-        book.add_sheet(title, head)
-        for line in rows:
-            book.row(line)
-        content, media, ext = book.bytes(), sheets.XLSX_MEDIA, "xlsx"
-    return FileResult(content, media, hashlib.sha256(content).hexdigest()[:16], filename=f"{name}.{ext}")
+        return w.bytes(), "text/csv; charset=" + p.encoding, f"{name}.csv"
+    book = sheets.XlsxWriter(lang)
+    book.add_sheet(title, head)
+    for line in rows:
+        book.row(line)
+    return book.bytes(), sheets.XLSX_MEDIA, f"{name}.xlsx"
+
+
+@worker.handler(JOB)
+def download_job(run_: worker.Run) -> Iterator[worker.Step]:
+    """Make the file asked for (progress after each competition), then store it encrypted and temporary."""
+    with db.session() as s:
+        row = s.get(CompDownload, run_.target_id)
+        if row is None:
+            return
+        asked, lang = ExportIn.model_validate(json.loads(row.params)), row.lang
+        making = make_file(s, asked, lang)
+        while True:
+            yield worker.Step(JOB, 0.0)
+            try:
+                done = next(making)
+            except StopIteration as finished:
+                content, media, name = finished.value
+                break
+            _progress(run_.job_id, done)
+
+    def save(s: Session) -> None:
+        row = s.get(CompDownload, run_.target_id)
+        if row is None:  # cleaned up meanwhile
+            return
+        stored = filestore.store().save(s, name, media, content, encrypt=True, owner=f"comp_download:{row.id}",
+                                        temporary=True)
+        row.file_id = stored.id
+
+    worker.write(save)
+
+
+def _progress(job_id: int, done: int) -> None:
+    def save(s: Session) -> None:
+        job = s.get(Job, job_id)
+        if job is not None:
+            job.done = min(done, job.total)
+
+    worker.write(save)
 
 
 # --- the coach's groups ----------------------------------------------------------------------------------------------

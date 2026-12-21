@@ -22,7 +22,7 @@ const load = () =>
   });
 onMounted(load);
 
-const fresh = (): Form => ({ name: "", measure: "time", unit: "", decimals: 2, better: "lower", team: false, active: true, sort: 0, used: 0 });
+const fresh = (): Form => ({ name: "", measure: "time", unit: "", decimals: 2, better: "lower", allow_negative: false, team: false, active: true, sort: 0, used: 0 });
 function measureChanged(m: Measure): void {
   if (!form.value) return;
   form.value.better = m === "time" ? "lower" : "higher";
@@ -76,6 +76,7 @@ async function remove(): Promise<void> {
         </label>
         <label class="field"><span>{{ t("competitions.sort") }}</span><input v-model.number="form.sort" type="number" /></label>
       </div>
+      <label v-if="form.measure === 'points' || form.measure === 'number'" class="check"><input v-model="form.allow_negative" type="checkbox" :disabled="form.used > 0" /> {{ t("competitions.allowNegative") }}</label>
       <label class="check"><input v-model="form.team" type="checkbox" :disabled="form.used > 0" /> {{ t("competitions.teamDiscipline") }}</label>
       <label class="check"><input v-model="form.active" type="checkbox" /> {{ t("competitions.active") }}</label>
       <p v-if="form.used" class="muted">{{ t("competitions.usedNote", [form.used]) }}</p>
@@ -103,6 +104,9 @@ async function remove(): Promise<void> {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+.row strong {
+  overflow-wrap: anywhere;
 }
 .row {
   display: flex;

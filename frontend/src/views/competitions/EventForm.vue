@@ -75,7 +75,7 @@ function submit(): void {
         </select>
       </label>
     </div>
-    <label class="field"><span>{{ t("competitions.note") }}</span><textarea v-model="f.note" rows="2" maxlength="1000" /></label>
+    <label v-if="admin" class="field"><span>{{ t("competitions.note") }}</span><textarea v-model="f.note" rows="2" maxlength="1000" /></label>
     <label v-if="admin" class="check"><input v-model="f.results_public" type="checkbox" /> {{ t("competitions.resultsPublic") }}</label>
     <div class="actions">
       <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>

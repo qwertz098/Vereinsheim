@@ -64,14 +64,19 @@ def age_class(classes: Iterable[AgeClass], birth_date: str | None, day: date, ba
 
 # --- values ----------------------------------------------------------------------------------------------------------
 
-_NUMBER = re.compile(r"^(\d{1,12})(?:[.,](\d{1,3}))?$")
-_TIME = re.compile(r"^(?:(?:(\d{1,3}):)?(\d{1,3}):)?(\d{1,5})(?:[.,](\d{1,3}))?$")
+_NUMBER = re.compile(r"^(-?)(\d{1,12})(?:([.,])(\d{1,3}))?$")
+# after a colon always two digits ("1:02.35", "1:02:03"); the first part may be longer ("75:00" minutes)
+_TIME = re.compile(r"^(?:(\d{1,3}):(?=\d{2}:))?(?:(\d{1,3}):)?(\d{1,5})(?:([.,])(\d{1,3}))?$")
+THOUSANDS = {"en": ",", "de": "."}  # the language's thousands separator: "1,234" in English is not 1.234
 
 
-def parse(text: str, measure: Measure, decimals: int) -> int:
-    """A typed result as thousandths of the unit. Times: "12.34", "1:02.35", "1:02:03" (hours, minutes, seconds; the
-    seconds below 60 once minutes are given); other measures a number with "." or "," as decimal mark, no thousands
-    separators. Raises ValueError (a text the caller shows) for anything else or for more decimals than allowed."""
+def parse(text: str, measure: Measure, decimals: int, lang: str = "en", negative: bool = False) -> int:
+    """A typed result as thousandths of the unit. Times: "12.34", "1:02.35", "1:02:03" (hours, minutes, seconds; two
+    digits after each colon, below 60); other measures a number with "." or "," as decimal mark, no thousands
+    separators, below zero only with `negative` (points of a discipline that allows it). Raises ValueError (a text the
+    caller shows): "format"; "decimals" for more decimals than allowed (never rounded); "ambiguous" for the language's
+    thousands separator followed by exactly three digits ("1,234" in English, "1.234" in German), which could mean a
+    thousand; "zero" for a time of nothing."""
     raw = text.strip().replace(" ", "")
     if measure == "place":
         raise ValueError("place_only")
@@ -79,23 +84,31 @@ def parse(text: str, measure: Measure, decimals: int) -> int:
         m = _TIME.match(raw)
         if not m:
             raise ValueError("format")
-        hours, minutes, seconds, fraction = m.groups()
-        if minutes is not None and int(seconds) >= 60:
+        hours, minutes, seconds, mark, fraction = m.groups()
+        if minutes is not None and (len(seconds) != 2 or int(seconds) >= 60):
             raise ValueError("format")
-        if hours is not None and int(minutes) >= 60:
+        if hours is not None and (minutes is None or len(minutes) != 2 or int(minutes) >= 60):
             raise ValueError("format")
         whole = int(hours or 0) * 3600 + int(minutes or 0) * 60 + int(seconds)
+        sign = 1
     else:
         m = _NUMBER.match(raw)
         if not m:
             raise ValueError("format")
-        whole, fraction = int(m.group(1)), m.group(2)
+        minus, digits, mark, fraction = m.groups()
+        if minus and not negative:
+            raise ValueError("format")
+        whole, sign = int(digits), -1 if minus else 1
     if fraction is not None and len(fraction) > decimals:
         raise ValueError("decimals")
+    if fraction is not None and len(fraction) == 3 and mark == THOUSANDS.get(lang):
+        raise ValueError("ambiguous")
     value = whole * SCALE + int((fraction or "").ljust(3, "0"))
     if value > MAX_VALUE:
         raise ValueError("format")
-    return value
+    if measure == "time" and value == 0:
+        raise ValueError("zero")
+    return sign * value
 
 
 def _fraction(value: int, decimals: int, mark: str) -> str:
@@ -110,6 +123,8 @@ def format_value(value: int | None, measure: str, decimals: int, lang: str = "en
     if value is None or measure == "place":
         return ""
     mark = "," if lang == "de" else "."
+    if value < 0:
+        return "-" + format_value(-value, measure, decimals, lang)
     whole = value // SCALE
     if measure == "time":
         hours, rest = divmod(whole, 3600)

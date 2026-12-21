@@ -658,7 +658,8 @@
     "shareHint": "Permanent short link to this date:",
     "results": "Results",
     "participant": "Participant",
-    "dsq": "DSQ"
+    "dsq": "DSQ",
+    "team": "Team"
   },
   "homepage": {
     "open": "Open the website",
@@ -2777,7 +2778,8 @@
       "evaluation": "Evaluation",
       "records": "Club records",
       "disciplines": "Disciplines",
-      "settings": "Settings"
+      "settings": "Settings",
+      "links": "Coach links"
     },
     "kinds": {
       "league": "League match",
@@ -2941,6 +2943,10 @@
     "coachTooOld": "Entries can be changed up to {0} days after a competition; the board corrects older ones.",
     "groupLine": "{0} competitions, {1} starts, places 1/2/3: {2}, {3} personal bests",
     "eventName": "Name of the competition",
-    "kindsLabel": "Kinds (one per line)"
+    "kindsLabel": "Kinds (one per line)",
+    "allowNegative": "Values below zero (penalties)",
+    "overall": "Overall",
+    "linkAnyway": "Link it anyway",
+    "makeAnyway": "Make a new date anyway"
   }
 }

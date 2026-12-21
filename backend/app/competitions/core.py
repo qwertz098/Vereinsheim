@@ -20,8 +20,9 @@ from .. import money
 from .. import settings as club_settings
 from ..archive import on_forget
 from ..commands import CommandError, NotFound
+from ..dates import today
 from ..db import fold
-from ..members import group_current, member_current
+from ..members import BIRTH_DATE_HOOKS, group_current, member_current
 from ..models import Department, Member, MemberGroup, SportGroup, utcnow
 from ..schemas import In, Line, Name, Out
 from . import rules
@@ -48,7 +49,9 @@ class TeamOut(Out):
     members: list[PersonRef]
 
 
-class EntryOut(Out):
+class EntryBase(Out):
+    """An entry as coaches see it: no entry fee, no note of the board (review of competitions, finding 1)."""
+
     id: int
     event_id: int
     member_id: int | None
@@ -68,14 +71,19 @@ class EntryOut(Out):
     place: int | None
     value: int | None  # thousandths of the unit
     result: str  # the value as typed back, in the reader's language
-    fee: int | None
-    note: str
     medal: int  # 1, 2, 3 or 0
     pb: bool  # a personal best when it happened
     updated_at: str
 
 
-class EventOut(Out):
+class EntryOut(EntryBase):
+    fee: int | None
+    note: str
+
+
+class EventBase(Out):
+    """A competition as coaches see it: no entry fees, no note of the board."""
+
     id: int
     name: str
     start_date: str
@@ -89,16 +97,37 @@ class EventOut(Out):
     group_name: str
     hp_event_id: int | None
     results_public: bool
-    note: str
     entries: int  # starts (entries of members and teams)
     medals: list[int]  # gold, silver, bronze
-    fees: int  # entry fees together (informational)
     updated_at: str
 
 
-class EventDetail(EventOut):
+class EventOut(EventBase):
+    note: str
+    fees: int  # entry fees together (informational)
+
+
+class Suggestions(Out):
+    categories: list[str]  # used so far (one spelling each, case and accents do not count)
+    age_classes: list[str]  # of the settings
+
+
+class EventDetail(EventOut, Suggestions):
     items: list[EntryOut]
     teams: list[TeamOut]
+
+
+class CoachDetail(EventBase, Suggestions):
+    items: list[EntryBase]
+    teams: list[TeamOut]
+
+
+def suggestions(s: Session) -> Suggestions:
+    seen: dict[str, str] = {}
+    for c in s.scalars(select(CompEntry.category).where(CompEntry.category != "").distinct()):
+        seen.setdefault(fold(c), c)
+    return Suggestions(categories=sorted(seen.values(), key=fold),
+                       age_classes=[c.name for c in load_settings(s).age_classes])
 
 
 def name_of(m: Member) -> str:
@@ -160,7 +189,8 @@ def personal_bests(s: Session, pairs: Iterable[tuple[int, int]], until: str | No
     return out
 
 
-def entry_outs(s: Session, entries: list[CompEntry], lang: str) -> list[EntryOut]:
+def entry_outs(s: Session, entries: list[CompEntry], lang: str, pbs: set[int] | None = None) -> list[EntryOut]:
+    """Outputs of entries; `pbs`: the personal bests worked out already (a file of a whole season)."""
     if not entries:
         return []
     members = {m.id: m for m in s.scalars(select(Member).where(
@@ -169,7 +199,8 @@ def entry_outs(s: Session, entries: list[CompEntry], lang: str) -> list[EntryOut
         CompTeam.id.in_({e.team_id for e in entries if e.team_id})))}
     disciplines = {d.id: d for d in s.scalars(select(CompDiscipline).where(
         CompDiscipline.id.in_({e.discipline_id for e in entries if e.discipline_id})))}
-    pbs = personal_bests(s, {(e.member_id, e.discipline_id) for e in entries if e.member_id and e.discipline_id})
+    if pbs is None:
+        pbs = personal_bests(s, {(e.member_id, e.discipline_id) for e in entries if e.member_id and e.discipline_id})
     out = []
     for e in entries:
         m = members.get(e.member_id) if e.member_id else None
@@ -215,8 +246,8 @@ def team_outs(s: Session, event_id: int) -> list[TeamOut]:
 
 def detail(s: Session, event: CompEvent, lang: str) -> EventDetail:
     head = event_outs(s, [event])[0]
-    return EventDetail(**head.model_dump(), items=entry_outs(s, sorted_entries(s, event.id), lang),
-                       teams=team_outs(s, event.id))
+    return EventDetail(**head.model_dump(), **suggestions(s).model_dump(),
+                       items=entry_outs(s, sorted_entries(s, event.id), lang), teams=team_outs(s, event.id))
 
 
 def event_for(s: Session, event_id: int) -> CompEvent:
@@ -228,7 +259,9 @@ def event_for(s: Session, event_id: int) -> CompEvent:
 
 # --- competitions ----------------------------------------------------------------------------------------------------
 
-class EventFields(In):
+class EventInBase(In):
+    """The fields of a competition a coach may send (no note: that is the board's)."""
+
     name: Name
     start_date: date
     end_date: date | None = None  # the last day; none: one day
@@ -237,13 +270,16 @@ class EventFields(In):
     level: Line = ""
     department_id: int | None = None
     group_id: int | None = None  # the group whose coaches look after it (their link); its department by default
-    note: Note = ""
 
     @model_validator(mode="after")
-    def _order(self) -> "EventFields":
+    def _order(self) -> "EventInBase":
         if self.end_date is not None and self.end_date < self.start_date:
             raise CommandError("comp_bad_dates", 400)
         return self
+
+
+class EventFields(EventInBase):
+    note: Note = ""
 
 
 def _in_list(value: str, allowed: list[str], old: str) -> None:
@@ -251,7 +287,7 @@ def _in_list(value: str, allowed: list[str], old: str) -> None:
         raise CommandError("comp_unknown_choice", 400, value)
 
 
-def apply_event(s: Session, e: CompEvent, p: EventFields) -> None:
+def apply_event(s: Session, e: CompEvent, p: EventInBase) -> None:
     cfg = load_settings(s)
     _in_list(p.kind, cfg.kinds, e.kind if e.id else "")
     _in_list(p.level, cfg.levels, e.level if e.id else "")
@@ -267,7 +303,9 @@ def apply_event(s: Session, e: CompEvent, p: EventFields) -> None:
     moved = e.id is not None and e.start_date != p.start_date.isoformat()
     e.name, e.start_date = p.name, p.start_date.isoformat()
     e.end_date = p.end_date.isoformat() if p.end_date and p.end_date != p.start_date else None
-    e.place, e.kind, e.level, e.note = p.place, p.kind, p.level, p.note
+    e.place, e.kind, e.level = p.place, p.kind, p.level
+    if isinstance(p, EventFields):
+        e.note = p.note
     e.department_id, e.group_id = department, p.group_id
     if e.id is None:
         s.add(e)
@@ -357,7 +395,9 @@ def team_for(s: Session, e: CompEvent, team_id: int) -> CompTeam:
 
 # --- entries ---------------------------------------------------------------------------------------------------------
 
-class EntryFields(In):
+class EntryInBase(In):
+    """The fields of an entry a coach may send (no fee and no note: the board's)."""
+
     member_id: int | None = None
     team_id: int | None = None
     discipline_id: int | None = None
@@ -366,14 +406,22 @@ class EntryFields(In):
     state: rules.State = "planned"
     place: int | None = Field(default=None, ge=1, le=100000)
     result: ResultText = ""  # as typed ("1:02,35", "5.43"); "": none
-    fee: int | None = Field(default=None, ge=0, le=MAX_FEE)
+
+
+class EntryFields(EntryInBase):
+    fee: int | None = Field(default=None, ge=0)  # at most MAX_FEE, unless it is the one stored (currency change)
     note: Note = ""
 
 
-def save_entry(s: Session, e: CompEvent, entry: CompEntry | None, p: EntryFields, actor: str, *,
+def save_entry(s: Session, e: CompEvent, entry: CompEntry | None, p: EntryInBase, actor: str, lang: str, *,
                group_only: bool) -> CompEntry:
-    """Add or change an entry after every check; `group_only`: the person must be in the event's group that day."""
-    if (p.member_id is None) == (p.team_id is None):
+    """Add or change an entry after every check; `group_only`: the person must be in the event's group that day.
+    An entry of a deleted person keeps having nobody: its state, place and result can still be corrected."""
+    forgotten = entry is not None and entry.forgotten
+    if forgotten:
+        if p.member_id is not None or p.team_id is not None:
+            raise CommandError("comp_forgotten_fixed", 409)
+    elif (p.member_id is None) == (p.team_id is None):
         raise CommandError("comp_one_entrant", 400)
     if p.team_id is not None:
         team_for(s, e, p.team_id)
@@ -391,29 +439,43 @@ def save_entry(s: Session, e: CompEvent, entry: CompEntry | None, p: EntryFields
         if d is None or d.measure == "place":
             raise CommandError("comp_no_value", 400)
         try:
-            value = rules.parse(p.result, d.measure, d.decimals)  # type: ignore[arg-type]
+            value = rules.parse(p.result, d.measure, d.decimals, lang, d.allow_negative)  # type: ignore[arg-type]
         except ValueError as exc:
             if str(exc) == "decimals":
                 raise CommandError("comp_too_many_decimals", 400, d.decimals) from exc
+            if str(exc) == "ambiguous":
+                raise CommandError("comp_ambiguous_result", 400, p.result) from exc
+            if str(exc) == "zero":
+                raise CommandError("comp_zero_time", 400) from exc
             raise CommandError("comp_bad_result", 400, p.result) from exc
     if (p.place is not None or value is not None) and p.state != "started":
         raise CommandError("comp_result_needs_start", 400)
-    same = select(CompEntry.id).where(
-        CompEntry.event_id == e.id, CompEntry.category == p.category,
-        CompEntry.member_id == p.member_id if p.member_id is not None else CompEntry.team_id == p.team_id,
-        CompEntry.discipline_id.is_(None) if p.discipline_id is None else CompEntry.discipline_id == p.discipline_id)
-    if entry is not None:
-        same = same.where(CompEntry.id != entry.id)
-    if s.scalar(same.limit(1)) is not None:
-        raise CommandError("comp_entry_duplicate", 409)
+    if not forgotten:
+        same = select(CompEntry.id).where(
+            CompEntry.event_id == e.id, func.vh_fold(CompEntry.category) == fold(p.category),
+            CompEntry.member_id == p.member_id if p.member_id is not None else CompEntry.team_id == p.team_id,
+            CompEntry.discipline_id.is_(None) if p.discipline_id is None
+            else CompEntry.discipline_id == p.discipline_id)
+        if entry is not None:
+            same = same.where(CompEntry.id != entry.id)
+        if s.scalar(same.limit(1)) is not None:
+            raise CommandError("comp_entry_duplicate", 409)
+    if isinstance(p, EntryFields) and p.fee is not None and p.fee > MAX_FEE and (entry is None or p.fee != entry.fee):
+        raise CommandError("comp_fee_too_high", 400)  # a fee grown by a currency change may be saved unchanged
     if entry is None:
         entry = CompEntry(event_id=e.id, created_by=actor)
         s.add(entry)
-    entry.member_id, entry.team_id, entry.discipline_id = p.member_id, p.team_id, p.discipline_id
-    entry.category, entry.state, entry.place, entry.value = p.category, p.state, p.place, value
-    entry.fee, entry.note = p.fee, p.note
+    if not forgotten:
+        entry.member_id, entry.team_id = p.member_id, p.team_id
+    entry.discipline_id = p.discipline_id
+    entry.category = _spelling(s, p.category)
+    entry.state, entry.place, entry.value = p.state, p.place, value
+    if isinstance(p, EntryFields):  # a coach's save keeps the board's fee and note
+        entry.fee, entry.note = p.fee, p.note
     if p.age_class is not None:
-        entry.age_class, entry.age_class_by_hand = p.age_class, True
+        entry.age_class, entry.age_class_by_hand = _class_spelling(s, p.age_class), True
+    elif forgotten:
+        entry.age_class_by_hand = False  # the class worked out before stays; there is no birth date any more
     else:
         entry.age_class_by_hand = False
         entry.age_class = ""
@@ -426,6 +488,34 @@ def save_entry(s: Session, e: CompEvent, entry: CompEntry | None, p: EntryFields
     return entry
 
 
+def _spelling(s: Session, category: str) -> str:
+    """The spelling used before for the same category (case and accents do not count), so "Women" and "women" are
+    one (review of competitions, finding 9)."""
+    if not category:
+        return ""
+    found = s.scalar(select(CompEntry.category).where(func.vh_fold(CompEntry.category) == fold(category)).limit(1))
+    return found or category
+
+
+def _class_spelling(s: Session, name: str) -> str:
+    """An age class typed by hand in the settings' spelling when it is one of them."""
+    return next((c.name for c in load_settings(s).age_classes if fold(c.name) == fold(name)), name)
+
+
+def refresh_from(s: Session, day: str, member_id: int | None = None) -> None:
+    """Age classes worked out from birth dates, of competitions from `day` on (those set by hand stay): after the
+    class list or how the age is counted changed, or a member's birth date (review of competitions, finding 7).
+    Earlier competitions keep the classes they were held in."""
+    cfg = load_settings(s)
+    query = (select(CompEntry, Member.birth_date, CompEvent.start_date).join(Member, Member.id == CompEntry.member_id)
+             .join(CompEvent, CompEvent.id == CompEntry.event_id)
+             .where(CompEvent.start_date >= day, CompEntry.age_class_by_hand.is_(False)))
+    if member_id is not None:
+        query = query.where(CompEntry.member_id == member_id)
+    for entry, birth, first in s.execute(query):
+        entry.age_class = rules.age_class(classes(cfg), birth, date.fromisoformat(first), cfg.age_basis)
+
+
 def entry_for(s: Session, e: CompEvent, entry_id: int) -> CompEntry:
     entry = s.get(CompEntry, entry_id)
     if entry is None or entry.event_id != e.id:
@@ -435,11 +525,20 @@ def entry_for(s: Session, e: CompEvent, entry_id: int) -> CompEntry:
 
 # --- deleted members, currency ---------------------------------------------------------------------------------------
 
+def birth_date_changed(s: Session, member_id: int) -> None:
+    """A corrected birth date changes the age classes of the member's coming competitions."""
+    refresh_from(s, today().isoformat(), member_id)
+
+
+BIRTH_DATE_HOOKS.append(birth_date_changed)
+
+
 @on_forget
 def forget_member(s: Session, member_id: int) -> None:
     """A member is deleted for good: their results stay without the person ("(deleted person)"), so result lists,
     medal counts and club records keep their history (decisions 2026-12-21); they leave every team."""
-    s.execute(update(CompEntry).where(CompEntry.member_id == member_id).values(member_id=None, forgotten=True))
+    s.execute(update(CompEntry).where(CompEntry.member_id == member_id).values(member_id=None, forgotten=True,
+                                                                                 note=""))
     s.execute(delete(CompTeamMember).where(CompTeamMember.member_id == member_id))
 
 
