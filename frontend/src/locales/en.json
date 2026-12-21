@@ -386,6 +386,8 @@
   "fees": {
     "tabs": {
       "runs": "Fee runs",
+      "open": "Open items",
+      "import": "Bank statement",
       "rates": "Rates",
       "settings": "Settings"
     },
@@ -500,7 +502,8 @@
         "cash": "Pays in cash: gets a payment request, not in the SEPA file.",
         "transfer": "Pays by transfer: gets a payment request.",
         "cashNoSepa": "Pays in cash: gets a payment request.",
-        "iban_not_sepa": "IBAN from outside SEPA (entered without direct debit): no direct debit; enter a SEPA IBAN or set the payment method to transfer."
+        "iban_not_sepa": "IBAN from outside SEPA (entered without direct debit): no direct debit; enter a SEPA IBAN or set the payment method to transfer.",
+        "return_stop": "Last debit came back: payment request until a new mandate"
       },
       "recalculate": "Compute again",
       "collectionDate": "Collection date",
@@ -513,7 +516,8 @@
       "kind": "Run",
       "kinds": {
         "main": "Main run",
-        "supplement": "Supplementary run"
+        "supplement": "Supplementary run",
+        "extra": "Further claims"
       },
       "supplementHint": "A supplementary run collects what the final runs of the period have not: for members who joined after the main run.",
       "fileSummary": "The SEPA file collects {0} on {2} ({1} payers).",
@@ -583,7 +587,10 @@
         "debit": "direct debit {0}",
         "transfer": "transfer {0}",
         "cash": "cash {0}"
-      }
+      },
+      "extraLabel": "Further claims of {0}",
+      "carryLine": "open amount {0} – {1}",
+      "carryNotice": "{n} direct debit takes open amounts of earlier runs along: tell that payer the amount before the collection date. | {n} direct debits take open amounts of earlier runs along: tell those payers the amount before the collection date."
     }
   },
   "site": {
@@ -2293,6 +2300,230 @@
     "files": {
       "making": "Making the file: {0} of {1} …",
       "save": "Save: {0}"
+    }
+  },
+  "payments": {
+    "confirmUndo": "Undo this entry?",
+    "claim": "Claim",
+    "state": {
+      "expected": "expected",
+      "open": "open",
+      "part": "part paid",
+      "paid": "paid",
+      "credit": "credit",
+      "returned": "returned",
+      "written_off": "written off",
+      "carried": "carried over"
+    },
+    "amount": "Amount",
+    "paid": "Paid",
+    "credit": "Credit",
+    "open": "Open",
+    "dueOn": "Due on",
+    "method": {
+      "sepa": "Direct debit",
+      "transfer": "Transfer",
+      "cash": "Cash"
+    },
+    "returnedBecause": "The debit came back: {0} ({1}).",
+    "reasons": {
+      "AC01": "account number wrong",
+      "AC04": "account closed",
+      "AC06": "account blocked",
+      "AC13": "consumer account (B2B debit)",
+      "AG01": "debits not allowed on this account",
+      "AG02": "wrong operation code",
+      "AM04": "insufficient funds",
+      "AM05": "collected twice",
+      "BE05": "creditor unknown",
+      "CNOR": "creditor bank not reachable",
+      "DNOR": "debtor bank not reachable",
+      "FF01": "file format wrong",
+      "MD01": "no mandate",
+      "MD02": "mandate data missing or wrong",
+      "MD06": "refund requested by the payer",
+      "MD07": "payer deceased",
+      "MS02": "refused by the payer",
+      "MS03": "reason not given",
+      "RC01": "BIC wrong",
+      "RR01": "account or ID missing (regulatory)",
+      "RR02": "name or address of the payer missing",
+      "RR03": "name or address of the club missing",
+      "RR04": "regulatory reason",
+      "SL01": "blocked by the payer's bank (creditor block)"
+    },
+    "payerStopped": "This payer's last debit came back for a reason that rules out debiting again. Their next fee run asks with a payment request, until a new mandate is entered.",
+    "expectedHint": "The debit is on its way. A few business days after the collection date (settings) it counts as collected, unless a return is recorded.",
+    "lineKind": {
+      "person": "fee",
+      "family": "family fee",
+      "admission": "admission fee",
+      "carry": "open amount carried over",
+      "claim": "further claim"
+    },
+    "date": "Date",
+    "way": "Way",
+    "note": "Note",
+    "ways": {
+      "sepa": "Direct debit",
+      "transfer": "Transfer",
+      "cash": "Cash",
+      "correction": "Correction",
+      "return": "Return debit",
+      "refund": "Refund",
+      "write_off": "Write-off",
+      "carry": "Carried over",
+      "credit": "Credit moved"
+    },
+    "assumed": "taken as collected",
+    "imported": "from a bank statement",
+    "carriedTo": "(into fee run {0})",
+    "receipt": "Receipt {0}",
+    "undo": "Undo",
+    "noEntries": "No payments yet.",
+    "reminderOn": "Reminder {0} on {1} ({2})",
+    "remindWay": {
+      "email": "by e-mail",
+      "print": "to print"
+    },
+    "record": "Record payment",
+    "recordReturn": "Record return debit",
+    "writeOff": "Write off",
+    "moveCredit": "Move credit",
+    "reminderPdf": "Reminder {0} as PDF",
+    "lower": "Lowers what was received",
+    "cashHint": "A cash payment gets a numbered receipt (PDF) for the payer.",
+    "refundHint": "Money paid back to the payer (for example a credit).",
+    "payHint": "More than is open leaves a credit; less leaves the claim part paid.",
+    "reason": "Reason (SEPA code)",
+    "returnFee": "Return fee",
+    "feeBySettings": "as the settings say",
+    "feeYes": "charge",
+    "feeNo": "do not charge",
+    "feeAmount": "Fee",
+    "returnHint": "The claim is owed again. A fee becomes a further claim: with the payer's next fee run, or asked for at once (settings).",
+    "writeOffWhy": "Why",
+    "writeOffHint": "Writes off {0}; it no longer counts as owed. Undo by deleting the entry.",
+    "creditTo": "To the claim",
+    "filter": {
+      "state": "Show",
+      "from": "Periods from",
+      "to": "up to",
+      "states": {
+        "owed": "Owed",
+        "overdue": "Overdue",
+        "expected": "Debits on their way",
+        "open": "Open",
+        "part": "Part paid",
+        "returned": "Returned",
+        "credit": "Credit",
+        "paid": "Paid",
+        "written_off": "Written off",
+        "carried": "Carried over",
+        "all": "All"
+      }
+    },
+    "totals": {
+      "count": "{n} claim | {n} claims",
+      "overdue": "{n} overdue | {n} overdue"
+    },
+    "none": "No claims with this filter.",
+    "chooseAll": "Choose all owed claims",
+    "period": "Period",
+    "stateCol": "State",
+    "choose": "Choose {0}",
+    "overdue": "overdue",
+    "level": "Level {0}",
+    "reminderDue": "reminder due",
+    "reminders": "Reminders",
+    "remindHint": "Choose claims above (or those due for a reminder), then remind by e-mail or as one PDF to print. Each reminder asks for what is still open and is noted at the claim.",
+    "chooseDue": "Choose those due",
+    "levelLabel": "Level",
+    "remindBy": "Way",
+    "payBy": "Pay by",
+    "remindChosen": "Remind {n} payer | Remind {n} payers",
+    "confirmRemindEmail": "Send a level {level} reminder by e-mail to {n} payer? | Send level {level} reminders by e-mail to {n} payers?",
+    "confirmRemindPrint": "Make a level {level} reminder for {n} payer to print? | Make level {level} reminders for {n} payers to print?",
+    "remindSent": "Reminder on its way to {n} payer ({without} without e-mail: print theirs). | Reminders on their way to {n} payers ({without} without e-mail: print theirs).",
+    "export": "Open items as",
+    "exportDownload": "Download",
+    "further": {
+      "title": "Further claims waiting",
+      "hint": "Return fees and charges entered by hand. The payer's next fee run takes them along; or ask for them at once with a payment request.",
+      "none": "None waiting.",
+      "requestNow": "Ask for all at once",
+      "add": "Add a claim",
+      "payer": "Who pays",
+      "what": "What for",
+      "confirmDelete": "Delete this further claim?",
+      "confirmRequest": "Ask for {n} claim now with a payment request? | Ask for {n} claims now with payment requests?",
+      "returnFee": "Return debit fee ({0})",
+      "short": "further claims"
+    },
+    "import": {
+      "title": "Bank statement",
+      "hint": "Export the statement from online banking as CAMT (camt.053 or camt.054, XML) or MT940 and choose the file. Vereinsheim suggests the claim for each booking; nothing is booked before you confirm, and a booking is never booked twice.",
+      "file": "File",
+      "read": "Read",
+      "sample": "Sample statement",
+      "reading": "Reading … {0} of {1}",
+      "statement": "Statement",
+      "book": "Book",
+      "from": "From / text",
+      "claim": "Claim",
+      "bookOne": "Book {0}",
+      "booked": "booked",
+      "return": "Return debit {0}, bank charges {1}",
+      "problem": {
+        "not_booked": "not booked by the bank yet",
+        "currency": "other currency",
+        "booked_before": "booked before",
+        "twice": "twice in the file"
+      },
+      "notOurs": "paid out by the club",
+      "collection": "Collection of the fee run {0}",
+      "noClaim": "— no claim —",
+      "how": {
+        "reference": "by the reference",
+        "end_to_end": "by the debit's end-to-end id",
+        "mandate": "by mandate and amount (check)",
+        "file": "by the SEPA file",
+        "file_amount": "by the run's total near its date (check)",
+        "name_amount": "by name and amount (check)"
+      },
+      "bookChosen": "Book {n} entry | Book {n} entries",
+      "list": "Statements read",
+      "none": "None in the last 30 days.",
+      "status": {
+        "reading": "being read",
+        "ready": "ready to book",
+        "booked": "booked",
+        "failed": "not readable"
+      },
+      "counts": "{0} of {1} booked",
+      "confirmDelete": "Remove this statement? What was booked from it stays."
+    },
+    "settings": {
+      "title": "Payments and returns",
+      "assumeDays": "Debit counts as collected after (business days)",
+      "bankFee": "Bank fee per return debit",
+      "extraFee": "Extra fee to the payer",
+      "claimBy": "Return fee is asked for",
+      "byRun": "with the next fee run",
+      "byRequest": "at once (payment request)",
+      "reminderAfter": "Reminder due after (days)",
+      "reminderDays": "Reminder: pay within (days)",
+      "assumeHint": "Banks return most debits within a few days; after that a debit counts as collected. A later return (MD06, up to eight weeks) opens it again.",
+      "passOn": "Pass the bank fee on when the payer caused the return (e.g. AM04 insufficient funds)",
+      "passOnHint": "The mandate of the sign-up says so (portal setting). Pass on only real costs; check older mandates.",
+      "noClause": "The sign-up's mandate does not mention passing on fees (portal settings): nothing is passed on unless chosen per return.",
+      "carryOver": "Take open amounts of earlier runs into the next fee run",
+      "carryOverHint": "The next run then asks for them too (by direct debit or payment request); tell payers by direct debit the higher amount before the collection date."
+    },
+    "account": {
+      "title": "Account",
+      "owed": "Owed",
+      "covered": "Paid by the family's payer"
     }
   }
 }

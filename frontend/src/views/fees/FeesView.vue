@@ -3,13 +3,15 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
+import BankImport from "./BankImport.vue";
 import FeeRates from "./FeeRates.vue";
 import FeeRuns from "./FeeRuns.vue";
 import FeeSettings from "./FeeSettings.vue";
+import OpenItems from "./OpenItems.vue";
 
 const { t } = useI18n();
 const route = useRoute();
-const tabs = { runs: FeeRuns, rates: FeeRates, settings: FeeSettings } as const;
+const tabs = { runs: FeeRuns, open: OpenItems, import: BankImport, rates: FeeRates, settings: FeeSettings } as const;
 type Tab = keyof typeof tabs;
 const tab = computed<Tab>(() => {
   const value = route.params.tab;

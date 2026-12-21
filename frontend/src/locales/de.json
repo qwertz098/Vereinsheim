@@ -386,6 +386,8 @@
   "fees": {
     "tabs": {
       "runs": "Beitragsläufe",
+      "open": "Offene Posten",
+      "import": "Kontoauszug",
       "rates": "Beitragssätze",
       "settings": "Einstellungen"
     },
@@ -500,7 +502,8 @@
         "cash": "Zahlt bar: bekommt eine Zahlungsaufforderung, nicht in der SEPA-Datei.",
         "transfer": "Zahlt per Überweisung: bekommt eine Zahlungsaufforderung.",
         "cashNoSepa": "Zahlt bar: bekommt eine Zahlungsaufforderung.",
-        "iban_not_sepa": "IBAN außerhalb von SEPA (ohne Lastschrift eingetragen): keine Lastschrift; eine SEPA-IBAN eintragen oder die Zahlungsweise auf Überweisung stellen."
+        "iban_not_sepa": "IBAN außerhalb von SEPA (ohne Lastschrift eingetragen): keine Lastschrift; eine SEPA-IBAN eintragen oder die Zahlungsweise auf Überweisung stellen.",
+        "return_stop": "Letzte Lastschrift zurückgegangen: Zahlungsaufforderung bis zu einem neuen Mandat"
       },
       "recalculate": "Neu berechnen",
       "collectionDate": "Einzugsdatum",
@@ -513,7 +516,8 @@
       "kind": "Lauf",
       "kinds": {
         "main": "Hauptlauf",
-        "supplement": "Nachlauf"
+        "supplement": "Nachlauf",
+        "extra": "Weitere Forderungen"
       },
       "supplementHint": "Ein Nachlauf zieht ein, was die abgeschlossenen Läufe des Zeitraums noch nicht eingezogen haben: für Mitglieder, die nach dem Hauptlauf eingetreten sind.",
       "fileSummary": "Die SEPA-Datei zieht am {2} {0} ein ({1} Zahler).",
@@ -583,7 +587,10 @@
         "debit": "per Lastschrift {0}",
         "transfer": "per Überweisung {0}",
         "cash": "bar {0}"
-      }
+      },
+      "extraLabel": "Weitere Forderungen vom {0}",
+      "carryLine": "offener Betrag {0} – {1}",
+      "carryNotice": "{n} Lastschrift nimmt offene Beträge früherer Läufe mit: dem Zahler den Betrag vor dem Einzugsdatum mitteilen. | {n} Lastschriften nehmen offene Beträge früherer Läufe mit: den Zahlern den Betrag vor dem Einzugsdatum mitteilen."
     }
   },
   "site": {
@@ -2293,6 +2300,230 @@
     "files": {
       "making": "Die Datei wird erstellt: {0} von {1} …",
       "save": "Speichern: {0}"
+    }
+  },
+  "payments": {
+    "confirmUndo": "Diesen Eintrag rückgängig machen?",
+    "claim": "Forderung",
+    "state": {
+      "expected": "erwartet",
+      "open": "offen",
+      "part": "teilweise bezahlt",
+      "paid": "bezahlt",
+      "credit": "Guthaben",
+      "returned": "zurückgegangen",
+      "written_off": "ausgebucht",
+      "carried": "übernommen"
+    },
+    "amount": "Betrag",
+    "paid": "Bezahlt",
+    "credit": "Guthaben",
+    "open": "Offen",
+    "dueOn": "Fällig am",
+    "method": {
+      "sepa": "Lastschrift",
+      "transfer": "Überweisung",
+      "cash": "Bar"
+    },
+    "returnedBecause": "Die Lastschrift ging zurück: {0} ({1}).",
+    "reasons": {
+      "AC01": "Kontonummer falsch",
+      "AC04": "Konto aufgelöst",
+      "AC06": "Konto gesperrt",
+      "AC13": "Verbraucherkonto (Firmenlastschrift)",
+      "AG01": "Lastschriften auf diesem Konto nicht erlaubt",
+      "AG02": "falscher Vorgangscode",
+      "AM04": "Konto nicht gedeckt",
+      "AM05": "doppelter Einzug",
+      "BE05": "Gläubiger unbekannt",
+      "CNOR": "Gläubigerbank nicht erreichbar",
+      "DNOR": "Bank des Zahlers nicht erreichbar",
+      "FF01": "Dateiformat falsch",
+      "MD01": "kein Mandat",
+      "MD02": "Mandatsdaten fehlen oder falsch",
+      "MD06": "Rückgabe auf Wunsch des Zahlers",
+      "MD07": "Zahler verstorben",
+      "MS02": "Widerspruch des Zahlers",
+      "MS03": "ohne Angabe von Gründen",
+      "RC01": "BIC falsch",
+      "RR01": "Konto oder Kennung fehlt (Vorschrift)",
+      "RR02": "Name oder Anschrift des Zahlers fehlt",
+      "RR03": "Name oder Anschrift des Vereins fehlt",
+      "RR04": "aus rechtlichen Gründen",
+      "SL01": "von der Bank des Zahlers gesperrt (Gläubigersperre)"
+    },
+    "payerStopped": "Die letzte Lastschrift dieses Zahlers ging aus einem Grund zurück, der einen weiteren Einzug ausschließt. Der nächste Beitragslauf fordert per Zahlungsaufforderung, bis ein neues Mandat eingetragen ist.",
+    "expectedHint": "Die Lastschrift ist unterwegs. Einige Geschäftstage nach dem Einzugsdatum (Einstellungen) gilt sie als eingezogen, außer eine Rücklastschrift wird erfasst.",
+    "lineKind": {
+      "person": "Beitrag",
+      "family": "Familienbeitrag",
+      "admission": "Aufnahmegebühr",
+      "carry": "übernommener offener Betrag",
+      "claim": "weitere Forderung"
+    },
+    "date": "Datum",
+    "way": "Art",
+    "note": "Vermerk",
+    "ways": {
+      "sepa": "Lastschrift",
+      "transfer": "Überweisung",
+      "cash": "Bar",
+      "correction": "Korrektur",
+      "return": "Rücklastschrift",
+      "refund": "Erstattung",
+      "write_off": "Ausbuchung",
+      "carry": "Übernommen",
+      "credit": "Guthaben umgebucht"
+    },
+    "assumed": "gilt als eingezogen",
+    "imported": "aus dem Kontoauszug",
+    "carriedTo": "(in Beitragslauf {0})",
+    "receipt": "Quittung {0}",
+    "undo": "Rückgängig",
+    "noEntries": "Noch keine Zahlungen.",
+    "reminderOn": "Erinnerung {0} am {1} ({2})",
+    "remindWay": {
+      "email": "per E-Mail",
+      "print": "zum Drucken"
+    },
+    "record": "Zahlung erfassen",
+    "recordReturn": "Rücklastschrift erfassen",
+    "writeOff": "Ausbuchen",
+    "moveCredit": "Guthaben umbuchen",
+    "reminderPdf": "Erinnerung {0} als PDF",
+    "lower": "Mindert den Eingang",
+    "cashHint": "Eine Barzahlung bekommt eine nummerierte Quittung (PDF) für den Zahler.",
+    "refundHint": "Geld, das an den Zahler zurückgezahlt wurde (etwa ein Guthaben).",
+    "payHint": "Mehr als offen ergibt ein Guthaben; weniger lässt die Forderung teilweise bezahlt.",
+    "reason": "Grund (SEPA-Code)",
+    "returnFee": "Rücklastschriftgebühr",
+    "feeBySettings": "nach den Einstellungen",
+    "feeYes": "berechnen",
+    "feeNo": "nicht berechnen",
+    "feeAmount": "Gebühr",
+    "returnHint": "Die Forderung ist wieder offen. Eine Gebühr wird eine weitere Forderung: mit dem nächsten Beitragslauf des Zahlers oder sofort angefordert (Einstellungen).",
+    "writeOffWhy": "Grund",
+    "writeOffHint": "Bucht {0} aus; das zählt dann nicht mehr als offen. Rückgängig durch Löschen des Eintrags.",
+    "creditTo": "Auf die Forderung",
+    "filter": {
+      "state": "Zeigen",
+      "from": "Zeiträume ab",
+      "to": "bis",
+      "states": {
+        "owed": "Offen (alle)",
+        "overdue": "Überfällig",
+        "expected": "Lastschriften unterwegs",
+        "open": "Offen",
+        "part": "Teilweise bezahlt",
+        "returned": "Zurückgegangen",
+        "credit": "Guthaben",
+        "paid": "Bezahlt",
+        "written_off": "Ausgebucht",
+        "carried": "Übernommen",
+        "all": "Alle"
+      }
+    },
+    "totals": {
+      "count": "{n} Forderung | {n} Forderungen",
+      "overdue": "{n} überfällig | {n} überfällig"
+    },
+    "none": "Keine Forderungen mit diesem Filter.",
+    "chooseAll": "Alle offenen Forderungen wählen",
+    "period": "Zeitraum",
+    "stateCol": "Stand",
+    "choose": "{0} wählen",
+    "overdue": "überfällig",
+    "level": "Stufe {0}",
+    "reminderDue": "Erinnerung fällig",
+    "reminders": "Zahlungserinnerungen",
+    "remindHint": "Oben Forderungen wählen (oder die mit fälliger Erinnerung), dann per E-Mail erinnern oder als ein PDF zum Drucken. Jede Erinnerung verlangt, was noch offen ist, und wird an der Forderung vermerkt.",
+    "chooseDue": "Fällige wählen",
+    "levelLabel": "Stufe",
+    "remindBy": "Weg",
+    "payBy": "Zahlen bis",
+    "remindChosen": "{n} Zahler erinnern | {n} Zahler erinnern",
+    "confirmRemindEmail": "Eine Erinnerung der Stufe {level} per E-Mail an {n} Zahler senden? | Erinnerungen der Stufe {level} per E-Mail an {n} Zahler senden?",
+    "confirmRemindPrint": "Eine Erinnerung der Stufe {level} für {n} Zahler zum Drucken erstellen? | Erinnerungen der Stufe {level} für {n} Zahler zum Drucken erstellen?",
+    "remindSent": "Erinnerung an {n} Zahler unterwegs ({without} ohne E-Mail: bitte drucken). | Erinnerungen an {n} Zahler unterwegs ({without} ohne E-Mail: bitte drucken).",
+    "export": "Offene Posten als",
+    "exportDownload": "Herunterladen",
+    "further": {
+      "title": "Wartende weitere Forderungen",
+      "hint": "Rücklastschriftgebühren und von Hand erfasste Forderungen. Der nächste Beitragslauf des Zahlers nimmt sie mit; oder sofort per Zahlungsaufforderung anfordern.",
+      "none": "Keine wartet.",
+      "requestNow": "Alle sofort anfordern",
+      "add": "Forderung hinzufügen",
+      "payer": "Wer zahlt",
+      "what": "Wofür",
+      "confirmDelete": "Diese weitere Forderung löschen?",
+      "confirmRequest": "{n} Forderung jetzt per Zahlungsaufforderung anfordern? | {n} Forderungen jetzt per Zahlungsaufforderung anfordern?",
+      "returnFee": "Rücklastschriftgebühr ({0})",
+      "short": "weitere Forderungen"
+    },
+    "import": {
+      "title": "Kontoauszug",
+      "hint": "Den Auszug im Online-Banking als CAMT (camt.053 oder camt.054, XML) oder MT940 exportieren und die Datei wählen. Vereinsheim schlägt zu jeder Buchung die Forderung vor; gebucht wird erst nach deiner Bestätigung, und keine Buchung wird zweimal gebucht.",
+      "file": "Datei",
+      "read": "Einlesen",
+      "sample": "Beispiel-Auszug",
+      "reading": "Wird gelesen … {0} von {1}",
+      "statement": "Auszug",
+      "book": "Buchen",
+      "from": "Von / Text",
+      "claim": "Forderung",
+      "bookOne": "{0} buchen",
+      "booked": "gebucht",
+      "return": "Rücklastschrift {0}, Bankgebühr {1}",
+      "problem": {
+        "not_booked": "von der Bank noch nicht gebucht",
+        "currency": "andere Währung",
+        "booked_before": "schon gebucht",
+        "twice": "zweimal in der Datei"
+      },
+      "notOurs": "vom Verein ausgezahlt",
+      "collection": "Einzug des Beitragslaufs {0}",
+      "noClaim": "— keine Forderung —",
+      "how": {
+        "reference": "über die Referenz",
+        "end_to_end": "über die Ende-zu-Ende-ID der Lastschrift",
+        "mandate": "über Mandat und Betrag (prüfen)",
+        "file": "über die SEPA-Datei",
+        "file_amount": "über die Summe des Laufs nahe seinem Datum (prüfen)",
+        "name_amount": "über Name und Betrag (prüfen)"
+      },
+      "bookChosen": "{n} Buchung buchen | {n} Buchungen buchen",
+      "list": "Eingelesene Auszüge",
+      "none": "Keine in den letzten 30 Tagen.",
+      "status": {
+        "reading": "wird gelesen",
+        "ready": "bereit zum Buchen",
+        "booked": "gebucht",
+        "failed": "nicht lesbar"
+      },
+      "counts": "{0} von {1} gebucht",
+      "confirmDelete": "Diesen Auszug entfernen? Was daraus gebucht wurde, bleibt."
+    },
+    "settings": {
+      "title": "Zahlungen und Rücklastschriften",
+      "assumeDays": "Lastschrift gilt als eingezogen nach (Geschäftstagen)",
+      "bankFee": "Bankgebühr je Rücklastschrift",
+      "extraFee": "Zusätzliche Gebühr an den Zahler",
+      "claimBy": "Rücklastschriftgebühr wird gefordert",
+      "byRun": "mit dem nächsten Beitragslauf",
+      "byRequest": "sofort (Zahlungsaufforderung)",
+      "reminderAfter": "Erinnerung fällig nach (Tagen)",
+      "reminderDays": "Erinnerung: zahlen innerhalb (Tagen)",
+      "assumeHint": "Banken geben die meisten Lastschriften innerhalb weniger Tage zurück; danach gilt eine Lastschrift als eingezogen. Eine spätere Rückgabe (MD06, bis acht Wochen) öffnet sie wieder.",
+      "passOn": "Bankgebühr weiterberechnen, wenn der Zahler die Rückgabe verursacht hat (z. B. AM04 Konto nicht gedeckt)",
+      "passOnHint": "Das Mandat der Anmeldung sagt das zu (Portal-Einstellung). Nur echte Kosten weiterberechnen; ältere Mandate prüfen.",
+      "noClause": "Das Mandat der Anmeldung erwähnt keine Weiterberechnung (Portal-Einstellungen): Es wird nichts weiterberechnet, außer bei einer Rücklastschrift ausdrücklich gewählt.",
+      "carryOver": "Offene Beträge früherer Läufe in den nächsten Beitragslauf übernehmen",
+      "carryOverHint": "Der nächste Lauf fordert sie dann mit (per Lastschrift oder Zahlungsaufforderung); Zahlern per Lastschrift den höheren Betrag vor dem Einzugsdatum mitteilen."
+    },
+    "account": {
+      "title": "Beitragskonto",
+      "owed": "Offen",
+      "covered": "Zahlt der Zahler der Familie"
     }
   }
 }

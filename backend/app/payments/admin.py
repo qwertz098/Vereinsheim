@@ -375,7 +375,7 @@ def record_return(s: Session, ctx: Context, item: FeeItem, booked_on: date, reas
     collected = sum(e.amount_cents for e in c.entries if e.way in ("sepa", "return"))
     if not any(e.way == "sepa" for e in c.entries):
         day = date.fromisoformat(run.collection_date) if run.collection_date else booked_on
-        core.book(s, ctx, item, item.amount_cents, "sepa", min(day, booked_on), note="returned")
+        core.book(s, ctx, item, item.amount_cents, "sepa", min(day, booked_on))
         collected = item.amount_cents
     if collected <= 0:
         raise CommandError("payment_already_returned", 409)

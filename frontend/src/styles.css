@@ -290,3 +290,25 @@ table.list th {
     padding: 2px 8px;
   }
 }
+
+/* payment states of claims (fees › open items, member page) */
+.state {
+  font-size: 0.75rem;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--panel2);
+  white-space: nowrap;
+}
+.state.paid,
+.state.carried {
+  background: color-mix(in srgb, #2e8540 16%, transparent);
+}
+.state.open,
+.state.part,
+.state.returned {
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+}
+.state.credit,
+.state.expected {
+  background: var(--accent-soft);
+}

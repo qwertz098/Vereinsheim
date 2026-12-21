@@ -5,6 +5,7 @@
 // is collected by a supplementary run. The claims of every run can be downloaded as CSV or XLSX.
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRoute } from "vue-router";
 
 import { ApiError, api, download, fetchFile, saveFile } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
@@ -18,10 +19,11 @@ interface Line {
   member_id: number;
   name: string;
   department: string;
-  kind: "person" | "family" | "admission";
+  kind: "person" | "family" | "admission" | "carry" | "claim";
   months: number;
   amount_cents: number;
   due_on?: string;
+  note?: string;
 }
 interface Item {
   id: number;
@@ -38,7 +40,7 @@ interface Run {
   id: number;
   period_start: string;
   period_end: string;
-  kind: "main" | "supplement";
+  kind: "main" | "supplement" | "extra";
   status: "draft" | "final" | "cancelled";
   collection_date: string | null;
   total_cents: number;
@@ -62,6 +64,7 @@ interface Run {
 }
 
 const { t, locale } = useI18n();
+const route = useRoute();
 const runs = ref<Run[]>([]);
 interface Admission {
   member_id: number;
@@ -110,7 +113,19 @@ const newPeriod = ref("");
 const newKind = ref<"main" | "supplement">("main");
 const collection = ref(addDays(todayIso(), 5));
 const dueOn = ref("");
-const label = (r: Run) => `${formatDay(r.period_start, locale.value)} – ${formatDay(r.period_end, locale.value)}`;
+const label = (r: Run) =>
+  r.kind === "extra" ? t("fees.runs.extraLabel", [formatDay(r.period_start, locale.value)]) : `${formatDay(r.period_start, locale.value)} – ${formatDay(r.period_end, locale.value)}`;
+// carried amounts and further claims (payments): what they are for
+function lineText(line: Line): string {
+  if (line.kind === "carry") {
+    const [from, to] = (line.note ?? "/").split("/");
+    return t("fees.runs.carryLine", [formatDay(from, locale.value), formatDay(to, locale.value)]);
+  }
+  const [kind, note] = (line.note ?? "|").split("|");
+  return kind === "return_fee" ? t("payments.further.returnFee", [note]) : note || t("payments.further.short");
+}
+// direct debits that take open amounts of earlier runs along: the payers must be told the amount in time
+const carried = computed(() => open.value?.items.filter((i) => !i.problem && i.lines.some((x) => x.kind === "carry")).length ?? 0);
 // The run list tells the board which runs still matter: a final run with a file not yet downloaded is the next step.
 // drafts Vereinsheim made itself after a period ended: shown on top until the board finalizes or deletes them, or puts
 // the notice off until tomorrow ("Later")
@@ -285,7 +300,11 @@ const savePrint = () =>
     printJob.value = null;
   });
 
-onMounted(() => run(load));
+onMounted(async () => {
+  await run(load);
+  const wanted = Number(route.query.run); // opened from elsewhere (further claims asked for at once)
+  if (wanted) await show(wanted);
+});
 </script>
 
 <template>
@@ -318,6 +337,7 @@ onMounted(() => run(load));
       <div class="title">
         <h2>{{ label(open) }}</h2>
         <span v-if="open.kind === 'supplement'" class="tag">{{ t("fees.runs.kinds.supplement") }}</span>
+        <span v-if="open.kind === 'extra'" class="tag">{{ t("fees.runs.kinds.extra") }}</span>
         <span v-if="open.auto" class="tag">{{ t("fees.runs.auto") }}</span>
         <span class="tag" :class="open.status">{{ t(`fees.runs.status.${open.status}`) }}</span>
         <span class="spacer" />
@@ -338,6 +358,7 @@ onMounted(() => run(load));
         <strong v-if="open.problems" class="warn">{{ t("fees.runs.problemsOutside", [open.problems]) }}</strong>
       </p>
       <p v-if="open.auto && open.status === 'draft'" class="muted">{{ t("fees.runs.autoHint") }}</p>
+      <p v-if="carried && open.status === 'draft'" class="note warn">{{ t("fees.runs.carryNotice", { n: carried }, carried) }}</p>
       <p v-if="open.status === 'cancelled'" class="note">{{ t("fees.runs.cancelledBecause", [open.cancel_reason]) }}</p>
       <table class="list">
         <thead>
@@ -368,6 +389,7 @@ onMounted(() => run(load));
               <div v-for="(line, i) in item.lines" :key="i" class="small line">
                 <span>
                   <template v-if="line.kind === 'admission'">{{ line.name || t("fees.runs.deletedPerson") }} · {{ t("fees.rates.kinds.admission") }} {{ line.department || t("fees.runs.club") }}</template>
+                  <template v-else-if="line.kind === 'carry' || line.kind === 'claim'">{{ line.name || t("fees.runs.deletedPerson") }} · {{ lineText(line) }}</template>
                   <template v-else>{{ line.name || t("fees.runs.deletedPerson") }} · {{ line.department || t("fees.rates.base") }}</template>
                   <span v-if="line.kind === 'family'" class="muted">({{ t("fees.rates.kinds.family") }})</span>
                   <span v-if="line.months" class="muted"> · {{ t("fees.runs.months", [line.months]) }}</span>
@@ -489,6 +511,7 @@ onMounted(() => run(load));
             <td>
               <a href="#" @click.prevent="show(r.id)">{{ label(r) }}</a>
               <span v-if="r.kind === 'supplement'" class="muted small"> · {{ t("fees.runs.kinds.supplement") }}</span>
+              <span v-if="r.kind === 'extra'" class="muted small"> · {{ t("fees.runs.kinds.extra") }}</span>
               <span v-if="r.auto" class="muted small"> · {{ t("fees.runs.auto") }}</span>
             </td>
             <td><span class="tag" :class="r.status">{{ t(`fees.runs.status.${r.status}`) }}</span></td>

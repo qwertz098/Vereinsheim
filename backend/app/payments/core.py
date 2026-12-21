@@ -300,6 +300,6 @@ def book_assumed(s: Session, day: date | None = None) -> int:
             if item.id in has:
                 continue
             book(s, None, item, item.amount_cents, "sepa", date.fromisoformat(run.collection_date or ""),
-                 note="assumed", actor="system")
+                 actor="system")
             done += 1
     return done

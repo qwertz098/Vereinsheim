@@ -461,7 +461,7 @@ def _book(s: Session, ctx: Context, row: PaymentImport, e: PaymentImportEntry, w
         for c in core.claims(s, run_ids=[run.id]):
             if c.state == "expected":
                 pay = core.book(s, ctx, c.item, c.item.amount_cents, "sepa", day, bank_ref=f"{e.bank_ref}#{c.item.id}",
-                                import_id=row.id, note="statement")
+                                import_id=row.id)
                 first = first or pay
         if first is None:
             raise CommandError("payment_nothing_open", 409)
@@ -473,7 +473,7 @@ def _book(s: Session, ctx: Context, row: PaymentImport, e: PaymentImportEntry, w
     if e.kind == "return":
         pay, _, _ = record_return(s, ctx, c.item, day, e.reason or "MS03", charge_fee=want.charge_fee,
                                   bank_fee=e.charges_cents or None, bank_ref=e.bank_ref, import_id=row.id,
-                                  counterparty=e.counterparty, note="statement")
+                                  counterparty=e.counterparty)
     elif e.kind == "credit":
         way = "sepa" if e.match_how == "end_to_end" and c.item.end_to_end_id and want.item_id == e.match_item_id \
             else "transfer"

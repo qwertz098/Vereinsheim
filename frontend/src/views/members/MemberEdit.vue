@@ -8,6 +8,7 @@ import CopyLink from "../../components/CopyLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
 import TypedConfirm from "../../components/TypedConfirm.vue";
+import MemberAccount from "../fees/MemberAccount.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { LOCALES } from "../../i18n";
@@ -863,6 +864,8 @@ watch(
         </div>
       </template>
     </section>
+
+    <MemberAccount v-if="!isNew && modules.fees && can('fees') && loaded" :key="loaded.id" :member-id="loaded.id" />
 
     <section v-if="consentAnswers.length" class="card stack">
       <h2>{{ t("nav.consents") }}</h2>

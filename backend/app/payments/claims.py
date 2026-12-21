@@ -104,7 +104,7 @@ def on_finalize(s: Session, run: FeeRun) -> None:
                 origin = s.get(FeeItem, int(ref))
                 if origin is not None:
                     core.book(s, None, origin, line.amount_cents, "carry", today(), carried_to=item.id,
-                              actor="system", note=f"run {run.id}")
+                              actor="system")
             elif kind == "x":
                 c = s.get(FeeClaim, int(ref))
                 if c is not None:

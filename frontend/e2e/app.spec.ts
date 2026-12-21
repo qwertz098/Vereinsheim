@@ -337,7 +337,7 @@ test("the coach's page asks for the day again after midnight", async ({ admin, a
 });
 
 const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/archive", "/admin/families", "/admin/structure", "/admin/fees/runs",
-  "/admin/fees/rates", "/admin/fees/settings", "/admin/portal", "/admin/consents", "/admin/messages",
+  "/admin/fees/open", "/admin/fees/import", "/admin/fees/rates", "/admin/fees/settings", "/admin/portal", "/admin/consents", "/admin/messages",
   "/admin/messages/settings", "/admin/settings", "/admin/settings/account", "/admin/settings/look",
   "/admin/settings/modules", "/admin/settings/backup", "/admin/settings/import", "/admin/settings/setup",
   "/admin/settings/api", "/admin/homepage", "/admin/attendance", "/admin/attendance/plan", "/admin/attendance/links",
@@ -515,4 +515,65 @@ test("petty cash: a keeper sees only their own box (phone)", async ({ admin, api
   await expectNoOverflow(page, "the keeper's cash book");
   expect(problems).toEqual([]);
   await page.close();
+
+/** A bank statement (camt.053.001.08) with one credit that names `reference`. */
+function camt(amount: string, reference: string, name: string): string {
+  const ns = "urn:iso:std:iso:20022:tech:xsd:camt.053.001.08";
+  const day = daysAgo(1);
+  return `<?xml version="1.0" encoding="UTF-8"?><Document xmlns="${ns}"><BkToCstmrStmt><GrpHdr><MsgId>E2E</MsgId></GrpHdr>
+<Stmt><Id>S</Id><Acct><Id><IBAN>DE02120300000000202051</IBAN></Id><Ccy>EUR</Ccy></Acct><Ntry><Amt Ccy="EUR">${amount}</Amt>
+<CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><Dt>${day}</Dt></BookgDt><ValDt><Dt>${day}</Dt></ValDt>
+<AcctSvcrRef>E2E-${reference}</AcctSvcrRef><NtryDtls><TxDtls><Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+<RltdPties><Dbtr><Pty><Nm>${name}</Nm></Pty></Dbtr></RltdPties><RmtInf><Ustrd>Beitrag</Ustrd><Strd><CdtrRefInf>
+<Ref>${reference}</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`;
+}
+
+// last: a final run locks the currency, which the Swiss test above changes for a while
+test("open items: record a payment, read a bank statement, the member's account (desktop and phone)", async ({ admin, api }) => {
+  await api("PATCH", "/fees/settings", CREDITOR);
+  const rates = await api<{ items: unknown[] }>("GET", "/fees/rates");
+  if (!rates.items.length) await api("POST", "/fees/rates", { amount_cents: 6000, valid_from: "2020-01-01" });
+  const ida = await api<{ id: number }>("POST", "/members", { first_name: "Ida", last_name: "Offen", joined_on: "2020-01-01" });
+  const draft = await api<{ id: number }>("POST", "/fees/runs", { period_start: "2024-01-01" });
+  // the first TARGET business day the server takes (it names it when refused)
+  let when = daysAgo(-5);
+  for (let i = 0; i < 6; i++) {
+    const r = await admin.request.post(`/api/v1/fees/runs/${draft.id}/finalize`, { data: { collection_date: when }, headers: { "X-Vereinsheim": "1" } });
+    if (r.status() === 200) break;
+    const body = (await r.json()) as { args?: string[] };
+    when = body.args?.[0] ?? daysAgo(-6 - i);
+  }
+  const owed = await api<{ items: { item_id: number; reference: string; payer_name: string }[] }>("GET", "/payments/claims?state=owed&q=Ida%20Offen");
+  const claim = owed.items[0]!;
+  expect(claim.reference).toMatch(/^RF/);
+
+  await admin.setViewportSize(DESKTOP);
+  await admin.goto("/admin/fees/open");
+  await admin.getByRole("link", { name: "Ida Offen" }).first().click();
+  await admin.getByRole("button", { name: "Record payment" }).click();
+  await admin.getByLabel("Amount", { exact: true }).fill("20");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.locator(".claim .state.part")).toBeVisible();
+  await expectNoOverflow(admin, "the open items");
+
+  await admin.setViewportSize(PHONE);
+  await admin.goto("/admin/fees/open");
+  await expect(admin.getByRole("link", { name: "Ida Offen" }).first()).toBeVisible();
+  await expectNoOverflow(admin, "the open items (phone)");
+  await admin.goto("/admin/fees/import");
+  await admin.getByLabel("File").setInputFiles({ name: "auszug.xml", mimeType: "application/xml", buffer: Buffer.from(camt("40.00", claim.reference, "Ida Offen")) });
+  await admin.getByRole("button", { name: "Read" }).click();
+  await admin.getByRole("button", { name: "Book 1 entry" }).click();
+  await expect(admin.getByText("booked", { exact: true }).first()).toBeVisible();
+  await expectNoOverflow(admin, "the bank statement (phone)");
+  const after = await api<{ state: string; open_cents: number }>("GET", `/payments/claims/${claim.item_id}`);
+  expect(after).toMatchObject({ state: "paid", open_cents: 0 });
+
+  await admin.goto(`/admin/members/${ida.id}`);
+  await expect(admin.getByRole("heading", { name: "Account" })).toBeVisible();
+  await expect(admin.locator(".account .state.paid").first()).toBeVisible();
+  await expectNoOverflow(admin, "the member's account (phone)");
+  await admin.goto("/admin/fees/settings");
+  await expect(admin.getByRole("heading", { name: "Payments and returns" })).toBeVisible();
+  await expectNoOverflow(admin, "the payment settings (phone)");
 });

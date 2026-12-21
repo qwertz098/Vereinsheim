@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
+import PaymentSettings from "./PaymentSettings.vue";
 import { changed, useAction } from "../../composables";
 import { todayIso } from "../../dates";
 import { can } from "../../session";
@@ -217,9 +218,13 @@ const save = () =>
     <div class="actions"><button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button></div>
   </form>
   <ErrorNote v-else :error="error" />
+  <PaymentSettings class="payments" />
 </template>
 
 <style scoped>
+.payments {
+  margin-top: 16px;
+}
 .choice {
   display: flex;
   flex-direction: column;
