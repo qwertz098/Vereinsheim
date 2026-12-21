@@ -65,6 +65,15 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   help must ask no other server (checked by the script; no web fonts, no repo box); in the app it starts at
   `docs/help.md`. Material for MkDocs ends 2027-05-05: move to Zensical once it is stable.
 - **Decisions:** `docs/decisions.md` (date, decision, reason; Kristian's words quoted).
-- **Before pushing:** `./ci.sh` (ruff, mypy, pytest; docs build --strict; oxlint, vitest, i18n and licence checks, vue-tsc, vite build);
-  `./ci.sh image` also builds and starts the image. Check UI changes in the browser (Playwright), also at phone size.
-  CI runs by hand only.
+- **Tests:** `docs/testing.md` says how they are organised and run, and maps every review finding to its test.
+  Backend: pytest (`-n auto`), scenarios through the HTTP API in `tests/test_scenarios.py`, properties of every
+  command in `tests/test_registry.py` (rights, sites, CSRF, audit, texts, modules: new commands are covered without a
+  test of their own, but a new tag or an unaudited change must be classified there). Browser: Playwright in
+  `frontend/e2e` with the installed Chrome (`./ci.sh e2e`). Under test, scrypt runs with a small cost and the routes
+  are built once per process (`tests/conftest.py`).
+- **Before pushing:** `./ci.sh` (ruff, mypy, pytest; docs build --strict; oxlint, vitest, i18n and licence checks, vue-tsc, vite build;
+  browser tests); `./ci.sh image` also builds and starts the image. Check UI changes in the browser (Playwright), also
+  at phone size. Every review finding gets a regression test that fails without the fix; `docs/testing.md` maps
+  findings to tests. CI runs by hand only, with one exception (Kristian, 2026-12-21): `.github/workflows/image.yml`
+  runs `./ci.sh` on every push to `claude/v1` and `main` and then publishes `ghcr.io/qwertz098/vereinsheim-app`
+  (amd64 and arm64; tags `v1`, `latest`, per branch, `sha-<commit>`).

@@ -1,0 +1,284 @@
+# Tests
+
+How Vereinsheim is tested, how to run the tests, and which test covers each finding of the reviews. Kristian
+(2026-12-21): "ergänze die tests immer entsprechend der entwicklung und den erkenntnissen aus den reviews" – every
+review finding gets a regression test that fails without its fix, and a row in the table below.
+
+## Running them
+
+| What | Command | Time (2 cores) |
+|---|---|---|
+| Everything before a push | `./ci.sh` | about 3 min |
+| Backend tests | `cd backend && uv run pytest -q -n auto` (one worker per core) | 45 s |
+| One backend file or test | `uv run pytest tests/test_scenarios.py -k restart` | seconds |
+| Slowest backend tests | `uv run pytest --durations=25` | |
+| Frontend unit tests | `cd frontend && npm test` (vitest) | 2 s |
+| Browser tests | `./ci.sh e2e` (builds the web app, then `npm run e2e`) | 20 s |
+
+The browser tests use the Google Chrome installed on the machine, no browser download: `E2E_CHROME` names a
+browser, else `/usr/bin/google-chrome` (Linux, GitHub's runners), else Playwright's `chrome` channel (Windows,
+macOS). They start the server themselves (`frontend/e2e/global-setup.ts`: uvicorn on a free port, a throwaway data
+folder, the built web app from `frontend/dist`).
+
+On GitHub, `.github/workflows/image.yml` runs `./ci.sh` on every push to `claude/v1` and `main` before it builds the
+image; nothing else runs by itself.
+
+## How they are organised
+
+**Backend** (`backend/tests`, pytest). `conftest.py` gives every test its own data folder, database and data key in
+development mode; `client` is the app as Caddy's administration site would pass it, `admin` the first
+administrator signed in with the CSRF header the web app sends. Under test, scrypt for passwords runs with a small
+cost factor and the API routes are built once per process (they come from the registry, which never changes during
+a run); both only make the suite faster.
+
+- **Per module** (`test_members.py`, `test_feeruns.py`, `test_portal.py`, …): the behaviour of one area through the
+  API, with the review findings of that area (sections "review of step …").
+- **Pure rules without a database**: `test_fees.py` (periods, proration, families, categories), `test_sepa_days.py`
+  (TARGET days, SEPA texts), `test_iban.py`, phone numbers in `test_messages*.py`.
+- **Scenarios** (`test_scenarios.py`): a club's life through the HTTP API as the web app calls it, set-up to
+  restore, plus edge cases: 1 January, 29 February, 31 December, both daylight-saving days in Europe/Berlin, names
+  in other scripts, very long and odd input, two sessions writing at once, a restart in the middle of sending,
+  expired and wrong links, spreadsheet formulas from an import.
+- **Properties of every command** (`test_registry.py`), generated from the registry, `roles.py` and `modules.py`, so a
+  new command is covered without a test of its own: the rights matrix (each role, an account without roles and an
+  API token call every command; refused exactly where `roles.py` says, before the input is read), every
+  administration route refuses the public site and other networks, every public route answers there, every
+  change needs the CSRF header, no command answers 500 to empty or odd input, every list works on an empty
+  database, every change is audited (or listed in `NOT_AUDITED` with its reason), the audit log holds no values,
+  every error code has a text in every language, every module's commands stop at `modules.require` when it is
+  off. A new tag or an unaudited change fails these tests until it is classified there on purpose.
+- **Regression tests for findings that had none** (`test_review_gaps.py`).
+- **Fakes instead of the outside world**: SMTP (`FakeSmtp` in `test_messages.py`), WhatsApp's Graph API, Stalwart's
+  JMAP API (`FakeStalwart` in `test_mailserver.py`), a bare Git repository for backups. Nothing leaves the machine.
+
+**Frontend** (`frontend/src/*.test.ts`, vitest): money, colours, the mark, the signature rules, input patterns.
+
+**Browser** (`frontend/e2e`, Playwright): sign-in with a wrong and a right password, language switch, sign-out;
+creating and changing a member at 390 px and on the desktop; a draft fee run; the public sign-up with a drawn
+signature (and a reload in the middle); a cancellation link used once; no sideways scrolling on the main pages at
+390 px. Every page fails its test on a console error, an uncaught exception or a Content-Security-Policy violation
+(`e2e/fixtures.ts`; 4xx answers of the API are not errors, the app shows them).
+
+## Writing a test for a finding
+
+1. Write the test first and see it fail on the code with the finding.
+2. Name it after the behaviour, not the finding ("test_rejoin_only_after_the_leaving_day"); the docstring or the
+   section says which review it comes from.
+3. Add a row below. Findings that only the web app can show go into `frontend/e2e` (or a vitest).
+
+## Findings and their tests
+
+Files are in `backend/tests` unless they start with `frontend/`. "Not covered" names what is still open.
+
+### Step 1 (sign-in, access, look)
+
+| Finding | Test |
+|---|---|
+| Audit log with field names, never values; sign-ins and failures logged | `test_auth::test_audit_log_has_field_names_only`, `test_registry::test_audit_entries_hold_field_names_never_values`, `test_scenarios::test_club_life_from_setup_to_restore` (end) |
+| First administrator through a first-run page | `test_auth::test_first_run_setup` |
+| Forgotten password: `python -m app.cli set-password` | `test_review_gaps::test_set_password_from_the_command_line_ends_sessions_and_enables` |
+| Administration without Caddy's header refused outside development | `test_auth::test_admin_needs_caddy_outside_development`, `test_registry::test_admin_routes_refuse_the_public_site` |
+| Lock-out per login (5) apart from per address (30), counted before the check | `test_auth::test_throttle_per_login`, `test_others_behind_the_same_address_can_still_sign_in`, `test_success_does_not_count` |
+| Passwords never trimmed, length limits | `test_auth::test_passwords_are_not_trimmed`, `test_long_login_refused` |
+| At most 4 scrypt runs at once | `test_review_gaps::test_at_most_four_password_hashes_at_once` |
+| A new own password ends the other sessions; own account only through "My account" | `test_auth::test_password_change_needs_current_and_ends_other_sessions`, `test_own_account_only_through_me` |
+| Logo at its own cacheable address | `test_settings::test_logo_is_served_apart_and_cached` |
+| Error texts only from the server, in the reader's language | `test_registry::test_every_error_code_has_a_text_in_every_language`, `test_errors_come_in_the_readers_language`, `test_basics::test_every_message_has_every_language` |
+| API reference in the app, not FastAPI's page (CDN) | `test_basics::test_every_command_is_documented`, `test_registry::test_openapi_builds_and_names_every_route` |
+| Link colour from the club colour, contrast-safe | `frontend/src/theme.test.ts`, `test_brand::test_contrast` |
+| Cookie `__Host-`, Secure outside development | `test_review_gaps::test_session_cookie_outside_development_is_host_only_and_secure`, `test_auth::test_cookie_flags` |
+| No access log (tokens in addresses) | `test_review_gaps::test_no_access_log_and_no_build_tools_in_the_image` |
+| Read sessions cannot write | `test_basics::test_read_sessions_cannot_write` |
+
+### Step 2 (members, families, structure)
+
+| Finding | Test |
+|---|---|
+| Ids and member numbers never reused | `test_members::test_numbers_never_reused_and_mandate_safe`, `test_scenarios::test_two_sessions_writing_at_once` |
+| Deleted members leave the contact persons | `test_members::test_deleted_contact_person_does_not_pass_to_a_newcomer`, `test_delete_member_clears_references` |
+| Mandate reference default also when the IBAN comes later; unique regardless of case | `test_members::test_numbers_never_reused_and_mandate_safe` |
+| Family payer freed when leaving the family | `test_members::test_family_payer_cleared_when_payer_moves` |
+| Leaving ends department memberships; they lie inside the membership and do not overlap | `test_members::test_leaving_ends_departments_and_counts`, `test_department_overlap_and_bounds` |
+| One definition of "current on a day" | `test_members::test_status_and_list_filters`, `test_cancellation::test_upcoming_member_withdraws` |
+| List rows keep their ids | `test_members::test_list_items_keep_their_ids` |
+| `null` clears a field everywhere | `test_members::test_null_clears_and_required_stays` |
+| Search ignores accents and word order, also in contacts | `test_members::test_search_folds_umlauts_and_word_order`, `test_scenarios::test_names_in_other_scripts_are_found_and_transliterated` |
+| Slim member search without contact and bank data | `test_members::test_search_folds_umlauts_and_word_order` |
+| Status "joining later" | `test_members::test_country_lowercase_and_status_upcoming` |
+| Key change with `rotate-key` | `test_feeruns::test_rotate_key_reencrypts_files`, `test_backup::test_restore_carries_backup_settings_and_rotate_key_reencrypts_them` |
+
+### Step 3 (fees and SEPA)
+
+| Finding | Test |
+|---|---|
+| Final runs are cancelled, never deleted; file and items stay | `test_feeruns::test_finalize_writes_valid_pain008` |
+| Supplementary run per period | `test_feeruns::test_unfinished_period_and_supplementary_run` |
+| Finalising only if nothing changed since the calculation | `test_feeruns::test_finalize_refuses_changed_data` |
+| Collection day only on TARGET business days, two days ahead | `test_sepa_days::test_target_days` |
+| End-to-end id, mandate reference, IBAN hint stored on the item | `test_feeruns::test_finalize_writes_valid_pain008` |
+| Mandates unused for 36 months lapse; mandate date not in the future | `test_feeruns::test_unused_mandate_lapses_after_36_months`, `test_mandate_date_and_rates` |
+| IBANs outside the EEA need address and BIC | `test_feeruns::test_problems_are_marked_per_payer`, `test_sepa_days::test_texts_and_countries` |
+| Names in other scripts transliterated | `test_sepa_days::test_texts_and_countries`, `test_feeruns::test_problems_are_marked_per_payer`, `test_scenarios::test_club_life_from_setup_to_restore` |
+| Remittance text with fixed placeholders only | `test_feeruns::test_purpose_template` |
+| Leaving and rejoining a department, families: each month once | `test_fees::test_leaving_and_rejoining_a_department_pays_each_month_once`, `test_family_months_are_the_union_of_its_members` |
+| Families without payer stay apart | `test_feeruns::test_problems_are_marked_per_payer`, `test_fees::test_family_without_payer_is_marked` |
+| Duplicate rates refused | `test_feeruns::test_mandate_date_and_rates` |
+| Categories can be changed | `test_review_gaps::test_fee_categories_can_be_changed` |
+| `rotate-key` re-encrypts files | `test_feeruns::test_rotate_key_reencrypts_files` |
+| File and database row written and deleted together | `test_feeruns::test_finalize_writes_valid_pain008` (file encrypted at rest, owner row) |
+| Dates in server texts by language | `test_scenarios::test_year_and_leap_day_boundaries`, `test_documents::test_pdf_in_the_signers_language` |
+| Category by age on the period's first day, around 29 February | `test_fees::test_categories_by_age_and_by_hand`, `test_scenarios::test_fee_category_by_age_around_a_leap_day` |
+| New rates start with the period by default | Not covered (default of the web form) |
+
+### Step 3c (admission fees, automatic drafts, joining again)
+
+| Finding | Test |
+|---|---|
+| 1: department admission once per membership | `test_review3c::test_earlier_stint_added_after_the_charge`, `test_row_sent_again_without_id_and_another_day`, `test_first_of_two_stints_deleted`, `test_new_membership_owes_the_department_again` |
+| 2: gross, waiver and charged amount kept | `test_review3c::test_partial_waiver_keeps_gross_and_charged` |
+| 3, 4: cash-only run without collection day; list shows cash and direct debit | `test_review3c::test_cash_only_run_needs_no_collection_date`, `test_mixed_run_shows_both_parts` |
+| 5, 6: joining again only after the leaving day; undo refused once charged | `test_review3c::test_rejoin_only_after_the_leaving_day`, `test_rejoin_undo_refused_when_fees_of_it_were_charged`, `test_admission::test_rejoin_closes_departments_and_can_be_undone` |
+| 7: audit target of a waiver | `test_review3c::test_waiver_audit_names_the_member` |
+| 8: fixed number of queries per run | `test_review3c::test_run_computation_query_count` |
+| 9: admission of a problem payer stays due | `test_review3c::test_admission_of_a_problem_payer_stays_due` |
+| Nightly work wakes hourly and catches up | `test_autodraft::test_job_timing`, `test_scenarios::test_daylight_saving_days_in_berlin` |
+| Notice counts only drafts of ended periods | `test_autodraft::test_notices_count_only_ended_periods` |
+| 13: earlier memberships can be corrected | `test_review3c::test_correct_an_earlier_membership` |
+| Cash at a family member: the payer decides | `test_admission::test_family_payer_in_cash_pays_the_admission` |
+| 17: a department with charged admission fees stays | `test_review3c::test_department_with_charged_admission_cannot_be_deleted` |
+| Confirmations in the form instead of browser dialogs; "Later" on the notice | Not covered (web app) |
+
+### Step 4 (portal, consents)
+
+| Finding | Test |
+|---|---|
+| Consents from the sign-up dated on the sign-up day | `test_portal::test_consents_are_dated_on_the_sign_up_day` |
+| Form takes only guardians and emergency contacts (two at most); a child needs a guardian | `test_portal::test_strangers_cannot_set_other_contact_fields`, `test_child_needs_a_guardian` |
+| Board sees the versions answered and possible duplicates | `test_portal::test_board_sees_the_versions_answered` |
+| Text versions and answer history readable; retiring; corrections keep answers; topic key from the title | `test_portal::test_editorial_correction_keeps_answers_and_retired_topics_are_not_asked` |
+| A valid link always gets through, only failures count; IPv6 per /64; table bounded | `test_portal::test_valid_link_passes_a_full_guess_limit`, `test_review_gaps::test_link_guesses_count_per_ipv6_64_and_the_table_is_bounded`, `test_link_guess_limit_over_http_per_64` |
+| A reload loses neither link nor input | `frontend/e2e/app.spec.ts` ("sign up through a personal link") |
+| A repeated send counts as received | `test_portal::test_repeated_send_is_received` |
+| Refused input named with its fields; errors in the reader's language | `test_auth::test_unknown_field_is_an_error`, `test_portal::test_required_text_message_in_the_readers_language` |
+| Confirmation links only for today's members, no duplicates | `test_portal::test_confirmation_links_and_page` |
+| Old sign-ups deleted after 90 days | `test_portal::test_old_sign_ups_are_deleted` |
+| Expired, used, revoked links and links of another kind | `test_scenarios::test_expired_used_and_revoked_links`, `test_portal::test_revoke_and_module_off` |
+
+### Step 4b (messages)
+
+| Finding | Test |
+|---|---|
+| Control characters in names, subject, sender refused | `test_messages_review::test_control_characters_refused` |
+| IDNA domains; non-ASCII before the @ only with SMTPUTF8; one bad recipient fails alone | `test_messages_review::test_one_bad_recipient_does_not_block_the_job`, `test_real_smtp_exchange` |
+| Consent, address and opt-out read again before each send | `test_messages_review::test_consent_withdrawn_before_sending`, `test_by_hand_link_gone_after_withdrawal` |
+| Errors that hit everyone stop the job | `test_messages::test_fatal_error_stops_and_cancel`, `test_messages_review::test_server_error_stops_the_job`, `test_template_text_too_long_blocks` |
+| Error texts as codes only, never the foreign server's words | `test_messages_review::test_connection_errors_are_generic`, `test_whatsapp_token_validated_and_never_in_reasons` |
+| Retention deletes texts and error texts | `test_messages::test_texts_cleared_after_retention` |
+| Access token checked on save; never answered or logged | `test_messages_review::test_whatsapp_token_validated_and_never_in_reasons`, `test_messages::test_secrets_never_answered_or_logged` |
+| Sign-in without encryption only to localhost; template language required | `test_messages_review::test_cleartext_login_refused_and_template_language` |
+| Test send audited, at most 5 in 10 minutes | `test_messages_review::test_test_send_audited_and_limited` |
+| Worker starts with the server, housekeeping at start | `test_messages_review::test_housekeeping_on_fresh_start` |
+| Jobs take turns, shared throttle, stop at shutdown | `test_messages_review::test_jobs_take_turns_and_stop_on_shutdown` |
+| Restart mid-sending: interrupted, continued by hand, "unsure" asked | `test_messages::test_interrupted_jobs_are_marked_on_start`, `test_messages_review::test_unsure_recipients_need_a_decision`, `test_scenarios::test_restart_mid_job_is_resumed_by_hand_and_sends_nobody_twice` |
+| Channel per message, information vs. obligation, unsubscribe link | `test_messages_review::test_channel_choice`, `test_info_opt_out_and_unsubscribe_link` |
+| Shared address named once | `test_messages_review::test_shared_address_named_once_with_member_footer` |
+| Phone numbers (0 after the country code, digits of other scripts, lengths) | `test_messages_review::test_phone_table`, `test_messages::test_international`, `test_mobile` |
+
+### Set-up file and member import
+
+| Finding | Test |
+|---|---|
+| A rate (or `required`) with an invalid field is dropped whole | `test_setup::test_invalid_rate_field_drops_the_rate`, `test_invalid_values_reported_not_applied` |
+| `per` with quarter/half year, `once` only for admission; optional `valid_from`, `topic` | `test_setup::test_rate_without_start_day`, `test_apply_and_again` |
+| A file never clears a value | `test_setup::test_null_never_clears` |
+| The prompt's example values refused or marked; web addresses http(s) only | `test_setup::test_examples_of_the_prompt`, `test_web_addresses_only` |
+| Preview with guesses, questions, notes, logo address, club IBAN | `test_setup::test_preview_writes_nothing` |
+| A second file replaces only its parts; publishing over a live text asks | `test_setup::test_memory_keeps_what_a_later_file_does_not_have`, `test_draft_over_a_live_text_is_said` |
+| Contact persons with member number and birth year; namesakes as questions | `test_setup::test_contacts_ambiguous`, `test_contact_shows_which_member` |
+| Prompt and guide agree; example valid; every field listed | `test_setup::test_guide_holds_the_prompt`, `test_example_in_prompt_is_a_valid_file`, `test_prompt_lists_every_field` |
+| Import batch and line per member; a retried step makes nobody twice | `test_member_import::test_retry_of_a_batch_makes_nobody_twice` |
+| Families only of this import, 2 to 30 members | `test_member_import::test_families_only_of_this_import`, `test_too_big_family_reported` |
+| Numbers and mandate references checked in file and database | `test_member_import::test_numbers_and_references` |
+| CSV variants (`sep=`, UTF-16, separator, one column, open quotes) | `test_member_import::test_csv_variants`, `test_open_quote_and_too_large_field` |
+| Departments with comma; unknown ones counted | `test_member_import::test_departments_with_comma_and_unknown` |
+| One duplicate rule for file and database | `test_member_import::test_duplicate_rule_same_for_file_and_database` |
+| Limits (rows, XLSX size, shared strings, empty rows) | `test_member_import::test_xlsx_guards`, `test_xlsx_stops_after_many_empty_rows` |
+| Formula-like values kept; every export defuses them | `test_scenarios::test_formulas_from_an_import_are_defused_in_every_export`, `test_backup::test_downloads_plain_encrypted_and_export` |
+
+### Step 4c (signature, PDFs, cancellations)
+
+| Finding | Test |
+|---|---|
+| Signer's name required; "for <child>"; place of signing | `test_documents::test_application_pdf_says_what_was_declared`, `test_signature_is_required` |
+| The PDF holds the declarations, WhatsApp text, mandate details, proof with time | `test_documents::test_application_pdf_says_what_was_declared`, `test_mandate_mentions_return_fees_unless_switched_off` |
+| PDF in the language of the sign-up | `test_documents::test_pdf_in_the_signers_language` |
+| Scripts IBM Plex lacks transliterated with a note | `test_documents::test_other_scripts_are_transliterated` |
+| Long words and labels wrap; last section and signature never split | `test_documents::test_long_words_and_labels_wrap`, `test_signature_stays_with_its_section` |
+| Logo PNG/JPEG, else the square icon | `test_documents::test_logo_svg_uses_the_icon` |
+| Signature rules (points, length, 5000 points, ratio), typed name marked | `test_documents::test_signature_rules`, `test_typed_signature_is_printed_as_such`, `test_signature_box_follows_the_ratio`, `frontend/src/signature.test.ts` |
+| Account holder signs too | `test_documents::test_account_holder_signs_too` |
+| WhatsApp consent only for the signer, only with a phone, only with messages | `test_documents::test_whatsapp_only_for_the_signer_and_only_with_a_phone`, `test_whatsapp_box_only_with_messages` |
+| Notice not in the future; earlier last day only confirmed | `test_cancellation::test_future_notice_and_early_last_day` |
+| Open cancellation links end with each cancellation; show and revoke | `test_cancellation::test_link_after_club_cancellation_and_revoking` |
+| A repeated send gets the same answer | `test_cancellation::test_repeated_send_gets_the_same_answer` |
+| Taking a cancellation back marks the document | `test_cancellation::test_taking_a_cancellation_back` |
+| Withdrawal before the start: never a member, owes nothing | `test_cancellation::test_upcoming_member_withdraws`, `test_withdrawn_member_pays_nothing`, `test_scenarios::test_club_life_from_setup_to_restore` |
+| One way to the leaving day | `test_feeruns::test_leaving_date` |
+| Audit of sign-up and cancellation with target; download as member/document | `test_documents::test_document_download_audit_target` |
+| Cancellation link in the browser, used once | `frontend/e2e/app.spec.ts` ("cancel through a personal link") |
+
+### Mail module
+
+| Finding | Test |
+|---|---|
+| Reload after changes; a failed reload is a failed sync | `test_mailserver::test_sync_creates_everything_reloads_and_is_idempotent`, `test_direct_delivery_removes_relay_after_the_strategy` |
+| Lists with allowed senders only when the check works (fail closed) | `test_mailserver::test_lists_are_not_set_up_without_a_working_sender_check` |
+| Own API account instead of the recovery administrator (24+ characters) | `test_mailserver::test_own_api_account_replaces_the_recovery_admin`, `test_short_recovery_password_is_refused` |
+| API address only from the environment | `test_mailserver::test_api_address_cannot_be_changed_in_the_app` |
+| Mail container never reaches the administration | `test_mailserver::test_mail_network_never_reaches_the_administration` |
+| Back-off after failures, same errors as one line | `test_mailserver::test_repeated_failures_are_collapsed_and_back_off` |
+| Only today's members, bad addresses warned | `test_mailserver::test_former_members_and_bad_addresses_are_left_out` |
+| Opt-out respected by information lists | `test_mailserver::test_opt_out_is_respected_by_information_lists` |
+| Locking at once; left members' mailboxes locked | `test_mailserver::test_mailbox_create_lock_password_delete`, `test_left_member_mailbox_is_locked` |
+| Domain and server name from `.env` read-only; name differs from `VH_SITE` | `test_mailserver::test_domain_from_env_is_read_only_and_host_differs_from_site` |
+| postmaster@ and abuse@ | `test_mailserver::test_sync_creates_everything_reloads_and_is_idempotent` |
+| Adopting and deleting orphaned mailboxes; sync never deletes a mailbox | `test_mailserver::test_mailbox_create_adopts_and_orphans_can_be_removed`, `test_sync_never_deletes_a_mailbox` |
+| Password link (7 days, once) | `test_mailserver::test_password_link` |
+| Secrets never answered or logged | `test_mailserver::test_secrets_are_never_returned_or_logged` |
+| Module off: everything refuses, data stays | `test_mailserver::test_module_off_by_default`, `test_scenarios::test_mail_module_off_and_on_with_a_fake_mail_server`, `test_registry::test_module_commands_refuse_when_switched_off` |
+
+### Roles and backups
+
+| Finding | Test |
+|---|---|
+| Every command has a right; rights checked before the input | `test_roles::test_every_command_has_a_known_right`, `test_registry::test_role_matrix_for_every_command` |
+| Treasurer: bank data and fees, rest read-only; messages role sees no bank data | `test_roles::test_treasurer_reads_members_but_cannot_change_them`, `test_messages_role_sees_no_bank_data`, `test_registry::test_decisions_about_roles_hold` |
+| Board does not include backups | `test_backup::test_only_the_backup_role`, `test_registry::test_decisions_about_roles_hold` |
+| Tokens never more than their owner | `test_roles::test_tokens_carry_roles_never_more_than_the_owner` |
+| The last board member keeps the role; the board may change its own roles | `test_roles::test_last_board_role_stays` |
+| Downloads as a background job in `<data>/.tmp`, fetched once | `test_backup::test_download_builds_without_holding_the_write_lock`, `test_downloads_plain_encrypted_and_export` |
+| Unencrypted downloads need "understood" on the server too | `test_backup::test_downloads_plain_encrypted_and_export` |
+| Restore and test in the app only for encrypted files | `test_backup::test_unencrypted_files_are_restored_by_the_command_line_only` |
+| Manifest at most 1 MB; scrypt parameters bounded | `test_backup::test_scrypt_parameters_from_a_file_are_bounded`, `test_wrong_key_cut_off_and_tampered_files_are_refused` |
+| Restore keeps backup settings, newer audit entries and the own sign-in; puts files back on failure | `test_backup::test_restore_replaces_data_and_keeps_the_state_before`, `test_restore_failing_half_way_puts_the_files_back` |
+| Every backup, failed too, in the state; a night only done after a passed test | `test_backup::test_failures_are_recorded_and_retention_waits_for_a_passed_test`, `test_nightly_failure_is_retried_later` |
+| Warning without a good backup for two days | `test_backup::test_overdue_banner_for_every_admin` |
+| Manual backups kept 30 days; copied and marked ones never pruned | `test_review_gaps::test_prune_keeps_manual_backups_30_days_and_never_touches_copied_ones`, `test_backup::test_retention_keeps_14_daily_and_12_monthly` |
+| A missing `VH_BACKUP_DIR` is never made | `test_backup::test_missing_backup_folder_is_not_created` |
+| Repository: foreign head, shrinking, passwords in addresses | `test_backup::test_repo_guards_foreign_head_shrinking_and_passwords` |
+| Nightly backup on the daylight-saving days | `test_scenarios::test_daylight_saving_days_in_berlin` |
+| Unpacking only up to the free space; SSH keep-alive, HTTPS time limit, 3 h per push; host key fingerprint | Not covered (needs a full disk or a slow remote) |
+
+### Documentation site
+
+| Finding | Test |
+|---|---|
+| Help only where the administration answers, any spelling of the path; missing pages lead to the start | `test_basics::test_help_pages` |
+| Build breaks on mismatched languages, chapters, duplicate settings, foreign servers in pages | `./ci.sh` (`scripts/build_docs.py`, `mkdocs build --strict`) |
+
+### Found by the tests of 2026-12-21
+
+| Finding | Test |
+|---|---|
+| A new member could not be saved in the web app (it sent `earlier`, which only updates accept) | `frontend/e2e/app.spec.ts` ("create and change a member") |
+| Input patterns (member number, phone) invalid for the browser's `v` flag, so never checked | `frontend/src/patterns.test.ts`, every page of `frontend/e2e` (console error) |

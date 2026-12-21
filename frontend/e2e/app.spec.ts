@@ -79,6 +79,10 @@ test("sign up through a personal link with a drawn signature (phone)", async ({ 
   await stranger.goto(link.path);
   await stranger.getByLabel("First name").fill("Mia");
   await stranger.getByLabel("Last name").fill("Neu");
+  // a reload (or a phone dropping the tab) loses neither the link nor the input (review of step 4)
+  await expect.poll(() => stranger.evaluate(() => JSON.stringify(sessionStorage))).toContain("Neu");
+  await stranger.reload();
+  await expect(stranger.getByLabel("Last name")).toHaveValue("Neu");
   await stranger.getByLabel("Date of birth").fill("1990-05-01");
   await stranger.getByLabel("Street and number").fill("Weg 1");
   await stranger.getByLabel("Postcode").fill("50667");

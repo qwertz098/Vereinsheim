@@ -15,7 +15,8 @@ Jeder weitere Start von `start.bat` holt den neuesten Stand und baut neu. `docke
 
 ## Erster Start auf einem Server
 
-1. Dateien holen, auf einem von zwei Wegen ([Aktualisieren](updates.md) beschreibt beide):
+1. Dateien holen, auf einem von drei Wegen ([Aktualisieren](updates.md) beschreibt sie):
+    - **Veröffentlichte Images (ghcr.io):** nur `compose.yaml`, `caddy/Caddyfile` und `.env.example`, mit Mailserver zusätzlich `compose.mail.yaml` und `caddy/mail.caddy`, in denselben Ordnern; in der `.env` dann `REGISTRY=ghcr.io/qwertz098` und `TAG=v1`. Auf dem Server wird nichts gebaut.
     - **Der Server baut selbst:** `git clone https://github.com/qwertz098/Vereinsheim.git`.
     - **Images aus der eigenen Registry** (`deploy.bat`): nur `compose.yaml`, `caddy/Caddyfile` und `.env.example`, mit Mailserver zusätzlich `compose.mail.yaml` und `caddy/mail.caddy`, in denselben Ordnern; in der `.env` dann `REGISTRY=<host>:<port>`.
 2. `cp .env.example .env` und ausfüllen ([alle Schlüssel](environment.md)):
@@ -24,7 +25,7 @@ Jeder weitere Start von `start.bat` holt den neuesten Stand und baut neu. `docke
       und eine Kopie außerhalb des Servers aufbewahren ([warum](data.md#der-datenschlüssel)).
     - `VH_SITE` (die Domain), `VH_PUBLIC_URL` (`https://` und die Domain), `VH_PUBLIC_BIND=0.0.0.0`, `VH_HSTS=on`.
     - `VH_ADMIN_BIND` (WireGuard- oder LAN-Adresse des Servers), `VH_ADMIN_URL` (wie man die Adresse der Verwaltung eintippt).
-3. `docker compose up -d --build` (oder mit Images aus einer Registry `docker compose pull && docker compose up -d`).
+3. `docker compose up -d --build` (oder mit veröffentlichten Images bzw. Images aus der eigenen Registry `docker compose pull && docker compose up -d`).
 4. Die Verwaltung unter `https://<VH_SITE>:8443/admin` aus dem VPN oder LAN öffnen und den ersten Verwaltungsnutzer anlegen. Für Einrichtungen per Skript legen `VH_ADMIN_LOGIN` und `VH_ADMIN_PASSWORD` ihn stattdessen beim ersten Start an; das Passwort danach aus der `.env` entfernen (das Log warnt, solange es dort steht).
 
 `docker compose ps` zeigt beide Container als *healthy*, sobald sie laufen; `docker compose logs app` zeigt, was die App meldet.

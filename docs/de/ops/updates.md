@@ -15,6 +15,23 @@ docker compose up -d --build
 
 **Zurückgehen:** `git checkout <commit>` (ein Hash aus `git log --oneline`), dann `docker compose up -d --build`. Wieder zum neuesten Stand: `git checkout main && git pull`, dann neu bauen.
 
+## Ein Server, der die veröffentlichten Images nimmt (ghcr.io)
+
+Der einfachste Weg: Auf dem Server wird nichts gebaut. Jede Änderung von Version 1 (und von `main`) prüft und baut GitHub für amd64 und arm64 (auch Raspberry Pi oder ARM-Server) und veröffentlicht sie als `ghcr.io/qwertz098/vereinsheim-app`; das Image lässt sich ohne Anmeldung holen. In der `.env`:
+
+```sh
+REGISTRY=ghcr.io/qwertz098
+TAG=v1        # Version 1; "latest" folgt dem Zweig main
+```
+
+Dann, beim ersten Start und bei jedem Update:
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+**Zurückgehen:** Jedes Image trägt auch den Tag `sha-<commit>` (die ersten sieben Zeichen des Commits, aufgeführt auf der Seite des Pakets bei GitHub). `TAG=sha-<commit>` setzen, dann `docker compose pull && docker compose up -d`; `TAG=v1` wieder setzen, um Version 1 zu folgen.
+
 ## Ein Server, der Images aus der eigenen Registry nimmt
 
 Ein Rechner mit dem Checkout baut, der Server holt nur. Unter Windows:

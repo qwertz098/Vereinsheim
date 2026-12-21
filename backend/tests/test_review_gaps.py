@@ -14,7 +14,7 @@ from .conftest import ADMIN, make_client
 ROOT = Path(__file__).parents[2]
 
 
-# --- step 1  ----------------------------------------------------------------------------------------------------------
+# --- step 1 -----------------------------------------------------------------------------------------------------------
 
 def test_set_password_from_the_command_line_ends_sessions_and_enables(admin, monkeypatch, capsys):
     """Step 1: "Passwort vergessen: python -m app.cli set-password" (the way back in without e-mail)."""
@@ -83,7 +83,7 @@ def test_no_access_log_and_no_build_tools_in_the_image():
         assert tool not in runtime, tool
 
 
-# --- step 3  ----------------------------------------------------------------------------------------------------------
+# --- step 3 -----------------------------------------------------------------------------------------------------------
 
 def test_fee_categories_can_be_changed(admin):
     """Step 3: "Kategorien bearbeitbar" (what can be made can be changed and deleted just as easily)."""
@@ -100,7 +100,7 @@ def test_fee_categories_can_be_changed(admin):
     assert [c["name"] for c in admin.get("/api/v1/fees/categories").json()["items"]] == ["Rentner"]
 
 
-# --- step 4  ----------------------------------------------------------------------------------------------------------
+# --- step 4 -----------------------------------------------------------------------------------------------------------
 
 def test_link_guesses_count_per_ipv6_64_and_the_table_is_bounded(monkeypatch):
     """Step 4: failed link guesses count per address, for IPv6 per /64 (one household's addresses); the table of
@@ -133,3 +133,38 @@ def test_link_guess_limit_over_http_per_64(admin):
         one.post("/api/v1/public/join/page", json={"token": "x" * 43})
     assert same_net.post("/api/v1/public/join/page", json={"token": "x" * 43}).status_code == 429
     assert other_net.post("/api/v1/public/join/page", json={"token": "x" * 43}).status_code == 404
+
+
+# --- backups ----------------------------------------------------------------------------------------------------------
+
+def test_prune_keeps_manual_backups_30_days_and_never_touches_copied_ones(monkeypatch, tmp_path):
+    """Review of the backups: backups made by hand stay 30 days, files copied into the folder by hand and backups
+    marked "keep" are never pruned, failed ones get no slot (decisions 2026-12-20, "30 Tage (Empfohlen)")."""
+    from datetime import UTC, datetime, timedelta
+
+    from app import backup
+
+    now = datetime.now(UTC)
+    made: list[backup.Info] = []
+
+    def info(name, kind, days_old, keep=False, ok=True):
+        path = tmp_path / name
+        path.write_bytes(b"x")
+        made.append(backup.Info(name=name, path=path, created_at=(now - timedelta(days=days_old)).isoformat(),
+                                size=1, kind=kind, keep=keep, key_set_at="", schema_version=1,
+                                test={"ok": ok}, encrypted=True))
+
+    for d in range(40):
+        info(f"nightly-{d}", "nightly", d)
+    info("manual-recent", "manual", 29)
+    info("manual-old", "manual", 31)
+    info("copied-old", "copied", 400)
+    info("kept-old", "nightly", 400, keep=True)
+    info("failed-new", "nightly", 0.1, ok=False)
+    monkeypatch.setattr(backup, "backups", lambda: list(made))
+    monkeypatch.setattr(backup, "folder", lambda: tmp_path)
+    gone = set(backup.prune(backup.BackupConfig(nightly=True, keep_daily=14, keep_monthly=12)))
+    assert "manual-recent" not in gone and "manual-old" in gone
+    assert "copied-old" not in gone and "kept-old" not in gone
+    assert "failed-new" in gone
+    assert (tmp_path / "copied-old").exists() and not (tmp_path / "manual-old").exists()
