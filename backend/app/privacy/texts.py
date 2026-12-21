@@ -8,6 +8,9 @@ its paragraph here; one that does not returns "".
 German texts address the reader in the club's form: neutral where that reads well, else `_l(lang, de, en, du)` with the
 informal variant (`lang` is then "de@du", as in i18n.py; a test checks that no text mixes the forms).
 
+The paragraphs state what the code does (retention, deletion, encryption, who receives data): when that code changes,
+the sentence here changes with it.
+
 What the board answered is put in as text, never as Markdown (`esc`): an address cannot add a link or a heading. Only
 the field `extra` is the board's own Markdown; the renderer of the website shows it safely either way.
 """
@@ -16,6 +19,7 @@ import re
 from collections.abc import Callable
 from datetime import date
 
+from ..backup import MANUAL_DAYS
 from ..dates import shown
 from .answers import Answers
 from .authorities import AUTHORITIES
@@ -25,14 +29,36 @@ LANGS = ("de", "en")
 INFORMAL = "de@du"  # German for clubs that address their members informally (only inside this module)
 _SPECIAL = re.compile(r"([\\`*_\[\]#!|<>~&])")
 _LINE_START = re.compile(r"^(\d+)([.)])|^([-+=])")
+# "[… to add]" left in a text: an unescaped bracket that is no link ("[text](…)", "[text][ref]", "[ref]: …")
+_PLACEHOLDER = re.compile(r"(?<![\\\]])\[[^\[\]\n]+\](?![\[(:])")
+_QUOTE = re.compile(r"^>[^\n]*(?:\n>[^\n]*)*\n*", re.MULTILINE)
 
 
-def esc(text: str) -> str:
-    """Plain text for Markdown: every character with a meaning escaped, lines kept as hard breaks."""
-    lines = [_LINE_START.sub(lambda m: f"{m.group(1)}\\{m.group(2)}" if m.group(1) else f"\\{m.group(3)}",
-                             _SPECIAL.sub(r"\\\1", line.strip()))
-             for line in text.replace("\r\n", "\n").split("\n")]
-    return "  \n".join(line for line in lines if line)
+def esc(text: str, inline: bool = False) -> str:
+    """Plain text for Markdown: every character with a meaning escaped, lines kept as hard breaks. `inline`: the text
+    follows other words on its line, so its first line needs no care for what means something at a line's start."""
+    lines = [_SPECIAL.sub(r"\\\1", x.strip()) for x in text.replace("\r\n", "\n").split("\n") if x.strip()]
+    return "  \n".join(line if inline and i == 0 else _LINE_START.sub(
+        lambda m: f"{m.group(1)}\\{m.group(2)}" if m.group(1) else f"\\{m.group(3)}", line)
+        for i, line in enumerate(lines))
+
+
+def placeholders(markdown: str) -> list[str]:
+    """What is still to be filled in: "[…]" as the generated text (or an AI) leaves it."""
+    return list(dict.fromkeys(_PLACEHOLDER.findall(markdown)))
+
+
+def without_note(markdown: str) -> str:
+    """The text without the note that it is a template and no legal advice (the quote at the top)."""
+    for m in _QUOTE.finditer(markdown):
+        if "Rechtsberatung" in m.group() or "legal advice" in m.group():
+            return markdown[:m.start()] + markdown[m.end():]
+    return markdown
+
+
+def whatsapp(f: Facts, a: Answers) -> str:
+    """"api", "links" or "off": without the Cloud API the app cannot know whether the club uses WhatsApp (answer)."""
+    return f.whatsapp if f.whatsapp == "api" or a.whatsapp else "off"
 
 
 def _l(lang: str, de: str, en: str, du: str = "") -> str:
@@ -97,7 +123,9 @@ def _attendance(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _messages(f: Facts, a: Answers, lang: str) -> str:
-    if f.whatsapp == "api":
+    way = whatsapp(f, a)
+    wa = ""
+    if way == "api":
         wa = _l(lang,
                 " WhatsApp-Nachrichten senden wir nur an Personen, die eingewilligt haben (Art. 6 Abs. 1 lit. a "
                 "DSGVO), über die WhatsApp Business Cloud API der Meta Platforms Ireland Ltd., Merrion Road, Dublin 4, "
@@ -106,7 +134,7 @@ def _messages(f: Facts, a: Answers, lang: str) -> str:
                 " WhatsApp messages go only to people who agreed (Art. 6(1)(a) GDPR), through the WhatsApp Business "
                 "Cloud API of Meta Platforms Ireland Ltd., Merrion Road, Dublin 4, Ireland, as our processor. Meta "
                 "receives the phone number and the content of the message (third countries: see below).")
-    else:
+    elif way == "links":
         wa = _l(lang,
                 " WhatsApp-Nachrichten senden wir nur an Personen, die eingewilligt haben (Art. 6 Abs. 1 lit. a "
                 "DSGVO); sie gehen vom Telefon der sendenden Person im Verein aus, wobei WhatsApp (Meta) Telefonnummer "
@@ -114,26 +142,30 @@ def _messages(f: Facts, a: Answers, lang: str) -> str:
                 " WhatsApp messages go only to people who agreed (Art. 6(1)(a) GDPR); they are sent from the phone of "
                 "the sending person in the club, and WhatsApp (Meta) processes the phone number and content under its "
                 "own terms.")
+    channels = [x for x, on in ((_l(lang, "E-Mail", "e-mail"), f.email != "none"), ("WhatsApp", way != "off")) if on]
+    by = _l(lang, " per ", " by ") + _l(lang, " und ", " and ").join(channels) if channels else ""
+    stop = _l(lang, " (Abmeldehinweis in jeder Informations-E-Mail)", " (each news e-mail says how to unsubscribe)") \
+        if f.email != "none" else ""
     return _l(lang,
-              "**Nachrichten.** Wir informieren Mitglieder und ihre Kontaktpersonen (z. B. Eltern) per E-Mail und "
-              "WhatsApp. Pflichtmitteilungen (Beiträge, Einladungen zur Mitgliederversammlung) beruhen auf Art. 6 "
+              f"**Nachrichten.** Wir informieren Mitglieder und ihre Kontaktpersonen (z. B. Eltern){by}. "
+              "Pflichtmitteilungen (Beiträge, Einladungen zur Mitgliederversammlung) beruhen auf Art. 6 "
               "Abs. 1 lit. b DSGVO, allgemeine Vereinsinformationen auf unserem berechtigten Interesse (lit. f); "
-              "ein Widerspruch dagegen ist jederzeit möglich (Abmeldelink in jeder E-Mail). Im Versandprotokoll "
+              f"ein Widerspruch dagegen ist jederzeit möglich{stop}. Im Versandprotokoll "
               f"löschen wir Inhalte und Adressen nach {f.message_keep_days} Tagen." + wa,
-              "**Messages.** We inform members and their contacts (e.g. parents) by e-mail and WhatsApp. Obligatory "
+              f"**Messages.** We inform members and their contacts (e.g. parents){by}. Obligatory "
               "messages (fees, invitations to the general meeting) rest on Art. 6(1)(b) GDPR, general club news on "
-              "our legitimate interest (point (f)); you can object to these at any time (unsubscribe link in every "
-              f"e-mail). In the log of sent messages, contents and addresses are deleted after {f.message_keep_days} "
+              f"our legitimate interest (point (f)); you can object to these at any time{stop}. "
+              f"In the log of sent messages, contents and addresses are deleted after {f.message_keep_days} "
               "days." + wa)
 
 
 def _exports(f: Facts, a: Answers, lang: str) -> str:
     fed = ""
     if a.federations:
-        fed = _l(lang, f" Personenbezogene Meldungen gehen an: {esc(a.federations)} (Art. 6 Abs. 1 lit. b DSGVO, "
-                       "soweit Satzung oder Mitgliedschaft im Verband es vorsehen).",
-                 f" Personal data is reported to: {esc(a.federations)} (Art. 6(1)(b) GDPR, as far as the statutes "
-                 "or the membership in the federation require).")
+        fed = _l(lang, f" Personenbezogene Meldungen gehen an: {esc(a.federations, True)} (Art. 6 Abs. 1 lit. b "
+                       "DSGVO, soweit Satzung oder Mitgliedschaft im Verband es vorsehen).",
+                 f" Personal data is reported to: {esc(a.federations, True)} (Art. 6(1)(b) GDPR, as far as the "
+                 "statutes or the membership in the federation require).")
     return _l(lang,
               "**Listen, Statistiken und Verbandsmeldungen.** Der Vorstand erstellt Mitgliederlisten und Statistiken "
               "für die Vereinsarbeit; Bankdaten erscheinen darin nur für Vorstand und Kasse. Die jährliche "
@@ -144,14 +176,15 @@ def _exports(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _mail(f: Facts, a: Answers, lang: str) -> str:
+    locked = _l(lang, " Postfächer von Personen, die den Verein verlassen, werden gesperrt.",
+                " Mailboxes of people who leave the club are locked.") if f.mail_lock_when_left else ""
     return _l(lang,
               "**E-Mail-Postfächer des Vereins.** Für Ämter und auf Wunsch für Mitglieder betreiben wir eigene "
               "Postfächer und Verteiler auf unserem Server. Wir verarbeiten Name, Adresse, Zugangsdaten und die "
-              "gespeicherten E-Mails (Art. 6 Abs. 1 lit. b DSGVO). Postfächer von Personen, die den Verein verlassen, "
-              "werden gesperrt.",
+              "gespeicherten E-Mails (Art. 6 Abs. 1 lit. b DSGVO)." + locked,
               "**Club mailboxes.** For offices and, on request, for members we run our own mailboxes and lists on our "
-              "server. We process name, address, sign-in data and the stored e-mails (Art. 6(1)(b) GDPR). Mailboxes "
-              "of people who leave the club are locked.")
+              "server. We process name, address, sign-in data and the stored e-mails (Art. 6(1)(b) GDPR)."
+              + locked)
 
 
 def _homepage(f: Facts, a: Answers, lang: str) -> str:
@@ -164,17 +197,10 @@ def _homepage(f: Facts, a: Answers, lang: str) -> str:
               "DSGVO).",
         " We publish photos showing people only with their consent (Art. 6(1)(a) GDPR).")
     return _l(lang,
-              "**Website.** Unsere Website setzt keine Cookies, nutzt kein Tracking und keine Analysedienste und lädt "
-              "keine Inhalte, Schriften oder Karten von fremden Servern. Der Server speichert keine "
-              "Zugriffsprotokolle. Beim Aufruf verarbeitet er die IP-Adresse kurzzeitig, um die Seite "
-              "auszuliefern (Art. 6 Abs. 1 lit. f DSGVO). Die gewählte Sprache und, bei Übungsleitern, ihr "
-              "persönlicher Link werden nur im eigenen Browser gespeichert (§ 25 Abs. 2 TDDDG). Ansprechpartner "
-              "nennen wir mit Namen nur mit Einwilligung." + photos,
-              "**Website.** Our website sets no cookies, uses no tracking or analytics and loads no content, fonts or "
-              "maps from other servers. The server keeps no access logs. When you visit, it processes your IP "
-              "address briefly to deliver the page (Art. 6(1)(f) GDPR). The language you choose and, for coaches, "
-              "their personal link are stored only in your browser (§ 25(2) TDDDG). Contact persons are named only "
-              "with their consent." + photos)
+              "**Website.** Auf unserer Website stellen wir den Verein vor. Ansprechpartner nennen wir dort nur mit "
+              "Einwilligung mit Namen." + photos,
+              "**Website.** Our website presents the club. Contact persons are named there only with their consent."
+              + photos)
 
 
 def _pettycash(f: Facts, a: Answers, lang: str) -> str:
@@ -239,11 +265,11 @@ def _controller(f: Facts, a: Answers, lang: str) -> str:
     if a.controller_address:
         lines.append(esc(a.controller_address))
     if a.controller_email:
-        lines.append(_l(lang, "E-Mail: ", "E-mail: ") + esc(a.controller_email))
+        lines.append(_l(lang, "E-Mail: ", "E-mail: ") + esc(a.controller_email, True))
     if a.controller_phone:
-        lines.append(_l(lang, "Telefon: ", "Phone: ") + esc(a.controller_phone))
+        lines.append(_l(lang, "Telefon: ", "Phone: ") + esc(a.controller_phone, True))
     if a.representatives:
-        lines.append(_l(lang, "Vertreten durch: ", "Represented by: ") + esc(a.representatives))
+        lines.append(_l(lang, "Vertreten durch: ", "Represented by: ") + esc(a.representatives, True))
     return "  \n".join(lines)
 
 
@@ -262,43 +288,84 @@ def _core(f: Facts, a: Answers, lang: str) -> list[str]:
                  "(Art. 6(1)(b) GDPR). Contact details of guardians and emergency contacts usually come from the "
                  "member (Art. 14 GDPR); we use them to reach the parents of minors and someone in an emergency "
                  "(Art. 6(1)(b) and (f) GDPR).")
+    wa = "" if whatsapp(f, a) == "off" else "WhatsApp, "
     consent = _l(lang,
-                 "**Einwilligungen.** Erteilte Einwilligungen (z. B. Fotos, WhatsApp, Veröffentlichungen) "
+                 f"**Einwilligungen.** Erteilte Einwilligungen (z. B. Fotos, {wa}Veröffentlichungen) "
                  "speichern wir mit der Version des Textes, dem Zeitpunkt und dem Weg (Art. 6 Abs. 1 lit. a und Art. 7 "
                  "Abs. 1 DSGVO). Jede Einwilligung lässt sich jederzeit mit Wirkung für die Zukunft widerrufen.",
-                 "**Consents.** What you agreed to (e.g. photos, WhatsApp, publications) is stored with the version of "
+                 f"**Consents.** What you agreed to (e.g. photos, {wa}publications) is stored with the version of "
                  "the text, the time and the way (Art. 6(1)(a) and Art. 7(1) GDPR). You can withdraw a consent at any "
                  "time with effect for the future.")
     if a.hosting == "own":
         where = _l(lang, "Die Software läuft auf einem eigenen Server des Vereins.",
                    "The software runs on a server of the club's own.")
     else:
-        loc = f" ({esc(a.hosting_location)})" if a.hosting_location else ""
+        host = esc(a.hosting_provider, True) or "…"
+        loc = f" ({esc(a.hosting_location, True)})" if a.hosting_location else ""
         where = _l(lang,
-                   f"Der Server steht bei {esc(a.hosting_provider) or '…'}{loc}, der als Auftragsverarbeiter nach "
+                   f"Der Server steht bei {host}{loc}, der als Auftragsverarbeiter nach "
                    "Art. 28 DSGVO für uns tätig ist.",
-                   f"The server is hosted by {esc(a.hosting_provider) or '…'}{loc}, acting as our processor under "
+                   f"The server is hosted by {host}{loc}, acting as our processor under "
                    "Art. 28 GDPR.")
     pushed = ""
     if f.backup_host:
-        keeper = esc(a.backup_provider) or esc(f.backup_host)
+        keeper = esc(a.backup_provider or f.backup_host, True)
         pushed = _l(lang,
                     f" Eine Kopie der verschlüsselten Sicherung liegt bei {keeper}; "
                     "dort ist sie ohne unseren Schlüssel nicht lesbar.",
                     f" A copy of the encrypted backup is kept by {keeper}; it "
                     "cannot be read there without our key.")
-    nightly = _l(lang, "Wir sichern die Daten jede Nacht verschlüsselt", "We back up the data encrypted every night") \
-        if f.backups_nightly else _l(lang, "Wir sichern die Daten verschlüsselt", "We back up the data encrypted")
+    if f.backups_nightly:
+        backups = _l(lang, " Wir sichern die Daten jede Nacht verschlüsselt.",
+                     " We back up the data encrypted every night.")
+    elif f.backups:
+        backups = _l(lang, " Wir sichern die Daten verschlüsselt.", " We back up the data encrypted.")
+    else:
+        backups = ""
     hosting = _l(lang,
                  f"**Betrieb und Datensicherung.** Wir nutzen die Vereinssoftware Vereinsheim. {where} Die Verwaltung "
                  "ist nur aus dem Vereinsnetz bzw. über ein VPN erreichbar; jeder Zugriff erfolgt mit eigenem Konto "
-                 "und Rolle, Änderungen werden ohne Inhalte protokolliert, Bankdaten verschlüsselt gespeichert "
-                 f"(Art. 32 DSGVO). {nightly}.{pushed}",
+                 "und Rolle, Änderungen werden ohne Inhalte protokolliert, IBANs und Kontonummern "
+                 f"verschlüsselt gespeichert (Art. 32 DSGVO).{backups}{pushed}",
                  f"**Operation and backups.** We use the club software Vereinsheim. {where} The administration can "
                  "be reached only from the club's network or through a VPN; everyone works with their own account and "
-                 "role, changes are logged without their contents, bank details are stored encrypted (Art. 32 GDPR). "
-                 f"{nightly}.{pushed}")
-    return [members, consent, hosting]
+                 "role, changes are logged without their contents, IBANs and account numbers are stored encrypted "
+                 f"(Art. 32 GDPR).{backups}{pushed}")
+    return [members, consent, hosting, _online(f, lang)]
+
+
+def _online(f: Facts, lang: str) -> str:
+    """The public pages, whatever module they belong to (this notice and the personal links are always there), and what
+    they keep in the reader's browser (frontend: i18n.ts, publicLink.ts, coachLink.ts, coachQueue.ts, coach-sw.js)."""
+    on = f.modules
+    coach = on.get("attendance") or on.get("homepage")  # what the coach's personal link opens
+    pages = [_l(lang, "diese Erklärung", "this notice"),
+             _l(lang, "Seiten persönlicher Links", "pages of personal links")]
+    if on.get("portal"):
+        pages.append(_l(lang, "Aufnahmeportal", "sign-up portal"))
+    if coach:
+        pages.append(_l(lang, "Übungsleiter-Seite", "coach page"))
+    if on.get("homepage"):
+        pages.append("Website" if lang != "en" else "website")
+    draft = _l(lang, " und der Entwurf des Aufnahmeantrags", " and the draft of the membership application") \
+        if on.get("portal") else ""
+    coaches = _l(lang,
+                 " Auf dem Gerät von Übungsleitern bleiben außerdem ihr persönlicher Link, die Dateien der App und "
+                 "noch nicht gesendete Anwesenheiten (ohne Namen).",
+                 " On coaches' devices their personal link, the app's files and attendance not sent yet (without "
+                 "names) are kept as well.") if coach else ""
+    return _l(lang,
+              f"**Unsere Seiten im Internet.** Unsere öffentlichen Seiten ({', '.join(pages)}) setzen keine Cookies, "
+              "nutzen kein Tracking und keine Analysedienste und laden keine Inhalte, Schriften oder Karten von "
+              "fremden Servern. Der Server speichert keine Zugriffsprotokolle. Beim Aufruf verarbeitet er die "
+              "IP-Adresse kurzzeitig, um die Seite auszuliefern (Art. 6 Abs. 1 lit. f DSGVO). Nur im eigenen "
+              "Browser und nur für die gewünschte Funktion wird gespeichert (§ 25 Abs. 2 TDDDG): die gewählte "
+              f"Sprache; bis zum Schließen des Tabs die Kennung eines persönlichen Links{draft}." + coaches,
+              f"**Our pages on the internet.** Our public pages ({', '.join(pages)}) set no cookies, use no tracking "
+              "or analytics and load no content, fonts or maps from other servers. The server keeps no access logs. "
+              "When you visit, it processes your IP address briefly to deliver the page (Art. 6(1)(f) GDPR). Stored "
+              "only in your browser and only for the function you asked for (§ 25(2) TDDDG): the language you choose; "
+              f"until the tab is closed, the key of a personal link{draft}." + coaches)
 
 
 def _recipients(f: Facts, a: Answers, lang: str) -> list[str]:
@@ -307,24 +374,28 @@ def _recipients(f: Facts, a: Answers, lang: str) -> list[str]:
               "Within the club, only the people who need data for their task see it (board, treasurer, membership "
               "administration, coaches for their groups).")]
     if a.hosting == "provider" and a.hosting_provider:
-        out.append(_l(lang, f"Hosting: {esc(a.hosting_provider)} (Auftragsverarbeiter)",
-                      f"Hosting: {esc(a.hosting_provider)} (processor)"))
+        out.append(_l(lang, f"Hosting: {esc(a.hosting_provider, True)} (Auftragsverarbeiter)",
+                      f"Hosting: {esc(a.hosting_provider, True)} (processor)"))
     if f.email == "smtp":
-        out.append(_l(lang, f"E-Mail-Versand: {esc(a.email_provider) or '…'} (Auftragsverarbeiter)",
-                      f"Sending e-mail: {esc(a.email_provider) or '…'} (processor)"))
+        out.append(_l(lang, f"E-Mail-Versand: {esc(a.email_provider, True) or '…'} (Auftragsverarbeiter)",
+                      f"Sending e-mail: {esc(a.email_provider, True) or '…'} (processor)"))
+    if f.mail_relay_host:
+        relay = esc(a.mail_relay_provider or f.mail_relay_host, True)
+        out.append(_l(lang, f"Zustellung der E-Mails unseres Mailservers: {relay} (Auftragsverarbeiter)",
+                      f"Delivering the e-mail of our mail server: {relay} (processor)"))
     if f.whatsapp == "api":
         out.append(_l(lang, "WhatsApp: Meta Platforms Ireland Ltd. (Auftragsverarbeiter)",
                       "WhatsApp: Meta Platforms Ireland Ltd. (processor)"))
     if f.backup_host:
-        out.append(_l(lang, f"Datensicherung: {esc(a.backup_provider) or esc(f.backup_host)} (nur verschlüsselt)",
-                      f"Backups: {esc(a.backup_provider) or esc(f.backup_host)} (encrypted only)"))
+        keeper = esc(a.backup_provider or f.backup_host, True)
+        out.append(_l(lang, f"Datensicherung: {keeper} (nur verschlüsselt)", f"Backups: {keeper} (encrypted only)"))
     if f.sepa:
         out.append(_l(lang, "Banken (SEPA-Lastschrift)", "Banks (SEPA direct debit)"))
     if a.federations and f.modules.get("exports"):
-        out.append(_l(lang, f"Verbände: {esc(a.federations)}", f"Federations: {esc(a.federations)}"))
+        out.append(_l(lang, f"Verbände: {esc(a.federations, True)}", f"Federations: {esc(a.federations, True)}"))
     if a.insurance:
-        out.append(_l(lang, f"Versicherung im Schadensfall: {esc(a.insurance)}",
-                      f"Insurance in case of a claim: {esc(a.insurance)}"))
+        out.append(_l(lang, f"Versicherung im Schadensfall: {esc(a.insurance, True)}",
+                      f"Insurance in case of a claim: {esc(a.insurance, True)}"))
     if a.other_recipients:
         out.append(esc(a.other_recipients))
     return out
@@ -332,7 +403,7 @@ def _recipients(f: Facts, a: Answers, lang: str) -> list[str]:
 
 def _third_countries(f: Facts, a: Answers, lang: str) -> str:
     parts = []
-    if f.whatsapp in ("api", "links"):
+    if whatsapp(f, a) != "off":
         parts.append(_l(lang,
                         "Meta kann Daten von WhatsApp-Nachrichten in die USA übermitteln. Meta Platforms, Inc. ist "
                         "nach dem EU-U.S. Data Privacy Framework zertifiziert, für das die EU-Kommission am "
@@ -340,12 +411,21 @@ def _third_countries(f: Facts, a: Answers, lang: str) -> str:
                         "Meta may transfer data of WhatsApp messages to the USA. Meta Platforms, Inc. is certified "
                         "under the EU-U.S. Data Privacy Framework, for which the European Commission adopted an "
                         "adequacy decision on 10 July 2023 (Art. 45 GDPR)."))
-    if a.hosting == "provider" and a.hosting_third_country:
+    outside = [who for on, who in (
+        (a.hosting == "provider" and a.hosting_third_country, _l(lang, "Hosting", "hosting")),
+        (f.email == "smtp" and a.email_third_country, _l(lang, "E-Mail-Versand", "sending e-mail")),
+        (f.mail_relay_host and a.mail_relay_third_country,
+         _l(lang, "Zustellung der E-Mails unseres Mailservers", "delivering the e-mail of our mail server")),
+        (a.other_third_country, _l(lang, "weitere oben genannte Empfänger", "other recipients named above"))) if on]
+    if outside:
+        basis = esc(a.third_country_basis, True) or _l(
+            lang, "[Angemessenheitsbeschluss oder Standardvertragsklauseln ergänzen]",
+            "[add: adequacy decision or standard contractual clauses]")
         parts.append(_l(lang,
-                        "Unser Server steht außerhalb der EU bzw. des EWR; die Übermittlung stützen wir auf "
-                        "[Angemessenheitsbeschluss oder Standardvertragsklauseln ergänzen].",
-                        "Our server is outside the EU/EEA; the transfer rests on [add: adequacy decision or standard "
-                        "contractual clauses]."))
+                        f"Außerhalb der EU bzw. des EWR werden Daten verarbeitet für: {', '.join(outside)}. Die "
+                        f"Übermittlung stützen wir auf: {basis}.",
+                        f"Data is processed outside the EU/EEA for: {', '.join(outside)}. The transfer rests on: "
+                        f"{basis}."))
     if f.backup_host and a.backup_third_country:
         parts.append(_l(lang,
                         "Die verschlüsselte Sicherung liegt außerhalb der EU bzw. des EWR; ohne unseren Schlüssel "
@@ -362,30 +442,66 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
     out = [_l(lang,
               "Daten der Mitglieder speichern wir für die Dauer der Mitgliedschaft. Danach bewahren wir sie, soweit "
               "Buchführung und Steuerrecht es verlangen (§ 147 AO), bis zum Ende des Kalenderjahres des Austritts "
-              f"bzw. des letzten Beitrags plus {f.retention_years} Jahre auf und löschen sie dann.",
+              f"bzw. des letzten Beitrags plus {f.retention_years} Jahre auf. Dann erinnert die Vereinssoftware den "
+              "Vorstand an archivierte frühere Mitglieder; er prüft und löscht ihre Daten von Hand, automatisch "
+              "werden sie nicht gelöscht.",
               "We keep members' data for the duration of the membership. After that we keep it, as far as bookkeeping "
               "and tax law require (§ 147 AO), until the end of the calendar year of leaving or of the last fee plus "
-              f"{f.retention_years} years, and then delete it."),
+              f"{f.retention_years} years. Then the club software reminds the board of archived former members; the "
+              "board checks and deletes their data by hand, it is not deleted automatically."),
            _l(lang, "Nachweise über Einwilligungen bewahren wir auf, solange die Einwilligung gilt und wir sie "
                     "nachweisen müssen.",
               "Records of consents are kept as long as the consent applies and we must be able to prove it.")]
+    on = f.modules
+    books = [_l(lang, de, en) for key, de, en in (("fees", "Beitragsläufe und Zahlungen", "fee runs and payments"),
+                                                  ("coachpay", "Übungsleiter-Abrechnungen", "coach payments"))
+             if on.get(key)]
+    if books:
+        what = ", ".join(books)
+        out.append(_l(lang,
+                      f"Buchungsunterlagen ({what}): Nach dem Löschen einer Person bleiben ihr Name und ihre "
+                      f"Zahlungsangaben darin, bis {f.retention_years} Jahre nach Ende des Kalenderjahres der Buchung "
+                      "vergangen sind; dann werden sie automatisch anonymisiert.",
+                      f"Bookkeeping records ({what}): after a person is deleted, their name and payment details stay "
+                      f"in them until {f.retention_years} years after the end of the calendar year of the booking; "
+                      "then they are anonymised automatically."))
+    if on.get("pettycash"):
+        out.append(_l(lang, "Buchungen der Handkasse: dauerhaft, sie lassen sich nicht löschen.",
+                      "Petty cash entries: permanently, they cannot be deleted."))
+    nameless = [_l(lang, de, en) for key, de, en in (("attendance", "Anwesenheitslisten", "attendance lists"),
+                                                     ("competitions", "Wettkampfergebnisse", "competition results"))
+                if on.get(key)]
+    if nameless:
+        what = _l(lang, " und ", " and ").join(nameless)
+        out.append(_l(lang, f"{what}: mit Namen, bis das Mitglied gelöscht wird; danach bleiben sie ohne Namen.",
+                      f"{what[0].upper()}{what[1:]}: with names until the member is deleted; after that they stay "
+                      "without names."))
     if f.modules.get("portal"):
         out.append(_l(lang, f"Nicht angenommene Aufnahmeanträge: {f.signup_keep_days} Tage.",
                       f"Applications not accepted: {f.signup_keep_days} days."))
     if f.modules.get("messages"):
         out.append(_l(lang, f"Inhalte und Adressen im Versandprotokoll: {f.message_keep_days} Tage.",
                       f"Contents and addresses in the message log: {f.message_keep_days} days."))
-    out.append(_l(lang, f"Sicherungen: tägliche {f.backup_keep_daily} Tage, monatliche {f.backup_keep_monthly} Monate.",
-                  f"Backups: daily ones {f.backup_keep_daily} days, monthly ones {f.backup_keep_monthly} months."))
+    out.append(_l(lang, "Verwaltungskonten: bis der Vorstand sie löscht. Protokoll der Änderungen (wer wann was, ohne "
+                        "Inhalte): dauerhaft, damit Änderungen nachvollziehbar bleiben.",
+                  "Administration accounts: until the board deletes them. Log of changes (who, when, what, without "
+                  "contents): permanently, so changes can be traced."))
+    if f.backups:
+        monthly_de = f" und Monatssicherungen ({f.backup_keep_monthly})" if f.backup_keep_monthly else ""
+        monthly_en = f" and monthly ones ({f.backup_keep_monthly})" if f.backup_keep_monthly else ""
+        out.append(_l(lang, f"Sicherungen: die neuesten Tagessicherungen ({f.backup_keep_daily}){monthly_de}; von Hand "
+                            f"erstellte mindestens {MANUAL_DAYS} Tage, zum Aufbewahren markierte länger.",
+                      f"Backups: the newest daily ones ({f.backup_keep_daily}){monthly_en}; ones made by hand at least "
+                      f"{MANUAL_DAYS} days, ones marked to keep longer."))
     return out
 
 
 def _authority(a: Answers, lang: str) -> str:
     if a.state == "other":
-        who = esc(a.authority_other) or "…"
+        who = esc(a.authority_other, True) or "…"
     elif a.state in AUTHORITIES:
         auth = AUTHORITIES[a.state]
-        who = f"{esc(auth.name)}, <{auth.url}>"
+        who = f"{esc(auth.name, True)}, <{auth.url}>"
     else:
         who = _l(lang, "[Aufsichtsbehörde des Bundeslandes ergänzen, in dem der Verein seinen Sitz hat]",
                  "[add the supervisory authority of the federal state where the club has its seat]")
@@ -403,7 +519,7 @@ def generate(f: Facts, a: Answers, lang: str, day: date) -> str:
     """The privacy notice in `lang` ("de" or "en") as Markdown, German in the club's address form."""
     if lang == "de" and f.address_form == "du":
         lang = INFORMAL
-    club = esc(a.controller_name or f.club_name)
+    club = esc(" ".join((a.controller_name or f.club_name).split()), True)  # a heading is one line
     n = 0
 
     def h(title_de: str, title_en: str, title_du: str = "") -> str:
@@ -416,9 +532,9 @@ def generate(f: Facts, a: Answers, lang: str, day: date) -> str:
         _l(lang,
            f"> **Vorlage – keine Rechtsberatung.** Von Vereinsheim am {_day(day, lang)} aus den Einstellungen und "
            "Angaben des Vereins erzeugt. Bitte vor der Veröffentlichung von einer fachkundigen Person prüfen lassen "
-           "und diesen Hinweis dann entfernen.",
+           "und diesen Hinweis dann weglassen.",
            f"> **Template – not legal advice.** Generated by Vereinsheim on {_day(day, lang)} from the club's settings "
-           "and answers. Have it checked by a professional before publishing, then remove this note."),
+           "and answers. Have it checked by a professional before publishing, then leave this note out."),
         _l(lang, "Hier informieren wir Sie, wie wir als Verein personenbezogene Daten verarbeiten (Art. 13 und 14 "
                  "DSGVO).",
            "This notice explains how we as a club process personal data (Art. 13 and 14 GDPR).",

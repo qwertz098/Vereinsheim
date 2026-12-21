@@ -3,7 +3,8 @@
 
 - `privacy_version`: a saved version of the club's privacy notice: the text per language (JSON {lang: Markdown}),
   what it was made from (the answers of the questionnaire and the facts of the app, JSON; never member data), whether
-  the board edited the generated text, and when it was published (the version number it got on the terms page).
+  the board edited the generated text, and when it was published and by whom (`published_as`: the version number it
+  got on the terms page). Published once at most, so this stays the record.
 """
 
 SQL = """
@@ -18,6 +19,7 @@ CREATE TABLE privacy_version (
     actor TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     published_at TEXT,
+    published_by TEXT NOT NULL DEFAULT '',
     published_as INTEGER
 );
 """

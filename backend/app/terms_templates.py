@@ -83,7 +83,7 @@ Data is deleted when it is no longer needed; bookkeeping records are kept as the
 Access, correction, deletion, restriction, objection, data portability, withdrawal of consent, and complaint to a
 supervisory authority ([authority]).
 """,
-    "de": """# Datenschutzhinweise von {club}
+    "de": """# Datenschutzerklärung von {club}
 
 ## Verantwortlich
 {club}, [Anschrift], vertreten durch [Vorstand], [E-Mail]. [Datenschutzbeauftragte/r, falls vorhanden.]

@@ -225,10 +225,10 @@
       "previewHint": "Das Beispiel zeigt, was gespeichert ist; vorher speichern."
     },
     "terms": {
-      "intro": "Nutzungsbedingungen, Datenschutzhinweise und Impressum: am Fuß des Portals, der Übungsleiter-Seite und der Website. Hier schreiben (Markdown) oder auf eigene Seiten des Vereins verlinken. Vorlagen sind ein Anfang, keine Rechtsberatung.",
+      "intro": "Nutzungsbedingungen, Datenschutzerklärung und Impressum: am Fuß des Portals, der Übungsleiter-Seite und der Website. Hier schreiben (Markdown) oder auf eigene Seiten des Vereins verlinken. Vorlagen sind ein Anfang, keine Rechtsberatung.",
       "title": {
         "terms": "Nutzungsbedingungen",
-        "privacy": "Datenschutzhinweise",
+        "privacy": "Datenschutzerklärung",
         "imprint": "Impressum"
       },
       "about": {
@@ -3357,11 +3357,17 @@
       "hosting_location": "Land des Rechenzentrums",
       "hosting_third_country": "Der Server steht außerhalb der EU bzw. des EWR",
       "email_provider": "Wer den Mailserver betreibt, über den ihr sendet (Name, Sitz)",
+      "email_third_country": "Dieser Mailserver steht außerhalb der EU bzw. des EWR",
+      "mail_relay_provider": "Wer die E-Mails eures Mailservers über {host} zustellt (Name, Sitz)",
+      "mail_relay_third_country": "Dieser Zustelldienst steht außerhalb der EU bzw. des EWR",
+      "whatsapp": "Wir schreiben Mitgliedern auch über WhatsApp",
       "backup_provider": "Wer den Sicherungsserver {host} betreibt (Name, Sitz)",
       "backup_third_country": "Der Sicherungsserver steht außerhalb der EU bzw. des EWR",
       "federations": "Verbände, die Mitgliederdaten erhalten (z. B. für Spielerpässe)",
       "insurance": "Sportversicherung",
       "other_recipients": "Weitere Empfänger",
+      "other_third_country": "Ein weiterer Empfänger (Verband, Versicherung, andere) sitzt außerhalb der EU bzw. des EWR",
+      "third_country_basis": "Grundlage der Übermittlung in Drittländer (z. B. Angemessenheitsbeschluss, Standardvertragsklauseln)",
       "state": "Bundesland des Vereinssitzes",
       "authority_other": "Aufsichtsbehörde (Name, Anschrift, Website)",
       "authority_extra": "Ergänzung zur Behörde (z. B. Postanschrift)",
@@ -3398,7 +3404,7 @@
     "note": "Notiz zu dieser Fassung",
     "saveVersion": "Als Fassung speichern",
     "ai": "Formulierung mit einer KI verbessern",
-    "aiHint": "Kopiert einen Prompt mit den Fakten der App, euren Angaben und dem Entwurf (nie Mitgliederdaten). Die Antwort der KI unter „Text bearbeiten“ einfügen und als Fassung speichern.",
+    "aiHint": "Kopiert einen Prompt mit den Fakten der App, euren Angaben oben und dem Entwurf (keine Daten aus der Mitgliederliste). Die Antwort der KI unter „Text bearbeiten“ einfügen und als Fassung speichern.",
     "copyPrompt": "Prompt kopieren",
     "copied": "Kopiert.",
     "versions": "Fassungen",
@@ -3416,6 +3422,17 @@
     "compare": "Vergleichen",
     "older": "Ältere Fassung",
     "newer": "Neuere Fassung",
-    "diffCount": "{added} Zeilen hinzugekommen, {removed} entfernt"
+    "toTerms": "Dort ansehen",
+    "placeholders": "Vor dem Veröffentlichen noch auszufüllen:",
+    "tooLong": "Zu lang zum Speichern (mehr als {max} Zeichen): {languages}. Kürze die weiteren Hinweise oder den Text.",
+    "length": "{n} von höchstens {max} Zeichen",
+    "preview": "Vorschau",
+    "discardConfirm": "Deine Änderungen in beiden Sprachen verwerfen?",
+    "unsaved": "Die Fragen oben haben ungespeicherte Änderungen. Erst speichern, damit sie im Entwurf, in der Fassung und im Prompt stehen.",
+    "copyByHand": "Kopieren ging hier nicht. Der Text unten ist markiert: mit Strg+C kopieren.",
+    "checked": "Eine fachkundige Person hat die Erklärung geprüft: ohne den Hinweis „Vorlage – keine Rechtsberatung“ veröffentlichen",
+    "publishedBy": "veröffentlicht am {day} von {name}",
+    "linesAdded": "{n} Zeile hinzugekommen | {n} Zeilen hinzugekommen",
+    "linesRemoved": "{n} Zeile entfernt | {n} Zeilen entfernt"
   }
 }

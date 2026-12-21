@@ -6,7 +6,8 @@ import json
 from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
-from sqlalchemy import func, select
+from sqlalchemy import select
+from sqlalchemy import text as sql
 
 from .. import dates, terms
 from .. import settings as club_settings
@@ -64,7 +65,16 @@ class DraftOut(Out):
     html: dict[str, str]  # language -> HTML (the website's safe renderer)
     facts: facts_mod.Facts
     missing: list[str]  # answers a version still needs
+    placeholders: list[str]  # "[…]" to fill in before a version can be published
     too_long: list[str]  # languages longer than the terms page takes
+
+
+def _too_long(text: dict[str, str]) -> list[str]:
+    return [k for k, t in text.items() if len(t.strip()) > terms.MAX_TEXT]  # the terms page strips the text
+
+
+def _placeholders(text: dict[str, str]) -> list[str]:
+    return list(dict.fromkeys(p for t in text.values() for p in texts.placeholders(t)))
 
 
 def _draft(ctx: Context) -> tuple[facts_mod.Facts, Answers, dict[str, str]]:
@@ -82,7 +92,25 @@ def privacy_draft(ctx: Context, _: Empty) -> DraftOut:
     f, a, text = _draft(ctx)
     return DraftOut(text=text, html={k: render(v) for k, v in text.items()}, facts=f,
                     missing=answers_mod.missing(a, f.model_dump()),
-                    too_long=[k for k, v in text.items() if len(v) > terms.MAX_TEXT])
+                    placeholders=_placeholders(text), too_long=_too_long(text))
+
+
+# more than fits, so a text over the limit gets the answer that says so
+Markdown = Annotated[str, StringConstraints(max_length=5 * terms.MAX_TEXT)]
+
+
+class PreviewIn(In):
+    text: Markdown
+
+
+class PreviewOut(Out):
+    html: str
+
+
+@command("privacy_preview", "Markdown of an edited privacy notice as the terms page shows it.", input=PreviewIn,
+         output=PreviewOut, method="POST", path="/privacy/preview", tag=TAG, write=False, audit=False)
+def privacy_preview(ctx: Context, p: PreviewIn) -> PreviewOut:
+    return PreviewOut(html=render(p.text))
 
 
 class PromptIn(In):
@@ -94,8 +122,9 @@ class PromptOut(Out):
 
 
 @command("privacy_prompt", "A prompt for an AI assistant to improve the wording of the generated privacy notice: the "
-         "app's facts, the answers and the draft, never member data. In the caller's language, asking for the notice "
-         "in `target`.", input=PromptIn, output=PromptOut, method="GET", path="/privacy/prompt", tag=TAG)
+         "app's facts, the answers and the draft, nothing from the member list. In the caller's language, "
+         "asking for the notice in `target`.", input=PromptIn, output=PromptOut, method="GET",
+         path="/privacy/prompt", tag=TAG)
 def privacy_prompt(ctx: Context, p: PromptIn) -> PromptOut:
     f, a, text = _draft(ctx)
     return PromptOut(prompt=prompt.build(f, a, text[p.target], ctx.lang, p.target))
@@ -107,9 +136,12 @@ class VersionItem(Out):
     edited: bool
     note: str
     created_at: str
+    created_by: str  # login
     published_at: str | None
+    published_by: str
     published_as: int | None
     live: bool  # this is what the terms page shows now
+    placeholders: list[str]  # "[…]" to fill in: publishing refuses
 
 
 class VersionsOut(Out):
@@ -120,8 +152,9 @@ class VersionsOut(Out):
 
 def _item(v: PrivacyVersion, live: terms.StoredDoc) -> VersionItem:
     return VersionItem(id=v.id, version=v.version, edited=v.edited, note=v.note, created_at=v.created_at,
-                       published_at=v.published_at, published_as=v.published_as,
-                       live=live.mode == "text" and v.published_as == live.version)
+                       created_by=v.actor, published_at=v.published_at, published_by=v.published_by,
+                       published_as=v.published_as, live=live.mode == "text" and v.published_as == live.version,
+                       placeholders=_placeholders(json.loads(v.text)))
 
 
 def _versions(ctx: Context) -> VersionsOut:
@@ -137,9 +170,6 @@ def _versions(ctx: Context) -> VersionsOut:
          input=Empty, output=VersionsOut, method="GET", path="/privacy/versions", tag=TAG)
 def privacy_versions(ctx: Context, _: Empty) -> VersionsOut:
     return _versions(ctx)
-
-
-Markdown = Annotated[str, StringConstraints(max_length=terms.MAX_TEXT)]
 
 
 class SaveIn(In):
@@ -162,6 +192,10 @@ def _version_out(ctx: Context, v: PrivacyVersion) -> VersionOut:
                       facts=json.loads(v.facts))
 
 
+def _login(ctx: Context) -> str:
+    return ctx.actor.split(":", 1)[-1]
+
+
 @command("privacy_version_save", "Save the privacy notice as a new version: the generated draft, or the board's edited "
          "text per language. Refused while answers are missing.", input=SaveIn, output=VersionOut, method="POST",
          path="/privacy/versions", tag=TAG)
@@ -169,17 +203,18 @@ def privacy_version_save(ctx: Context, p: SaveIn) -> VersionOut:
     s = ctx.session
     f, a, draft = _draft(ctx)
     if missing := answers_mod.missing(a, f.model_dump()):
-        raise CommandError("privacy_incomplete", 409, ", ".join(missing), fields=missing)
+        raise CommandError("privacy_incomplete", 409, fields=missing)
     edited: dict[str, str] = {k: t.replace("\r\n", "\n").strip() + "\n" for k, t in (p.text or {}).items()
                               if t.strip()}
     text = {**draft, **edited}
-    if too_long := [k for k, t in text.items() if len(t) > terms.MAX_TEXT]:
+    if too_long := _too_long(text):
         raise CommandError("privacy_too_long", 400, ", ".join(too_long), terms.MAX_TEXT)
-    number = (s.scalar(select(func.max(PrivacyVersion.version))) or 0) + 1
+    # the table's own counter: the number of a deleted version is not given again (notes and the audit log name it)
+    number = (s.scalar(sql("SELECT seq FROM sqlite_sequence WHERE name = 'privacy_version'")) or 0) + 1
     v = PrivacyVersion(version=number, text=json.dumps(text, ensure_ascii=False),
                        answers=a.model_dump_json(), facts=f.model_dump_json(),
                        edited=any(edited.get(k, draft[k]) != draft[k] for k in draft), note=p.note,
-                       actor=ctx.actor, created_at=utcnow())
+                       actor=_login(ctx), created_at=utcnow())
     s.add(v)
     s.flush()
     ctx.audit_target = str(v.id)
@@ -210,13 +245,28 @@ def privacy_version_delete(ctx: Context, p: ById) -> Ok:
     return Ok()
 
 
+class PublishIn(ById):
+    checked: bool = False  # checked by a professional: the note "template, not legal advice" is left out
+
+
 @command("privacy_publish", "Publish a saved version as the club's privacy notice: the next version of the privacy "
-         "document on the terms page (/terms/privacy, footers of portal, coach page and website).", input=ById,
-         output=VersionsOut, method="POST", path="/privacy/versions/{id}/publish", tag=TAG)
-def privacy_publish(ctx: Context, p: ById) -> VersionsOut:
+         "document on the terms page (/terms/privacy, footers of portal, coach page and website). With `checked` (a "
+         "professional checked it) without the note that it is a template. Each version is published once; refused "
+         "while it has placeholders.", input=PublishIn, output=VersionsOut, method="POST",
+         path="/privacy/versions/{id}/publish", tag=TAG)
+def privacy_publish(ctx: Context, p: PublishIn) -> VersionsOut:
     v = _get(ctx, p.id)
-    doc = terms.publish_info(ctx.session, "privacy", json.loads(v.text))
+    if v.published_at:
+        raise CommandError("privacy_already_published", 409)
+    text: dict[str, str] = json.loads(v.text)
+    if open_ := _placeholders(text):
+        raise CommandError("privacy_placeholders", 409, ", ".join(open_))
+    if p.checked:
+        text = {k: texts.without_note(t) for k, t in text.items()}
+        v.text = json.dumps(text, ensure_ascii=False)  # the record is what members read
+    doc = terms.publish_info(ctx.session, "privacy", text)
     v.published_at = doc.updated_at
+    v.published_by = _login(ctx)
     v.published_as = doc.version
     return _versions(ctx)
 

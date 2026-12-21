@@ -155,7 +155,7 @@ OWN_MESSAGES: dict[str, dict[str, str]] = {
     "voucher_file": {"en": "voucher", "de": "kassenbeleg"},
     # --- the terms (terms.py) ---
     "terms_title_terms": {"en": "Terms of use", "de": "Nutzungsbedingungen"},
-    "terms_title_privacy": {"en": "Privacy notice", "de": "Datenschutzhinweise"},
+    "terms_title_privacy": {"en": "Privacy notice", "de": "Datenschutzerklärung"},
     "terms_title_imprint": {"en": "Imprint", "de": "Impressum"},
     "terms_version": {"en": "Version {0} of {1}", "de": "Fassung {0} vom {1}"},
     "terms_reserved": {

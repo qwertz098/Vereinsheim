@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The privacy notice generator (backend app/privacy): questionnaire, draft from the modules switched on, AI prompt,
 // saved versions with comparison, publishing as the club's privacy notice (/terms/privacy).
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
@@ -23,11 +23,17 @@ interface Answers {
   hosting_location: string;
   hosting_third_country: boolean;
   email_provider: string;
+  email_third_country: boolean;
+  mail_relay_provider: string;
+  mail_relay_third_country: boolean;
+  whatsapp: boolean;
   backup_provider: string;
   backup_third_country: boolean;
   federations: string;
   insurance: string;
   other_recipients: string;
+  other_third_country: boolean;
+  third_country_basis: string;
   state: string;
   authority_other: string;
   authority_extra: string;
@@ -36,10 +42,12 @@ interface Answers {
 interface Authority {
   code: string;
   name: string;
+  url: string;
 }
 interface Facts {
   modules: Record<string, boolean>;
   email: string;
+  mail_relay_host: string;
   whatsapp: string;
   backup_host: string;
   retention_years: number;
@@ -49,6 +57,7 @@ interface Draft {
   html: Record<Lang, string>;
   facts: Facts;
   missing: string[];
+  placeholders: string[];
   too_long: string[];
 }
 interface Item {
@@ -57,9 +66,12 @@ interface Item {
   edited: boolean;
   note: string;
   created_at: string;
+  created_by: string;
   published_at: string | null;
+  published_by: string;
   published_as: number | null;
   live: boolean;
+  placeholders: string[];
 }
 interface Versions {
   items: Item[];
@@ -91,10 +103,13 @@ const lang = ref<Lang>(locale.value.startsWith("de") ? "de" : "en");
 const editing = ref(false);
 const edited = ref<Record<Lang, string>>({ de: "", en: "" });
 let before: Record<Lang, string> = { de: "", en: "" }; // the draft when editing began: a language left as it was stays the draft
+let start: Record<Lang, string> = { de: "", en: "" }; // the text editing began with (the draft or a saved version)
+const editBox = ref<HTMLTextAreaElement | null>(null);
 const note = ref("");
 const shown = ref<Version | null>(null);
 
-const STATES = ["BW", "BY", "BE", "BB", "HB", "HH", "HE", "MV", "NI", "NW", "RP", "SL", "SN", "ST", "SH", "TH"];
+const LANGS: Lang[] = ["de", "en"];
+const MAX_TEXT = 20000; // what the terms page takes (backend terms.MAX_TEXT); the server refuses more
 
 async function loadAll(): Promise<void> {
   const a = await api.get<{ answers: Answers; club_name: string; authorities: Authority[] }>("/privacy/answers");
@@ -108,7 +123,19 @@ async function loadAll(): Promise<void> {
 }
 onMounted(() => loading.run(loadAll));
 
-const authorityName = computed(() => authorities.value.find((x) => x.code === form.value?.state)?.name ?? "");
+const authority = computed(() => authorities.value.find((x) => x.code === form.value?.state));
+/** Answers typed but not saved: the draft, a version and the prompt come from the saved ones. */
+const unsaved = computed(() => !!loaded.value && !!form.value && Object.keys(changed(loaded.value, form.value)).length > 0);
+const thirdCountry = computed(() => {
+  const a = form.value;
+  const f = draft.value?.facts;
+  return !!a && !!f && ((a.hosting === "provider" && a.hosting_third_country) || (f.email === "smtp" && a.email_third_country)
+    || (!!f.mail_relay_host && a.mail_relay_third_country) || a.other_third_country);
+});
+/** The label of an answer; those about a server name it. */
+function label(key: string): string {
+  return t(`privacy.f.${key}`, { host: key === "mail_relay_provider" ? draft.value?.facts.mail_relay_host : draft.value?.facts.backup_host });
+}
 
 async function saveAnswers(): Promise<void> {
   if (!form.value || !loaded.value) return;
@@ -121,22 +148,51 @@ async function saveAnswers(): Promise<void> {
   });
 }
 
-function startEdit(): void {
+/** Edit the draft, or a saved version (`from`) to save it as a new one. */
+function startEdit(from?: Record<Lang, string>): void {
   if (!draft.value) return;
   before = { ...draft.value.text };
-  edited.value = { ...before };
+  start = { ...(from ?? before) };
+  edited.value = { ...start };
+  previewHtml.value = null;
   editing.value = true;
+}
+
+async function editVersion(item: Item): Promise<void> {
+  const v = await listing.run(() => api.get<Version>(`/privacy/versions/${item.id}`));
+  if (!v) return;
+  startEdit(v.text);
+  await nextTick();
+  editBox.value?.focus();
+}
+
+// leaving the editor asks first when something was typed (both languages would go)
+const discarding = ref(false);
+function stopEdit(): void {
+  if (!discarding.value && LANGS.some((l) => edited.value[l] !== start[l])) {
+    discarding.value = true;
+    return;
+  }
+  discarding.value = false;
+  editing.value = false;
+}
+
+const previewHtml = ref<string | null>(null);
+async function preview(): Promise<void> {
+  const out = await drafting.run(() => api.post<{ html: string }>("/privacy/preview", { text: edited.value[lang.value] }));
+  if (out) previewHtml.value = out.html;
 }
 
 async function saveVersion(): Promise<void> {
   const text = editing.value
-    ? Object.fromEntries((["de", "en"] as Lang[]).filter((l) => edited.value[l] !== before[l]).map((l) => [l, edited.value[l]]))
+    ? Object.fromEntries(LANGS.filter((l) => edited.value[l] !== before[l]).map((l) => [l, edited.value[l]]))
     : undefined;
   await drafting.run(async () => {
     shown.value = await api.post<Version>("/privacy/versions", { text, note: note.value });
     versions.value = await api.get<Versions>("/privacy/versions");
     suggestCompare();
     editing.value = false;
+    discarding.value = false;
     note.value = "";
   });
 }
@@ -149,6 +205,11 @@ async function show(item: Item): Promise<void> {
 
 // publishing and deleting are confirmed in the page, never in a browser dialog
 const pending = ref<{ kind: "publish" | "delete"; item: Item } | null>(null);
+const checked = ref(false); // checked by a professional: published without the note that it is a template
+function ask(kind: "publish" | "delete", item: Item): void {
+  checked.value = false;
+  pending.value = { kind, item };
+}
 
 async function confirmPending(): Promise<void> {
   const p = pending.value;
@@ -159,7 +220,8 @@ async function confirmPending(): Promise<void> {
 
 async function publish(item: Item): Promise<void> {
   await listing.run(async () => {
-    versions.value = await api.post<Versions>(`/privacy/versions/${item.id}/publish`, {});
+    versions.value = await api.post<Versions>(`/privacy/versions/${item.id}/publish`, { checked: checked.value });
+    if (shown.value?.item.id === item.id) shown.value = await api.get<Version>(`/privacy/versions/${item.id}`);
   });
 }
 
@@ -184,18 +246,24 @@ function suggestCompare(): void {
   diff.value = null;
 }
 async function compare(): Promise<void> {
-  if (diffA.value === null || diffB.value === null) return;
+  if (diffA.value === null || diffB.value === null || diffA.value === diffB.value) return;
   await listing.run(async () => {
     diff.value = await api.get("/privacy/diff", { a: diffA.value, b: diffB.value, lang: lang.value });
   });
 }
 
+watch([diffA, diffB], () => (diff.value = null)); // a comparison shown is of the versions chosen, in the language chosen
+watch(lang, () => {
+  previewHtml.value = null;
+  if (diff.value) void compare();
+});
+
 // --- the AI prompt ---
 const promptBox = ref<HTMLTextAreaElement | null>(null);
 const prompt = ref("");
-const copied = ref(false);
+const copied = ref<"" | "yes" | "by-hand">("");
 async function copyPrompt(): Promise<void> {
-  copied.value = false;
+  copied.value = "";
   const r = await drafting.run(() => api.get<{ prompt: string }>("/privacy/prompt", { target: lang.value }));
   if (!r) return;
   prompt.value = r.prompt;
@@ -206,9 +274,12 @@ async function copyPrompt(): Promise<void> {
     await nextTick();
     promptBox.value?.focus();
     promptBox.value?.select();
-    document.execCommand("copy");
+    if (!document.execCommand("copy")) {
+      copied.value = "by-hand";
+      return;
+    }
   }
-  copied.value = true;
+  copied.value = "yes";
 }
 
 const FIELDS: (keyof Answers)[] = [
@@ -255,15 +326,26 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
         </template>
         <label v-if="draft.facts.email === 'smtp'" class="field"><span>{{ t("privacy.f.email_provider") }}</span>
           <input v-model="form.email_provider" maxlength="200" /></label>
+        <label v-if="draft.facts.mail_relay_host" class="field"><span>{{ label("mail_relay_provider") }}</span>
+          <input v-model="form.mail_relay_provider" maxlength="200" /></label>
         <label v-if="draft.facts.backup_host" class="field">
-          <span>{{ t("privacy.f.backup_provider", { host: draft.facts.backup_host }) }}</span>
+          <span>{{ label("backup_provider") }}</span>
           <input v-model="form.backup_provider" maxlength="200" /></label>
       </div>
       <label v-if="form.hosting === 'provider'" class="check">
         <input v-model="form.hosting_third_country" type="checkbox" /> {{ t("privacy.f.hosting_third_country") }}
       </label>
+      <label v-if="draft.facts.email === 'smtp'" class="check">
+        <input v-model="form.email_third_country" type="checkbox" /> {{ t("privacy.f.email_third_country") }}
+      </label>
+      <label v-if="draft.facts.mail_relay_host" class="check">
+        <input v-model="form.mail_relay_third_country" type="checkbox" /> {{ t("privacy.f.mail_relay_third_country") }}
+      </label>
       <label v-if="draft.facts.backup_host" class="check">
         <input v-model="form.backup_third_country" type="checkbox" /> {{ t("privacy.f.backup_third_country") }}
+      </label>
+      <label v-if="draft.facts.whatsapp === 'links'" class="check">
+        <input v-model="form.whatsapp" type="checkbox" /> {{ t("privacy.f.whatsapp") }}
       </label>
       <h3>{{ t("privacy.recipientsHead") }}</h3>
       <div class="fields">
@@ -274,13 +356,18 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
         <label class="field wide"><span>{{ t("privacy.f.other_recipients") }}</span>
           <textarea v-model="form.other_recipients" rows="2" maxlength="1000" /></label>
       </div>
+      <label class="check">
+        <input v-model="form.other_third_country" type="checkbox" /> {{ t("privacy.f.other_third_country") }}
+      </label>
+      <label v-if="thirdCountry" class="field wide"><span>{{ t("privacy.f.third_country_basis") }}</span>
+        <input v-model="form.third_country_basis" maxlength="200" /></label>
       <h3>{{ t("privacy.authorityHead") }}</h3>
       <div class="fields">
         <label class="field">
           <span>{{ t("privacy.f.state") }}</span>
           <select v-model="form.state">
             <option value="">–</option>
-            <option v-for="code in STATES" :key="code" :value="code">{{ t(`privacy.states.${code}`) }}</option>
+            <option v-for="x in authorities" :key="x.code" :value="x.code">{{ t(`privacy.states.${x.code}`) }}</option>
             <option value="other">{{ t("privacy.states.other") }}</option>
           </select>
         </label>
@@ -289,7 +376,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
         <label class="field wide"><span>{{ t("privacy.f.authority_extra") }}</span>
           <textarea v-model="form.authority_extra" rows="2" maxlength="500" /></label>
       </div>
-      <p v-if="authorityName" class="muted">{{ authorityName }}</p>
+      <p v-if="authority" class="muted">{{ authority.name }} · <a :href="authority.url" target="_blank" rel="noopener">{{ authority.url.replace("https://", "") }}</a></p>
       <label class="field wide"><span>{{ t("privacy.f.extra") }}</span>
         <textarea v-model="form.extra" rows="4" maxlength="5000" /></label>
       <ErrorNote :error="error" />
@@ -300,29 +387,52 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
     <section class="card stack" aria-labelledby="privacy-draft">
       <h2 id="privacy-draft">{{ t("privacy.draft") }}</h2>
       <p v-if="draft.missing.length" class="note warn">
-        {{ t("privacy.missing") }} {{ draft.missing.map((k) => t(`privacy.f.${k}`, { host: draft!.facts.backup_host })).join(", ") }}
+        {{ t("privacy.missing") }} {{ draft.missing.map(label).join(", ") }}
+      </p>
+      <p v-if="draft.placeholders.length" class="note warn">{{ t("privacy.placeholders") }} {{ draft.placeholders.join(", ") }}</p>
+      <p v-if="draft.too_long.length" class="note warn">
+        {{ t("privacy.tooLong", { max: MAX_TEXT.toLocaleString(locale), languages: draft.too_long.map((l) => t(`privacy.lang.${l}`)).join(", ") }) }}
       </p>
       <div class="lang" role="group" :aria-label="t('privacy.language')">
-        <button v-for="l in ['de', 'en'] as Lang[]" :key="l" type="button" :class="{ primary: lang === l }"
+        <button v-for="l in LANGS" :key="l" type="button" :class="{ primary: lang === l }"
                 :aria-pressed="lang === l" @click="lang = l">{{ t(`privacy.lang.${l}`) }}</button>
       </div>
-      <textarea v-if="editing" v-model="edited[lang]" class="markdown" rows="24" maxlength="20000" :aria-label="t('privacy.edit')" />
+      <template v-if="editing">
+        <textarea ref="editBox" v-model="edited[lang]" class="markdown" rows="24" :aria-label="t('privacy.edit')" />
+        <p class="muted" :class="{ over: edited[lang].trim().length > MAX_TEXT }">
+          {{ t("privacy.length", { n: edited[lang].trim().length.toLocaleString(locale), max: MAX_TEXT.toLocaleString(locale) }) }}
+        </p>
+        <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
+        <div v-if="previewHtml !== null" class="prose" role="region" :aria-label="t('privacy.preview')" v-html="previewHtml" />
+      </template>
       <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
       <div v-else class="prose" v-html="draft.html[lang]" />
       <div class="actions wrap">
-        <button v-if="!editing" type="button" @click="startEdit">{{ t("privacy.edit") }}</button>
-        <button v-else type="button" @click="editing = false">{{ t("privacy.discard") }}</button>
+        <button v-if="!editing" type="button" @click="startEdit()">{{ t("privacy.edit") }}</button>
+        <template v-else>
+          <button type="button" :disabled="drafting.busy.value" @click="preview">{{ t("privacy.preview") }}</button>
+          <button type="button" :disabled="discarding" @click="stopEdit">{{ t("privacy.discard") }}</button>
+        </template>
         <input v-model="note" :placeholder="t('privacy.note')" maxlength="200" :aria-label="t('privacy.note')" />
-        <button class="primary" type="button" :disabled="drafting.busy.value || draft.missing.length > 0" @click="saveVersion">
+        <button class="primary" type="button" :disabled="drafting.busy.value || unsaved || draft.missing.length > 0" @click="saveVersion">
           {{ t("privacy.saveVersion") }}
         </button>
       </div>
+      <div v-if="discarding" class="note warn stack" role="alertdialog" aria-labelledby="privacy-discard">
+        <p id="privacy-discard">{{ t("privacy.discardConfirm") }}</p>
+        <div class="actions wrap">
+          <button class="primary" type="button" @click="stopEdit">{{ t("privacy.discard") }}</button>
+          <button type="button" @click="discarding = false">{{ t("common.cancel") }}</button>
+        </div>
+      </div>
+      <p v-if="unsaved" class="note warn">{{ t("privacy.unsaved") }}</p>
       <ErrorNote :error="drafting.error.value" />
       <h3>{{ t("privacy.ai") }}</h3>
       <p class="muted">{{ t("privacy.aiHint") }}</p>
       <div class="actions wrap">
-        <button type="button" :disabled="drafting.busy.value" @click="copyPrompt">{{ t("privacy.copyPrompt") }}</button>
-        <span v-if="copied" class="note ok">{{ t("privacy.copied") }}</span>
+        <button type="button" :disabled="drafting.busy.value || unsaved" @click="copyPrompt">{{ t("privacy.copyPrompt") }}</button>
+        <span v-if="copied === 'yes'" class="note ok">{{ t("privacy.copied") }}</span>
+        <span v-else-if="copied" class="note warn">{{ t("privacy.copyByHand") }}</span>
       </div>
       <textarea v-if="prompt" ref="promptBox" class="markdown" rows="6" readonly :value="prompt"
                 :aria-label="t('privacy.ai')" />
@@ -330,23 +440,28 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
 
     <section v-if="versions" class="card stack" aria-labelledby="privacy-versions">
       <h2 id="privacy-versions">{{ t("privacy.versions") }}</h2>
-      <p v-if="versions.published_elsewhere" class="note warn">{{ t("privacy.elsewhere") }}</p>
+      <p v-if="versions.published_elsewhere" class="note warn">
+        {{ t("privacy.elsewhere") }} <RouterLink :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("privacy.toTerms") }}</RouterLink>
+      </p>
       <p v-if="versions.items.some((v) => v.live)"><a href="/terms/privacy" target="_blank" rel="noopener">{{ t("privacy.openPage") }}</a></p>
       <p v-if="!versions.items.length" class="muted">{{ t("privacy.noVersions") }}</p>
       <ul class="versions">
         <li v-for="v in versions.items" :key="v.id">
           <span class="title">
             <strong>{{ t("privacy.versionN", { n: v.version }) }}</strong>
-            <span class="muted">{{ formatDay(v.created_at.slice(0, 10), locale) }}</span>
+            <span class="muted">{{ formatDay(v.created_at.slice(0, 10), locale) }} · {{ v.created_by }}</span>
             <span v-if="v.edited" class="badge">{{ t("privacy.edited") }}</span>
             <span v-if="v.live" class="badge live">{{ t("privacy.live") }}</span>
             <span v-else-if="v.published_at" class="badge">{{ t("privacy.wasPublished") }}</span>
+            <span v-if="v.published_at" class="muted">{{ t("privacy.publishedBy", { day: formatDay(v.published_at.slice(0, 10), locale), name: v.published_by }) }}</span>
+            <span v-if="v.placeholders.length" class="muted">{{ t("privacy.placeholders") }} {{ v.placeholders.join(", ") }}</span>
             <span v-if="v.note" class="muted">{{ v.note }}</span>
           </span>
           <span class="buttons">
             <button type="button" @click="show(v)">{{ t("privacy.show") }}</button>
-            <button type="button" :disabled="v.live || listing.busy.value" @click="pending = { kind: 'publish', item: v }">{{ t("privacy.publish") }}</button>
-            <button v-if="!v.published_at" type="button" :disabled="listing.busy.value" @click="pending = { kind: 'delete', item: v }">{{ t("common.delete") }}</button>
+            <button type="button" :disabled="editing || listing.busy.value" @click="editVersion(v)">{{ t("common.edit") }}</button>
+            <button v-if="!v.published_at" type="button" :disabled="v.placeholders.length > 0 || listing.busy.value" @click="ask('publish', v)">{{ t("privacy.publish") }}</button>
+            <button v-if="!v.published_at" type="button" :disabled="listing.busy.value" @click="ask('delete', v)">{{ t("common.delete") }}</button>
           </span>
         </li>
       </ul>
@@ -354,6 +469,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
         <p id="privacy-pending">
           {{ t(pending.kind === "publish" ? "privacy.publishConfirm" : "privacy.deleteConfirm", { version: pending.item.version }) }}
         </p>
+        <label v-if="pending.kind === 'publish'" class="check"><input v-model="checked" type="checkbox" /> {{ t("privacy.checked") }}</label>
         <div class="actions wrap">
           <button class="primary" type="button" @click="confirmPending">
             {{ t(pending.kind === "publish" ? "privacy.publish" : "common.delete") }}
@@ -376,10 +492,10 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
           <select v-model="diffB" :aria-label="t('privacy.newer')">
             <option v-for="v in versions.items" :key="v.id" :value="v.id">{{ t("privacy.versionN", { n: v.version }) }}</option>
           </select>
-          <button type="button" :disabled="diffA === null || diffB === null" @click="compare">{{ t("privacy.compare") }}</button>
+          <button type="button" :disabled="diffA === null || diffB === null || diffA === diffB" @click="compare">{{ t("privacy.compare") }}</button>
         </div>
         <template v-if="diff">
-          <p class="muted">{{ t("privacy.diffCount", { added: diff.added, removed: diff.removed }) }}</p>
+          <p class="muted">{{ t("privacy.linesAdded", { n: diff.added }, diff.added) }}, {{ t("privacy.linesRemoved", { n: diff.removed }, diff.removed) }}</p>
           <pre class="diff"><span v-for="(line, i) in diff.lines" :key="i" :class="{ add: line.op === '+', del: line.op === '-' }">{{ line.op }} {{ line.text }}
 </span></pre>
         </template>
@@ -418,6 +534,9 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
   display: flex;
   gap: 8px;
   align-items: center;
+}
+.over {
+  color: var(--danger);
 }
 .lang,
 .actions.wrap {

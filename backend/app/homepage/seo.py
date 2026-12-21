@@ -28,7 +28,8 @@ from . import design, paths
 from .models import HpPhoto
 
 log = logging.getLogger("vereinsheim")
-APP_PAGES = {"admin", "join", "consent", "cancel", "coach", "mail-password", "unsubscribe", "help", "index.html"}
+APP_PAGES = {"admin", "join", "consent", "cancel", "coach", "mail-password", "unsubscribe", "terms", "help",
+             "index.html"}
 NO_CACHE = {"Cache-Control": "no-cache"}
 
 

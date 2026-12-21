@@ -341,6 +341,7 @@ NOT_AUDITED = {
     "message_preview": "lists the recipients, changes nothing",
     "demo_reset": "only with VH_DEMO=1; replaces the whole demo database, its audit log included",
     "homepage_preview": "renders the Markdown being typed, stores nothing",
+    "privacy_preview": "renders the Markdown being typed, stores nothing",
     "homepage_coach_preview": "renders the Markdown a coach is typing, stores nothing",
     "coach_message_preview": "lists the recipients, changes nothing",
     "training_feedback_send": "the participants' anonymous answer: an entry would hold its time of day",

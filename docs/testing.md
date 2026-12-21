@@ -852,4 +852,33 @@ Tests in `test_privacy.py`; rights (tag `privacy`, board only, in `test_decision
 | An answer changed while one language is being edited reaches the other language of the saved version; the two newest versions are offered for comparison | `frontend/e2e/app.spec.ts` ("privacy notice: …") |
 | The AI prompt holds no member data (names, e-mail, phone, IBAN, street, birth date, department) | `test_the_prompt_holds_no_member_data` |
 | The audit log holds no answers or notes | `test_the_audit_log_holds_no_answers` |
-| Only the host of the backup's Git address goes into the notice, never user or token | `test_git_hosts_only` |
+| Only the host of the backup's Git address goes into the notice, never user or token | `test_19_the_host_of_the_backup_address` |
+
+#### Review of the privacy notice (2026-12-21)
+
+All in `test_privacy.py`; browser: `frontend/e2e/app.spec.ts` ("privacy notice: …"). Finding 23 and the German name of the document are wording only.
+
+| Finding | Test |
+|---|---|
+| 1, 12 Retention promised automatic deletion and was silent on what modules keep | `test_1_12_retention_says_what_the_app_does` |
+| 2 Own mail server assumed while mail goes through the SMTP provider | `test_2_own_mail_server_only_when_it_really_sends` |
+| 3 The relay of the own mail server was no recipient | `test_3_the_relay_of_the_own_mail_server_is_a_recipient` |
+| 4 No third countries claimed without asking | `test_4_third_countries_are_asked_for_every_recipient` |
+| 5 All bank details called encrypted | `test_5_only_ibans_and_account_numbers_are_called_encrypted` |
+| 6, 7 Backups without a key, wrong counts, Git server hidden when pushed by hand | `test_6_7_backups_as_they_are_made` |
+| 8 WhatsApp always asserted, e-mail without an account | `test_8_channels_named_are_those_in_use` |
+| 9 Unsubscribe link and locked mailboxes are conditional | `test_9_unsubscribing_and_locked_mailboxes` |
+| 10 Old sign-ups went only when somebody opened the list | `test_10_old_sign_ups_go_without_anybody_opening_the_portal` |
+| 11 Technical part missing without the website module | `test_11_the_public_pages_are_described_whatever_module_they_belong_to` |
+| 12 Results "on our website" without a website; consent topics | `test_12_18_consent_topics_and_the_website` |
+| 13 Template note and placeholders published | `test_13_published_without_the_note_and_never_with_placeholders`, `test_13_what_counts_as_a_placeholder` |
+| 14 Publishing again overwrote the earlier record | `test_14_a_version_is_published_once` |
+| 15 Version numbers used twice | `test_15_a_number_is_never_given_twice` |
+| 16 Limit: exactly 20,000 characters, hint for a draft too long | `test_versions_compare_and_publish`, `test_16_a_draft_too_long_is_reported` |
+| 17 Unsaved answers ignored when saving a version | `frontend/e2e/app.spec.ts` |
+| 18 Facts, recipients and authorities untested | `test_18_the_other_facts_follow_their_settings`, `test_18_recipients`, `test_18_the_authority_of_each_state` |
+| 19 Host of the Git address (local paths, IPv6) | `test_19_the_host_of_the_backup_address` |
+| 20 Backslashes in answers in the middle of a line, heading over two lines | `test_20_answers_read_like_text_in_the_markdown` |
+| 21 Raw field names in the message | `test_questionnaire_checks` |
+| 22 Comparison follows the language, preview, asking before edits are discarded, a version edited into a new one | `test_22_the_preview_is_the_terms_page_renderer`; `frontend/e2e/app.spec.ts` |
+| Found on the way: /terms/… answered 404 with the website on | `test_the_notice_is_no_missing_page_of_the_website` |

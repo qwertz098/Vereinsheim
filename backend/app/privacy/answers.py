@@ -37,11 +37,17 @@ class Answers(BaseModel):
     hosting_location: str = ""  # country of the data centre
     hosting_third_country: bool = False  # outside the EU/EEA
     email_provider: str = ""  # who runs the mail server the club sends through (name, seat)
+    email_third_country: bool = False
+    mail_relay_provider: str = ""  # who delivers the mail of the club's own mail server (name, seat)
+    mail_relay_third_country: bool = False
+    whatsapp: bool = True  # members are written to on WhatsApp (asked while it is not set up through the Cloud API)
     backup_provider: str = ""  # who runs the Git server backups are pushed to (name, seat)
     backup_third_country: bool = False
     federations: str = ""  # sports federations and associations members are reported to
     insurance: str = ""  # sports insurance that receives data in a claim
     other_recipients: str = ""
+    other_third_country: bool = False  # one of these (federation, insurance, others) is outside the EU/EEA
+    third_country_basis: str = ""  # what transfers rest on (adequacy decision, standard contractual clauses)
     state: State = ""  # federal state of the club's seat: the supervisory authority
     authority_other: str = ""  # the authority outside Germany (name, address, website), with state "other"
     authority_extra: str = ""  # e.g. the authority's postal address
@@ -61,11 +67,17 @@ class AnswersIn(In):
     hosting_location: Line | None = None
     hosting_third_country: bool | None = None
     email_provider: Line | None = None
+    email_third_country: bool | None = None
+    mail_relay_provider: Line | None = None
+    mail_relay_third_country: bool | None = None
+    whatsapp: bool | None = None
     backup_provider: Line | None = None
     backup_third_country: bool | None = None
     federations: Block | None = None
     insurance: Line | None = None
     other_recipients: Block | None = None
+    other_third_country: bool | None = None
+    third_country_basis: Line | None = None
     state: State | None = None
     authority_other: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
     authority_extra: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
@@ -96,6 +108,8 @@ def missing(a: Answers, facts: dict[str, object]) -> list[str]:
         out.append("hosting_provider")
     if facts.get("email") == "smtp" and not a.email_provider:
         out.append("email_provider")
+    if facts.get("mail_relay_host") and not a.mail_relay_provider:
+        out.append("mail_relay_provider")
     if facts.get("backup_host") and not a.backup_provider:
         out.append("backup_provider")
     if not a.state:

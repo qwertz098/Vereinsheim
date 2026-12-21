@@ -1228,9 +1228,19 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await admin.getByRole("button", { name: "Edit text" }).click();
     const box = admin.getByLabel("Edit text");
     await box.fill(`${await box.inputValue()}\nA sentence of our own (${label}).\n`);
-    // an answer changed meanwhile still reaches the language that was not edited
+    await admin.getByRole("button", { name: "Preview", exact: true }).click();
+    await expect(admin.getByRole("region", { name: "Preview" }).getByText(`A sentence of our own (${label}).`)).toBeVisible();
+    // leaving the editor with changes asks first
+    await admin.getByRole("button", { name: "Back to the generated text" }).click();
+    await admin.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+    await expect(box).toHaveValue(new RegExp(`A sentence of our own \\(${label}\\)`));
+    // an answer changed meanwhile still reaches the language that was not edited, once it is saved
     await admin.getByLabel("Phone").fill(`01234 ${label}`);
+    await expect(admin.getByText("The questions above have unsaved changes")).toBeVisible();
+    await expect(admin.getByRole("button", { name: "Save as version" })).toBeDisabled();
+    await expect(admin.getByRole("button", { name: "Copy prompt" })).toBeDisabled();
     await admin.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(admin.getByRole("button", { name: "Copy prompt" })).toBeEnabled();
     await expect.poll(async () => (await api<{ answers: { controller_phone: string } }>("GET", "/privacy/answers")).answers.controller_phone)
       .toBe(`01234 ${label}`);
     await admin.getByRole("button", { name: "Save as version" }).click();
@@ -1244,10 +1254,20 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await admin.getByRole("button", { name: "Compare", exact: true }).click();
     await expect(admin.getByText(`+ A sentence of our own (${label}).`)).toBeVisible();
     await expectNoOverflow(admin, "the comparison");
-    // publishing is confirmed in the page
+    // the comparison follows the language; a version with itself is not compared
+    await admin.getByRole("button", { name: "German" }).click();
+    await expect(admin.getByText(`+ A sentence of our own (${label}).`)).toHaveCount(0);
+    await expect(admin.getByText(`+ Telefon: 01234 ${label}`)).toBeVisible();
+    await admin.getByRole("button", { name: "English" }).click();
+    await admin.getByLabel("Older version").selectOption({ label: newest });
+    await expect(admin.getByRole("button", { name: "Compare", exact: true })).toBeDisabled();
+    // publishing is confirmed in the page; checked by a professional, the note that it is a template is left out
     await versions.first().getByRole("button", { name: "Publish" }).click();
+    await admin.getByRole("alertdialog").getByLabel(/A professional has checked the notice/).check();
+    await expectNoOverflow(admin, "the confirmation");
     await admin.getByRole("alertdialog").getByRole("button", { name: "Publish" }).click();
     await expect(versions.first().getByText("published", { exact: true })).toBeVisible();
+    await expect(versions.first().getByRole("button", { name: "Publish" })).toHaveCount(0); // once only
     await expectNoOverflow(admin, "the versions");
     await admin.getByRole("button", { name: "German" }).click();
     await versions.first().getByRole("button", { name: "Show" }).click();
@@ -1257,7 +1277,32 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await expect(admin.getByRole("link", { name: "Open the published page" })).toHaveAttribute("href", "/terms/privacy");
     await admin.goto("/terms/privacy");
     await expect(admin.getByText(`A sentence of our own (${label}).`)).toBeVisible();
+    await expect(admin.getByText("not legal advice")).toHaveCount(0);
     await expectNoOverflow(admin, "the published notice");
+    // a third country without its basis leaves a placeholder: the version cannot be published
+    await admin.goto("/admin/settings/privacy");
+    await admin.getByLabel("The server is outside the EU/EEA").check();
+    await expect(admin.getByLabel(/What transfers to third countries rest on/)).toBeVisible();
+    await admin.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(admin.getByText(/^To fill in before publishing:/)).toBeVisible();
+    await admin.getByRole("button", { name: "Save as version" }).click();
+    await expect(versions).toHaveCount(before + 3);
+    await expect(versions.first().getByRole("button", { name: "Publish" })).toBeDisabled();
+    await expectNoOverflow(admin, "a version with a placeholder");
+    // a saved version can be edited and saved as a new one
+    await versions.first().getByRole("button", { name: "Edit" }).click();
+    await box.fill((await box.inputValue()).replaceAll(/\[[^\]]+\]/g, "standard contractual clauses"));
+    await admin.screenshot({ path: test.info().outputPath("privacy.png"), fullPage: true });
+    await admin.getByRole("button", { name: "Back to the generated text" }).click();
+    await admin.getByRole("alertdialog").getByRole("button", { name: "Back to the generated text" }).click();
+    await expect(box).toHaveCount(0);
+    // more than the terms page takes is said before saving
+    await api("PATCH", "/privacy/answers", { extra: "x".repeat(5000), federations: "*".repeat(1000), other_recipients: "*".repeat(1000) });
+    await api("PATCH", "/club/modules", { competitions: true, coachpay: true, mail: true, homepage: true });
+    await admin.reload();
+    await expect(admin.getByText(/^\s*Too long to save/)).toBeVisible();
+    await api("PATCH", "/club/modules", { competitions: false, coachpay: false, mail: false, homepage: false });
+    await api("PATCH", "/privacy/answers", { hosting_third_country: false, extra: "", federations: "", other_recipients: "" });
     await api("POST", "/club/terms/remove", { doc: "privacy" });
     await api("PATCH", "/club/modules", { pettycash: false });
   });

@@ -2,13 +2,12 @@
 club, never member data (the AI prompt carries these facts; a test checks that no member data gets in).
 """
 
-import re
 from typing import Literal
 
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from .. import archive, backup, consents, feeruns, mailserver, messages, modules, money
+from .. import archive, backup, backupgit, consents, feeruns, mailserver, messages, modules, money
 from .. import settings as club_settings
 from ..commands import address_form
 from ..competitions import settings as comp_settings
@@ -23,8 +22,11 @@ class Facts(BaseModel):
     signup_keep_days: int  # sign-ups not accepted are deleted after this
     message_keep_days: int  # bodies and addresses in the message log are cleared after this
     email: Literal["none", "smtp", "own"]  # how e-mail leaves: not set up, an SMTP server, the club's own mail server
-    whatsapp: Literal["off", "links", "api"]  # api: WhatsApp Cloud API (Meta); links: from the sender's own phone
+    mail_relay_host: str  # the club's own mail server hands outgoing mail to this provider ("" none)
+    mail_lock_when_left: bool  # mailboxes of people who left are locked
+    whatsapp: Literal["off", "links", "api"]  # api: WhatsApp Cloud API (Meta); links: possible from the sender's phone
     sepa: bool  # fees collected by SEPA direct debit
+    backups: bool  # a backup key is set: without one no backup is made
     backups_nightly: bool
     backup_keep_daily: int
     backup_keep_monthly: int
@@ -33,17 +35,11 @@ class Facts(BaseModel):
     results_consent: bool  # competition results with names only with a chosen consent topic
 
 
-def _host(url: str) -> str:
-    """The host of a Git address (https://host/…, ssh://user@host/…, user@host:path), nothing else of it."""
-    m = re.match(r"^[a-z+]+://(?:[^@/]+@)?([^/:]+)", url) or re.match(r"^(?:[^@/]+@)?([^/:]+):", url)
-    return m.group(1).lower() if m else ""
-
-
 def collect(s: Session) -> Facts:
     on = modules.enabled(s)
     msg = messages.load_settings(s)
     mail = mailserver.load_config(s)
-    if on.get("mail") and mail.send_via_own:
+    if mailserver.mail_transport(s) is not None:  # else sending falls back to the SMTP account (messages.py)
         email: Literal["none", "smtp", "own"] = "own"
     elif messages.email_ready(msg):
         email = "smtp"
@@ -61,13 +57,16 @@ def collect(s: Session) -> Facts:
         signup_keep_days=consents.portal_settings(s).keep_days,
         message_keep_days=msg.keep_days,
         email=email,
+        mail_relay_host=mail.relay_host if on.get("mail") and mail.outgoing == "relay" else "",
+        mail_lock_when_left=mail.lock_when_left,
         whatsapp=whatsapp,
         sepa=on.get("fees", False) and money.is_sepa_currency(club_settings.currency(s))
         and feeruns.fee_settings(s).direct_debit,
-        backups_nightly=cfg.nightly,
+        backups=bool(cfg.key_enc),
+        backups_nightly=cfg.nightly and bool(cfg.key_enc),
         backup_keep_daily=cfg.keep_daily,
         backup_keep_monthly=cfg.keep_monthly,
-        backup_host=_host(cfg.repo_url) if cfg.repo_url and cfg.repo_nightly else "",
+        backup_host=backupgit.host_of(cfg.repo_url).lower(),  # also when only pushed by hand
         photos_consent=bool(on.get("homepage") and hp_topics.photos_topic(s)),
-        results_consent=bool(on.get("competitions") and comp_settings.results_topic(s)),
+        results_consent=bool(on.get("competitions") and on.get("homepage") and comp_settings.results_topic(s)),
     )

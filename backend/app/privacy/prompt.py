@@ -1,7 +1,7 @@
 """The prompt a club gives an AI assistant to improve the wording of its generated privacy notice (plan: "ein
 Prompt-Text für eine KI"). It carries the facts of the app, the answers of the questionnaire and the generated draft;
-never member data (facts.py reads settings only, and the draft is made from those two). A generated document in two
-languages, kept here as a whole like setup_prompt.py.
+nothing from the member list (facts.py reads settings only, and the draft is made from those two). A generated
+document in two languages, kept here as a whole like setup_prompt.py.
 """
 
 import json

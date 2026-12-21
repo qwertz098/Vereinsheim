@@ -18,7 +18,7 @@ from pydantic import Field, StringConstraints, ValidationError, model_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from . import consents, crypto, demoguard, documents, iban, links, modules
+from . import consents, crypto, db, demoguard, documents, iban, links, modules, worker
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, audit, command, input_error
 from .dates import age_on, today
@@ -82,7 +82,7 @@ def join_link_create(ctx: Context, p: JoinLinkIn) -> JoinLinkMade:
 def cleanup(s: Session) -> None:
     """Delete what the portal no longer needs after the kept days (portal settings, default 90): sign-ups that were
     never accepted, and sign-up and cancellation links that were used, revoked or expired (their labels name
-    people)."""
+    people). Also hourly (`_cleanup_hourly`), so it does not wait for somebody to open the lists."""
     days = consents.portal_settings(s).keep_days
     limit = (datetime.now(UTC) - timedelta(days=days)).replace(microsecond=0).isoformat()
     for a in s.scalars(select(Application).where(Application.accepted_at.is_(None), Application.created_at < limit)):
@@ -90,6 +90,12 @@ def cleanup(s: Session) -> None:
     for link in s.scalars(select(PersonalLink).where(PersonalLink.kind.in_(("join", "cancel")), or_(
             PersonalLink.used_at < limit, PersonalLink.revoked_at < limit, PersonalLink.expires_at < limit))):
         s.delete(link)
+
+
+@worker.housekeeping
+def _cleanup_hourly() -> None:
+    with db.session(write=True) as s:
+        cleanup(s)
 
 
 @command("join_link_list", "Sign-up links: open, used, expired or revoked (newest first). Links done for longer than "
