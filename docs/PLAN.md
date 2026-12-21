@@ -83,6 +83,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Einfaches Kassenbuch mit Ein- und Ausgaben und Saldo.
 - Belege als Scan bzw. PDF ablegen.
 - Ablage: ohne Docs in einem Ordner im Datenvolume; mit Docs über die App-Anbindung (ergänzt 20.12.2026).
+- Umgesetzt 21.12.2026 als Modul „Handkasse“ (`backend/app/pettycash/`, Seite *Handkasse*): mehrere Kassen mit Kassenführung (Konten mit der neuen Rolle „Handkasse“ buchen nur in ihren Kassen, Vorstand und Kasse in allen; Mitglieder ohne Konto als verantwortlich genannt), Buchungen mit laufendem Bestand, Belege als Foto oder PDF (verschlüsselt), kein negativer Bestand, Storno statt Löschen, Festschreibung nach Tagen oder Kassensturz, Kassensturz mit Differenzbuchung, Überträge zwischen Kassen und zur Bank, Auswertung je Monat/Jahr und Kategorie, Excel/CSV, PDF-Kassenbuch, Belege als ZIP, Demo mit zwei Kassen. Offen: Währung aus der Vereinseinstellung, sobald es sie gibt; Ablage über Docs mit dem Dateispeicher.
 
 ### Exporte und Statistik
 

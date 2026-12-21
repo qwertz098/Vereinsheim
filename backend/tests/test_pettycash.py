@@ -419,6 +419,10 @@ def test_year_boundary_reports_exports_pdf_and_zip(admin):
     assert "'=HYPERLINK" in z.read("index.csv").decode("utf-8-sig")
     empty = zipfile.ZipFile(io.BytesIO(admin.get(f"{API}/pettycash/receipts.zip", params={"year": year - 5}).content))
     assert empty.namelist() == ["index.csv"]
+    # a reversed expense needs no receipt
+    undone = ok(book(admin, b["id"], 50, "out", when=f"{year + 1}-03-01"))
+    ok(admin.post(f"{API}/pettycash/entries/{undone['id']}/reverse", json={"day": f"{year + 1}-03-02"}))
+    assert ok(admin.get(f"{API}/pettycash/report", params={"year": year + 1}))["boxes"][0]["without_receipt"] == 1
 
 
 def test_money_and_currency():

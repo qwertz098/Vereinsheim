@@ -410,6 +410,30 @@ What the step's task asked for, each with its test; the review's findings follow
 | Help only where the administration answers, any spelling of the path; missing pages lead to the start | `test_basics::test_help_pages` |
 | Build breaks on mismatched languages, chapters, duplicate settings, foreign servers in pages | `./ci.sh` (`scripts/build_docs.py`, `mkdocs build --strict`) |
 
+### Petty cash
+
+The module's own tests are in `test_pettycash.py`; rights, module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`, `test_decisions_about_roles_hold`). Browser: `frontend/e2e/app.spec.ts` ("petty cash: …", phone and desktop) and the four pages in the sideways-scrolling test.
+
+| Rule | Test |
+|---|---|
+| Running balance in book order (day, then number), entries dated back | `test_pettycash::test_running_balance_in_book_order_and_never_below_zero` |
+| No negative balance, also on an earlier day by an entry dated back; per box allowed; not forbidden again while below zero | same |
+| No day in the future, before opening, before the last count; empty or multi-line texts refused | `test_days_of_entries`, `test_cash_count_books_its_difference_and_fixes_the_book` |
+| Entries never deleted, booked values never changed (also in the database: triggers) | `test_entries_are_never_deleted_and_what_they_booked_never_changes` |
+| Lock days fix text, category, receipt (boundary to the second); a missing receipt can come later, not be replaced | `test_lock_days_fix_text_category_and_receipt_but_a_missing_receipt_can_come_later` |
+| Reversal: amount back, once only, never of a reversal, not before the entry, not below zero; nets out per category | `test_reversal_corrects_and_is_final` |
+| Cash count: difference both ways and none, fixes the book, counted entries still reversible | `test_cash_count_books_its_difference_and_fixes_the_book` |
+| Transfers balanced over all boxes, reversed in both, same box refused; bank entries without category | `test_transfers_are_balanced_and_reversed_in_both_boxes` |
+| Keepers see and book only their boxes (others 404), manage nothing; treasurer sees all | `test_keepers_see_and_book_only_their_own_boxes`, `frontend/e2e` ("a keeper sees only their own box") |
+| Receipts: photos made anew without Exif, PDFs kept, cut-off PDF/other files/SVG/too large refused, stored encrypted, replaced file removed | `test_receipts_photos_made_anew_pdfs_checked_and_stored_encrypted` |
+| Year boundary (31 Dec/1 Jan), month and year reports, CSV/XLSX defused, PDF lines, ZIP with index, reversed expenses need no receipt | `test_year_boundary_reports_exports_pdf_and_zip` |
+| Boxes: unique names, opening fixed once booked, close only empty, delete only without a book, default categories; categories fit the direction, switched off not deleted | `test_boxes_with_keepers_default_categories_and_closing`, `test_categories_fit_the_direction_and_are_switched_off_not_deleted` |
+| Audit without amounts, texts or names | `test_audit_without_values` |
+| Every text in every language | `test_every_text_has_every_language` |
+| Demo: two boxes, a month, transfer balanced, receipts, count | `test_demo_has_two_boxes_with_a_month_of_entries` |
+| A member deleted for good leaves the keepers, the book stays; module hooks survive `test_archive`'s clean-up | `test_member_deleted_for_good_is_no_longer_keeper_and_the_book_stays` |
+| Amounts typed and shown in the club's currency | `frontend/src/views/pettycash/money.test.ts`, `test_money_and_currency` |
+
 ### Found by the tests of 2026-12-21
 
 | Finding | Test |

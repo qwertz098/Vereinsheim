@@ -90,7 +90,7 @@ class BoxReport(Out):
     expense: int
     closing: int
     entries: int
-    without_receipt: int  # expenses (bookings) without a receipt
+    without_receipt: int  # expenses (bookings, not reversed) without a receipt
     lines: list[ReportLine]
 
 
@@ -113,6 +113,8 @@ def _box_report(ctx: Context, box: PcBox, start: str, end: str) -> BoxReport:
     entries = list(s.scalars(select(PcEntry).where(PcEntry.box_id == box.id, PcEntry.day >= start,
                                                    PcEntry.day <= end).order_by(PcEntry.day, PcEntry.number)))
     reversed_ids = [e.reverses_id for e in entries if e.reverses_id]
+    undone = set(s.scalars(select(PcEntry.reverses_id).where(PcEntry.box_id == box.id,
+                                                            PcEntry.reverses_id.is_not(None))))
     original = {e.id: e for e in s.scalars(select(PcEntry).where(PcEntry.id.in_(reversed_ids)))} if reversed_ids \
         else {}
     categories = {c.id: c.name for c in s.scalars(select(PcCategory))}
@@ -131,7 +133,7 @@ def _box_report(ctx: Context, box: PcBox, start: str, end: str) -> BoxReport:
                      opening=opening, income=income, expense=expense, closing=opening + income - expense,
                      entries=len(entries),
                      without_receipt=sum(1 for e in entries if e.kind == "booking" and e.direction == "out"
-                                         and e.receipt_file_id is None),
+                                         and e.receipt_file_id is None and e.id not in undone),
                      lines=lines)
 
 

@@ -34,7 +34,8 @@
     "help": "Hilfe",
     "helpTitle": "Handbuch, Betrieb und API-Referenz (öffnet in einem neuen Tab)",
     "reports": "Auswertungen",
-    "attendance": "Anwesenheit"
+    "attendance": "Anwesenheit",
+    "pettycash": "Handkasse"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -161,6 +162,10 @@
     "exports": {
       "name": "Exporte und Statistik",
       "text": "Mitgliederlisten als Excel oder CSV für Verbände und andere Stellen, Mitgliederstatistik und Bestandserhebung."
+    },
+    "pettycash": {
+      "name": "Handkasse",
+      "text": "Kassenbücher mehrerer Kassen (Hauptkasse, Kiosk, Veranstaltungen) mit Belegen, Kassenzählung, Auswertung und Export."
     }
   },
   "members": {
@@ -1660,13 +1665,15 @@
     "members": "Mitgliederverwaltung",
     "messages": "Nachrichten",
     "homepage": "Homepage",
+    "pettycash": "Handkasse",
     "backup": "Sicherung",
     "about": {
       "board": "alles außer Sicherungen: Mitglieder, Beiträge, Einstellungen, Konten",
-      "treasurer": "Beiträge, Beitragsläufe und SEPA-Dateien; ändert Bankdaten (IBAN, Kontoinhaber, Mandat), liest den Rest; Mitgliederexporte und Statistik",
+      "treasurer": "Beiträge, Beitragsläufe und SEPA-Dateien; ändert Bankdaten (IBAN, Kontoinhaber, Mandat), liest den Rest; Mitgliederexporte und Statistik; alle Handkassen",
       "members": "Mitglieder, Familien, Struktur, Aufnahmeportal, Zustimmungen und Dokumente; Statistik und Mitgliederexporte (ohne Bankdaten)",
       "messages": "E-Mails und WhatsApp; liest die Mitgliederliste (ohne Bankdaten)",
       "homepage": "die Homepage des Vereins: Seiten, Kalender, Neuigkeiten mit Fotos, Links für Übungsleiter; sieht Namen von Mitgliedern nur zum Markieren auf Fotos",
+      "pettycash": "die Kassen, die sie führen: Einnahmen und Ausgaben mit Belegen buchen, Kasse zählen; sonst nichts",
       "backup": "Sicherungen, Download aller Daten, Wiederherstellung, Sicherungsschlüssel und Repository"
     },
     "editOwn": "Meine Rollen"
@@ -2148,5 +2155,134 @@
     "confirmBlock": "Den Link von {0} jetzt sperren? Eingetragene Anwesenheit bleibt.",
     "failures": "{0} falsche PINs",
     "manageNote": "Links erstellen, erneuern und sperren Vorstand und Mitgliederverwaltung."
+  },
+  "pettycash": {
+    "tabs": {
+      "book": "Kassenbuch",
+      "boxes": "Kassen",
+      "report": "Auswertung",
+      "settings": "Einstellungen"
+    },
+    "box": "Kasse",
+    "balance": "Bestand",
+    "keptBy": "Geführt von {0}",
+    "closedOn": "Geschlossen am {0}",
+    "expense": "Ausgabe",
+    "income": "Einnahme",
+    "amount": "Betrag",
+    "text": "Wofür",
+    "category": "Kategorie",
+    "day": "Datum",
+    "note": "Notiz",
+    "month": "Monat",
+    "year": "Jahr",
+    "wholeYear": "Ganzes Jahr",
+    "opening": "Bestand davor",
+    "closing": "Bestand danach",
+    "number": "Nr.",
+    "receipt": "Beleg",
+    "retention": "Kassenbücher 10 Jahre und Belege 8 Jahre ab dem Ende des Jahres aufbewahren (seit 2025, § 147 AO). Vereinsheim löscht sie nie von selbst. Bitte mit der Steuerberatung klären; keine Rechtsberatung.",
+    "kinds": {
+      "booking": "Buchung",
+      "bank": "Bankkonto",
+      "transfer": "Übertrag",
+      "difference": "Kassendifferenz",
+      "reversal": "Storno"
+    },
+    "book": {
+      "receiptTooLarge": "Die Datei ist zu groß (höchstens {0} MB).",
+      "noBoxes": "Noch keine Kasse. Vorstand oder Kasse legen Kassen an und bestimmen, wer sie führt.",
+      "lastCount": "gezählt am {0}",
+      "direction": "Einnahme oder Ausgabe",
+      "textHint": "z. B. Bälle für die Jugend",
+      "noCategory": "Ohne Kategorie",
+      "otherReceipt": "Anderer Beleg …",
+      "addReceipt": "Beleg hinzufügen …",
+      "receiptHint": "Foto oder PDF des Belegs",
+      "bookIncome": "Einnahme buchen",
+      "bookExpense": "Ausgabe buchen",
+      "transfer": "In andere Kasse",
+      "bank": "Bank",
+      "count": "Kasse zählen",
+      "toBox": "In die Kasse",
+      "transferDo": "Geld umbuchen",
+      "toBank": "Zur Bank gebracht",
+      "fromBank": "Von der Bank geholt",
+      "bankOutText": "Einzahlung auf das Vereinskonto",
+      "bankInText": "Abhebung vom Vereinskonto",
+      "bankDo": "Buchen",
+      "countHint": "Zählen, was in der Kasse ist. Eine Differenz zum Buch wird als eigene Buchung erfasst, und alles vor der Zählung ist danach festgeschrieben.",
+      "counted": "Gezählt",
+      "countedBy": "Gezählt von",
+      "countMatches": "Stimmt mit dem Buch überein.",
+      "countDifference": "Differenz zum Buch: {0}",
+      "countDo": "Zählung erfassen",
+      "none": "Keine Buchungen in diesem Zeitraum.",
+      "reversedBy": "storniert durch Nr. {0}",
+      "noReceipt": "kein Beleg",
+      "reverse": "Stornieren",
+      "editHint": "Datum und Betrag ändern sich nie; bei falschem Betrag die Buchung stornieren und neu buchen.",
+      "reverseQuestion": "Nr. {0} ({1}) stornieren? Ein Storno bucht denselben Betrag in die Gegenrichtung; beide bleiben im Buch.",
+      "reason": "Grund",
+      "reverseDo": "Storno buchen",
+      "counts": "Kassenzählungen",
+      "countLine": "gezählt {0}, laut Buch {1}, Differenz {2}",
+      "fixedHint": "Buchungen werden nie gelöscht. Text, Kategorie und Beleg lassen sich einige Tage nach dem Buchen ändern, bis zu einer Zählung oder einem Storno; ein fehlender Beleg lässt sich immer nachreichen.",
+      "tapHint": "Eine Buchung antippen, um sie zu ändern, einen Beleg nachzureichen oder zu stornieren."
+    },
+    "boxes": {
+      "add": "Kasse anlegen",
+      "name": "Name",
+      "nameHint": "z. B. Kiosk, Jugendfußball, Sommerfest",
+      "department": "Bereich",
+      "noDepartment": "Kein Bereich",
+      "opening": "Anfangsbestand",
+      "openingOn": "Eröffnet am",
+      "openingFixed": "Die Kasse hat Buchungen: Anfangsbestand und Eröffnungstag bleiben, wie sie sind.",
+      "allowNegative": "Der Bestand darf unter null fallen (etwa wenn die Kassenführung aus eigener Tasche vorstreckt)",
+      "keeperAccounts": "Kassenführung mit Konto",
+      "keeperAccountsHint": "Sie buchen in dieser Kasse in der App. Mit der Rolle „Handkasse“ sehen sie nur ihre eigenen Kassen.",
+      "cannotBook": "darf mit seinen Rollen nicht buchen",
+      "keeperMembers": "Kassenführung ohne Konto",
+      "keeperMembersHint": "Mitglieder, die für die Kasse verantwortlich sind; gebucht wird von jemandem mit Konto.",
+      "addMember": "Mitglied hinzufügen",
+      "none": "Noch keine Kasse.",
+      "keepers": "Kassenführung",
+      "openedOn": "eröffnet am {0} mit {1}",
+      "close": "Schließen",
+      "closeHint": "Eine Kasse wird geschlossen, wenn sie nicht mehr gebraucht wird; den Rest vorher in eine andere Kasse oder zur Bank bringen. Löschen lässt sich nur eine Kasse ohne Buchungen.",
+      "reopen": "Wieder öffnen",
+      "deleteConfirm": "Endgültig löschen"
+    },
+    "report": {
+      "allBoxes": "Alle Kassen",
+      "excel": "Kassenbuch als Excel",
+      "csv": "Kassenbuch als CSV",
+      "zip": "Belege als ZIP",
+      "none": "Keine Kasse in diesem Zeitraum.",
+      "pdf": "Kassenbuch als PDF",
+      "total": "Summe",
+      "withoutReceipt": "{n} Ausgabe ohne Beleg. | {n} Ausgaben ohne Beleg.",
+      "transfersNet": "Überträge zwischen Kassen zählen in beiden Kassen und heben sich in der Summe auf."
+    },
+    "settings": {
+      "rules": "Buchungen ändern",
+      "lockDays": "Tage für Änderungen",
+      "lockDaysHint": "So viele Tage nach dem Buchen lassen sich Text, Kategorie und Beleg einer Buchung noch ändern (0: nie). Datum und Betrag ändern sich nie.",
+      "currency": "Währung: {0} (die des Vereins).",
+      "categories": "Kategorien",
+      "categoriesHint": "Eine Kategorie, die nicht mehr gebraucht wird, ausschalten; Buchungen behalten sie. Löschen lassen sich nur Kategorien ohne Buchungen.",
+      "name": "Name",
+      "kind": "Für",
+      "kinds": {
+        "expense": "Ausgaben",
+        "income": "Einnahmen",
+        "both": "Beides"
+      },
+      "active": "in Gebrauch",
+      "deleteConfirm": "Endgültig löschen",
+      "used": "{n} Buchung | {n} Buchungen",
+      "newCategory": "Neue Kategorie"
+    }
   }
 }

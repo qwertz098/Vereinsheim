@@ -34,7 +34,8 @@
     "help": "Help",
     "helpTitle": "User guide, operations and API reference (opens in a new tab)",
     "reports": "Reports",
-    "attendance": "Attendance"
+    "attendance": "Attendance",
+    "pettycash": "Petty cash"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -161,6 +162,10 @@
     "exports": {
       "name": "Exports and statistics",
       "text": "Member lists as Excel or CSV for federations and others, statistics of the membership and the federation report."
+    },
+    "pettycash": {
+      "name": "Petty cash",
+      "text": "Cash books of several boxes (main cash, kiosk, events) with receipts, cash counts, reports and exports."
     }
   },
   "members": {
@@ -1660,13 +1665,15 @@
     "members": "Membership",
     "messages": "Messages",
     "homepage": "Website",
+    "pettycash": "Petty cash",
     "backup": "Backup",
     "about": {
       "board": "everything except backups: members, fees, settings, accounts",
-      "treasurer": "fees, fee runs and SEPA files; changes bank data (IBAN, account holder, mandate), reads the rest; member exports and statistics",
+      "treasurer": "fees, fee runs and SEPA files; changes bank data (IBAN, account holder, mandate), reads the rest; member exports and statistics; every petty cash box",
       "members": "members, families, structure, sign-up portal, consents and documents; statistics and member exports (without bank data)",
       "messages": "e-mails and WhatsApp; reads the member list (no bank data)",
       "homepage": "the club's website: pages, calendar, news with photos, coaches' links; sees members' names only to tag photos",
+      "pettycash": "the cash boxes they keep: book income and expenses with receipts, count the cash; nothing else",
       "backup": "backups, downloads of all data, restore, backup key and repository"
     },
     "editOwn": "My roles"
@@ -2148,5 +2155,134 @@
     "confirmBlock": "Block the link of {0} now? Entered attendance stays.",
     "failures": "{0} wrong PINs",
     "manageNote": "The board and the membership role make, renew and block the links."
+  },
+  "pettycash": {
+    "tabs": {
+      "book": "Cash book",
+      "boxes": "Cash boxes",
+      "report": "Reports",
+      "settings": "Settings"
+    },
+    "box": "Cash box",
+    "balance": "Balance",
+    "keptBy": "Kept by {0}",
+    "closedOn": "Closed on {0}",
+    "expense": "Expense",
+    "income": "Income",
+    "amount": "Amount",
+    "text": "What for",
+    "category": "Category",
+    "day": "Date",
+    "note": "Note",
+    "month": "Month",
+    "year": "Year",
+    "wholeYear": "Whole year",
+    "opening": "Balance before",
+    "closing": "Balance after",
+    "number": "No.",
+    "receipt": "Receipt",
+    "retention": "Keep cash books 10 years and receipts 8 years from the end of the year (German law since 2025, § 147 AO). Vereinsheim never deletes them by itself. Check with your tax adviser; this is no legal advice.",
+    "kinds": {
+      "booking": "Entry",
+      "bank": "Bank account",
+      "transfer": "Transfer",
+      "difference": "Cash count difference",
+      "reversal": "Reversal"
+    },
+    "book": {
+      "receiptTooLarge": "The file is too large (at most {0} MB).",
+      "noBoxes": "No cash box yet. The board or the treasurer adds boxes and names who keeps them.",
+      "lastCount": "counted on {0}",
+      "direction": "Income or expense",
+      "textHint": "e.g. balls for the youth team",
+      "noCategory": "No category",
+      "otherReceipt": "Other receipt …",
+      "addReceipt": "Add receipt …",
+      "receiptHint": "Photo or PDF of the receipt",
+      "bookIncome": "Book income",
+      "bookExpense": "Book expense",
+      "transfer": "To another box",
+      "bank": "Bank",
+      "count": "Count the cash",
+      "toBox": "To box",
+      "transferDo": "Move the cash",
+      "toBank": "Paid into the bank",
+      "fromBank": "Taken from the bank",
+      "bankOutText": "Paid into the club's account",
+      "bankInText": "Taken from the club's account",
+      "bankDo": "Book",
+      "countHint": "Count what is in the box. A difference to the book is booked as an entry of its own, and everything before the count is fixed from then on.",
+      "counted": "Counted",
+      "countedBy": "Counted by",
+      "countMatches": "Matches the book.",
+      "countDifference": "Difference to the book: {0}",
+      "countDo": "Record the count",
+      "none": "No entries in this period.",
+      "reversedBy": "reversed by no. {0}",
+      "noReceipt": "no receipt",
+      "reverse": "Reverse",
+      "editHint": "Date and amount never change; for a wrong amount, reverse the entry and book it anew.",
+      "reverseQuestion": "Reverse no. {0} ({1})? A reversal entry books the same amount the other way; both stay in the book.",
+      "reason": "Reason",
+      "reverseDo": "Book the reversal",
+      "counts": "Cash counts",
+      "countLine": "counted {0}, book {1}, difference {2}",
+      "fixedHint": "Entries are never deleted. Text, category and receipt can be changed for a few days after booking, until a cash count or a reversal; a missing receipt can always be added.",
+      "tapHint": "Tap an entry to change it, add a receipt or reverse it."
+    },
+    "boxes": {
+      "add": "Add a cash box",
+      "name": "Name",
+      "nameHint": "e.g. Kiosk, Youth football, Summer party",
+      "department": "Department",
+      "noDepartment": "No department",
+      "opening": "Opening balance",
+      "openingOn": "Opened on",
+      "openingFixed": "The box has entries: its opening balance and day stay as they are.",
+      "allowNegative": "The balance may go below zero (for instance when the keeper pays out of their own pocket)",
+      "keeperAccounts": "Keepers with an account",
+      "keeperAccountsHint": "They book in this box in the app. Give them the role “Petty cash” to see nothing but their own boxes.",
+      "cannotBook": "its roles cannot book",
+      "keeperMembers": "Keepers without an account",
+      "keeperMembersHint": "Members named as responsible for the box; someone with an account books for them.",
+      "addMember": "Add a member",
+      "none": "No cash box yet.",
+      "keepers": "Keepers",
+      "openedOn": "opened on {0} with {1}",
+      "close": "Close",
+      "closeHint": "A box is closed when it is no longer used; first move what is left to another box or the bank. Only a box without entries can be deleted.",
+      "reopen": "Open again",
+      "deleteConfirm": "Delete for good"
+    },
+    "report": {
+      "allBoxes": "All boxes",
+      "excel": "Cash book as Excel",
+      "csv": "Cash book as CSV",
+      "zip": "Receipts as ZIP",
+      "none": "No cash box in this period.",
+      "pdf": "Cash book as PDF",
+      "total": "Total",
+      "withoutReceipt": "{n} expense without receipt. | {n} expenses without receipt.",
+      "transfersNet": "Transfers between boxes count in both boxes and cancel out in the total."
+    },
+    "settings": {
+      "rules": "Changing entries",
+      "lockDays": "Days for changes",
+      "lockDaysHint": "For this many days after booking, text, category and receipt of an entry can still be changed (0: never). Date and amount never change.",
+      "currency": "Currency: {0} (the club's).",
+      "categories": "Categories",
+      "categoriesHint": "Switch off a category that is no longer used; entries keep it. Only categories without entries can be deleted.",
+      "name": "Name",
+      "kind": "For",
+      "kinds": {
+        "expense": "Expenses",
+        "income": "Income",
+        "both": "Both"
+      },
+      "active": "in use",
+      "deleteConfirm": "Delete for good",
+      "used": "{n} entry | {n} entries",
+      "newCategory": "New category"
+    }
   }
 }

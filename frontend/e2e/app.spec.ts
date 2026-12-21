@@ -341,7 +341,8 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
   "/admin/messages/settings", "/admin/settings", "/admin/settings/account", "/admin/settings/look",
   "/admin/settings/modules", "/admin/settings/backup", "/admin/settings/import", "/admin/settings/setup",
   "/admin/settings/api", "/admin/homepage", "/admin/attendance", "/admin/attendance/plan", "/admin/attendance/links",
-  "/admin/attendance/statistics", "/admin/attendance/settings"];
+  "/admin/attendance/statistics", "/admin/attendance/settings", "/admin/pettycash", "/admin/pettycash/boxes",
+  "/admin/pettycash/report", "/admin/pettycash/settings"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin }) => {
   await admin.setViewportSize(PHONE);
@@ -395,4 +396,64 @@ test("the website: every tab of its administration and its public pages (phone)"
   } finally {
     await api("PATCH", "/club/modules", { homepage: false });
   }
+});
+
+// A small receipt: the server takes a PDF as it is when it starts with %PDF- and ends with %%EOF.
+const RECEIPT = Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+
+for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
+  test(`petty cash: book with a receipt, reverse, count the cash (${label})`, async ({ admin, api }) => {
+    const box = await api<{ id: number }>("POST", "/pettycash/boxes", { name: `E2E ${label} ${Date.now()}`, opening_balance: 5000 });
+    await admin.setViewportSize(size);
+    await admin.goto(`/admin/pettycash/book?box=${box.id}`);
+    const balance = admin.getByTestId("balance");
+    await expect(balance).toHaveText("€50.00");
+    await admin.getByLabel("Amount (EUR)").fill("12,50");
+    await admin.getByLabel("What for").fill("Bälle für die Jugend");
+    await admin.getByLabel("Category").selectOption({ label: "Material" });
+    await admin.locator("form.entry input[type=file]").setInputFiles({ name: "quittung.pdf", mimeType: "application/pdf", buffer: RECEIPT });
+    await expect(admin.getByText("quittung.pdf")).toBeVisible();
+    await expectNoOverflow(admin, "the cash book");
+    await admin.getByRole("button", { name: "Book expense" }).click();
+    await expect(balance).toHaveText("€37.50");
+    await expect(admin.getByLabel("What for")).toHaveValue(""); // ready for the next one
+    // the receipt is there; correcting means a reversal, nothing is deleted
+    await admin.getByRole("button", { name: "Bälle für die Jugend" }).click();
+    await expect(admin.getByRole("link", { name: "Receipt" })).toBeVisible();
+    await admin.getByRole("button", { name: "Reverse", exact: true }).click();
+    await admin.getByLabel("Reason").fill("wrong amount");
+    await admin.getByRole("button", { name: "Book the reversal" }).click();
+    await expect(balance).toHaveText("€50.00");
+    await expect(admin.getByText(/Reversal of no\. 1/)).toBeVisible();
+    // a cash count with a difference books it
+    await admin.getByRole("button", { name: "Count the cash" }).click();
+    await admin.getByLabel("Counted", { exact: true }).fill("49");
+    await expect(admin.getByText("Difference to the book: -€1.00")).toBeVisible();
+    await admin.getByRole("button", { name: "Record the count" }).click();
+    await expect(balance).toHaveText("€49.00");
+    await expect(admin.getByText(/Cash count difference \(counted/)).toBeVisible();
+    await expectNoOverflow(admin, "the cash book after a count");
+  });
+}
+
+test("petty cash: a keeper sees only their own box (phone)", async ({ admin, api, browser }) => {
+  const login = `keeper-${Date.now()}`;
+  const user = await api<{ id: number }>("POST", "/admin-users", { login, password: ADMIN.password, roles: ["pettycash"] });
+  const mine = await api<{ id: number; name: string }>("POST", "/pettycash/boxes", { name: `Kiosk ${login}`, opening_balance: 1000, keeper_user_ids: [user.id] });
+  await api("POST", "/pettycash/boxes", { name: `Other ${login}` });
+  void admin;
+  const page = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(page, problems);
+  await page.goto("/admin/login");
+  await page.getByLabel("Username").fill(login);
+  await page.getByLabel("Password").fill(ADMIN.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/admin\/pettycash$/); // the first page this account may open
+  await expect(page.getByRole("heading", { name: mine.name })).toBeVisible(); // one box: no choice to make
+  await expect(page.getByRole("link", { name: "Cash boxes" })).toHaveCount(0); // no tabs for managing
+  await expect(page.getByRole("link", { name: "Members" })).toHaveCount(0);
+  await expectNoOverflow(page, "the keeper's cash book");
+  expect(problems).toEqual([]);
+  await page.close();
 });

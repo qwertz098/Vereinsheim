@@ -62,6 +62,7 @@ async function logout(): Promise<void> {
           {{ t("nav.fees") }}
           <span v-if="waitingDrafts" class="badge" :title="t('fees.runs.draftsWaiting', waitingDrafts)">{{ waitingDrafts }}</span>
         </RouterLink>
+        <RouterLink v-if="modules.pettycash && can('pettycash')" :to="{ name: 'pettycash' }">{{ t("nav.pettycash") }}</RouterLink>
         <RouterLink v-if="modules.portal && can('members')" :to="{ name: 'portal' }">{{ t("nav.portal") }}</RouterLink>
         <RouterLink v-if="modules.attendance && can('attendance')" :to="{ name: 'attendance' }">{{ t("nav.attendance") }}</RouterLink>
         <RouterLink v-if="modules.messages && can('messages')" :to="{ name: 'messages' }">{{ t("nav.messages") }}</RouterLink>
