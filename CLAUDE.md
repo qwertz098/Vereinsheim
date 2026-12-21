@@ -67,6 +67,14 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   personal bests, seasons; texts in `messages.py`; right "competitions"). Coaches enter their groups' results through
   the coach link (`coach.py`; `coachlinks.Coach.competition_groups`); results on the website only with the consent
   topic of the template "results_public" (`public.py`); deleted members stay as "(deleted person)" (`core.forget_member`).
+- **Donations:** module "donations" (off by default) in `backend/app/donations/` (tables and triggers in `schema.py`,
+  appended to migration 1; texts in `messages.py`, the official German receipt wording in `messages.FORM`, never
+  translated; right "donations": board and treasurer). Receipts (Zuwendungsbestätigungen) after the BMF samples of
+  2013 (`forms.py`, euros only, one page, amounts in words `words.py`), checked against the notice's age on the day of
+  issue (`core.valid_until`, § 63 Abs. 5 AO), numbered per year, stored as the club's copy, duplicates are the stored
+  copy stamped, cancelled never deleted, a donation certified once (trigger `don_line_once`). Membership fees are never
+  donations. Bank rows become donations through `payments.core.on_booked_elsewhere` (`bank.py`); retention through
+  `archive.on_daily`, deleted members through `archive.on_forget`.
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in

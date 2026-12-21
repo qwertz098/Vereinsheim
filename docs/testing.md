@@ -674,3 +674,25 @@ Tests in `test_coachpay_review.py` unless named otherwise.
 | Decision 5: former coaches keep the payments tab (payments only) | `test_a_former_coach_keeps_the_payments_tab` |
 | Not-a-member sessions listed with person and day | `test_coachpay::test_sessions_on_membership_boundaries` |
 | Deletion: the coach payments' draft guard runs in `archive.check_deletable` (`archive.on_deletable`, after the open items' guards), before any forget hook | `test_a_draft_refuses_the_final_deletion_before_any_forget_hook_runs` |
+
+### Donations (2026-12-21)
+
+The module's own tests are in `test_donations.py` (and `test_demo::test_the_demo_has_donations_and_a_collective_receipt`); rights (`test_decisions_about_roles_hold`: right `donations` for board and treasurer, administration only), module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`). Browser: `frontend/e2e/app.spec.ts` ("donations: …", a receipt with copy, duplicate and cancel on the desktop; every tab with long names, a collective receipt and a bank row booked as donation at 390 px).
+
+| Rule | Test |
+|---|---|
+| Amounts in German words; notice valid 5 years (exemption) or 3 years (§ 60a AO) to the day, 29 February | `test_amounts_in_german_words`, `test_notice_allows_receipts_five_or_three_years_to_the_day` |
+| Missing tax data named; notice not in the future | `test_settings_report_what_is_missing_and_until_when` |
+| Notice age checked on the day of issue (exactly 5 years fine, one day older refused, back-dated issue, never in the future or before the donation; § 60a text) | `test_receipt_only_while_the_notice_allows_it` |
+| Other currencies: no German receipts, currency locked once donations exist | `test_other_currencies_get_no_german_receipts` |
+| In kind: description and origin required, valuation printed, never collective, one page | `test_in_kind_donation_needs_description_origin_and_prints_its_valuation` |
+| Expense waiver: basis, granted before due, earnest, club able, waiver after due and within 3 months / 1 year | `test_expense_waiver_with_its_prerequisites` |
+| Money receipt: wording and order of the sample, one A4 page with long names | `test_money_receipt_follows_the_sample_on_one_page` |
+| Collective receipt: one calendar year (31.12./01.01.), annex, numbered by year of issue, nothing left twice | `test_collective_receipt_keeps_to_its_calendar_year` |
+| Numbering without gaps, certified once (also by trigger), cancel keeps number and copy, re-issue, receipts never deleted or changed | `test_numbering_cancellation_reissue_and_nothing_certified_twice` |
+| Duplicate = stored copy marked on every page, counted; not for cancelled receipts | `test_duplicate_is_the_stored_copy_marked` |
+| Machine-made only after notification with a signature, only for money | `test_machine_made_receipts_only_for_money` |
+| Membership fees refused (by reference; look-alike needs confirmation; no such kind), bank row booked once as donation, payments refuse it, read again, released on delete | `test_membership_fees_are_no_donations_and_bank_rows_become_donations_once` |
+| External donors minimal, kept with donations; member donors changed in the member list | `test_external_donors_minimal_and_kept_while_they_have_donations` |
+| Deleted member keeps donor record; anonymised (file, name, address) after the retention | `test_deleted_member_keeps_receipts_until_the_retention_then_anonymised` |
+| Audit without names or amounts; module off; fee line only with the setting | `test_audit_holds_no_names_or_amounts`, `test_module_off_refuses_and_snapshot_renders_again` |

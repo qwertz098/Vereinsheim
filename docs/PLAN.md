@@ -94,6 +94,11 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Wettkampfteilnahmen und Auswertungen (Kristian, 20.12.2026: „Bereite Wettkampfteilnahmen und auswertungen vor.“).
 - Umgesetzt 21.12.2026 als Modul „Wettkämpfe“ (`backend/app/competitions/`, Seite *Wettkämpfe*, anfangs aus): Disziplinen (Zeit, Weite, Punkte, Zahl oder nur Platz, besser ist weniger/mehr, Mannschaft), Wettkämpfe mit Art, Ebene, Bereich und Gruppe, Starts von Mitgliedern und Mannschaften mit Status, Platz, Ergebnis (genau als ganze Zahl), Altersklasse aus dem Geburtsjahr (einstellbar oder von Hand), Startgeld zur Information; persönliche Bestleistungen, Vereinsrekorde, Auswertung je Saison für Verein, Bereich oder Gruppe mit Rangliste, Excel/CSV; Übungsleiter tragen über ihren Link für ihre Gruppen ein und sehen deren Statistik; Termin im Website-Kalender verknüpfen oder anlegen (nie doppelt), Ergebnisse dort mit Namen nur nach Einwilligung „Wettkampfergebnisse auf der Website“; Demo mit Läufen, Turnfest, Turnier und Bestleistungen. Offen: Import von Ergebnislisten, Verbandsmeldung, Startgelder im Beitragslauf.
 
+### Spenden
+
+- Spendenquittungen (Kristian, Karte 21.12.2026: „Spendenquittungen“, „Als module“): Zuwendungsbestätigungen nach amtlichem Muster (Geld/Sach, Sammelbestätigung), Spenderverwaltung, Freistellungsbescheid-Daten, Fristen.
+- Umgesetzt 21.12.2026 als Modul „Spenden“ (`backend/app/donations/`, Seite *Spenden*, anfangs aus): Spender (Mitglieder oder extern), Geld, Sachzuwendungen und Aufwandsverzichte mit ihren Voraussetzungen, Bestätigungen einzeln oder als Sammelbestätigung je Kalenderjahr nach den Mustern des BMF-Schreibens vom 7.11.2013 (nur Deutsch, nur Euro), Prüfung des Bescheids am Ausstellungstag (§ 63 Abs. 5 AO), lückenlose Nummern je Jahr, Doppel abgelegt, Duplikat mit Vermerk, Storno, nie doppelt bestätigt, maschinelle Erstellung nach Anzeige, Mitgliedsbeiträge nie als Spende, Buchen einer Kontozeile als Spende, Aufbewahrung und Anonymisierung, Demo. Offen: elektronische Übermittlung, Sammelbestätigungen aller Spender auf einmal, Rückspenden.
+
 ### Exporte und Statistik
 
 - Mitgliederlisten exportieren, gefiltert nach Gruppen, Bereichen usw., für Meldungen an Verbände und andere Stellen.
@@ -203,13 +208,13 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 **Version 1:** Mitglieder und Familien, Gruppen, Beiträge mit SEPA-Datei, Mitgliederportal, Anwesenheitslisten.
 
-**Danach:** Übungsleiter-Abrechnung, Handkasse, Exporte, Statistik, Homepage, Datenschutz-Generator, Foto-Einwilligung, Wettkampfteilnahmen und Auswertungen (umgesetzt 21.12.2026, Modul „Wettkämpfe“), Trainingsplan mit Feedback und Statistik.
+**Danach:** Übungsleiter-Abrechnung, Handkasse, Exporte, Statistik, Homepage, Datenschutz-Generator, Foto-Einwilligung, Wettkampfteilnahmen und Auswertungen (umgesetzt 21.12.2026, Modul „Wettkämpfe“), Spendenquittungen (umgesetzt 21.12.2026, Modul „Spenden“), Trainingsplan mit Feedback und Statistik.
 
 **Alle Pakete optional** (ergänzt 20.12.2026): Kern ist die Mitgliederverwaltung; jedes andere Paket ist ein Modul, das sich in den Einstellungen ausschalten lässt. Eingabefelder suchen beim Tippen, wo es passt.
 
 **Vor der ersten Version (0.1.0), Checkliste** (ergänzt 21.12.2026):
 
-- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse, der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`) und der Wettkämpfe (`backend/app/competitions/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
+- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse, der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`) der Wettkämpfe (`backend/app/competitions/schema.py`) und der Spenden (`backend/app/donations/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
 
 ## Noch offen
 

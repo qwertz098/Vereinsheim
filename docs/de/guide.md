@@ -800,3 +800,51 @@ Mit dem Modul *Homepage* bekommt ein Wettkampf seinen **Termin im Kalender der W
 - Wird eine Gruppe oder ein Bereich gelöscht, bleiben ihre Wettkämpfe (ohne die Gruppe).
 - Jeder Eintrag steht im Prüfprotokoll mit dem, der ihn gemacht hat (ein Verwaltungskonto oder ein Übungsleiter-Link), und den Namen der Felder, nie mit Ergebnissen oder Namen.
 - Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
+
+## Spenden
+
+Das Modul *Spenden* (Einstellungen › Module, anfangs aus) hält fest, wer dem Verein was gegeben hat, und stellt die Zuwendungsbestätigungen aus, die Spender für die Steuererklärung brauchen (nach den amtlichen Mustern des Bundesfinanzministeriums). **Vorstand** und **Kasse** arbeiten damit. Die Bestätigungen sind deutsche Steuervordrucke: Sie werden in jeder Sprache der App auf Deutsch gedruckt und nur in Euro (ein Verein in anderer Währung kann Spenden erfassen, aber keine Bestätigungen ausstellen). Keine Steuerberatung; im Zweifel den Steuerberater fragen.
+
+### Die steuerlichen Angaben des Vereins
+
+*Spenden › Einstellungen*, einmal, genau so, wie es im neuesten Bescheid des Finanzamts steht:
+
+- **Aussteller**: Name des Vereins (leer: der Name aus Einstellungen › Aussehen) und Anschrift.
+- **Finanzamt** (der Ort, wie er nach „Finanzamt“ gedruckt wird), **Steuernummer**, die **Art des neuesten Bescheids** und sein **Datum**: der *Freistellungsbescheid* (oder die Anlage zum Körperschaftsteuerbescheid) mit dem **letzten Veranlagungszeitraum** („2021 bis 2023“), oder bei einem neuen Verein der *Feststellungsbescheid nach § 60a AO* über die Satzungsmäßigkeit.
+- **Geförderte Zwecke**, so wie sie „zur Förderung …“ auf der Bestätigung ergänzen und wie es die Satzung sagt, z. B. „des Sports (§ 52 Abs. 2 Satz 1 Nr. 21 AO)“.
+- **Mitgliedsbeiträge sind nicht abziehbar**: bei einem Sportverein immer angehakt. Mitgliedsbeiträge eines Vereins, der den Sport fördert, sind keine Spenden (§ 10b Abs. 1 Satz 8 EStG); jede Bestätigung bestätigt dann, dass es kein Mitgliedsbeitrag ist, und das Modul kann gar keinen bescheinigen.
+- **Ort der Ausstellung**, wer unterschreibt und in welcher Funktion.
+
+Oben auf der Seite steht, **bis wann Bestätigungen ausgestellt werden dürfen**: fünf Jahre nach dem Datum eines Freistellungsbescheids, drei Jahre nach einem Bescheid nach § 60a AO, taggenau gerechnet (§ 63 Abs. 5 AO). Ab der Zahl von Tagen in den Einstellungen (180) davor erscheint eine Warnung; danach wird das Ausstellen abgelehnt, bis der neuere Bescheid eingetragen ist. Ein Bescheid mit Datum in der Zukunft wird abgelehnt.
+
+**Maschinell erstellte Bestätigungen:** Bestätigungen über Geldzuwendungen dürfen eine gedruckte Unterschrift tragen, sobald der Verein seinem Finanzamt angezeigt hat, dass er sie so erstellt (R 10b.1 Abs. 4 EStR). Den Tag der Anzeige eintragen und die Unterschrift einmal zeichnen (*Unterschrift zeichnen*); dann *Bestätigungen über Geldzuwendungen maschinell erstellen* anhaken. Solche Bestätigungen tragen die Unterschrift und den Hinweis, dass sie maschinell erstellt und ohne eigenhändige Unterschrift gültig sind. Bestätigungen über Sachzuwendungen und Aufwandsverzichte werden immer von Hand unterschrieben.
+
+### Spender und Spenden
+
+*Spenden › Neue Spende*: wer gegeben hat – ein **Mitglied** (Name und Anschrift kommen aus der Mitgliederliste), ein **bekannter Spender** oder ein **neuer externer Spender** (eine Person oder Firma, die kein Mitglied ist: nur Name und Anschrift, das Wenigste, was eine Bestätigung braucht; *Spender* listet und ändert sie) – dann die Art:
+
+- **Geld**: Tag, Betrag und wie es kam (Überweisung, bar, Lastschrift, anders). Bis 300 € genügt dem Spender für die Steuererklärung der Kontoauszug (§ 50 Abs. 4 EStDV); die Liste markiert solche Spenden, eine Bestätigung lässt sich trotzdem ausstellen.
+- **Sachzuwendung**: die **genaue Bezeichnung** (was, Alter, Zustand, Kaufpreis), der **Wert**, die **Herkunft** (Privatvermögen: was die Sache heute bei einem Verkauf brächte; Betriebsvermögen: der Entnahmewert plus Umsatzsteuer; oder der Spender hat trotz Aufforderung nichts gesagt), wie der Wert ermittelt wurde und ob Unterlagen (Rechnung, Gutachten) vorliegen. Nur Sachen zählen, nie Arbeitszeit oder Nutzungen.
+- **Aufwandsverzicht** (*Aufwandsspende*): jemand verzichtet auf die Erstattung, die ihm der Verein schuldet, etwa für Fahrten. Das zählt nur, wenn der Anspruch **vorher durch Satzung oder Vertrag** (oder Vorstandsbeschluss) eingeräumt wurde, **ernsthaft und nicht unter der Bedingung des Verzichts**, der **Verein ihn hätte zahlen können** und der Verzicht **zeitnah nach der Fälligkeit** kam: innerhalb von drei Monaten, bei regelmäßiger Tätigkeit innerhalb eines Jahres (BMF-Schreiben vom 24. August 2016). Das Formular fragt danach; Tag der Zuwendung ist der Tag des Verzichts. Die Bestätigung sagt „Verzicht auf Erstattung von Aufwendungen: Ja“.
+
+Eine Spende, die eine Bestätigung bescheinigt, lässt sich weder ändern noch löschen: erst die Bestätigung stornieren.
+
+**Aus dem Kontoauszug:** Unter *Beiträge › Kontoauszug* zeigt eine eingegangene Überweisung, die keine Beitragszahlung ist, *Als Spende buchen*. Das Spendenformular öffnet sich mit Tag und Betrag der Bank (sie bleiben, wie gebucht) und schlägt den Spender vor, dessen Name passt. Die Zeile zeigt dann „als Spende gebucht“ und wird nie zusätzlich als Beitragszahlung gebucht, auch nicht, wenn derselbe Auszug noch einmal eingelesen wird; Löschen der Spende bietet die Zeile wieder an. Eine Zeile, die über ihre Referenz zu einem Mitgliedsbeitrag gehört, wird abgelehnt; eine, die nur wie ein Beitrag aussieht (die Wörter „Beitrag“ oder „fee“, oder Name und Betrag eines offenen Beitrags), braucht das Häkchen *Es ist eine freiwillige Spende, kein Mitgliedsbeitrag*.
+
+### Bestätigungen
+
+- **Eine Spende:** *Bestätigung ausstellen* in der Liste (Geld, Sachzuwendung, Aufwandsverzicht).
+- **Ein Jahr eines Spenders:** *Ohne Bestätigung im Jahr …* listet die Spender, deren Geldzuwendungen und Aufwandsverzichte des Jahres noch keine Bestätigung haben; *Sammelbestätigung* bescheinigt alle auf einer Bestätigung mit einer Anlage, die jede Zuwendung mit Tag, Betrag und Verzicht ja/nein aufführt. Eine Sammelbestätigung umfasst genau ein Kalenderjahr (eine Spende vom 31. Dezember kommt auf die Bestätigung dieses Jahres, eine vom 1. Januar auf die des nächsten). Sachzuwendungen bekommen immer eine eigene Bestätigung.
+
+Bestätigungen werden **je Ausstellungsjahr lückenlos nummeriert** („2026-0001“). Jede wird einmal aus den Angaben dieses Augenblicks erstellt und als Doppel des Vereins **abgelegt** (verschlüsselt), das der Verein aufbewahren muss (§ 50 Abs. 7 EStDV); *Doppel des Vereins (PDF)* holt es. Die Texte folgen wörtlich den amtlichen Mustern; gedruckt werden nur die zutreffenden Passagen (die Art des Bescheids, die Herkunft einer Sachzuwendung). Eine Spende wird **nur einmal** bestätigt: Solange eine Bestätigung gilt, wird eine zweite dafür abgelehnt (auch von der Datenbank).
+
+- **Duplikat:** Ein Spender hat die Bestätigung verloren: *Duplikat für den Spender* gibt das abgelegte Doppel mit dem Vermerk „DUPLIKAT … ausgestellt am …“ auf jeder Seite; die Bestätigung zählt ihre Duplikate.
+- **Stornieren:** Eine Bestätigung war falsch (Betrag, Spender): *Bestätigung stornieren* mit Grund. Sie behält Nummer und Doppel und ist als storniert markiert; ihre Spenden lassen sich korrigieren und mit neuer Nummer neu bestätigen. Den Spender um Rückgabe des Originals bitten: Wer eine unrichtige Bestätigung ausstellt, haftet für die entgangene Steuer (§ 10b Abs. 4 EStG).
+
+### Gut zu wissen
+
+- **Aufbewahrung:** Bestätigungen und Spenden sind Unterlagen. Sie bleiben so viele Jahre wie in den Archiv-Einstellungen (Vorgabe 10, ab Ende des Jahres); danach entfernt der tägliche Lauf das abgelegte Doppel sowie Name und Anschrift des Spenders (Beträge und Nummern bleiben); externe Spender und endgültig gelöschte Mitglieder ohne jüngere Spenden verlieren Name und Anschrift ebenfalls.
+- **Endgültiges Löschen eines Mitglieds** behält den Spender mit Name und Anschrift von damals, damit die Bestätigungen bis zum Ende der Aufbewahrung vollständig bleiben; ein Mitglied ohne Spenden geht einfach.
+- **Währung:** Sobald Spenden erfasst sind, wird die Währung des Vereins nicht mehr geändert.
+- Jede Änderung steht im Prüfprotokoll mit wer und den Namen der Felder, nie Beträge oder Namen; das Abrufen eines Doppels oder Duplikats wird ebenfalls protokolliert.
+- Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
