@@ -71,10 +71,26 @@ class PcEntry(Base):
     created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("admin_user.id", ondelete="SET NULL"),
                                                            default=None)
     created_at: Mapped[str] = mapped_column(default=utcnow)
+    # until when text, category and receipt may change: set at booking from the lock days of then (raising them later
+    # opens no old entry); fixed by a trigger like what the entry booked
+    editable_until: Mapped[str] = mapped_column(default="")
 
     @property
     def signed(self) -> int:
         return self.amount if self.direction == "in" else -self.amount
+
+
+class PcEntryChange(Base):
+    """What a change of an entry's text, category or receipt replaced (never changed or deleted: triggers)."""
+
+    __tablename__ = "pc_entry_change"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entry_id: Mapped[int] = mapped_column(ForeignKey("pc_entry.id", ondelete="RESTRICT"))
+    field: Mapped[str]  # text | category | receipt
+    old_value: Mapped[str] = mapped_column(default="")
+    new_value: Mapped[str] = mapped_column(default="")
+    changed_by: Mapped[str] = mapped_column(default="")
+    changed_at: Mapped[str] = mapped_column(default=utcnow)
 
 
 class PcCount(Base):
@@ -93,4 +109,18 @@ class PcCount(Base):
     counted_by: Mapped[str] = mapped_column(default="")
     note: Mapped[str] = mapped_column(default="")
     created_by: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[str] = mapped_column(default=utcnow)
+
+
+class PcDownload(Base):
+    """A file asked for (cash book as Excel, CSV or PDF, receipts as ZIP), made by a background job and fetched once
+    by who asked; the file is temporary (deleted when fetched, at the latest after an hour)."""
+
+    __tablename__ = "pc_download"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    actor: Mapped[str]
+    kind: Mapped[str]  # xlsx | csv | pdf | zip
+    lang: Mapped[str] = mapped_column(default="en")
+    params: Mapped[str] = mapped_column(default="{}")  # JSON: year, month, box ids (decided when asked)
+    file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id", ondelete="SET NULL"), default=None)
     created_at: Mapped[str] = mapped_column(default=utcnow)

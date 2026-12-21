@@ -12,7 +12,8 @@ import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { can } from "../../session";
 import type { MemberHit, Structure } from "../../types";
-import { cash, toMinor } from "./money";
+import { fromMinor, money as shownMoney, toMinor } from "../../money";
+import { look } from "../../theme";
 import type { Box, BoxList } from "./types";
 
 interface Account {
@@ -37,12 +38,11 @@ interface Draft {
 const { t, locale } = useI18n();
 const { error, busy, run } = useAction();
 const boxes = ref<Box[]>([]);
-const currency = ref("EUR");
 const accounts = ref<Account[]>([]);
 const departments = ref<{ id: number; name: string }[]>([]);
 const draft = ref<Draft | null>(null);
 const removing = ref<number | null>(null);
-const money = (minor: number) => cash(minor, locale.value, currency.value);
+const money = (minor: number) => shownMoney(minor, locale.value);
 
 async function load(): Promise<void> {
   const [list, options] = await Promise.all([
@@ -50,21 +50,20 @@ async function load(): Promise<void> {
     api.get<{ items: Account[] }>("/pettycash/keeper-options"),
   ]);
   boxes.value = list.items;
-  currency.value = list.currency;
   accounts.value = options.items;
   if (can("members.read")) departments.value = (await api.get<Structure>("/departments")).items;
 }
 onMounted(() => run(load));
 
 function fresh(): void {
-  draft.value = { id: null, name: "", department_id: null, opening: "0", opening_on: todayIso(), allow_negative: false, note: "", users: [], members: [] };
+  draft.value = { id: null, name: "", department_id: null, opening: fromMinor(0), opening_on: todayIso(), allow_negative: false, note: "", users: [], members: [] };
 }
 function edit(b: Box): void {
   draft.value = {
     id: b.id,
     name: b.name,
     department_id: b.department_id,
-    opening: (b.opening_balance / 100).toFixed(2),
+    opening: fromMinor(b.opening_balance),
     opening_on: b.opening_on,
     allow_negative: b.allow_negative,
     note: b.note,
@@ -73,7 +72,12 @@ function edit(b: Box): void {
   };
 }
 const editedBox = computed(() => boxes.value.find((b) => b.id === draft.value?.id) ?? null);
-const openingFixed = computed(() => (editedBox.value?.entries ?? 0) > 0);
+// the server fixes the opening balance and day once the box has an entry or a cash count
+const openingFixed = computed(() => (editedBox.value?.entries ?? 0) > 0 || !!editedBox.value?.last_count);
+// an opening balance that is no amount blocks saving (it would otherwise be sent as 0)
+const openingMinor = computed(() => (draft.value ? toMinor(draft.value.opening) : null));
+const openingInvalid = computed(() => !!draft.value && !openingFixed.value && openingMinor.value === null);
+const noKeeper = computed(() => !!draft.value && !draft.value.users.length && !draft.value.members.length);
 function addMember(m: MemberHit): void {
   if (draft.value && !draft.value.members.some((x) => x.id === m.id)) draft.value.members.push({ id: m.id, name: `${m.first_name} ${m.last_name}` });
 }
@@ -91,7 +95,8 @@ const save = () =>
       keeper_member_ids: d.members.map((m) => m.id),
     };
     if (!openingFixed.value) {
-      body.opening_balance = toMinor(d.opening) ?? 0;
+      if (openingMinor.value === null) return;
+      body.opening_balance = openingMinor.value;
       body.opening_on = d.opening_on;
     }
     if (d.id === null) await api.post("/pettycash/boxes", body);
@@ -130,7 +135,11 @@ const remove = (b: Box) =>
             <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
           </select>
         </label>
-        <label class="field"><span>{{ t("pettycash.boxes.opening") }} ({{ currency }})</span><input v-model="draft.opening" inputmode="decimal" :disabled="openingFixed" /></label>
+        <label class="field">
+          <span>{{ t("pettycash.boxes.opening") }} ({{ look.currency }})</span>
+          <input v-model="draft.opening" inputmode="decimal" :disabled="openingFixed" :aria-invalid="openingInvalid" aria-describedby="opening-problem" />
+          <small v-if="openingInvalid" id="opening-problem" class="problem">{{ t("pettycash.boxes.openingInvalid") }}</small>
+        </label>
         <label class="field"><span>{{ t("pettycash.boxes.openingOn") }}</span><input v-model="draft.opening_on" type="date" :max="todayIso()" :disabled="openingFixed" required /></label>
         <label class="field"><span>{{ t("pettycash.note") }}</span><input v-model="draft.note" maxlength="500" /></label>
       </div>
@@ -140,7 +149,7 @@ const remove = (b: Box) =>
         <legend>{{ t("pettycash.boxes.keeperAccounts") }}</legend>
         <p class="muted small">{{ t("pettycash.boxes.keeperAccountsHint") }}</p>
         <label v-for="a in accounts" :key="a.id" class="check">
-          <input v-model="draft.users" type="checkbox" :value="a.id" />
+          <input v-model="draft.users" type="checkbox" :value="a.id" :disabled="!a.books && !draft.users.includes(a.id)" />
           <span>{{ a.name || a.login }} <span class="muted small">({{ a.login }}<template v-if="!a.books">, {{ t("pettycash.boxes.cannotBook") }}</template>)</span></span>
         </label>
       </fieldset>
@@ -154,8 +163,9 @@ const remove = (b: Box) =>
         </ul>
         <MemberPicker :label="t('pettycash.boxes.addMember')" :exclude="draft.members.map((m) => m.id)" @pick="addMember" />
       </fieldset>
+      <p v-if="noKeeper" class="note warn">{{ t("pettycash.boxes.noKeeper") }}</p>
       <div class="actions">
-        <button type="submit" class="primary" :disabled="busy || !draft.name.trim()">{{ t("common.save") }}</button>
+        <button type="submit" class="primary" :disabled="busy || !draft.name.trim() || openingInvalid">{{ t("common.save") }}</button>
         <button type="button" @click="draft = null">{{ t("common.cancel") }}</button>
       </div>
     </form>
@@ -180,16 +190,22 @@ const remove = (b: Box) =>
                 <template v-if="b.closed_on"> · {{ t("pettycash.closedOn", [formatDay(b.closed_on, locale)]) }}</template>
               </div>
             </td>
-            <td :data-label="t('pettycash.boxes.keepers')">{{ b.keepers.map((k) => k.name).join(", ") || "–" }}</td>
+            <td :data-label="t('pettycash.boxes.keepers')">
+              <template v-if="b.keepers.length">{{ b.keepers.map((k) => k.name).join(", ") }}</template>
+              <span v-else-if="!b.closed_on" class="warn">{{ t("pettycash.boxes.noKeeperShort") }}</span>
+              <template v-else>–</template>
+            </td>
             <td class="num" :data-label="t('pettycash.balance')">{{ money(b.balance) }}</td>
-            <td class="row-actions">
-              <button type="button" @click="edit(b)">{{ t("common.edit") }}</button>
-              <button v-if="!b.closed_on" type="button" :disabled="busy || b.balance !== 0" :title="b.balance !== 0 ? t('pettycash.boxes.closeHint') : ''" @click="setClosed(b, true)">{{ t("pettycash.boxes.close") }}</button>
-              <button v-else type="button" :disabled="busy" @click="setClosed(b, false)">{{ t("pettycash.boxes.reopen") }}</button>
-              <template v-if="!b.entries && !b.last_count">
-                <button v-if="removing !== b.id" type="button" class="danger" @click="removing = b.id">{{ t("common.delete") }}</button>
-                <button v-else type="button" class="primary danger" :disabled="busy" @click="remove(b)">{{ t("pettycash.boxes.deleteConfirm") }}</button>
-              </template>
+            <td>
+              <div class="row-actions">
+                <button type="button" @click="edit(b)">{{ t("common.edit") }}</button>
+                <button v-if="!b.closed_on" type="button" :disabled="busy || b.balance !== 0" :title="b.balance !== 0 ? t('pettycash.boxes.closeHint') : ''" @click="setClosed(b, true)">{{ t("pettycash.boxes.close") }}</button>
+                <button v-else type="button" :disabled="busy" @click="setClosed(b, false)">{{ t("pettycash.boxes.reopen") }}</button>
+                <template v-if="!b.entries && !b.last_count">
+                  <button v-if="removing !== b.id" type="button" class="danger" @click="removing = b.id">{{ t("common.delete") }}</button>
+                  <button v-else type="button" class="primary danger" :disabled="busy" @click="remove(b)">{{ t("pettycash.boxes.deleteConfirm") }}</button>
+                </template>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -231,6 +247,10 @@ button.link {
   min-height: 0;
   color: var(--accent-text);
   text-decoration: underline;
+}
+.problem,
+.warn {
+  color: var(--warn);
 }
 .row-actions {
   display: flex;

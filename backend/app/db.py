@@ -41,6 +41,9 @@ def _on_connect(dbapi_conn, _record) -> None:
     dbapi_conn.isolation_level = None
     cur = dbapi_conn.cursor()
     cur.execute("PRAGMA foreign_keys = ON")
+    # REPLACE INTO deletes the row it replaces; with recursive triggers SQLite runs the delete triggers for it too, so
+    # the petty cash's "never deleted" holds for it (app/pettycash/schema.py). No other trigger in the schema recurses.
+    cur.execute("PRAGMA recursive_triggers = ON")
     cur.execute("PRAGMA journal_mode = WAL")
     cur.execute("PRAGMA synchronous = NORMAL")
     cur.execute("PRAGMA busy_timeout = 5000")

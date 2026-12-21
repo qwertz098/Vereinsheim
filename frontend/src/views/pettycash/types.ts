@@ -1,4 +1,4 @@
-// Shapes of the petty cash commands (backend app/pettycash). Amounts in minor units (cents).
+// Shapes of the petty cash commands (backend app/pettycash). Amounts in minor units of the club's currency.
 export interface Keeper {
   admin_user_id: number | null;
   member_id: number | null;
@@ -57,6 +57,10 @@ export interface Entry {
   created_by: string;
   created_at: string;
   fixed: "" | "closed" | "counted" | "reversed" | "locked";
+  editable_until: string;
+  receipt_replaceable: boolean;
+  can_reverse: boolean;
+  changes: number;
   balance: number;
 }
 export interface EntryList {

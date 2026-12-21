@@ -293,7 +293,7 @@ Everyone who works in the administration has their own login and one or more **r
 | Membership | members (archive, not delete for good), families, structure, sign-up portal, consents (and documents later), attendance lists and coaches' links |
 | Messages | e-mails and WhatsApp (later); reads the member list, no bank data |
 | Website | the club's website: pages, calendar, news with photos, coaches' links; members' names only to tag photos and choose contacts |
-| Petty cash | only the cash boxes the account keeps: book, reverse, count the cash; nothing else |
+| Petty cash | only the cash boxes the account keeps: book, reverse, count the cash, their cash book as PDF or Excel; nothing else |
 | Backup | backups, downloads of all data, restore, backup key and repository |
 
 - **Add:** fill in username, name, e-mail and a first password (at least 10 characters, twice), tick the roles, then *Add*. Tell the person the password; they change it under *My account*.
@@ -606,52 +606,58 @@ On the phone the coach opens the link once and adds the page to the home screen:
 
 ## Petty cash
 
-The module *Petty cash* (Settings › Modules, on by default) keeps simple cash books: income, expenses and the balance of each cash box, with the receipt as a photo or PDF. A club can have several boxes (the main cash, a department's, the kiosk, a summer party), each kept by one or more people.
+The module *Petty cash* (Settings › Modules, off by default) keeps simple cash books: income, expenses and the balance of each cash box, with the receipt as a photo or PDF. A club can have several boxes (the main cash, a department's, the kiosk, a summer party), each kept by one or more people.
 
 **Who does what**
 
 - The **board** and the **treasurer** see every box, add and change boxes, keepers and categories, and get the reports and files.
-- **Keepers with an account** book in the boxes they keep. Give them the role *Petty cash*: they then see nothing but their own boxes (not even the member list). A keeper who holds another role (treasurer, board) books as well.
-- **Keepers without an account** (a member who runs the kiosk) are named on the box as responsible; someone with an account books the receipts they hand in.
+- **Keepers with an account** book in the boxes they keep. Give them the role *Petty cash*: they then see nothing but their own boxes (not even the member list). A keeper who holds another role (treasurer, board) books as well; an account whose roles cannot book is not taken as keeper. Keepers work on the administration site, so their phone needs the club's VPN or LAN like every administrator's.
+- **Keepers without an account** (a member who runs the kiosk) are named on the box as responsible; someone with an account books the receipts they hand in. When such a member is archived or deleted for good, they are taken off the box.
+- A box without keepers is marked *no keeper* in the list: name at least one.
 
 ### Boxes
 
 *Petty cash › Cash boxes › Add a cash box*: name, department if it belongs to one, the opening balance (what is in the box today) and the day, the keepers. The first box also adds a list of categories to start with; change it under *Settings*.
 
-- **Change** a box: *Edit*. The opening balance and day only change while the box has no entries.
-- **Below zero:** normally a box cannot spend more than is in it (cash cannot be negative). Tick *The balance may go below zero* for a box whose keeper pays out of their own pocket first.
+- **Change** a box: *Edit*. The opening balance and day only change while the box has no entries and no cash count.
+- **Below zero:** normally a box cannot spend more than is in it (cash cannot be negative, not even for a moment: an expense is refused when the book would go below zero after it, in the order of the book; book the income first). Tick *The balance may go below zero* for a box whose keeper pays out of their own pocket first.
 - **Close** a box that is no longer used: first move what is left to another box or the bank, then *Close*; its book stays readable and *Open again* brings it back. A box with entries is never deleted; one made by mistake (no entries) can be.
+- **A box that was lost or stolen:** count it with 0 (*Count the cash*: the missing amount is booked as a cash count difference), then close it.
 
 ### Booking
 
 *Petty cash › Cash book*, made for the phone: choose *Expense* or *Income*, type the amount and what it was for, pick a category, take a photo of the receipt (or choose a PDF) and *Book*. The date is today unless you change it.
 
-- **Receipts:** photos are made anew on the server (smaller, turned the right way, without location or camera data); PDFs are kept as they are. At most 10 MB. Receipts are stored encrypted. A receipt handed in later: tap the entry, *Add receipt*.
-- **To another box:** *To another box* books the amount out of this box and into the other one, linked to each other.
+- **Receipts:** a receipt is optional, but every entry without one (income too) is marked and counted in the report. Photos are made anew on the server (smaller, turned the right way, without location or camera data); PDFs are kept as they are, and only taken when they are a plain document: not password-protected, at most 50 pages, without scripts, actions or attached files. At most 10 MB. Receipts are stored encrypted. A receipt handed in later: tap the entry, *Add receipt*. A wrong photo can be replaced on the day of booking (*Other receipt …*); after that a receipt stays, and it is never removed.
+- **To another box:** *To another box* books the amount out of this box and into the other one, linked to each other. Keepers move cash only between boxes they keep; the board or the treasurer move it elsewhere.
 - **Bank:** cash paid into the club's account, or taken from it, is booked under *Bank*.
-- The list shows the month (or the whole year) with the balance before and after and the **running balance** after each entry; tap an entry for its actions.
+- The list shows the month (or the whole year) with the balance before and after and the **running balance** after each entry; tap an entry for its actions. Below it, *Cash book as PDF* and *Cash book as Excel* make the book of this box for the period chosen (keepers too, for their own boxes).
 
 ### Correcting
 
-Entries are never deleted and their date and amount never change, as for any book of a club. For a few days after booking (*Settings › Days for changes*, default 7) the text, the category and the receipt can still be changed, until the cash is counted or the entry reversed.
+Entries are never deleted and their date and amount never change, as for any book of a club. For a few days after booking (*Settings › Days for changes*, default 7) the text and the category can still be changed, until the cash is counted or the entry reversed. The days count as they were set when the entry was booked: raising them later opens no older entry. Every change is kept (*changed* on the entry, and in the PDF).
 
-A wrong entry is **reversed**: tap it, *Reverse*, give a reason. The reversal books the same amount the other way, on today's date; both stay in the book, crossed out. Then book the right entry. Reversing a transfer reverses it in both boxes.
+A wrong entry is **reversed**: tap it, *Reverse*, give a reason. The reversal books the same amount the other way, on today's date; both stay in the book, crossed out. Then book the right entry. Reversing a transfer reverses it in both boxes, so only someone who keeps both boxes (or the board and the treasurer) can do it.
 
 ### Counting the cash
 
 *Count the cash*: type what is in the box and who counted. If it differs from the book, the difference is booked as an entry of its own (*Cash count difference*). Everything up to the count is fixed from then on, and nothing can be booked on an earlier day. Count at least at the end of each year, and whenever the box changes hands.
 
+A **wrong count** is not reversed: count again. The new count books the difference to the wrong one, and both stay in the book.
+
 ### Reports and files
 
-*Petty cash › Reports* (board and treasurer): a month or a year, one box or all, with the balance before and after, income and expenses per category (transfers, bank and cash count differences apart) and the expenses without a receipt.
+*Petty cash › Reports* (board and treasurer): a month or a year, one box or all, with the balance before and after, income and expenses per category (transfers, bank and cash count differences apart) and the entries without a receipt. The total of all boxes leaves transfers between boxes out of income and expenses and shows them on a line of their own.
 
-- **Cash book as Excel or CSV:** every entry with box, number, date, kind, text, category, income, expense, running balance and receipt. Texts a spreadsheet would run as a formula are made harmless, as in every export.
-- **Cash book as PDF:** one box with the club's letterhead, balance brought forward, every entry, totals and the cash counts; for the files or the auditors.
-- **Receipts as ZIP:** the receipts of the period, named by box, number and date, with an index.
+The files are made in the background (a year of receipts takes a moment): the button shows the progress, then *Save* fetches the file. It can be fetched once, by who asked for it, within an hour; it is not part of backups.
+
+- **Cash book as Excel or CSV:** every entry with box, number, date, kind, text, category, income, expense, running balance and receipt, amounts with the digits of the club's currency. The CSV is separated by semicolons in German and by commas in English. Texts a spreadsheet would run as a formula are made harmless, as in every export.
+- **Cash book as PDF:** one box with the club's letterhead, balance brought forward, every entry (the table head on every page), totals and the cash counts; for the files or the auditors.
+- **Receipts as ZIP:** the receipts of the period, a folder per box (its number and name), named by number and date, with an index.
 
 **Good to know**
 
 - **Keeping:** in Germany cash books are kept 10 years and receipts 8 years, from the end of the year (§ 147 AO, since 2025). Vereinsheim never deletes entries or receipts by itself. Check with your tax adviser; this is no legal advice.
-- A member deleted for good is taken off the boxes they kept; the entries stay (the book records who booked by account name).
-- The currency is the club's (EUR until the club setting for it exists).
-- Every booking, change, reversal, count and download is in the audit log with the names of the fields, never amounts or texts.
+- **Restoring a backup** puts the whole club back as it was then, the cash books included: entries booked after that backup are gone and must be booked again.
+- The currency is the club's (*Fees › Settings*). Once anything has been booked or counted in the petty cash, it can no longer be changed; before that, the opening balances follow it.
+- Every booking, change, reversal, count and download (each receipt, each file) is in the audit log with the names of the fields, never amounts or texts.

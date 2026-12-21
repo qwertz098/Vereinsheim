@@ -6,9 +6,8 @@ member deleted for good. The registry tests (rights matrix, module off, audit, t
 import base64
 import csv
 import io
-import json
 import zipfile
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from openpyxl import load_workbook
@@ -16,7 +15,7 @@ from PIL import Image
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
-from app import db, i18n
+from app import db, i18n, money, worker
 from app.commands import REGISTRY
 from app.config import settings
 from app.dates import today
@@ -29,6 +28,13 @@ from .conftest import delete_member
 from .test_roles import _account
 
 API = "/api/v1"
+
+
+@pytest.fixture
+def admin(admin):
+    """The board with the module switched on (off by default: decisions 2026-12-21)."""
+    assert admin.patch(f"{API}/club/modules", json={"pettycash": True}).status_code == 200
+    return admin
 
 
 def day(offset: int = 0) -> str:
@@ -50,6 +56,20 @@ def book(client, box_id: int, amount: int, direction="out", when=None, text="Bä
 def ok(r) -> dict:
     assert r.status_code == 200, r.text
     return r.json()
+
+
+def fetch(client, path: str, **body):
+    """A file made in the background (decisions: ZIP, PDF and export are jobs): ask, wait, fetch it once."""
+    r = client.post(f"{API}{path}", json=body)
+    assert r.status_code == 200, r.text
+    job = r.json()
+    assert job["kind"] == "pettycash_file"
+    assert worker.wait(30)
+    done = client.get(f"{API}/jobs/{job['id']}").json()
+    assert done["status"] == "done", done
+    got = client.get(f"{API}/pettycash/downloads/{job['target_id']}")
+    assert got.status_code == 200, got.text
+    return got
 
 
 def entries(client, box_id: int, **q) -> dict:
@@ -188,9 +208,9 @@ def test_entries_are_never_deleted_and_what_they_booked_never_changes(admin):
 
 
 def test_lock_days_fix_text_category_and_receipt_but_a_missing_receipt_can_come_later(admin):
+    ok(admin.patch(f"{API}/pettycash/settings", json={"lock_days": 0}))
     b = box(admin, opening=1000)
     e = ok(book(admin, b["id"], 300))
-    ok(admin.patch(f"{API}/pettycash/settings", json={"lock_days": 0}))
     r = admin.patch(f"{API}/pettycash/entries/{e['id']}", json={"text": "anders"})
     assert r.status_code == 409 and r.json()["code"] == "pc_entry_fixed"
     assert entries(admin, b["id"])["items"][0]["fixed"] == "locked"
@@ -199,13 +219,15 @@ def test_lock_days_fix_text_category_and_receipt_but_a_missing_receipt_can_come_
     assert late["receipt"]["name"] == "quittung.pdf"
     r = admin.patch(f"{API}/pettycash/entries/{e['id']}", json={"receipt": data_url(pdf_bytes())})
     assert r.json()["code"] == "pc_entry_fixed"  # replacing it is not
-    assert admin.patch(f"{API}/pettycash/entries/{e['id']}", json={"receipt": ""}).json()["code"] == "pc_entry_fixed"
-    # the boundary: 7 days after booking
-    state = core.BookState(0, set(), 7, False)
+    assert admin.patch(f"{API}/pettycash/entries/{e['id']}", json={"receipt": ""}).json()["code"] == "pc_receipt_kept"
+    # the boundary: the editable_until set at booking (7 days then), to the second
+    ok(admin.patch(f"{API}/pettycash/settings", json={"lock_days": 7}))
+    open_one = ok(book(admin, b["id"], 100))
+    state = core.BookState(0, set(), False)
     with db.session() as s:
-        row = s.get(PcEntry, e["id"])
-        from datetime import UTC, datetime
-        booked = datetime.fromisoformat(row.created_at).replace(tzinfo=UTC)
+        row = s.get(PcEntry, open_one["id"])
+        booked = datetime.fromisoformat(row.created_at)
+        assert row.editable_until == (booked + timedelta(days=7)).isoformat() == open_one["editable_until"]
         assert core.fixed_reason(row, state, booked + timedelta(days=7) - timedelta(seconds=1)) == ""
         assert core.fixed_reason(row, state, booked + timedelta(days=7)) == "locked"
 
@@ -322,8 +344,8 @@ def test_keepers_see_and_book_only_their_own_boxes(admin):
                                                            "amount": 10}))
     # keepers neither manage boxes nor read the reports
     for method, path in (("PATCH", f"/pettycash/boxes/{mine['id']}"), ("POST", "/pettycash/boxes"),
-                         ("GET", "/pettycash/report"), ("GET", "/pettycash/export"),
-                         ("GET", "/pettycash/receipts.zip"), ("PATCH", "/pettycash/settings")):
+                         ("GET", "/pettycash/report"), ("POST", "/pettycash/receipts-zip"),
+                         ("PATCH", "/pettycash/settings")):
         assert keeper.request(method, API + path, json={} if method != "GET" else None).status_code == 403, path
     # no longer keeper: the box is gone for them at once
     ok(admin.patch(f"{API}/pettycash/boxes/{mine['id']}", json={"keeper_user_ids": []}))
@@ -355,13 +377,15 @@ def test_receipts_photos_made_anew_pdfs_checked_and_stored_encrypted(admin):
     big = data_url(b"%PDF-" + b"0" * (core.MAX_RECEIPT + 10) + b"%%EOF")
     assert book(admin, b["id"], 100, receipt=big).json()["code"] in ("pc_receipt_too_large", "invalid_input")
     assert entries(admin, b["id"])["box"]["entries"] == before  # nothing booked with a bad receipt
-    # replaced while open: the old file goes
-    ok(admin.patch(f"{API}/pettycash/entries/{pdf['id']}", json={"receipt": data_url(jpeg_with_exif())}))
-    ok(admin.patch(f"{API}/pettycash/entries/{photo['id']}", json={"receipt": ""}))
+    # replaced on the day of booking: the old file goes, the history keeps its name; never removed
+    replaced = ok(admin.patch(f"{API}/pettycash/entries/{pdf['id']}", json={"receipt": data_url(jpeg_with_exif()),
+                                                                           "receipt_name": "neu.jpg"}))
+    assert replaced["changes"] == 1 and replaced["receipt"]["name"] == "neu.jpg"
+    r = admin.patch(f"{API}/pettycash/entries/{photo['id']}", json={"receipt": ""})
+    assert r.status_code == 409 and r.json()["code"] == "pc_receipt_kept"
     with db.session() as s:
-        owners = s.scalars(select(StoredFile.owner).where(StoredFile.owner.like("pc_entry:%"))).all()
-    assert owners == [f"pc_entry:{pdf['id']}"]
-    assert admin.get(f"{API}/pettycash/entries/{photo['id']}/receipt").status_code == 404
+        owners = sorted(s.scalars(select(StoredFile.owner).where(StoredFile.owner.like("pc_entry:%"))).all())
+    assert owners == sorted([f"pc_entry:{pdf['id']}", f"pc_entry:{photo['id']}"])
 
 
 # --- reports, exports, year boundary ---------------------------------------------------------------------------------
@@ -386,24 +410,25 @@ def test_year_boundary_reports_exports_pdf_and_zip(admin):
     assert entries(admin, b["id"], year=year)["closing"] == 3000
     assert ok(admin.get(f"{API}/pettycash/report", params={"year": year - 1}))["boxes"] == []  # not yet opened
 
-    csv_file = admin.get(f"{API}/pettycash/export", params={"format": "csv", "year": year + 1, "box_id": b["id"]},
-                         headers={"Accept-Language": "de"})
-    assert csv_file.status_code == 200 and f"kassenbuch-{year + 1}-kiosk.csv" in csv_file.headers["content-disposition"]
+    admin.headers["Accept-Language"] = "de"
+    csv_file = fetch(admin, "/pettycash/export", format="csv", year=year + 1, box_id=b["id"])
+    del admin.headers["Accept-Language"]
+    assert f"kassenbuch-{year + 1}-kiosk.csv" in csv_file.headers["content-disposition"]
     rows = list(csv.reader(io.StringIO(csv_file.content.decode("utf-8-sig")), delimiter=";"))
     assert rows[0][:3] == ["Kasse", "Nr.", "Datum"]
     texts = [r[4] for r in rows[1:]]
     assert texts == ["'+49 Telefon", "'@Kaffee"] and rows[1][7] == "7,00" and rows[1][8] == "23,00"
-    full = admin.get(f"{API}/pettycash/export", params={"format": "csv", "year": year})
+    full = fetch(admin, "/pettycash/export", format="csv", year=year)
     assert "'=HYPERLINK" in full.content.decode("utf-8-sig")
-    xlsx = admin.get(f"{API}/pettycash/export", params={"format": "xlsx", "year": year})
+    assert full.content.decode("utf-8-sig").splitlines()[0].startswith("Cash box,No.,Date")  # English: commas
+    xlsx = fetch(admin, "/pettycash/export", format="xlsx", year=year)
     sheet = load_workbook(io.BytesIO(xlsx.content)).active
     cell = sheet.cell(row=2, column=5)
     assert cell.value == "=HYPERLINK(\"http://x\")" and cell.data_type == "s"  # a text, never a formula
     assert sheet.cell(row=2, column=7).value == 20.0 and sheet.cell(row=2, column=3).value.year == year
 
-    pdf = admin.get(f"{API}/pettycash/book.pdf", params={"box_id": b["id"], "year": year + 1},
-                    headers={"Accept-Language": "de"})
-    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    pdf = fetch(admin, "/pettycash/book-pdf", box_id=b["id"], year=year + 1)
+    assert pdf.content.startswith(b"%PDF")
     with db.session() as s:
         from app.commands import Context
         from app.pettycash.models import PcBox
@@ -411,13 +436,13 @@ def test_year_boundary_reports_exports_pdf_and_zip(admin):
 
         lines = [line for _, line in book_pdf(Context(session=s, actor="t", lang="de"), s.get(PcBox, b["id"]),
                                               year + 1, None).lines]
-    assert "Übertrag (Anfangsbestand)" in lines and "30,00 €" in lines and "22,00 €" in lines
+    assert "Übertrag (Anfangsbestand)" in lines and "30,00\u00a0€" in lines and "22,00\u00a0€" in lines
     assert f"Kassenbuch Kiosk: {year + 1}" in lines
 
-    z = zipfile.ZipFile(io.BytesIO(admin.get(f"{API}/pettycash/receipts.zip", params={"year": year}).content))
-    assert sorted(z.namelist()) == ["index.csv", f"kiosk/0001_{year}-12-31.pdf"]
+    z = zipfile.ZipFile(io.BytesIO(fetch(admin, "/pettycash/receipts-zip", year=year).content))
+    assert sorted(z.namelist()) == sorted(["index.csv", f"{b['id']:02d}-kiosk/0001_{year}-12-31.pdf"])
     assert "'=HYPERLINK" in z.read("index.csv").decode("utf-8-sig")
-    empty = zipfile.ZipFile(io.BytesIO(admin.get(f"{API}/pettycash/receipts.zip", params={"year": year - 5}).content))
+    empty = zipfile.ZipFile(io.BytesIO(fetch(admin, "/pettycash/receipts-zip", year=year - 5).content))
     assert empty.namelist() == ["index.csv"]
     # a reversed expense needs no receipt
     undone = ok(book(admin, b["id"], 50, "out", when=f"{year + 1}-03-01"))
@@ -425,16 +450,37 @@ def test_year_boundary_reports_exports_pdf_and_zip(admin):
     assert ok(admin.get(f"{API}/pettycash/report", params={"year": year + 1}))["boxes"][0]["without_receipt"] == 1
 
 
-def test_money_and_currency():
-    assert core.money(123450, "de") == "1.234,50 €" and core.money(-5, "en") == "-€0.05"
-    assert core.money(100, "en", "CHF") == "CHF 1.00" and core.decimal(-1234, "de") == "-12,34"
-    with db.session(write=True) as s:
-        assert core.currency(s) == "EUR"
-        from app.models import Setting
+@pytest.mark.parametrize(("code", "typed", "minor", "shown_en", "shown_de", "plain"), [
+    ("CHF", 123450, 123450, "CHF\u00a01'234.50", "CHF\u00a01'234.50", "1234.50"),
+    ("JPY", 1250, 1250, "¥1,250", "1.250\u00a0¥", "1250"),
+])
+def test_money_and_currency(admin, code, typed, minor, shown_en, shown_de, plain):
+    """Review finding 1: amounts follow the club's currency (settings.currency, money.format_amount/plain), with its
+    digits: francs the Swiss way, yen without decimals, in texts, CSV, XLSX and the PDF."""
+    assert admin.put(f"{API}/club/currency", json={"currency": code}).status_code == 200
+    b = box(admin, "Kiosk", typed)
+    assert b["currency"] == code and b["balance"] == minor
+    assert ok(admin.get(f"{API}/pettycash/settings"))["currency"] == code
+    r = ok(admin.post(f"{API}/pettycash/boxes/{b['id']}/count", json={"counted": minor - 50}))
+    assert shown_en in r["difference_entry"]["text"]
+    r = admin.patch(f"{API}/pettycash/boxes/{b['id']}", json={"closed": True}, headers={"Accept-Language": "de"})
+    assert r.json()["code"] == "pc_close_balance" and shown_de in money.format_amount(minor, code, "de")
+    assert money.format_amount(minor - 50, code, "de") in r.json()["detail"]
+    rows = list(csv.reader(io.StringIO(fetch(admin, "/pettycash/export", format="csv").content.decode("utf-8-sig"))))
+    assert rows[1][8] == money.plain(minor - 50, code)
+    sheet = load_workbook(io.BytesIO(fetch(admin, "/pettycash/export", format="xlsx").content)).active
+    cell = sheet.cell(row=2, column=8)
+    assert cell.value == float(money.to_decimal(50, code)) and cell.number_format == (
+        "#,##0" if code == "JPY" else "#,##0.00")
+    with db.session() as s:
+        from app.commands import Context
+        from app.pettycash.models import PcBox
+        from app.pettycash.reports import book_pdf
 
-        s.add(Setting(key="currency", value=json.dumps({"code": "CHF"})))
-        s.flush()
-        assert core.currency(s) == "CHF"
+        lines = [line for _, line in book_pdf(Context(session=s, actor="t", lang="en"), s.get(PcBox, b["id"]),
+                                              today().year, None).lines]
+    assert money.format_amount(minor - 50, code, "en") in lines
+    assert core.money is money and not hasattr(core, "decimal") and not hasattr(core, "_SYMBOLS")  # no own helpers
 
 
 # --- audit, texts, demo, deletion ------------------------------------------------------------------------------------
@@ -443,11 +489,12 @@ def test_audit_without_values(admin):
     b = box(admin, "Geheimkasse", 4711)
     e = ok(book(admin, b["id"], 1234, text="Geheimer Zweck", receipt=data_url(pdf_bytes())))
     ok(admin.post(f"{API}/pettycash/boxes/{b['id']}/count", json={"counted": 3333, "counted_by": "Zähler Zorro"}))
-    admin.get(f"{API}/pettycash/export", params={"format": "csv"})
+    fetch(admin, "/pettycash/export", format="csv")
+    admin.get(f"{API}/pettycash/entries/{e['id']}/receipt")
     with db.session() as s:
         rows = s.scalars(select(AuditLog).where(AuditLog.command.like("pettycash%"))).all()
     assert {r.command for r in rows} >= {"pettycash_box_create", "pettycash_entry_create", "pettycash_count",
-                                         "pettycash_export"}
+                                         "pettycash_export", "pettycash_download", "pettycash_receipt"}
     for r in rows:
         blob = f"{r.target} {r.detail}"
         for secret in ("Geheim", "4711", "1234", "3333", "Zorro", "JVBER"):
@@ -502,7 +549,8 @@ def test_demo_has_two_boxes_with_a_month_of_entries(monkeypatch, lang):
     assert sum(r.signed for r in rows if r.kind == "transfer") == 0
     assert sum(1 for r in rows if r.receipt_file_id) == 2
     assert date.fromisoformat(min(r.day for r in rows)) >= today() - timedelta(days=31)
-    assert c.get(f"{API}/pettycash/book.pdf", params={"box_id": kiosk["id"]}).status_code == 200
+    c.headers["X-Vereinsheim"] = "1"
+    assert fetch(c, "/pettycash/book-pdf", box_id=kiosk["id"]).content.startswith(b"%PDF")
 
 
 def test_member_deleted_for_good_is_no_longer_keeper_and_the_book_stays(admin):

@@ -9,9 +9,11 @@ import { useRoute, useRouter } from "vue-router";
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
+import { look } from "../../theme";
 import { formatDay, todayIso } from "../../dates";
+import { money as shownMoney, toMinor } from "../../money";
 import { photoForUpload, readDataUrl } from "../../site/resize";
-import { cash, toMinor } from "./money";
+import FileButton from "./FileButton.vue";
 import type { Box, BoxList, Category, Direction, Entry, EntryList, PettyCashSettings } from "./types";
 
 const { t, locale } = useI18n();
@@ -21,7 +23,6 @@ const { error, busy, run } = useAction();
 
 const boxes = ref<Box[]>([]);
 const loaded = ref(false);
-const currency = ref("EUR");
 const categories = ref<Category[]>([]);
 const maxMb = ref(10);
 const book = ref<EntryList | null>(null);
@@ -39,7 +40,7 @@ const years = computed(() => {
   return Array.from({ length: Math.max(1, last - first + 1) }, (_, i) => last - i);
 });
 const monthName = (m: number) => new Intl.DateTimeFormat(locale.value, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2000, m - 1, 1)));
-const money = (minor: number) => cash(minor, locale.value, currency.value);
+const money = (minor: number) => shownMoney(minor, locale.value);
 
 async function loadBoxes(): Promise<void> {
   const [list, cats, settings] = await Promise.all([
@@ -48,7 +49,6 @@ async function loadBoxes(): Promise<void> {
     api.get<PettyCashSettings>("/pettycash/settings"),
   ]);
   boxes.value = list.items;
-  currency.value = list.currency;
   categories.value = cats.items;
   maxMb.value = settings.max_receipt_mb;
   loaded.value = true;
@@ -233,7 +233,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
       </div>
       <div class="fields">
         <label class="field">
-          <span>{{ t("pettycash.amount") }} ({{ currency }})</span>
+          <span>{{ t("pettycash.amount") }} ({{ look.currency }})</span>
           <input v-model="amount" inputmode="decimal" autocomplete="off" required :aria-invalid="amount !== '' && amountMinor === null" />
         </label>
         <label class="field">
@@ -363,16 +363,18 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
                   <template v-if="e.receipt">
                     · <a :href="`/api/v1/pettycash/entries/${e.id}/receipt`">{{ t("pettycash.receipt") }}</a>
                   </template>
-                  <template v-else-if="e.kind === 'booking' && e.direction === 'out'"> · <span class="warn">{{ t("pettycash.book.noReceipt") }}</span></template>
+                  <template v-else-if="e.kind === 'booking'"> · <span class="warn">{{ t("pettycash.book.noReceipt") }}</span></template>
+                  <template v-if="e.changes"> · {{ t("pettycash.book.changed", e.changes) }}</template>
                   · {{ e.created_by }}
                 </div>
                 <div v-if="selected === e.id" class="row-actions">
                   <button v-if="!e.fixed" type="button" class="small-button" @click="startEdit(e)">{{ t("common.change") }}</button>
-                  <label v-if="!e.receipt && e.kind !== 'reversal' && e.fixed !== 'closed'" class="button small-button">
-                    {{ t("pettycash.book.addReceipt") }}
+                  <label v-if="(!e.receipt && e.kind !== 'reversal' && e.fixed !== 'closed') || e.receipt_replaceable" class="button small-button">
+                    {{ e.receipt ? t("pettycash.book.otherReceipt") : t("pettycash.book.addReceipt") }}
                     <input class="sr-only" type="file" accept="image/*,application/pdf" @change="laterReceipt(e, $event)" />
                   </label>
-                  <button v-if="e.kind !== 'reversal' && !e.reversed_by_number && !current.closed_on" type="button" class="small-button" @click="reversing = { id: e.id, reason: '' }; editing = null">{{ t("pettycash.book.reverse") }}</button>
+                  <span v-if="!e.can_reverse && e.kind === 'transfer' && !e.reversed_by_number && !current.closed_on" class="muted small">{{ t("pettycash.book.transferOthers") }}</span>
+                  <button v-if="e.can_reverse" type="button" class="small-button" @click="reversing = { id: e.id, reason: '' }; editing = null">{{ t("pettycash.book.reverse") }}</button>
                 </div>
               </td>
               <td class="num amount" :class="e.direction" :data-label="t('pettycash.amount')">{{ e.direction === "in" ? "+" : "−" }}{{ money(e.amount) }}</td>
@@ -420,6 +422,10 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
           {{ formatDay(c.day, locale) }}: {{ t("pettycash.book.countLine", [money(c.counted), money(c.book), money(c.difference)]) }}
           <span class="muted">({{ c.counted_by || c.created_by }})</span>
         </p>
+      </div>
+      <div class="actions files">
+        <FileButton path="/pettycash/book-pdf" :body="{ box_id: current.id, year, month: month || undefined }" :label="t('pettycash.report.pdf')" @error="error = $event" />
+        <FileButton path="/pettycash/export" :body="{ box_id: current.id, year, month: month || undefined, format: 'xlsx' }" :label="t('pettycash.report.excel')" @error="error = $event" />
       </div>
       <p class="muted small">{{ t("pettycash.book.tapHint") }} {{ t("pettycash.book.fixedHint") }}</p>
     </section>

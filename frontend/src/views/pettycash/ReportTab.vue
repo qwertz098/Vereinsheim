@@ -4,11 +4,12 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { api, fetchFile, saveFile } from "../../api";
+import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
-import { cash } from "./money";
+import { money as shownMoney } from "../../money";
+import FileButton from "./FileButton.vue";
 import type { Box, BoxList } from "./types";
 
 interface Line {
@@ -28,6 +29,8 @@ interface BoxReport {
   closing: number;
   entries: number;
   without_receipt: number;
+  transfer_in: number;
+  transfer_out: number;
   lines: Line[];
 }
 interface Report {
@@ -41,11 +44,13 @@ interface Report {
   opening: number;
   income: number;
   expense: number;
+  transfer_in: number;
+  transfer_out: number;
   closing: number;
 }
 
 const { t, locale } = useI18n();
-const { error, busy, run } = useAction();
+const { error, run } = useAction();
 const now = todayIso();
 const year = ref(Number(now.slice(0, 4)));
 const month = ref(Number(now.slice(5, 7)));
@@ -57,7 +62,7 @@ const years = computed(() => {
   return Array.from({ length: Number(now.slice(0, 4)) - first + 1 }, (_, i) => Number(now.slice(0, 4)) - i);
 });
 const monthName = (m: number) => new Intl.DateTimeFormat(locale.value, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2000, m - 1, 1)));
-const money = (minor: number) => cash(minor, locale.value, report.value?.currency ?? "EUR");
+const money = (minor: number) => shownMoney(minor, locale.value);
 const query = computed(() => ({ year: year.value, month: month.value || undefined, box_id: boxId.value ?? undefined }));
 
 async function load(): Promise<void> {
@@ -70,9 +75,6 @@ onMounted(() =>
   }),
 );
 watch(query, () => void run(load));
-
-const download = (path: string, extra: Record<string, string | number | undefined> = {}) =>
-  run(async () => saveFile(await fetchFile(path, { ...query.value, ...extra })));
 </script>
 
 <template>
@@ -102,9 +104,9 @@ const download = (path: string, extra: Record<string, string | number | undefine
         </label>
       </div>
       <div class="actions">
-        <button type="button" :disabled="busy" @click="download('/pettycash/export', { format: 'xlsx' })">{{ t("pettycash.report.excel") }}</button>
-        <button type="button" :disabled="busy" @click="download('/pettycash/export', { format: 'csv' })">{{ t("pettycash.report.csv") }}</button>
-        <button type="button" :disabled="busy" @click="download('/pettycash/receipts.zip')">{{ t("pettycash.report.zip") }}</button>
+        <FileButton :key="`x${JSON.stringify(query)}`" path="/pettycash/export" :body="{ ...query, format: 'xlsx' }" :label="t('pettycash.report.excel')" @error="error = $event" />
+        <FileButton :key="`c${JSON.stringify(query)}`" path="/pettycash/export" :body="{ ...query, format: 'csv' }" :label="t('pettycash.report.csv')" @error="error = $event" />
+        <FileButton :key="`z${JSON.stringify(query)}`" path="/pettycash/receipts-zip" :body="query" :label="t('pettycash.report.zip')" @error="error = $event" />
       </div>
     </section>
 
@@ -115,7 +117,7 @@ const download = (path: string, extra: Record<string, string | number | undefine
           <h2>{{ b.name }}</h2>
           <span v-if="b.department" class="muted">{{ b.department }}</span>
           <span class="spacer" />
-          <button type="button" :disabled="busy" @click="download('/pettycash/book.pdf', { box_id: b.box_id })">{{ t("pettycash.report.pdf") }}</button>
+          <FileButton :key="`p${b.box_id}${JSON.stringify(query)}`" path="/pettycash/book-pdf" :body="{ ...query, box_id: b.box_id }" :label="t('pettycash.report.pdf')" @error="error = $event" />
         </div>
         <p class="muted small">{{ report.period }} · {{ formatDay(report.start, locale) }} – {{ formatDay(report.end, locale) }}</p>
         <table class="plain">
@@ -157,6 +159,9 @@ const download = (path: string, extra: Record<string, string | number | undefine
           <div><dt>{{ t("pettycash.expense") }}</dt><dd class="num">{{ money(report.expense) }}</dd></div>
           <div><dt>{{ t("pettycash.closing") }}</dt><dd class="num">{{ money(report.closing) }}</dd></div>
         </dl>
+        <p v-if="report.transfer_in || report.transfer_out" class="small" data-testid="transfers">
+          {{ t("pettycash.report.transfers", [money(report.transfer_in), money(report.transfer_out)]) }}
+        </p>
         <p class="muted small">{{ t("pettycash.report.transfersNet") }}</p>
       </section>
       <p class="muted small">{{ t("pettycash.retention") }}</p>

@@ -82,6 +82,7 @@ def sample_receipt(lang: str) -> str:
 def seed(ctx: Context, lang: str) -> None:
     tx = TEXTS["de" if lang == "de" else "en"]
     s = ctx.session
+    run(ctx, "club_modules_update", {"pettycash": True})  # off by default
     t = today()
     day = lambda n: (t - timedelta(days=n)).isoformat()  # noqa: E731
     ball = s.scalars(select(Department).order_by(Department.sort, Department.id)).first()

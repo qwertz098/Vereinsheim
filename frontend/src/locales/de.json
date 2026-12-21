@@ -2227,8 +2227,10 @@
       "reverseDo": "Storno buchen",
       "counts": "Kassenzählungen",
       "countLine": "gezählt {0}, laut Buch {1}, Differenz {2}",
-      "fixedHint": "Buchungen werden nie gelöscht. Text, Kategorie und Beleg lassen sich einige Tage nach dem Buchen ändern, bis zu einer Zählung oder einem Storno; ein fehlender Beleg lässt sich immer nachreichen.",
-      "tapHint": "Eine Buchung antippen, um sie zu ändern, einen Beleg nachzureichen oder zu stornieren."
+      "fixedHint": "Buchungen werden nie gelöscht. Text und Kategorie lassen sich in den Tagen für Änderungen ändern, die beim Buchen galten, bis zu einer Zählung oder einem Storno; ein fehlender Beleg lässt sich immer nachreichen, ein Beleg wird nur am Tag des Buchens ersetzt und nie entfernt.",
+      "tapHint": "Eine Buchung antippen, um sie zu ändern, einen Beleg nachzureichen oder zu stornieren.",
+      "changed": "einmal geändert | {n}-mal geändert",
+      "transferOthers": "Einen Übertrag storniert, wer beide Kassen führt (die andere ist nicht deine oder geschlossen)."
     },
     "boxes": {
       "add": "Kasse anlegen",
@@ -2238,11 +2240,11 @@
       "noDepartment": "Kein Bereich",
       "opening": "Anfangsbestand",
       "openingOn": "Eröffnet am",
-      "openingFixed": "Die Kasse hat Buchungen: Anfangsbestand und Eröffnungstag bleiben, wie sie sind.",
+      "openingFixed": "Die Kasse hat Buchungen oder eine Zählung: Anfangsbestand und Tag bleiben, wie sie sind.",
       "allowNegative": "Der Bestand darf unter null fallen (etwa wenn die Kassenführung aus eigener Tasche vorstreckt)",
       "keeperAccounts": "Kassenführung mit Konto",
-      "keeperAccountsHint": "Sie buchen in dieser Kasse in der App. Mit der Rolle „Handkasse“ sehen sie nur ihre eigenen Kassen.",
-      "cannotBook": "darf mit seinen Rollen nicht buchen",
+      "keeperAccountsHint": "Sie buchen in der App in dieser Kasse (auf der Verwaltungsseite, also über das VPN oder LAN des Vereins). Mit der Rolle „Handkasse“ sehen sie nur ihre eigenen Kassen.",
+      "cannotBook": "kann nicht buchen: braucht die Rolle Handkasse, Kasse oder Vorstand",
       "keeperMembers": "Kassenführung ohne Konto",
       "keeperMembersHint": "Mitglieder, die für die Kasse verantwortlich sind; gebucht wird von jemandem mit Konto.",
       "addMember": "Mitglied hinzufügen",
@@ -2252,7 +2254,10 @@
       "close": "Schließen",
       "closeHint": "Eine Kasse wird geschlossen, wenn sie nicht mehr gebraucht wird; den Rest vorher in eine andere Kasse oder zur Bank bringen. Löschen lässt sich nur eine Kasse ohne Buchungen.",
       "reopen": "Wieder öffnen",
-      "deleteConfirm": "Endgültig löschen"
+      "deleteConfirm": "Endgültig löschen",
+      "openingInvalid": "Kein Betrag, z. B. 50 oder 50,00.",
+      "noKeeper": "Diese Kasse führt noch niemand: mindestens eine Kassenführung nennen.",
+      "noKeeperShort": "keine Kassenführung"
     },
     "report": {
       "allBoxes": "Alle Kassen",
@@ -2262,8 +2267,9 @@
       "none": "Keine Kasse in diesem Zeitraum.",
       "pdf": "Kassenbuch als PDF",
       "total": "Summe",
-      "withoutReceipt": "{n} Ausgabe ohne Beleg. | {n} Ausgaben ohne Beleg.",
-      "transfersNet": "Überträge zwischen Kassen zählen in beiden Kassen und heben sich in der Summe auf."
+      "withoutReceipt": "{n} Buchung ohne Beleg. | {n} Buchungen ohne Beleg.",
+      "transfersNet": "Überträge zwischen Kassen zählen im Buch jeder Kasse; die Summe aller Kassen zeigt sie getrennt.",
+      "transfers": "Überträge zwischen Kassen (nicht in Einnahmen und Ausgaben): herein {0}, hinaus {1}."
     },
     "settings": {
       "rules": "Buchungen ändern",
@@ -2283,6 +2289,10 @@
       "deleteConfirm": "Endgültig löschen",
       "used": "{n} Buchung | {n} Buchungen",
       "newCategory": "Neue Kategorie"
+    },
+    "files": {
+      "making": "Die Datei wird erstellt: {0} von {1} …",
+      "save": "Speichern: {0}"
     }
   }
 }

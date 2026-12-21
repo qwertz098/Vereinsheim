@@ -27,6 +27,9 @@ dependencies = [
     "markdown-it-py>=4",
     # pictures of the website made anew (size, thumbnail, no metadata); MIT-CMU, accepted 2026-12-20
     "pillow>=12",
+    # PDF receipts of the petty cash are parsed (never rewritten) to refuse scripts, attachments and encryption
+    # (BSD-3-Clause, pure Python, no dependencies)
+    "pypdf>=7.4",
 ]
 
 [dependency-groups]

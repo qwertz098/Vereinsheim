@@ -282,12 +282,12 @@ def test_logo_svg_uses_the_icon(admin, rendered):  # noqa: F811
     svg = "data:image/svg+xml;base64," + base64.b64encode(b"<svg xmlns='http://www.w3.org/2000/svg'/>").decode()
     admin.patch("/api/v1/club/look", json={"logo": svg})
     with db.session() as s:
-        assert documents._picture(s) is None
+        assert documents.letterhead_logo(s) is None
     m = member(admin)
     assert admin.post(f"/api/v1/members/{m['id']}/cancel", json={"notice_on": "2026-05-19"}).status_code == 200
     admin.patch("/api/v1/club/look", json={"logo": svg, "icon": png()})
     with db.session() as s:
-        icon = documents._picture(s)
+        icon = documents.letterhead_logo(s)
         assert icon is not None and icon.startswith(b"\x89PNG")
 
 

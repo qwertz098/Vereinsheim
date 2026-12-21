@@ -51,6 +51,11 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   `frontend/public/coach-sw.js`, offline queue `src/coachQueue.ts`, the link on the device `src/coachLink.ts`). Links
   are made only with the right "attendance"; the PIN count sits on the link row (`check_pin`, its own short write
   before the request's session); audited reads run without the write lock (`commands.run_new`).
+- **Petty cash:** module "pettycash" (off by default) in `backend/app/pettycash/` (tables and triggers in `schema.py`,
+  appended to migration 1; texts in `messages.py`; rights "pettycash" for keepers' own boxes and "pettycash.all").
+  Entries are never deleted or changed in what they booked (triggers; `PRAGMA recursive_triggers` in `db.py`);
+  amounts in the club's currency (`money.py`; `settings.on_currency_change` refuses a change once booked); files are
+  background jobs with temporary files (`reports.py`); PDF receipts are checked with pypdf, never rewritten.
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in

@@ -240,6 +240,7 @@ def club_currency_update(ctx: Context, p: CurrencyIn) -> CurrencyOut:
     if new != old:
         if _finalized(s):
             raise CommandError("currency_locked", 409, old)
+        club_settings.currency_changing(s, old, new)  # other modules: convert their amounts or refuse
         if money.minor_units(new) != money.minor_units(old):
             for r in s.scalars(select(FeeRate)):
                 r.amount_cents = money.convert(r.amount_cents, old, new)

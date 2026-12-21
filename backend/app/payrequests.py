@@ -35,7 +35,7 @@ from . import archive, db, filestore, iban, messages, modules, money, pdfs, qrpa
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, NotFound, audit, command
 from .dates import shown
-from .documents import _picture
+from .documents import letterhead_logo
 from .feeruns import MODULE, FeeSettings, Line, fee_settings, needs_request
 from .i18n import LANGUAGES
 from .i18n import message as text_of
@@ -86,7 +86,7 @@ class Letterhead:
 
 def letterhead(s: Session) -> Letterhead:
     look = club_settings.load(s, "look", club_settings.ClubLook)
-    return Letterhead(look.name, look.short_name or look.name, _picture(s))
+    return Letterhead(look.name, look.short_name or look.name, letterhead_logo(s))
 
 
 def club_account(s: Session, f: FeeSettings) -> Account:

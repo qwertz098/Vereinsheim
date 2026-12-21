@@ -138,12 +138,31 @@ class QrBlock:
 
 
 @dataclass
+class TableRow:
+    cells: list[str]  # one text per column; "\n" breaks a line
+    bold: bool = False  # sums
+    rule: bool = True  # a thin line under the row
+
+
+@dataclass
+class Table:
+    """A table over the width of the page (the cash book): `columns` are (width, align "l" or "r"); the head row is
+    printed again at the top of every page the table runs on."""
+
+    columns: list[tuple[float, str]]
+    head: list[str]
+    rows: list[TableRow] = field(default_factory=list)
+    size: float = 8.5
+
+
+@dataclass
 class Section:
     heading: str
     rows: list[Row] = field(default_factory=list)
     signatures: list[Signature] = field(default_factory=list)
     keep_together: bool = False  # never split over two pages (the declaration with its signature)
     qr: QrBlock | None = None  # drawn after the rows
+    table: Table | None = None  # drawn after the rows (never kept together: it runs over pages)
 
 
 @dataclass
@@ -274,7 +293,48 @@ class _Writer:
             self.signature(sig)
         if sec.qr is not None:
             self.qr_block(sec.qr)
+        if sec.table is not None:
+            self.table(sec.table)
         self.y -= 4 * mm
+
+    def table(self, table: Table) -> None:
+        line = table.size * 0.46 * mm
+        self.need(4 * line * 2)  # the head never stands alone at the bottom
+        self.table_row(table, table.head, True, True, line, None)
+        for r in table.rows:
+            self.table_row(table, r.cells, r.bold, r.rule, line, table.head)
+
+    def table_row(self, table: Table, cells: list[str], bold: bool, rule: bool, line: float,
+                  head: list[str] | None) -> None:
+        """One row; on a new page the head (`head`) comes first again."""
+        font = BOLD if bold else REGULAR
+        wrapped = [wrap(self.clean(v), font, table.size, w - 2 * mm) if v else [""]
+                   for (w, _), v in zip(table.columns, cells, strict=True)]
+        height = max(len(lines) for lines in wrapped) * line
+        if self.y - height < BOTTOM:
+            self.new_page()
+            if head is not None:
+                self.table_row(table, head, True, True, line, None)
+        x = self.left
+        for (w, align), lines in zip(table.columns, wrapped, strict=True):
+            y = self.y
+            for text in lines:
+                if not self.dry:
+                    self.c.setFont(font, table.size)
+                    if align == "r":
+                        self.c.drawRightString(x + w - 1 * mm, y, text)
+                    else:
+                        self.c.drawString(x + 1 * mm, y, text)
+                    self.lines.append((self.page, text))
+                y -= line
+            x += w
+        self.y -= height
+        if rule and not self.dry:
+            self.c.setLineWidth(0.3)
+            self.c.setStrokeGray(0.8)
+            self.c.line(self.left, self.y + line - 1.2 * mm, self.right, self.y + line - 1.2 * mm)
+            self.c.setStrokeGray(0)
+        self.y -= 1.2 * mm
 
     def modules(self, modules: list[list[bool]], x: float, top: float, size: float, border: int = 0) -> None:
         """The QR symbol `size` wide with its top left corner at (x, top)."""

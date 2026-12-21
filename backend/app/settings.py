@@ -9,6 +9,7 @@ import hashlib
 import html
 import json
 import re
+from collections.abc import Callable
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, StringConstraints
@@ -56,6 +57,25 @@ class ClubMoney(BaseModel):
 
 def currency(s: Session) -> str:
     return load(s, "money", ClubMoney).currency
+
+
+# What other modules hold in the club's currency: each hook is called with the session, the old and the new code
+# before the currency changes; it converts its stored amounts (`money.convert`) or refuses with
+# CommandError("currency_locked") when amounts were booked in the old one (the petty cash). The fees module, which owns
+# `club_currency_update`, never imports the modules that register here.
+CurrencyHook = Callable[[Session, str, str], None]
+_CURRENCY_HOOKS: list[CurrencyHook] = []
+
+
+def on_currency_change(hook: CurrencyHook) -> CurrencyHook:
+    _CURRENCY_HOOKS.append(hook)
+    return hook
+
+
+def currency_changing(s: Session, old: str, new: str) -> None:
+    """Run the hooks of `on_currency_change` (club_currency_update, before anything is stored)."""
+    for hook in _CURRENCY_HOOKS:
+        hook(s, old, new)
 
 
 def _direct_debit(s: Session) -> bool:

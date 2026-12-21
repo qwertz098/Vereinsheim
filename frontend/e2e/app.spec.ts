@@ -344,7 +344,8 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
   "/admin/attendance/statistics", "/admin/attendance/settings", "/admin/pettycash", "/admin/pettycash/boxes",
   "/admin/pettycash/report", "/admin/pettycash/settings"];
 
-test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin }) => {
+test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { pettycash: true }); // off by default
   await admin.setViewportSize(PHONE);
   for (const path of ADMIN_PAGES) {
     await admin.goto(path);
@@ -398,11 +399,63 @@ test("the website: every tab of its administration and its public pages (phone)"
   }
 });
 
-// A small receipt: the server takes a PDF as it is when it starts with %PDF- and ends with %%EOF.
-const RECEIPT = Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+// A small receipt: one empty page with a correct cross-reference table (the server reads PDFs strictly).
+function tinyPdf(): Buffer {
+  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>"];
+  let out = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((o, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, "latin1");
+}
+const RECEIPT = tinyPdf();
+
+test("petty cash in a Swiss club: amounts in francs, a wrong opening balance blocks saving (phone)", async ({ admin, api }) => {
+  // no entries yet in this club: the currency can change and go back
+  await api("PATCH", "/club/modules", { pettycash: true });
+  const name = `Kiosk CH ${Date.now()}`;
+  try {
+    await api("PUT", "/club/currency", { currency: "CHF" });
+    await admin.setViewportSize(PHONE);
+    await admin.goto("/admin/pettycash/boxes");
+    await admin.getByRole("button", { name: "Add a cash box" }).click();
+    await admin.getByLabel("Name").fill(name);
+    const opening = admin.getByLabel("Opening balance (CHF)");
+    await opening.fill("12,3,4");
+    await expect(opening).toHaveAttribute("aria-invalid", "true");
+    await expect(admin.getByText("Not an amount, e.g. 50 or 50.00.")).toBeVisible();
+    await expect(admin.getByRole("button", { name: "Save" })).toBeDisabled();
+    await opening.fill("1'234.50");
+    await expect(opening).toHaveAttribute("aria-invalid", "false");
+    await expect(admin.getByText("Nobody keeps this box yet: name at least one keeper.")).toBeVisible();
+    await expectNoOverflow(admin, "a new box in francs");
+    await admin.getByRole("button", { name: "Save" }).click();
+    const row = admin.getByRole("row", { name: new RegExp(name) });
+    await expect(row.getByText("CHF\u00a01'234.50").first()).toBeVisible();
+    await expect(row.getByText("no keeper")).toBeVisible();
+    await row.getByRole("button", { name: "Edit" }).click();
+    await expect(admin.getByLabel("Opening balance (CHF)")).toHaveValue("1234.50");
+    await admin.getByRole("button", { name: "Cancel" }).click();
+    await row.getByRole("link", { name }).click();
+    await expect(admin.getByTestId("balance")).toHaveText("CHF\u00a01'234.50");
+    await expect(admin.getByLabel("Amount (CHF)")).toBeVisible();
+    await expectNoOverflow(admin, "the cash book in francs");
+  } finally {
+    const boxes = await api<{ items: { id: number; name: string }[] }>("GET", "/pettycash/boxes?closed=true");
+    for (const b of boxes.items.filter((x) => x.name === name)) await api("DELETE", `/pettycash/boxes/${b.id}`);
+    await api("PUT", "/club/currency", { currency: "EUR" });
+    await api("PATCH", "/fees/settings", { direct_debit: true });
+  }
+});
 
 for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
   test(`petty cash: book with a receipt, reverse, count the cash (${label})`, async ({ admin, api }) => {
+    await api("PATCH", "/club/modules", { pettycash: true });
     const box = await api<{ id: number }>("POST", "/pettycash/boxes", { name: `E2E ${label} ${Date.now()}`, opening_balance: 5000 });
     await admin.setViewportSize(size);
     await admin.goto(`/admin/pettycash/book?box=${box.id}`);
@@ -433,10 +486,16 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await expect(balance).toHaveText("€49.00");
     await expect(admin.getByText(/Cash count difference \(counted/)).toBeVisible();
     await expectNoOverflow(admin, "the cash book after a count");
+    // the cash book as PDF is made in the background, then saved on a click
+    await admin.getByRole("button", { name: "Cash book as PDF" }).click();
+    const download = admin.waitForEvent("download");
+    await admin.getByRole("button", { name: "Save: Cash book as PDF" }).click();
+    expect((await download).suggestedFilename()).toMatch(/^cash-book-\d{4}-\d{2}-e2e-.*\.pdf$/);
   });
 }
 
 test("petty cash: a keeper sees only their own box (phone)", async ({ admin, api, browser }) => {
+  await api("PATCH", "/club/modules", { pettycash: true });
   const login = `keeper-${Date.now()}`;
   const user = await api<{ id: number }>("POST", "/admin-users", { login, password: ADMIN.password, roles: ["pettycash"] });
   const mine = await api<{ id: number; name: string }>("POST", "/pettycash/boxes", { name: `Kiosk ${login}`, opening_balance: 1000, keeper_user_ids: [user.id] });

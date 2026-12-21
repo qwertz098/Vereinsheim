@@ -15,7 +15,7 @@ from ..models import StoredFile
 from ..schemas import ById, In, Line, Out
 from . import core
 from .boxes import BoxOut, CountOut, box_out, count_out
-from .models import PcBox, PcCategory, PcCount, PcEntry
+from .models import PcBox, PcCategory, PcCount, PcEntry, PcEntryChange
 
 Amount = Annotated[int, Field(ge=1, le=100_000_000)]  # minor units; up to a million in one entry
 Text = Annotated[Line, StringConstraints(min_length=1)]
@@ -48,6 +48,11 @@ class EntryOut(Out):
     created_by: str
     created_at: str
     fixed: str  # why text, category and receipt can no longer change: closed, counted, reversed, locked; "" if they can
+    editable_until: str  # set at booking: text and category change until then (and only while `fixed` is "")
+    receipt_replaceable: bool  # a receipt there is can still be replaced (the day of booking, while not fixed)
+    can_reverse: bool  # the caller may reverse it (not a reversal or a count's difference, not reversed, boxes open
+    # and, for a transfer, the other box is one the caller sees too)
+    changes: int  # how often text, category or receipt were changed (kept in the history)
     balance: int  # the balance after this entry (book order: day, then number)
 
 
@@ -74,7 +79,12 @@ def entries_out(ctx: Context, box: PcBox, start: str | None = None, end: str | N
     categories = {c.id: c.name for c in s.scalars(select(PcCategory))}
     peers = {e.peer_id for e in book if e.peer_id is not None}
     peer_box = {e.id: e.box_id for e in s.scalars(select(PcEntry).where(PcEntry.id.in_(peers)))} if peers else {}
-    box_names = {b.id: b.name for b in s.scalars(select(PcBox))}
+    boxes = {b.id: b for b in s.scalars(select(PcBox))}
+    visible = core.own_box_ids(ctx)
+    changes: dict[int, int] = {}
+    for entry_id in s.scalars(select(PcEntryChange.entry_id).join(PcEntry, PcEntry.id == PcEntryChange.entry_id)
+                              .where(PcEntry.box_id == box.id)):
+        changes[entry_id] = changes.get(entry_id, 0) + 1
     files = {f.id: f for f in s.scalars(select(StoredFile).where(
         StoredFile.id.in_([e.receipt_file_id for e in book if e.receipt_file_id])))}
     running = box.opening_balance
@@ -88,6 +98,11 @@ def entries_out(ctx: Context, box: PcBox, start: str | None = None, end: str | N
         if end is not None and e.day > end:
             break
         f = files.get(e.receipt_file_id) if e.receipt_file_id else None
+        fixed = core.fixed_reason(e, state)
+        peer = boxes.get(peer_box.get(e.peer_id, 0)) if e.peer_id else None
+        can_reverse = (e.kind not in ("reversal", "difference") and e.id not in reversed_by and box.closed_on is None
+                       and (e.peer_id is None or (peer is not None and peer.closed_on is None
+                                                  and (visible is None or peer.id in visible))))
         out.append(EntryOut(
             id=e.id, box_id=e.box_id, number=e.number, day=e.day, direction=e.direction,
             amount=e.amount, kind=e.kind, text=e.text, category_id=e.category_id,
@@ -95,8 +110,9 @@ def entries_out(ctx: Context, box: PcBox, start: str | None = None, end: str | N
             receipt=ReceiptOut(name=f.name, media_type=f.media_type, size=f.size) if f else None,
             reverses_number=numbers.get(e.reverses_id) if e.reverses_id else None,
             reversed_by_number=reversed_by.get(e.id),
-            peer_box=box_names.get(peer_box.get(e.peer_id, 0), "") if e.peer_id else "",
-            created_by=e.created_by, created_at=e.created_at, fixed=core.fixed_reason(e, state), balance=running))
+            peer_box=peer.name if peer else "", created_by=e.created_by, created_at=e.created_at, fixed=fixed,
+            editable_until=e.editable_until, receipt_replaceable=not fixed and core.booked_today(e),
+            can_reverse=can_reverse, changes=changes.get(e.id, 0), balance=running))
     return opening, out
 
 
@@ -173,13 +189,12 @@ def pettycash_entry_create(ctx: Context, p: EntryCreate) -> EntryOut:
     core.check_day(s, box, day)
     category_id = p.category_id if p.kind == "booking" else None
     _check_category(ctx, category_id, p.direction, new=True)
-    if p.receipt:
-        core.receipt_from_data_url(p.receipt, p.receipt_name)  # refuse a bad file before anything is booked
+    receipt = core.parse_receipt(p.receipt, p.receipt_name) if p.receipt else None  # refused before anything is booked
     e = core.add_entry(ctx, box, day=day, direction=p.direction, amount=p.amount, kind=p.kind, text=p.text,
                        category_id=category_id)
     core.check_not_negative(s, box)
-    if p.receipt:
-        core.store_receipt(s, e, p.receipt, p.receipt_name)
+    if receipt is not None:
+        core.store_receipt(ctx, e, receipt)
     return _one(ctx, e)
 
 
@@ -187,35 +202,47 @@ class EntryUpdate(In):
     id: int
     text: Text | None = None
     category_id: int | None = None  # null: no category
-    receipt: DataUrl | None = None  # a new receipt; "" removes it
+    receipt: DataUrl | None = None  # a receipt for an entry without one, or a new one on the day of booking
     receipt_name: Annotated[str, StringConstraints(max_length=200)] = ""
 
 
-@command("pettycash_entry_update", "Change the text, category or receipt of an entry: only for the club's lock days "
-         "after booking and until a cash count or a reversal; afterwards only a missing receipt can be added. Day, "
-         "amount and direction never change, and no entry is deleted: book a reversal (and the right entry) instead.",
+def _category_name(ctx: Context, category_id: int | None) -> str:
+    c = ctx.session.get(PcCategory, category_id) if category_id else None
+    return c.name if c else ""
+
+
+@command("pettycash_entry_update", "Change the text or category of an entry, or add its receipt: text and category "
+         "until the end of the lock days that held when it was booked, and until a cash count or a reversal; a "
+         "missing receipt can always be added, one there is replaced only on the day of booking and never removed. "
+         "Every change is kept in the entry's history. Day, amount and direction never change, and no entry is "
+         "deleted: book a reversal (and the right entry) instead.",
          input=EntryUpdate, output=EntryOut, method="PATCH", path="/pettycash/entries/{id}", tag="pettycash")
 def pettycash_entry_update(ctx: Context, p: EntryUpdate) -> EntryOut:
     core.require(ctx)
-    s = ctx.session
     e, box = core.entry_for(ctx, p.id)
-    reason = core.fixed_reason(e, core.book_state(s, box))
+    reason = core.fixed_reason(e, core.book_state(ctx.session, box))
     given = p.model_fields_set - {"id", "receipt_name"}
-    late_receipt = given == {"receipt"} and bool(p.receipt) and e.receipt_file_id is None
+    if "receipt" in given and not p.receipt:
+        raise CommandError("pc_receipt_kept", 409)  # a receipt is never taken off an entry
+    late_receipt = given == {"receipt"} and e.receipt_file_id is None
     if reason and not (late_receipt and reason != "closed"):
         raise CommandError("pc_entry_fixed", 409, message(f"pc_fixed_{reason}", ctx.lang))
+    if p.receipt and e.receipt_file_id is not None and not core.booked_today(e):
+        raise CommandError("pc_receipt_kept", 409)
+    receipt = core.parse_receipt(p.receipt, p.receipt_name) if p.receipt else None
     if p.text is not None:
+        core.record_change(ctx, e, "text", e.text, p.text)
         e.text = p.text
     if "category_id" in given:
         if e.kind != "booking" and p.category_id is not None:
             raise CommandError("pc_category_kind", 409, "")
         if p.category_id != e.category_id:
             _check_category(ctx, p.category_id, e.direction, new=True)
+            core.record_change(ctx, e, "category", _category_name(ctx, e.category_id),
+                               _category_name(ctx, p.category_id))
         e.category_id = p.category_id
-    if p.receipt:
-        core.store_receipt(s, e, p.receipt, p.receipt_name)
-    elif p.receipt == "":
-        core.remove_receipt(s, e)
+    if receipt is not None:
+        core.store_receipt(ctx, e, receipt)
     return _one(ctx, e)
 
 
@@ -230,15 +257,21 @@ class EntriesOut(Out):
 
 
 @command("pettycash_entry_reverse", "Correct an entry by a reversal entry: the same amount the other way, on a day not "
-         "before the entry (today if left out). A transfer is reversed in both boxes.", input=ReverseIn,
+         "before the entry (today if left out). A transfer is reversed in both boxes (only by someone who sees both); "
+         "a cash count's difference is not reversed: count again.", input=ReverseIn,
          output=EntriesOut, method="POST", path="/pettycash/entries/{id}/reverse", tag="pettycash")
 def pettycash_entry_reverse(ctx: Context, p: ReverseIn) -> EntriesOut:
     core.require(ctx)
     s = ctx.session
     e, box = core.entry_for(ctx, p.id)
+    if e.kind == "difference":
+        raise CommandError("pc_reverse_difference", 409)  # a wrong count is corrected by counting again
     legs = [(e, box)]
     if e.peer_id is not None and (peer := s.get(PcEntry, e.peer_id)) is not None:
-        legs.append((peer, core.box_for(ctx, peer.box_id)))
+        try:
+            legs.append((peer, core.box_for(ctx, peer.box_id)))
+        except NotFound:
+            raise CommandError("pc_reverse_other_box", 409) from None  # the other leg is in a box of others
     day = p.day or today()
     made = []
     for leg, leg_box in legs:
@@ -256,7 +289,7 @@ def pettycash_entry_reverse(ctx: Context, p: ReverseIn) -> EntriesOut:
             text = f"{text} – {p.reason}"
         made.append(core.add_entry(ctx, leg_box, day=day, direction="out" if leg.direction == "in" else "in",
                                    amount=leg.amount, kind="reversal", text=text[:400], category_id=leg.category_id,
-                                   reverses_id=leg.id))
+                                   reverses_id=leg.id, editable=False))
     if len(made) == 2:
         made[0].peer_id, made[1].peer_id = made[1].id, made[0].id
     for _, leg_box in legs:
@@ -325,12 +358,11 @@ def pettycash_count(ctx: Context, p: CountIn) -> CountResult:
     book = core.balance(s, box)
     difference = p.counted - book
     entry = None
-    cur = core.currency(s)
     if difference:
-        text = message("pc_text_difference", ctx.lang, core.money(p.counted, ctx.lang, cur),
-                       core.money(book, ctx.lang, cur))
+        text = message("pc_text_difference", ctx.lang, core.amount(s, p.counted, ctx.lang),
+                       core.amount(s, book, ctx.lang))
         entry = core.add_entry(ctx, box, day=day, direction="in" if difference > 0 else "out",
-                               amount=abs(difference), kind="difference", text=text)
+                               amount=abs(difference), kind="difference", text=text, editable=False)
     count = PcCount(box_id=box.id, day=day.isoformat(), counted=p.counted, book=book, difference=difference,
                     entry_id=entry.id if entry else None, upto_number=box.next_number - 1, counted_by=p.counted_by,
                     note=p.note, created_by=core.actor_name(ctx))
@@ -339,8 +371,9 @@ def pettycash_count(ctx: Context, p: CountIn) -> CountResult:
     return CountResult(count=count_out(count), difference_entry=_one(ctx, entry) if entry else None)
 
 
-@command("pettycash_receipt", "The receipt of an entry (photo as JPEG or PDF), as a download.", input=ById,
-         output=None, method="GET", path="/pettycash/entries/{id}/receipt", tag="pettycash")
+@command("pettycash_receipt", "The receipt of an entry (photo as JPEG or PDF), as a download. Every download is "
+         "written to the audit log.", input=ById, output=None, method="GET", path="/pettycash/entries/{id}/receipt",
+         tag="pettycash", audit=True)
 def pettycash_receipt(ctx: Context, p: ById) -> FileResult:
     core.require(ctx)
     e, box = core.entry_for(ctx, p.id)

@@ -74,6 +74,62 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "A reversal cannot lie before the entry ({0}).",
         "de": "Ein Storno kann nicht vor der Buchung liegen ({0}).",
     },
+    "pc_currency_locked": {
+        "en": "The currency stays {0}: the petty cash has entries or cash counts in it. A cash book keeps its amounts.",
+        "de": "Die Währung bleibt {0}: Die Handkasse hat Buchungen oder Zählungen in dieser Währung. Ein Kassenbuch "
+              "behält seine Beträge.",
+    },
+    "pc_reverse_difference": {
+        "en": "A cash count difference is not reversed: if the count was wrong, count the cash again; the new count "
+              "books the difference to it.",
+        "de": "Eine Kassendifferenz wird nicht storniert: War die Zählung falsch, die Kasse noch einmal zählen; die "
+              "neue Zählung bucht die Differenz dazu.",
+    },
+    "pc_reverse_other_box": {
+        "en": "This transfer was also booked in a box you do not keep; the board or the treasurer reverses it.",
+        "de": "Dieser Übertrag ist auch in einer Kasse gebucht, die du nicht führst; Vorstand oder Kasse stornieren "
+              "ihn.",
+    },
+    "pc_receipt_kept": {
+        "en": "A receipt stays with its entry: it is replaced only on the day of booking and never removed. For a "
+              "wrong entry, book a reversal.",
+        "de": "Ein Beleg bleibt bei seiner Buchung: Ersetzen geht nur am Tag des Buchens, entfernen nie. Eine falsche "
+              "Buchung stornieren.",
+    },
+    "pc_receipt_encrypted": {
+        "en": "The PDF is protected by a password; upload it without one (or a photo of the receipt).",
+        "de": "Das PDF ist mit einem Passwort geschützt; bitte ohne Passwort hochladen (oder ein Foto des Belegs).",
+    },
+    "pc_receipt_pages": {
+        "en": "A receipt has at most {0} pages.",
+        "de": "Ein Beleg hat höchstens {0} Seiten.",
+    },
+    "pc_receipt_active": {
+        "en": "The PDF contains scripts, actions or attached files and is not taken as a receipt. Print it to a new "
+              "PDF or take a photo.",
+        "de": "Das PDF enthält Skripte, Aktionen oder angehängte Dateien und wird nicht als Beleg angenommen. Als "
+              "neues PDF drucken oder ein Foto machen.",
+    },
+    "pc_receipt_heic": {
+        "en": "Photos in HEIC format cannot be read; choose JPEG in the camera settings or take a screenshot.",
+        "de": "Fotos im HEIC-Format lassen sich nicht lesen; in den Kameraeinstellungen JPEG wählen oder ein "
+              "Bildschirmfoto machen.",
+    },
+    "pc_receipt_pixels": {
+        "en": "The photo of the receipt has too many pixels; take it with a lower resolution.",
+        "de": "Das Foto des Belegs hat zu viele Bildpunkte; mit geringerer Auflösung aufnehmen.",
+    },
+    "pc_keeper_cannot_book": {
+        "en": "The account “{0}” cannot book: give it the role Petty cash (or treasurer) first, or name a member "
+              "without an account.",
+        "de": "Das Konto „{0}“ kann nicht buchen: Erst die Rolle Handkasse (oder Kasse) geben oder ein Mitglied ohne "
+              "Konto nennen.",
+    },
+    "pc_file_gone": {
+        "en": "The file is no longer there (it is kept one hour and fetched once). Make it again.",
+        "de": "Die Datei gibt es nicht mehr (sie bleibt eine Stunde und wird einmal abgeholt). Bitte neu erstellen.",
+    },
+    "pc_file_not_ready": {"en": "The file is still being made.", "de": "Die Datei wird noch erstellt."},
     "pc_transfer_same": {"en": "Choose two different boxes.", "de": "Zwei verschiedene Kassen wählen."},
     # texts of entries the app books itself (stored in the language of who booked)
     "pc_text_reversal": {"en": "Reversal of no. {0}: {1}", "de": "Storno von Nr. {0}: {1}"},
@@ -123,6 +179,8 @@ MESSAGES: dict[str, dict[str, str]] = {
     "pc_pdf_reversed_by": {"en": "reversed by no. {0}", "de": "storniert durch Nr. {0}"},
     "pc_pdf_receipt": {"en": "receipt: {0}", "de": "Beleg: {0}"},
     "pc_pdf_no_receipt": {"en": "no receipt", "de": "kein Beleg"},
+    "pc_pdf_entries": {"en": "Entries", "de": "Buchungen"},
+    "pc_pdf_changed": {"en": "changed {0}×", "de": "{0}× geändert"},
     "pc_pdf_counts": {"en": "Cash counts", "de": "Kassenzählungen"},
     "pc_pdf_count_line": {
         "en": "counted {0}, book {1}, difference {2} ({3})",

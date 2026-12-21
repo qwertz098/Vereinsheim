@@ -2227,8 +2227,10 @@
       "reverseDo": "Book the reversal",
       "counts": "Cash counts",
       "countLine": "counted {0}, book {1}, difference {2}",
-      "fixedHint": "Entries are never deleted. Text, category and receipt can be changed for a few days after booking, until a cash count or a reversal; a missing receipt can always be added.",
-      "tapHint": "Tap an entry to change it, add a receipt or reverse it."
+      "fixedHint": "Entries are never deleted. Text and category can be changed for the days for changes that held when the entry was booked, until a cash count or a reversal; a missing receipt can always be added, a receipt is replaced only on the day of booking and never removed.",
+      "tapHint": "Tap an entry to change it, add a receipt or reverse it.",
+      "changed": "changed once | changed {n} times",
+      "transferOthers": "A transfer is reversed by someone who keeps both boxes (the other one is not yours or closed)."
     },
     "boxes": {
       "add": "Add a cash box",
@@ -2238,11 +2240,11 @@
       "noDepartment": "No department",
       "opening": "Opening balance",
       "openingOn": "Opened on",
-      "openingFixed": "The box has entries: its opening balance and day stay as they are.",
+      "openingFixed": "The box has entries or a cash count: its opening balance and day stay as they are.",
       "allowNegative": "The balance may go below zero (for instance when the keeper pays out of their own pocket)",
       "keeperAccounts": "Keepers with an account",
-      "keeperAccountsHint": "They book in this box in the app. Give them the role “Petty cash” to see nothing but their own boxes.",
-      "cannotBook": "its roles cannot book",
+      "keeperAccountsHint": "They book in this box in the app (on the administration site, so through the club's VPN or LAN). Give them the role “Petty cash” to see nothing but their own boxes.",
+      "cannotBook": "cannot book: needs the role Petty cash, treasurer or board",
       "keeperMembers": "Keepers without an account",
       "keeperMembersHint": "Members named as responsible for the box; someone with an account books for them.",
       "addMember": "Add a member",
@@ -2252,7 +2254,10 @@
       "close": "Close",
       "closeHint": "A box is closed when it is no longer used; first move what is left to another box or the bank. Only a box without entries can be deleted.",
       "reopen": "Open again",
-      "deleteConfirm": "Delete for good"
+      "deleteConfirm": "Delete for good",
+      "openingInvalid": "Not an amount, e.g. 50 or 50.00.",
+      "noKeeper": "Nobody keeps this box yet: name at least one keeper.",
+      "noKeeperShort": "no keeper"
     },
     "report": {
       "allBoxes": "All boxes",
@@ -2262,8 +2267,9 @@
       "none": "No cash box in this period.",
       "pdf": "Cash book as PDF",
       "total": "Total",
-      "withoutReceipt": "{n} expense without receipt. | {n} expenses without receipt.",
-      "transfersNet": "Transfers between boxes count in both boxes and cancel out in the total."
+      "withoutReceipt": "{n} entry without receipt. | {n} entries without receipt.",
+      "transfersNet": "Transfers between boxes count in each box's book; the total of all boxes shows them apart.",
+      "transfers": "Transfers between boxes (not in income and expenses): in {0}, out {1}."
     },
     "settings": {
       "rules": "Changing entries",
@@ -2283,6 +2289,10 @@
       "deleteConfirm": "Delete for good",
       "used": "{n} entry | {n} entries",
       "newCategory": "New category"
+    },
+    "files": {
+      "making": "Making the file: {0} of {1} …",
+      "save": "Save: {0}"
     }
   }
 }

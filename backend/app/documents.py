@@ -96,7 +96,7 @@ def t(lang: str, key: str, *args: object) -> str:
     return re.sub(r"\.\.(?=\s|$)", ".", message(f"doc_{key}", lang, *args))
 
 
-def _picture(s: Session) -> bytes | None:
+def letterhead_logo(s: Session) -> bytes | None:
     """The club's logo as a raster picture: the logo itself when it is PNG or JPEG, else the square icon the web app
     drew from it (an SVG or WebP logo cannot go into the PDF)."""
     for key in ("logo", "icon"):
@@ -108,7 +108,7 @@ def _picture(s: Session) -> bytes | None:
 
 def _base(s: Session, kind: DocumentKind, lang: str) -> pdfs.Document:
     look = club_settings.load(s, "look", club_settings.ClubLook)
-    return pdfs.Document(title=t(lang, f"{kind}_title"), club=look.name, logo=_picture(s),
+    return pdfs.Document(title=t(lang, f"{kind}_title"), club=look.name, logo=letterhead_logo(s),
                          footer=t(lang, "footer", look.name, shown(today(), lang)),
                          transliteration_note=t(lang, "transliterated"))
 

@@ -293,7 +293,7 @@ Wer in der Verwaltung arbeitet, hat ein eigenes Login und eine oder mehrere **Ro
 | Mitgliederverwaltung | Mitglieder (archivieren, nicht endgültig löschen), Familien, Struktur, Aufnahmeportal, Zustimmungen (später Dokumente), Anwesenheitslisten und Übungsleiter-Links |
 | Nachrichten | E-Mails und WhatsApp (später); liest die Mitgliederliste, keine Bankdaten |
 | Homepage | die Homepage des Vereins: Seiten, Kalender, Neuigkeiten mit Fotos, Links für Übungsleiter; Namen von Mitgliedern nur zum Markieren und für Kontakte |
-| Handkasse | nur die Kassen, die das Konto führt: buchen, stornieren, Kasse zählen; sonst nichts |
+| Handkasse | nur die Kassen, die das Konto führt: buchen, stornieren, Kasse zählen, ihr Kassenbuch als PDF oder Excel; sonst nichts |
 | Sicherung | Sicherungen, Download aller Daten, Zurückspielen, Sicherungsschlüssel und Repository |
 
 - **Hinzufügen:** Benutzername, Name, E-Mail und ein erstes Passwort (mindestens 10 Zeichen, zweimal), Rollen ankreuzen, dann *Hinzufügen*. Das Passwort der Person mitteilen; sie ändert es unter *Mein Konto*.
@@ -611,52 +611,58 @@ Am Handy öffnet der Übungsleiter den Link einmal und legt die Seite auf den St
 
 ## Handkasse
 
-Das Modul *Handkasse* (Einstellungen › Module, anfangs eingeschaltet) führt einfache Kassenbücher: Einnahmen, Ausgaben und den Bestand jeder Kasse, mit dem Beleg als Foto oder PDF. Ein Verein kann mehrere Kassen haben (Hauptkasse, die eines Bereichs, den Kiosk, ein Sommerfest), jede geführt von einer oder mehreren Personen.
+Das Modul *Handkasse* (Einstellungen › Module, anfangs ausgeschaltet) führt einfache Kassenbücher: Einnahmen, Ausgaben und den Bestand jeder Kasse, mit dem Beleg als Foto oder PDF. Ein Verein kann mehrere Kassen haben (Hauptkasse, die eines Bereichs, den Kiosk, ein Sommerfest), jede geführt von einer oder mehreren Personen.
 
 **Wer macht was**
 
 - **Vorstand** und **Kasse** sehen alle Kassen, legen Kassen, Kassenführung und Kategorien an und ändern sie und bekommen die Auswertung und die Dateien.
-- **Kassenführung mit Konto** bucht in den eigenen Kassen. Gib ihr die Rolle *Handkasse*: Sie sieht dann nur ihre eigenen Kassen (nicht einmal die Mitgliederliste). Wer eine andere Rolle hat (Kasse, Vorstand), bucht ebenfalls.
-- **Kassenführung ohne Konto** (ein Mitglied, das den Kiosk macht) steht als verantwortlich an der Kasse; gebucht werden die abgegebenen Belege von jemandem mit Konto.
+- **Kassenführung mit Konto** bucht in den eigenen Kassen. Gib ihr die Rolle *Handkasse*: Sie sieht dann nur ihre eigenen Kassen (nicht einmal die Mitgliederliste). Wer eine andere Rolle hat (Kasse, Vorstand), bucht ebenfalls; ein Konto, dessen Rollen nicht buchen dürfen, wird nicht als Kassenführung angenommen. Die Kassenführung arbeitet auf der Verwaltungsseite, ihr Handy braucht also wie jede Verwaltung das VPN oder LAN des Vereins.
+- **Kassenführung ohne Konto** (ein Mitglied, das den Kiosk macht) steht als verantwortlich an der Kasse; gebucht werden die abgegebenen Belege von jemandem mit Konto. Wird so ein Mitglied archiviert oder endgültig gelöscht, wird es aus der Kassenführung genommen.
+- Eine Kasse ohne Kassenführung ist in der Liste mit *keine Kassenführung* markiert: mindestens eine nennen.
 
 ### Kassen
 
 *Handkasse › Kassen › Kasse anlegen*: Name, Bereich, wenn sie zu einem gehört, der Anfangsbestand (was heute in der Kasse ist) und der Tag, die Kassenführung. Die erste Kasse legt auch eine Liste von Kategorien für den Anfang an; ändern unter *Einstellungen*.
 
-- Eine Kasse **ändern:** *Bearbeiten*. Anfangsbestand und Tag ändern sich nur, solange die Kasse keine Buchungen hat.
-- **Unter null:** Normalerweise kann eine Kasse nicht mehr ausgeben, als darin ist (Bargeld wird nicht negativ). Für eine Kasse, deren Kassenführung erst aus eigener Tasche vorstreckt, *Der Bestand darf unter null fallen* ankreuzen.
+- Eine Kasse **ändern:** *Bearbeiten*. Anfangsbestand und Tag ändern sich nur, solange die Kasse keine Buchungen und keine Zählung hat.
+- **Unter null:** Normalerweise kann eine Kasse nicht mehr ausgeben, als darin ist (Bargeld wird nicht negativ, auch nicht für einen Moment: Eine Ausgabe wird abgelehnt, wenn das Buch nach ihr, in der Reihenfolge des Buchs, unter null fiele; erst die Einnahme buchen). Für eine Kasse, deren Kassenführung erst aus eigener Tasche vorstreckt, *Der Bestand darf unter null fallen* ankreuzen.
 - Eine Kasse, die nicht mehr gebraucht wird, **schließen:** den Rest erst in eine andere Kasse oder zur Bank bringen, dann *Schließen*; ihr Buch bleibt lesbar, *Wieder öffnen* holt sie zurück. Eine Kasse mit Buchungen wird nie gelöscht; eine versehentlich angelegte (ohne Buchungen) schon.
+- **Eine verlorene oder gestohlene Kasse:** mit 0 zählen (*Kasse zählen*: der fehlende Betrag wird als Kassendifferenz gebucht), dann schließen.
 
 ### Buchen
 
 *Handkasse › Kassenbuch*, fürs Handy gemacht: *Ausgabe* oder *Einnahme* wählen, Betrag und Zweck eintippen, Kategorie wählen, den Beleg fotografieren (oder ein PDF wählen) und *buchen*. Das Datum ist heute, wenn du es nicht änderst.
 
-- **Belege:** Fotos werden auf dem Server neu erzeugt (kleiner, richtig herum, ohne Ort und Kameradaten); PDFs bleiben, wie sie sind. Höchstens 10 MB. Belege werden verschlüsselt abgelegt. Ein später abgegebener Beleg: Buchung antippen, *Beleg hinzufügen*.
-- **In andere Kasse:** *In andere Kasse* bucht den Betrag aus dieser Kasse aus und in die andere ein, miteinander verbunden.
+- **Belege:** Ein Beleg ist freiwillig, aber jede Buchung ohne Beleg (auch eine Einnahme) wird markiert und in der Auswertung gezählt. Fotos werden auf dem Server neu erzeugt (kleiner, richtig herum, ohne Ort und Kameradaten); PDFs bleiben, wie sie sind, und werden nur als schlichtes Dokument angenommen: ohne Passwort, höchstens 50 Seiten, ohne Skripte, Aktionen oder angehängte Dateien. Höchstens 10 MB. Belege werden verschlüsselt abgelegt. Ein später abgegebener Beleg: Buchung antippen, *Beleg hinzufügen*. Ein falsches Foto lässt sich am Tag des Buchens ersetzen (*Anderer Beleg …*); danach bleibt ein Beleg, und entfernt wird er nie.
+- **In andere Kasse:** *In andere Kasse* bucht den Betrag aus dieser Kasse aus und in die andere ein, miteinander verbunden. Die Kassenführung bewegt Geld nur zwischen Kassen, die sie führt; anderswohin bewegen es Vorstand oder Kasse.
 - **Bank:** Bargeld, das auf das Vereinskonto eingezahlt oder davon abgehoben wird, unter *Bank* buchen.
-- Die Liste zeigt den Monat (oder das ganze Jahr) mit dem Bestand davor und danach und dem **laufenden Bestand** nach jeder Buchung; eine Buchung antippen für ihre Aktionen.
+- Die Liste zeigt den Monat (oder das ganze Jahr) mit dem Bestand davor und danach und dem **laufenden Bestand** nach jeder Buchung; eine Buchung antippen für ihre Aktionen. Darunter erstellen *Kassenbuch als PDF* und *Kassenbuch als Excel* das Buch dieser Kasse für den gewählten Zeitraum (auch die Kassenführung, für ihre eigenen Kassen).
 
 ### Korrigieren
 
-Buchungen werden nie gelöscht, Datum und Betrag ändern sich nie, wie in jedem Buch eines Vereins. Einige Tage nach dem Buchen (*Einstellungen › Tage für Änderungen*, Vorgabe 7) lassen sich Text, Kategorie und Beleg noch ändern, bis die Kasse gezählt oder die Buchung storniert ist.
+Buchungen werden nie gelöscht, Datum und Betrag ändern sich nie, wie in jedem Buch eines Vereins. Einige Tage nach dem Buchen (*Einstellungen › Tage für Änderungen*, Vorgabe 7) lassen sich Text und Kategorie noch ändern, bis die Kasse gezählt oder die Buchung storniert ist. Es zählen die Tage, die beim Buchen eingestellt waren: Werden sie später erhöht, öffnet das keine ältere Buchung. Jede Änderung bleibt erhalten (*geändert* an der Buchung und im PDF).
 
-Eine falsche Buchung wird **storniert:** antippen, *Stornieren*, Grund angeben. Das Storno bucht denselben Betrag in die Gegenrichtung, mit dem heutigen Datum; beide bleiben durchgestrichen im Buch. Danach richtig neu buchen. Ein Übertrag wird in beiden Kassen storniert.
+Eine falsche Buchung wird **storniert:** antippen, *Stornieren*, Grund angeben. Das Storno bucht denselben Betrag in die Gegenrichtung, mit dem heutigen Datum; beide bleiben durchgestrichen im Buch. Danach richtig neu buchen. Ein Übertrag wird in beiden Kassen storniert, deshalb kann das nur, wer beide Kassen führt (oder Vorstand und Kasse).
 
 ### Kasse zählen
 
 *Kasse zählen*: eintippen, was in der Kasse ist und wer gezählt hat. Weicht es vom Buch ab, wird die Differenz als eigene Buchung erfasst (*Kassendifferenz*). Alles bis zur Zählung ist danach festgeschrieben, und an einem früheren Tag lässt sich nichts mehr buchen. Mindestens am Ende jedes Jahres zählen und immer, wenn die Kasse übergeben wird.
 
+Eine **falsche Zählung** wird nicht storniert: noch einmal zählen. Die neue Zählung bucht die Differenz zur falschen, beide bleiben im Buch.
+
 ### Auswertung und Dateien
 
-*Handkasse › Auswertung* (Vorstand und Kasse): ein Monat oder ein Jahr, eine Kasse oder alle, mit dem Bestand davor und danach, Einnahmen und Ausgaben je Kategorie (Überträge, Bank und Kassendifferenzen getrennt) und den Ausgaben ohne Beleg.
+*Handkasse › Auswertung* (Vorstand und Kasse): ein Monat oder ein Jahr, eine Kasse oder alle, mit dem Bestand davor und danach, Einnahmen und Ausgaben je Kategorie (Überträge, Bank und Kassendifferenzen getrennt) und den Buchungen ohne Beleg. Die Summe aller Kassen lässt Überträge zwischen Kassen aus Einnahmen und Ausgaben heraus und zeigt sie in einer eigenen Zeile.
 
-- **Kassenbuch als Excel oder CSV:** jede Buchung mit Kasse, Nummer, Datum, Art, Text, Kategorie, Einnahme, Ausgabe, laufendem Bestand und Beleg. Texte, die eine Tabellenkalkulation als Formel ausführen würde, werden wie in jedem Export entschärft.
-- **Kassenbuch als PDF:** eine Kasse mit dem Briefkopf des Vereins, Übertrag, jeder Buchung, Summen und den Zählungen; für die Ablage oder die Kassenprüfung.
-- **Belege als ZIP:** die Belege des Zeitraums, benannt nach Kasse, Nummer und Datum, mit einem Verzeichnis.
+Die Dateien werden im Hintergrund erstellt (ein Jahr Belege dauert einen Moment): Der Knopf zeigt den Fortschritt, dann holt *Speichern* die Datei. Sie lässt sich einmal abholen, nur von dem, der sie angefordert hat, innerhalb einer Stunde; in Sicherungen ist sie nicht enthalten.
+
+- **Kassenbuch als Excel oder CSV:** jede Buchung mit Kasse, Nummer, Datum, Art, Text, Kategorie, Einnahme, Ausgabe, laufendem Bestand und Beleg, Beträge mit den Stellen der Vereinswährung. Die CSV ist auf Deutsch mit Semikolons getrennt, auf Englisch mit Kommas. Texte, die eine Tabellenkalkulation als Formel ausführen würde, werden wie in jedem Export entschärft.
+- **Kassenbuch als PDF:** eine Kasse mit dem Briefkopf des Vereins, Übertrag, jeder Buchung (der Tabellenkopf auf jeder Seite), Summen und den Zählungen; für die Ablage oder die Kassenprüfung.
+- **Belege als ZIP:** die Belege des Zeitraums, ein Ordner je Kasse (ihre Nummer und ihr Name), benannt nach Nummer und Datum, mit einem Verzeichnis.
 
 **Gut zu wissen**
 
 - **Aufbewahrung:** In Deutschland werden Kassenbücher 10 Jahre und Belege 8 Jahre ab dem Ende des Jahres aufbewahrt (§ 147 AO, seit 2025). Vereinsheim löscht Buchungen und Belege nie von selbst. Bitte mit der Steuerberatung klären; keine Rechtsberatung.
-- Ein endgültig gelöschtes Mitglied wird aus der Kassenführung seiner Kassen genommen; die Buchungen bleiben (das Buch nennt, wer gebucht hat, mit dem Kontonamen).
-- Die Währung ist die des Vereins (EUR, bis es dafür eine Vereinseinstellung gibt).
-- Jede Buchung, Änderung, jedes Storno, jede Zählung und jeder Download steht mit den Namen der Felder im Prüfprotokoll, nie mit Beträgen oder Texten.
+- **Eine Sicherung zurückspielen** setzt den ganzen Verein auf den Stand von damals zurück, die Kassenbücher eingeschlossen: Buchungen nach dieser Sicherung fehlen dann und müssen neu gebucht werden.
+- Die Währung ist die des Vereins (*Beiträge › Einstellungen*). Sobald in der Handkasse etwas gebucht oder gezählt ist, lässt sie sich nicht mehr ändern; vorher gehen die Anfangsbestände mit.
+- Jede Buchung, Änderung, jedes Storno, jede Zählung und jeder Download (jeder Beleg, jede Datei) steht mit den Namen der Felder im Prüfprotokoll, nie mit Beträgen oder Texten.

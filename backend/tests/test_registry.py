@@ -110,12 +110,20 @@ def test_decisions_about_roles_hold():
     assert {role for role in roles.ROLES if "pettycash" in may[role]} == {"board", "treasurer", "pettycash"}
     assert {role for role in roles.ROLES if "pettycash.all" in may[role]} == {"board", "treasurer"}
     assert may["pettycash"] == {roles.ANY, "pettycash"}
-    for cmd in REGISTRY.values():
-        if cmd.tags[0] == "pettycash":
-            manages = cmd.name.startswith(("pettycash_box_", "pettycash_category_", "pettycash_settings_update",
-                                           "pettycash_keeper", "pettycash_report", "pettycash_export",
-                                           "pettycash_book_pdf", "pettycash_receipts_zip"))
-            assert cmd.right == ("pettycash.all" if manages else "pettycash"), cmd.name
+    # by name, so a new command of the module is classified here on purpose (Fable's review, finding 17)
+    manages = {"pettycash_box_create", "pettycash_box_update", "pettycash_box_delete", "pettycash_keeper_options",
+               "pettycash_category_create", "pettycash_category_update", "pettycash_category_delete",
+               "pettycash_settings_update", "pettycash_report", "pettycash_receipts_zip"}
+    keepers = {"pettycash_boxes", "pettycash_box", "pettycash_entries", "pettycash_entry_create",
+               "pettycash_entry_update", "pettycash_entry_reverse", "pettycash_transfer", "pettycash_count",
+               "pettycash_receipt", "pettycash_categories", "pettycash_settings",
+               # keepers get the cash book of their own boxes as a file (decisions 2026-12-21)
+               "pettycash_export", "pettycash_book_pdf", "pettycash_download"}
+    assert {c.name for c in REGISTRY.values() if c.tags[0] == "pettycash"} == manages | keepers
+    for name in manages:
+        assert REGISTRY[name].right == "pettycash.all", name
+    for name in keepers:
+        assert REGISTRY[name].right == "pettycash", name
     for cmd in REGISTRY.values():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only

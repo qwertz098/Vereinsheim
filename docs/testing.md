@@ -432,7 +432,32 @@ The module's own tests are in `test_pettycash.py`; rights, module switch, CSRF, 
 | Every text in every language | `test_every_text_has_every_language` |
 | Demo: two boxes, a month, transfer balanced, receipts, count | `test_demo_has_two_boxes_with_a_month_of_entries` |
 | A member deleted for good leaves the keepers, the book stays; module hooks survive `test_archive`'s clean-up | `test_member_deleted_for_good_is_no_longer_keeper_and_the_book_stays` |
-| Amounts typed and shown in the club's currency | `frontend/src/views/pettycash/money.test.ts`, `test_money_and_currency` |
+| Amounts typed and shown in the club's currency | `frontend/src/money.test.ts`, `test_money_and_currency` (CHF and JPY) |
+
+### Review of the petty cash (Fable, 2026-12-21)
+
+Tests in `test_pettycash_review.py` unless named otherwise.
+
+| Finding | Test |
+|---|---|
+| 1. Own currency helpers (EUR until a setting): amounts now through `settings.currency` and `money.py` in texts, CSV, XLSX (digits of the currency), PDF and the web app | `test_pettycash::test_money_and_currency` (a Swiss and a Japanese club); `frontend/e2e/app.spec.ts` ("petty cash in a Swiss club", 390 px) |
+| 2. The currency could change under booked amounts; opening balances were not converted | `test_2_currency_change_converts_openings_and_is_refused_once_booked` |
+| 3. Raising the lock days reopened old entries; receipts could be removed or replaced at any time; no history | `test_3_raising_lock_days_does_not_reopen_old_entries`, `test_3_receipt_replaced_only_on_the_booking_day_never_removed_and_history_kept`, `test_pettycash::test_lock_days_fix_text_category_and_receipt_but_a_missing_receipt_can_come_later` |
+| 4. A count difference could be reversed | `test_4_a_count_difference_is_not_reversed` |
+| 5. ZIP folders of boxes with the same slug collided; umlauts dropped; index always with ";" | `test_5_zip_folders_keep_boxes_with_the_same_slug_apart` (de and en) |
+| 6. ZIP, PDF and export were made inside the request | `test_6_files_are_jobs_with_a_temporary_file_fetched_once_by_who_asked`, `test_6_keepers_get_files_of_their_own_boxes_only`; `frontend/e2e/app.spec.ts` ("book with a receipt …": PDF saved) |
+| 7. PDF receipts were only checked for `%PDF-` and `%%EOF` (scripts, attachments, encryption, polyglots passed); photos decoded twice; size error of the website | `test_7_pdf_receipts_are_checked_strictly` (JavaScript, OpenAction, attachment, encrypted, too many and no pages, ZIP and HTML polyglots, appended data), `test_7_good_pdfs_are_kept_byte_for_byte_and_photos_decoded_once` |
+| 8. Counts, opening balances and numbers were not protected by the database; no CHECKs; `REPLACE INTO` bypassed the delete trigger | `test_8_triggers_and_checks_protect_counts_boxes_and_entries`, `test_8_triggers_exist_after_migrate_demo_build_and_restore` (restore also rolls the book back) |
+| 9. The opening balance changed after a count | `test_9_opening_balance_is_fixed_by_a_count_too` |
+| 10. A keeper reversing a transfer leg got 404; categories counted entries of other boxes | `test_10_keeper_cannot_reverse_a_transfer_into_a_box_of_others` |
+| 11. Archived members stayed keepers; accounts that cannot book became keepers; boxes without keeper unnoticed | `test_11_archived_member_is_no_longer_keeper`, `test_11_an_account_that_cannot_book_is_refused_as_keeper`; `frontend/e2e/app.spec.ts` ("Swiss club": no-keeper warning) |
+| 12. An invalid opening balance was saved as 0 | `frontend/e2e/app.spec.ts` ("petty cash in a Swiss club": field marked, saving blocked) |
+| 13. The balance was checked at the end of each day only | `test_13_balance_never_below_zero_at_any_row_in_book_order` |
+| 14. The PDF cash book subclassed the private `pdfs._Writer` | `test_14_pdf_table_repeats_its_head_on_every_page_without_private_writer` |
+| 15. Totals of all boxes counted transfers as income and expense | `test_15_totals_of_all_boxes_leave_transfers_out` |
+| 16. Single receipt downloads were not audited; guide gaps | `test_pettycash::test_audit_without_values` (`pettycash_receipt`, `pettycash_download`); guide chapter *Petty cash* |
+| 17. The rights test classified commands by name prefix | `test_registry::test_decisions_about_roles_hold` (explicit name sets) |
+| Decisions: module off by default; income without receipt counted | `test_module_is_off_by_default`, `test_income_without_receipt_is_counted_too` |
 
 ### Found by the tests of 2026-12-21
 

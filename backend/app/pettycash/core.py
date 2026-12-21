@@ -7,17 +7,19 @@ the board and the treasurer see all (right "pettycash.all").
 Bookkeeping rules (GoBD-like, decisions 2026-12-21):
 - What an entry booked (day, amount, direction, box, number) never changes and no entry is ever deleted; a mistake is
   corrected by a reversal entry (and a new, right one). The database enforces it as well (triggers in `schema.py`).
-- Text, category and receipt can be changed for `lock_days` after booking, until a cash count or a reversal; after that
-  an entry is fixed, except that a missing receipt can still be added.
-- The balance never goes below zero (cash cannot), unless the box allows it; checked over the whole book, so an entry
-  dated back cannot make an earlier day negative.
+- Text and category can be changed until `editable_until`, set at booking from the lock days of then (raising them
+  later opens no old entry), and only until a cash count or a reversal; each change is kept (pc_entry_change). A
+  missing receipt can always be added; one there is is replaced only on the day of booking and never removed.
+- The balance never goes below zero (cash cannot), unless the box allows it; checked after every entry in book order
+  over the whole book, so an entry dated back cannot make an earlier moment negative.
 - No entry is dated before the box's opening day, before its last cash count, or in the future.
 """
 
 import base64
 import binascii
-import json
+import io
 import re
+import zipfile
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -26,12 +28,12 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import filestore, modules
+from .. import dates, filestore, modules, money
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound
 from ..dates import today
-from ..models import Setting, StoredFile
-from .models import PcBox, PcCount, PcEntry, PcKeeper
+from ..models import StoredFile, utcnow
+from .models import PcBox, PcCount, PcEntry, PcEntryChange, PcKeeper
 
 MODULE = "pettycash"
 ALL = "pettycash.all"
@@ -54,44 +56,20 @@ def require(ctx: Context) -> None:
 
 # --- money -----------------------------------------------------------------------------------------------------------
 
-_SYMBOLS = {"EUR": "€", "USD": "$", "GBP": "£", "CHF": "CHF", "JPY": "¥"}
+def amount(s: Session, minor: int, lang: str) -> str:
+    """An amount in the club's currency as people read it (`money.format_amount`)."""
+    return money.format_amount(minor, club_settings.currency(s), lang)
 
 
-def currency(s: Session) -> str:
-    """The club's currency (ISO 4217). Read defensively until the club setting for it is merged (branch "currencies"):
-    a setting "currency" (a code, or an object with "code"), else a "currency" in the club's look, else EUR."""
-    for key, field in (("currency", "code"), ("look", "currency")):
-        row = s.get(Setting, key)
-        if row is None:
-            continue
-        try:
-            value = json.loads(row.value)
-        except ValueError:
-            value = row.value
-        if isinstance(value, dict):
-            value = value.get(field) or value.get("currency")
-        if isinstance(value, str) and re.fullmatch(r"[A-Z]{3}", value):
-            return value
-    return "EUR"
-
-
-def money(minor: int, lang: str, code: str = "EUR") -> str:
-    """An amount as people read it: 1.234,50 € (German), €1,234.50 (English); two decimals."""
-    sign = "-" if minor < 0 else ""
-    whole, cents = divmod(abs(minor), 100)
-    symbol = _SYMBOLS.get(code, code)
-    if lang == "de":
-        number = f"{whole:,}".replace(",", ".") + f",{cents:02d}"
-        return f"{sign}{number} {symbol}"
-    number = f"{whole:,}.{cents:02d}"
-    return f"{sign}{symbol}{number}" if len(symbol) == 1 else f"{sign}{symbol} {number}"
-
-
-def decimal(minor: int, lang: str) -> str:
-    """An amount without currency for spreadsheets: 1234,50 (German) or 1234.50."""
-    sign = "-" if minor < 0 else ""
-    whole, cents = divmod(abs(minor), 100)
-    return f"{sign}{whole}{',' if lang == 'de' else '.'}{cents:02d}"
+@club_settings.on_currency_change
+def currency_changing(s: Session, old: str, new: str) -> None:
+    """The club's currency changes (club_currency_update): refused once anything was booked or counted in the old one
+    (a cash book keeps its amounts); otherwise the opening balances move to the new minor unit."""
+    if s.scalar(select(PcEntry.id).limit(1)) is not None or s.scalar(select(PcCount.id).limit(1)) is not None:
+        raise CommandError("pc_currency_locked", 409, old)
+    if money.minor_units(old) != money.minor_units(new):
+        for box in s.scalars(select(PcBox)):
+            box.opening_balance = money.convert(box.opening_balance, old, new)
 
 
 # --- who sees which box ----------------------------------------------------------------------------------------------
@@ -147,19 +125,17 @@ def balance(s: Session, box: PcBox, before: str | None = None, upto: str | None 
 
 
 def check_not_negative(s: Session, box: PcBox) -> None:
-    """Refuse when the book of `box` would go below zero on any day (unless the box allows it). Checked at the end of
-    each day: entries of one day count together, whatever order they were booked in."""
+    """Refuse when the book of `box` would go below zero after any entry, in book order (day, then number), unless the
+    box allows it: cash cannot be negative at any moment, so an expense booked before the day's income is refused
+    even when the day ends above zero (book the income first)."""
     if box.allow_negative:
         return
     s.flush()
     running = box.opening_balance
-    days: dict[str, int] = {}
     for e in ordered(s, box.id):
         running += e.signed
-        days[e.day] = running
-    for day, value in days.items():
-        if value < 0:
-            raise CommandError("pc_negative", 409, box.name, day)
+        if running < 0:
+            raise CommandError("pc_negative", 409, box.name, e.day)
 
 
 def last_count(s: Session, box_id: int) -> PcCount | None:
@@ -184,13 +160,26 @@ def next_number(box: PcBox) -> int:
 
 
 def add_entry(ctx: Context, box: PcBox, *, day: date, direction: str, amount: int, kind: str, text: str,
-              category_id: int | None = None, reverses_id: int | None = None) -> PcEntry:
+              category_id: int | None = None, reverses_id: int | None = None, editable: bool = True) -> PcEntry:
+    """Book an entry with the box's next number. Text, category and receipt may change until `editable_until`: the
+    club's lock days of today (`editable` False: never; reversals, transfers' and counts' entries)."""
+    booked = utcnow()
+    days = load_settings(ctx.session).lock_days if editable else 0
+    until = (datetime.fromisoformat(booked) + timedelta(days=days)).isoformat()
     entry = PcEntry(box_id=box.id, number=next_number(box), day=day.isoformat(), direction=direction, amount=amount,
                     kind=kind, text=text, category_id=category_id, reverses_id=reverses_id,
-                    created_by=actor_name(ctx), created_by_user_id=ctx.user_id)
+                    created_by=actor_name(ctx), created_by_user_id=ctx.user_id, created_at=booked,
+                    editable_until=until)
     ctx.session.add(entry)
     ctx.session.flush()
     return entry
+
+
+def record_change(ctx: Context, entry: PcEntry, field: str, old: str, new: str) -> None:
+    """Keep what a change of text, category or receipt replaced (pc_entry_change, never deleted)."""
+    if old != new:
+        ctx.session.add(PcEntryChange(entry_id=entry.id, field=field, old_value=old, new_value=new,
+                                      changed_by=actor_name(ctx)))
 
 
 def actor_name(ctx: Context) -> str:
@@ -213,7 +202,6 @@ class BookState:
 
     upto_number: int  # the last cash count covered entries up to this number
     reversed_ids: set[int]
-    lock_days: int
     closed: bool
 
 
@@ -222,31 +210,101 @@ def book_state(s: Session, box: PcBox) -> BookState:
     reversed_ids = set(s.scalars(select(PcEntry.reverses_id).where(PcEntry.box_id == box.id,
                                                                   PcEntry.reverses_id.is_not(None))))
     return BookState(count.upto_number if count else 0, {i for i in reversed_ids if i is not None},
-                     load_settings(s).lock_days, box.closed_on is not None)
+                     box.closed_on is not None)
+
+
+def _utc(stamp: str) -> datetime:
+    moment = datetime.fromisoformat(stamp)
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
 
 
 def fixed_reason(e: PcEntry, state: BookState, now: datetime | None = None) -> str:
     """Why an entry's text, category and receipt can no longer be changed ("" while they can): closed, counted,
-    reversed (or a reversal itself), or older than the lock days."""
+    reversed (or a reversal itself), or past the `editable_until` set when it was booked."""
     if state.closed:
         return "closed"
     if e.number <= state.upto_number:
         return "counted"
     if e.id in state.reversed_ids or e.reverses_id is not None:
         return "reversed"
-    booked = datetime.fromisoformat(e.created_at)
-    if booked.tzinfo is None:
-        booked = booked.replace(tzinfo=UTC)
-    if (now or datetime.now(UTC)) - booked >= timedelta(days=state.lock_days):
+    if not e.editable_until or (now or datetime.now(UTC)) >= _utc(e.editable_until):
         return "locked"
     return ""
 
 
+def booked_today(e: PcEntry) -> bool:
+    """The entry was booked today (the club's day): only then may its receipt be replaced."""
+    return dates.local(e.created_at).date() == today()
+
+
 # --- receipts --------------------------------------------------------------------------------------------------------
 
-def receipt_from_data_url(value: str, name: str) -> tuple[bytes, str, str]:
-    """A receipt as sent (data URL): a PDF as it is (checked by its first bytes and its end), a picture made anew
-    without metadata like the website's photos (Pillow). Returns data, media type and file name."""
+MAX_PDF_PAGES = 50  # a receipt, a delivery note, an invoice with its terms; not a book
+# PDF names that run something, open something, or carry files (checked on every object the document reaches)
+_PDF_FORBIDDEN = {"/JavaScript", "/JS", "/Launch", "/EmbeddedFile", "/EmbeddedFiles", "/OpenAction", "/AA",
+                  "/RichMedia", "/XFA"}
+
+
+@dataclass
+class Receipt:
+    data: bytes
+    media_type: str
+    name: str
+
+
+def _check_pdf(raw: bytes) -> None:
+    """A receipt PDF is stored as it is (never rewritten), so it is checked strictly first: one PDF from the first
+    byte to its last %%EOF (nothing appended, not also a ZIP or a web page), readable by pypdf in strict mode, not
+    encrypted, 1 to MAX_PDF_PAGES pages, and no object reachable from it that runs scripts, launches programs, acts
+    on opening or embeds files."""
+    from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
+    from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject
+
+    if not re.match(rb"%PDF-[12]\.\d", raw) or not raw.rstrip().endswith(b"%%EOF"):
+        raise CommandError("pc_bad_receipt", 400)  # cut off on the way, something appended, or not a PDF at all
+    head = raw[:4096].lower()
+    if b"<html" in head or b"<script" in head or b"<svg" in head:
+        raise CommandError("pc_bad_receipt", 400)  # a page a browser would also show
+    if zipfile.is_zipfile(io.BytesIO(raw)):
+        raise CommandError("pc_bad_receipt", 400)  # also a ZIP (a polyglot)
+    try:
+        reader = PdfReader(io.BytesIO(raw), strict=True)
+        if reader.is_encrypted:
+            raise CommandError("pc_receipt_encrypted", 400)
+        pages = len(reader.pages)
+        if pages < 1:
+            raise CommandError("pc_bad_receipt", 400)
+        if pages > MAX_PDF_PAGES:
+            raise CommandError("pc_receipt_pages", 400, MAX_PDF_PAGES)
+        seen: set[tuple[int, int]] = set()
+        todo: list[object] = [reader.trailer]
+        while todo:
+            obj = todo.pop()
+            if isinstance(obj, IndirectObject):
+                key = (obj.idnum, obj.generation)
+                if key in seen:
+                    continue
+                seen.add(key)
+                obj = obj.get_object()
+            if isinstance(obj, DictionaryObject):  # also the dictionary of a stream
+                for name, value in obj.items():
+                    if name in _PDF_FORBIDDEN or value in ("/JavaScript", "/Launch"):
+                        raise CommandError("pc_receipt_active", 400)
+                    todo.append(value)
+            elif isinstance(obj, ArrayObject):
+                todo.extend(obj)
+            if len(seen) > 100_000:
+                raise CommandError("pc_bad_receipt", 400)
+    except CommandError:
+        raise
+    except (PyPdfError, ValueError, KeyError, TypeError, AttributeError, RecursionError, OSError) as exc:
+        raise CommandError("pc_bad_receipt", 400) from exc
+
+
+def parse_receipt(value: str, name: str) -> Receipt:
+    """A receipt as sent (data URL), checked and made ready once: a PDF as it is (`_check_pdf`), a picture made anew
+    without metadata like the website's photos (Pillow)."""
     from ..homepage import images
 
     m = _DATA_URL.match(value or "")
@@ -264,33 +322,28 @@ def receipt_from_data_url(value: str, name: str) -> tuple[bytes, str, str]:
         raise CommandError("pc_receipt_too_large", 400, f"{MAX_RECEIPT // 1024 // 1024} MB")
     stem = re.sub(r"[^\w.-]+", "_", re.sub(r"\.[A-Za-z0-9]{1,5}$", "", name or ""))[:60].strip("._") or "receipt"
     if raw.startswith(b"%PDF-"):
-        if b"%%EOF" not in raw[-2048:]:
-            raise CommandError("pc_bad_receipt", 400)  # cut off on the way, or not a PDF at all
-        return raw, "application/pdf", f"{stem}.pdf"
+        _check_pdf(raw)
+        return Receipt(raw, "application/pdf", f"{stem}.pdf")
     try:
         pic = images.picture(raw)
     except CommandError as exc:
-        if exc.code in ("hp_heic", "hp_image_pixels"):
-            raise
+        if exc.code == "hp_heic":
+            raise CommandError("pc_receipt_heic", 400) from exc
+        if exc.code in ("hp_image_pixels", "hp_image_too_large"):
+            raise CommandError("pc_receipt_pixels", 400) from exc
         raise CommandError("pc_bad_receipt", 400) from exc
-    return pic.data, pic.media_type, f"{stem}.jpg"
+    return Receipt(pic.data, pic.media_type, f"{stem}.jpg")
 
 
-def store_receipt(s: Session, entry: PcEntry, data_url: str, name: str) -> None:
-    """Attach a receipt (replacing one there was): stored encrypted, a voucher may name people."""
-    data, media_type, file_name = receipt_from_data_url(data_url, name)
+def store_receipt(ctx: Context, entry: PcEntry, receipt: Receipt) -> None:
+    """Attach a receipt, stored encrypted (a voucher may name people). One there was (replaced on the day of booking)
+    goes, and the history keeps its name."""
+    s = ctx.session
     old = s.get(StoredFile, entry.receipt_file_id) if entry.receipt_file_id else None
-    row = filestore.store().save(s, file_name, media_type, data, True, f"pc_entry:{entry.id}")
+    row = filestore.store().save(s, receipt.name, receipt.media_type, receipt.data, True, f"pc_entry:{entry.id}")
     entry.receipt_file_id = row.id
     if old is not None:
-        s.flush()
-        filestore.delete(s, old)
-
-
-def remove_receipt(s: Session, entry: PcEntry) -> None:
-    old = s.get(StoredFile, entry.receipt_file_id) if entry.receipt_file_id else None
-    entry.receipt_file_id = None
-    if old is not None:
+        record_change(ctx, entry, "receipt", old.name, receipt.name)
         s.flush()
         filestore.delete(s, old)
 
