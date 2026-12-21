@@ -18,7 +18,7 @@ export interface Me {
 }
 
 /** Fixed roles (backend app/roles.py), in the order they are shown. */
-export const ROLES = ["board", "treasurer", "members", "messages", "backup"] as const;
+export const ROLES = ["board", "treasurer", "members", "messages", "homepage", "backup"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const me = ref<Me | null>(null);

@@ -24,7 +24,8 @@ the same notice on every page.
 - **No real data.** Public forms (sign-up, consent, cancellation, unsubscribe, mailbox password) show a notice "This is
   a demo, enter nothing real" that must be confirmed first. Only the demo's invented IBANs are taken (members, sign-ups,
   member import, the club's creditor account). The club's name, short name and logo stay; the colours may change. New
-  personal links (sign-up, consent, cancellation, mailbox password) are refused; the seeded ones work. Search engines
+  personal links (sign-up, consent, cancellation, mailbox password, the website's coach links) are refused; the seeded
+  ones work. On the website the layout and fonts may change, but not the own CSS, the hero texts or the description. Search engines
   are kept out (`robots.txt`, `X-Robots-Tag: noindex`).
 - **Limits.** Request bodies of at most `VH_DEMO_MAX_BODY` bytes (default 2 MB, counted as they arrive); at most 60
   changes a minute per address; once the data folder holds more than `VH_DEMO_MAX_DATA_MB` (default 200 MB) the demo
@@ -45,7 +46,9 @@ half-years with a child rate, a family rate and an admission fee, a final fee ru
 file, a payer without a mandate and one paying cash, an honorary member without fees, two sign-ups waiting for the
 board and an open sign-up link, consents including photos one place at a time, a cancellation, a former member, two
 messages, and for the mail module function addresses (board, treasurer, one per department) and a list (no
-mailboxes: the demo has no mail server). The colours are the demo club's own, the logo is the Vereinsheim mark drawn
+mailboxes: the demo has no mail server), and a website in the "classic" layout: start page, club and board page, a
+page per department, a calendar with three dates and a blog with two posts (photos show landscapes only, no people)
+and one coach link. The colours are the demo club's own, the logo is the Vereinsheim mark drawn
 in them.
 
 Everything is invented: addresses in invented towns, e-mail addresses under `example.org`, mobile numbers from

@@ -9,6 +9,7 @@ Every command route checks the command's `access` before its input is even read:
 - `public` and `link`: nothing here; `link` handlers check their personal token themselves.
 """
 
+import hashlib
 import inspect
 import ipaddress
 import logging
@@ -178,7 +179,9 @@ def _endpoint(cmd: Command):
             raise CommandError("demo_blocked", 403)
         result = await run_in_threadpool(run_new, cmd.name, payload, **caller_.model_dump())
         if isinstance(result, FileResult):
-            return _file_response(request, result)
+            return await run_in_threadpool(_file_response, request, result)
+        if cmd.cache and isinstance(result, BaseModel):
+            return _cached_json(request, result, cmd.cache)
         return result
 
     params = [inspect.Parameter("request", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=Request),
@@ -213,7 +216,17 @@ def _file_response(request: Request, f: FileResult) -> Response:
         path = f.path
         cleanup = BackgroundTask(path.unlink, missing_ok=True) if f.delete_after else None
         return FileResponse(path, media_type=f.media_type, headers=headers, background=cleanup)
-    return Response(f.content, media_type=f.media_type, headers=headers)
+    return Response(f.load() if f.load else f.content, media_type=f.media_type, headers=headers)
+
+
+def _cached_json(request: Request, result: BaseModel, seconds: int) -> Response:
+    """A public answer browsers may keep for a while and ask again with its ETag."""
+    body = result.model_dump_json().encode()
+    etag = f'"{hashlib.sha256(body).hexdigest()[:20]}"'
+    headers = {"ETag": etag, "Cache-Control": f"public, max-age={seconds}"}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+    return Response(body, media_type="application/json", headers=headers)
 
 
 def command_router() -> APIRouter:

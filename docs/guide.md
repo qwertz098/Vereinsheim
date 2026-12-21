@@ -179,6 +179,69 @@ After that Vereinsheim syncs by itself within a minute of a change and every hou
 - **Changing the domain:** change `VH_MAIL_DOMAIN` (and `VH_MAIL_HOST`) in `.env`, `docker compose up -d`, set the new DNS records, sync. All addresses change with it; the old domain stays on the mail server until it is removed there.
 - **Updates:** `docker compose pull && docker compose up -d`. Vereinsheim is built for Stalwart 1.x and warns on the overview when the server names another major version. After an update start the mail container once with `STALWART_UPDATE_ROLE_PERMISSIONS=1` (new permissions for roles), then without.
 - Objects Vereinsheim made on the mail server are marked `[vereinsheim]`; anything set up there by hand stays untouched. The mail server's management API is only reachable inside its own container network, and that network never reaches Vereinsheim's administration.
+## Website
+
+The module *Website* (Settings › Modules, off by default) gives the club its homepage at the public address: a start page, pages for the departments and anything else, a calendar, news with photos, imprint and privacy. Everything is edited under *Website* in the administration. Besides the board, accounts with the role *Website* may do this; they see members' names only to tag photos and to choose contacts.
+
+### Setting it up
+
+1. Switch the module on under *Settings › Modules*.
+2. *Website › Photos › Consents the website follows*: choose the consent for photos on the website and the one for being named as contact, or create them from the templates with one click. Without them, no photo with people is shown and no member appears as contact. Then ask members for them under *Consents*.
+3. *Website › Pages*: *Create start page* (the club's introduction), *Create calendar page* and *Create blog page*, a page per department (offered with a click) and the free pages. Tick *In the footer* for imprint and privacy.
+4. *Website › Design*: layout (*Classic*, *Magazine*, *Compact*), fonts, start picture with title and text, a description for search engines. Colours and logo come from *Settings › Club look*.
+5. Publish what is ready: *Save and publish*. Drafts are never public.
+
+### Addresses
+
+The addresses come from your page structure: the start page is `/`, a page `/fussball`, a page below it `/fussball/u12`. A post lives under its page (`/fussball/u12/derby-won`), a date under the calendar page (`/kalender/summer-party-2027-07-01`). The part of the address is made from the title and can be changed (*Address*); it is unique among the pages next to each other. A few names belong to the app itself (such as `admin`, `editor`, `join`, `p`) and cannot be used at the top.
+
+- **Renamed or moved:** the old address keeps working and leads to the new one, including the pages and posts below it. *Website › Pages › Old addresses* lists them; *Delete* stops one. A new page that takes an old address wins.
+- **Short links:** every page, post and date also has a permanent short link `/p/<code>` that never changes; it is shown with a *Copy* button in the administration and behind *Share* on each date. Use it for printed flyers and QR codes.
+- Deleted or unpublished: the address answers "not found"; a short link never shows unpublished content.
+
+### Pages in two levels
+
+Pages in the menu can have pages below them (a department's page with its groups' pages, or "About us" with "Board" and "History"). *Below the page* puts a page on the second level; the arrows change the order. On phones the menu opens with *Menu* and shows both levels.
+
+Every page has its content and can show a blog below it (*Show a blog below the content*): the posts living under it or put on it, and on a department's page every post of the department, the newest first. The blog page shows all posts.
+
+### Editing text
+
+Texts are written in Markdown or in the visual editor; *Text*, *Visual* and *Preview* switch between them. Headings, lists, quotes, links, tables and the club's own photos (*Insert into text* below a photo) are possible. HTML written into the text is shown as text, never run; pictures from other sites are not loaded.
+
+### Calendar
+
+*Website › Calendar › New date*: title, date, time (without time it lasts all day), last day for dates over several days, place (becomes a link to OpenStreetMap; no map is embedded), department, description, contact and an attachment (PDF or picture, up to 5 MB, e.g. an invitation).
+
+- **Contact:** a member chosen as contact is shown on the website (name, e-mail, phone) only if they agreed to being named as contact; otherwise only the text under *Contact for everybody*, e.g. the club's function address.
+- **Members only:** such dates never appear on the website or in the calendar subscription. There is no members' area yet, so they are only seen in the administration.
+- **Subscribe:** the calendar page shows *Subscribe* with a link and a QR code; the phone's calendar then shows the club's dates and keeps them up to date. The address is `/calendar.ics` (one department: `/calendar.ics?department=<address of its page>`).
+- **One date:** *Add to calendar* gives a file for one's own calendar; *Share* shows its short link and QR code.
+
+### News and photos
+
+*Website › Blog › New post*: title, summary, date, department, the page it lives under (automatic: its department's page, else the blog page), further pages that show it, and the text. Save, then add photos below.
+
+- The server makes every photo anew: at most 2600 pixels, a thumbnail, and without the place, time and camera details stored in it. iPhone photos in HEIC: choose them through the phone's photo app (it hands over JPEG), or the app says what to do.
+- **Tag everybody who can be recognised**: the line *N tagged* opens the list (untick to remove), type a name, or add a whole group (today's members of it). People given before uploading are tagged on every photo added then; *Tag these people on all photos of the post* copies them.
+- A photo is shown only when everybody tagged agreed to photos on the website (or *Nobody on it* is ticked) **and** a published page or post uses it. When someone withdraws consent, their photos disappear at once (browsers may keep a copy up to ten minutes).
+- *Website › Photos* lists the pictures for pages (start picture, page pictures) and every photo in a post that is not shown, with the reason.
+
+### Coaches write along
+
+Contact persons of departments and coaches or helpers of groups can write news and dates for their own departments on their phone:
+
+1. *Website › Coaches*: choose the person, tick the departments (only those where they are contact person or coach), *Make link*. Send the link or show the QR code; it is shown only once.
+2. The coach opens the link (`/editor`), writes a post or a date, adds photos and tags the people of their groups, and taps *Send for review*.
+3. *Website › Overview* shows what waits: *Publish*, or *Send back* with a note the coach sees. A decision applies to the version you saw: if the coach changed something meanwhile, reload and decide again.
+
+While a contribution waits, the coach cannot change it; *Take back to change* makes it a draft again. Once published, only the editors change it. A link stops working when the person leaves the club or is no longer contact person or coach anywhere; *Stop link* ends it at once. A link has limits (open contributions, photos per post, photos per day), so a lost link cannot do much.
+
+### Own CSS
+
+For advanced users, *Website › Design › Own CSS* changes the look further. It applies only to the public website: every rule is put under `.hp-site`; `@import`, `@font-face`, nesting, addresses other than the website's own photos and backslash escapes are refused. The administration, the sign-up portal and the consent pages are never affected.
+
+**Good to know:** search engines and link previews get the title, description and picture of each page and post; the readable address is the canonical one. Only published content is public; members-only dates and photos without consent never leave the administration.
 
 ## Settings
 
@@ -204,6 +267,7 @@ Everyone who works in the administration has their own login and one or more **r
 | Treasurer | fees, fee runs and SEPA files; changes bank data (IBAN, account holder, mandate); reads members, families and structure |
 | Membership | members, families, structure, sign-up portal, consents (and documents later) |
 | Messages | e-mails and WhatsApp (later); reads the member list, no bank data |
+| Website | the club's website: pages, calendar, news with photos, coaches' links; members' names only to tag photos and choose contacts |
 | Backup | backups, downloads of all data, restore, backup key and repository |
 
 - **Add:** fill in username, name, e-mail and a first password (at least 10 characters, twice), tick the roles, then *Add*. Tell the person the password; they change it under *My account*.

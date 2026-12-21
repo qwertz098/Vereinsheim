@@ -26,7 +26,9 @@ Demo zeigt diesen Hinweis auf jeder Seite.
   zeigen zuerst den Hinweis „Das ist eine Demo, bitte nichts Echtes eingeben“, der bestätigt werden muss. Angenommen
   werden nur die erfundenen IBANs der Demo (Mitglieder, Anmeldungen, Mitgliederimport, Gläubigerkonto des Vereins).
   Name, Kurzname und Logo des Vereins bleiben; die Farben lassen sich ändern. Neue persönliche Links (Anmeldung,
-  Zustimmung, Kündigung, Postfach-Passwort) werden abgelehnt; die angelegten funktionieren. Suchmaschinen bleiben
+  Zustimmung, Kündigung, Postfach-Passwort, Übungsleiter-Links der Website) werden abgelehnt; die angelegten
+  funktionieren. Auf der Website lassen sich Layout und Schriften ändern, nicht aber eigenes CSS, die Texte des
+  Titelbilds und die Beschreibung. Suchmaschinen bleiben
   draußen (`robots.txt`, `X-Robots-Tag: noindex`).
 - **Grenzen.** Anfragen mit höchstens `VH_DEMO_MAX_BODY` Bytes (Vorgabe 2 MB, gezählt, wie sie ankommen); höchstens 60
   Änderungen pro Minute je Adresse; enthält der Datenordner mehr als `VH_DEMO_MAX_DATA_MB` (Vorgabe 200 MB), nimmt die
@@ -49,7 +51,9 @@ Beitragsregeln für Halbjahre mit Kinder-, Familien- und Aufnahmebeitrag, ein ab
 Halbjahrs mit SEPA-Datei, ein Zahler ohne Mandat und einer, der bar zahlt, ein Ehrenmitglied ohne Beitrag, zwei
 Anmeldungen, die auf den Vorstand warten, und ein offener Anmeldelink, Zustimmungen samt Fotos je Ort, eine
 Kündigung, ein ehemaliges Mitglied, zwei Nachrichten und für das Mail-Modul Funktionsadressen (Vorstand, Kasse, je
-Bereich eine) und ein Verteiler (keine Postfächer: Die Demo hat keinen Mailserver). Die Farben sind die des
+Bereich eine) und ein Verteiler (keine Postfächer: Die Demo hat keinen Mailserver) sowie eine Website im Layout
+„klassisch“: Startseite, Verein und Vorstand, je Bereich eine Seite, ein Kalender mit drei Terminen und ein Blog mit
+zwei Beiträgen (Fotos zeigen nur Landschaften, keine Menschen) und ein Übungsleiter-Link. Die Farben sind die des
 Demo-Vereins, das Logo ist das Vereinsheim-Zeichen in diesen Farben.
 
 Alles ist erfunden: Adressen in erfundenen Orten, E-Mail-Adressen unter `example.org`, Handynummern aus Ofcoms Bereich

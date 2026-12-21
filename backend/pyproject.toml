@@ -24,6 +24,9 @@ dependencies = [
     # Git in pure Python for pushing backups to a repository (Apache-2.0 OR GPL-2.0-or-later: used under Apache-2.0;
     # no git program in the image)
     "dulwich>=1.2.22",
+    "markdown-it-py>=4",
+    # pictures of the website made anew (size, thumbnail, no metadata); MIT-CMU, accepted 2026-12-20
+    "pillow>=12",
 ]
 
 [dependency-groups]

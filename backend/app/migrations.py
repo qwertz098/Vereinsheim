@@ -12,6 +12,8 @@ import sqlite3
 
 from sqlalchemy import Engine
 
+from .homepage import schema as homepage_schema
+
 V1 = """
 CREATE TABLE setting (
     key TEXT PRIMARY KEY,
@@ -388,7 +390,8 @@ CREATE TABLE member_export (
 );
 """
 
-MIGRATIONS: list[str] = [V1]
+# The website's tables live with the module (app/homepage/schema.py).
+MIGRATIONS: list[str] = [V1 + homepage_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:

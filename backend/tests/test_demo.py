@@ -496,3 +496,42 @@ def test_exports_work_in_the_demo_and_go_with_a_reset(demo_env):
     demo.reset()
     assert not temporary.exists() or not any(p.is_file() for p in temporary.rglob("*"))
     assert c.get("/api/v1/exports/mine").json()["items"] == []
+
+
+# --- the website of the demo club -------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("lang", ["de", "en"])
+def test_the_demo_club_has_a_website(demo_env, lang, monkeypatch):
+    monkeypatch.setenv("VH_DEMO_LANG", lang)
+    config.settings.cache_clear()
+    c = _client()
+    public = {"X-Vereinsheim-Site": "public"}
+    site = c.get("/api/v1/public/homepage/site", headers=public).json()
+    assert site["layout"] == "classic" and site["calendar_path"] and site["blog_path"]
+    menu = {m["title"]: [x["title"] for x in m["children"]] for m in site["menu"]}
+    club, board = ("Verein", "Vorstand") if lang == "de" else ("Club", "Board")
+    assert menu[club] == [board]
+    departments = c.get("/api/v1/homepage/structure").json()["departments"]
+    assert {d["name"] for d in departments} <= set(menu)
+    home = c.get("/api/v1/public/homepage/resolve", params={"path": ""}, headers=public).json()["home"]
+    assert home["hero"] is not None and len(home["events"]) == 3 and len(home["posts"]) == 2
+    assert sum(1 for p in home["posts"] if p["cover"]) == 1  # one post with a photo, one without
+    photos = c.get("/api/v1/homepage/photos").json()["items"]
+    assert photos and all(p["no_people"] and not p["tags"] and p["public"] for p in photos)
+    cal = c.get("/api/v1/public/homepage/resolve", params={"path": site["calendar_path"]}, headers=public).json()
+    assert cal["page"]["kind"] == "calendar"
+    assert len(c.get("/api/v1/homepage/coaches").json()["items"]) == 1  # seeded; no new ones (next test)
+
+
+def test_the_demo_website_keeps_its_identity_and_makes_no_links(demo_env):
+    c = _client()
+    member_id = c.get("/api/v1/homepage/coaches").json()["items"][0]["member_id"]
+    department = c.get("/api/v1/homepage/coaches").json()["items"][0]["departments"][0]["id"]
+    r = c.post("/api/v1/homepage/coaches", json={"member_id": member_id, "department_ids": [department]})
+    assert r.status_code == 403 and r.json()["code"] == "demo_blocked"
+    for field, value in (("custom_css", "h1 { color: red }"), ("hero_title", "Bank login"),
+                         ("hero_text", "x"), ("description", "x")):
+        r = c.patch("/api/v1/homepage/design", json={field: value})
+        assert r.status_code == 403 and r.json()["code"] == "demo_blocked", field
+    assert c.patch("/api/v1/homepage/design", json={"layout": "magazine", "heading_font": "lora"}).status_code == 200
+    assert c.post("/api/v1/homepage/pages", json={"title": "Trial page"}).status_code == 200

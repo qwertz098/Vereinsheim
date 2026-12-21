@@ -59,6 +59,16 @@ TEMPLATES: list[tuple[str, dict[str, tuple[str, str]]]] = [
                "I agree that the club passes photos of me or of my child on to the local press, for example for "
                "reports on competitions. What the newspaper publishes is its own decision.\n\n" + _REVOKE_EN),
     }),
+    ("contact_public", {
+        "de": ("Als Ansprechpartner auf der Website",
+               "Ich bin einverstanden, dass der Verein mich auf seiner Website als Ansprechpartner nennt, zum "
+               "Beispiel bei einem Termin, mit Namen, E-Mail-Adresse und Telefonnummer. Im Internet veröffentlichte "
+               "Angaben können weltweit abgerufen und von Dritten kopiert werden.\n\n" + _REVOKE_DE),
+        "en": ("Named as contact on the website",
+               "I agree that the club names me as contact person on its website, for example for a date, with name, "
+               "e-mail address and phone number. Details published on the internet can be seen worldwide and copied "
+               "by others.\n\n" + _REVOKE_EN),
+    }),
     ("photos_print", {
         "de": ("Fotos in Vereinszeitung und Aushang",
                "Ich bin einverstanden, dass Fotos von mir bzw. von meinem Kind in der Vereinszeitung, in Flyern und "

@@ -16,7 +16,7 @@ from collections.abc import Collection, Iterable
 from typing import Literal, get_args
 
 # The roles, in the order the web app lists them (frontend/src/session.ts has the same list).
-Role = Literal["board", "treasurer", "members", "messages", "backup"]
+Role = Literal["board", "treasurer", "members", "messages", "homepage", "backup"]
 ROLES: tuple[str, ...] = get_args(Role)
 
 ANY = "any"  # every signed-in administrator (their own account, version facts)
@@ -32,6 +32,8 @@ RIGHTS: dict[str, frozenset[str]] = {
     "bank.write": frozenset({"board", "treasurer", "members"}),
     "fees": frozenset({"board", "treasurer"}),  # fees, admission fees, fee runs, SEPA files, later payments, cash
     "messages": frozenset({"board", "messages"}),  # e-mails and WhatsApp
+    # the club's website: pages, calendar, blog, photos with their tags, coaches' links (Kristian: Rolle "Homepage")
+    "homepage": frozenset({"board", "homepage"}),
     "backup": frozenset({"backup"}),  # backups, restore, backup key and targets
     # member list exports, presets, statistics settings (Kristian: membership role too, "Ja, ohne Bankdaten")
     "exports": frozenset({"board", "treasurer", "members"}),
@@ -56,6 +58,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "payments": ("fees", "fees"),
     "cash": ("fees", "fees"),
     "messages": ("messages", "messages"),
+    "homepage": ("homepage", "homepage"),
     "mail": ("club", "club"),  # the club's own mail server: addresses, mailboxes, DNS; board only
     "backup": ("backup", "backup"),
     "exports": ("exports", "exports"),

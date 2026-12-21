@@ -179,6 +179,69 @@ Danach gleicht Vereinsheim selbst ab, innerhalb einer Minute nach einer Änderun
 - **Domain wechseln:** `VH_MAIL_DOMAIN` (und `VH_MAIL_HOST`) in `.env` ändern, `docker compose up -d`, die neuen DNS-Einträge setzen, abgleichen. Alle Adressen ändern sich mit; die alte Domain bleibt auf dem Mailserver, bis sie dort entfernt wird.
 - **Updates:** `docker compose pull && docker compose up -d`. Vereinsheim ist für Stalwart 1.x gebaut und warnt im Überblick, wenn der Server eine andere Hauptversion meldet. Nach einem Update den Mail-Container einmal mit `STALWART_UPDATE_ROLE_PERMISSIONS=1` starten (neue Rechte für Rollen), danach ohne.
 - Was Vereinsheim auf dem Mailserver angelegt hat, ist mit `[vereinsheim]` markiert; was dort von Hand eingerichtet wurde, bleibt unberührt. Die Verwaltungs-API des Mailservers ist nur in seinem eigenen Container-Netz erreichbar, und dieses Netz erreicht nie die Verwaltung von Vereinsheim.
+## Homepage
+
+Das Modul *Homepage* (Einstellungen › Module, anfangs aus) gibt dem Verein seine Homepage unter der öffentlichen Adresse: eine Startseite, Seiten für die Bereiche und alles Weitere, einen Kalender, Neuigkeiten mit Fotos, Impressum und Datenschutz. Bearbeitet wird alles unter *Homepage* in der Verwaltung. Außer dem Vorstand dürfen das Konten mit der Rolle *Homepage*; sie sehen Namen von Mitgliedern nur, um Fotos zu markieren und Kontakte zu wählen.
+
+### Einrichten
+
+1. Das Modul unter *Einstellungen › Module* einschalten.
+2. *Homepage › Fotos › Einwilligungen, nach denen sich die Homepage richtet*: die Einwilligung für Fotos auf der Homepage und die für die Nennung als Kontakt wählen, oder sie mit einem Klick aus den Vorlagen anlegen. Ohne sie wird kein Foto mit Personen gezeigt und kein Mitglied als Kontakt genannt. Dann unter *Zustimmungen* die Mitglieder danach fragen.
+3. *Homepage › Seiten*: *Startseite anlegen* (die Vorstellung des Vereins), *Kalenderseite anlegen* und *Blog-Seite anlegen*, eine Seite je Bereich (mit einem Klick angeboten) und die freien Seiten. Bei Impressum und Datenschutz *In der Fußzeile* ankreuzen.
+4. *Homepage › Gestaltung*: Aufbau (*Klassisch*, *Magazin*, *Kompakt*), Schriften, Startbild mit Titel und Text, eine Beschreibung für Suchmaschinen. Farben und Logo kommen aus *Einstellungen › Aussehen*.
+5. Was fertig ist, veröffentlichen: *Speichern und veröffentlichen*. Entwürfe sind nie öffentlich.
+
+### Adressen
+
+Die Adressen ergeben sich aus eurer Seitenstruktur: Die Startseite ist `/`, eine Seite `/fussball`, eine Seite darunter `/fussball/u12`. Ein Beitrag steht unter seiner Seite (`/fussball/u12/derby-gewonnen`), ein Termin unter der Kalenderseite (`/kalender/sommerfest-2027-07-01`). Der Teil der Adresse entsteht aus dem Titel und lässt sich ändern (*Adresse*); er ist unter nebeneinanderliegenden Seiten eindeutig. Einige Namen gehören der App selbst (etwa `admin`, `editor`, `join`, `p`) und sind oben nicht möglich.
+
+- **Umbenannt oder verschoben:** Die alte Adresse funktioniert weiter und leitet zur neuen, auch für die Seiten und Beiträge darunter. *Homepage › Seiten › Alte Adressen* zeigt sie; *Löschen* beendet eine Weiterleitung. Eine neue Seite, die eine alte Adresse bekommt, hat Vorrang.
+- **Kurzlinks:** Jede Seite, jeder Beitrag und jeder Termin hat zusätzlich einen dauerhaften Kurzlink `/p/<code>`, der sich nie ändert; in der Verwaltung mit *Kopieren*, bei jedem Termin hinter *Teilen*. Gut für gedruckte Flyer und QR-Codes.
+- Gelöscht oder nicht veröffentlicht: Die Adresse antwortet „nicht gefunden“; ein Kurzlink zeigt nie Unveröffentlichtes.
+
+### Seiten in zwei Ebenen
+
+Seiten im Menü können Seiten darunter haben (die Seite eines Bereichs mit den Seiten seiner Gruppen, oder „Über uns“ mit „Vorstand“ und „Geschichte“). *Unter der Seite* setzt eine Seite auf die zweite Ebene; die Pfeile ändern die Reihenfolge. Auf dem Handy öffnet *Menü* das Menü mit beiden Ebenen.
+
+Jede Seite hat ihren Inhalt und kann darunter einen Blog zeigen (*Unter dem Inhalt einen Blog zeigen*): die Beiträge, die unter ihr stehen oder ihr zugeordnet sind, und auf der Seite eines Bereichs alle Beiträge des Bereichs, die neuesten zuerst. Die Blog-Seite zeigt alle Beiträge.
+
+### Texte bearbeiten
+
+Texte entstehen in Markdown oder im visuellen Editor; *Text*, *Visuell* und *Vorschau* wechseln. Möglich sind Überschriften, Listen, Zitate, Links, Tabellen und die eigenen Fotos des Vereins (*In den Text einfügen* unter einem Foto). HTML im Text erscheint als Text und wird nie ausgeführt; Bilder von anderen Seiten werden nicht geladen.
+
+### Kalender
+
+*Homepage › Kalender › Neuer Termin*: Titel, Datum, Uhrzeit (ohne Uhrzeit ganztägig), letzter Tag bei mehrtägigen Terminen, Ort (wird zum Link auf OpenStreetMap; es wird keine Karte eingebettet), Bereich, Beschreibung, Kontakt und ein Anhang (PDF oder Bild, bis 5 MB, z. B. eine Einladung).
+
+- **Kontakt:** Ein Mitglied als Kontakt erscheint auf der Homepage (Name, E-Mail, Telefon) nur, wenn es der Nennung als Kontakt zugestimmt hat; sonst nur der Text unter *Kontakt für alle*, z. B. die Funktionsadresse des Vereins.
+- **Nur für Mitglieder:** Solche Termine erscheinen nie auf der Homepage und nie im Kalender-Abo. Einen Mitgliederbereich gibt es noch nicht; sie sind nur in der Verwaltung zu sehen.
+- **Abonnieren:** Die Kalenderseite zeigt *Abonnieren* mit Link und QR-Code; der Kalender des Handys zeigt dann die Termine des Vereins und hält sie aktuell. Die Adresse ist `/calendar.ics` (ein Bereich: `/calendar.ics?department=<Adresse seiner Seite>`).
+- **Ein Termin:** *In den Kalender* gibt eine Datei für den eigenen Kalender; *Teilen* zeigt seinen Kurzlink und QR-Code.
+
+### Neuigkeiten und Fotos
+
+*Homepage › Blog › Neuer Beitrag*: Titel, Kurzfassung, Datum, Bereich, die Seite, unter der er steht (automatisch: Seite seines Bereichs, sonst die Blog-Seite), weitere Seiten, die ihn zeigen, und der Text. Speichern, dann darunter Fotos hinzufügen.
+
+- Der Server macht jedes Foto neu: höchstens 2600 Pixel, ein Vorschaubild, ohne Ort, Zeit und Kameradaten. iPhone-Fotos im HEIC-Format über die Fotos-App des Handys wählen (sie gibt JPEG weiter), sonst sagt die App, was zu tun ist.
+- **Alle markieren, die man erkennt**: Die Zeile *N markiert* öffnet die Liste (Häkchen weg entfernt), Namen eintippen oder eine ganze Gruppe hinzufügen (ihre heutigen Mitglieder). Vor dem Hochladen angegebene Personen werden auf jedem dann hinzugefügten Foto markiert; *Diese Personen auf allen Fotos des Beitrags markieren* überträgt sie.
+- Ein Foto erscheint nur, wenn alle Markierten Fotos auf der Homepage erlaubt haben (oder *Niemand darauf* angekreuzt ist) **und** eine veröffentlichte Seite oder ein Beitrag es zeigt. Widerruft jemand, verschwinden seine Fotos sofort (Browser behalten eine Kopie höchstens zehn Minuten).
+- *Homepage › Fotos* zeigt die Bilder für Seiten (Startbild, Bilder von Seiten) und jedes Foto in einem Beitrag, das nicht gezeigt wird, mit dem Grund.
+
+### Übungsleiter schreiben mit
+
+Ansprechpartner von Bereichen und Übungsleiter oder Helfer von Gruppen können am Handy Neuigkeiten und Termine für ihre eigenen Bereiche schreiben:
+
+1. *Homepage › Übungsleiter*: Person wählen, Bereiche ankreuzen (nur die, in denen sie Ansprechpartner oder Übungsleiter ist), *Link erzeugen*. Den Link schicken oder den QR-Code zeigen; er ist nur einmal sichtbar.
+2. Der Übungsleiter öffnet den Link (`/editor`), schreibt einen Beitrag oder Termin, fügt Fotos hinzu, markiert die Personen seiner Gruppen und tippt *Zur Prüfung senden*.
+3. *Homepage › Übersicht* zeigt, was wartet: *Veröffentlichen* oder *Zurückgeben* mit einem Hinweis, den der Übungsleiter sieht. Eine Entscheidung gilt für den Stand, den ihr gesehen habt: Hat der Übungsleiter inzwischen etwas geändert, neu laden und noch einmal entscheiden.
+
+Solange ein Beitrag wartet, kann der Übungsleiter ihn nicht ändern; *Zum Ändern zurückholen* macht ihn wieder zum Entwurf. Nach dem Veröffentlichen ändert nur noch die Redaktion. Ein Link hört auf zu funktionieren, wenn die Person austritt oder nirgends mehr Ansprechpartner oder Übungsleiter ist; *Link sperren* beendet ihn sofort. Ein Link hat Grenzen (offene Beiträge, Fotos je Beitrag, Fotos je Tag), damit ein verlorener Link wenig anrichten kann.
+
+### Eigenes CSS
+
+Für Fortgeschrittene ändert *Homepage › Gestaltung › Eigenes CSS* das Aussehen weiter. Es gilt nur für die öffentliche Homepage: Jede Regel steht unter `.hp-site`; `@import`, `@font-face`, Verschachtelung, Adressen außer den eigenen Fotos der Homepage und Escapes mit Backslash werden abgelehnt. Verwaltung, Aufnahmeportal und Zustimmungsseiten bleiben immer unberührt.
+
+**Gut zu wissen:** Suchmaschinen und Link-Vorschauen bekommen Titel, Beschreibung und Bild jeder Seite und jedes Beitrags; maßgeblich ist die lesbare Adresse. Öffentlich ist nur Veröffentlichtes; Termine nur für Mitglieder und Fotos ohne Einwilligung verlassen nie die Verwaltung.
 
 ## Einstellungen
 
@@ -204,6 +267,7 @@ Wer in der Verwaltung arbeitet, hat ein eigenes Login und eine oder mehrere **Ro
 | Kasse | Beiträge, Beitragsläufe und SEPA-Dateien; ändert Bankdaten (IBAN, Kontoinhaber, Mandat); liest Mitglieder, Familien und Struktur |
 | Mitgliederverwaltung | Mitglieder, Familien, Struktur, Aufnahmeportal, Zustimmungen (später Dokumente) |
 | Nachrichten | E-Mails und WhatsApp (später); liest die Mitgliederliste, keine Bankdaten |
+| Homepage | die Homepage des Vereins: Seiten, Kalender, Neuigkeiten mit Fotos, Links für Übungsleiter; Namen von Mitgliedern nur zum Markieren und für Kontakte |
 | Sicherung | Sicherungen, Download aller Daten, Zurückspielen, Sicherungsschlüssel und Repository |
 
 - **Hinzufügen:** Benutzername, Name, E-Mail und ein erstes Passwort (mindestens 10 Zeichen, zweimal), Rollen ankreuzen, dann *Hinzufügen*. Das Passwort der Person mitteilen; sie ändert es unter *Mein Konto*.

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -57,6 +57,11 @@ def load_commands() -> None:
     from . import structure as _structure  # noqa: F401
     from . import system as _system  # noqa: F401
     from . import worker as _worker  # noqa: F401
+    from .homepage import admin as _hp_admin  # noqa: F401
+    from .homepage import coach as _hp_coach  # noqa: F401
+    from .homepage import design as _hp_design  # noqa: F401
+    from .homepage import public as _hp_public  # noqa: F401
+    from .homepage import topics as _hp_topics  # noqa: F401
 
 
 def create_app() -> FastAPI:
@@ -144,6 +149,9 @@ def create_app() -> FastAPI:
             # the demo is no club's site: search engines keep out (with X-Robots-Tag on every answer, demogate.py)
             return Response("User-agent: *\nDisallow: /\n", media_type="text/plain")
 
+    from .homepage import seo
+
+    seo.install(app)  # /calendar.ics of the club's website
     if cfg.web_dir and cfg.web_dir.is_dir():
         mount_web(app, cfg.web_dir)
     return app
@@ -190,7 +198,7 @@ def mount_web(app: FastAPI, web_dir: Path) -> None:
             return index.read_text(encoding="utf-8")
 
     @app.get("/{path:path}", include_in_schema=False)
-    def spa(path: str) -> Response:
+    def spa(path: str, request: Request) -> Response:
         if path.startswith("api/"):
             return NOT_FOUND()
         candidate = (web_dir / path).resolve()
@@ -199,7 +207,9 @@ def mount_web(app: FastAPI, web_dir: Path) -> None:
             return NOT_FOUND()
         if path and path != "index.html" and candidate.is_file() and candidate.is_relative_to(root):
             return FileResponse(candidate)
-        return HTMLResponse(page(), headers={"Cache-Control": "no-cache"})
+        from .homepage import seo  # the website: its addresses, redirects, page heads and /calendar.ics
+
+        return seo.respond(request, path, page)
 
 
 class SecurityHeaders:

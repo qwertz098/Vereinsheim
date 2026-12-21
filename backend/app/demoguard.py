@@ -39,12 +39,16 @@ TEST_IBANS = (
 # restore or hand out files (disk, and they would leave the demo's data on someone's machine as real-looking files).
 REFUSED = frozenset({
     "admin_user_create", "admin_user_update", "admin_user_delete", "api_token_create", "api_token_delete",
-    "join_link_create", "consent_links_create", "cancel_link_create", "mail_mailbox_link", "mail_mailbox_create",
+    "join_link_create", "consent_links_create", "cancel_link_create", "homepage_coach_link_create",
+    "mail_mailbox_link", "mail_mailbox_create",
     "mail_mailbox_password", "mail_server_setup", "mail_connect",
     "backup_restore", "backup_download_prepare", "backup_download_get", "backup_key_set", "backup_ssh_key_create",
     "backup_settings_update", "backup_push", "backup_repo_test", "backup_run", "backup_test",
 })
 LOOK_FIELDS = frozenset({"name", "short_name", "logo", "icon"})  # colours may change, the identity may not
+# the website's design: layout, fonts and pictures may change; own CSS and the texts over the start picture and in
+# search results could make the demo's domain pass for someone else's site
+DESIGN_FIELDS = frozenset({"custom_css", "hero_title", "hero_text", "description"})
 
 
 class Blocked(ConnectionRefusedError):
@@ -82,6 +86,8 @@ def refused(name: str, fields: Any) -> bool:
         return True
     if name == "club_look_update":
         return bool(LOOK_FIELDS & set(fields))
+    if name == "homepage_design_update":
+        return bool(DESIGN_FIELDS & set(fields))
     if name == "me_update":  # the language switch only
         return bool(set(fields) - {"language"})
     return False

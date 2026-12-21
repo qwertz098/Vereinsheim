@@ -258,7 +258,8 @@ def test_editorial_correction_keeps_answers_and_retired_topics_are_not_asked(adm
 
 def test_photo_templates_can_be_published(admin):
     items = admin.get("/api/v1/consents/templates").json()["items"]
-    assert [x["topic"] for x in items] == ["photos", "photos_website", "photos_social", "photos_press", "photos_print"]
+    assert [x["topic"] for x in items] == ["photos", "photos_website", "photos_social", "photos_press",
+                                           "contact_public", "photos_print"]
     assert all(set(x["content"]) == {"en", "de"} for x in items)
     tpl = items[1]
     r = admin.post("/api/v1/consents/texts", json={"topic": tpl["topic"], "content": tpl["content"]})

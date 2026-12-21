@@ -83,6 +83,7 @@ class FileResult:
     headers: dict[str, str] = field(default_factory=dict)  # extra answer headers (they win over the defaults)
     path: Path | None = None  # set: send this file instead of `content` (large files, streamed from disk)
     delete_after: bool = False  # remove `path` once it is sent (a temporary file)
+    load: Callable[[], bytes] | None = None  # read the bytes only when needed (not for a 304), instead of `content`
 
 
 @dataclass
@@ -99,6 +100,7 @@ class Command:
     audit: bool
     tags: list[str] = field(default_factory=list)
     right: str = "club"  # what an administrator needs to run it (roles.py)
+    cache: int = 0  # public JSON answers browsers may keep this many seconds (with an ETag)
 
 
 REGISTRY: dict[str, Command] = {}
@@ -117,6 +119,7 @@ def command(
     audit: bool | None = None,
     tag: str = "general",
     right: str | None = None,
+    cache: int = 0,
 ):
     """Register the decorated function `handler(ctx, payload) -> output` as a command. `write` defaults to every
     method but GET; `audit` (an entry in the audit log) to `write`. Set `audit=True` on reads of sensitive data.
@@ -135,7 +138,7 @@ def command(
         if needs not in roles.RIGHTS:
             raise RuntimeError(f"{name}: unknown right {needs}")
         REGISTRY[name] = Command(name, summary, input, output, fn, m, path, access, writes,
-                                 writes if audit is None else audit, [tag], needs)
+                                 writes if audit is None else audit, [tag], needs, cache)
         return fn
 
     return deco

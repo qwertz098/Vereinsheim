@@ -16,10 +16,10 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
 - **Dependencies:** newest versions, no pins in manifests (`uv.lock` and `package-lock.json` are committed); resolve
   incompatibilities instead of pinning old versions. Licences MIT, Apache-2.0, BSD, ISC, Zlib only (fonts OFL),
   checked by `scripts/check_licenses.py` (image build) and `frontend/scripts/check-licenses.mjs` (web build).
-  Exceptions: cffi (MIT-0, via cryptography); certifi and pathspec (MPL-2.0) only as build tools of the documentation
-  (dependency group `docs`, `check_licenses.py --docs`, never shipped); TypeScript comes as
-  `@typescript/typescript6` because vue-tsc needs the JavaScript API that TypeScript 7 does not have (decisions
-  2026-12-20).
+  Exceptions: cffi (MIT-0, via cryptography); Pillow (MIT-CMU, accepted by Kristian 2026-12-20); certifi and
+  pathspec (MPL-2.0) only as build tools of the documentation (dependency group `docs`, `check_licenses.py --docs`,
+  never shipped); TypeScript comes as `@typescript/typescript6` because vue-tsc needs the JavaScript API that
+  TypeScript 7 does not have (decisions 2026-12-20).
 - **Containers:** `compose.yaml` runs everything; built image `${REGISTRY:-local}/vereinsheim-app:${TAG:-latest}`
   (API and web app in one), plus Caddy. `start.bat` starts locally, `deploy.bat <host> <port>` pushes to the
   registry, `deploy-verknuepfung.bat` makes the desktop shortcut. SQLite in the volume `data` (no database
@@ -33,6 +33,12 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   (`app/settings.py`), not code.
 - **Modules:** everything but the member list is an optional module (`app/modules.py`); a module's commands call
   `modules.require(ctx, "<module>")` first, the app hides switched-off modules.
+- **Website:** module "homepage" in `backend/app/homepage/` (its tables in `schema.py`, appended to migration 1;
+  its server texts in `messages.py`; right "homepage" in `roles.py`). Addresses come from the page structure
+  (`paths.py`: resolve, redirects of old addresses, short links `/p/<code>`, reserved names); public pages are one
+  catch-all route in `frontend/src/views/site/`, editing in `views/homepage/`. Markdown is rendered on the server
+  (`markdown.py`, no raw HTML); pictures are made anew with Pillow (`images.py`); a photo is public only when
+  published content uses it and everybody tagged agreed (`consent.py`, topics chosen in `topics.py`).
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in

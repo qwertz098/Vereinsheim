@@ -1,5 +1,7 @@
 <script setup lang="ts">
-// Pick a member by typing part of the name, number or place (search as you type, today's members only).
+// Pick a member by typing part of the name, number or place (search as you type, today's members only). `search`
+// replaces the member search (the website asks its own: names only, also through a coach's link); `detail` then
+// says what is shown beside the name.
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -8,7 +10,14 @@ import { useLatest } from "../composables";
 import type { MemberHit } from "../types";
 import ErrorNote from "./ErrorNote.vue";
 
-const props = defineProps<{ label: string; placeholder?: string; exclude?: number[]; showFamily?: boolean }>();
+const props = defineProps<{
+  label: string;
+  placeholder?: string;
+  exclude?: number[];
+  showFamily?: boolean;
+  search?: (q: string) => Promise<{ items: MemberHit[] }>;
+  detail?: (m: MemberHit) => string;
+}>();
 const emit = defineEmits<{ pick: [member: MemberHit] }>();
 const { t } = useI18n();
 const query = ref("");
@@ -16,7 +25,7 @@ const hits = ref<MemberHit[]>([]);
 const open = ref(false);
 const active = ref(0);
 const search = useLatest(
-  () => api.get<{ items: MemberHit[] }>("/members/search", { q: query.value.trim(), limit: 8 }),
+  () => (props.search ? props.search(query.value.trim()) : api.get<{ items: MemberHit[] }>("/members/search", { q: query.value.trim(), limit: 8 })),
   (page) => {
     hits.value = page.items.filter((m) => !props.exclude?.includes(m.id));
     active.value = 0;
@@ -78,7 +87,8 @@ function key(event: KeyboardEvent): void {
         @mousedown.prevent="choose(m)"
       >
         {{ m.last_name }}, {{ m.first_name }}
-        <span class="muted">
+        <span v-if="detail" class="muted">{{ detail(m) }}</span>
+        <span v-else class="muted">
           {{ [m.member_no && `#${m.member_no}`, m.city, showFamily && m.family ? `${t("families.family")}: ${m.family.name}` : ""].filter(Boolean).join(" · ") }}
         </span>
       </li>

@@ -6,7 +6,17 @@ import { can, loadMe, me } from "./session";
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: "/", name: "home", component: () => import("./views/PublicHome.vue") },
+    {
+      // The club's website (module "homepage"); without it "/" is the small public start page.
+      path: "/",
+      component: () => import("./views/site/SiteLayout.vue"),
+      children: [
+        // Addresses come from the club's page structure; the server says what each shows (homepage_resolve).
+        { path: "", name: "home", component: () => import("./views/site/SiteView.vue") },
+        { path: ":path(.*)*", name: "site", component: () => import("./views/site/SiteView.vue") },
+      ],
+    },
+    { path: "/editor", name: "coach-homepage", component: () => import("./views/site/CoachView.vue") },
     { path: "/admin/login", name: "login", component: () => import("./views/LoginView.vue") },
     { path: "/join", name: "join", component: () => import("./views/public/JoinView.vue") },
     { path: "/consent", name: "consent", component: () => import("./views/public/ConsentView.vue") },
@@ -30,10 +40,10 @@ export const router = createRouter({
         { path: "messages/:tab?", name: "messages", component: () => import("./views/messages/MessagesView.vue"), meta: { right: "messages" } },
         { path: "reports/:tab?", name: "reports", component: () => import("./views/reports/ReportsView.vue"), meta: { right: "statistics" } },
         { path: "mail/:tab?", name: "mail", component: () => import("./views/mail/MailView.vue"), meta: { right: "club" } },
+        { path: "homepage/:tab?", name: "homepage", component: () => import("./views/homepage/HomepageView.vue"), meta: { right: "homepage" } },
         { path: "settings/:tab?", name: "settings", component: () => import("./views/SettingsView.vue") },
       ],
     },
-    { path: "/:rest(.*)*", name: "not-found", component: () => import("./views/NotFound.vue") },
   ],
 });
 

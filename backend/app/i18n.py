@@ -1206,6 +1206,19 @@ MESSAGES.update(MAIL_MESSAGES)  # the texts of the module "mail"
 MESSAGES.update(REPORT_MESSAGES)  # the texts of the module "exports"
 
 
+def _merge_module_texts() -> None:
+    """Texts of modules kept beside their code (one place per module, fewer clashes between branches)."""
+    from .homepage.messages import MESSAGES as homepage
+
+    for code, texts in homepage.items():
+        if code in MESSAGES:
+            raise RuntimeError(f"duplicate message {code}")
+        MESSAGES[code] = texts
+
+
+_merge_module_texts()
+
+
 def lang_of(accept_language: str | None) -> str:
     """The first supported language of an Accept-Language header, by q value; English if none fits."""
     best, best_q = DEFAULT, 0.0

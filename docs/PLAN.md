@@ -107,6 +107,10 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Editor umschaltbar zwischen Markdown und WYSIWYG.
 - Optional: Kalender als Abo-Link fürs Handy.
 - Beim Hochladen von Fotos warnt die App, wenn abgebildete Personen keine Foto-Einwilligung haben.
+- Personen auf Fotos von Hand markieren (Mitglieder oder ganze Gruppe), Gesichtserkennung später; Übungsleiter schreiben über einen persönlichen Link für ihren Bereich, die Redaktion (Rolle „Homepage“) prüft (ergänzt 20.12.2026).
+- Gestaltung: Aufbau-Vorlagen, Schriften, Startbild, eigenes CSS nur für die Homepage (ergänzt 20.12.2026).
+- Kalender: Kontakt, Anhang, einzelne Termine als Download und QR-Code aufs Handy (ergänzt 20.12.2026).
+- Seiten in zwei Ebenen, jede Seite mit statischem Inhalt und optionalem Blog (ergänzt 20.12.2026).
 
 ## Sicherheit und Zugriff
 
@@ -189,6 +193,10 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 **Danach:** Übungsleiter-Abrechnung, Handkasse, Exporte, Statistik, Homepage, Datenschutz-Generator, Foto-Einwilligung, Wettkampfteilnahmen und Auswertungen, Trainingsplan mit Feedback und Statistik.
 
 **Alle Pakete optional** (ergänzt 20.12.2026): Kern ist die Mitgliederverwaltung; jedes andere Paket ist ein Modul, das sich in den Einstellungen ausschalten lässt. Eingabefelder suchen beim Tippen, wo es passt.
+
+**Vor der ersten Version (0.1.0), Checkliste** (ergänzt 21.12.2026):
+
+- Die Tabellen der Homepage (`backend/app/homepage/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
 
 ## Noch offen
 

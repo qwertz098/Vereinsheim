@@ -12,5 +12,11 @@ export default defineConfig({
       "/help": "http://127.0.0.1:8000",
     },
   },
-  build: { sourcemap: false, chunkSizeWarningLimit: 600 },
+  build: {
+    sourcemap: false,
+    chunkSizeWarningLimit: 600,
+    // Fonts stay files: the CSP allows fonts from this site only (no data: URLs), and the website's fonts load
+    // only when chosen.
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
+  },
 });

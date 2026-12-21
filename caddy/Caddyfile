@@ -21,8 +21,14 @@
 # --- Public: website, sign-up portal, attendance links ---------------------------------------------------------------
 {$VH_SITE} {
 	import common
-	# Strangers send forms, never files: small bodies only.
-	request_body {
+	# Strangers send forms: small bodies only. Two routes of coaches' links for the website take a photo or a date's
+	# attachment (the server checks kind, size and the link's daily allowance itself).
+	@coach_upload path /api/v1/public/homepage/coach/photo/upload /api/v1/public/homepage/coach/event/save
+	request_body @coach_upload {
+		max_size 9MB
+	}
+	@form not path /api/v1/public/homepage/coach/photo/upload /api/v1/public/homepage/coach/event/save
+	request_body @form {
 		max_size 1MB
 	}
 	# Only the public API; the web app itself (also /admin, which then shows where the administration is reached)
