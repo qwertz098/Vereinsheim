@@ -38,7 +38,8 @@
     "pettycash": "Handkasse",
     "coachpay": "Übungsleiter",
     "competitions": "Wettkämpfe",
-    "training": "Trainingsplan"
+    "training": "Trainingsplan",
+    "donations": "Spenden"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -303,6 +304,10 @@
     "competitions": {
       "name": "Wettkämpfe",
       "text": "Meldungen und Ergebnisse von Wettkämpfen, persönliche Bestleistungen, Vereinsrekorde und Auswertungen; Übungsleiter tragen Ergebnisse über ihren Link ein."
+    },
+    "donations": {
+      "name": "Spenden",
+      "text": "Spender, Geld- und Sachzuwendungen, Aufwandsverzichte und Zuwendungsbestätigungen nach amtlichem Muster."
     }
   },
   "members": {
@@ -2664,7 +2669,8 @@
         "not_booked": "von der Bank noch nicht gebucht",
         "currency": "andere Währung",
         "booked_before": "schon gebucht",
-        "twice": "zweimal in der Datei"
+        "twice": "zweimal in der Datei",
+        "donation": "als Spende gebucht"
       },
       "notOurs": "vom Verein ausgezahlt",
       "collection": "Einzug des Beitragslaufs {0}",
@@ -2693,7 +2699,8 @@
       "split": "Auf mehrere Forderungen aufteilen",
       "splitSum": "{0} von {1}",
       "difference": "Weicht um {0} von den noch erwarteten Lastschriften ab: bitte einzeln buchen.",
-      "chargesHigh": "Die Gebühr der Bank liegt über der in den Einstellungen: vor dem Buchen prüfen."
+      "chargesHigh": "Die Gebühr der Bank liegt über der in den Einstellungen: vor dem Buchen prüfen.",
+      "asDonation": "Als Spende buchen"
     },
     "settings": {
       "title": "Zahlungen und Rücklastschriften",
@@ -3434,5 +3441,174 @@
     "publishedBy": "veröffentlicht am {day} von {name}",
     "linesAdded": "{n} Zeile hinzugekommen | {n} Zeilen hinzugekommen",
     "linesRemoved": "{n} Zeile entfernt | {n} Zeilen entfernt"
+  },
+  "donations": {
+    "tabs": {
+      "donations": "Spenden",
+      "receipts": "Bestätigungen",
+      "donors": "Spender",
+      "settings": "Einstellungen"
+    },
+    "year": "Jahr",
+    "allYears": "Alle Jahre",
+    "add": "Neue Spende",
+    "none": "Keine Spenden in diesem Jahr.",
+    "total": "Summe: {0}",
+    "issued": "Bestätigung {0} ausgestellt und abgelegt.",
+    "toReceipts": "Zu den Bestätigungen",
+    "certified": "Bestätigung {0}",
+    "issueOne": "Bestätigung ausstellen",
+    "fromBank": "aus dem Kontoauszug",
+    "small": "bis 300 €: Kontoauszug genügt als Nachweis",
+    "note": "Notiz",
+    "kind": "Art",
+    "amount": "Betrag",
+    "kinds": {
+      "money": "Geld",
+      "in_kind": "Sachzuwendung",
+      "expense": "Aufwandsverzicht"
+    },
+    "ways": {
+      "transfer": "Überweisung",
+      "cash": "Bar",
+      "debit": "Lastschrift",
+      "other": "Anders"
+    },
+    "origins": {
+      "private": "Aus dem Privatvermögen",
+      "business": "Aus dem Betriebsvermögen (Entnahmewert plus Umsatzsteuer)",
+      "unknown": "Spender hat trotz Aufforderung keine Herkunft genannt"
+    },
+    "bases": {
+      "statute": "die Satzung",
+      "contract": "einen Vertrag oder Vorstandsbeschluss"
+    },
+    "open": {
+      "title": "Ohne Bestätigung im Jahr {0}",
+      "intro": "Geldzuwendungen und Aufwandsverzichte eines Jahres kommen je Spender auf eine Sammelbestätigung; Sachzuwendungen bekommen je eine eigene Bestätigung (in der Liste unten).",
+      "count": "{0} Geldzuwendungen oder Verzichte",
+      "inKind": "{0} Sachzuwendungen",
+      "noAddress": "Anschrift fehlt",
+      "collective": "Sammelbestätigung"
+    },
+    "bank": {
+      "don_row_not_bookable": "Diese Zeile des Kontoauszugs lässt sich nicht als Spende buchen (keine eingegangene Überweisung in der Vereinswährung oder schon gebucht).",
+      "don_booked_before": "Diese Zeile des Kontoauszugs ist schon als Spende gebucht.",
+      "don_fee_payment": "Diese Zeile gehört zu einem Mitgliedsbeitrag (über die Referenz zugeordnet). Mitgliedsbeiträge eines Sportvereins sind keine Spenden; als Beitragszahlung buchen."
+    },
+    "fields": {
+      "issuer_name": "Name des Vereins",
+      "issuer_address": "Anschrift des Vereins",
+      "tax_office": "Finanzamt",
+      "tax_number": "Steuernummer",
+      "notice_date": "Datum des Bescheids",
+      "notice_period": "Veranlagungszeitraum des Freistellungsbescheids",
+      "purposes": "geförderte Zwecke",
+      "place": "Ort der Ausstellung"
+    },
+    "state": {
+      "currency": "Zuwendungsbestätigungen sind deutsche Steuervordrucke in Euro; die Währung des Vereins ist {0}. Spenden lassen sich erfassen, Bestätigungen nicht ausstellen.",
+      "missing": "Für Bestätigungen fehlt noch: {0} (Reiter Einstellungen).",
+      "expired": "Der Bescheid erlaubte Bestätigungen bis zum {0}. Den neueren Bescheid des Finanzamts in den Einstellungen eintragen.",
+      "soon": "Der Bescheid erlaubt Bestätigungen bis zum {0} (noch {1} Tage). Den neuen Bescheid rechtzeitig beantragen.",
+      "ok": "Bestätigungen dürfen bis zum {0} ausgestellt werden (§ 63 Abs. 5 AO)."
+    },
+    "form": {
+      "fromBank": "Aus dem Kontoauszug: {0}, {1}, {2}",
+      "who": "Wer hat gespendet",
+      "member": "Mitglied",
+      "knownDonor": "Bekannter Spender",
+      "newDonor": "Neuer externer Spender",
+      "chosen": "Gewählt: {0}",
+      "waivedOn": "Tag des Verzichts",
+      "day": "Tag der Zuwendung",
+      "value": "Wert",
+      "way": "Eingegangen als",
+      "description": "Genaue Bezeichnung: was, Alter, Zustand, Kaufpreis",
+      "origin": "Herkunft",
+      "valuation": "Wie der Wert ermittelt wurde (Rechnung, Gutachten …)",
+      "documents": "Unterlagen zur Wertermittlung liegen vor (Rechnung, Gutachten)",
+      "inKindHint": "Nur Sachen zählen, nie Arbeitszeit oder Nutzungen. Aus dem Privatvermögen gilt, was die Sache heute bei einem Verkauf brächte; Unterlagen zum Doppel der Bestätigung legen.",
+      "expenseWhat": "Welche Aufwendungen (z. B. Fahrt zum Turnier)",
+      "basis": "Der Anspruch wurde eingeräumt durch",
+      "grantedOn": "Eingeräumt am",
+      "dueOn": "Fällig am",
+      "regular": "Aus regelmäßiger Tätigkeit (Verzicht innerhalb eines Jahres statt drei Monaten)",
+      "earnest": "Der Anspruch wurde ernsthaft und nicht unter der Bedingung des Verzichts eingeräumt",
+      "able": "Der Verein hätte den Anspruch bei Einräumung und Verzicht zahlen können",
+      "expenseHint": "Ein Aufwandsverzicht (Aufwandsspende) zählt nur für einen vorher durch Satzung oder Vertrag eingeräumten Anspruch, auf den zeitnah nach Fälligkeit verzichtet wurde; die Bestätigung sagt „Verzicht auf Erstattung von Aufwendungen: Ja“.",
+      "maybeFee": "Diese Buchung könnte ein Mitgliedsbeitrag sein. Mitgliedsbeiträge eines Sportvereins sind keine Spenden und bekommen keine Bestätigung.",
+      "notFee": "Es ist eine freiwillige Spende, kein Mitgliedsbeitrag"
+    },
+    "donors": {
+      "intro": "Mitglieder, die gespendet haben, stehen hier mit ihren Spenden; Name und Anschrift kommen aus der Mitgliederliste. Externe Spender brauchen nur Name und Anschrift für die Bestätigung.",
+      "search": "Spender suchen",
+      "add": "Neuer externer Spender",
+      "name": "Name oder Firma",
+      "country": "Land (wenn nicht Deutschland)",
+      "minimal": "Nur was eine Bestätigung braucht. Spender mit Spenden bleiben als Unterlagen bis zum Ende der Aufbewahrung.",
+      "delete": "Spender entfernen",
+      "member": "Mitglied {0}",
+      "archived": "archiviert",
+      "count": "{0} Spenden, {1}",
+      "open": "{0} ohne Bestätigung",
+      "anonymised": "(anonymisiert)",
+      "forgotten": "ehemaliges Mitglied, gelöscht",
+      "external": "extern",
+      "none": "Noch keine Spender."
+    },
+    "receipts": {
+      "none": "Noch keine Bestätigungen.",
+      "kinds": {
+        "money": "Geld",
+        "in_kind": "Sachzuwendung",
+        "collective": "Sammelbestätigung"
+      },
+      "lines": "{0} Zuwendungen im Jahr {1}",
+      "issued": "ausgestellt {0}",
+      "machine": "maschinell erstellt",
+      "duplicates": "{0} Duplikate, zuletzt {1}",
+      "cancelledOn": "Storniert am {0}: {1}",
+      "reason": "Grund",
+      "cancelHint": "Die Bestätigung behält Nummer und Doppel; ihre Spenden lassen sich korrigieren und neu bestätigen. Den Spender um Rückgabe des Originals bitten.",
+      "cancel": "Bestätigung stornieren",
+      "file": "Doppel des Vereins (PDF)",
+      "duplicate": "Duplikat für den Spender"
+    },
+    "settings": {
+      "intro": "Bestätigungen folgen den amtlichen Mustern und werden auf Deutsch gedruckt. Die Angaben des neuesten Bescheids des Finanzamts genau so eintragen, wie sie dort stehen. Keine Steuerberatung: im Zweifel Steuerberater fragen.",
+      "issuer": "Aussteller",
+      "issuerName": "Name des Vereins",
+      "street": "Straße",
+      "postcode": "PLZ",
+      "city": "Ort",
+      "tax": "Steuerlicher Status",
+      "taxOffice": "Finanzamt (Ort)",
+      "taxNumber": "Steuernummer",
+      "noticeKind": "Neuester Bescheid",
+      "kinds": {
+        "exemption": "Freistellungsbescheid (oder Anlage zum Körperschaftsteuerbescheid)",
+        "60a": "Feststellungsbescheid nach § 60a AO (Satzung erfüllt die Voraussetzungen)"
+      },
+      "noticeDate": "Datum des Bescheids",
+      "noticePeriod": "Letzter Veranlagungszeitraum",
+      "purposes": "Geförderte Zwecke",
+      "purposesHint": "Ergänzt „zur Förderung …“ auf der Bestätigung, wie in der Satzung, z. B. „des Sports (§ 52 Abs. 2 Satz 1 Nr. 21 AO)“.",
+      "feesNotDeductible": "Mitgliedsbeiträge sind nicht abziehbar (Sportvereine: immer angehakt; die Bestätigung bestätigt, dass es kein Mitgliedsbeitrag ist)",
+      "signing": "Unterschrift",
+      "place": "Ort der Ausstellung",
+      "signerName": "Wer unterschreibt",
+      "signerRole": "Funktion",
+      "warnDays": "Tage vor Ablauf des Bescheids warnen",
+      "machine": "Maschinell erstellte Bestätigungen",
+      "machineHint": "Bestätigungen über Geldzuwendungen dürfen eine gedruckte Unterschrift tragen, sobald der Verein dem Finanzamt die Nutzung des Verfahrens angezeigt hat (R 10b.1 Abs. 4 EStR). Sachzuwendungen und Aufwandsverzichte werden immer von Hand unterschrieben.",
+      "machineOn": "Bestätigungen über Geldzuwendungen maschinell erstellen",
+      "machineNotified": "Dem Finanzamt angezeigt am",
+      "signatureStored": "Eine Unterschrift für den Druck ist hinterlegt.",
+      "signatureNone": "Keine Unterschrift hinterlegt.",
+      "signature": "Unterschrift für maschinell erstellte Bestätigungen",
+      "draw": "Unterschrift zeichnen",
+      "clearSignature": "Unterschrift entfernen"
+    }
   }
 }

@@ -1306,3 +1306,86 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await api("PATCH", "/club/modules", { pettycash: false });
   });
 }
+
+// --- donations ---------------------------------------------------------------------------------------------------------
+
+/** The donations module on, with the club's (made-up) tax data and a notice of last year. */
+async function donationsSetup(api: Api): Promise<void> {
+  await api("PATCH", "/club/modules", { donations: true, fees: true });
+  await api("PATCH", "/donations/settings", { issuer_street: "Sportweg 1", issuer_postcode: "12345", issuer_city: "Musterstadt",
+    tax_office: "Musterstadt", tax_number: "12/345/67890", notice_kind: "exemption", notice_date: daysAgo(400),
+    notice_period: "2021 bis 2023", purposes: "des Sports (§ 52 Abs. 2 Satz 1 Nr. 21 AO)" });
+}
+
+test("donations: record a donation, issue a receipt, duplicate and cancel (desktop)", async ({ admin, api }) => {
+  await donationsSetup(api);
+  const stamp = Date.now();
+  await api("POST", "/members", { first_name: "Greta", last_name: `Gebe${stamp}`, joined_on: "2020-01-01",
+    street: "Lindenweg 3", postcode: "12345", city: "Musterstadt" });
+  await admin.setViewportSize(DESKTOP);
+  await admin.goto("/admin/donations");
+  await expect(admin.getByText(/Receipts may be issued until/)).toBeVisible();
+  await admin.getByRole("button", { name: "New donation" }).click();
+  await admin.getByRole("combobox", { name: "Member" }).fill(`Gebe${stamp}`);
+  await admin.getByRole("option", { name: new RegExp(`Gebe${stamp}`) }).click();
+  await admin.getByLabel("Amount").fill("150");
+  await admin.getByRole("button", { name: "Save" }).click();
+  const row = admin.locator(".item", { hasText: `Greta Gebe${stamp}` }).last();
+  await expect(row).toContainText("€150.00");
+  await row.getByRole("button", { name: "Issue receipt" }).click();
+  await expect(admin.getByText(/Receipt \d{4}-\d{4} issued and stored/)).toBeVisible();
+  await admin.getByRole("link", { name: "To the receipts" }).click();
+  const receipt = admin.locator(".item", { hasText: `Greta Gebe${stamp}` }).first();
+  const copy = admin.waitForEvent("download");
+  await receipt.getByRole("button", { name: "Club's copy (PDF)" }).click();
+  expect((await copy).suggestedFilename()).toMatch(/^donation-receipt-\d{4}-\d{4}\.pdf$/);
+  const dup = admin.waitForEvent("download");
+  await receipt.getByRole("button", { name: "Duplicate for the donor" }).click();
+  expect((await dup).suggestedFilename()).toMatch(/duplicate/);
+  await expect(receipt).toContainText("1 duplicates");
+  await receipt.getByRole("button", { name: "Cancel receipt" }).click();
+  await receipt.getByLabel("Reason").fill("wrong amount");
+  await receipt.getByRole("button", { name: "Cancel receipt" }).click();
+  await expect(receipt).toContainText("wrong amount");
+  await expectNoOverflow(admin, "the receipts");
+});
+
+test("donations at 390 px: every tab, long names, a collective receipt and a bank row booked as donation", async ({ admin, api }) => {
+  await donationsSetup(api);
+  const stamp = Date.now();
+  const year = new Date().getFullYear();
+  const m = await api<{ id: number }>("POST", "/members", { first_name: "Sammel", last_name: `Spender${LONG}${stamp}`,
+    joined_on: "2020-01-01", street: "Lange Straße 1", postcode: "12345", city: "Musterstadt" });
+  for (const amount of [1000, 2500]) await api("POST", "/donations", { member_id: m.id, kind: "money", way: "cash", amount, received_on: daysAgo(1) });
+  await api("POST", "/donations/donors", { name: `Autohaus ${LONG}`, street: "Ring 7", postcode: "12345", city: "Musterstadt" });
+  await admin.setViewportSize(PHONE);
+  for (const tab of ["donations", "receipts", "donors", "settings"]) {
+    await admin.goto(`/admin/donations/${tab}`);
+    await expect(admin.locator("main h1").first()).toBeVisible();
+    await expectNoOverflow(admin, `/admin/donations/${tab}`);
+  }
+  await admin.goto("/admin/donations");
+  const open = admin.locator("section .item", { hasText: `Spender${LONG}${stamp}` });
+  await expect(open).toContainText("€35.00");
+  await open.getByRole("button", { name: "Collective receipt" }).click();
+  await expect(admin.getByText(/issued and stored/)).toBeVisible();
+  await expect(admin.locator(".item", { hasText: `Spender${LONG}${stamp}` }).first()).toContainText(/Receipt \d{4}-\d{4}/);
+  await expectNoOverflow(admin, "donations with a collective receipt (phone)");
+  await admin.goto("/admin/donations/receipts");
+  await expect(admin.locator(".item", { hasText: "Collective receipt" }).first()).toContainText(String(year));
+  await expectNoOverflow(admin, "receipts with long names (phone)");
+  // a transfer on the bank statement that is no fee payment becomes a donation
+  await admin.goto("/admin/fees/import");
+  await admin.getByLabel("File").setInputFiles({ name: "spende.xml", mimeType: "application/xml",
+    buffer: Buffer.from(camt("75.00", `DON${stamp}`, "Paula Gönner", "Spende Hallenboden")) });
+  await admin.getByRole("button", { name: "Read" }).click();
+  await admin.getByRole("link", { name: "Book as donation" }).last().click();
+  await expect(admin.getByText(/From the bank statement:/)).toBeVisible();
+  await admin.getByLabel("New external donor").check();
+  await expect(admin.getByLabel("Name or company")).toHaveValue("Paula Gönner");
+  await expectNoOverflow(admin, "a donation from a bank row (phone)");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin).toHaveURL(/\/admin\/fees\/import$/);
+  const donations = await api<{ items: { donor_name: string; amount: number; from_bank: boolean }[] }>("GET", `/donations?year=${year}`);
+  expect(donations.items.find((d) => d.donor_name === "Paula Gönner")).toMatchObject({ amount: 7500, from_bank: true });
+});

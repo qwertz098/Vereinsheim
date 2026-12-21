@@ -50,6 +50,7 @@ export const router = createRouter({
         { path: "competitions/:tab?", name: "competitions", component: () => import("./views/competitions/CompetitionsView.vue"), meta: { right: "competitions" } },
         { path: "training/:tab?", name: "training", component: () => import("./views/training/TrainingView.vue"), meta: { right: "training" } },
         { path: "pettycash/:tab?", name: "pettycash", component: () => import("./views/pettycash/PettyCashView.vue"), meta: { right: "pettycash" } },
+        { path: "donations/:tab?", name: "donations", component: () => import("./views/donations/DonationsView.vue"), meta: { right: "donations" } },
         { path: "coachpay/:tab?", name: "coachpay", component: () => import("./views/coachpay/CoachPayView.vue"), meta: { right: "coachpay" } },
         { path: "homepage/:tab?", name: "homepage", component: () => import("./views/homepage/HomepageView.vue"), meta: { right: "homepage" } },
         { path: "settings/:tab?", name: "settings", component: () => import("./views/SettingsView.vue") },
