@@ -62,13 +62,16 @@ def test_seed_fills_an_empty_database_with_valid_data(demo_env, lang, monkeypatc
     monkeypatch.setenv("VH_DEMO_LANG", lang)
     config.settings.cache_clear()
     c = _client()  # the demo server seeds its empty database at start
-    assert _counts() == {"members": 18, "applications": 2}
+    assert _counts() == {"members": 19, "applications": 2}
     assert c.get("/api/v1/me").json()["login"] == "demo"
     look = c.get("/api/v1/public/club/look").json()
     assert look["name"] == ("Die Vereinsheimer e. V." if lang == "de" else "Sporting Chance Club")
     assert look["demo"] is True
     members = c.get("/api/v1/members", params={"status": "all", "limit": 100}).json()["items"]
     assert {m["status"] for m in members} >= {"active", "leaving", "left"}
+    assert len(members) == 18  # the archived former member is not listed ...
+    archived = c.get("/api/v1/members/archive").json()
+    assert archived["total"] == 1 and archived["due"] == 1  # ... but in the archive, past its retention period
     with db.session() as s:
         ibans = [crypto.decrypt(m.iban_enc) for m in s.scalars(select(Member).where(Member.iban_enc != ""))]
         run = s.scalar(select(FeeRun))
@@ -97,7 +100,7 @@ def test_seed_is_deterministic(tmp_path):
         return out
 
     first, second = names(tmp_path / "a.sqlite3"), names(tmp_path / "b.sqlite3")
-    assert first == second and len(first) == 18
+    assert first == second and len(first) == 19
 
 
 @pytest.mark.parametrize("day", [date(2027, 1, 1), date(2027, 7, 1), date(2026, 12, 31)])
@@ -151,7 +154,7 @@ def test_visitors_reset_publicly_at_most_every_five_minutes(demo_env):
     r = c.post("/api/v1/public/demo/reset", json={})
     assert r.status_code == 200, r.text
     assert r.json()["reset_in_seconds"] > 0
-    assert _counts()["members"] == 18
+    assert _counts()["members"] == 19
 
 
 def test_the_demo_domain_is_no_place_for_real_data(demo_env):
@@ -184,7 +187,7 @@ def test_reset_replaces_everything_and_clears_leftovers(demo_env):
         (folder / "x").write_bytes(b"x")
     (data / "backup-state.json").write_text("{}")
     demo.reset()
-    assert _counts()["members"] == 18
+    assert _counts()["members"] == 19
     assert c.get("/api/v1/members", params={"q": "Visitor"}).json()["total"] == 0
     assert not any(p.exists() for p in [*leftovers, data / "backup-state.json"])
     with db.session() as s:
@@ -289,7 +292,7 @@ def test_swap_is_atomic_for_an_open_reader(demo_env):
     demo.replace("de")
     assert s.scalar(select(func.count()).select_from(Member)) == before
     reader.__exit__(None, None, None)
-    assert _counts()["members"] == 18
+    assert _counts()["members"] == 19
 
 
 def test_no_reset_while_a_job_runs(demo_env):

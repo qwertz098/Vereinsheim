@@ -611,6 +611,26 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "application_done": {
         "en": "This sign-up was accepted already.", "de": "Diese Anmeldung wurde schon angenommen."},
+    "member_archived": {
+        "en": "This member was archived on {0}. Take them out of the archive first (or let them join again).",
+        "de": "Dieses Mitglied wurde am {0} archiviert. Erst aus dem Archiv holen (oder wieder eintreten lassen).",
+    },
+    "already_archived": {
+        "en": "This member is in the archive already (since {0}). Deleting for good is done in the archive.",
+        "de": "Dieses Mitglied ist schon im Archiv (seit {0}). Endgültig gelöscht wird im Archiv.",
+    },
+    "archive_current": {
+        "en": "Only former members can be archived: after their leaving day, or withdrawn before the start. Enter "
+              "the leaving day (or the withdrawal) first.",
+        "de": "Archivieren geht nur mit früheren Mitgliedern: nach dem Austrittstag oder nach einem Rücktritt vor "
+              "Beginn. Zuerst den Austritt (oder Rücktritt) eintragen.",
+    },
+    "not_archived": {"en": "This member is not in the archive.", "de": "Dieses Mitglied ist nicht im Archiv."},
+    "delete_confirm": {
+        "en": "To delete for good, type the member's first and last name exactly as shown.",
+        "de": "Zum endgültigen Löschen Vor- und Nachnamen des Mitglieds genau wie angezeigt eintippen.",
+    },
+    "person_deleted": {"en": "(deleted person)", "de": "(gelöschte Person)"},
     "not_left": {
         "en": "This member has not left yet; only a former member (after the leaving day) can join again.",
         "de": "Dieses Mitglied ist noch nicht ausgetreten; erst nach dem Austrittstag kann es wieder eintreten.",

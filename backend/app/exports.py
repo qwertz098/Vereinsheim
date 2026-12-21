@@ -184,7 +184,8 @@ def _presets_out(p: Presets, lang: str) -> list[PresetOut]:
 
 class ExportFilter(In):
     q: Annotated[str, StringConstraints(max_length=100)] = ""
-    status: Literal["current", "active", "leaving", "left", "upcoming", "withdrawn", "all"] = "current"
+    # "archived": archived members only (they show in no other status); needs the right "members"
+    status: Literal["current", "active", "leaving", "left", "upcoming", "withdrawn", "all", "archived"] = "current"
     department_id: int | None = None
     group_id: int | None = None
     role: GroupRole | None = None
@@ -210,13 +211,14 @@ def filtered(s: Session, f: ExportFilter) -> Select[Any]:
     query = member_filter(
         MemberQuery(
             q=f.q,
-            status=f.status,
+            status="all" if f.status == "archived" else f.status,
             department_id=f.department_id,
             group_id=f.group_id,
             role=f.role,
             import_batch=f.import_batch or None,
         ),
         on.isoformat(),
+        archived=f.status == "archived",
     )
     if f.category_id is not None:
         query = query.where(category_expr(s, on) == f.category_id)
@@ -271,6 +273,9 @@ def _check_filter_rights(ctx: Context, f: ExportFilter) -> None:
     """Consents are the membership role's business (roles.py: "consents" needs "members"): the treasurer cannot
     filter by them."""
     if f.consent_topic and ctx.rights is not None and not roles.allows(ctx.rights, "members"):
+        raise CommandError("forbidden", 403)
+    # archived members are hidden; only the membership side may take them out again (decisions 2026-12-21)
+    if f.status == "archived" and ctx.rights is not None and not roles.allows(ctx.rights, "members"):
         raise CommandError("forbidden", 403)
 
 
@@ -457,6 +462,14 @@ def _drop(s: Session, row: MemberExport) -> None:
         if f is not None:
             filestore.delete(s, f)
     s.delete(row)
+
+
+def forget_member(s: Session, member_id: int) -> None:
+    """A member is deleted for good (archive.py): prepared files that were not fetched yet may hold them, so they go
+    (whoever asked can export again). A file still being written is not touched."""
+    busy = select(Job.target_id).where(Job.kind == "export", Job.finished_at.is_(None))
+    for row in s.scalars(select(MemberExport).where(MemberExport.id.not_in(busy))):
+        _drop(s, row)
 
 
 @worker.housekeeping

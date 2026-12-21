@@ -4,6 +4,8 @@ from app import db
 from app.models import Application, PersonalLink
 from tests.conftest import make_client
 
+from .conftest import delete_member
+
 IBAN = "DE89370400440532013000"
 SIG = {"strokes": [[[0.1, 0.5], [0.3, 0.4], [0.5, 0.6], [0.7, 0.4], [0.9, 0.5]]], "ratio": 3}
 
@@ -137,7 +139,7 @@ def test_deleting_the_member_deletes_the_sign_up(admin):
     member_id = admin.post(f"/api/v1/portal/applications/{a['id']}/accept", json={}).json()["member_id"]
     detail = admin.get(f"/api/v1/portal/applications/{a['id']}").json()
     assert detail["person"] is None and detail["accepted_at"]  # only the proof is kept
-    admin.delete(f"/api/v1/members/{member_id}")
+    delete_member(admin, member_id)
     assert admin.get("/api/v1/portal/applications").json()["items"] == []
 
 

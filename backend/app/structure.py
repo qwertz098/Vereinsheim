@@ -59,7 +59,9 @@ class Resolver:
         levels: list[Department | SportGroup] = [*departments, *groups]
         ids = {i for x in levels for i in (x.contact_member_id, x.deputy_member_id) if i}
         ids |= {i for i in (club.contact_member_id, club.deputy_member_id) if i}
-        self.people = {m.id: m for m in s.scalars(select(Member).where(Member.id.in_(ids)))} if ids else {}
+        # an archived member counts as not set (the level above applies) until unarchived; the id stays
+        self.people = {m.id: m for m in s.scalars(select(Member).where(
+            Member.id.in_(ids), Member.archived_on.is_(None)))} if ids else {}
 
     def _person(self, member_id: int | None, source: str) -> PersonRef | None:
         m = self.people.get(member_id) if member_id else None
@@ -101,8 +103,11 @@ def _set_contacts(s: Session, target, p: BaseModel) -> None:
         if name not in p.model_fields_set:
             continue
         value = getattr(p, name)
-        if value is not None and s.get(Member, value) is None:
+        person = s.get(Member, value) if value is not None else None
+        if value is not None and person is None:
             raise CommandError("unknown_member", 400, value)
+        if person is not None and person.archived_on is not None and value != getattr(target, name):
+            raise CommandError("member_archived", 409, person.archived_on)
         setattr(target, name, value)
     if target.contact_member_id is not None and target.contact_member_id == target.deputy_member_id:
         raise CommandError("deputy_is_contact", 400)

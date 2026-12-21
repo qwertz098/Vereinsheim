@@ -3,6 +3,8 @@ from sqlalchemy import select
 from app import db
 from app.models import AuditLog, Member
 
+from .conftest import delete_member
+
 IBAN = "DE89 3704 0044 0532 0130 00"
 
 
@@ -174,7 +176,7 @@ def test_families(admin):
 def test_delete_member_clears_references(admin):
     m = member(admin)
     admin.patch("/api/v1/club/contacts", json={"contact_member_id": m["id"]})
-    assert admin.delete(f"/api/v1/members/{m['id']}").status_code == 200
+    assert delete_member(admin, m["id"]).status_code == 200
     assert admin.get("/api/v1/club/contacts").json()["contact"] is None
     assert admin.get(f"/api/v1/members/{m['id']}").status_code == 404
 
@@ -189,7 +191,7 @@ def test_null_clears_and_required_stays(admin):
 def test_numbers_never_reused_and_mandate_safe(admin):
     a = member(admin)
     b = member(admin)
-    admin.delete(f"/api/v1/members/{b['id']}")
+    delete_member(admin, b["id"])
     c = member(admin)
     assert c["member_no"] == "3" and c["id"] != b["id"]
     assert admin.post("/api/v1/members", json={"first_name": "X", "last_name": "Y", "joined_on": "2024-01-01",
@@ -203,7 +205,7 @@ def test_numbers_never_reused_and_mandate_safe(admin):
 def test_deleted_contact_person_does_not_pass_to_a_newcomer(admin):
     m = member(admin)
     admin.patch("/api/v1/club/contacts", json={"contact_member_id": m["id"]})
-    admin.delete(f"/api/v1/members/{m['id']}")
+    delete_member(admin, m["id"])
     member(admin, first_name="Stranger")
     assert admin.get("/api/v1/club/contacts").json()["contact"] is None
 

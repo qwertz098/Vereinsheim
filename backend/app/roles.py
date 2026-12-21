@@ -27,6 +27,8 @@ RIGHTS: dict[str, frozenset[str]] = {
     "club": frozenset({"board"}),  # look, modules, administrator accounts, setup and whatever has no other right
     "members.read": frozenset({"board", "treasurer", "members", "messages"}),  # lists of members, families, groups
     "members": frozenset({"board", "members"}),  # change members, families, structure; portal, consents, documents
+    # delete a member for good (with the typed name; archiving is "members"; Kristian 2026-12-21)
+    "members.delete": frozenset({"board"}),
     "bank": frozenset({"board", "treasurer", "members"}),  # read bank data (IBAN)
     # change a member: everything with "members", only the bank data (IBAN, holder, mandate) with "bank.write"
     "bank.write": frozenset({"board", "treasurer", "members"}),

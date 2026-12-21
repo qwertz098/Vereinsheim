@@ -19,12 +19,16 @@ WAKE_SECONDS = 3600
 
 
 def run_daily() -> None:
-    from . import feeruns
+    from . import archive, feeruns
 
     with db.session(write=True) as s:
         made = feeruns.auto_draft(s)
     for run_id in made:
         log.info("made the draft fee run %s automatically", run_id)
+    with db.session(write=True) as s:  # marks archived members past retention; never deletes
+        due = archive.run_daily(s)
+    if due:
+        log.info("%d archived members are past their retention period", due)
 
 
 def backup_tick() -> None:

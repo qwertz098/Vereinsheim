@@ -32,7 +32,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from . import commands, crypto, db, demoguard, links, modules, outbox, phones, worker
@@ -341,6 +341,10 @@ def _members(s: Session, a: Audience, day: str) -> tuple[list[Member], list[str]
         found = set(s.scalars(select(Member.id).where(Member.id.in_(a.ids))))
         if not a.ids or found != set(a.ids):
             raise CommandError("unknown_member", 400, min(set(a.ids) - found) if a.ids else 0)
+        archived = s.scalar(select(Member.archived_on).where(Member.id.in_(a.ids), Member.archived_on.is_not(None))
+                            .limit(1))
+        if archived is not None:  # archived members get no messages (decisions 2026-12-21)
+            raise CommandError("member_archived", 409, archived)
         query = query.where(Member.id.in_(a.ids))
     elif a.kind == "group":
         groups = list(s.scalars(select(SportGroup).where(SportGroup.id.in_(a.ids))))
@@ -599,6 +603,31 @@ class MessagePage(Out):
     items: list[MessageOut]
 
 
+def forget_member(s: Session, member_id: int) -> None:
+    """A member is deleted for good (archive.py): the log forgets them. Recipient rows of the member or of their
+    contacts lose name, "for whom" and address (shown as "deleted person"); a name among the chosen members of a
+    message goes too. Status and time stay, so the counts of a message do not change."""
+    m = s.get(Member, member_id)
+    if m is None:
+        return
+    keys = {f"m{member_id}"} | {f"c{c.id}" for c in m.contacts}
+    contact_ids = [c.id for c in m.contacts]
+    rows = s.scalars(select(MessageRecipient).where(or_(
+        MessageRecipient.member_id == member_id, MessageRecipient.contact_id.in_(contact_ids),
+        *(MessageRecipient.people.like(f'%"{k}"%') for k in keys))))
+    full = f"{m.first_name} {m.last_name}"
+    touched: set[int] = set()
+    for r in rows:
+        if keys & set(json.loads(r.people or "[]")) or r.member_id == member_id or r.contact_id in contact_ids:
+            r.name, r.about, r.address = "", "", ""
+            touched.add(r.message_id)
+    for msg in s.scalars(select(Message).where(Message.id.in_(touched), Message.audience_kind == "members")):
+        names = json.loads(msg.audience_names)
+        if full in names:
+            names[names.index(full)] = ""
+            msg.audience_names = json.dumps(names, ensure_ascii=False)
+
+
 def _counts(s: Session, ids: list[int]) -> dict[int, dict[str, int]]:
     out: dict[int, dict[str, int]] = {i: {} for i in ids}
     for mid, status, n in s.execute(select(MessageRecipient.message_id, MessageRecipient.status, func.count())
@@ -619,7 +648,8 @@ def _jobs(s: Session, ids: list[int]) -> dict[int, Job]:
 def _message_out(m: Message, counts: dict[str, int], job: Job | None, lang: str) -> MessageOut:
     channels = [c for c in m.channels.split(",") if c in ("email", "whatsapp")]
     return MessageOut(id=m.id, created_at=m.created_at, created_by=m.created_by, audience_kind=m.audience_kind,
-                      audience_names=json.loads(m.audience_names), channels=channels,
+                      audience_names=[n or text_of("person_deleted", lang) for n in json.loads(m.audience_names)],
+                      channels=channels,
                       route=m.route if m.route in ROUTE_CHANNELS else "both",
                       kind="duty" if m.kind == "duty" else "info", whatsapp_mode=m.whatsapp_mode,
                       subject=m.subject, body_cleared=m.body_cleared_at is not None, counts=counts,
@@ -637,7 +667,7 @@ def _eta(s: Session, m: Message, job: Job | None) -> int | None:
                    left.get("whatsapp", 0) * 60 / max(cfg.whatsapp_per_minute, 1), 0))
 
 
-def _recipient_out(s: Session, m: Message, r: MessageRecipient, job_active: bool) -> RecipientOut:
+def _recipient_out(s: Session, m: Message, r: MessageRecipient, job_active: bool, lang: str = "en") -> RecipientOut:
     status, error = r.status, r.error
     if status in ("open", "opened") and r.address:
         # by hand: consent or number may be gone since the message was made; such a one is not offered any more
@@ -646,7 +676,8 @@ def _recipient_out(s: Session, m: Message, r: MessageRecipient, job_active: bool
             status, error = "skipped", why
     if status == "sending" and not job_active:
         status = "unsure"
-    return RecipientOut(id=r.id, member_id=r.member_id, name=r.name, about=r.about, channel=r.channel,
+    return RecipientOut(id=r.id, member_id=r.member_id, name=r.name or text_of("person_deleted", lang),
+                        about=r.about, channel=r.channel,
                         address=(f"+{r.address}" if r.channel == "whatsapp" and r.address else r.address),
                         status=status, error=error, sent_at=r.sent_at)
 
@@ -657,7 +688,7 @@ def _detail(s: Session, m: Message, lang: str) -> MessageDetail:
     rows = list(s.scalars(select(MessageRecipient).where(MessageRecipient.message_id == m.id)
                           .order_by(MessageRecipient.channel, MessageRecipient.name.collate("vh_fold"),
                                     MessageRecipient.id)))
-    recipients = [_recipient_out(s, m, r, active) for r in rows]
+    recipients = [_recipient_out(s, m, r, active, lang) for r in rows]
     counts: dict[str, int] = {}
     for r in recipients:
         counts[r.status] = counts.get(r.status, 0) + 1
@@ -865,7 +896,7 @@ def message_recipient_mark(ctx: Context, p: MarkIn) -> RecipientOut:
         r.sent_at = None
     r.status = p.status
     s.flush()
-    return _recipient_out(s, m, r, False)
+    return _recipient_out(s, m, r, False, ctx.lang)
 
 
 @command("message_delete", "Delete a message from the log with its recipients (not while it is being sent, nor "

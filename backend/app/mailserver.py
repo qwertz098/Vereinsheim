@@ -168,6 +168,19 @@ def store_data(s: Session, data: MailData) -> None:
     club_settings.store(s, "mail_data", data)
 
 
+def forget_member(s: Session, member_id: int) -> None:
+    """A member is deleted for good (archive.py): out of the function addresses that name them. A mailbox stays
+    listed as "deleted" and locked until the board deletes it on the mail server (that needs the server)."""
+    data = load_data(s)
+    changed = False
+    for a in data.addresses:
+        if member_id in a.member_ids:
+            a.member_ids = [i for i in a.member_ids if i != member_id]
+            changed = True
+    if changed:
+        store_data(s, data)
+
+
 def load_state(s: Session) -> MailState:
     return club_settings.load(s, "mail_state", MailState)
 
@@ -223,7 +236,7 @@ class Resolved:
 
 
 def effectively_locked(b: Mailbox, m: Member | None, cfg: MailConfig, day: str) -> bool:
-    gone = m is None or (m.left_on is not None and m.left_on < day)
+    gone = m is None or m.withdrawn_on is not None or (m.left_on is not None and m.left_on < day)
     return b.locked or (gone and cfg.lock_when_left)
 
 

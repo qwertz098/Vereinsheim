@@ -135,7 +135,7 @@ class Person(NamedTuple):
     departments: list[str]
     groups: list[tuple[str, str]]  # group key, role
     family: str
-    extra: frozenset[str]  # exempt, cash, no_mandate, notice, former, no_consent
+    extra: frozenset[str]  # exempt, cash, no_mandate, notice, former, archived, no_consent
 
 
 def _p(key: str, de: tuple[str, str], en: tuple[str, str], age: int, gender: str, iban_no: int | None, whatsapp: bool,
@@ -177,6 +177,9 @@ PEOPLE: list[Person] = [
     _p("ali", ("Ali", "Bi"), ("Barry", "Cade"), 30, "m", 11, False, ["ball"], [("volley", "participant")], "",
      {"no_mandate", "no_consent"}),
     _p("rudi", ("Rudi", "Mentär"), ("Hugh", "Briss"), 66, "m", None, False, [], [], "", {"former", "no_consent"}),
+    # left long ago and archived; past the retention period, so the archive shows its notice
+    _p("volker", ("Volker", "Racho"), ("Rusty", "Nail"), 71, "m", None, False, [], [], "",
+       {"former", "archived", "no_consent"}),
 ]
 # earlier groups (statistics and exports on an earlier day show them): person -> (group, role) from joining until
 # halfway to today, when they moved to their groups of today
@@ -289,7 +292,14 @@ def seed(ctx: Context, lang: Lang, kind: Kind = "demo") -> None:
             payload["notice_on"] = (previous.start - timedelta(days=60)).isoformat()
             payload["left_on"] = (previous.start - timedelta(days=1)).isoformat()
             payload["departments"] = []
+        if "archived" in extra:
+            payload["joined_on"] = date(t.year - 16, 3, 1).isoformat()
+            payload["notice_on"] = date(t.year - 12, 4, 20).isoformat()
+            payload["left_on"] = date(t.year - 12, 6, 30).isoformat()
+            payload.pop("whatsapp_on", None)
         ids[key] = run(ctx, "member_create", payload).id
+        if "archived" in extra:
+            run(ctx, "member_archive", {"id": ids[key]})
     # children: a parent as guardian contact
     for fam, (parent, _de, _en) in FAMILIES.items():
         p = s.get(Member, ids[parent])

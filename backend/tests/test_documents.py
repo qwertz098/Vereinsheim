@@ -13,6 +13,8 @@ from tests.conftest import make_client
 from tests.test_cancellation import member, rendered, text_of  # noqa: F401 - rendered is a fixture
 from tests.test_portal import SIG, person, texts, token_of
 
+from .conftest import delete_member
+
 IBAN = "DE89370400440532013000"
 CREDITOR = {"creditor_name": "TSV", "creditor_iban": "DE02120300000000202051", "creditor_id": "DE98ZZZ09999999999"}
 
@@ -68,7 +70,7 @@ def test_application_pdf_and_whatsapp_consent(admin):
     raw = (settings().data_dir / "files" / row.location).read_bytes()
     assert not raw.startswith(b"%PDF")  # encrypted at rest
     # deleting the member deletes the document and its file
-    admin.delete(f"/api/v1/members/{member_id}")
+    delete_member(admin, member_id)
     assert not (settings().data_dir / "files" / row.location).exists()
 
 

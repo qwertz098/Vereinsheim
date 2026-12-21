@@ -249,6 +249,8 @@ class MemberOut(Out):
     notice_on: date | None
     left_on: date | None
     withdrawn_on: date | None  # withdrawn before the membership began: it never took effect
+    archived_on: date | None  # archived (archive.py): hidden from lists, searches and messages
+    retention_due: bool  # archived and its retention period is over: may be deleted for good
     status: Status
     cancellation_id: int | None  # the signed cancellation (or withdrawal) behind notice_on/left_on/withdrawn_on
     earlier: list[PeriodOut]  # earlier memberships of someone who joined again, oldest first
@@ -307,6 +309,7 @@ def member_out(s: Session, m: Member) -> MemberOut:
         city=m.city, country=m.country, phone=m.phone, email=m.email, whatsapp_on=parse(m.whatsapp_on),
         info_opt_out=m.info_opt_out, language=m.language, joined_on=date.fromisoformat(m.joined_on),
         notice_on=parse(m.notice_on), left_on=parse(m.left_on), withdrawn_on=parse(m.withdrawn_on),
+        archived_on=parse(m.archived_on), retention_due=m.retention_due_on is not None,
         status=status_of(m, day), cancellation_id=cancellation_on_file(s, m),
         earlier=[PeriodOut(id=e.id, joined_on=date.fromisoformat(e.joined_on), notice_on=parse(e.notice_on),
                            left_on=date.fromisoformat(e.left_on)) for e in m.earlier],
@@ -539,6 +542,12 @@ def _check(m: Member) -> None:
                 raise CommandError("department_overlap", 400)
 
 
+def check_not_archived(m: Member) -> None:
+    """Archived members are kept as they are: unarchive first (or join again)."""
+    if m.archived_on is not None:
+        raise CommandError("member_archived", 409, m.archived_on)
+
+
 def _load(s: Session, member_id: int) -> Member:
     m = s.get(Member, member_id)
     if m is None:
@@ -581,8 +590,10 @@ class MemberQuery(In):
     offset: int = Field(default=0, ge=0)
 
 
-def member_filter(p: MemberQuery, day: str) -> Select[Any]:
-    query = select(Member)
+def member_filter(p: MemberQuery, day: str, archived: bool = False) -> Select[Any]:
+    """The members of the list's filters on `day`. Archived members never show (decisions 2026-12-21), except with
+    `archived` (the export filter "archived"): then only they, with the other filters."""
+    query = select(Member).where(Member.archived_on.is_not(None) if archived else Member.archived_on.is_(None))
     condition = search_condition(p.q)
     if condition is not None:
         query = query.where(condition)
@@ -686,6 +697,7 @@ def member_search(ctx: Context, p: SearchQuery) -> MemberHits:
         query = query.where(condition)
     if p.current_only:
         query = query.where(member_current(day.isoformat()))
+    query = query.where(Member.archived_on.is_(None))  # archived members are chosen nowhere
     members = list(s.scalars(query.order_by(Member.last_name.collate("vh_fold"),
                                             Member.first_name.collate("vh_fold")).limit(p.limit)))
     families = _families_by_id(s, members)
@@ -728,6 +740,7 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
         raise CommandError("forbidden", 403)
     s = ctx.session
     m = _load(s, p.id)
+    check_not_archived(m)
     joined = {0: m.joined_on} | {e.id: e.joined_on for e in m.earlier}
     departments = {d.id: (d.department_id, d.joined_on) for d in m.departments}
     before = (m.notice_on, m.left_on)
@@ -777,19 +790,39 @@ def _follow_admissions(s: Session, m: Member, joined: dict[int, str], department
             row.due_on = new
 
 
-@command("member_delete", "Delete a member with contacts and assignments, for example someone entered by mistake or "
-         "a former member whose data must go. Members who simply leave get a leaving date instead.", input=ById,
-         output=Ok, method="DELETE", path="/members/{id}", tag="members")
-def member_delete(ctx: Context, p: ById) -> Ok:
-    from .documents import forget_member
-    from .structure import forget_contact
+class MemberDeleteIn(In):
+    id: int
+    confirm: Annotated[str, StringConstraints(max_length=420)] = Field(
+        default="", description="For deleting for good: the member's first and last name, typed again.")
+
+
+class MemberDeleted(Out):
+    ok: bool = True
+    archived: bool  # the setting "always archive" archived the member instead
+
+
+@command("member_delete", "Delete a member, for example someone entered by mistake or a former member whose data "
+         "must go. With the setting \"always archive\" a former member is archived instead (answer: archived). "
+         "Otherwise only the board deletes, for good, with `confirm` = the member's name. Members who simply leave "
+         "get a leaving date instead.", input=MemberDeleteIn, output=MemberDeleted, method="DELETE",
+         path="/members/{id}", tag="members")
+def member_delete(ctx: Context, p: MemberDeleteIn) -> MemberDeleted:
+    from . import archive
 
     s = ctx.session
     m = _load(s, p.id)
-    forget_contact(s, m.id)
-    forget_member(s, m.id)
-    s.delete(m)
-    return Ok()
+    if archive.load(s).always_archive:
+        if m.archived_on is not None:
+            raise CommandError("already_archived", 409, m.archived_on)
+        archive.archive_member(s, m)
+        ctx.audit_target = str(m.id)
+        return MemberDeleted(archived=True)
+    if not archive.may_delete(ctx):
+        raise CommandError("forbidden", 403)
+    if not archive.name_matches(m, p.confirm):
+        raise CommandError("delete_confirm", 400)
+    archive.delete_for_good(s, m)
+    return MemberDeleted(archived=False)
 
 
 class BankOut(Out):
@@ -808,7 +841,8 @@ class RejoinIn(In):
 
 @command("member_rejoin", "A former member joins again: same record and member number, a new membership from "
          "joined_on (after the last leaving day). The earlier membership stays in the history; departments are "
-         "added again in the form.", input=RejoinIn, output=MemberOut, method="POST", path="/members/{id}/rejoin",
+         "added again in the form. An archived member comes out of the archive.", input=RejoinIn, output=MemberOut,
+         method="POST", path="/members/{id}/rejoin",
          tag="members")
 def member_rejoin(ctx: Context, p: RejoinIn) -> MemberOut:
     s = ctx.session
@@ -819,6 +853,7 @@ def member_rejoin(ctx: Context, p: RejoinIn) -> MemberOut:
         raise CommandError("joined_before_left", 400, m.left_on)
     m.earlier.append(MemberPeriod(joined_on=m.joined_on, notice_on=m.notice_on, left_on=m.left_on))
     m.joined_on, m.notice_on, m.left_on = p.joined_on.isoformat(), None, None
+    m.archived_on, m.retention_due_on = None, None  # joining again brings an archived member back
     _check(m)
     s.flush()
     return member_out(s, m)
@@ -1005,7 +1040,8 @@ class FamilyUpdate(In):
 def _families_out(s: Session, families: list[Family]) -> list[FamilyOut]:
     day = today()
     by_family: dict[int, list[FamilyMember]] = {}
-    for m in s.scalars(select(Member).where(Member.family_id.in_([f.id for f in families]))
+    for m in s.scalars(select(Member).where(Member.family_id.in_([f.id for f in families]),
+                                            Member.archived_on.is_(None))
                        .order_by(Member.birth_date.is_(None), Member.birth_date, Member.first_name)):
         by_family.setdefault(m.family_id or 0, []).append(
             FamilyMember(id=m.id, first_name=m.first_name, last_name=m.last_name, status=status_of(m, day)))
@@ -1018,7 +1054,12 @@ def _set_family_members(s: Session, f: Family, member_ids: list[int]) -> None:
     members = list(s.scalars(select(Member).where(Member.id.in_(ids))))
     if len(members) != len(ids):
         raise CommandError("unknown_member", 400, min(ids - {m.id for m in members}))
-    for m in s.scalars(select(Member).where(Member.family_id == f.id, Member.id.not_in(ids))):
+    moved = [m for m in members if m.archived_on is not None and m.family_id != f.id]
+    if moved:
+        raise CommandError("member_archived", 409, moved[0].archived_on)
+    # archived members are not shown, so not listed: they stay where they are
+    for m in s.scalars(select(Member).where(Member.family_id == f.id, Member.id.not_in(ids),
+                                            Member.archived_on.is_(None))):
         _move_to_family(s, m, None)
     for m in members:
         _move_to_family(s, m, f.id)

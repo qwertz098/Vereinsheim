@@ -128,8 +128,13 @@ class Member(Base):
     notice_on: Mapped[str | None] = mapped_column(default=None)  # the day the notice to leave came in
     left_on: Mapped[str | None] = mapped_column(default=None)  # the last day of membership
     # withdrawn before the membership began (cancelled before joined_on): it never took effect, no fees, not a member
-    # on any day; the record stays for the documents (a later archive feature builds on it)
+    # on any day; the record stays for the documents (and may be archived)
     withdrawn_on: Mapped[str | None] = mapped_column(default=None)
+    # archived (archive.py): a former member hidden from lists, searches, pickers, messages and exports; the data
+    # stays and counts in statistics of earlier days. retention_due_on: the day the daily job found the retention
+    # period over (a notice offers the final deletion; nothing is deleted by itself)
+    archived_on: Mapped[str | None] = mapped_column(default=None)
+    retention_due_on: Mapped[str | None] = mapped_column(default=None)
     family_id: Mapped[int | None] = mapped_column(ForeignKey("family.id", ondelete="SET NULL"), default=None)
     account_holder: Mapped[str] = mapped_column(default="")
     iban_enc: Mapped[str] = mapped_column(default="")  # encrypted (crypto.py)

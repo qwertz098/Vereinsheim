@@ -5,6 +5,8 @@ from zoneinfo import ZoneInfo
 
 from app import sepa
 
+from .conftest import delete_member
+
 # the club's today as app.dates.today() gives it (default time zone; settings are not loaded at import)
 TODAY = datetime.now(ZoneInfo("Europe/Berlin")).date()
 IBAN = "DE89 3704 0044 0532 0130 00"
@@ -140,7 +142,7 @@ def test_member_deleted_after_charge(admin):
     member(admin, "Jo", iban=IBAN, account_holder="Jo Muster", mandate_signed_on=SIGNED)
     run = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
     admin.post(f"/api/v1/fees/runs/{run['id']}/finalize", json={"collection_date": WHEN})
-    assert admin.delete(f"/api/v1/members/{eva['id']}").status_code == 200
+    assert delete_member(admin, eva["id"]).status_code == 200
     r = admin.post(f"/api/v1/fees/runs/{run['id']}/cancel", json={"reason": "refused"})
     assert r.status_code == 200, r.text
     # the run keeps its lines for the record
@@ -153,7 +155,7 @@ def test_member_deleted_while_draft_waits(admin):
     eva = member(admin, "Eva", iban=IBAN, account_holder="Eva Muster", mandate_signed_on=SIGNED)
     member(admin, "Jo", iban=IBAN, account_holder="Jo Muster", mandate_signed_on=SIGNED)
     run = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
-    admin.delete(f"/api/v1/members/{eva['id']}")
+    delete_member(admin, eva["id"])
     r = admin.post(f"/api/v1/fees/runs/{run['id']}/finalize", json={"collection_date": WHEN}).json()
     assert r["code"] == "run_changed"
 

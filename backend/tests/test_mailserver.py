@@ -9,6 +9,8 @@ import pytest
 
 from app import mailrules, stalwart, worker
 
+from .conftest import delete_member
+
 SINGLETONS = {"MtaOutboundStrategy": {"route": stalwart.DEFAULT_ROUTE},
               "MtaStageRcpt": {"script": stalwart.NO_SCRIPT}, "Bootstrap": {}}
 API_PASSWORD = "api-secret-not-for-logs-0123456789"
@@ -494,7 +496,7 @@ def test_sync_never_deletes_a_mailbox(mail, fake):
     vol = member(mail, "Vera", "vera@home.example")
     sync(mail)
     mail.post("/api/v1/mail/mailboxes", json={"member_id": vol, "local": "vera"})
-    assert mail.delete(f"/api/v1/members/{vol}").status_code == 200
+    assert delete_member(mail, vol).status_code == 200
     entry = sync(mail)
     assert "account lock vera" in names(entry)
     assert fake.named("Account", "vera") and stalwart.locked(fake.named("Account", "vera"))

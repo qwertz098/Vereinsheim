@@ -110,6 +110,8 @@ CREATE TABLE member (
     notice_on TEXT,
     left_on TEXT,
     withdrawn_on TEXT,
+    archived_on TEXT,
+    retention_due_on TEXT,
     family_id INTEGER REFERENCES family(id) ON DELETE SET NULL,
     account_holder TEXT NOT NULL DEFAULT '',
     iban_enc TEXT NOT NULL DEFAULT '',
@@ -127,6 +129,7 @@ CREATE INDEX ix_member_import ON member(import_batch, import_line);
 CREATE INDEX ix_member_name ON member(last_name COLLATE NOCASE, first_name COLLATE NOCASE);
 CREATE INDEX ix_member_family ON member(family_id);
 CREATE INDEX ix_member_left ON member(left_on);
+CREATE INDEX ix_member_archived ON member(archived_on);
 
 CREATE TABLE member_period (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

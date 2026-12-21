@@ -57,3 +57,10 @@ def admin(client) -> TestClient:
     assert r.status_code == 200, r.text
     client.headers["X-Vereinsheim"] = "1"
     return client
+
+
+def delete_member(client: TestClient, member_id: int):
+    """Delete a member for good as the board does: with the member's name typed again."""
+    m = client.get(f"/api/v1/members/{member_id}").json()
+    return client.request("DELETE", f"/api/v1/members/{member_id}",
+                          json={"confirm": f"{m['first_name']} {m['last_name']}"})

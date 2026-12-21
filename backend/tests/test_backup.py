@@ -18,7 +18,7 @@ from app import backup, backupfile, backupgit, db
 from app.config import settings
 from app.models import AuditLog
 
-from .conftest import make_client
+from .conftest import delete_member, make_client
 
 KEY = "a long backup passphrase"
 
@@ -250,7 +250,7 @@ def test_restore_replaces_data_and_keeps_the_state_before(keyed):
     (stored.parent / "later.pdf").write_bytes(b"later")
     name = keyed.get("/api/v1/backup").json()["backups"][0]["name"]
     _member(keyed, first="Later")
-    keyed.delete(f"/api/v1/members/{eva}")
+    delete_member(keyed, eva)
     assert keyed.post(f"/api/v1/backup/files/{name}/restore", json={}).json()["code"] == "backup_confirm"
     day = keyed.get("/api/v1/backup").json()["backups"][0]["day"]
     keyed.patch("/api/v1/backup/settings", json={"hour": 5})  # changed after the backup: stays
