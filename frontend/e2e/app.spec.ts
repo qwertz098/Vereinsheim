@@ -100,6 +100,36 @@ test("make a draft fee run", async ({ admin, api }) => {
   expect(runs.items.map((r) => r.status)).toContain("draft");
 });
 
+test("a draft fee run in a Swiss club: francs, no SEPA, transfer (phone)", async ({ admin, api }) => {
+  // the club changes to francs for this test only: no run is made final, so the currency can go back afterwards
+  const drafts = async () => {
+    const all = await api<{ items: { id: number; status: string; period_start: string }[] }>("GET", "/fees/runs");
+    for (const run of all.items.filter((r) => r.status === "draft" && r.period_start === "2026-01-01")) {
+      await api("DELETE", `/fees/runs/${run.id}`);
+    }
+  };
+  await drafts();
+  try {
+    await api("PUT", "/club/currency", { currency: "CHF" });
+    await admin.setViewportSize(PHONE);
+    await admin.goto("/admin/fees/settings");
+    await expect(admin.getByRole("combobox", { name: "Currency", exact: true })).toHaveValue("CHF");
+    await expect(admin.getByRole("checkbox", { name: "Collect fees by SEPA direct debit" })).toBeDisabled();
+    await expectNoOverflow(admin, "the fee settings in francs");
+    await admin.goto("/admin/fees/runs");
+    await admin.getByLabel("A day in the period").fill("2026-01-01");
+    await admin.getByRole("button", { name: "Make draft" }).click();
+    await expect(admin.getByText(/CHF\s?\d/).first()).toBeVisible();
+    await expect(admin.getByText("Pays by transfer: gets a payment request.").first()).toBeVisible();
+    await expect(admin.getByLabel("Collection date")).toHaveCount(0);
+    await expectNoOverflow(admin, "the fee run in francs");
+  } finally {
+    await drafts();
+    await api("PUT", "/club/currency", { currency: "EUR" });
+    await api("PATCH", "/fees/settings", { direct_debit: true });
+  }
+});
+
 test("sign up through a personal link with a drawn signature (phone)", async ({ admin, api, browser }) => {
   void admin;
   await api("PATCH", "/fees/settings", CREDITOR);

@@ -378,3 +378,25 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | The public cancellation page asked in a browser dialog (the last one); now in the page like the administration | `frontend/e2e/app.spec.ts` ("cancel through a personal link"; any dialog fails a test) |
 | A stop while a job was in the middle of a step left the worker's stop marker in the queue: the next start of the worker ended at once and left queued jobs undone | `test_scenarios::test_worker_starts_again_after_a_stop_in_the_middle_of_a_step` |
 | The first GitHub run (Python 3.14) parsed a 100 000-level JSON in the set-up preview without a RecursionError; the recursive walk then answered 500. Depth is now checked (at most 32 levels) | `test_setup::test_moderately_deep_json_is_refused_before_the_walk`, `test_setup::test_deep_or_odd_json_is_no_500` |
+
+### Currencies and payment requests (2026-12-21)
+
+Rules of the step rather than review findings (no review yet); each has its test.
+
+| Rule or edge case | Test |
+|---|---|
+| ISO 4217 minor units (0, 2, 3 digits), amounts as text per language, typed amounts, rounding half up, conversion | `test_money.py` (`test_minor_units_follow_iso_4217`, `test_amounts_as_text`, `test_amounts_as_typed`, `test_what_is_no_amount`, `test_rounding_half_up_in_minor_units`, `test_convert_keeps_the_value_in_major_units`); `frontend/src/money.test.ts` |
+| RF creditor reference and QR reference check digits, QR-IBAN | `test_money.py` (`test_rf_creditor_reference`, `test_qr_reference_check_digit`, `test_qr_iban_detection_and_grouping`) |
+| EPC QR code: line order, lengths, amount format, structured xor unstructured, 331 bytes | `test_money.py` (`test_epc_*`) |
+| Swiss QR-bill: field order, structured addresses, QRR/SCOR/NON, character set, lengths | `test_money.py` (`test_swiss_*`, `test_street_and_house_number`); the symbol read back with OpenCV where installed (`test_qr_symbol_holds_the_payload`) |
+| Currency only by the board, codes checked, changes until the first final (or cancelled) run, drafts recomputed | `test_currency.py` (`test_currency_codes_checked`, `test_changing_keeps_amounts_and_converts_digits`, `test_change_with_drafts_only_recomputes_them_and_final_runs_lock_it`, `test_only_the_board_changes_the_currency`) |
+| SEPA only in euros and switchable; refused end to end (mandate, payment method, run, file, sign-up) | `test_currency.py` (`test_direct_debit_needs_the_euro`, `test_sepa_is_refused_end_to_end_without_direct_debit` for CHF and a euro club without direct debit, `test_direct_debit_switched_off_after_the_draft`) |
+| Payment methods, due date, admission fees of requested payers charged once | `test_currency.py` (`test_payment_methods_in_a_euro_club`, `test_admission_fees_of_payment_requests_count_as_charged`), `test_review3c::test_admission_of_a_problem_payer_is_requested_not_charged_again` |
+| Account details without IBAN: encrypted, masked, exclusive with the IBAN, rights, IBANs of any country only without SEPA | `test_currency.py` (`test_account_details_*`, `test_sepa_clubs_still_refuse_iban_outside_sepa`) |
+| Sign-up without direct debit (consent to pay, account optional, no mandate, PDF) | `test_currency.py` (`test_sign_up_without_direct_debit`, `test_sign_up_with_a_foreign_iban_without_direct_debit`) |
+| Claims CSV/XLSX: content, decimal mark, defused cells, audit | `test_currency.py::test_claims_file_csv_and_xlsx_defused` |
+| Payment request PDFs: Swiss QR-bill, QR references, EPC code, other currencies and cash without QR, only final runs, not for debited payers, rights | `test_currency.py` (`test_payment_requests_*`, `test_qr_iban_gives_qr_references`, `test_requests_only_for_final_runs_and_not_for_debited`) |
+| Payment requests by e-mail: needs the messages module, duty reaches opted-out members, own text, PDF and inline PNG per recipient | `test_currency.py::test_payment_requests_by_email` |
+| Setup file and member import take the currency and account details | `test_currency.py` (`test_currency_in_the_setup_file`, `test_member_import_takes_account_details`) |
+| Demo seed in francs | `test_currency.py::test_demo_seed_of_a_swiss_club` |
+| A draft fee run in a Swiss club at phone size | `frontend/e2e/app.spec.ts` ("a draft fee run in a Swiss club") |
