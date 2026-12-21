@@ -30,6 +30,7 @@ interface Line {
   family_cents?: number | null;
   individual_cents?: number | null;
   capped?: boolean;
+  cap_changed?: boolean;
 }
 interface Item {
   id: number;
@@ -63,6 +64,7 @@ interface Run {
   changed_debits: number;
   family_over: number;
   family_capped: number;
+  family_free: number;
   auto: boolean;
   has_file: boolean;
   file_cents: number;
@@ -212,18 +214,25 @@ async function create(): Promise<void> {
   });
 }
 
-// Family fees higher than the members' fees alone (decisions 2026-12-20: "Familienbeitrag zur deckelung vorschlagen"):
+// Family fees higher than the members' fees alone (decisions 2026-12-21: "Familienbeitrag zur deckelung vorschlagen"):
 // the draft proposes the cap; the button asks once in the page, turns the setting on and computes the draft again.
 const cappingAsked = ref(false);
 const capFamilies = () =>
   run(async () => {
     const r = open.value;
     if (!r) return;
-    await api.patch("/fees/settings", { family_cap: true });
-    open.value = await api.post(`/fees/runs/${r.id}/recalculate`);
-    cappingAsked.value = false;
-    await load();
+    try {
+      await api.patch("/fees/settings", { family_cap: true });
+      open.value = await api.post(`/fees/runs/${r.id}/recalculate`);
+      cappingAsked.value = false;
+    } finally {
+      await load(); // the setting may have changed even when computing again failed
+    }
   });
+// the draft was computed with the other setting: capped while the cap is off now, or over while it is on
+const capStale = computed(
+  () => !!open.value && open.value.status === "draft" && (period.value.family_cap ? open.value.family_over > 0 : open.value.family_capped > 0),
+);
 
 const recalculate = () =>
   run(async () => {
@@ -394,25 +403,26 @@ onMounted(async () => {
         <strong v-if="open.problems" class="warn">{{ t("fees.runs.problemsOutside", [open.problems]) }}</strong>
       </p>
       <p v-if="open.auto && open.status === 'draft'" class="muted">{{ t("fees.runs.autoHint") }}</p>
-      <div v-if="open.status === 'draft' && open.family_over" class="note warn family-cap" data-test="family-cap">
+      <div v-if="capStale" class="note warn family-cap" data-test="family-cap-stale">
+        <span>{{ t(period.family_cap ? "fees.runs.familyCapStale" : "fees.runs.familyCapStaleOff") }}</span>
+        <span class="actions"><button type="button" :disabled="busy" @click="recalculate">{{ t("fees.runs.recalculate") }}</button></span>
+      </div>
+      <div v-else-if="open.status === 'draft' && open.family_over && can('fees')" class="note warn family-cap" data-test="family-cap">
         <span>{{ t("fees.runs.familyOverNotice", { n: open.family_over }, open.family_over) }}</span>
-        <template v-if="period.family_cap">
-          <span>{{ t("fees.runs.familyCapStale") }}</span>
-          <span class="actions"><button type="button" :disabled="busy" @click="recalculate">{{ t("fees.runs.recalculate") }}</button></span>
-        </template>
-        <template v-else-if="can('fees')">
-          <span v-if="!cappingAsked" class="actions">
-            <button type="button" :disabled="busy" @click="cappingAsked = true">{{ t("fees.runs.familyCapButton") }}</button>
+        <span v-if="!cappingAsked" class="actions">
+          <button type="button" :disabled="busy" @click="cappingAsked = true">{{ t("fees.runs.familyCapButton") }}</button>
+        </span>
+        <template v-else>
+          <span>{{ t("fees.runs.familyCapConfirm") }}</span>
+          <span class="actions">
+            <button type="button" class="primary" :disabled="busy" @click="capFamilies">{{ t("fees.runs.familyCapYes") }}</button>
+            <button type="button" :disabled="busy" @click="cappingAsked = false">{{ t("common.cancel") }}</button>
           </span>
-          <template v-else>
-            <span>{{ t("fees.runs.familyCapConfirm") }}</span>
-            <span class="actions">
-              <button type="button" class="primary" :disabled="busy" @click="capFamilies">{{ t("fees.runs.familyCapYes") }}</button>
-              <button type="button" :disabled="busy" @click="cappingAsked = false">{{ t("common.cancel") }}</button>
-            </span>
-          </template>
         </template>
       </div>
+      <p v-if="open.status === 'draft' && open.family_free" class="note" data-test="family-free">
+        {{ t("fees.runs.familyFree", { n: open.family_free }, open.family_free) }}
+      </p>
       <p v-if="carried && open.status === 'draft'" class="note warn">{{ t("fees.runs.carryNotice", { n: carried }, carried) }}</p>
       <p v-if="open.status === 'cancelled'" class="note">{{ t("fees.runs.cancelledBecause", [open.cancel_reason]) }}</p>
       <table class="list">

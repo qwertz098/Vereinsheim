@@ -63,7 +63,8 @@ departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
 groups[]: name, description, contact, deputy (groups without a department)
 fees.settings: period_months (1, 3, 6 or 12), year_start_month (1–12), notice_weeks (0–52),
-               proration ("month" or "period"), creditor_name (≤ 70), creditor_iban, creditor_bic, creditor_id,
+               proration ("month" or "period"), family_cap (true or false), creditor_name (≤ 70), creditor_iban,
+               creditor_bic, creditor_id,
                remittance (≤ 140), admission_from (yyyy-mm-dd), direct_debit (true or false),
                account_details (≤ 200, the club's account when it has no IBAN)
 fees.categories[]: name, age_from, age_to (whole years 0–120), sort
@@ -83,7 +84,8 @@ departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
 groups[]: name, description, contact, deputy (Gruppen ohne Bereich)
 fees.settings: period_months (1, 3, 6 oder 12), year_start_month (1–12), notice_weeks (0–52),
-               proration ("month" oder "period"), creditor_name (≤ 70), creditor_iban, creditor_bic, creditor_id,
+               proration ("month" oder "period"), family_cap (true oder false), creditor_name (≤ 70), creditor_iban,
+               creditor_bic, creditor_id,
                remittance (≤ 140), admission_from (JJJJ-MM-TT), direct_debit (true oder false),
                account_details (≤ 200, das Konto des Vereins, wenn es keine IBAN hat)
 fees.categories[]: name, age_from, age_to (ganze Jahre 0–120), sort
@@ -118,6 +120,8 @@ before anything is applied.
      "direct_debit": true only if the club collects fees by SEPA direct debit (euro only); otherwise false. Outside
      the euro and without an IBAN, the club's account for transfers goes into "account_details".
      "year_start_month", "notice_weeks", "proration", "remittance" and "admission_from" only if the material says so.
+     "family_cap": true only if the material says a family never pays more than its members would pay alone (the
+     family fee is capped at the sum of the single fees).
    - "categories": members with rates of their own. By age with "age_from" and "age_to" (whole years; the age on the
      first day of the fee period counts). Categories that are not about age, such as pensioners, students or passive
      members: give only the "name"; the board assigns them to the members.
@@ -176,7 +180,8 @@ einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
      Aufnahmeantrag). "direct_debit": true nur, wenn der Verein Beiträge per SEPA-Lastschrift einzieht (nur in
      Euro); sonst false. Außerhalb des Euro und ohne IBAN kommt das Vereinskonto für Überweisungen in
      "account_details". "year_start_month", "notice_weeks", "proration", "remittance" und "admission_from" nur, wenn
-     das Material es sagt.
+     das Material es sagt. "family_cap": true nur, wenn das Material sagt, dass eine Familie nie mehr zahlt als ihre
+     Mitglieder einzeln (Familienbeitrag gedeckelt auf die Summe der Einzelbeiträge).
    - "categories": Mitglieder mit eigenen Beiträgen. Nach Alter mit "age_from" und "age_to" (ganze Jahre; es zählt
      das Alter am ersten Tag des Abrechnungszeitraums). Kategorien, die nicht vom Alter abhängen, etwa Rentner,
      Studenten oder passive Mitglieder: nur den "name" angeben; der Vorstand ordnet die Mitglieder zu.

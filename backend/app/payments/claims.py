@@ -24,12 +24,10 @@ from sqlalchemy.orm import Session
 
 from ..commands import CommandError, Context
 from ..dates import today
-from ..feeruns import Line, fee_settings, payment_method, uses_sepa
+from ..feeruns import Line, changes_debit, fee_settings, payment_method, uses_sepa
 from ..models import FeeItem, FeeRun, Member, MemberFee, utcnow
 from . import core
 from .models import FeeClaim, Payment
-
-CHANGES_DEBIT = ("carry", "credit", "claim")  # line kinds that make a debit differ from the fees alone
 
 
 def _name(m: Member) -> str:
@@ -109,11 +107,11 @@ def _lines(item: FeeItem) -> list[Line]:
 
 
 def changed_debits(s: Session, run: FeeRun) -> list[FeeItem]:
-    """Debits of a run whose amount differs from the fees alone (carried amounts, credits, further claims): their
-    payers get a pre-notification."""
+    """Debits of a run whose amount differs from the fees alone (carried amounts, credits, further claims) or from
+    the previous period's because of the family cap: their payers get a pre-notification."""
     return [i for i in s.scalars(select(FeeItem).where(FeeItem.run_id == run.id, FeeItem.end_to_end_id != "")
                                  .order_by(FeeItem.id))
-            if any(x.get("kind") in CHANGES_DEBIT for x in json.loads(i.lines))]
+            if any(changes_debit(x) for x in json.loads(i.lines))]
 
 
 def on_finalize(s: Session, run: FeeRun) -> None:

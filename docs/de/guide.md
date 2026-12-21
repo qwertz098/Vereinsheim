@@ -73,7 +73,7 @@ Ein Satz ist ein Betrag je Zeitraum ab einem Datum; ein neuerer Satz derselben A
 
 Ein Familienbeitrag (für den Grundbeitrag oder einen Bereich) ersetzt dort die Einzelbeiträge der Familienmitglieder, für jeden Monat, in dem mindestens eines von ihnen dazugehört. Es kann vorkommen, dass er mehr kostet, als die Mitglieder einzeln zahlen würden, etwa bei einer Familie mit nur einem Mitglied, mit einem ermäßigten Kind oder wenn nur ein Mitglied in einem Bereich ist. Ein **Entwurf zeigt jede solche Familie** („Familienbeitrag 120,00 € > einzeln 95,00 €“) und oben einen Hinweis mit *Familienbeiträge auf die Summe der Einzelbeiträge deckeln*. Die Schaltfläche fragt einmal in der Seite nach, schaltet dann die Einstellung **Familienbeitrag höchstens so hoch wie die Einzelbeiträge** ein (unter *Einstellungen* › *Zeiträume und Kündigung*, dort lässt sie sich wieder ausschalten) und berechnet den Entwurf neu.
 
-Mit der Einstellung zahlt eine Familie den niedrigeren Betrag, getrennt verglichen für den Grundbeitrag und jeden Bereich. Die Summe der Einzelbeiträge ist, was jedes Mitglied dort allein zahlen würde: sein eigener Satz (zuerst die Kategorie, sonst der Standardsatz) für seine eigenen Monate, anteilig wie jeder Einzelbeitrag. Beitragsfreie Mitglieder zählen nicht; Aufnahmegebühren sind nicht betroffen. Gibt es in einem Bereich keinen Einzelsatz, gibt es nichts zu vergleichen, und der Familienbeitrag bleibt. Ein gedeckelter Familienbeitrag steht so im Lauf, in Zahlungsaufforderungen und Vorabankündigungen („Familienbeitrag, 6 Monate, gedeckelt auf die Summe der Einzelbeiträge“), damit der Zahler den Betrag versteht. Die Einstellung gilt für Entwürfe, die danach berechnet werden; abgeschlossene Läufe behalten ihre Beträge.
+Mit der Einstellung zahlt eine Familie den niedrigeren Betrag, getrennt verglichen für den Grundbeitrag und jeden Bereich. Die Summe der Einzelbeiträge ist, was jedes Mitglied dort allein zahlen würde: sein eigener Satz (zuerst die Kategorie, sonst der Standardsatz) für seine eigenen Monate, anteilig wie jeder Einzelbeitrag. Ob der Familienbeitrag höher ist, wird an den genauen Beträgen entschieden; ein Cent Unterschied durch Runden ist kein Grund zu deckeln. Beitragsfreie Mitglieder gehören gar nicht zum Familienbeitrag; Aufnahmegebühren sind nicht betroffen. Gibt es beim Grundbeitrag oder in einem Bereich keinen Einzelsatz, gibt es nichts zu vergleichen, und der Familienbeitrag bleibt dort. Würden die Mitglieder einzeln nichts zahlen (etwa alle in einer freien Kategorie), zahlt die gedeckelte Familie dort nichts: Der Entwurf sagt, wie viele Familienbeiträge auf nichts gedeckelt wurden. Ein gedeckelter Familienbeitrag steht so im Lauf, in Zahlungsaufforderungen und Vorabankündigungen („Familienbeitrag, 6 Monate, gedeckelt auf die Summe der Einzelbeiträge“), damit der Zahler den Betrag versteht. Ein Familienbeitrag, den die Deckelung gegenüber dem vorigen Zeitraum ändert (erster gedeckelter Lauf, anderer gedeckelter Betrag oder nicht mehr gedeckelt), zählt als geänderte Lastschrift: Der Zahler bekommt eine Vorabankündigung. Ein Nachlauf behandelt einen Familienbeitrag, den der abgeschlossene Lauf des Zeitraums gedeckelt hat, als erledigt und berechnet nur, was die Einzelbeiträge seitdem gewachsen sind (neues Mitglied), auch wenn die Deckelung inzwischen aus ist. Die Einstellung gilt für Entwürfe, die danach berechnet werden; abgeschlossene Läufe behalten ihre Beträge. Ein Entwurf, der mit der anderen Einstellung berechnet wurde, sagt es: *Neu berechnen*.
 
 ### Aufnahmegebühren
 
@@ -451,7 +451,8 @@ einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
      Aufnahmeantrag). "direct_debit": true nur, wenn der Verein Beiträge per SEPA-Lastschrift einzieht (nur in
      Euro); sonst false. Außerhalb des Euro und ohne IBAN kommt das Vereinskonto für Überweisungen in
      "account_details". "year_start_month", "notice_weeks", "proration", "remittance" und "admission_from" nur, wenn
-     das Material es sagt.
+     das Material es sagt. "family_cap": true nur, wenn das Material sagt, dass eine Familie nie mehr zahlt als ihre
+     Mitglieder einzeln (Familienbeitrag gedeckelt auf die Summe der Einzelbeiträge).
    - "categories": Mitglieder mit eigenen Beiträgen. Nach Alter mit "age_from" und "age_to" (ganze Jahre; es zählt
      das Alter am ersten Tag des Abrechnungszeitraums). Kategorien, die nicht vom Alter abhängen, etwa Rentner,
      Studenten oder passive Mitglieder: nur den "name" angeben; der Vorstand ordnet die Mitglieder zu.
@@ -494,7 +495,8 @@ departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
 groups[]: name, description, contact, deputy (Gruppen ohne Bereich)
 fees.settings: period_months (1, 3, 6 oder 12), year_start_month (1–12), notice_weeks (0–52),
-               proration ("month" oder "period"), creditor_name (≤ 70), creditor_iban, creditor_bic, creditor_id,
+               proration ("month" oder "period"), family_cap (true oder false), creditor_name (≤ 70), creditor_iban,
+               creditor_bic, creditor_id,
                remittance (≤ 140), admission_from (JJJJ-MM-TT), direct_debit (true oder false),
                account_details (≤ 200, das Konto des Vereins, wenn es keine IBAN hat)
 fees.categories[]: name, age_from, age_to (ganze Jahre 0–120), sort

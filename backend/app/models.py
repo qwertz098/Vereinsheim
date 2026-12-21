@@ -297,6 +297,9 @@ class FeeRun(Base):
     auto: Mapped[bool] = mapped_column(default=False)  # made by Vereinsheim after the period ended (automatic draft)
     currency: Mapped[str] = mapped_column(default="EUR")  # the club's currency when the run was made
     due_on: Mapped[str | None] = mapped_column(default=None)  # final: by when payment requests ask to pay
+    # family fees the family cap brought to nothing (JSON list of keys f:<family>:<department or 0>): no line in the
+    # run, but the run says so and a supplementary run counts them as settled (feeruns._compute)
+    capped_free: Mapped[str] = mapped_column(default="[]")
 
 
 class FeeItem(Base):

@@ -9,12 +9,14 @@ Rules (plan, "Beiträge und SEPA"; settings in `FeeSettings`):
 - A family rate (per department or for the base fee) replaces the individual rates of the family's members there,
   for every month in which at least one of them belongs (a family rate of 0 makes it free); all fees of a family are
   collected from its payer.
-- Family cap (setting `family_cap`, off by default; decisions 2026-12-20, Kristian: "Familienbeitrag zur deckelung
+- Family cap (setting `family_cap`, off by default; decisions 2026-12-21, Kristian: "Familienbeitrag zur deckelung
   vorschlagen"): per family and scope (base fee, each department) the family fee is compared with what its members
-  would pay alone there: each member's own rate (category first, else the standard rate) for their own months, prorated
-  and rounded like any individual fee, summed. Exempt members count 0 (they are not in the family's fee at all). With
-  the cap on, the family pays the lower of the two; off, it pays the family fee and the run shows the difference.
-  Without any person rate in that scope there is nothing to compare (no cap, no hint). Admission fees are apart.
+  would pay alone there: each member's own rate (category first, else the standard rate) for their own months. Whether
+  the family fee is higher is decided before rounding (no one-cent artefacts); the capped amount is the sum of the
+  rounded individual fees. Exempt members are not in the family's fee at all (neither its months nor the sum). With
+  the cap on, the family pays the lower of the two, possibly nothing (the charge stays with amount 0, so the run can
+  count it); off, it pays the family fee and the run shows the difference. Without any person rate in that scope
+  (base fee or department) there is nothing to compare (no cap, no hint). Admission fees are apart.
 - A member who leaves a department and comes back within a period pays each month once.
 - Members marked as exempt (honorary members) pay nothing.
 - Who left and joined again pays for the months of every membership in the period, each month once.
@@ -129,12 +131,9 @@ class Charge:
     # that scope); amount_cents is the lower one when `capped`
     family_cents: int = 0
     individual_cents: int | None = None
-    capped: bool = False
-
-    @property
-    def over_individual(self) -> bool:
-        """A family fee higher than its members' individual fees together (capped or not)."""
-        return self.kind == "family" and self.individual_cents is not None and self.individual_cents < self.family_cents
+    capped: bool = False  # amount_cents is the individual sum (may be 0: a family capped to nothing)
+    # the family fee is higher than the individual fees together, decided before rounding (capped or not)
+    over_individual: bool = False
 
 
 @dataclass
@@ -206,8 +205,8 @@ def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Cate
     table = Rates.on(rates, period.start)
     out: list[Charge] = []
     family_months: dict[tuple[int, int | None], tuple[frozenset[int], list[int]]] = {}
-    # per family and scope: each member's individual fee there (None: no person rate)
-    alone: dict[tuple[int, int | None], list[int | None]] = {}
+    # per family and scope: each member's own rate there (None: no person rate) and months
+    alone: dict[tuple[int, int | None], list[tuple[int | None, int]]] = {}
 
     for m in members:
         if m.exempt:
@@ -228,9 +227,7 @@ def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Cate
             if m.family_id is not None and dep in table.family:
                 held, ids = family_months.get((m.family_id, dep), (frozenset(), []))
                 family_months[(m.family_id, dep)] = (held | months, [*ids, m.id])
-                own = table.for_person(dep, category)
-                alone.setdefault((m.family_id, dep), []).append(
-                    None if own is None else _prorated(own, len(months), period, proration))
+                alone.setdefault((m.family_id, dep), []).append((table.for_person(dep, category), len(months)))
                 continue
             rate = table.for_person(dep, category)
             if not rate:
@@ -240,10 +237,22 @@ def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Cate
                               _prorated(rate, len(months), period, proration)))
 
     for (family_id, scope), (months, ids) in sorted(family_months.items(), key=lambda kv: (kv[0][0], kv[0][1] or 0)):
-        full = _prorated(table.family[scope], len(months), period, proration)
+        rate = table.family[scope]
+        full = _prorated(rate, len(months), period, proration)
         each = alone.get((family_id, scope), [])
-        individual = sum(x or 0 for x in each) if any(x is not None for x in each) else None
-        capped = family_cap and individual is not None and individual < full
+        individual: int | None = None
+        over = False
+        if any(own is not None for own, _ in each):
+            individual = sum(_prorated(own or 0, n, period, proration) for own, n in each)
+            # compared before rounding (a family fee of 16.67 is not over 8.33 + 8.33 when both are a third of 50.00),
+            # and only where the rounded amounts differ too
+            if proration == "period":
+                exact_family, exact_alone = rate, sum(own or 0 for own, _ in each)
+            else:
+                exact_family, exact_alone = rate * len(months), sum((own or 0) * n for own, n in each)
+            over = exact_alone < exact_family and individual < full
+        capped = family_cap and over
         out.append(Charge(payers.get(family_id), family_id, tuple(ids), scope, "family", None, len(months),
-                          individual if capped and individual is not None else full, full, individual, capped))
-    return [c for c in out if c.amount_cents > 0]
+                          individual if capped and individual is not None else full, full, individual, capped, over))
+    # a family capped to nothing stays in the list (amount 0), so the run can say so
+    return [c for c in out if c.amount_cents > 0 or c.capped]

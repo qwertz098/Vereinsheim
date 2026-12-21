@@ -73,7 +73,7 @@ A rate is an amount per period from a start date on; a newer rate of the same ki
 
 A family rate (for the base fee or a department) replaces the individual fees of the family's members there, for every month in which at least one of them belongs. It can happen that the family rate costs more than the members would pay alone, for instance a family of one, a family with one child at a reduced rate, or only one member in a department. A **draft fee run shows each such family** ("Family fee €120.00 > individual €95.00") and a note on top with *Cap family fees at the individual sum*. That button asks once in the page, then turns on the setting **Family fee at most the members' fees alone** (under *Settings* › *Periods and notice*, where it can be switched off again) and computes the draft again.
 
-With the setting on, a family pays the lower of the two, compared apart for the base fee and each department. The individual sum is what each member would pay alone there: their own rate (category first, else the standard rate) for their own months, prorated like any individual fee. Exempt members count as nothing; admission fees are not affected. Without any individual rate in a department there is nothing to compare and the family rate stays. A capped family fee says so in the run and on payment requests and pre-notifications ("family fee, 6 months, capped at the members' individual fees"), so the payer understands the amount. The setting applies to drafts computed from then on; final runs keep their amounts.
+With the setting on, a family pays the lower of the two, compared apart for the base fee and each department. The individual sum is what each member would pay alone there: their own rate (category first, else the standard rate) for their own months, prorated like any individual fee. Whether the family fee is higher is decided on the exact amounts, so a difference of one cent from rounding is no reason to cap. Exempt members are not part of the family fee at all; admission fees are not affected. Without any individual rate for the base fee or in a department there is nothing to compare and the family rate stays there. If the members would pay nothing alone (all of them in a free category, say), the capped family pays nothing there: the draft says how many family fees were capped to nothing. A capped family fee says so in the run and on payment requests and pre-notifications ("family fee, 6 months, capped at the members' individual fees"), so the payer understands the amount. A family fee that the cap changes against the previous period (the first capped run, another capped amount, or no longer capped) counts as a changed debit: its payer gets a pre-notification. A supplementary run treats a family fee the period's final run capped as settled and only bills what the members' individual fees grew by since (a new member), even if the cap is off by then. The setting applies to drafts computed from then on; final runs keep their amounts. A draft computed with the other setting says so: *Compute again*.
 
 ### Admission fees
 
@@ -451,6 +451,8 @@ before anything is applied.
      "direct_debit": true only if the club collects fees by SEPA direct debit (euro only); otherwise false. Outside
      the euro and without an IBAN, the club's account for transfers goes into "account_details".
      "year_start_month", "notice_weeks", "proration", "remittance" and "admission_from" only if the material says so.
+     "family_cap": true only if the material says a family never pays more than its members would pay alone (the
+     family fee is capped at the sum of the single fees).
    - "categories": members with rates of their own. By age with "age_from" and "age_to" (whole years; the age on the
      first day of the fee period counts). Categories that are not about age, such as pensioners, students or passive
      members: give only the "name"; the board assigns them to the members.
@@ -489,7 +491,8 @@ departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
 groups[]: name, description, contact, deputy (groups without a department)
 fees.settings: period_months (1, 3, 6 or 12), year_start_month (1–12), notice_weeks (0–52),
-               proration ("month" or "period"), creditor_name (≤ 70), creditor_iban, creditor_bic, creditor_id,
+               proration ("month" or "period"), family_cap (true or false), creditor_name (≤ 70), creditor_iban,
+               creditor_bic, creditor_id,
                remittance (≤ 140), admission_from (yyyy-mm-dd), direct_debit (true or false),
                account_details (≤ 200, the club's account when it has no IBAN)
 fees.categories[]: name, age_from, age_to (whole years 0–120), sort

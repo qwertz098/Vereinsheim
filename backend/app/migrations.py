@@ -245,7 +245,8 @@ CREATE TABLE fee_run (
     cancel_reason TEXT NOT NULL DEFAULT '',
     auto INTEGER NOT NULL DEFAULT 0,
     currency TEXT NOT NULL DEFAULT 'EUR',
-    due_on TEXT
+    due_on TEXT,
+    capped_free TEXT NOT NULL DEFAULT '[]'
 );
 CREATE INDEX ix_fee_run_period ON fee_run(period_start, period_end);
 

@@ -158,6 +158,8 @@ class FeeSettingsPart(Part):
     year_start_month: int | None = Field(default=None, ge=1, le=12)
     notice_weeks: int | None = Field(default=None, ge=0, le=52)
     proration: Literal["month", "period"] | None = None
+    family_cap: bool | None = Field(default=None, description="A family pays at most what its members would pay "
+                                    "alone (per base fee and department)")
     creditor_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=70)] | None = None
     creditor_iban: Annotated[str, StringConstraints(strip_whitespace=True, max_length=42)] | None = None
     creditor_bic: Annotated[str, StringConstraints(strip_whitespace=True, max_length=11)] | None = None

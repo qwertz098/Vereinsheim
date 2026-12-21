@@ -101,7 +101,7 @@ test("make a draft fee run", async ({ admin, api }) => {
 });
 
 test("a draft proposes capping a family fee higher than the members' fees alone (phone)", async ({ admin, api }) => {
-  // decisions 2026-12-20 ("Familienbeitrag zur deckelung vorschlagen"); a department of its own keeps the family rate
+  // decisions 2026-12-21 ("Familienbeitrag zur deckelung vorschlagen"); a department of its own keeps the family rate
   // away from the other tests' members
   await api("PATCH", "/fees/settings", { ...CREDITOR, family_cap: false });
   const deps = await api<{ items: { id: number; name: string }[] }>("GET", "/departments");
@@ -119,10 +119,12 @@ test("a draft proposes capping a family fee higher than the members' fees alone 
   };
   await drafts();
   const course = [{ department_id: dep.id, joined_on: "2020-01-01" }];
-  const pa = await api<{ id: number }>("POST", "/members", { first_name: "Pia", last_name: "Deckel", joined_on: "2020-01-01",
-    iban: "DE89370400440532013000", account_holder: "Pia Deckel", mandate_signed_on: daysAgo(30), departments: course });
-  const kid = await api<{ id: number }>("POST", "/members", { first_name: "Tom", last_name: "Deckel", joined_on: "2020-01-01", departments: course });
-  await api("POST", "/families", { name: "Deckel", member_ids: [pa.id, kid.id], payer_member_id: pa.id });
+  // a long name without spaces must not push the page sideways at 390 px
+  const long = "Deckelhausen-Hohenzollern-Sigmaringen-Wittelsbach";
+  const pa = await api<{ id: number }>("POST", "/members", { first_name: "Pia", last_name: long, joined_on: "2020-01-01",
+    iban: "DE89370400440532013000", account_holder: `Pia ${long}`, mandate_signed_on: daysAgo(30), departments: course });
+  const kid = await api<{ id: number }>("POST", "/members", { first_name: "Tom", last_name: long, joined_on: "2020-01-01", departments: course });
+  await api("POST", "/families", { name: long, member_ids: [pa.id, kid.id], payer_member_id: pa.id });
   try {
     await admin.setViewportSize(PHONE);
     await admin.goto("/admin/fees/runs");
@@ -139,6 +141,19 @@ test("a draft proposes capping a family fee higher than the members' fees alone 
     await expect(admin.getByText(/capped at the individual fees \(family fee €120\.00\)/).first()).toBeVisible();
     const settings = await api<{ family_cap: boolean }>("GET", "/fees/settings");
     expect(settings.family_cap).toBe(true);
+    // the cap switched off elsewhere: the draft says it is stale and computes again
+    await api("PATCH", "/fees/settings", { family_cap: false });
+    const draft = (await api<{ items: { id: number; status: string; period_start: string }[] }>("GET", "/fees/runs")).items.find(
+      (r) => r.status === "draft" && r.period_start === "2025-07-01",
+    )!;
+    await admin.goto(`/admin/fees/runs?run=${draft.id}`);
+    const stale = admin.locator("[data-test=family-cap-stale]");
+    await expect(stale).toContainText("no longer capped");
+    await expectNoOverflow(admin, "the stale family cap note (phone)");
+    await stale.getByRole("button", { name: "Compute again" }).click();
+    await expect(admin.locator("[data-test=family-cap]")).toContainText("more with the family fee than");
+    await expect(stale).toHaveCount(0);
+    await api("PATCH", "/fees/settings", { family_cap: true });
     await admin.goto("/admin/fees/settings");
     await expect(admin.getByRole("checkbox", { name: "Family fee at most the members' fees alone" })).toBeChecked();
     await expectNoOverflow(admin, "the fee settings with the family cap (phone)");

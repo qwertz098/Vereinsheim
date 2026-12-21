@@ -56,7 +56,7 @@ class FeeSettings(BaseModel):
     year_start_month: int = Field(default=1, ge=1, le=12)
     notice_weeks: int = Field(default=6, ge=0, le=52)
     proration: fees.Proration = "month"
-    # a family pays at most what its members would pay alone, per scope (decisions 2026-12-20: "Familienbeitrag zur
+    # a family pays at most what its members would pay alone, per scope (decisions 2026-12-21: "Familienbeitrag zur
     # deckelung vorschlagen"; fees.charges); off by default, a draft run proposes it where a family fee is higher
     family_cap: bool = False
     creditor_name: str = ""
@@ -796,10 +796,21 @@ class Line(BaseModel):
     family_cents: int | None = None
     individual_cents: int | None = None
     capped: bool = False
+    # the family fee differs from the previous period's because of the family cap (first capped run of the family, or
+    # capped then and another amount now): the debit changes, so its payer gets a pre-notification
+    cap_changed: bool = False
 
 
 # Line fields stored only when set (older lines keep the same text, so a draft does not count as changed)
-_OPTIONAL = ("due_on", "note", "family_cents", "individual_cents", "capped")
+_OPTIONAL = ("due_on", "note", "family_cents", "individual_cents", "capped", "cap_changed")
+# line kinds that make a debit differ from the fees alone (payments/claims.py); a cap_changed line does too
+CHANGES_DEBIT = ("carry", "credit", "claim")
+
+
+def changes_debit(line: dict) -> bool:
+    """Whether a stored line makes its debit differ from what the payer expects: carried amounts, credits, further
+    claims, or a family fee changed by the family cap."""
+    return line.get("kind") in CHANGES_DEBIT or bool(line.get("cap_changed"))
 
 
 def _stored_line(x: Line) -> dict:
@@ -838,9 +849,10 @@ class RunOut(Out):
     currency: str  # of the amounts (the club's currency when the run was made)
     due_on: date | None  # final: by when payment requests ask to pay
     requests: int  # final: payers who get a payment request (not in the SEPA file, with a payer)
-    changed_debits: int  # debits that differ from the fees alone (carried amounts, credits, further claims)
+    changed_debits: int  # debits that differ from the fees alone (carried amounts, credits, further claims, the cap)
     family_over: int  # family fees higher than the members' fees alone, not capped (a draft proposes the cap)
     family_capped: int  # family fees lowered to the members' fees alone (setting family_cap)
+    family_free: int  # of those, family fees capped to nothing (no line in the run)
     auto: bool  # made by Vereinsheim itself after the period ended (automatic draft)
     has_file: bool
     file_cents: int
@@ -875,10 +887,10 @@ def _run_out(s: Session, r: FeeRun) -> RunOut:
                   currency=r.currency, due_on=parse(r.due_on),
                   requests=sum(1 for i in items if needs_request(i)) if r.status != "draft" else 0, auto=r.auto,
                   changed_debits=sum(1 for i in items if (i.end_to_end_id or (r.status == "draft" and not i.problem))
-                                     and any(x.get("kind") in ("carry", "credit", "claim")
-                                             for x in json.loads(i.lines))),
+                                     and any(changes_debit(x) for x in json.loads(i.lines))),
                   family_over=sum(1 for x in family if not x.get("capped")),
-                  family_capped=sum(1 for x in family if x.get("capped")),
+                  family_capped=sum(1 for x in family if x.get("capped")) + len(json.loads(r.capped_free)),
+                  family_free=len(json.loads(r.capped_free)),
                   has_file=r.file_id is not None,
                   file_cents=r.file_cents, file_count=r.file_count, created_at=r.created_at,
                   finalized_at=r.finalized_at, downloaded_at=r.downloaded_at, cancelled_at=r.cancelled_at,
@@ -939,15 +951,43 @@ def _key(c: fees.Charge, member_id: int) -> str:
     return f"{owner}:{c.department_id or 0}"
 
 
-def _collected(s: Session, run: FeeRun) -> dict[str, int]:
-    """What the final runs of the run's period have charged so far, per key (for a supplementary run)."""
+def _collected(s: Session, run: FeeRun) -> tuple[dict[str, int], set[str]]:
+    """What the final runs of the run's period have charged so far, per key (for a supplementary run), and the keys
+    of family fees they capped (to the individual sum, or to nothing)."""
     out: dict[str, int] = {}
-    rows = s.scalars(select(FeeItem).join(FeeRun).where(
+    capped: set[str] = set()
+    finals = list(s.scalars(select(FeeRun).where(
         FeeRun.period_start == run.period_start, FeeRun.period_end == run.period_end,
-        FeeRun.status == "final", FeeRun.id != run.id))
+        FeeRun.status == "final", FeeRun.id != run.id)))
+    for r in finals:
+        capped.update(json.loads(r.capped_free))
+    rows = s.scalars(select(FeeItem).where(FeeItem.run_id.in_([r.id for r in finals])))
     for item in rows:
         for x in json.loads(item.lines):
             out[x["key"]] = out.get(x["key"], 0) + x["amount_cents"]
+            if x.get("capped"):
+                capped.add(x["key"])
+    return out, capped
+
+
+def _previous_family_fees(s: Session, run: FeeRun) -> dict[str, tuple[int, bool]]:
+    """The family fees of the latest earlier period with final runs, per key: amount and whether it was capped (to
+    tell a debit the family cap changed)."""
+    start = s.scalar(select(func.max(FeeRun.period_start)).where(
+        FeeRun.status == "final", FeeRun.kind != "extra", FeeRun.period_end < run.period_start))
+    if start is None:
+        return {}
+    out: dict[str, tuple[int, bool]] = {}
+    finals = select(FeeRun.id).where(FeeRun.status == "final", FeeRun.kind != "extra", FeeRun.period_start == start)
+    for item in s.scalars(select(FeeItem).where(FeeItem.run_id.in_(finals))):
+        for x in json.loads(item.lines):
+            if x.get("kind") == "family":
+                amount, capped = out.get(x["key"], (0, False))
+                out[x["key"]] = (amount + x["amount_cents"], capped or bool(x.get("capped")))
+    for r in s.scalars(select(FeeRun).where(FeeRun.status == "final", FeeRun.kind != "extra",
+                                            FeeRun.period_start == start)):
+        for key in json.loads(r.capped_free):
+            out[key] = (out.get(key, (0, False))[0], True)
     return out
 
 
@@ -1030,13 +1070,16 @@ class _Item:
     lines: str  # JSON
 
 
-def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
-    """The items of a run as the data says now. A fixed number of queries, however many members (preloaded)."""
+def _compute(s: Session, run: FeeRun, f: FeeSettings) -> tuple[list[_Item], list[str]]:
+    """The items of a run as the data says now, and the keys of family fees capped to nothing. A fixed number of
+    queries, however many members (preloaded)."""
     period = fees.Period(date.fromisoformat(run.period_start), date.fromisoformat(run.period_end))
     facts, members = _facts(s, period)
     payers = {fam.id: fam.payer_member_id for fam in s.scalars(select(Family))}
     names = department_names(s)
-    collected = _collected(s, run) if run.kind == "supplement" else {}
+    collected, capped_before = _collected(s, run) if run.kind == "supplement" else ({}, set())
+    previous = _previous_family_fees(s, run) if run.kind == "main" else {}
+    free: list[str] = []
     grouped: dict[tuple[int | None, int | None], list[Line]] = {}
     rates = _rates(s)
     for due in admissions_due(s, f, rates, until=period.end):
@@ -1052,7 +1095,18 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
         members.setdefault(m.id, m)
     for c in fees.charges(facts, rates, _categories(s), payers, period, f.proration, f.family_cap):
         key = _key(c, c.member_ids[0])
-        amount = c.amount_cents - collected.get(key, 0)
+        amount = c.amount_cents
+        if key in capped_before and c.individual_cents is not None:
+            # the period's final run capped this family fee: a supplementary run bills only what the individual sum
+            # grew by (a new member), never the rest of the family fee, even with the cap off now
+            amount = min(amount, c.individual_cents)
+        amount -= collected.get(key, 0)
+        if c.capped and c.amount_cents == 0:
+            free.append(key)  # capped to nothing: no line, the run counts it
+        # the family cap changes the debit against the previous period: first capped, or another capped amount
+        before = previous.get(key)
+        cap_changed = c.kind == "family" and (c.capped or bool(before and before[1])) and (
+            before is None or before[1] != c.capped or before[0] != c.amount_cents)
         if amount <= 0:
             continue  # already collected (a lower amount now is not paid back by a run)
         # one item per payer; a family without payer gets its own item, never merged with another
@@ -1062,7 +1116,8 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
                  department_id=c.department_id, department=_department_name(names, c.department_id),
                  kind=c.kind, months=c.months, amount_cents=amount if i == 0 else 0,
                  **({"family_cents": c.family_cents, "individual_cents": c.individual_cents, "capped": c.capped}
-                    if i == 0 and c.over_individual else {}))
+                    if i == 0 and c.over_individual else {}),
+                 cap_changed=i == 0 and cap_changed)
             for i, mid in enumerate(c.member_ids))
     from .payments import claims as further  # imports this module
 
@@ -1093,7 +1148,7 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
         stored = [_stored_line(x) for x in lines]
         out.append(_Item(payer_id, fam, name, sum(x.amount_cents for x in lines), problem,
                          json.dumps(stored, ensure_ascii=False)))
-    return out
+    return out, sorted(set(free))
 
 
 def _stored(s: Session, run: FeeRun) -> list[_Item]:
@@ -1105,7 +1160,9 @@ def _fingerprint(items: list[_Item]) -> list[tuple]:
     return sorted((i.payer_id or 0, i.family_id or 0, i.amount_cents, i.problem, i.lines) for i in items)
 
 
-def _write(s: Session, run: FeeRun, items: list[_Item]) -> None:
+def _write(s: Session, run: FeeRun, computed: tuple[list[_Item], list[str]]) -> None:
+    items, free = computed
+    run.capped_free = json.dumps(free)
     s.execute(delete(FeeItem).where(FeeItem.run_id == run.id))
     for i in items:
         s.add(FeeItem(run_id=run.id, payer_member_id=i.payer_id, family_id=i.family_id, payer_name=i.payer_name,
@@ -1235,7 +1292,8 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
     s = ctx.session
     run = _draft(s, p.id)
     f = fee_settings(s)
-    if _fingerprint(_compute(s, run, f)) != _fingerprint(_stored(s, run)):
+    fresh, free = _compute(s, run, f)
+    if _fingerprint(fresh) != _fingerprint(_stored(s, run)) or json.dumps(free) != run.capped_free:
         raise CommandError("run_changed", 409)  # the board finalizes what it has seen, nothing else
     collectable = list(s.scalars(select(FeeItem).where(FeeItem.run_id == run.id, FeeItem.problem == "")
                                  .order_by(FeeItem.id)))

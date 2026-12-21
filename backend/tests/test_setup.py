@@ -396,3 +396,19 @@ def test_years_bounded(admin):
     data = {"version": 1, "fees": {"rates": [{"amount": "1", "valid_from": "0027-01-01"}]}}
     result = admin.post("/api/v1/setup/preview", json={"text": text(data)}).json()
     assert by_section(result, "rate") == [] and any("1900" in p["text"] for p in result["problems"])
+
+
+def test_family_cap_from_the_setup_file(admin):
+    """Review 5 of the family cap: the setup file may switch on family_cap (only if the material says so); applying
+    the same file again changes nothing, and a file without it leaves it."""
+    data = {"format": "vereinsheim-setup", "version": 1, "fees": {"settings": {"family_cap": True}}}
+    assert admin.get("/api/v1/fees/settings").json()["family_cap"] is False
+    applied = admin.post("/api/v1/setup/apply", json={"text": text(data)}).json()
+    assert applied["applied"], applied
+    assert admin.get("/api/v1/fees/settings").json()["family_cap"] is True
+    again = admin.post("/api/v1/setup/preview", json={"text": text(data)}).json()
+    assert [s["action"] for s in by_section(again, "fee_settings")] == ["unchanged"]
+    other = {"format": "vereinsheim-setup", "version": 1, "fees": {"settings": {"notice_weeks": 4}}}
+    admin.post("/api/v1/setup/apply", json={"text": text(other)})
+    assert admin.get("/api/v1/fees/settings").json()["family_cap"] is True
+    assert "family_cap" in PROMPTS["en"] and "family_cap" in PROMPTS["de"]
