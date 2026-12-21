@@ -1,0 +1,125 @@
+# Übergabe an Claude Code (Stand 21.12.2026, 23:30 Uhr)
+
+Für die nächste Sitzung: Diese Datei zuerst lesen, dann `CLAUDE.md`, `docs/testing.md` und die letzten Zeilen von
+`docs/decisions.md`. Ist alles hier abgearbeitet, wird die Datei gelöscht.
+
+## Erster Auftrag zum Hineinkopieren
+
+> Lies `docs/UEBERGABE.md` und `CLAUDE.md`. Prüfe zuerst `./ci.sh` und `./ci.sh image` auf `claude/v1`. Mach dann mit
+> den Modulzweigen in der dort genannten Reihenfolge weiter: auf den neuesten Stand bringen, fertigstellen, von einem
+> Fable-Unterthread prüfen lassen, Befunde mit Regressionstest beheben, zusammenführen, pushen. Fragen an mich immer
+> als Karte.
+
+## Stand
+
+`claude/v1` (PR #2) ist vollständig: Alles darin ist gebaut, von Fable geprüft, die Befunde sind behoben. Letzter ganzer
+Lauf von `./ci.sh` auf dem Code-Stand `ce1ae24`: 966 Backend-, 66 Frontend- und 30 Browser-Tests grün. Die Korrekturen aus
+der Durchsicht des individuellen Touch hat Fable nicht noch einmal angesehen (so wie bei den anderen Modulen auch).
+
+Acht Zweige sind **gebaut, aber nicht von Fable geprüft** und stehen noch auf dem älteren Stand `c596d88` (vor dem
+individuellen Touch und den neuen Paketständen). Je Zweig gibt es einen Entwurfs-PR mit Einzelheiten.
+
+| Reihenfolge | Zweig | Inhalt | Zustand |
+|---|---|---|---|
+| 1 | `wip/sepaamend` | SEPA-Änderungsangaben bei geändertem Mandat | fertig; eigene Tests grün, kein ganzer `ci.sh`-Lauf |
+| 2 | `wip/trainingplan` | Trainingsplan mit Feedback und Statistik | fertig; 159 betroffene Tests grün, kein ganzer Lauf |
+| 3 | `wip/privacy` | Generator für die Datenschutzerklärung | fertig; Browser-Test nie gelaufen; hängt am individuellen Touch |
+| 4 | `wip/donations` | Spendenquittungen | fertig; ganzer Lauf bis auf einen Browser-Test grün |
+| 5 | `wip/workhours` | Arbeitsstunden und Ehrungen (zwei Module) | fertig; nach den letzten Korrekturen kein ganzer Lauf |
+| 6 | `wip/assembly` | Mitgliederversammlung und Gremien | Browser-Test war rot, Korrektur ungetestet |
+| 7 | `wip/facilities` | Hallen, Inventar, Schlüssel | Browser-Test war rot, Währungswechsel fehlt |
+| 8 | `wip/qualifications` | Lizenzen, Führungszeugnis | **WIP:** Oberfläche nie gebaut, zwei unbekannte Testfehler |
+
+Die Reihenfolge ist ein Vorschlag: das Fertigste zuerst. Fachlich gebunden ist nur `wip/privacy` (braucht den
+individuellen Touch, der in `claude/v1` schon enthalten ist).
+
+## Vorgehen je Zweig
+
+1. `git rebase claude/v1`. In `docs/decisions.md`, `docs/testing.md` und den Sprachdateien beide Seiten behalten
+   (JSON schlüsselweise zusammenführen, nicht zeilenweise). Konflikte gibt es außerdem in `homepage/paths.py` (reservierte
+   Namen: Trainingsplan, Arbeitsstunden), `router.ts` (Arbeitsstunden), `SettingsView.vue` (Datenschutz) und
+   `test_registry.py` (Hallen). Nach jedem zusammengeführten Modul kommen `migrations.py`, `modules.py`, `roles.py`,
+   `i18n.py` und `main.py` dazu, weil jedes Modul dort eine Zeile ergänzt.
+2. An den individuellen Touch anpassen: PDFs über `letterhead.document()` und `letterhead.add_to_footer`; Texte an
+   Mitglieder, Eltern und Übungsleiter in beiden Formen (Server: `de` und `de@du`; Web-App: `de.json` und `de-du.json`).
+   Die Prüfungen in `./ci.sh` schlagen an, wenn eine Form fehlt.
+3. `./ci.sh`. Danach Fable-Durchsicht (nur lesen), Befunde beheben, je Befund ein Test, der ohne die Korrektur
+   fehlschlägt, Zeile in `docs/testing.md`.
+4. Ins Hauptzweig-Ende einreihen (`git merge --ff-only`), pushen. GitHub baut dann das Image `:v1`.
+
+## Je Zweig: was fehlt
+
+**`wip/sepaamend`**: ganzer Lauf, sonst nichts bekannt. Offen für Kristian: (a) Mandate, die eine frühere Software schon
+eingezogen hat, bekommen keine Änderungsangaben, bis Vereinsheim sie einmal eingezogen hat; immer mitsenden? (b) mehrere
+Änderungen in einer Lastschrift; (c) neue IBAN bei derselben Bank: alte IBAN nennen oder immer SMNDA; (d) Auswahl
+„gleiches oder neues Mandat“ auch in der API erzwingen?
+
+**`wip/trainingplan`**: `/admin/training` in die Seitenliste des Browser-Tests gegen seitliches Rollen; Sie-Form der
+Übungsleiter-Texte. Offen: Feedback-Link über Nachrichten verschicken? Übungsleiter dürfen Übungen vorschlagen? Reiter nur
+online in Ordnung? Statistik nach heutiger Kategorie der Übung? Altershinweis (ab 14 oder Eltern) nur als Hinweis?
+
+**`wip/privacy`**: `privacy/seam.py` hat eigene Kopien von `StoredDoc` und `StoredTerms`; nach dem Rebase löschen und aus
+`..terms` importieren. Jedes neue Modul braucht einen Absatz in `privacy/texts.py` (ein Test erzwingt es), also bei allen
+später zusammengeführten Modulen ergänzen. Browser-Test „privacy notice“ das erste Mal laufen lassen. Offen: Rechtstexte
+fachkundig prüfen lassen; nur Vorstand darf veröffentlichen?
+
+**`wip/donations`**: `frontend/e2e/app.spec.ts` „donations at 390 px“ scheitert nur im ganzen Lauf an der letzten Zeile
+(Spenderin „Paula Gönner“ nicht gefunden), allein ist er grün; Ursache unbekannt, vermutlich Daten eines früheren Tests.
+Wortlaut der Bestätigungen vor dem Einsatz mit dem amtlichen Muster (formulare-bfinv.de) vergleichen: Er ist aus den
+Mustern des BMF-Schreibens vom 7.11.2013 übertragen und nur teilweise gegengeprüft. Nicht gebaut: elektronische
+Übermittlung, Sammelbestätigungen für alle auf einmal, Rückspenden, Verbindung zur Handkasse.
+
+**`wip/workhours`**: Demo-Tests prüfen (`honours/demo.py` ändert zwei bestehende Demo-Mitglieder); Texte der Helferseite in
+`de-du.json`. Offen: zwei Module statt eines; anteilige Stunden je angefangenem Monat; Helfer-Links nur von Hand kopieren;
+Jubiläen verschieben sich um die Dauer einer Unterbrechung; nicht gebaut: Links per E-Mail, Erinnerung vor der Schicht,
+Übertrag von Mehrstunden, Ehrungen auf der Website.
+
+**`wip/assembly`**: `npx playwright test -g "assemblies"`; Abstimmung, Protokoll und Unterschrift sind noch nie im Browser
+gelaufen. Neue Rolle „Schriftführung“. Offen: Fristberechnung (volle Tage, 3 Tage Postweg, Wochenende/Feiertag → Werktag
+davor); „aktiv“ = in einer Gruppe; Stimmrecht ohne Geburtsdatum; Namen gelöschter Mitglieder bleiben in Protokollen;
+unterschriebenes Protokoll nicht mehr änderbar.
+
+**`wip/facilities`**: `npx playwright test -g "halls"`; Währungswechsel für Werte und Pfand
+(`settings.on_currency_change`, Vorbild `competitions/core.py`) mit Test; alle Seiten einmal bei 390 px und am Rechner
+ansehen. Offen: Schulferien mitliefern? Blockiert ein nicht zurückgegebener Schlüssel auch das Archivieren? Erinnerungen
+ohne Recht „Nachrichten“? Erinnerung bei Ausleihen an Gruppen? Grenzen für Anfragen (20 offene, 180 Tage)?
+
+**`wip/qualifications`**: zuerst `uv run pytest tests/test_registry.py tests/test_demo.py tests/test_basics.py
+tests/test_qualifications.py` (zwei unbekannte Fehler, am ehesten der Demo-Test), dann `npx vue-tsc -b` (vermutlich fehlt
+`qualifications` in `src/coachLink.test.ts`), `npm test`, `npm run build`, Browser-Tests, Seiten ansehen. Die Gültigkeit der
+A-Lizenz (2 Jahre) ist ungeprüft. Offen: Rolle „Kinderschutz“; Helfer mit Führungszeugnis oder Selbsterklärung; bei
+fehlendem Nachweis warnen (gebaut) oder sperren?
+
+## Danach
+
+- Zahlungsaufforderung **per WhatsApp als Text** (Betrag, Frist, IBAN, Verwendungszweck); von Kristian bestätigt, noch
+  nicht gebaut. Texte gibt es in beiden Anredeformen (`owntexts`).
+- Offen zum individuellen Touch: automatische E-Mails für Anmeldebestätigung, Zustimmungsanfrage und
+  Kündigungsbestätigung? Adressfeld nach DIN 5008 anfangs aus? Dürfen Mitglieder die Nutzungsbedingungen ablehnen?
+- Familienverwaltung: Kristian „Schaue später. Lass im todo“.
+- Vor Version 0.1.0: Checkliste in `docs/PLAN.md` (eigene Migration für die Modultabellen). Bis dahin ändert sich
+  Migration 1; bestehende Testdatenbanken müssen neu angelegt werden.
+- Doku-Werkzeug auf Zensical umstellen, sobald es stabil ist (Material endet am 5.5.2027).
+
+## Hier nie getestet (kein Docker in der bisherigen Umgebung)
+
+- `./ci.sh image` und `docker compose up`: Das Image baut und startet nur auf GitHub; Caddy (`caddy/Caddyfile`, auch
+  `Caddyfile.demo` und `mail.caddy`) lief noch nie.
+- Der Mailserver nur gegen eine Nachbildung von Stalwart. Prüfen: Kodierung von Listen in JMAP, `ReloadSettings`, das eigene
+  Konto (`mail_connect`), die Absenderprüfung in Sieve, Zertifikat per HTTP-01.
+- SEPA-Dateien gegen die XSD geprüft, aber bei keiner Bank eingereicht. Die Schweizer QR-Rechnung hat kein Prüfwerkzeug von
+  SIX gesehen.
+- Read the Docs und GitHub Pages.
+
+## So arbeitet Kristian
+
+- Deutsch, kurz. Fragen immer als Karte (AskUserQuestion). Selbstständig weiterarbeiten; hängt etwas, erst anderes tun.
+- Opus 5.6 baut und korrigiert, ein eigener Fable-Unterthread prüft nach jedem Schritt: Bedienung, Konventionen,
+  Programmierstil, Codequalität, Logik, Randfälle, Wiederverwendung, Sicherheit.
+- Unabhängiges parallel in Unterthreads, jeder in eigenem `git worktree` mit eigener `backend/.venv` (nie verlinken). Ganze
+  Testläufe nacheinander: `flock /tmp/vh-ci.lock ./ci.sh`. Mit neun gleichzeitig auf zwei Kernen brachen Testläufe ab.
+- Pushen auf `claude/v1` ohne Nachfrage. Nach `main` führt nur Kristian zusammen.
+- Immer neueste Versionen (`./ci.sh update`); bricht etwas, die Ursache beheben. Kein Altbestand: vor der ersten Version
+  keine Übergangslösungen.
+- Entscheidungen mit Datum, Grund und Kristians Wortlaut in `docs/decisions.md`; was ein Unterthread selbst entschieden
+  hat, als „zu bestätigen“. Antworten eines Unterthreads sind keine Zustimmung von Kristian.

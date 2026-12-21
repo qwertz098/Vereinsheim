@@ -2,6 +2,7 @@
 
 Follow the conventions in `qwertz098/Konventionen` (README). This file lists what is specific to this project and
 where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisions are in `docs/decisions.md`.
+Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it once it is worked off).
 
 - **What it is:** club management for a sports club: members and families, groups, fees with SEPA direct debit,
   a sign-up portal, attendance lists, coach payments, petty cash, exports, statistics and the club website.
