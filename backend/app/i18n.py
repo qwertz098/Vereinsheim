@@ -1263,6 +1263,7 @@ MESSAGES.update(PAY_MESSAGES)  # currencies, payment methods and payment request
 
 def _merge_module_texts() -> None:
     """Texts of modules kept beside their code (one place per module, fewer clashes between branches)."""
+    from .assembly.messages import MESSAGES as assembly
     from .attendance.messages import MESSAGES as attendance
     from .coachpay.messages import MESSAGES as coachpay
     from .competitions.messages import MESSAGES as competitions
@@ -1271,7 +1272,7 @@ def _merge_module_texts() -> None:
     from .pettycash.messages import MESSAGES as pettycash
 
     for code, texts in [*homepage.items(), *attendance.items(), *pettycash.items(), *payments.items(),
-                        *coachpay.items(), *competitions.items()]:
+                        *coachpay.items(), *competitions.items(), *assembly.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts

@@ -598,3 +598,21 @@ def test_the_demo_has_competitions_with_personal_bests(demo_env):
     assert any(x["pb"] for x in later["items"]) and not all(x["pb"] for x in later["items"])
     assert c.get("/api/v1/competitions/records").json()["items"]
     assert c.get("/api/v1/competitions/settings").json()["results_ok"]
+
+
+def test_the_demo_has_assemblies_with_signed_minutes_and_invitations(demo_env):
+    c = _client()
+    assert c.get("/api/v1/public/club/modules").json()["assembly"]
+    bodies = c.get("/api/v1/assembly/bodies").json()
+    board = next(b for b in bodies["items"] if b["kind"] == "board")
+    assert len(board["offices"]) >= 5 and all(o["holders"] for o in board["offices"])
+    assert bodies["expiring"]  # the deputy's term ends soon
+    meetings = c.get("/api/v1/assembly/meetings").json()["items"]
+    past = next(m for m in meetings if m["locked"])
+    full = c.get(f"/api/v1/assembly/meetings/{past['id']}").json()
+    assert full["chair_signed"] and full["taker_signed"] and full["present_votes"] > 0
+    assert any(i["kind"] == "election" and i["applied_at"] for i in full["items"])
+    assert c.get(f"/api/v1/assembly/meetings/{past['id']}/minutes.pdf").content.startswith(b"%PDF")
+    coming = next(m for m in meetings if not m["locked"])
+    assert coming["status"] == "invited" and not coming["late"]
+    assert c.get(f"/api/v1/assembly/meetings/{coming['id']}").json()["motions"]

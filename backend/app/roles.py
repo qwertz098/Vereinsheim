@@ -16,7 +16,7 @@ from collections.abc import Collection, Iterable
 from typing import Literal, get_args
 
 # The roles, in the order the web app lists them (frontend/src/session.ts has the same list).
-Role = Literal["board", "treasurer", "members", "messages", "homepage", "pettycash", "backup"]
+Role = Literal["board", "treasurer", "members", "messages", "homepage", "pettycash", "secretary", "backup"]
 ROLES: tuple[str, ...] = get_args(Role)
 
 ANY = "any"  # every signed-in administrator (their own account, version facts)
@@ -61,6 +61,12 @@ RIGHTS: dict[str, frozenset[str]] = {
     # competitions: events, entries, results, evaluations, records, settings (decisions 2026-12-21); coaches enter
     # their groups' results through their link
     "competitions": frozenset({"board", "members"}),
+    # assemblies and bodies (decisions 2026-12-21): bodies, offices, meetings, invitations, applying elections; the
+    # board only
+    "assembly": frozenset({"board"}),
+    # conducting a meeting and its minutes (check-in, votes, elections counted, minutes, signatures) and reading
+    # assemblies: the board and the optional role "secretary" (Schriftführung)
+    "assembly.minutes": frozenset({"board", "secretary"}),
 }
 
 # role -> rights it grants
@@ -85,6 +91,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "competitions": ("competitions", "competitions"),
     "pettycash": ("pettycash", "pettycash"),  # boxes the caller keeps; managing them needs "pettycash.all"
     "coachpay": ("coachpay", "coachpay"),
+    "assembly": ("assembly.minutes", "assembly"),
     "mail": ("club", "club"),  # the club's own mail server: addresses, mailboxes, DNS; board only
     "backup": ("backup", "backup"),
     "exports": ("exports", "exports"),

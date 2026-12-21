@@ -60,6 +60,11 @@ def load_commands() -> None:
     from . import structure as _structure  # noqa: F401
     from . import system as _system  # noqa: F401
     from . import worker as _worker  # noqa: F401
+    from .assembly import bodies as _asm_bodies  # noqa: F401
+    from .assembly import conduct as _asm_conduct  # noqa: F401
+    from .assembly import meetings as _asm_meetings  # noqa: F401
+    from .assembly import minutes as _asm_minutes  # noqa: F401
+    from .assembly import settings as _asm_settings  # noqa: F401
     from .attendance import admin as _att_admin  # noqa: F401
     from .attendance import coach as _att_coach  # noqa: F401
     from .attendance import settings as _att_settings  # noqa: F401

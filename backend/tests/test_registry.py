@@ -162,6 +162,30 @@ def test_decisions_about_roles_hold():
             assert cmd.path.startswith("/public/coach/"), cmd.name
         else:
             assert cmd.name == "competition_public_results", cmd.name
+    # assemblies (decisions 2026-12-21): the board prepares (bodies, offices, meetings, agenda, invitations) and applies
+    # elections to the offices; the board and the optional role "secretary" conduct the meeting and write and sign
+    # the minutes, and read everything of the module; the secretary sees nothing else (no member list); every command
+    # by name, so a new one is classified here on purpose
+    assert {role for role in roles.ROLES if "assembly" in may[role]} == {"board"}
+    assert {role for role in roles.ROLES if "assembly.minutes" in may[role]} == {"board", "secretary"}
+    assert may["secretary"] == {roles.ANY, "assembly.minutes"}
+    conduct = {"assembly_meeting_open", "assembly_meeting_close", "assembly_checkin", "assembly_guest",
+               "assembly_item_vote", "assembly_candidates", "assembly_election_vote", "assembly_candidate_accept",
+               "assembly_minutes_update", "assembly_minutes_sign", "assembly_minutes_pdf", "assembly_checkin_list",
+               "assembly_people"}
+    reads = {"assembly_bodies", "assembly_terms", "assembly_meetings", "assembly_meeting", "assembly_invite_preview",
+             "assembly_invitations", "assembly_attachment_file", "assembly_settings"}
+    board_only = {"assembly_settings_update", "assembly_body_save", "assembly_body_delete", "assembly_office_save",
+                  "assembly_office_delete", "assembly_term_save", "assembly_term_end", "assembly_term_delete",
+                  "assembly_meeting_save", "assembly_meeting_delete", "assembly_meeting_cancel", "assembly_item_save",
+                  "assembly_item_delete", "assembly_attachment_add", "assembly_attachment_delete",
+                  "assembly_motion_save", "assembly_motion_delete", "assembly_invite", "assembly_letters",
+                  "assembly_election_apply", "assembly_minutes_send", "assembly_minutes_website"}
+    assert {c.name for c in REGISTRY.values() if c.tags[0] == "assembly"} == conduct | reads | board_only
+    for name in conduct | reads:
+        assert REGISTRY[name].right == "assembly.minutes", name
+    for name in board_only:
+        assert REGISTRY[name].right == "assembly", name
     for cmd in REGISTRY.values():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
@@ -405,7 +429,8 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  # the coach link serves the attendance lists, the website and competitions: refused only when all
                  # three are off (coachlinks.py), so the attendance run below switches the other two off too
                  "coaches": "attendance",
-                 "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions"}
+                 "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions",
+                 "assembly": "assembly"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
              "system", "jobs", "backup"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far
