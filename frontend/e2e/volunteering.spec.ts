@@ -25,18 +25,18 @@ test("a member signs up for a festival shift on the phone, with the family and t
   await phone.goto(link.items[0]?.path ?? "");
   await expect(phone.getByRole("heading", { name: "Hello Mara" })).toBeVisible();
   await expectNoOverflow(phone, "the helper page");
-  const grill = phone.locator("li", { hasText: `Grill${LONG}` });
+  const grill = phone.locator(".slots > li", { hasText: `Grill${LONG}` });
   await grill.getByRole("button", { name: "Sign up" }).click();
-  await expect(grill.getByText("Signed up")).toBeVisible();
+  await expect(grill.getByText("Signed up", { exact: true })).toBeVisible();
   // the child: the grill is full, so the waiting list
   await phone.getByLabel("For").first().selectOption({ label: "Kim" });
   await grill.getByRole("button", { name: "Join the waiting list" }).click();
-  await expect(grill.getByText("On the waiting list")).toBeVisible();
+  await expect(grill.getByText("On the waiting list", { exact: true })).toBeVisible();
   // Mara cancels: Kim moves up
   await phone.getByLabel("For").first().selectOption({ label: "Mara" });
   await grill.getByRole("button", { name: "Cancel" }).click();
   await phone.getByLabel("For").first().selectOption({ label: "Kim" });
-  await expect(grill.getByText("Signed up")).toBeVisible();
+  await expect(grill.getByText("Signed up", { exact: true })).toBeVisible();
   await expectNoOverflow(phone, "the helper page with sign-ups");
   // hours done without a shift, for the board to confirm
   await phone.getByLabel("Hours", { exact: true }).fill("1:30");
@@ -72,11 +72,12 @@ test("the lead confirms who helped on the phone, the board sees the hours and th
   await admin.goto("/admin/workhours/hours");
   await expect(admin.getByRole("cell", { name: `Hans Hilft${stamp}` })).toBeVisible();
   await admin.goto(`/admin/workhours?task=${task.id}`);
-  await expect(admin.getByRole("heading", { name: `Arbeitseinsatz ${stamp}` })).toBeVisible();
+  await expect(admin.getByRole("heading", { name: `Arbeitseinsatz ${stamp}`, exact: true })).toBeVisible();
   await expect(admin.getByText("Helped").first()).toBeVisible();
 });
 
 test("work hours and honours: every tab inside 390 px and on the desktop", async ({ admin, api }) => {
+  test.setTimeout(120_000); // twenty pages
   await api("PATCH", "/club/modules", { workhours: true, honours: true });
   const stamp = Date.now();
   const year = new Date().getFullYear();
@@ -97,6 +98,6 @@ test("work hours and honours: every tab inside 390 px and on the desktop", async
     }
   }
   await admin.goto("/admin/honours");
-  await expect(admin.getByText(`Langjährig Treu${LONG}${stamp}`)).toBeVisible();
+  await expect(admin.getByText(`Langjährig Treu${LONG}${stamp}`).first()).toBeVisible(); // anniversary and birthday
   await expect(admin.getByRole("button", { name: "Certificate" }).first()).toBeVisible();
 });

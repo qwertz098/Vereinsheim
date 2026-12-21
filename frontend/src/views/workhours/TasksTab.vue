@@ -268,6 +268,8 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
 }
 .task-row {
   width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: grid;
   gap: 4px;
   text-align: left;
