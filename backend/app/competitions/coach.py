@@ -238,5 +238,5 @@ def coach_competition_statistics(ctx: Context, p: CoachStatsIn) -> CoachCompetit
                                                                        member_ids=members)
         out.append(GroupStats(group_id=g.id, name=g.name, competitions=len(events), starts=starts, medals=medals,
                               pbs=pbs, ranking=ranking))
-    return CoachCompetitionStats(season=year, season_name=label, season_start=start, seasons=[current - i for i in range(3)],
-                                 groups=out)
+    return CoachCompetitionStats(season=year, season_name=label, season_start=start,
+                                 seasons=[current - i for i in range(3)], groups=out)
