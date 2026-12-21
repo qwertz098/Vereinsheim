@@ -598,3 +598,24 @@ def test_the_demo_has_competitions_with_personal_bests(demo_env):
     assert any(x["pb"] for x in later["items"]) and not all(x["pb"] for x in later["items"])
     assert c.get("/api/v1/competitions/records").json()["items"]
     assert c.get("/api/v1/competitions/settings").json()["results_ok"]
+
+
+def test_the_demo_has_halls_with_bookings_inventory_and_keys(demo_env):
+    c = _client()
+    assert c.get("/api/v1/public/club/modules").json()["facilities"]
+    halls = c.get("/api/v1/facilities").json()["items"]
+    hall = next(f for f in halls if f["parent_id"] is None and f["kind"] == "hall")
+    assert len([f for f in halls if f["parent_id"] == hall["id"]]) == 4  # three thirds and two of them together
+    rows = c.get("/api/v1/facilities/schedules").json()["items"]
+    assert rows and all(r["facility_id"] or r["matched_id"] for r in rows)  # the plan's places are facilities
+    today = date.today()
+    week = c.get("/api/v1/facilities/occupancy", params={"first": today.isoformat(),
+                                                         "last": (today + timedelta(days=13)).isoformat()}).json()
+    kinds = {x["kind"] for x in week["slots"]}
+    assert {"training", "booking"} <= kinds
+    assert any(x["booking_kind"] == "match" for x in week["slots"])
+    notices = c.get("/api/v1/facilities/notices").json()
+    assert notices["requests"] == 1 and notices["overdue"] == 1
+    keys = c.get("/api/v1/facilities/keys").json()["items"]
+    assert {k["state"] for k in keys} == {"issued", "available", "lost"}
+    assert any(i["lent"] for i in c.get("/api/v1/facilities/items").json()["items"])

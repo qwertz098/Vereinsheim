@@ -23,7 +23,7 @@ PW = "long enough pass"
 
 # A value for each path parameter that names nothing (so allowed calls end in 404/409/422, not in a change).
 PATH_VALUES = {"id": "999999", "member_id": "999999", "document_id": "999999", "recipient_id": "999999",
-               "name": "nothing.vhbak", "topic": "nothing", "item_id": "999999"}
+               "name": "nothing.vhbak", "topic": "nothing", "item_id": "999999", "token": "x" * 43}
 
 
 def url(cmd, **values: str) -> str:
@@ -162,6 +162,20 @@ def test_decisions_about_roles_hold():
             assert cmd.path.startswith("/public/coach/"), cmd.name
         else:
             assert cmd.name == "competition_public_results", cmd.name
+    # halls and inventory (decisions 2026-12-21): the board and the new role "facilities" (hall and equipment
+    # manager), nobody else; coaches only through their link under /public/coach/; strangers see the occupancy of
+    # public facilities and calendars by their link, never an administration command
+    assert {role for role in roles.ROLES if "facilities" in may[role]} == {"board", "facilities"}
+    assert may["facilities"] == {roles.ANY, "facilities"}
+    for cmd in REGISTRY.values():
+        if cmd.tags[0] != "facilities":
+            continue
+        if cmd.access == "admin":
+            assert cmd.right == "facilities", cmd.name
+        elif cmd.access == "link":
+            assert cmd.path.startswith("/public/coach/") or cmd.name == "facility_feed", cmd.name
+        else:
+            assert cmd.name in ("facility_public_occupancy", "facility_public_ics"), cmd.name
     for cmd in REGISTRY.values():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
@@ -326,6 +340,7 @@ NOT_AUDITED = {
     "homepage_preview": "renders the Markdown being typed, stores nothing",
     "homepage_coach_preview": "renders the Markdown a coach is typing, stores nothing",
     "coach_message_preview": "lists the recipients, changes nothing",
+    "facility_booking_check": "checks a booking for conflicts, stores nothing",
 }
 
 
@@ -402,10 +417,11 @@ def test_openapi_builds_and_names_every_route(client):
 MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "portal", "messages": "messages",
                  "mail": "mail", "exports": "exports", "statistics": "exports", "homepage": "homepage",
                  "attendance": "attendance",
-                 # the coach link serves the attendance lists, the website and competitions: refused only when all
-                 # three are off (coachlinks.py), so the attendance run below switches the other two off too
+                 # the coach link serves the attendance lists, the website, competitions and the halls: refused only
+                 # when all are off (coachlinks.py), so the attendance run below switches the others off too
                  "coaches": "attendance",
-                 "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions"}
+                 "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions",
+                 "facilities": "facilities"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
              "system", "jobs", "backup"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far
@@ -435,9 +451,10 @@ def test_every_tag_is_core_or_a_module():
 def test_module_commands_refuse_when_switched_off(admin, module):
     """With the module off, each of its commands stops at modules.require before it looks at its input (the input
     here is empty and unvalidated, so anything that runs before the check fails the test)."""
-    # the coach link (tag "coaches") also opens the website and competitions: it is off only with all three off
+    # the coach link (tag "coaches") also opens the website, competitions and the halls: off only with all of them off
     admin.patch("/api/v1/club/modules", json={
-        m: m != module and not (module == "attendance" and m in ("homepage", "competitions")) for m in modules.MODULES})
+        m: m != module and not (module == "attendance" and m in ("homepage", "competitions", "facilities"))
+        for m in modules.MODULES})
     wrong = []
     for cmd in REGISTRY.values():
         if MODULE_OF_TAG.get(cmd.tags[0]) != module:
