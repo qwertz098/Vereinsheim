@@ -137,6 +137,7 @@ const level = (p: Person) => (p.limit === null ? "" : p.percent > 100 ? "over" :
             <strong>{{ p.name }}</strong>
             <span v-if="!p.account" class="warn small">{{ t("coachpay.warnings.no_account") }}</span>
             <span v-if="p.archived" class="muted small">{{ t("coachpay.people.archived") }}</span>
+            <span v-for="l in p.licences" :key="l" class="licence small" :title="t('qualifications.licenceValid')">{{ l }}</span>
           </div>
           <div class="line">
             <select :value="p.allowance" :disabled="busy || p.archived" :aria-label="t('coachpay.people.allowance')" @change="setAllowance(p, ($event.target as HTMLSelectElement).value)">
@@ -257,5 +258,11 @@ button.link {
   min-height: 0;
   color: var(--accent-text, var(--accent));
   text-decoration: underline;
+}
+.licence {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  overflow-wrap: anywhere;
 }
 </style>

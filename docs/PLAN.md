@@ -94,6 +94,11 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Wettkampfteilnahmen und Auswertungen (Kristian, 20.12.2026: „Bereite Wettkampfteilnahmen und auswertungen vor.“).
 - Umgesetzt 21.12.2026 als Modul „Wettkämpfe“ (`backend/app/competitions/`, Seite *Wettkämpfe*, anfangs aus): Disziplinen (Zeit, Weite, Punkte, Zahl oder nur Platz, besser ist weniger/mehr, Mannschaft), Wettkämpfe mit Art, Ebene, Bereich und Gruppe, Starts von Mitgliedern und Mannschaften mit Status, Platz, Ergebnis (genau als ganze Zahl), Altersklasse aus dem Geburtsjahr (einstellbar oder von Hand), Startgeld zur Information; persönliche Bestleistungen, Vereinsrekorde, Auswertung je Saison für Verein, Bereich oder Gruppe mit Rangliste, Excel/CSV; Übungsleiter tragen über ihren Link für ihre Gruppen ein und sehen deren Statistik; Termin im Website-Kalender verknüpfen oder anlegen (nie doppelt), Ergebnisse dort mit Namen nur nach Einwilligung „Wettkampfergebnisse auf der Website“; Demo mit Läufen, Turnfest, Turnier und Bestleistungen. Offen: Import von Ergebnislisten, Verbandsmeldung, Startgelder im Beitragslauf.
 
+### Qualifikationen und Führungszeugnis
+
+- Übungsleiter-Lizenzen mit Ablaufdatum, erweitertes Führungszeugnis (§ 72a SGB VIII) mit Wiedervorlage, Erste Hilfe, Erinnerungen (Kristian, Karte 21.12.2026: „Als module“).
+- Umgesetzt 21.12.2026 als Modul „Qualifikationen“ (`backend/app/qualifications/`, Seite *Qualifikationen*, anfangs aus): Arten (DOSB-Lizenzen C/B/A, Juleica, Erste Hilfe, Rettungsschwimmer, Schiedsrichter, eigene) mit Gültigkeit und Fortbildungsstunden; je Person erworben, gültig bis, Nummer, Aussteller, Scan (verschlüsselt, geprüft), Verlängerung mit Verlauf; Führungszeugnis nur als Vermerk nach § 72a Abs. 5 (eingesehen, Datum, von wem, einschlägig ja/nein) oder Selbstverpflichtung, Wiedervorlage nach 5 Jahren, höchstens 3 Monate alt, Löschen 6 Monate nach Ende der Tätigkeit; Bedarf aus den Gruppen mit Minderjährigen (Alter heute) je Rolle oder von Hand; Aufforderungsschreiben nach § 30a Abs. 2 BZRG als PDF; Übersicht mit Ampeln; Warnen oder Ablehnen beim Eintragen als Übungsleitung/Helfer; Erinnerungen per E-Mail an die Person und Übersicht an die Verwaltung (je Sache einmal); eigener Reiter im Übungsleiter-Link; Trainerlizenzen bei der Übungsleiter-Abrechnung; neue Rolle „Kinderschutz“; Demo. Offen: siehe Entscheidungen 21.12.2026 (zu bestätigen).
+
 ### Exporte und Statistik
 
 - Mitgliederlisten exportieren, gefiltert nach Gruppen, Bereichen usw., für Meldungen an Verbände und andere Stellen.
@@ -209,7 +214,7 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 **Vor der ersten Version (0.1.0), Checkliste** (ergänzt 21.12.2026):
 
-- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse, der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`) und der Wettkämpfe (`backend/app/competitions/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
+- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse, der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`), der Wettkämpfe (`backend/app/competitions/schema.py`) und der Qualifikationen (`backend/app/qualifications/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
 
 ## Noch offen
 

@@ -83,7 +83,7 @@ const amountLabel = (r: Rate) => t(`coachpay.rates.per.${r.unit}`, [money(r.amou
         </thead>
         <tbody>
           <tr v-for="r in rates" :key="r.id">
-            <td>{{ scopeLabel(r) }}</td>
+            <td>{{ scopeLabel(r) }}<span v-if="r.licences?.length" class="muted small"> · {{ r.licences.join(", ") }}</span></td>
             <td :data-label="t('coachpay.rates.role')">{{ t(`coachpay.roles.${r.role}`) }}</td>
             <td :data-label="t('coachpay.rates.amount')" class="num">{{ amountLabel(r) }}</td>
             <td :data-label="t('coachpay.rates.validFrom')">{{ formatDay(r.valid_from, locale) }}</td>

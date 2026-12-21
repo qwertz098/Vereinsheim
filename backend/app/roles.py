@@ -16,7 +16,7 @@ from collections.abc import Collection, Iterable
 from typing import Literal, get_args
 
 # The roles, in the order the web app lists them (frontend/src/session.ts has the same list).
-Role = Literal["board", "treasurer", "members", "messages", "homepage", "pettycash", "backup"]
+Role = Literal["board", "treasurer", "members", "messages", "homepage", "pettycash", "childprotection", "backup"]
 ROLES: tuple[str, ...] = get_args(Role)
 
 ANY = "any"  # every signed-in administrator (their own account, version facts)
@@ -61,6 +61,12 @@ RIGHTS: dict[str, frozenset[str]] = {
     # competitions: events, entries, results, evaluations, records, settings (decisions 2026-12-21); coaches enter
     # their groups' results through their link
     "competitions": frozenset({"board", "members"}),
+    # qualifications (decisions 2026-12-21): licences, first aid and the like with their reminders, the dashboard; the
+    # board, the membership role and the child protection officer (role "childprotection", Jugendschutz)
+    "qualifications": frozenset({"board", "members", "childprotection"}),
+    # the extended police certificates (§ 72a SGB VIII) and self-declarations, what each person needs, the invitation
+    # letters and the module's settings: only the board and the child protection officer (a small, fixed circle)
+    "qualifications.certificates": frozenset({"board", "childprotection"}),
 }
 
 # role -> rights it grants
@@ -85,6 +91,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "competitions": ("competitions", "competitions"),
     "pettycash": ("pettycash", "pettycash"),  # boxes the caller keeps; managing them needs "pettycash.all"
     "coachpay": ("coachpay", "coachpay"),
+    "qualifications": ("qualifications", "qualifications"),  # certificates need "qualifications.certificates"
     "mail": ("club", "club"),  # the club's own mail server: addresses, mailboxes, DNS; board only
     "backup": ("backup", "backup"),
     "exports": ("exports", "exports"),

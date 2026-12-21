@@ -90,6 +90,7 @@ export interface Rate {
   amount: number;
   valid_from: string;
   used: boolean;
+  licences: string[]; // a person's rate: their valid coaching licences (module "qualifications")
 }
 
 export interface ConfirmRow {
@@ -128,6 +129,7 @@ export interface Person {
   declaration: { id: number; declared_on: string; note: string; file_name: string } | null;
   account: boolean;
   archived: boolean;
+  licences: string[]; // valid coaching licences (module "qualifications")
 }
 
 export interface CoachPaySettings {

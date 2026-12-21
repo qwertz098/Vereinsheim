@@ -290,10 +290,33 @@ function body(): Record<string, unknown> {
   return out;
 }
 
+// Qualifications (module "qualifications"): before somebody becomes coach or helper of a group with minors without
+// the proof it needs, the page asks (setting "warn"); with "block" the server refuses and says why.
+const leadWarning = ref<string[]>([]);
+async function leadCheck(changes: Record<string, unknown>): Promise<boolean> {
+  if (!modules.qualifications || !Array.isArray(changes.groups) || leadWarning.value.length) return true;
+  const today = todayIso();
+  const rows = (changes.groups as { group_id: number; role: string; until?: string | null }[])
+    .filter((g) => !g.until || g.until >= today)
+    .map((g) => ({ group_id: g.group_id, role: g.role }));
+  const check = await run(() =>
+    api.post<{ mode: string; groups: string[] }>("/qualifications/lead-check", { member_id: isNew.value ? null : Number(route.params.id), groups: rows }),
+  );
+  if (check?.mode === "warn" && check.groups.length) {
+    leadWarning.value = check.groups;
+    return false;
+  }
+  return true;
+}
+
+watch(() => JSON.stringify(form.value?.groups ?? []), () => (leadWarning.value = []));
+
 async function save(): Promise<void> {
   // the treasurer changes bank data and fees only (Kristian: "Bankdaten ändern, Rest lesen")
   const bankOnly = !can("members");
   const changes = bankOnly ? Object.fromEntries(Object.entries(body()).filter(([k]) => BANK_FIELDS.has(k))) : body();
+  if (!bankOnly && !(await leadCheck(changes))) return;
+  leadWarning.value = [];
   const saved =
     bankOnly && !Object.keys(changes).length
       ? loaded.value
@@ -926,8 +949,9 @@ watch(
     <div v-if="(can('members') || can('bank.write') || fee) && !loaded?.archived_on" class="savebar">
       <ErrorNote :error="error" />
       <p v-if="done && !dirty" class="note ok">{{ t("common.saved") }}</p>
+      <p v-if="leadWarning.length" class="note warn" role="alert">{{ t("qualifications.leadWarning", [leadWarning.join(", ")]) }}</p>
       <div class="actions">
-        <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
+        <button class="primary" type="submit" :disabled="busy">{{ leadWarning.length ? t("qualifications.saveAnyway") : t("common.save") }}</button>
         <span v-if="dirty" class="muted">{{ t("common.unsaved") }}</span>
       </div>
     </div>

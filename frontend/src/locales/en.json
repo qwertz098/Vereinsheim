@@ -37,7 +37,8 @@
     "attendance": "Attendance",
     "pettycash": "Petty cash",
     "coachpay": "Coach payments",
-    "competitions": "Competitions"
+    "competitions": "Competitions",
+    "qualifications": "Qualifications"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -176,6 +177,10 @@
     "competitions": {
       "name": "Competitions",
       "text": "Entries and results of competitions, personal bests, club records and evaluations; coaches enter results through their link."
+    },
+    "qualifications": {
+      "name": "Qualifications",
+      "text": "Coaching licences, youth leader cards, first aid with their expiry, extended police certificates for work with minors (§ 72a SGB VIII), reminders."
     }
   },
   "members": {
@@ -1703,6 +1708,7 @@
     "messages": "Messages",
     "homepage": "Website",
     "pettycash": "Petty cash",
+    "childprotection": "Child protection",
     "backup": "Backup",
     "about": {
       "board": "everything except backups: members, fees, settings, accounts",
@@ -1711,6 +1717,7 @@
       "messages": "e-mails and WhatsApp; reads the member list (no bank data)",
       "homepage": "the club's website: pages, calendar, news with photos, coaches' links; sees members' names only to tag photos",
       "pettycash": "the cash boxes they keep: book income and expenses with receipts, count the cash; nothing else",
+      "childprotection": "qualifications and the extended police certificates (§ 72a SGB VIII) of coaches and helpers; nothing else",
       "backup": "backups, downloads of all data, restore, backup key and repository"
     },
     "editOwn": "My roles"
@@ -2026,7 +2033,8 @@
       "stats": "Statistics",
       "website": "Website",
       "payments": "Payments",
-      "competitions": "Competitions"
+      "competitions": "Competitions",
+      "qualifications": "Qualifications"
     },
     "install": "Tip: add this page to your home screen; it then opens like an app. The link stays on this device.",
     "confirmForget": "Remove the link from this device? You need the link again to come back.",
@@ -2948,5 +2956,162 @@
     "overall": "Overall",
     "linkAnyway": "Link it anyway",
     "makeAnyway": "Make a new date anyway"
+  },
+  "qualifications": {
+    "tabs": {
+      "overview": "Overview",
+      "types": "Kinds",
+      "settings": "Settings"
+    },
+    "leadWarning": "Without a valid extended police certificate on record, this person becomes coach or helper of a group with minors: {0}. Save anyway?",
+    "saveAnyway": "Save anyway",
+    "licenceValid": "Valid coaching licence (Qualifications)",
+    "counts": "People by state",
+    "count": {
+      "valid": "{0} fine",
+      "due": "{0} due soon",
+      "expired": "{0} expired or missing"
+    },
+    "intro": "Amber from {0} days before the last valid day, red from the day after. Coaches and helpers of groups with participants under 18 today need the proof the settings ask for.",
+    "show": "Show",
+    "showAll": "Everybody",
+    "showProblems": "Due, expired or missing",
+    "showLeads": "Coaches and helpers today",
+    "addPerson": "Find a person",
+    "nobody": "Nobody here yet: coaches, helpers and people with a qualification appear here.",
+    "openPerson": "Open {0}",
+    "state": {
+      "valid": "fine",
+      "due": "due soon",
+      "expired": "expired or missing",
+      "none": "nothing needed"
+    },
+    "role": {
+      "coach": "Coach",
+      "helper": "Helper"
+    },
+    "minors": "with minors",
+    "certificate": "Police certificate",
+    "until": "{0} until {1}",
+    "unlimited": "{0} (unlimited)",
+    "proof": {
+      "valid": "valid",
+      "due": "due again soon",
+      "expired": "expired",
+      "missing": "missing",
+      "entries": "relevant entries",
+      "not_required": "not needed"
+    },
+    "back": "‹ All people",
+    "archived": "Archived: read only.",
+    "records": "Qualifications",
+    "noRecords": "No qualifications noted.",
+    "obtained": "obtained {0}",
+    "hoursDone": "{0} of {1} hours of further training",
+    "scan": "Scan",
+    "renew": "Renew",
+    "deleteAsk": "Delete this qualification with its scan?",
+    "history": "Earlier ones ({0})",
+    "addRecord": "Add a qualification",
+    "noTypes": "Add kinds of qualifications first (tab Kinds).",
+    "form": {
+      "add": "New qualification",
+      "edit": "Change the qualification",
+      "renew": "Renew"
+    },
+    "type": "Kind",
+    "renewedOn": "Renewed on",
+    "obtainedOn": "Obtained on",
+    "number": "Number",
+    "issuer": "Issued by",
+    "hours": "Hours of further training done",
+    "autoUntil": "Valid until: from the kind ({0} years; renewed in time: from the previous end)",
+    "autoUnlimited": "Valid until: from the kind (unlimited)",
+    "validUntil": "Valid until (empty: unlimited)",
+    "note": "Note",
+    "scanFile": "Scan (photo or PDF, optional)",
+    "removeScan": "Remove the scan",
+    "scanHint": "Photos are made anew without their metadata; PDFs are checked and kept as they are. Scans are stored encrypted.",
+    "certificateTitle": "Extended police certificate",
+    "countsUntil": "counts until {0}",
+    "needs": {
+      "none": "Needs none (no group with minors, or set so).",
+      "declaration": "Needs a self-declaration or a police certificate.",
+      "certificate": "Needs an extended police certificate."
+    },
+    "requirement": "What this person needs",
+    "requirementAuto": "From their groups and the settings",
+    "level": {
+      "none": "Nothing",
+      "declaration": "Self-declaration",
+      "certificate": "Police certificate"
+    },
+    "certSeen": "Certificate of {0}, seen on {1} by {2}",
+    "declSigned": "Self-declaration signed on {0}, received by {1}",
+    "entries": "relevant entries",
+    "deleteNote": "Delete this note",
+    "addCertificate": "Note a certificate seen",
+    "certKind": "What",
+    "kindCertificate": "Extended police certificate seen",
+    "kindDeclaration": "Self-declaration signed",
+    "issuedOn": "Date of issue",
+    "seenOn": "Seen on",
+    "signedOn": "Signed on",
+    "seenBy": "Seen by",
+    "clear": "No relevant entries (§ 72a (1) SGB VIII)",
+    "lawHint": "Note only this (§ 72a (5) SGB VIII): that it was seen, its date of issue, and whether it has relevant entries. Give the certificate back; keep no copy. A certificate must be at most three months old when shown (setting).",
+    "volunteer": "Voluntary activity: ask for the free application",
+    "letter": "Letter asking for a certificate (PDF)",
+    "invitedOn": "Last letter: {0}",
+    "typesIntro": "The kinds of qualifications the club keeps. The validity gives each new one its valid-until day; adjust the usual kinds to your federations' rules.",
+    "addType": "New kind",
+    "defaults": "Add the usual kinds",
+    "typeName": "Name",
+    "kind": "Group",
+    "kinds": {
+      "licence": "Coaching licence",
+      "youth_leader": "Youth leader card",
+      "first_aid": "First aid",
+      "lifeguard": "Lifeguard",
+      "referee": "Referee",
+      "other": "Other"
+    },
+    "validityYears": "Valid for (years)",
+    "unlimitedShort": "unlimited",
+    "renewalHours": "Hours of further training per renewal",
+    "sort": "Order",
+    "coaching": "Coaching licence (shown with the coach payments)",
+    "active": "In use",
+    "usedNote": "{0} people hold it: it can be switched off, not deleted.",
+    "deleteType": "Delete the kind",
+    "years": "{n} year | {n} years",
+    "hoursShort": "{0} h per renewal",
+    "coachingShort": "coaching licence",
+    "inactive": "switched off",
+    "settingsTitle": "Settings",
+    "daysAhead": "Days ahead for reminders",
+    "recheckYears": "A new police certificate after (years)",
+    "maxAgeMonths": "Greatest age of a certificate when shown (months)",
+    "retentionMonths": "Delete certificate notes after the activity ends (months, at most 6)",
+    "minorsTitle": "Groups with minors",
+    "coachNeeds": "Coaches need",
+    "helperNeeds": "Helpers need",
+    "leadCheck": "Making somebody coach or helper without it",
+    "leadCheckModes": {
+      "off": "Allow without asking",
+      "warn": "Warn and ask",
+      "block": "Refuse"
+    },
+    "remindersTitle": "Reminders",
+    "mailNotReady": "Reminders go by e-mail: switch on the module Messages and set up the mail server.",
+    "remindPeople": "E-mail people about their own expiring qualifications and certificates",
+    "remindBoard": "Send the administrators with this module a digest (certificates only to board and child protection)",
+    "mailLanguage": "Language for people without a language of their own",
+    "settingsHint": "Each item is reminded once when it becomes due and once when it has expired. Only the board and the child protection officer change these settings.",
+    "coach": {
+      "ask": "Please ask the board or the child protection officer for the letter for the free application.",
+      "fine": "Nothing to do now; you get an e-mail in time.",
+      "hint": "Something missing or wrong? Show the card or certificate to the board."
+    }
   }
 }

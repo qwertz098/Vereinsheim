@@ -82,6 +82,9 @@ def load_commands() -> None:
     from .pettycash import boxes as _pc_boxes  # noqa: F401
     from .pettycash import entries as _pc_entries  # noqa: F401
     from .pettycash import reports as _pc_reports  # noqa: F401
+    from .qualifications import admin as _qual_admin  # noqa: F401
+    from .qualifications import certificates as _qual_certificates  # noqa: F401
+    from .qualifications import coach as _qual_coach  # noqa: F401
 
 
 def create_app() -> FastAPI:

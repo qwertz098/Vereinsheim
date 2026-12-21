@@ -162,6 +162,28 @@ def test_decisions_about_roles_hold():
             assert cmd.path.startswith("/public/coach/"), cmd.name
         else:
             assert cmd.name == "competition_public_results", cmd.name
+    # qualifications (decisions 2026-12-21): licences and the dashboard for board, membership role and the child
+    # protection officer (new role "childprotection"); police certificate notes, requirements, letters and the
+    # settings only for board and child protection officer; the lead check for whoever changes members' groups; the
+    # coach's own view only through the link
+    assert {role for role in roles.ROLES if "qualifications" in may[role]} == {"board", "members", "childprotection"}
+    assert {role for role in roles.ROLES if "qualifications.certificates" in may[role]} == {"board", "childprotection"}
+    assert may["childprotection"] == {roles.ANY, "qualifications", "qualifications.certificates"}
+    certificates = {"qualification_certificate_save", "qualification_certificate_delete", "qualification_letter",
+                    "qualification_requirement_set", "qualification_settings_update"}
+    for cmd in REGISTRY.values():
+        if cmd.tags[0] != "qualifications":
+            continue
+        if cmd.access == "link":
+            assert cmd.name == "coach_qualifications" and cmd.path.startswith("/public/coach/"), cmd.name
+            assert not cmd.write and cmd.audit
+        elif cmd.name in certificates:
+            assert cmd.right == "qualifications.certificates", cmd.name
+        elif cmd.name == "qualification_lead_check":
+            assert cmd.right == "members" and not cmd.write, cmd.name
+        else:
+            assert cmd.access == "admin" and cmd.right == "qualifications", cmd.name
+    assert REGISTRY["qualification_letter"].audit and REGISTRY["qualification_scan"].audit
     for cmd in REGISTRY.values():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
@@ -405,7 +427,8 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  # the coach link serves the attendance lists, the website and competitions: refused only when all
                  # three are off (coachlinks.py), so the attendance run below switches the other two off too
                  "coaches": "attendance",
-                 "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions"}
+                 "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions",
+                 "qualifications": "qualifications"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
              "system", "jobs", "backup"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far

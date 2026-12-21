@@ -24,6 +24,7 @@ export interface CoachStart {
   back_days: number;
   own_sessions: boolean;
   payments: boolean;
+  qualifications: boolean;
 }
 
 export interface SessionOut {

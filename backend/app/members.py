@@ -519,6 +519,7 @@ def _set_groups(s: Session, m: Member, rows: list[GroupMembershipIn], new: bool 
     for g in kept:
         if g.until is not None and g.until < g.since:
             raise CommandError("group_until_before_since", 400)
+    before = {(g.group_id, g.role) for g in m.groups if g.until is None or g.until >= d}
     by_group: dict[int, list[MemberGroup]] = {}
     for g in kept:
         by_group.setdefault(g.group_id, []).append(g)
@@ -527,6 +528,11 @@ def _set_groups(s: Session, m: Member, rows: list[GroupMembershipIn], new: bool 
         for a, b in zip(spans, spans[1:], strict=False):
             if a.until is None or a.until >= b.since:
                 raise CommandError("group_overlap", 400)
+    added = sorted({(g.group_id, g.role) for g in kept if g.role in ("coach", "helper")
+                    and (g.until is None or g.until >= d)} - before)
+    if added:
+        for hook in LEAD_HOOKS:
+            hook(s, m, added)
     m.groups = kept
 
 
@@ -798,6 +804,12 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
         for hook in BIRTH_DATE_HOOKS:
             hook(s, m.id)
     return member_out(s, m)
+
+
+# What modules check when a member becomes coach or helper of a group (qualifications: a valid police certificate for
+# groups with minors, app/qualifications/core.py): called with the member and the new (group id, role) pairs, today or
+# later; a hook raises CommandError to refuse. They register on import, so this module imports none of them.
+LEAD_HOOKS: list[Callable[[Session, Member, list[tuple[int, str]]], None]] = []
 
 
 # What modules do when a member's birth date changes (competitions work out coming age classes again); they register

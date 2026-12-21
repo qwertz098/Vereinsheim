@@ -598,3 +598,13 @@ def test_the_demo_has_competitions_with_personal_bests(demo_env):
     assert any(x["pb"] for x in later["items"]) and not all(x["pb"] for x in later["items"])
     assert c.get("/api/v1/competitions/records").json()["items"]
     assert c.get("/api/v1/competitions/settings").json()["results_ok"]
+
+
+def test_the_demo_has_qualifications_with_an_expiring_licence_and_a_certificate_due(demo_env):
+    c = _client()
+    assert c.get("/api/v1/public/club/modules").json()["qualifications"]
+    people = c.get("/api/v1/qualifications/overview").json()["people"]
+    states = [r["state"] for p in people for r in p["records"]]
+    assert "due" in states and "valid" in states and "expired" in states
+    proofs = [p["proof"]["state"] for p in people if p["proof"]]
+    assert "due" in proofs and "valid" in proofs and "missing" in proofs

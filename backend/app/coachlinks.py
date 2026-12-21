@@ -156,6 +156,7 @@ class Coach:
     website: bool  # may write for the website (module on, departments chosen and still held)
     payments: bool = False  # the own coach payments (module "coachpay"; also for former coaches, see resolve)
     competition_groups: dict[int, str] = field(default_factory=dict)  # led today, with the module "competitions" on
+    qualifications: bool = False  # the own qualifications (module "qualifications", read only)
 
 
 def _modules_on(ctx: Context) -> dict[str, bool]:
@@ -171,7 +172,8 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     check_pin(token, pin)  # first: its own short write transaction (see check_pin)
     s = ctx.session
     on = modules.enabled(ctx.session)
-    if not (on.get("attendance") or on.get("homepage") or on.get("coachpay") or on.get("competitions")):
+    if not (on.get("attendance") or on.get("homepage") or on.get("coachpay") or on.get("competitions")
+            or on.get("qualifications")):
         raise CommandError("module_off", 409, "attendance")
     link = links.resolve(s, KIND, token, ctx.client_ip)
     day = today().isoformat()
@@ -186,10 +188,19 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     # a former coach (no group any more, or no longer a member) keeps the own payments while there are sessions or
     # runs of this or last year (review of the coach payments): the link then opens that part only
     payments = bool(on.get("coachpay")) and (bool(groups) or _has_payments(s, member.id))
-    if not groups and not website and not payments and not competition_groups:
+    # the own qualifications: whoever leads a group today, or holds one (module "qualifications")
+    quals = bool(on.get("qualifications")) and current and (
+        bool(led_groups(s, member.id, day)) or _has_qualifications(s, member.id))
+    if not groups and not website and not payments and not competition_groups and not quals:
         raise CommandError("link_invalid", 404)
     ctx.actor = links.actor(link)
-    return Coach(link, member, groups, website, payments, competition_groups)
+    return Coach(link, member, groups, website, payments, competition_groups, quals)
+
+
+def _has_qualifications(s: Session, member_id: int) -> bool:
+    from .qualifications.coach import has_own
+
+    return has_own(s, member_id)
 
 
 def _has_payments(s: Session, member_id: int) -> bool:
@@ -220,6 +231,7 @@ class CoachStart(Out):
     back_days: int  # attendance may be entered for today and this many days back
     own_sessions: bool  # the coach may add sessions that are not in the plan
     payments: bool  # the own coach payments (module "coachpay", read only)
+    qualifications: bool  # the own qualifications and certificate due day (module "qualifications", read only)
 
 
 def _competition_entries(s: Session) -> bool:
@@ -255,7 +267,7 @@ def coach_start(ctx: Context, p: CoachIn) -> CoachStart:
                       competitions=bool(coach.competition_groups) and _competition_entries(ctx.session),
                       groups=group_refs(ctx.session, coach.groups or coach.competition_groups),
                       back_days=cfg.back_days, own_sessions=cfg.coach_sessions,
-                      payments=coach.payments)
+                      payments=coach.payments, qualifications=coach.qualifications)
 
 
 # --- the board makes, renews and blocks links ------------------------------------------------------------------------

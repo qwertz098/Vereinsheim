@@ -19,11 +19,12 @@ import CoachBook from "./CoachBook.vue";
 import CoachCompetitions from "./CoachCompetitions.vue";
 import CoachMessages from "./CoachMessages.vue";
 import CoachPayments from "./CoachPayments.vue";
+import CoachQualifications from "./CoachQualifications.vue";
 import CoachStats from "./CoachStats.vue";
 import CoachWebsite from "./CoachWebsite.vue";
 import type { CoachStart } from "./types";
 
-type Tab = "attendance" | "book" | "messages" | "stats" | "payments" | "competitions" | "website";
+type Tab = "attendance" | "book" | "messages" | "stats" | "payments" | "competitions" | "qualifications" | "website";
 type State = "loading" | "ready" | "pin" | "ask" | "none" | "newInvalid" | "unavailable" | "failed";
 const { t, locale } = useI18n();
 const auth = ref<Auth>({ token: "", pin: "" });
@@ -47,6 +48,7 @@ const tabs = computed<Tab[]>(() => {
   if (s.attendance) out.push("stats");
   if (s.payments) out.push("payments");
   if (s.competitions) out.push("competitions");
+  if (s.qualifications) out.push("qualifications");
   if (s.website) out.push("website");
   return out;
 });
@@ -217,6 +219,7 @@ onBeforeUnmount(() => {
       <CoachStats v-else-if="tab === 'stats'" :key="`s${start.today}`" :auth="auth" :start="start" />
       <CoachPayments v-else-if="tab === 'payments'" :key="`p${start.today}`" :auth="auth" :start="start" />
       <CoachCompetitions v-else-if="tab === 'competitions'" :key="`c${start.today}`" :auth="auth" :start="start" />
+      <CoachQualifications v-else-if="tab === 'qualifications'" :key="`q${start.today}`" :auth="auth" />
       <CoachWebsite v-else-if="tab === 'website'" :auth="auth" @invalid="load(auth.pin)" />
     </div>
     <footer v-if="hasStored && state !== 'loading'" class="muted small stack coach-foot">

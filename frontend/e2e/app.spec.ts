@@ -892,3 +892,70 @@ test("competitions with long names stay inside 390 px, in the administration and
   expect(problems).toEqual([]);
   await phone.close();
 });
+
+test("qualifications at phone size: dashboard, a person with a licence and a certificate note, the coach's own view", async ({ admin, api, browser }) => {
+  await api("PATCH", "/club/modules", { qualifications: true });
+  const stamp = Date.now();
+  const group = await api<{ id: number }>("POST", "/groups", { name: `Minis ${stamp}` });
+  const coach = await api<{ id: number }>("POST", "/members", { first_name: "Quirin", last_name: `Qualifiziert${LONG}${stamp}`,
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  await api("POST", "/members", { first_name: "Mia", last_name: `Mini${stamp}`, birth_date: daysAgo(8 * 365),
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "participant", since: "2020-01-01" }] });
+  await api("POST", "/qualifications/types/defaults", {});
+  await admin.setViewportSize(PHONE);
+  for (const path of ["/admin/qualifications", "/admin/qualifications/types", "/admin/qualifications/settings"]) {
+    await admin.goto(path);
+    await admin.waitForLoadState("networkidle");
+    await expectNoOverflow(admin, path);
+  }
+  await admin.goto("/admin/qualifications");
+  await admin.getByRole("button", { name: new RegExp(`Open Quirin Qualifiziert`) }).click();
+  await expect(admin.getByText("Needs an extended police certificate.")).toBeVisible();
+  await expectNoOverflow(admin, "a person's qualifications");
+  await admin.getByRole("button", { name: "Add a qualification" }).click();
+  await admin.getByLabel("Kind").selectOption({ label: "Coach C licence (DOSB)" });
+  await admin.getByLabel("Obtained on").fill(daysAgo(30));
+  await admin.getByLabel("Number").fill("C-4711");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByText(/Coach C licence \(DOSB\) until/)).toBeVisible();
+  await admin.getByRole("button", { name: "Note a certificate seen" }).click();
+  await admin.getByLabel("Date of issue").fill(daysAgo(10));
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByText(/^Certificate of .*, seen on/)).toBeVisible();
+  await expect(admin.getByText("valid · counts until")).toBeVisible();
+  await expectNoOverflow(admin, "a person with a licence and a certificate note");
+  // the coach sees their own, read only
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  const phone = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(phone, problems);
+  await phone.goto(link.path);
+  await phone.getByRole("button", { name: "Qualifications", exact: true }).click();
+  await expect(phone.getByText(/Coach C licence \(DOSB\) until/)).toBeVisible();
+  await expect(phone.getByText("C-4711", { exact: false })).toBeVisible();
+  await expect(phone.getByRole("button", { name: "Add a qualification" })).toHaveCount(0);
+  await expectNoOverflow(phone, "the coach's qualifications");
+  expect(problems).toEqual([]);
+  await phone.close();
+});
+
+test("qualifications on the desktop: the member page warns before making somebody coach of a group with minors", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { qualifications: true });
+  await api("PATCH", "/qualifications/settings", { lead_check: "warn" });
+  const stamp = Date.now();
+  const group = await api<{ id: number }>("POST", "/groups", { name: `Bambini ${stamp}` });
+  await api("POST", "/members", { first_name: "Ben", last_name: `Bambino${stamp}`, birth_date: daysAgo(6 * 365),
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "participant", since: "2020-01-01" }] });
+  const helper = await api<{ id: number }>("POST", "/members", { first_name: "Hilde", last_name: `Helfer${stamp}`,
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "participant", since: "2020-01-01" }] });
+  await admin.setViewportSize(DESKTOP);
+  await admin.goto(`/admin/members/${helper.id}`);
+  await admin.getByLabel("Role").first().selectOption("coach");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByRole("alert")).toContainText(`Bambini ${stamp}`);
+  await admin.getByRole("button", { name: "Save anyway" }).click();
+  await expect(admin.getByText("Saved.")).toBeVisible();
+  await admin.goto("/admin/qualifications");
+  await admin.getByLabel("Show").selectOption("problems");
+  await expect(admin.getByRole("button", { name: new RegExp(`Open Hilde Helfer${stamp}`) })).toContainText("Police certificate: missing");
+});
