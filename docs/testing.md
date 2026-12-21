@@ -894,7 +894,7 @@ The module's own tests are in `test_donations.py` (and `test_demo::test_the_demo
 | Missing tax data named; notice not in the future | `test_settings_report_what_is_missing_and_until_when` |
 | Notice age checked on the day of issue (exactly 5 years fine, one day older refused, back-dated issue, never in the future or before the donation; § 60a text) | `test_receipt_only_while_the_notice_allows_it` |
 | Other currencies: no German receipts, currency locked once donations exist | `test_other_currencies_get_no_german_receipts` |
-| In kind: description and origin required, valuation printed, never collective, one page | `test_in_kind_donation_needs_description_origin_and_prints_its_valuation` |
+| In kind: description and origin required, documents tick printed, valuation kept at the donation, never collective, one page | `test_in_kind_donation_needs_description_and_origin_and_ticks_its_documents` |
 | Expense waiver: basis, granted before due, earnest, club able, waiver after due and within 3 months / 1 year | `test_expense_waiver_with_its_prerequisites` |
 | Money receipt: wording and order of the sample, one A4 page with long names | `test_money_receipt_follows_the_sample_on_one_page` |
 | Collective receipt: one calendar year (31.12./01.01.), annex, numbered by year of issue, nothing left twice | `test_collective_receipt_keeps_to_its_calendar_year` |
@@ -911,3 +911,27 @@ The module's own tests are in `test_donations.py` (and `test_demo::test_the_demo
 | A donation from the bank statement keeps the bank's day, amount and way when edited | `test_membership_fees_are_no_donations_and_bank_rows_become_donations_once` |
 | A refused donation with a new external donor does not add the donor twice when saved again | `frontend/e2e/app.spec.ts` ("a refused donation keeps its new donor …") |
 | The e2e test read the donations before the save had finished: the form's address ends in `back=/admin/fees/import`, so the wait matched at once (a slowed save shows it) | `frontend/e2e/app.spec.ts` ("donations at 390 px …") |
+
+### Review of the donations (Fable, 2026-12-21)
+
+Backend tests in `test_donations.py`; browser tests in `frontend/e2e/app.spec.ts` ("donations: …", "donations at 390 px …"). Without a test, as nothing changes for the user: 17 (unused texts and fields), 22, 23.
+
+| Finding | Test |
+|---|---|
+| 1 The § 60a sentence has its own wording ("den Sport"), asked for only with that notice | `test_review_1_the_60a_sentence_has_its_own_wording`, e2e "settings keep what is typed …" |
+| 2 A collective receipt within the year ends on the day of issue; a later one starts on 1 January again | `test_review_2_a_collective_receipt_within_the_year_ends_on_the_day_of_issue` |
+| 3 Simplified proof up to 300 euros only for payments through a bank | `test_review_3_the_simplified_proof_is_only_for_payments_through_a_bank` |
+| 4 No receipt dated before its notice | `test_review_4_no_receipt_dated_before_its_notice` |
+| 5 A bank row is a money donation whatever else is sent, also when corrected | `test_review_5_a_bank_row_is_money_whatever_else_is_sent` |
+| 6, 7 An anonymised donor is not filled again; the reason of a cancellation goes after the retention | `test_review_6_7_nothing_personal_comes_back_or_stays_after_the_retention` |
+| 8 A long word as remittance wraps on the bank statement at 390 px | e2e "donations at 390 px …" |
+| 9, 24 Issuing, deleting, a duplicate, removing a donor ask in the page first | e2e "record a donation …", "settings keep what is typed …" (donor) |
+| 10, 16 Donors, donations, open donations, receipts and a bank row need a fixed number of queries | `test_review_10_16_lists_need_a_fixed_number_of_queries` |
+| 11 Own message for the day the tax office was told; dates emptied by null; removing the signature keeps what is typed | `test_review_11_the_day_the_tax_office_was_told`, e2e "settings keep what is typed …" |
+| 12, 20 Senders compared by whole words ("Jo Li", "von Berg", "Müller-Lüdenscheidt"); the suggestion is shown as one | `test_review_12_20_names_are_compared_by_whole_words`, e2e "donations at 390 px …" |
+| 13 Only donations in kind open: their value, no "€0.00" | `test_review_13_open_donations_in_kind_show_their_value`, e2e "donations at 390 px …" |
+| 14 The daily job of the archive anonymises donations | `test_review_14_the_daily_job_anonymises` |
+| 15 The valuation is kept at the donation, not in the receipt's snapshot | `test_review_15_the_receipt_keeps_only_what_it_prints` |
+| 18 "1 day left" | e2e "settings keep what is typed …" |
+| 19 "fee" only as a word of its own ("Kaffeekasse") | `test_review_19_fee_is_a_word_of_its_own` |
+| 21 The reason typed for a cancellation is gone when the box opens again | e2e "record a donation …" |

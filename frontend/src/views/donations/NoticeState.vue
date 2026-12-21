@@ -18,6 +18,6 @@ const { t, locale } = useI18n();
   <p v-else-if="settings.days_left !== null && settings.days_left < 0" class="note error">
     {{ t("donations.state.expired", [formatDay(settings.valid_until, locale)]) }}
   </p>
-  <p v-else-if="settings.warn" class="note warn">{{ t("donations.state.soon", [formatDay(settings.valid_until, locale), settings.days_left]) }}</p>
+  <p v-else-if="settings.warn" class="note warn">{{ t("donations.state.soon", [formatDay(settings.valid_until, locale), settings.days_left], settings.days_left ?? 0) }}</p>
   <p v-else class="note ok">{{ t("donations.state.ok", [formatDay(settings.valid_until, locale)]) }}</p>
 </template>

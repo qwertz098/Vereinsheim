@@ -11,10 +11,10 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from pypdf import PdfReader
-from sqlalchemy import select, text
+from sqlalchemy import event, select, text
 from sqlalchemy.exc import IntegrityError
 
-from app import db, pdfs, worker
+from app import archive, db, pdfs, worker
 from app.donations import core, forms, words
 from app.donations.messages import FORM
 from app.donations.models import DonDonor, DonReceipt
@@ -150,6 +150,7 @@ def test_receipt_only_while_the_notice_allows_it(admin):
     assert code(issue(admin, donation_id=d3["id"], issued_on=iso(T + timedelta(days=1)))) == "don_issue_future"
     # a § 60a AO notice: three years
     ok(admin.patch(f"{API}/donations/settings", json={"notice_kind": "60a",
+                                                        "purposes_60a": "den Sport (§ 52 Abs. 2 Satz 1 Nr. 21 AO)",
                                                         "notice_date": iso(core.add_years(T, -3) - timedelta(days=1))}))
     assert code(issue(admin, donation_id=d3["id"])) == "don_notice_expired"
     ok(admin.patch(f"{API}/donations/settings", json={"notice_date": iso(core.add_years(T, -3))}))
@@ -173,7 +174,7 @@ def test_other_currencies_get_no_german_receipts(admin):
 
 # --- donations -------------------------------------------------------------------------------------------------------
 
-def test_in_kind_donation_needs_description_origin_and_prints_its_valuation(admin):
+def test_in_kind_donation_needs_description_and_origin_and_ticks_its_documents(admin):
     sponsor = ok(admin.post(f"{API}/donations/donors", json={"name": "Autohaus Muster GmbH", "street": "Ring 7",
                                                              "postcode": "12345", "city": "Musterstadt"}))
     assert code(give(admin, kind="in_kind", donor_id=sponsor["id"], amount=45000)) == "don_in_kind_fields"
@@ -484,8 +485,7 @@ def test_external_donors_minimal_and_kept_while_they_have_donations(admin):
     assert code(admin.patch(f"{API}/donations/donors/{mine['id']}", json={"name": "X"})) == "don_donor_is_member"
     empty = ok(admin.post(f"{API}/donations/donors", json={"name": "Niemand"}))
     ok(admin.delete(f"{API}/donations/donors/{empty['id']}"))
-    assert [y["name"] for y in ok(admin.get(f"{API}/donations/donors", params={"q": "extern"}))["items"]] == \
-        ["Erika Extern"]
+    assert [y["name"] for y in ok(admin.get(f"{API}/donations/donors"))["items"]] == ["Erika Extern", "Mia Muster"]
 
 
 def test_deleted_member_keeps_receipts_until_the_retention_then_anonymised(admin):
@@ -549,3 +549,192 @@ def test_module_off_refuses_and_snapshot_renders_again(admin):
     out = forms.render(snap, lambda title: pdfs.Document(title=title, club="TSV"), None)
     shown = " ".join(t for _, t in out.lines)
     assert "Mitgliedsbeitrag handelt" not in shown and "ein Euro" in shown
+
+
+# --- review (Fable, 2026-12-21; numbers of the findings) ------------------------------------------------------------
+
+def donor(admin, name="Erika Extern", **extra) -> dict:
+    return ok(admin.post(f"{API}/donations/donors", json={"name": name, "street": "Weg 2", "postcode": "54321",
+                                                          "city": "Anderswo", **extra}))
+
+
+def bank_rows(admin, *rows: tuple[str, str]) -> list[dict]:
+    """Read a statement of incoming transfers (sender, remittance); the answers of `donation_bank_row`."""
+    from .test_camt import entry, statement, upload
+
+    imp = upload(admin, statement(*(entry(amount="20.00", ref=f"R{i}", name=name, text=remittance)
+                                    for i, (name, remittance) in enumerate(rows))))
+    ids = {r["remittance"]: r["id"] for r in imp["rows"]}
+    return [ok(admin.get(f"{API}/donations/bank-rows/{ids[remittance]}")) for _, remittance in rows]
+
+
+def queries(admin, path: str) -> int:
+    count = 0
+
+    def counter(*_a):
+        nonlocal count
+        count += 1
+
+    with db.session() as s:
+        engine = s.get_bind()
+    event.listen(engine, "before_cursor_execute", counter)
+    try:
+        ok(admin.get(f"{API}{path}"))
+    finally:
+        event.remove(engine, "before_cursor_execute", counter)
+    return count
+
+
+def test_review_1_the_60a_sentence_has_its_own_wording(admin):
+    s = ok(admin.patch(f"{API}/donations/settings", json={"notice_kind": "60a"}))
+    assert s["missing"] == ["purposes_60a"] and not s["can_issue"]
+    d = ok(give(admin, member(admin)["id"]))
+    r = issue(admin, donation_id=d["id"])
+    assert code(r) == "don_settings_incomplete" and "§ 60a AO" in r.json()["detail"]
+    ok(admin.patch(f"{API}/donations/settings", json={"purposes_60a": "den Sport (§ 52 Abs. 2 Satz 1 Nr. 21 AO)"}))
+    body = flat(pdf_text(stored_pdf(admin, ok(issue(admin, donation_id=d["id"]))["id"])))
+    assert "Wir fördern nach unserer Satzung den Sport (§ 52" in body
+    assert "nur zur Förderung des Sports (§ 52" in body
+
+
+def test_review_2_a_collective_receipt_within_the_year_ends_on_the_day_of_issue(admin):
+    d = ok(give(admin, member(admin)["id"], when=f"{LAST}-02-01"))
+    rec = ok(issue(admin, donor_id=d["donor_id"], year=LAST, issued_on=f"{LAST}-06-15"))
+    assert (rec["period_start"], rec["period_end"]) == (f"{LAST}-01-01", f"{LAST}-06-15")
+    assert f"01.01.{LAST} – 15.06.{LAST}" in flat(pdf_text(stored_pdf(admin, rec["id"])))
+    # a later one of the same year starts on 1 January again: it may hold a donation recorded late
+    ok(give(admin, d["member_id"], when=f"{LAST}-03-01"))
+    rec = ok(issue(admin, donor_id=d["donor_id"], year=LAST))
+    assert (rec["period_start"], rec["period_end"]) == (f"{LAST}-01-01", f"{LAST}-12-31")
+
+
+def test_review_3_the_simplified_proof_is_only_for_payments_through_a_bank(admin):
+    m = member(admin)
+    assert {way: ok(give(admin, m["id"], way=way))["small"] for way in ("transfer", "debit", "cash", "other", "")} == \
+        {"transfer": True, "debit": True, "cash": False, "other": False, "": False}
+    assert not ok(give(admin, m["id"], way="transfer", amount=30001))["small"]
+
+
+def test_review_4_no_receipt_dated_before_its_notice(admin):
+    d = ok(give(admin, member(admin)["id"], when=ago(40)))
+    ok(admin.patch(f"{API}/donations/settings", json={"notice_date": ago(2)}))
+    assert code(issue(admin, donation_id=d["id"], issued_on=ago(3))) == "don_issue_before_notice"
+    ok(issue(admin, donation_id=d["id"], issued_on=ago(2)))
+
+
+def test_review_5_a_bank_row_is_money_whatever_else_is_sent(admin):
+    row, other = bank_rows(admin, ("Paul Gönner", "Spende A"), ("Paul Gönner", "Spende B"))
+    p = donor(admin, "Paul Gönner")
+    extra = {"donor_id": p["id"], "amount": 1, "received_on": iso(T + timedelta(days=9)), "description": "Trikots",
+             "origin": "business", "valuation": "Rechnung", "valuation_documents": True, "claim_basis": "statute",
+             "claim_granted_on": ago(90), "claim_due_on": ago(20), "claim_regular": True}
+    ids = []
+    for r, kind in ((row, "in_kind"), (other, "expense")):
+        d = ok(admin.post(f"{API}/donations", json={**extra, "kind": kind, "import_entry_id": r["id"]}))
+        ids.append(d["id"])
+        assert (d["kind"], d["way"], d["amount"], d["received_on"], d["waiver"]) == \
+            ("money", "transfer", 2000, r["booked_on"], False)
+        assert (d["description"], d["origin"], d["valuation"], d["valuation_documents"]) == ("", "", "", False)
+        assert [d[k] for k in ("claim_basis", "claim_granted_on", "claim_due_on", "claim_regular")] == \
+            ["", None, None, False]
+    # a correction is not refused for a day or kind that the bank's data replace
+    d = ok(admin.put(f"{API}/donations/{ids[0]}", json={"donor_id": p["id"], "kind": "in_kind", "amount": 5,
+                                                         "received_on": iso(T + timedelta(days=9)), "note": "neu"}))
+    assert (d["kind"], d["amount"], d["received_on"], d["note"]) == ("money", 2000, row["booked_on"], "neu")
+
+
+def test_review_6_7_nothing_personal_comes_back_or_stays_after_the_retention(admin):
+    x = donor(admin)
+    d = ok(give(admin, donor_id=x["id"]))
+    rec = ok(issue(admin, donation_id=d["id"]))
+    ok(admin.post(f"{API}/donations/receipts/{rec['id']}/cancel", json={"reason": "falscher Spender: Otto Anders"}))
+    with db.session(write=True) as s:
+        core.anonymise_due(s, 10, date(T.year + 11, 1, 1))
+    assert ok(admin.get(f"{API}/donations/receipts/{rec['id']}"))["cancel_reason"] == ""
+    r = admin.patch(f"{API}/donations/donors/{x['id']}", json={"name": "Erika", "street": "Weg 2"})
+    assert r.status_code == 404
+    with db.session() as s:
+        gone = s.get(DonDonor, x["id"])
+        assert gone.anonymised_on and gone.name == gone.street == ""
+
+
+def test_review_10_16_lists_need_a_fixed_number_of_queries(admin):
+    row = bank_rows(admin, ("Erika Extern", "Spende"))[0]
+    paths = ["/donations/donors", "/donations", f"/donations/open?year={LAST}", "/donations/receipts",
+             f"/donations/bank-rows/{row['id']}"]
+
+    def fill(n: int) -> None:
+        for i in range(n):
+            m = member(admin, f"Vorname{i}", f"Viele{n}")
+            for amount in (100, 200):
+                d = ok(give(admin, m["id"], amount=amount, when=f"{LAST}-05-01"))
+            ok(issue(admin, donation_id=d["id"]))
+            donor(admin, f"Extern {n} {i}")
+
+    fill(2)
+    few = [queries(admin, p) for p in paths]
+    fill(12)
+    assert [queries(admin, p) for p in paths] == few
+    mine = [x for x in ok(admin.get(f"{API}/donations/donors"))["items"] if x["name"] == "Vorname3 Viele12"][0]
+    assert (mine["donations"], mine["total"], mine["open"]) == (2, 300, 1)
+    receipts = ok(admin.get(f"{API}/donations/receipts"))["items"]
+    assert len(receipts) == 14 and all([x["amount"] for x in r["lines"]] == [200] for r in receipts)
+
+
+def test_review_11_the_day_the_tax_office_was_told(admin):
+    r = admin.patch(f"{API}/donations/settings", json={"machine_notified_on": iso(T + timedelta(days=1))})
+    assert code(r) == "don_notified_future"
+    ok(admin.patch(f"{API}/donations/settings", json={
+        "machine": True, "machine_notified_on": ago(9), "facsimile": {"strokes": [[[0.1, 0.5], [0.9, 0.4]]]}}))
+    # emptied by null, but not while receipts are made by machine; a field not sent stays
+    assert code(admin.patch(f"{API}/donations/settings", json={"machine_notified_on": None})) == \
+        "don_machine_needs_signature"
+    s = ok(admin.patch(f"{API}/donations/settings", json={"machine": False, "machine_notified_on": None}))
+    assert s["machine_notified_on"] is None and s["notice_date"] == TAX["notice_date"]
+    s = ok(admin.patch(f"{API}/donations/settings", json={"notice_date": None}))
+    assert s["missing"] == ["notice_date"] and not s["can_issue"]
+
+
+def test_review_12_20_names_are_compared_by_whole_words(admin):
+    li, berg = donor(admin, "Jo Li"), donor(admin, "Ute von Berg")
+    m = member(admin, "Anna", "Müller-Lüdenscheidt")
+    a, b, c = bank_rows(admin, ("Jolanda Lindner", "Spende 1"), ("VON BERG, UTE", "Spende 2"),
+                        ("Anna Mueller Müller Lüdenscheidt", "Spende 3"))
+    assert a["donors"] == [] and a["members"] == []
+    assert [x["id"] for x in b["donors"]] == [berg["id"]]
+    assert [x["id"] for x in c["members"]] == [m["id"]] and c["donors"] == []
+    assert [x["id"] for x in bank_rows(admin, ("Li Jo", "Spende 4"))[0]["donors"]] == [li["id"]]
+
+
+def test_review_13_open_donations_in_kind_show_their_value(admin):
+    x = donor(admin)
+    ok(give(admin, kind="in_kind", donor_id=x["id"], amount=45000, origin="private", description="Tor, neu",
+            when=f"{LAST}-05-01"))
+    item = ok(admin.get(f"{API}/donations/open", params={"year": LAST}))["items"][0]
+    assert (item["count"], item["total"], item["in_kind"], item["in_kind_total"]) == (0, 0, 1, 45000)
+
+
+def test_review_14_the_daily_job_anonymises(admin, monkeypatch):
+    d = ok(give(admin, donor_id=donor(admin)["id"]))
+    rec = ok(issue(admin, donation_id=d["id"]))
+    for day, name in ((date(T.year + 10, 12, 31), "Erika Extern"), (date(T.year + 11, 1, 1), "")):
+        monkeypatch.setattr(archive, "today", lambda day=day: day)
+        with db.session(write=True) as s:
+            archive.run_daily(s)
+        assert ok(admin.get(f"{API}/donations/receipts/{rec['id']}"))["donor_name"] == name
+
+
+def test_review_15_the_receipt_keeps_only_what_it_prints(admin):
+    d = ok(give(admin, kind="in_kind", donor_id=donor(admin)["id"], origin="private", description="Tor, neu",
+                valuation="Schätzung des Platzwarts"))
+    rec = ok(issue(admin, donation_id=d["id"]))
+    with db.session() as s:
+        assert "valuation" not in json.loads(s.get(DonReceipt, rec["id"]).tax)
+    assert "Platzwarts" not in flat(pdf_text(stored_pdf(admin, rec["id"])))
+    assert ok(admin.get(f"{API}/donations/{d['id']}"))["valuation"] == "Schätzung des Platzwarts"
+
+
+def test_review_19_fee_is_a_word_of_its_own(admin):
+    coffee, fee, dues = bank_rows(admin, ("A B", "Spende Kaffeekasse"), ("A B", "club fee 2026"),
+                                  ("A B", "Jahresbeitrag"))
+    assert (coffee["maybe_fee"], fee["maybe_fee"], dues["maybe_fee"]) == (False, True, True)

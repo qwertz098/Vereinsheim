@@ -3458,8 +3458,12 @@
     "toReceipts": "Zu den Bestätigungen",
     "certified": "Bestätigung {0}",
     "issueOne": "Bestätigung ausstellen",
+    "confirmIssue": "Bestätigung für {0} über {1} ausstellen? Sie bekommt eine feste Nummer und kann danach nur storniert werden.",
+    "issueNow": "Jetzt ausstellen",
+    "confirmDelete": "Spende von {0} über {1} löschen?",
+    "deleteNow": "Ja, löschen",
     "fromBank": "aus dem Kontoauszug",
-    "small": "bis 300 €: Kontoauszug genügt als Nachweis",
+    "small": "bis 300 €: vereinfachter Nachweis möglich (Buchungsbestätigung der Bank und Beleg des Vereins)",
     "note": "Notiz",
     "kind": "Art",
     "amount": "Betrag",
@@ -3487,7 +3491,7 @@
       "title": "Ohne Bestätigung im Jahr {0}",
       "intro": "Geldzuwendungen und Aufwandsverzichte eines Jahres kommen je Spender auf eine Sammelbestätigung; Sachzuwendungen bekommen je eine eigene Bestätigung (in der Liste unten).",
       "count": "{0} Geldzuwendung oder Verzicht | {0} Geldzuwendungen oder Verzichte",
-      "inKind": "{0} Sachzuwendung | {0} Sachzuwendungen",
+      "inKind": "{0} Sachzuwendung ({1}) | {0} Sachzuwendungen ({1})",
       "noAddress": "Anschrift fehlt",
       "collective": "Sammelbestätigung"
     },
@@ -3504,13 +3508,13 @@
       "notice_date": "Datum des Bescheids",
       "notice_period": "Veranlagungszeitraum des Freistellungsbescheids",
       "purposes": "geförderte Zwecke",
-      "place": "Ort der Ausstellung"
+      "purposes_60a": "geförderte Zwecke für den Satz zum Bescheid nach § 60a AO"
     },
     "state": {
       "currency": "Zuwendungsbestätigungen sind deutsche Steuervordrucke in Euro; die Währung des Vereins ist {0}. Spenden lassen sich erfassen, Bestätigungen nicht ausstellen.",
       "missing": "Für Bestätigungen fehlt noch: {0} (Reiter Einstellungen).",
       "expired": "Der Bescheid erlaubte Bestätigungen bis zum {0}. Den neueren Bescheid des Finanzamts in den Einstellungen eintragen.",
-      "soon": "Der Bescheid erlaubt Bestätigungen bis zum {0} (noch {1} Tage). Den neuen Bescheid rechtzeitig beantragen.",
+      "soon": "Der Bescheid erlaubt Bestätigungen bis zum {0} (noch {1} Tag). Den neuen Bescheid rechtzeitig beantragen. | Der Bescheid erlaubt Bestätigungen bis zum {0} (noch {1} Tage). Den neuen Bescheid rechtzeitig beantragen.",
       "ok": "Bestätigungen dürfen bis zum {0} ausgestellt werden (§ 63 Abs. 5 AO)."
     },
     "form": {
@@ -3520,6 +3524,8 @@
       "knownDonor": "Bekannter Spender",
       "newDonor": "Neuer externer Spender",
       "chosen": "Gewählt: {0}",
+      "suggestion": "Vorschlag nach dem Namen des Absenders: {0}. Bitte prüfen.",
+      "suggestions": "Der Name des Absenders passt zu mehreren: {0}. Bitte wählen.",
       "waivedOn": "Tag des Verzichts",
       "day": "Tag der Zuwendung",
       "value": "Wert",
@@ -3548,6 +3554,8 @@
       "country": "Land (wenn nicht Deutschland)",
       "minimal": "Nur was eine Bestätigung braucht. Spender mit Spenden bleiben als Unterlagen bis zum Ende der Aufbewahrung.",
       "delete": "Spender entfernen",
+      "confirmDelete": "Spender {0} entfernen?",
+      "deleteNow": "Ja, entfernen",
       "member": "Mitglied {0}",
       "archived": "archiviert",
       "count": "{0} Spende, {1} | {0} Spenden, {1}",
@@ -3573,7 +3581,9 @@
       "cancelHint": "Die Bestätigung behält Nummer und Doppel; ihre Spenden lassen sich korrigieren und neu bestätigen. Den Spender um Rückgabe des Originals bitten.",
       "cancel": "Bestätigung stornieren",
       "file": "Doppel des Vereins (PDF)",
-      "duplicate": "Duplikat für den Spender"
+      "duplicate": "Duplikat für den Spender",
+      "confirmDuplicate": "Duplikat der Bestätigung {0} für {1} ausstellen? Es wird auf der Bestätigung gezählt.",
+      "duplicateNow": "Ja, ausstellen"
     },
     "settings": {
       "intro": "Bestätigungen folgen den amtlichen Mustern und werden auf Deutsch gedruckt. Die Angaben des neuesten Bescheids des Finanzamts genau so eintragen, wie sie dort stehen. Keine Steuerberatung: im Zweifel Steuerberater fragen.",
@@ -3594,6 +3604,8 @@
       "noticePeriod": "Letzter Veranlagungszeitraum",
       "purposes": "Geförderte Zwecke",
       "purposesHint": "Ergänzt „zur Förderung …“ auf der Bestätigung, wie in der Satzung, z. B. „des Sports (§ 52 Abs. 2 Satz 1 Nr. 21 AO)“.",
+      "purposes60a": "Geförderte Zwecke im Satz zum Bescheid nach § 60a AO",
+      "purposes60aHint": "Ergänzt „Wir fördern nach unserer Satzung …“ (wen oder was?), z. B. „den Sport (§ 52 Abs. 2 Satz 1 Nr. 21 AO)“.",
       "feesNotDeductible": "Mitgliedsbeiträge sind nicht abziehbar (Sportvereine: immer angehakt; die Bestätigung bestätigt, dass es kein Mitgliedsbeitrag ist)",
       "signing": "Unterschrift",
       "place": "Ort der Ausstellung",
@@ -3608,7 +3620,9 @@
       "signatureNone": "Keine Unterschrift hinterlegt.",
       "signature": "Unterschrift für maschinell erstellte Bestätigungen",
       "draw": "Unterschrift zeichnen",
-      "clearSignature": "Unterschrift entfernen"
+      "clearSignature": "Unterschrift entfernen",
+      "confirmClearSignature": "Unterschrift entfernen? Bestätigungen werden dann nicht mehr maschinell erstellt.",
+      "clearNow": "Ja, entfernen"
     }
   }
 }

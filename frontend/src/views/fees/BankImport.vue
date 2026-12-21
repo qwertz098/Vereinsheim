@@ -326,12 +326,12 @@ tr.booked td {
   min-width: 0;
 }
 .text,
+.claim-cell {
+  overflow-wrap: anywhere;
+}
 .donate {
   display: inline-block;
   margin-top: 4px;
-}
-.claim-cell {
-  overflow-wrap: anywhere;
 }
 .part {
   display: grid;

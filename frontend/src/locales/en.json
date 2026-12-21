@@ -3458,8 +3458,12 @@
     "toReceipts": "To the receipts",
     "certified": "Receipt {0}",
     "issueOne": "Issue receipt",
+    "confirmIssue": "Issue a receipt to {0} for {1}? It gets a fixed number and can only be cancelled afterwards.",
+    "issueNow": "Issue now",
+    "confirmDelete": "Delete the donation of {1} by {0}?",
+    "deleteNow": "Yes, delete",
     "fromBank": "from the bank statement",
-    "small": "up to €300: the bank statement is proof enough",
+    "small": "up to €300: simplified proof possible (the bank's confirmation and a slip from the club)",
     "note": "Note",
     "kind": "Kind",
     "amount": "Amount",
@@ -3487,7 +3491,7 @@
       "title": "Without a receipt in {0}",
       "intro": "Money donations and expense waivers of a year go on one collective receipt per donor; donations in kind get a receipt each (in the list below).",
       "count": "{0} money donation or waiver | {0} money donations or waivers",
-      "inKind": "{0} in kind | {0} in kind",
+      "inKind": "{0} in kind ({1}) | {0} in kind ({1})",
       "noAddress": "address missing",
       "collective": "Collective receipt"
     },
@@ -3504,13 +3508,13 @@
       "notice_date": "date of the notice",
       "notice_period": "assessment period of the exemption notice",
       "purposes": "purposes promoted",
-      "place": "place of issue"
+      "purposes_60a": "purposes promoted, for the sentence on the § 60a AO notice"
     },
     "state": {
       "currency": "Receipts are German tax forms in euros; the club's currency is {0}. Donations can be recorded, receipts cannot be issued.",
       "missing": "Receipts need: {0} (tab Settings).",
       "expired": "The notice allowed receipts until {0}. Enter the newer notice of the tax office in the settings.",
-      "soon": "The notice allows receipts until {0} ({1} days left). Apply for the new notice in time.",
+      "soon": "The notice allows receipts until {0} ({1} day left). Apply for the new notice in time. | The notice allows receipts until {0} ({1} days left). Apply for the new notice in time.",
       "ok": "Receipts may be issued until {0} (§ 63 Abs. 5 AO)."
     },
     "form": {
@@ -3520,6 +3524,8 @@
       "knownDonor": "Known donor",
       "newDonor": "New external donor",
       "chosen": "Chosen: {0}",
+      "suggestion": "Suggested by the sender's name: {0}. Please check.",
+      "suggestions": "The sender's name fits several: {0}. Please choose.",
       "waivedOn": "Day of the waiver",
       "day": "Day of the donation",
       "value": "Value",
@@ -3548,6 +3554,8 @@
       "country": "Country (if not Germany)",
       "minimal": "Only what a receipt needs. Donors with donations are kept as records until the retention is over.",
       "delete": "Remove donor",
+      "confirmDelete": "Remove the donor {0}?",
+      "deleteNow": "Yes, remove",
       "member": "Member {0}",
       "archived": "archived",
       "count": "{0} donation, {1} | {0} donations, {1}",
@@ -3573,7 +3581,9 @@
       "cancelHint": "The receipt keeps its number and copy; its donations can be corrected and certified again. Ask the donor to return the original.",
       "cancel": "Cancel receipt",
       "file": "Club's copy (PDF)",
-      "duplicate": "Duplicate for the donor"
+      "duplicate": "Duplicate for the donor",
+      "confirmDuplicate": "Hand out a duplicate of receipt {0} for {1}? It is counted on the receipt.",
+      "duplicateNow": "Yes, hand out"
     },
     "settings": {
       "intro": "Receipts follow the official German samples and are printed in German. Enter the data of the latest notice of the tax office exactly as it stands there. No tax advice: check with your tax adviser.",
@@ -3594,6 +3604,8 @@
       "noticePeriod": "Last assessment period",
       "purposes": "Purposes promoted",
       "purposesHint": "Completes \"zur Förderung …\" on the receipt, as in the statute, e.g. \"des Sports (§ 52 Abs. 2 Satz 1 Nr. 21 AO)\".",
+      "purposes60a": "Purposes promoted in the sentence on the § 60a AO notice",
+      "purposes60aHint": "Completes \"Wir fördern nach unserer Satzung …\" (accusative), e.g. \"den Sport (§ 52 Abs. 2 Satz 1 Nr. 21 AO)\".",
       "feesNotDeductible": "Membership fees are not deductible (sports clubs: always ticked; the receipt confirms it is no membership fee)",
       "signing": "Signature",
       "place": "Place of issue",
@@ -3608,7 +3620,9 @@
       "signatureNone": "No signature stored.",
       "signature": "Signature for machine-made receipts",
       "draw": "Draw signature",
-      "clearSignature": "Remove signature"
+      "clearSignature": "Remove signature",
+      "confirmClearSignature": "Remove the signature? Receipts are then no longer made by machine.",
+      "clearNow": "Yes, remove"
     }
   }
 }

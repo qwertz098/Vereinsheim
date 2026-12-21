@@ -15,7 +15,8 @@ MESSAGES: dict[str, dict[str, str]] = {
     "don_field_notice_period": {"en": "assessment period of the exemption notice",
                                 "de": "Veranlagungszeitraum des Freistellungsbescheids"},
     "don_field_purposes": {"en": "purposes promoted", "de": "geförderte Zwecke"},
-    "don_field_place": {"en": "place of issue", "de": "Ort der Ausstellung"},
+    "don_field_purposes_60a": {"en": "purposes promoted, for the sentence on the § 60a AO notice",
+                               "de": "geförderte Zwecke für den Satz zum Bescheid nach § 60a AO"},
     "don_notice_expired": {
         "en": "The notice of {0} allows receipts only until {1} (§ 63 Abs. 5 AO). Enter the newer notice of the tax "
               "office in the settings, or ask the tax office for one.",
@@ -25,6 +26,8 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "don_notice_future": {"en": "The notice cannot be dated in the future.",
                           "de": "Der Bescheid kann nicht in der Zukunft datiert sein."},
+    "don_notified_future": {"en": "The day the tax office was told cannot lie in the future.",
+                            "de": "Der Tag der Anzeige beim Finanzamt kann nicht in der Zukunft liegen."},
     "don_currency": {
         "en": "German donation receipts are made out in euros; the club's currency is {0}. Donations can still be "
               "recorded.",
@@ -45,6 +48,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "don_issue_future": {"en": "A receipt cannot be dated in the future.",
                          "de": "Eine Bestätigung kann nicht in der Zukunft datiert sein."},
+    "don_issue_before_notice": {
+        "en": "A receipt cannot be dated before the notice it cites ({0}).",
+        "de": "Eine Bestätigung kann nicht vor dem Bescheid ({0}) datiert sein, auf den sie sich beruft.",
+    },
     "don_issue_before_donation": {
         "en": "A receipt cannot be dated before the donation ({0}).",
         "de": "Eine Bestätigung kann nicht vor der Zuwendung ({0}) datiert sein.",
@@ -129,12 +136,6 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Maschinell erstellte Bestätigungen brauchen das Datum der Anzeige beim Finanzamt und die einmal "
               "gezeichnete Unterschrift (R 10b.1 Abs. 4 EStR).",
     },
-    "don_collective_kind": {
-        "en": "A collective receipt covers money donations and expense waivers only; donations in kind get a "
-              "receipt each.",
-        "de": "Eine Sammelbestätigung umfasst nur Geldzuwendungen und Aufwandsverzichte; Sachzuwendungen bekommen je "
-              "eine eigene Bestätigung.",
-    },
     "don_page_full": {
         "en": "The receipt does not fit on one A4 page, the most an official receipt may take. Shorten the purposes "
               "in the settings, the description of the donation in kind or the address.",
@@ -144,7 +145,6 @@ MESSAGES: dict[str, dict[str, str]] = {
     # file names and other texts of the server
     "don_file_receipt": {"en": "donation-receipt", "de": "Zuwendungsbestaetigung"},
     "don_file_duplicate": {"en": "donation-receipt-duplicate", "de": "Zuwendungsbestaetigung-Duplikat"},
-    "don_deleted": {"en": "(deleted person)", "de": "(gelöschte Person)"},
     "don_anonymised": {"en": "(anonymised)", "de": "(anonymisiert)"},
 }
 
@@ -190,7 +190,7 @@ FORM: dict[str, str] = {
                  "Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.",
     "60a": "Die Einhaltung der satzungsmäßigen Voraussetzungen nach den §§ 51, 59, 60 und 61 AO wurde vom Finanzamt "
            "{office}, StNr. {number}, mit Bescheid vom {date} nach § 60a AO gesondert festgestellt. Wir fördern nach "
-           "unserer Satzung {purposes}.",
+           "unserer Satzung {purposes_60a}.",
     "used_for": "Es wird bestätigt, dass die Zuwendung nur zur Förderung {purposes} verwendet wird.",
     "fees_head": "Nur für steuerbegünstigte Einrichtungen, bei denen die Mitgliedsbeiträge steuerlich nicht abziehbar "
                  "sind:",

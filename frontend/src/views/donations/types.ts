@@ -61,9 +61,8 @@ export interface OpenDonor {
   address_ok: boolean;
   count: number;
   total: number;
-  first: string;
-  last: string;
   in_kind: number;
+  in_kind_total: number;
 }
 
 export interface ReceiptLine {
@@ -112,6 +111,7 @@ export interface Settings {
   notice_date: string | null;
   notice_period: string;
   purposes: string;
+  purposes_60a: string;
   fees_not_deductible: boolean;
   place: string;
   signer_name: string;

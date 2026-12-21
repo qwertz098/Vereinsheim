@@ -5,7 +5,7 @@ from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, Field, StringConstraints
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, exists, func, select
 
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound, command
@@ -17,7 +17,7 @@ from ..models import Member
 from ..schemas import ById, Empty, In, Ok, Out, one_line
 from . import core
 from .core import TAG, DonationSettings
-from .models import DonDonation, DonDonor, DonReceipt
+from .models import DonDonation, DonDonor, DonReceipt, DonReceiptLine
 
 Text = Annotated[str, StringConstraints(max_length=200), AfterValidator(one_line)]
 LongText = Annotated[str, StringConstraints(max_length=1000)]
@@ -44,6 +44,7 @@ class SettingsIn(In):
     notice_date: Day | None = None
     notice_period: Annotated[str, StringConstraints(max_length=60)] | None = None
     purposes: Annotated[str, StringConstraints(max_length=500), AfterValidator(one_line)] | None = None
+    purposes_60a: Annotated[str, StringConstraints(max_length=500), AfterValidator(one_line)] | None = None
     fees_not_deductible: bool | None = None
     place: Text | None = None
     signer_name: Text | None = None
@@ -67,6 +68,7 @@ class SettingsOut(Out):
     notice_date: str | None
     notice_period: str
     purposes: str
+    purposes_60a: str
     fees_not_deductible: bool
     place: str
     signer_name: str
@@ -112,18 +114,20 @@ def donation_settings(ctx: Context, _: Empty) -> SettingsOut:
 
 
 @command("donation_settings_update", "Change the tax data for donation receipts. A notice cannot be dated in the "
-         "future; machine-made receipts need the day the tax office was told and a signature drawn once.",
-         input=SettingsIn, output=SettingsOut, method="PATCH", path="/donations/settings", tag=TAG)
+         "future; null empties a date; machine-made receipts need the day the tax office was told and a signature "
+         "drawn once.", input=SettingsIn, output=SettingsOut, method="PATCH", path="/donations/settings", tag=TAG)
 def donation_settings_update(ctx: Context, p: SettingsIn) -> SettingsOut:
     core.require(ctx)
     s = ctx.session
     cfg = core.load_settings(s)
     data = p.model_dump(exclude_none=True, exclude={"facsimile", "clear_facsimile"})
-    for key in ("notice_date", "machine_notified_on"):
+    for key, future in (("notice_date", "don_notice_future"), ("machine_notified_on", "don_notified_future")):
         if key in data:
             if data[key] > today():
-                raise CommandError("don_notice_future", 400)
+                raise CommandError(future, 400)
             data[key] = data[key].isoformat()
+        elif key in p.model_fields_set:
+            data[key] = None
     new = cfg.model_copy(update=data)
     if p.clear_facsimile:
         new.facsimile = None
@@ -165,36 +169,38 @@ class DonorList(Out):
     items: list[DonorOut]
 
 
-def donor_out(ctx: Context, d: DonDonor) -> DonorOut:
+def donors_out(ctx: Context, ids: list[int] | None = None) -> list[DonorOut]:
+    """Donors (default: all) as answered; the number of queries does not grow with them."""
     s = ctx.session
-    m = s.get(Member, d.member_id) if d.member_id else None
-    rows = list(s.scalars(select(DonDonation).where(DonDonation.donor_id == d.id)))
-    certified = core.certified_by(s, [x.id for x in rows])
-    open_ = sum(1 for x in rows if x.kind != "in_kind" and x.id not in certified)
+    certified = exists().where(DonReceiptLine.donation_id == DonDonation.id, DonReceipt.id == DonReceiptLine.receipt_id,
+                               DonReceipt.status == "issued")
+    is_open = case(((DonDonation.kind != "in_kind") & ~certified, 1), else_=0)
+    q = select(DonDonation.donor_id, func.count(), func.sum(DonDonation.amount), func.sum(is_open)) \
+        .group_by(DonDonation.donor_id)
+    if ids is not None:
+        q = q.where(DonDonation.donor_id.in_(ids))
+    sums = {donor_id: (int(n), int(total), int(open_)) for donor_id, n, total, open_ in s.execute(q)}
+    return [_donor_out(ctx, d, m, *sums.get(d.id, (0, 0, 0))) for d, m in core.donors(s, ids).values()]
+
+
+def donor_out(ctx: Context, d: DonDonor) -> DonorOut:
+    return donors_out(ctx, [d.id])[0]
+
+
+def _donor_out(ctx: Context, d: DonDonor, m: Member | None, donations: int, total: int, open_: int) -> DonorOut:
+    s = ctx.session
     return DonorOut(id=d.id, member_id=d.member_id, member_no=m.member_no if m else "",
                     name=core.donor_name(s, d, ctx.lang), address=core.donor_address(s, d), street=d.street,
                     postcode=d.postcode, city=d.city, country=d.country, note=d.note, external=d.member_id is None,
                     forgotten=d.forgotten_on is not None, anonymised=d.anonymised_on is not None,
-                    archived=bool(m and m.archived_on), donations=len(rows), total=sum(x.amount for x in rows),
-                    open=open_)
-
-
-class DonorQuery(In):
-    q: Annotated[str, StringConstraints(max_length=100)] = ""
+                    archived=bool(m and m.archived_on), donations=donations, total=total, open=open_)
 
 
 @command("donation_donors", "Donors: members who gave and external donors, with their number of donations, total and "
-         "donations without a receipt; `q` searches names.", input=DonorQuery, output=DonorList, method="GET",
-         path="/donations/donors", tag=TAG)
-def donation_donors(ctx: Context, p: DonorQuery) -> DonorList:
+         "donations without a receipt.", input=Empty, output=DonorList, method="GET", path="/donations/donors", tag=TAG)
+def donation_donors(ctx: Context, _: Empty) -> DonorList:
     core.require(ctx)
-    s = ctx.session
-    items = [donor_out(ctx, d) for d in s.scalars(select(DonDonor).order_by(DonDonor.id))]
-    if p.q:
-        words = fold(p.q).split()
-        items = [x for x in items if all(w in fold(f"{x.name} {x.member_no} {x.city}") for w in words)]
-    items.sort(key=lambda x: (x.anonymised, fold(x.name)))
-    return DonorList(items=items)
+    return DonorList(items=sorted(donors_out(ctx), key=lambda x: (x.anonymised, fold(x.name))))
 
 
 class DonorIn(In):
@@ -223,7 +229,7 @@ def donation_donor_create(ctx: Context, p: DonorIn) -> DonorOut:
 
 def _external(ctx: Context, donor_id: int) -> DonDonor:
     d = ctx.session.get(DonDonor, donor_id)
-    if d is None:
+    if d is None or d.anonymised_on:  # after the retention nothing personal comes back
         raise NotFound()
     if d.member_id is not None:
         raise CommandError("don_donor_is_member", 409)
@@ -307,7 +313,7 @@ class DonationOut(Out):
     from_bank: bool
     receipt_id: int | None  # the issued receipt that certifies it
     receipt_number: str
-    small: bool  # money up to 300 euros: the bank statement is proof enough (§ 50 Abs. 4 EStDV)
+    small: bool  # up to 300 euros through a bank: the simplified proof is enough (§ 50 Abs. 4 EStDV)
     created_at: str
 
 
@@ -319,10 +325,10 @@ class DonationList(Out):
 
 
 def donation_out(ctx: Context, d: DonDonation, receipts: dict[int, DonReceipt] | None = None,
-                 donors: dict[int, DonDonor] | None = None) -> DonationOut:
+                 donors: dict[int, tuple[DonDonor, Member | None]] | None = None) -> DonationOut:
     s = ctx.session
     r = (receipts if receipts is not None else core.certified_by(s, [d.id])).get(d.id)
-    donor = (donors or {}).get(d.donor_id) or s.get(DonDonor, d.donor_id)
+    donor = donors[d.donor_id][0] if donors and d.donor_id in donors else s.get(DonDonor, d.donor_id)
     return DonationOut(
         id=d.id, donor_id=d.donor_id, donor_name=core.donor_name(s, donor, ctx.lang) if donor else "",
         member_id=donor.member_id if donor else None, kind=d.kind, received_on=d.received_on, amount=d.amount,
@@ -331,7 +337,8 @@ def donation_out(ctx: Context, d: DonDonation, receipts: dict[int, DonReceipt] |
         claim_granted_on=d.claim_granted_on, claim_due_on=d.claim_due_on, claim_regular=d.claim_regular,
         note=d.note, from_bank=d.bank_ref is not None, receipt_id=r.id if r else None,
         receipt_number=r.number if r else "",
-        small=d.kind == "money" and d.currency == "EUR" and d.amount <= core.SMALL_DONATION, created_at=d.created_at)
+        small=d.kind == "money" and d.way in core.BANK_WAYS and d.currency == "EUR"
+        and d.amount <= core.SMALL_DONATION, created_at=d.created_at)
 
 
 class DonationQuery(In):
@@ -355,7 +362,7 @@ def donations_list(ctx: Context, p: DonationQuery) -> DonationList:
     receipts = core.certified_by(s, [d.id for d in rows])
     if p.open:
         rows = [d for d in rows if d.id not in receipts]
-    donors = {d.id: d for d in s.scalars(select(DonDonor).where(DonDonor.id.in_({x.donor_id for x in rows})))}
+    donors = core.donors(s, {x.donor_id for x in rows})
     years = sorted({int(y) for (y,) in s.execute(select(func.substr(DonDonation.received_on, 1, 4)).distinct())},
                    reverse=True)
     return DonationList(items=[donation_out(ctx, d, receipts, donors) for d in rows],
@@ -437,6 +444,12 @@ def _apply(d: DonDonation, p: DonationIn, donor: DonDonor) -> None:
     d.note = p.note
 
 
+def _as_booked(p: DonationIn, amount: int, day: str) -> DonationIn:
+    """The input of a donation from a bank statement: whatever was sent, it is the money the bank booked."""
+    return p.model_copy(update={"kind": "money", "way": "transfer", "amount": amount,
+                                "received_on": date.fromisoformat(day)})
+
+
 @command("donation_create", "Record a donation: money (with the way it came), in kind (description, value, origin "
          "and how it was valued) or an expense waiver (Aufwandsspende, with its prerequisites). From a bank "
          "statement's row (`import_entry_id`) the row is taken as a donation once and no longer offered as a fee "
@@ -445,14 +458,17 @@ def _apply(d: DonDonation, p: DonationIn, donor: DonDonor) -> None:
 def donation_create(ctx: Context, p: DonationIn) -> DonationOut:
     core.require(ctx)
     s = ctx.session
+    from . import bank
+
+    row = bank.bookable_row(ctx, p) if p.import_entry_id is not None else None
+    if row is not None:
+        p = _as_booked(p, row.amount_cents, row.booked_on)
     _check(ctx, p)
     donor = _donor(ctx, p)
     d = DonDonation(currency=club_settings.currency(s), created_by=ctx.actor)
     _apply(d, p, donor)
-    if p.import_entry_id is not None:
-        from . import bank
-
-        bank.take_row(ctx, d, p)
+    if row is not None:
+        bank.take_row(d, row)
     s.add(d)
     s.flush()
     return donation_out(ctx, d)
@@ -467,12 +483,10 @@ def donation_update(ctx: Context, p: DonationUpdate) -> DonationOut:
     if d is None:
         raise NotFound()
     core.check_not_certified(s, d)
-    _check(ctx, p)
-    donor = _donor(ctx, p)
-    if d.bank_ref is not None:  # what the bank booked stays
-        p = p.model_copy(update={"amount": d.amount, "kind": "money", "way": "transfer",
-                                 "received_on": date.fromisoformat(d.received_on)})
-    _apply(d, p, donor)
+    booked = _as_booked(p, d.amount, d.received_on) if d.bank_ref is not None else p
+    _check(ctx, booked)
+    donor = _donor(ctx, booked)
+    _apply(d, booked, donor)
     s.flush()
     return donation_out(ctx, d)
 
@@ -503,9 +517,8 @@ class OpenDonor(Out):
     address_ok: bool
     count: int
     total: int
-    first: str
-    last: str
     in_kind: int  # donations in kind without receipt (each gets its own)
+    in_kind_total: int  # their value
 
 
 class OpenList(Out):
@@ -524,22 +537,20 @@ def donations_open(ctx: Context, p: OpenQuery) -> OpenList:
     core.require(ctx)
     s = ctx.session
     rows = list(s.scalars(select(DonDonation).where(
-        DonDonation.received_on.between(f"{p.year}-01-01", f"{p.year}-12-31")).order_by(DonDonation.received_on)))
+        DonDonation.received_on.between(f"{p.year}-01-01", f"{p.year}-12-31"))))
     certified = core.certified_by(s, [d.id for d in rows])
     by_donor: dict[int, list[DonDonation]] = {}
     for d in rows:
         if d.id not in certified:
             by_donor.setdefault(d.donor_id, []).append(d)
     items = []
-    for donor_id, ds in by_donor.items():
-        donor = s.get(DonDonor, donor_id)
-        if donor is None:
-            continue
+    for donor_id, (donor, _) in core.donors(s, by_donor).items():
+        ds = by_donor[donor_id]
         cash = [d for d in ds if d.kind != "in_kind"]
         items.append(OpenDonor(donor_id=donor_id, name=core.donor_name(s, donor, ctx.lang),
                                address_ok=len(core.donor_address(s, donor)) >= 2, count=len(cash),
-                               total=sum(d.amount for d in cash), first=ds[0].received_on, last=ds[-1].received_on,
-                               in_kind=len(ds) - len(cash)))
+                               total=sum(d.amount for d in cash), in_kind=len(ds) - len(cash),
+                               in_kind_total=sum(d.amount for d in ds if d.kind == "in_kind")))
     items.sort(key=lambda x: fold(x.name))
     return OpenList(year=p.year, items=items)
 
@@ -569,16 +580,15 @@ def donation_bank_row(ctx: Context, p: ById) -> BankRowOut:
 
     s = ctx.session
     e, problem, maybe_fee = bank.inspect_row(ctx, p.id)
-    hay = fold(e.counterparty)
-    donors = [donor_out(ctx, d) for d in s.scalars(select(DonDonor).where(DonDonor.anonymised_on.is_(None)))]
-    donors = [d for d in donors if d.name and all(w in hay for w in fold(d.name).split())]
-    words = [w for w in hay.replace(",", " ").split() if len(w) > 2]
-    members: list[dict] = []
-    if words:
-        cond = or_(*(func.vh_fold(Member.last_name) == w for w in words))
-        for m in s.scalars(select(Member).where(cond, Member.archived_on.is_(None)).limit(20)):
-            if fold(m.first_name) in hay and not any(d.member_id == m.id for d in donors):
-                members.append({"id": m.id, "name": f"{m.first_name} {m.last_name}", "member_no": m.member_no})
+    sender = bank.name_words(e.counterparty)
+    known = core.donors(s)
+    hits = [d.id for d, _ in known.values() if not d.anonymised_on and bank.fits(core.donor_name(s, d), sender)][:10]
+    donors = donors_out(ctx, hits)
+    is_donor = {m.id for _, m in known.values() if m is not None}
+    members = [{"id": id_, "name": f"{first} {last}", "member_no": no} for id_, first, last, no in s.execute(
+        select(Member.id, Member.first_name, Member.last_name, Member.member_no)
+        .where(Member.archived_on.is_(None)).order_by(Member.id))
+        if id_ not in is_donor and bank.fits(f"{first} {last}", sender)]
     return BankRowOut(id=e.id, booked_on=e.booked_on, amount=e.amount_cents, currency=e.currency,
                       counterparty=e.counterparty, remittance=e.remittance, bookable=not problem, problem=problem,
-                      maybe_fee=maybe_fee, donors=donors[:10], members=members[:10])
+                      maybe_fee=maybe_fee, donors=donors, members=members[:10])

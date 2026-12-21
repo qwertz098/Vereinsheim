@@ -1332,8 +1332,20 @@ test("donations: record a donation, issue a receipt, duplicate and cancel (deskt
   await admin.getByRole("button", { name: "Save" }).click();
   const row = admin.locator(".item", { hasText: `Greta Gebe${stamp}` }).last();
   await expect(row).toContainText("€150.00");
+  // asked in the page first: a number is used up for good
   await row.getByRole("button", { name: "Issue receipt" }).click();
+  await expect(row.getByRole("alert")).toContainText(`Greta Gebe${stamp} for €150.00`);
+  await row.getByRole("button", { name: "Cancel" }).click();
+  const issuedTo = async () => (await api<{ items: { donor_name: string }[] }>("GET", "/donations/receipts")).items
+    .filter((r) => r.donor_name === `Greta Gebe${stamp}`).length;
+  expect(await issuedTo()).toBe(0);
+  await row.getByRole("button", { name: "Delete" }).click();
+  await expect(row.getByRole("alert")).toContainText("Delete the donation of");
+  await row.getByRole("button", { name: "Cancel" }).click();
+  await row.getByRole("button", { name: "Issue receipt" }).click();
+  await row.getByRole("button", { name: "Issue now" }).click();
   await expect(admin.getByText(/Receipt \d{4}-\d{4} issued and stored/)).toBeVisible();
+  expect(await issuedTo()).toBe(1);
   await admin.getByRole("link", { name: "To the receipts" }).click();
   const receipt = admin.locator(".item", { hasText: `Greta Gebe${stamp}` }).first();
   const copy = admin.waitForEvent("download");
@@ -1341,9 +1353,14 @@ test("donations: record a donation, issue a receipt, duplicate and cancel (deskt
   expect((await copy).suggestedFilename()).toMatch(/^donation-receipt-\d{4}-\d{4}\.pdf$/);
   const dup = admin.waitForEvent("download");
   await receipt.getByRole("button", { name: "Duplicate for the donor" }).click();
+  await receipt.getByRole("button", { name: "Yes, hand out" }).click();
   expect((await dup).suggestedFilename()).toMatch(/duplicate/);
   await expect(receipt).toContainText("1 duplicate,");
   await receipt.getByRole("button", { name: "Cancel receipt" }).click();
+  await receipt.getByLabel("Reason").fill("meant for another receipt");
+  await receipt.getByRole("button", { name: "Close" }).click();
+  await receipt.getByRole("button", { name: "Cancel receipt" }).click();
+  await expect(receipt.getByLabel("Reason")).toHaveValue("");
   await receipt.getByLabel("Reason").fill("wrong amount");
   await receipt.getByRole("button", { name: "Cancel receipt" }).click();
   await expect(receipt).toContainText("wrong amount");
@@ -1367,8 +1384,44 @@ test("donations: a refused donation keeps its new donor, saving again does not a
   for (const box of [/in earnest/, /could have paid/]) await admin.getByRole("checkbox", { name: box }).check();
   await admin.getByRole("button", { name: "Save" }).click();
   await expect(admin.locator(".item", { hasText: name }).last()).toContainText("€30.00");
-  const donors = await api<{ items: unknown[] }>("GET", `/donations/donors?q=${encodeURIComponent(name)}`);
-  expect(donors.items).toHaveLength(1);
+  const donors = await api<{ items: { name: string }[] }>("GET", "/donations/donors");
+  expect(donors.items.filter((d) => d.name === name)).toHaveLength(1);
+});
+
+test("donations: settings keep what is typed when the signature goes, the § 60a wording, one day left, a donor removed", async ({ admin, api }) => {
+  await donationsSetup(api);
+  await api("PATCH", "/donations/settings", { machine: true, machine_notified_on: daysAgo(9), facsimile: { strokes: [[[0.1, 0.5], [0.9, 0.4]]] } });
+  await admin.setViewportSize(PHONE);
+  await admin.goto("/admin/donations/settings");
+  await admin.getByLabel("Tax number").fill("99/999/99999");
+  await admin.getByRole("button", { name: "Remove signature" }).click();
+  await admin.getByRole("button", { name: "Yes, remove" }).click();
+  await expect(admin.getByText("No signature stored.")).toBeVisible();
+  await expect(admin.getByLabel("Tax number")).toHaveValue("99/999/99999");
+  await expect(admin.getByLabel("Make receipts for money donations by machine")).not.toBeChecked();
+  await admin.getByLabel("Tax office told on").fill(""); // can be emptied
+  await expect(admin.getByLabel("Purposes promoted in the sentence")).toHaveCount(0);
+  await admin.getByLabel("Latest notice").selectOption("60a");
+  await admin.getByLabel("Purposes promoted in the sentence").fill("den Sport");
+  await expectNoOverflow(admin, "the settings with a § 60a notice (phone)");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByText("Saved", { exact: false })).toBeVisible();
+  expect(await api("GET", "/donations/settings")).toMatchObject({ tax_number: "99/999/99999", machine_notified_on: null, purposes_60a: "den Sport" });
+  await admin.route("**/api/v1/donations/settings", async (r) => {
+    const response = await r.fetch();
+    await r.fulfill({ response, json: { ...(await response.json()), warn: true, days_left: 1 } });
+  });
+  await admin.goto("/admin/donations");
+  await expect(admin.getByText("(1 day left)")).toBeVisible();
+  // a donor without donations goes only after a question
+  const name = `Weg ${Date.now()}`;
+  await api("POST", "/donations/donors", { name });
+  await admin.goto("/admin/donations/donors");
+  await admin.getByRole("button", { name }).click();
+  await admin.getByRole("button", { name: "Remove donor" }).click();
+  await expect(admin.getByRole("alert")).toContainText(`Remove the donor ${name}?`);
+  await admin.getByRole("button", { name: "Yes, remove" }).click();
+  await expect(admin.getByRole("button", { name })).toHaveCount(0);
 });
 
 test("donations at 390 px: every tab, long names, a collective receipt and a bank row booked as donation", async ({ admin, api }) => {
@@ -1385,10 +1438,18 @@ test("donations at 390 px: every tab, long names, a collective receipt and a ban
     await expect(admin.locator("main h1").first()).toBeVisible();
     await expectNoOverflow(admin, `/admin/donations/${tab}`);
   }
+  // only donations in kind open: their value, no "€0.00" and no count of money
+  const goods = await api<{ id: number }>("POST", "/donations/donors", { name: `Sachspender ${stamp}`, street: "Ring 7", postcode: "12345", city: "Musterstadt" });
+  await api("POST", "/donations", { donor_id: goods.id, kind: "in_kind", origin: "private", description: "Tor, neu", amount: 45000, received_on: daysAgo(1) });
   await admin.goto("/admin/donations");
+  const inKind = admin.locator("section .item", { hasText: `Sachspender ${stamp}` });
+  await expect(inKind).toContainText("1 in kind (€450.00)");
+  await expect(inKind).not.toContainText(/€0\.00|money donation/);
   const open = admin.locator("section .item", { hasText: `Spender${LONG}${stamp}` });
   await expect(open).toContainText("€35.00");
   await open.getByRole("button", { name: "Collective receipt" }).click();
+  await expectNoOverflow(admin, "the question before a collective receipt (phone)");
+  await open.getByRole("button", { name: "Issue now" }).click();
   await expect(admin.getByText(/issued and stored/)).toBeVisible();
   await expect(admin.locator(".item", { hasText: `Spender${LONG}${stamp}` }).first()).toContainText(/Receipt \d{4}-\d{4}/);
   await expectNoOverflow(admin, "donations with a collective receipt (phone)");
@@ -1398,8 +1459,10 @@ test("donations at 390 px: every tab, long names, a collective receipt and a ban
   // a transfer on the bank statement that is no fee payment becomes a donation
   await admin.goto("/admin/fees/import");
   await admin.getByLabel("File").setInputFiles({ name: "spende.xml", mimeType: "application/xml",
-    buffer: Buffer.from(camt("75.00", `DON${stamp}`, "Paula Gönner", "Spende Hallenboden")) });
+    buffer: Buffer.from(camt("75.00", `DON${stamp}`, "Paula Gönner", `Spende${"Hallenboden".repeat(6)}`)) });
   await admin.getByRole("button", { name: "Read" }).click();
+  await expect(admin.getByRole("link", { name: "Book as donation" }).last()).toBeVisible();
+  await expectNoOverflow(admin, "a statement with a long word as remittance (phone)");
   await admin.getByRole("link", { name: "Book as donation" }).last().click();
   await expect(admin.getByText(/From the bank statement:/)).toBeVisible();
   await admin.getByLabel("New external donor").check();
@@ -1414,4 +1477,11 @@ test("donations at 390 px: every tab, long names, a collective receipt and a ban
   await expect(admin).toHaveURL((url) => url.pathname === "/admin/fees/import");
   const donations = await api<{ items: { donor_name: string; amount: number; from_bank: boolean }[] }>("GET", `/donations?year=${year}`);
   expect(donations.items.find((d) => d.donor_name === "Paula Gönner")).toMatchObject({ amount: 7500, from_bank: true });
+  // the next transfer from her suggests her by name, as a guess to be checked
+  await admin.getByLabel("File").setInputFiles({ name: "spende2.xml", mimeType: "application/xml",
+    buffer: Buffer.from(camt("20.00", `DON2${stamp}`, "Gönner, Paula", "Spende Tornetze")) });
+  await admin.getByRole("button", { name: "Read" }).click();
+  await admin.locator("tr", { hasText: "Spende Tornetze" }).getByRole("link", { name: "Book as donation" }).click();
+  await expect(admin.getByText("Suggested by the sender's name: Paula Gönner. Please check.")).toBeVisible();
+  await expect(admin.getByLabel("Known donor").first()).toBeChecked();
 });

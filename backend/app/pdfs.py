@@ -43,7 +43,8 @@ Image.MAX_IMAGE_PIXELS = 25_000_000
 Stroke = list[tuple[float, float]]
 
 
-def _fonts() -> None:
+def fonts() -> None:
+    """Register the embedded fonts (once); whoever draws on a canvas of its own calls it first."""
     if not _glyphs:
         regular = TTFont(REGULAR, str(FONTS / "IBMPlexSans-Regular.ttf"))
         pdfmetrics.registerFont(regular)
@@ -64,7 +65,7 @@ def _wide(ch: str) -> bool:
 def printable(text: str) -> tuple[str, bool]:
     """`text` with every run of characters the font lacks replaced by its Latin transliteration in [brackets]; and
     whether anything was replaced."""
-    _fonts()
+    fonts()
     out: list[str] = []
     run: list[str] = []
     changed = False
@@ -98,7 +99,7 @@ def printable(text: str) -> tuple[str, bool]:
 
 def wrap(text: str, font: str, size: float, width: float) -> list[str]:
     """Lines of at most `width` points; a word longer than a line is broken between characters."""
-    _fonts()
+    fonts()
     lines: list[str] = []
     for paragraph in text.split("\n"):
         line = ""
@@ -251,7 +252,7 @@ def _hex(colour: str) -> tuple[float, float, float] | None:
 def fit(text: str, font: str, size: float, width: float, smallest: float = 6) -> tuple[str, float]:
     """One line for a field `width` points wide (an address in a window): set smaller, down to `smallest`, before
     anything is cut, and a cut shows ("…")."""
-    _fonts()
+    fonts()
     needed = pdfmetrics.stringWidth(text, font, size)
     if needed <= width:
         return text, size
@@ -265,7 +266,7 @@ def fit(text: str, font: str, size: float, width: float, smallest: float = 6) ->
 
 class _Writer:
     def __init__(self, doc: Document):
-        _fonts()
+        fonts()
         self.buffer = io.BytesIO()
         self.c = Canvas(self.buffer, pagesize=A4, pageCompression=1)
         self.c.setTitle(doc.title)

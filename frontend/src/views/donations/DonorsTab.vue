@@ -8,6 +8,7 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { money } from "../../money";
+import ConfirmBox from "./ConfirmBox.vue";
 import type { Donor } from "./types";
 
 type Form = { id?: number; name: string; street: string; postcode: string; city: string; country: string; note: string };
@@ -16,6 +17,7 @@ const { error, busy, run } = useAction();
 const items = ref<Donor[]>([]);
 const q = ref("");
 const form = ref<Form | null>(null);
+const asking = ref(false); // asked whether the donor in the form is removed
 const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const shown = computed(() => {
   const words = fold(q.value).split(/\s+/).filter(Boolean);
@@ -31,6 +33,7 @@ onMounted(load);
 const fresh = (): Form => ({ name: "", street: "", postcode: "", city: "", country: "", note: "" });
 function edit(d: Donor): void {
   if (!d.external || d.anonymised) return;
+  asking.value = false;
   form.value = { id: d.id, name: d.name, street: d.street, postcode: d.postcode, city: d.city, country: d.country, note: d.note };
 }
 async function save(): Promise<void> {
@@ -46,6 +49,7 @@ async function save(): Promise<void> {
 async function remove(): Promise<void> {
   const id = form.value?.id;
   if (!id) return;
+  asking.value = false;
   if ((await run(() => api.del(`/donations/donors/${id}`))) !== undefined) {
     form.value = null;
     await load();
@@ -71,10 +75,11 @@ async function remove(): Promise<void> {
       </div>
       <label class="field"><span>{{ t("donations.note") }}</span><input v-model="form.note" maxlength="500" /></label>
       <p class="muted small">{{ t("donations.donors.minimal") }}</p>
-      <div class="actions">
+      <ConfirmBox v-if="asking" :text="t('donations.donors.confirmDelete', [form.name])" :yes="t('donations.donors.deleteNow')" danger :busy="busy" @yes="remove" @no="asking = false" />
+      <div v-else class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button type="button" @click="form = null">{{ t("common.cancel") }}</button>
-        <button v-if="form.id" type="button" class="danger" :disabled="busy" @click="remove">{{ t("donations.donors.delete") }}</button>
+        <button v-if="form.id" type="button" class="danger" :disabled="busy" @click="asking = true">{{ t("donations.donors.delete") }}</button>
       </div>
     </form>
     <ul class="list">

@@ -9,6 +9,7 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import SignaturePad, { type Signature } from "../../components/SignaturePad.vue";
 import { useAction } from "../../composables";
+import ConfirmBox from "./ConfirmBox.vue";
 import NoticeState from "./NoticeState.vue";
 import type { Settings } from "./types";
 
@@ -17,6 +18,7 @@ const { error, busy, run } = useAction();
 const saved = ref(false);
 const current = ref<Settings | null>(null);
 const drawing = ref(false);
+const asking = ref(false); // asked whether the stored signature goes
 const signature = ref<Signature | null>(null);
 const form = ref({
   issuer_name: "",
@@ -29,6 +31,7 @@ const form = ref({
   notice_date: "",
   notice_period: "",
   purposes: "",
+  purposes_60a: "",
   fees_not_deductible: true,
   place: "",
   signer_name: "",
@@ -51,6 +54,7 @@ function take(s: Settings): void {
     notice_date: s.notice_date ?? "",
     notice_period: s.notice_period,
     purposes: s.purposes,
+    purposes_60a: s.purposes_60a,
     fees_not_deductible: s.fees_not_deductible,
     place: s.place,
     signer_name: s.signer_name,
@@ -67,17 +71,18 @@ onMounted(() => run(async () => take(await api.get<Settings>("/donations/setting
 const save = () =>
   run(async () => {
     const { notice_date, machine_notified_on, ...rest } = form.value;
-    const body: Record<string, unknown> = { ...rest };
-    if (notice_date) body.notice_date = notice_date;
-    if (machine_notified_on) body.machine_notified_on = machine_notified_on;
+    const body: Record<string, unknown> = { ...rest, notice_date: notice_date || null, machine_notified_on: machine_notified_on || null };
     if (drawing.value && signature.value && "strokes" in signature.value) body.facsimile = signature.value;
     take(await api.patch<Settings>("/donations/settings", body));
     saved.value = true;
   });
-const clearSignature = () =>
-  run(async () => {
-    take(await api.patch<Settings>("/donations/settings", { machine: false, clear_facsimile: true }));
+async function clearSignature(): Promise<void> {
+  asking.value = false;
+  await run(async () => {
+    current.value = await api.patch<Settings>("/donations/settings", { machine: false, clear_facsimile: true });
+    form.value.machine = false; // the rest of the form keeps what is typed and not saved yet
   });
+}
 </script>
 
 <template>
@@ -111,6 +116,13 @@ const clearSignature = () =>
       <input v-model="form.purposes" maxlength="500" placeholder="des Sports (§ 52 Abs. 2 Satz 1 Nr. 21 AO)" />
     </label>
     <p class="muted small">{{ t("donations.settings.purposesHint") }}</p>
+    <template v-if="form.notice_kind === '60a'">
+      <label class="field">
+        <span>{{ t("donations.settings.purposes60a") }}</span>
+        <input v-model="form.purposes_60a" maxlength="500" placeholder="den Sport (§ 52 Abs. 2 Satz 1 Nr. 21 AO)" />
+      </label>
+      <p class="muted small">{{ t("donations.settings.purposes60aHint") }}</p>
+    </template>
     <label class="check"><input v-model="form.fees_not_deductible" type="checkbox" /> {{ t("donations.settings.feesNotDeductible") }}</label>
     <h2>{{ t("donations.settings.signing") }}</h2>
     <div class="fields">
@@ -127,9 +139,10 @@ const clearSignature = () =>
     <div v-if="drawing">
       <SignaturePad v-model="signature" :label="t('donations.settings.signature')" />
     </div>
-    <div class="actions">
+    <ConfirmBox v-if="asking" :text="t('donations.settings.confirmClearSignature')" :yes="t('donations.settings.clearNow')" danger :busy="busy" @yes="clearSignature" @no="asking = false" />
+    <div v-else class="actions">
       <button v-if="!drawing" type="button" @click="drawing = true">{{ t("donations.settings.draw") }}</button>
-      <button v-if="current.has_facsimile" type="button" class="danger" :disabled="busy" @click="clearSignature">{{ t("donations.settings.clearSignature") }}</button>
+      <button v-if="current.has_facsimile" type="button" class="danger" :disabled="busy" @click="asking = true">{{ t("donations.settings.clearSignature") }}</button>
     </div>
     <div class="actions">
       <button type="submit" class="primary" :disabled="busy">{{ t("common.save") }}</button>

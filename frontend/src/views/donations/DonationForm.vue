@@ -25,12 +25,13 @@ const memberId = ref<number | null>(null);
 const memberName = ref("");
 const donorId = ref<number | null>(props.donation?.donor_id ?? null);
 const fresh = ref({ name: "", street: "", postcode: "", city: "" });
+const suggestion = ref(""); // a guess from the sender's name, to be checked
 const d = props.donation;
 const form = ref({
   kind: (d?.kind ?? "money") as Kind,
   received_on: d?.received_on ?? props.bankRow?.booked_on ?? todayIso(),
   amount: d ? fromMinor(d.amount) : props.bankRow ? fromMinor(props.bankRow.amount) : "",
-  way: d?.way ?? (props.bankRow ? "transfer" : "transfer"),
+  way: d?.way ?? "transfer",
   description: d?.description ?? "",
   origin: d?.origin ?? "",
   valuation: d?.valuation ?? "",
@@ -51,23 +52,24 @@ onMounted(() =>
   run(async () => {
     donors.value = (await api.get<{ items: Donor[] }>("/donations/donors")).items;
     const row = props.bankRow;
-    if (row?.donors[0]) {
-      who.value = "donor";
-      donorId.value = row.donors[0].id;
-    } else if (row?.members[0]) {
-      memberId.value = row.members[0].id;
-      memberName.value = row.members[0].name;
-    } else if (row) {
-      who.value = "new";
-      fresh.value.name = row.counterparty;
-    }
+    if (!row) return;
+    fresh.value.name = row.counterparty;
+    const { donors: known, members } = row;
+    who.value = known.length ? "donor" : members.length ? "member" : "new";
+    const names = [...known, ...members].map((x) => x.name);
+    if (names.length === 1) {
+      suggestion.value = t("donations.form.suggestion", names);
+      if (known[0]) donorId.value = known[0].id;
+      else if (members[0]) pickHit(members[0].id, members[0].name);
+    } else if (names.length) suggestion.value = t("donations.form.suggestions", [names.join(", ")]);
   }),
 );
 
-function pick(m: MemberHit): void {
-  memberId.value = m.id;
-  memberName.value = `${m.first_name} ${m.last_name}`;
+function pickHit(id: number, name: string): void {
+  memberId.value = id;
+  memberName.value = name;
 }
+const pick = (m: MemberHit) => pickHit(m.id, `${m.first_name} ${m.last_name}`);
 
 async function save(): Promise<void> {
   const f = form.value;
@@ -113,6 +115,7 @@ async function save(): Promise<void> {
       <label class="check"><input v-model="who" type="radio" value="donor" /> {{ t("donations.form.knownDonor") }}</label>
       <label class="check"><input v-model="who" type="radio" value="new" /> {{ t("donations.form.newDonor") }}</label>
     </fieldset>
+    <p v-if="suggestion" class="note">{{ suggestion }}</p>
     <template v-if="who === 'member'">
       <MemberPicker :label="t('donations.form.member')" @pick="pick" />
       <p v-if="memberName" class="small">{{ t("donations.form.chosen", [memberName]) }}</p>

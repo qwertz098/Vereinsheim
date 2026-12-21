@@ -9,6 +9,7 @@ EStG), so this module never certifies them; it keeps a copy of every receipt (§
 retention years (default 10, § 147 AO). No tax advice: the guide says so.
 """
 
+from collections.abc import Iterable
 from datetime import date
 from typing import Literal
 
@@ -29,7 +30,10 @@ TAG = "donations"
 KEY = "donations"
 NoticeKind = Literal["exemption", "60a"]
 YEARS: dict[str, int] = {"exemption": 5, "60a": 3}  # § 63 Abs. 5 AO
-SMALL_DONATION = 30000  # cents: up to 300 euros the bank statement is proof enough (§ 50 Abs. 4 Satz 1 Nr. 2 EStDV)
+# cents: up to 300 euros paid through a bank, the bank's confirmation and a slip made by the club (purpose, exemption,
+# donation or fee) are proof enough (§ 50 Abs. 4 Satz 1 Nr. 2 EStDV)
+SMALL_DONATION = 30000
+BANK_WAYS = ("transfer", "debit")
 
 
 class Facsimile(BaseModel):
@@ -48,6 +52,7 @@ class DonationSettings(BaseModel):
     notice_date: str | None = None
     notice_period: str = ""  # exemption: "für den letzten Veranlagungszeitraum …", e.g. "2022 bis 2024"
     purposes: str = ""  # completes "zur Förderung …": "des Sports (§ 52 Abs. 2 Satz 1 Nr. 21 AO)"
+    purposes_60a: str = ""  # § 60a notice only: completes "Wir fördern nach unserer Satzung …": "den Sport (…)"
     fees_not_deductible: bool = True  # prints the line "nicht um einen Mitgliedsbeitrag" (sports clubs: always)
     place: str = ""  # place of issue; empty: the city
     signer_name: str = ""
@@ -102,11 +107,14 @@ def missing(s: Session, cfg: DonationSettings) -> list[str]:
             out.append(key)
     if cfg.notice_kind == "exemption" and not cfg.notice_period:
         out.append("notice_period")
+    if cfg.notice_kind == "60a" and not cfg.purposes_60a:
+        out.append("purposes_60a")
     return out
 
 
 def check_can_issue(s: Session, cfg: DonationSettings, issued_on: date, lang: str) -> None:
-    """Refuse a receipt on `issued_on`: data missing, currency not euro, notice too old (on that day)."""
+    """Refuse a receipt on `issued_on`: data missing, currency not euro, notice too old or not yet made (on that
+    day)."""
     if (code := club_settings.currency(s)) != "EUR":
         raise CommandError("don_currency", 409, code)
     if gaps := missing(s, cfg):
@@ -114,6 +122,8 @@ def check_can_issue(s: Session, cfg: DonationSettings, issued_on: date, lang: st
     until = valid_until(cfg)
     if until is not None and cfg.notice_date and issued_on > until:
         raise CommandError("don_notice_expired", 409, cfg.notice_date, until.isoformat())
+    if cfg.notice_date and issued_on.isoformat() < cfg.notice_date:
+        raise CommandError("don_issue_before_notice", 400, cfg.notice_date)
     if issued_on > today():
         raise CommandError("don_issue_future", 400)
 
@@ -123,6 +133,15 @@ def machine_ready(cfg: DonationSettings) -> bool:
 
 
 # --- donors ----------------------------------------------------------------------------------------------------------
+
+def donors(s: Session, ids: Iterable[int] | None = None) -> dict[int, tuple[DonDonor, Member | None]]:
+    """Donors (default: all) with their members, in one query. While the caller holds the result, `donor_name` and
+    `donor_address` find the member in the session and ask the database nothing."""
+    q = select(DonDonor, Member).outerjoin(Member, Member.id == DonDonor.member_id).order_by(DonDonor.id)
+    if ids is not None:
+        q = q.where(DonDonor.id.in_(ids))
+    return {d.id: (d, m) for d, m in s.execute(q)}
+
 
 def donor_name(s: Session, d: DonDonor, lang: str = "de") -> str:
     if d.member_id is not None:
@@ -222,15 +241,17 @@ def kept_until(year: int, years: int) -> date:
 
 def anonymise_due(s: Session, years: int, day: date) -> int:
     """After the retention (from the end of the year of issue or donation, the archive's years): a receipt loses its
-    file and the donor's name and address; a donation its note; a donor who is no member (external or deleted for
-    good) and has nothing younger loses name, address and note. Amounts and numbers stay."""
+    file, the donor's name and address and the reason of its cancellation (free text that may name somebody); a
+    donation its note; a donor who is no member (external or deleted for good) and has nothing younger loses name,
+    address and note. Amounts and numbers stay."""
     done = 0
     last_year = day.year - years - 1  # the newest year whose records are past `kept_until`
     for r in s.scalars(select(DonReceipt).where(DonReceipt.anonymised_on.is_(None), DonReceipt.year <= last_year)):
         if r.file_id is not None and (f := s.get(StoredFile, r.file_id)) is not None:
             r.file_id = None
             filestore.delete(s, f)
-        r.donor_name, r.donor_address, r.anonymised_on = "", "", day.isoformat()
+        r.donor_name = r.donor_address = r.cancel_reason = ""
+        r.anonymised_on = day.isoformat()
         done += 1
     cutoff = f"{last_year}-12-31"
     for d in s.scalars(select(DonDonation).where(DonDonation.received_on <= cutoff, DonDonation.note != "")):

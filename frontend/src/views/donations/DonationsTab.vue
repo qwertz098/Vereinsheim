@@ -11,6 +11,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import { money } from "../../money";
+import ConfirmBox from "./ConfirmBox.vue";
 import DonationForm from "./DonationForm.vue";
 import NoticeState from "./NoticeState.vue";
 import type { BankRow, Donation, DonationList, OpenDonor, Settings } from "./types";
@@ -26,6 +27,7 @@ const open = ref<OpenDonor[]>([]);
 const settings = ref<Settings | null>(null);
 const editing = ref<Donation | null | "new">(null);
 const bankRow = ref<BankRow | null>(null);
+const asking = ref(""); // the step asked about in the list: "issue <donation>", "delete <donation>" or "year <donor>"
 const issued = ref("");
 const bankProblem = ref("");
 const years = computed(() => [...new Set([thisYear, thisYear - 1, ...(list.value?.years ?? [])])].toSorted((a, b) => b - a));
@@ -58,7 +60,10 @@ onMounted(async () => {
   await load();
   await fromEntry();
 });
-watch(year, () => void load());
+watch(year, () => {
+  asking.value = "";
+  void load();
+});
 
 async function done(): Promise<void> {
   const back = route.query.back;
@@ -72,6 +77,7 @@ async function done(): Promise<void> {
   await load();
 }
 async function issueOne(d: Donation): Promise<void> {
+  asking.value = "";
   const r = await run(() => api.post<{ number: string }>("/donations/receipts", { donation_id: d.id }));
   if (r) {
     issued.value = r.number;
@@ -79,6 +85,7 @@ async function issueOne(d: Donation): Promise<void> {
   }
 }
 async function issueYear(o: OpenDonor): Promise<void> {
+  asking.value = "";
   const r = await run(() => api.post<{ number: string }>("/donations/receipts", { donor_id: o.donor_id, year: year.value }));
   if (r) {
     issued.value = r.number;
@@ -86,6 +93,7 @@ async function issueYear(o: OpenDonor): Promise<void> {
   }
 }
 async function remove(d: Donation): Promise<void> {
+  asking.value = "";
   if ((await run(() => api.del(`/donations/${d.id}`))) !== undefined) {
     editing.value = null;
     await load();
@@ -120,13 +128,14 @@ async function remove(d: Donation): Promise<void> {
           <li v-for="o in open" :key="o.donor_id" class="item">
             <div class="head">
               <strong class="name">{{ o.name }}</strong>
-              <span class="num">{{ money(o.total, locale) }}</span>
+              <span v-if="o.count" class="num">{{ money(o.total, locale) }}</span>
             </div>
             <div class="muted small">
-              {{ [t("donations.open.count", [o.count], o.count), o.in_kind ? t("donations.open.inKind", [o.in_kind], o.in_kind) : "", o.address_ok ? "" : t("donations.open.noAddress")].filter(Boolean).join(" · ") }}
+              {{ [o.count ? t("donations.open.count", [o.count], o.count) : "", o.in_kind ? t("donations.open.inKind", [o.in_kind, money(o.in_kind_total, locale)], o.in_kind) : "", o.address_ok ? "" : t("donations.open.noAddress")].filter(Boolean).join(" · ") }}
             </div>
-            <div class="actions">
-              <button v-if="o.count" type="button" :disabled="busy || !settings?.can_issue" @click="issueYear(o)">{{ t("donations.open.collective") }}</button>
+            <ConfirmBox v-if="asking === `year ${o.donor_id}`" :text="t('donations.confirmIssue', [o.name, money(o.total, locale)])" :yes="t('donations.issueNow')" :busy="busy" @yes="issueYear(o)" @no="asking = ''" />
+            <div v-else class="actions">
+              <button v-if="o.count" type="button" :disabled="busy || !settings?.can_issue" @click="asking = `year ${o.donor_id}`">{{ t("donations.open.collective") }}</button>
             </div>
           </li>
         </ul>
@@ -153,12 +162,14 @@ async function remove(d: Donation): Promise<void> {
                 .join(" · ")
             }}
           </div>
-          <div class="actions">
+          <ConfirmBox v-if="asking === `issue ${d.id}`" :text="t('donations.confirmIssue', [d.donor_name, money(d.amount, locale, d.currency)])" :yes="t('donations.issueNow')" :busy="busy" @yes="issueOne(d)" @no="asking = ''" />
+          <ConfirmBox v-else-if="asking === `delete ${d.id}`" :text="t('donations.confirmDelete', [d.donor_name, money(d.amount, locale, d.currency)])" :yes="t('donations.deleteNow')" danger :busy="busy" @yes="remove(d)" @no="asking = ''" />
+          <div v-else class="actions">
             <span v-if="d.receipt_id" class="state paid">{{ t("donations.certified", [d.receipt_number]) }}</span>
             <template v-else>
-              <button type="button" :disabled="busy || !settings?.can_issue" @click="issueOne(d)">{{ t("donations.issueOne") }}</button>
+              <button type="button" :disabled="busy || !settings?.can_issue" @click="asking = `issue ${d.id}`">{{ t("donations.issueOne") }}</button>
               <button type="button" @click="editing = d">{{ t("common.edit") }}</button>
-              <button type="button" class="danger" :disabled="busy" @click="remove(d)">{{ t("common.delete") }}</button>
+              <button type="button" class="danger" :disabled="busy" @click="asking = `delete ${d.id}`">{{ t("common.delete") }}</button>
             </template>
           </div>
         </li>

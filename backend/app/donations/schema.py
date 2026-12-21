@@ -5,7 +5,8 @@ Receipts (Zuwendungsbestätigungen) are records the club must keep a copy of (§
 to delete one, to change what it certified (number, kind, donor, amount, day, tax data) or to take back a
 cancellation; their lines are snapshots of the donations they certified and never change either. A donation is in
 at most one receipt that is not cancelled (trigger `don_line_once`), so nothing is certified twice. Only the daily
-job's anonymising after the retention clears the donor's name and address on a receipt (and its file)."""
+job's anonymising after the retention clears the donor's name and address and the reason of a cancellation on a
+receipt (and its file)."""
 
 SQL = """
 CREATE TABLE don_donor (

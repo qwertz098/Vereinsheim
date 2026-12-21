@@ -6,7 +6,6 @@ so a receipt can be drawn again the same way. A duplicate is the stored original
 (`stamp`), never a new rendering."""
 
 import io
-import json
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
@@ -51,8 +50,8 @@ class Snapshot:
     donor_name: str
     donor_address: list[str]
     tax: dict  # issuer_name, issuer_address, office, number, notice_kind, notice_date, notice_period, purposes,
-    # fees_not_deductible, place, signer, machine_office, machine_notified_on; in kind: description, origin,
-    # valuation_documents
+    # purposes_60a, fees_not_deductible, place, signer, machine_office, machine_notified_on; in kind: description,
+    # origin, valuation_documents
     lines: list[Line]
     machine: bool
 
@@ -63,7 +62,7 @@ def tax_snapshot(issuer_name: str, issuer_address: str, cfg: DonationSettings, p
     signer = ", ".join(x for x in (cfg.signer_name, cfg.signer_role) if x)
     return {"issuer_name": issuer_name, "issuer_address": issuer_address, "office": cfg.tax_office,
             "number": cfg.tax_number, "notice_kind": cfg.notice_kind, "notice_date": cfg.notice_date,
-            "notice_period": cfg.notice_period, "purposes": cfg.purposes,
+            "notice_period": cfg.notice_period, "purposes": cfg.purposes, "purposes_60a": cfg.purposes_60a,
             "fees_not_deductible": cfg.fees_not_deductible, "place": place, "signer": signer,
             "machine_office": cfg.tax_office, "machine_notified_on": cfg.machine_notified_on, **(extra or {})}
 
@@ -73,7 +72,8 @@ def _euro(cents: int) -> str:
 
 
 def _status(tax: dict) -> str:
-    values = {"purposes": tax["purposes"], "office": tax["office"], "number": tax["number"],
+    values = {"purposes": tax["purposes"], "purposes_60a": tax.get("purposes_60a", ""),
+              "office": tax["office"], "number": tax["number"],
               "date": shown(tax["notice_date"], "de"), "period": tax.get("notice_period", "")}
     return f"{TICK} " + FORM["exemption" if tax["notice_kind"] == "exemption" else "60a"].format(**values)
 
@@ -168,7 +168,7 @@ def render(snap: Snapshot, make: MakeDocument, facsimile: Facsimile | None) -> p
 
 def stamp(original: bytes, text: str) -> bytes:
     """The stored receipt with `text` across the top of every page (the duplicate's mark); nothing else changes."""
-    pdfs._fonts()  # noqa: SLF001 - the embedded font of the receipts
+    pdfs.fonts()
     writer = PdfWriter(clone_from=io.BytesIO(original))
     for page in writer.pages:
         width, height = float(page.mediabox.width), float(page.mediabox.height)
@@ -182,7 +182,3 @@ def stamp(original: bytes, text: str) -> bytes:
     out = io.BytesIO()
     writer.write(out)
     return out.getvalue()
-
-
-def snapshot_tax(raw: str) -> dict:
-    return json.loads(raw or "{}")

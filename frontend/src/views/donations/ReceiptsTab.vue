@@ -9,6 +9,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import { money } from "../../money";
+import ConfirmBox from "./ConfirmBox.vue";
 import type { Receipt } from "./types";
 
 const { t, locale } = useI18n();
@@ -18,6 +19,7 @@ const years = ref<number[]>([]);
 const year = ref<number | "">("");
 const cancelling = ref<number | null>(null);
 const reason = ref("");
+const duplicating = ref<number | null>(null); // the receipt whose duplicate is asked about
 
 const load = () =>
   run(async () => {
@@ -28,15 +30,21 @@ const load = () =>
 onMounted(load);
 
 const file = (r: Receipt) => run(() => download(`/donations/receipts/${r.id}/file`));
-const duplicate = (r: Receipt) =>
-  run(async () => {
+async function duplicate(r: Receipt): Promise<void> {
+  duplicating.value = null;
+  await run(async () => {
     await download(`/donations/receipts/${r.id}/duplicate`);
     await load();
   });
+}
+/** Open the cancel box of one receipt (null: close it), always with an empty reason. */
+function askCancel(id: number | null): void {
+  cancelling.value = id;
+  reason.value = "";
+}
 async function cancel(r: Receipt): Promise<void> {
   if ((await run(() => api.post(`/donations/receipts/${r.id}/cancel`, { reason: reason.value }))) !== undefined) {
-    cancelling.value = null;
-    reason.value = "";
+    askCancel(null);
     await load();
   }
 }
@@ -81,13 +89,14 @@ async function cancel(r: Receipt): Promise<void> {
           <p class="muted small">{{ t("donations.receipts.cancelHint") }}</p>
           <div class="actions">
             <button type="button" class="danger" :disabled="busy || !reason.trim()" @click="cancel(r)">{{ t("donations.receipts.cancel") }}</button>
-            <button type="button" @click="cancelling = null">{{ t("common.close") }}</button>
+            <button type="button" @click="askCancel(null)">{{ t("common.close") }}</button>
           </div>
         </div>
+        <ConfirmBox v-else-if="duplicating === r.id" :text="t('donations.receipts.confirmDuplicate', [r.number, r.donor_name])" :yes="t('donations.receipts.duplicateNow')" :busy="busy" @yes="duplicate(r)" @no="duplicating = null" />
         <div v-else class="actions">
           <button v-if="r.has_file" type="button" :disabled="busy" @click="file(r)">{{ t("donations.receipts.file") }}</button>
-          <button v-if="r.has_file && r.status === 'issued'" type="button" :disabled="busy" @click="duplicate(r)">{{ t("donations.receipts.duplicate") }}</button>
-          <button v-if="r.status === 'issued'" type="button" class="danger" @click="cancelling = r.id">{{ t("donations.receipts.cancel") }}</button>
+          <button v-if="r.has_file && r.status === 'issued'" type="button" :disabled="busy" @click="duplicating = r.id">{{ t("donations.receipts.duplicate") }}</button>
+          <button v-if="r.status === 'issued'" type="button" class="danger" @click="askCancel(r.id)">{{ t("donations.receipts.cancel") }}</button>
         </div>
       </li>
     </ul>

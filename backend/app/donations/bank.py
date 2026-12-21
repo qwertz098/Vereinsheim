@@ -5,6 +5,7 @@ the preview shows "donation". Membership fees of a sports club are no donations 
 matched to a fee claim by its reference is refused, one that only looks like a fee (name and amount of an open claim,
 or words such as "Beitrag" in the text) needs an explicit confirmation."""
 
+import re
 from typing import TYPE_CHECKING
 
 from sqlalchemy import select
@@ -23,7 +24,19 @@ if TYPE_CHECKING:
     from .admin import DonationIn
 
 PROBLEM = "donation"
-FEE_WORDS = ("beitrag", "membership", "fee", "aufnahmegebuhr")
+FEE_PARTS = ("beitrag", "membership", "aufnahmegebuhr")  # also within a word ("Jahresbeitrag")
+FEE_WORDS = {"fee", "fees"}  # only as a word of its own (not "Kaffeekasse")
+
+
+def name_words(text: str) -> set[str]:
+    """The words of a name or a remittance, folded; hyphens, commas and dots separate them."""
+    return set(re.findall(r"\w+", fold(text)))
+
+
+def fits(name: str, sender: set[str]) -> bool:
+    """Whether every word of `name` is a word of the sender ("Jo Li" is not in "Jolanda Lindner")."""
+    words = name_words(name)
+    return bool(words) and words <= sender
 
 
 @payments.on_booked_elsewhere
@@ -52,19 +65,24 @@ def inspect_row(ctx: Context, entry_id: int) -> tuple[PaymentImportEntry, str, b
         problem = "don_row_not_bookable"
     elif e.match_item_id is not None and e.match_how in SURE:
         problem = "don_fee_payment"
-    text = fold(f"{e.remittance}")
-    maybe_fee = e.match_item_id is not None or any(w in text for w in FEE_WORDS)
+    text = fold(e.remittance)
+    maybe_fee = (e.match_item_id is not None or any(w in text for w in FEE_PARTS)
+                 or bool(FEE_WORDS & name_words(text)))
     return e, problem, maybe_fee
 
 
-def take_row(ctx: Context, d: DonDonation, p: "DonationIn") -> None:
-    """Book the bank row `p.import_entry_id` as the donation `d` (money, its amount and day)."""
+def bookable_row(ctx: Context, p: "DonationIn") -> PaymentImportEntry:
+    """The bank row `p.import_entry_id`, refused when it cannot become a donation."""
     e, problem, maybe_fee = inspect_row(ctx, p.import_entry_id or 0)
     if problem:
         raise CommandError(problem, 409)
     if maybe_fee and not p.confirm_not_fee:
         raise CommandError("don_maybe_fee", 409)
-    d.kind, d.way, d.waiver, d.amount, d.received_on = "money", "transfer", False, e.amount_cents, e.booked_on
+    return e
+
+
+def take_row(d: DonDonation, e: PaymentImportEntry) -> None:
+    """The donation `d` is the bank row `e`: the row is offered no more."""
     d.bank_ref, d.import_entry_id = e.bank_ref, e.id
     e.problem = PROBLEM
 
