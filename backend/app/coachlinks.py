@@ -201,6 +201,7 @@ class CoachStart(Out):
     groups: list[GroupRef]
     back_days: int  # attendance may be entered for today and this many days back
     own_sessions: bool  # the coach may add sessions that are not in the plan
+    payments: bool  # the own coach payments (module "coachpay", read only)
 
 
 def group_refs(s: Session, groups: dict[int, str]) -> list[GroupRef]:
@@ -226,7 +227,8 @@ def coach_start(ctx: Context, p: CoachIn) -> CoachStart:
                       today=today().isoformat(), attendance=bool(coach.groups), messages=bool(sendable),
                       message_groups=sendable, message_duty=bool(sendable) and cfg.coach_duty, website=coach.website,
                       groups=group_refs(ctx.session, coach.groups),
-                      back_days=cfg.back_days, own_sessions=cfg.coach_sessions)
+                      back_days=cfg.back_days, own_sessions=cfg.coach_sessions,
+                      payments=bool(coach.groups) and bool(on.get("coachpay")))
 
 
 # --- the board makes, renews and blocks links ------------------------------------------------------------------------

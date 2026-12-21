@@ -130,6 +130,22 @@ def test_decisions_about_roles_hold():
         if cmd.tags[0] == "payments":
             assert cmd.right == "fees", cmd.name
     assert {role for role in roles.ROLES if "fees" in may[role]} == {"board", "treasurer"}
+    # coach payments (decisions 2026-12-21): board and treasurer only, every command by name; the coach reads their
+    # own payments on the link; sending statements needs "messages" too (checked inside the command)
+    assert {role for role in roles.ROLES if "coachpay" in may[role]} == {"board", "treasurer"}
+    coachpay = {"coachpay_settings", "coachpay_settings_update", "coachpay_rates", "coachpay_rate_save",
+                "coachpay_rate_delete", "coachpay_allowances", "coachpay_allowance_set", "coachpay_people",
+                "coachpay_person_update", "coachpay_declaration_save", "coachpay_declaration_delete",
+                "coachpay_declaration_file", "coachpay_runs", "coachpay_run_create", "coachpay_run",
+                "coachpay_run_recompute", "coachpay_run_delete", "coachpay_correction_add",
+                "coachpay_correction_delete", "coachpay_run_finalize", "coachpay_run_cancel",
+                "coachpay_confirmations", "coachpay_confirm", "coachpay_transfer_file", "coachpay_list",
+                "coachpay_statement", "coachpay_statements", "coachpay_send"}
+    assert {c.name for c in REGISTRY.values() if c.tags[0] == "coachpay" and c.access == "admin"} == coachpay
+    for name in coachpay:
+        assert REGISTRY[name].right == "coachpay", name
+    assert {c.name for c in REGISTRY.values() if c.tags[0] == "coachpay" and c.access == "link"} == {"coach_payments"}
+    assert REGISTRY["coach_payments"].path.startswith("/public/coach/") and not REGISTRY["coach_payments"].write
     for cmd in REGISTRY.values():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
@@ -373,7 +389,7 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  # the coach link serves the attendance lists and the website: refused only when both are off
                  # (coachlinks.py), so the attendance run below switches the website off too
                  "coaches": "attendance",
-                 "pettycash": "pettycash"}
+                 "pettycash": "pettycash", "coachpay": "coachpay"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
              "system", "jobs", "backup"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far

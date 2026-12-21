@@ -474,6 +474,8 @@ class MessageRecipient(Base):
     external_id: Mapped[str] = mapped_column(default="")  # the WhatsApp message id
     sent_at: Mapped[str | None] = mapped_column(default=None)
     fee_item_id: Mapped[int | None] = mapped_column(ForeignKey("fee_item.id", ondelete="SET NULL"), default=None)
+    # an e-mail a module makes for this recipient ("<kind>:<id>", messages.MAIL_BUILDERS; a coach's statement)
+    mail_ref: Mapped[str] = mapped_column(default="")
 
 
 class MemberDocument(Base):

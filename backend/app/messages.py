@@ -26,7 +26,7 @@ The log keeps recipients and their status; the body, the addresses and the error
 
 import json
 import re
-from collections.abc import Iterator, Set
+from collections.abc import Callable, Iterator, Set
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
@@ -1030,11 +1030,29 @@ class _Claim:
     level: int = 0  # a payment reminder (1 or 2)
     purpose: str = ""  # "prenotice": the pre-notification of a changed debit
     message_id: int = 0
+    mail_ref: str = ""  # an e-mail of a module with its own text and files (MAIL_BUILDERS)
+
+
+# E-mails a module makes per recipient (MessageRecipient.mail_ref "<kind>:<id>", e.g. a coach's statement): the
+# builder gives subject, text and files in the recipient's language; `withdrawn` says why one must not go out any
+# more ("" if it may). Registered by the module on import, so this file does not know the modules.
+MailBuilder = Callable[[Session, int, str, str], tuple[str, str, list[tuple[str, str, bytes]]]]
+Withdrawn = Callable[[Session, int], str]
+MAIL_BUILDERS: dict[str, tuple[MailBuilder, Withdrawn]] = {}
+
+
+def _ref(mail_ref: str) -> tuple[tuple[MailBuilder, Withdrawn], int] | None:
+    kind, _, ident = mail_ref.partition(":")
+    found = MAIL_BUILDERS.get(kind)
+    return (found, int(ident)) if found and ident.isdigit() else None
 
 
 def _request_withdrawn(s: Session, r: MessageRecipient, level: int = 0) -> str:
     """A payment request whose fee run is no longer final (cancelled after it was queued) does not go out, nor a
-    reminder of a claim settled meanwhile."""
+    reminder of a claim settled meanwhile, nor a module's e-mail its builder withdraws."""
+    if r.mail_ref:
+        found = _ref(r.mail_ref)
+        return found[0][1](s, found[1]) if found else "run_cancelled"
     if r.fee_item_id is None:
         return ""
     from .models import FeeItem, FeeRun
@@ -1080,7 +1098,8 @@ def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) 
             unsubscribe = unsubscribe_line(s, r.lang or fallback_lang, json.loads(r.people or "[]"), r.member_id)
         r.status = "sending"
         return _Claim(rid, r.channel, r.address, r.name, r.lang or fallback_lang, r.about, r.as_member,
-                      unsubscribe, cfg, r.fee_item_id, level, purpose, r.message_id)
+                      unsubscribe, cfg, fee_item_id=r.fee_item_id, level=level, purpose=purpose,
+                      message_id=r.message_id, mail_ref=r.mail_ref)
 
     return worker.write(go)
 
@@ -1151,6 +1170,9 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                             else:
                                 own_subject, own_body, files = payrequests.mail(rs, claim.fee_item_id, claim.lang,
                                                                                 claim.name, claim.level)
+                    elif claim.mail_ref and (found := _ref(claim.mail_ref)) is not None:
+                        with db.session() as rs:
+                            own_subject, own_body, files = found[0][0](rs, found[1], claim.lang, claim.name)
                     text = f"{own_body}\n\n-- \n{club}\n{footer(claim.lang, club, claim.about, claim.as_member)}\n"
                     if claim.unsubscribe:
                         text += f"{claim.unsubscribe}\n"

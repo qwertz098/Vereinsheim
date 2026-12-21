@@ -170,12 +170,27 @@ def mark_due(s: Session, members: list[Member] | None = None) -> int:
 
 def run_daily(s: Session) -> int:
     """The daily job (jobs.py): marks archived members past retention (never deletes them) and anonymises fee runs
-    past their own retention that still hold members deleted for good (feeforget.py). Returns how many are marked."""
+    past their own retention that still hold members deleted for good (feeforget.py), and runs the modules' daily
+    hooks (`on_daily`: coach payments). Returns how many are marked."""
     from . import feeforget
 
     due = mark_due(s)
-    feeforget.anonymise_due(s, load(s).retention_years, today())
+    years = load(s).retention_years
+    feeforget.anonymise_due(s, years, today())
+    for hook in _DAILY:
+        hook(s, years, today())
     return due
+
+
+# What a module anonymises past its own retention (`on_daily`): called with the session, the archive's retention
+# years and today (the coach payments: app/coachpay/core.py).
+DailyHook = Callable[[Session, int, date], None]
+_DAILY: list[DailyHook] = []
+
+
+def on_daily(hook: DailyHook) -> DailyHook:
+    _DAILY.append(hook)
+    return hook
 
 
 # --- final deletion --------------------------------------------------------------------------------------------------

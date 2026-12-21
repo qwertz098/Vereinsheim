@@ -21,6 +21,8 @@ MODULES: dict[str, bool] = {
     # petty cash: cash books of several boxes with receipts; off, so a club that updates gets no new menu
     # (decisions 2026-12-21, Fable's review)
     "pettycash": False,
+    # coach payments from the attendance lists: off, like the petty cash (decisions 2026-12-21)
+    "coachpay": False,
 }
 
 Modules = create_model("Modules", **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]

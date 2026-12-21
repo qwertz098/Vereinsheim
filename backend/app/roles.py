@@ -52,6 +52,9 @@ RIGHTS: dict[str, frozenset[str]] = {
     # see and book in every box and manage boxes, categories, reports and exports ("pettycash.all")
     "pettycash": frozenset({"board", "treasurer", "pettycash"}),
     "pettycash.all": frozenset({"board", "treasurer"}),
+    # coach payments (decisions 2026-12-21): rates, settlement runs, confirming sessions coaches added, allowances,
+    # declarations, transfer files and statements; they read who led which session and the payees' bank data
+    "coachpay": frozenset({"board", "treasurer"}),
 }
 
 # role -> rights it grants
@@ -74,6 +77,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "attendance": ("attendance", "attendance"),
     "coaches": ("coaches", "coaches"),
     "pettycash": ("pettycash", "pettycash"),  # boxes the caller keeps; managing them needs "pettycash.all"
+    "coachpay": ("coachpay", "coachpay"),
     "mail": ("club", "club"),  # the club's own mail server: addresses, mailboxes, DNS; board only
     "backup": ("backup", "backup"),
     "exports": ("exports", "exports"),

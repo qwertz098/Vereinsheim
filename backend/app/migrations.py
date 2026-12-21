@@ -13,6 +13,7 @@ import sqlite3
 from sqlalchemy import Engine
 
 from .attendance import schema as attendance_schema
+from .coachpay import schema as coachpay_schema
 from .homepage import schema as homepage_schema
 from .payments import schema as payments_schema
 from .pettycash import schema as pettycash_schema
@@ -386,7 +387,8 @@ CREATE TABLE message_recipient (
     error TEXT NOT NULL DEFAULT '',
     external_id TEXT NOT NULL DEFAULT '',
     sent_at TEXT,
-    fee_item_id INTEGER REFERENCES fee_item(id) ON DELETE SET NULL
+    fee_item_id INTEGER REFERENCES fee_item(id) ON DELETE SET NULL,
+    mail_ref TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX ix_message_recipient_message ON message_recipient(message_id, status);
 CREATE TABLE member_document (
@@ -422,9 +424,11 @@ CREATE TABLE fee_request_file (
 );
 """
 
-# The tables of the website, the attendance lists, the petty cash and the payments live with their modules
-# (app/homepage/schema.py, app/attendance/schema.py, app/pettycash/schema.py, app/payments/schema.py).
-MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pettycash_schema.SQL + payments_schema.SQL]
+# The tables of the website, the attendance lists, the petty cash, the payments and the coach payments live with
+# their modules (app/homepage/schema.py, app/attendance/schema.py, app/pettycash/schema.py, app/payments/schema.py,
+# app/coachpay/schema.py).
+MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pettycash_schema.SQL + payments_schema.SQL
+                         + coachpay_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:

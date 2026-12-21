@@ -63,6 +63,9 @@ def load_commands() -> None:
     from .attendance import admin as _att_admin  # noqa: F401
     from .attendance import coach as _att_coach  # noqa: F401
     from .attendance import settings as _att_settings  # noqa: F401
+    from .coachpay import coach as _cp_coach  # noqa: F401
+    from .coachpay import rates as _cp_rates  # noqa: F401
+    from .coachpay import runs as _cp_runs  # noqa: F401
     from .homepage import admin as _hp_admin  # noqa: F401
     from .homepage import coach as _hp_coach  # noqa: F401
     from .homepage import design as _hp_design  # noqa: F401
