@@ -500,3 +500,46 @@ def _numeric(cell: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+def test_worker_starts_again_after_a_stop_in_the_middle_of_a_step(admin):
+    """A stop while a job is in the middle of a step ends the loop at its next turn; the stop marker must not stay in
+    the queue, or the next start of the worker ends at once and leaves what was queued undone."""
+    release = threading.Event()
+    entered = threading.Event()
+
+    @worker.handler("test-step")
+    def handler(run):
+        yield worker.Step("lane", 0.0)
+        entered.set()
+        release.wait(5)
+        yield worker.Step("lane", 0.0)
+
+    with db.session(write=True) as s:
+        job = Job(kind="test-step", total=2)
+        s.add(job)
+        s.flush()
+        job_id = job.id
+    worker._put(job_id)
+    assert entered.wait(5)
+    stopper = threading.Thread(target=worker.shutdown, args=(10,))
+    stopper.start()
+    threading.Event().wait(0.2)  # shutdown has set the stop and queued its marker
+    release.set()
+    stopper.join()
+    with db.session() as s:
+        assert s.get(Job, job_id).status == "interrupted"
+    @worker.handler("test-quick")
+    def quick(run):
+        yield worker.Step("lane", 0.0)
+
+    with db.session(write=True) as s:
+        later = Job(kind="test-quick", total=1)
+        s.add(later)
+        s.flush()
+        later_id = later.id
+    worker.start()
+    worker._put(later_id)
+    assert worker.wait(5)
+    with db.session() as s:
+        assert s.get(Job, later_id).status == "done"

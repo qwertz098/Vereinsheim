@@ -168,6 +168,18 @@ def shutdown(timeout: float = 30.0) -> None:
         if not thread.is_alive():
             _thread = None
             _stop.clear()
+            # The loop may have ended at the stop flag without reading its marker; left in the queue, it would end
+            # the next start of the worker at once, with everything queued after it undone.
+            kept = []
+            while True:
+                try:
+                    item = _queue.get_nowait()
+                except queue.Empty:
+                    break
+                if item != _STOP:
+                    kept.append(item)
+            for item in kept:
+                _queue.put(item)
 
 
 def recover() -> int:

@@ -282,3 +282,4 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 |---|---|
 | A new member could not be saved in the web app (it sent `earlier`, which only updates accept) | `frontend/e2e/app.spec.ts` ("create and change a member") |
 | Input patterns (member number, phone) invalid for the browser's `v` flag, so never checked | `frontend/src/patterns.test.ts`, every page of `frontend/e2e` (console error) |
+| A stop while a job was in the middle of a step left the worker's stop marker in the queue: the next start of the worker ended at once and left queued jobs undone | `test_scenarios::test_worker_starts_again_after_a_stop_in_the_middle_of_a_step` |
