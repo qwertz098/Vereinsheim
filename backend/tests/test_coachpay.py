@@ -564,7 +564,7 @@ def test_statements_list_and_sending_by_email(admin):
     mail = FakeSmtp.sent[0]
     assert mail["To"].addresses[0].addr_spec == "zoe@example.org" and "Übungsleiter-Abrechnung" in mail["Subject"]
     body = mail.get_body(("plain",)).get_content()
-    assert "Hallo Zoë" in body and "32,50" not in body  # in Zoë's language; the amount only in the PDF
+    assert "Guten Tag Zoë" in body and "32,50" not in body  # in Zoë's language; the amount only in the PDF
     files = [p for p in mail.iter_attachments()]
     assert len(files) == 1 and files[0].get_content().startswith(b"%PDF")
     assert items(ok(admin.get(f"{API}/coachpay/runs/{final['id']}")))["Zoë Zahl"]["sent"] == 1

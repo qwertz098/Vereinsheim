@@ -118,7 +118,9 @@ def test_decisions_about_roles_hold():
                "pettycash_entry_update", "pettycash_entry_reverse", "pettycash_transfer", "pettycash_count",
                "pettycash_receipt", "pettycash_categories", "pettycash_settings",
                # keepers get the cash book of their own boxes as a file (decisions 2026-12-21)
-               "pettycash_export", "pettycash_book_pdf", "pettycash_download"}
+               "pettycash_export", "pettycash_book_pdf", "pettycash_download",
+               # a voucher of an entry of their own boxes (decisions 2026-12-21, "Individueller Touch")
+               "pettycash_entry_voucher"}
     assert {c.name for c in REGISTRY.values() if c.tags[0] == "pettycash"} == manages | keepers
     for name in manages:
         assert REGISTRY[name].right == "pettycash.all", name
@@ -271,8 +273,8 @@ def test_changing_commands_need_the_csrf_header(admin):
     del admin.headers["X-Vereinsheim"]
     for cmd in ADMIN_COMMANDS:
         r = call(admin, cmd)
-        if cmd.method == "GET":
-            assert r.json().get("code") != "csrf", cmd.name
+        if cmd.method == "GET":  # (a file such as the letterhead preview is no JSON, and no refusal either)
+            assert r.status_code != 403 or r.json().get("code") != "csrf", cmd.name
         else:
             assert r.status_code == 403 and r.json()["code"] == "csrf", (cmd.name, r.status_code)
 
@@ -326,6 +328,8 @@ NOT_AUDITED = {
     "homepage_preview": "renders the Markdown being typed, stores nothing",
     "homepage_coach_preview": "renders the Markdown a coach is typing, stores nothing",
     "coach_message_preview": "lists the recipients, changes nothing",
+    "own_text_preview": "fills a text with made-up values, stores nothing",
+    "own_text_invite": "fills the text of a personal link the caller already holds, stores nothing",
 }
 
 

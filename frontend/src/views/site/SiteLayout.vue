@@ -10,6 +10,7 @@ import BrandMark from "../../components/BrandMark.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import LanguageSwitch from "../../components/LanguageSwitch.vue";
 import MadeWith from "../../components/MadeWith.vue";
+import TermsLinks from "../../components/TermsLinks.vue";
 import { loadModules, modules } from "../../modules";
 import { loadFont } from "../../site/fonts";
 import { loadSite, site } from "../../site/state";
@@ -97,6 +98,7 @@ const isActive = (path: string) => route.path === path || route.path.startsWith(
         <a v-if="site.calendar_path" href="/calendar.ics">{{ t("site.subscribeShort") }}</a>
         <a :href="look.admin_url || '/admin'" class="muted">{{ t("home.admin") }}</a>
       </nav>
+      <TermsLinks />
       <MadeWith />
     </footer>
   </div>

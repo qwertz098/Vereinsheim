@@ -312,3 +312,8 @@ table.list th {
 .state.expected {
   background: var(--accent-soft);
 }
+
+/* the club's own texts: plain text, its line breaks kept */
+.own-text {
+  white-space: pre-line;
+}

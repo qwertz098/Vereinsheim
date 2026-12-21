@@ -9,6 +9,7 @@ import { fullName, look } from "../theme";
 import BrandMark from "./BrandMark.vue";
 import LanguageSwitch from "./LanguageSwitch.vue";
 import MadeWith from "./MadeWith.vue";
+import TermsLinks from "./TermsLinks.vue";
 
 defineProps<{ heading?: boolean }>();
 const wide = ref(false);
@@ -33,6 +34,7 @@ const { t } = useI18n();
       </div>
       <slot v-else />
     </main>
+    <TermsLinks />
     <MadeWith />
   </div>
 </template>

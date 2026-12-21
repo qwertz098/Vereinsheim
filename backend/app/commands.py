@@ -23,8 +23,8 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from . import db, roles
-from .i18n import message
-from .models import AuditLog
+from .i18n import ADDRESS, FORMS, message
+from .models import AuditLog, Setting
 
 Access = Literal["public", "admin", "link"]
 
@@ -39,9 +39,10 @@ class CommandError(Exception):
         self.status = status
         self.args_ = args
         self.extra = extra
+        self.form = ADDRESS.get()  # the text is made after the command ran: keep the club's address form
 
     def text(self, lang: str) -> str:
-        return message(self.code, lang, *self.args_)
+        return message(self.code, lang, *self.args_, form=self.form)
 
 
 class NotFound(CommandError):
@@ -144,10 +145,44 @@ def command(
     return deco
 
 
+# The address form per database engine: read once, renewed by owntexts when it changes (forget_address_form). A query
+# per command would take a connection before the handler, which some handlers must not have (coachlinks.check_pin).
+_address_cache: tuple[object, str] | None = None
+
+
+def address_form(s: Session) -> str:
+    """The club's address form for German texts (owntexts.ClubAddress, stored under "address"): "sie" or "du"."""
+    global _address_cache
+    bind = s.get_bind()
+    engine = getattr(bind, "engine", bind)
+    if _address_cache is not None and _address_cache[0] is engine:
+        return _address_cache[1]
+    row = s.get(Setting, "address")
+    form = json.loads(row.value).get("form") if row else None
+    form = form if form in FORMS else FORMS[0]
+    _address_cache = (engine, form)
+    return form
+
+
+def forget_address_form() -> None:
+    global _address_cache
+    _address_cache = None
+
+
 def run(ctx: Context, name: str, payload: BaseModel | dict[str, Any], *,
         audit_later: list[tuple[str, str, str, list[str]]] | None = None) -> Any:
     """Run a command in the caller's session; an audit entry goes into the same transaction (or, with `audit_later`,
-    is handed back to be written by the caller: run_new's audited reads)."""
+    is handed back to be written by the caller: run_new's audited reads). Texts made meanwhile address members in the
+    club's form (i18n.ADDRESS)."""
+    token = ADDRESS.set(address_form(ctx.session))
+    try:
+        return _run(ctx, name, payload, audit_later)
+    finally:
+        ADDRESS.reset(token)
+
+
+def _run(ctx: Context, name: str, payload: BaseModel | dict[str, Any],
+         audit_later: list[tuple[str, str, str, list[str]]] | None) -> Any:
     cmd = REGISTRY[name]
     if cmd.access == "admin" and ctx.rights is not None and not roles.allows(ctx.rights, cmd.right):
         raise CommandError("forbidden", 403)

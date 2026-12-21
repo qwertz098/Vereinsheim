@@ -65,7 +65,10 @@
       "api": "API-Referenz",
       "account": "Mein Konto",
       "setup": "Einrichten",
-      "backup": "Sicherung"
+      "backup": "Sicherung",
+      "texts": "Texte",
+      "letterhead": "Briefkopf",
+      "terms": "Bedingungen"
     },
     "look": {
       "intro": "Name, Farben und Logo erscheinen im Aufnahmeportal, in den Anwesenheitslisten, in E-Mails und auf der Homepage.",
@@ -128,6 +131,124 @@
       "intro": "Jede Funktion von Vereinsheim ist ein Befehl mit eigener Adresse. Skripte und KI-Agenten lesen die vollständige Beschreibung aus",
       "filter": "Befehle suchen …",
       "fields": "Felder (* Pflicht)"
+    },
+    "texts": {
+      "addressTitle": "Anrede der Mitglieder",
+      "addressIntro": "Wie die deutschen Texte von Vereinsheim Mitglieder, Eltern und Übungsleiter ansprechen: E-Mails, PDFs, das Portal, die Übungsleiter-Seite. Die Verwaltung und englische Texte bleiben, wie sie sind.",
+      "address": {
+        "sie": "Sie: „Bitte überweisen Sie …“",
+        "du": "Du: „Bitte überweise …“"
+      },
+      "ownTitle": "Eigene Texte",
+      "ownIntro": "Einen Text, den der Verein verschickt oder zeigt, durch eigene Worte ersetzen, je Sprache. Einfacher Text mit Zeilenumbrüchen; Platzhalter in geschweiften Klammern werden ausgefüllt. Ohne eigenen Text gilt die Vorgabe.",
+      "text": "Text",
+      "language": "Sprache",
+      "groups": {
+        "mail": "E-Mails",
+        "pdf": "PDFs",
+        "portal": "Seiten des Portals",
+        "invite": "Texte zu persönlichen Links"
+      },
+      "default": "Vorgabe",
+      "ownText": "Eigener Text des Vereins",
+      "ownEmpty": "Eigener Text (leer: die Vorgabe)",
+      "placeholders": "Platzhalter:",
+      "required": "Pflicht: {0}",
+      "limit": "{0} von {1} Zeichen",
+      "preview": "Vorschau",
+      "previewTitle": "Vorschau mit erfundenen Werten",
+      "reset": "Zurück zur Vorgabe",
+      "items": {
+        "pr_mail_subject": "Zahlungsaufforderung: Betreff",
+        "pr_mail_hello": "Zahlungs-E-Mails: Anrede",
+        "pr_mail_fees": "Zahlungsaufforderung: Text",
+        "pr_mail_subject_reminder1": "Erinnerung: Betreff",
+        "pr_mail_reminder1": "Erinnerung: Text",
+        "pr_mail_subject_reminder2": "Zweite Erinnerung: Betreff",
+        "pr_mail_reminder2": "Zweite Erinnerung: Text",
+        "prenotice_subject": "Vorabankündigung: Betreff",
+        "prenotice_text": "Vorabankündigung: Text",
+        "cp_mail_subject": "Übungsleiter-Abrechnung: Betreff",
+        "cp_mail_hello": "Übungsleiter-Abrechnung: Anrede",
+        "cp_mail_body": "Übungsleiter-Abrechnung: Text",
+        "mail_footer_member": "E-Mail-Fußzeile: an Mitglieder",
+        "mail_footer_contact": "E-Mail-Fußzeile: an Kontakte (Eltern)",
+        "doc_footer": "Fußzeile der PDFs",
+        "own_join_intro": "Anmeldung: Einleitung",
+        "own_join_done": "Anmeldung: Dank",
+        "own_consent_intro": "Bestätigungslink: Einleitung",
+        "own_consent_done": "Bestätigungslink: Dank",
+        "own_invite_join": "Anmeldelink",
+        "own_invite_consent": "Bestätigungslink",
+        "own_invite_cancel": "Kündigungslink",
+        "own_invite_password": "Link zum Postfach-Passwort",
+        "own_invite_coach": "Übungsleiter-Link"
+      }
+    },
+    "letterhead": {
+      "headTitle": "Briefkopf jedes PDFs",
+      "intro": "Zahlungsaufforderungen, Erinnerungen, Quittungen, Vorabankündigungen, Übungsleiter-Abrechnungen, das Kassenbuch, Belege und die unterschriebenen Dokumente nutzen alle diesen Briefkopf: Logo und Farben aus dem Vereinslook, die Anschrift unten, Seitenzahlen und die Fußzeile.",
+      "logo": "Logo",
+      "logoAt": {
+        "right": "rechts",
+        "left": "links",
+        "none": "ohne"
+      },
+      "window": "Briefe im Fensterumschlag",
+      "windowAt": {
+        "off": "ohne Anschriftfeld",
+        "b": "DIN 5008 Form B (Anschrift 45 mm von oben)",
+        "a": "DIN 5008 Form A (Anschrift 27 mm von oben)"
+      },
+      "sender": "Anschrift und Kontakt des Vereins (je Zeile eins)",
+      "senderHint": "Leer: die Anschrift des Vereins aus den Beitragseinstellungen. Höchstens 8 Zeilen mit 80 Zeichen.",
+      "senderLine": "Rücksendeangabe über der Anschrift",
+      "pageNumbers": "Seitenzahlen („Seite 1 von 2“)",
+      "colour": "Titel und Linien in der Hauptfarbe des Vereins",
+      "footerTitle": "Fußzeile",
+      "footerIntro": "Bis zu drei Spalten am Fuß jeder Seite (nicht auf der Seite einer Schweizer QR-Rechnung), je höchstens 4 Zeilen mit 70 Zeichen.",
+      "column": "Spalte {0}",
+      "columnExample": {
+        "0": "Vorstand: …",
+        "1": "Bank: … IBAN …",
+        "2": "Vereinsregister … · Steuernummer …"
+      },
+      "receiptsTitle": "Belegnummern",
+      "receiptsIntro": "Belege werden lückenlos nummeriert; hier steht, wie die Nummer aussieht. {'{number}'} ist Pflicht; {'{year}'} ist das Jahr der Zahlung, {'{box}'} die Kasse.",
+      "cashFormat": "Quittungen (Beiträge)",
+      "pettyFormat": "Belege der Handkasse",
+      "digits": "Mindestens Ziffern",
+      "examples": "Sieht so aus: {0} · {1}",
+      "preview": "Beispielbrief (PDF)",
+      "previewHint": "Das Beispiel zeigt, was gespeichert ist; vorher speichern."
+    },
+    "terms": {
+      "intro": "Nutzungsbedingungen, Datenschutzhinweise und Impressum: am Fuß des Portals, der Übungsleiter-Seite und der Website. Hier schreiben (Markdown) oder auf eigene Seiten des Vereins verlinken. Vorlagen sind ein Anfang, keine Rechtsberatung.",
+      "title": {
+        "terms": "Nutzungsbedingungen",
+        "privacy": "Datenschutzhinweise",
+        "imprint": "Impressum"
+      },
+      "about": {
+        "terms": "Bei der Anmeldung und über Bestätigungslinks zugestimmt; jede Zustimmung hält die Fassung fest. Eine neue Fassung fragt Mitglieder erneut, außer sie korrigiert nur den Wortlaut.",
+        "privacy": "Nur zur Information, niemand stimmt zu.",
+        "imprint": "Nur zur Information, niemand stimmt zu."
+      },
+      "published": "Veröffentlicht: Fassung {0} vom {1}",
+      "none": "Nicht veröffentlicht.",
+      "accepted": "{0} Mitglieder haben zugestimmt",
+      "modeText": "Eigener Text (Markdown)",
+      "modeLink": "Link auf eine Seite",
+      "url": "Adresse (https://… oder eine Seite dieser Website, /…)",
+      "text": "Text in Markdown",
+      "editorial": "Nur der Wortlaut ist korrigiert: frühere Zustimmungen gelten weiter",
+      "publish": "Neue Fassung veröffentlichen",
+      "template": "Vorlage laden",
+      "templateLoaded": "Vorlage in jeder Sprache geladen: anpassen, jedes […] ausfüllen und den Hinweis oben vor dem Veröffentlichen löschen.",
+      "confirmTemplate": "Den Text im Editor durch die Vorlage ersetzen?",
+      "open": "Öffnen",
+      "remove": "Entfernen",
+      "confirmRemove": "Diese Seite aus Portal, Übungsleiter-Seite und Website nehmen? Fassungen und Zustimmungen bleiben als Nachweis."
     }
   },
   "errors": {
@@ -933,7 +1054,6 @@
   },
   "join": {
     "title": "Mitglied werden bei {0}",
-    "intro": "Bitte das Formular ausfüllen. Der Verein prüft es und bestätigt dann die Mitgliedschaft. Was du hier eingibst, kann niemand sehen, der diese Seite noch einmal öffnet.",
     "joinOn": "Eintreten zum (optional)",
     "guardian": "Eltern bzw. Erziehungsberechtigte",
     "guardianIntro": "Für Mitglieder unter 18: wer sie anmeldet und wen der Verein erreichen darf.",
@@ -942,16 +1062,15 @@
     "message": "Nachricht an den Verein (optional)",
     "send": "Anmeldung senden",
     "sentTitle": "Danke!",
-    "sent": "Deine Anmeldung ist beim Verein angekommen. Du hörst bald von ihm. Du kannst diese Seite schließen.",
     "invalidTitle": "Dieser Link funktioniert nicht",
     "invalid": "Er wurde schon benutzt, ist abgelaufen oder wurde zurückgezogen. Bitte beim Verein einen neuen Link erfragen.",
     "countryHint": "Zwei Buchstaben, z. B. DE, AT, CH",
     "phoneHint": "Nur Ziffern, Leerzeichen und + ( ) / . -",
-    "ibanOptional": "Freiwillig: Mit IBAN zieht der Verein die Beiträge per Lastschrift ein; ohne sagt dir der Verein, wie du zahlst.",
+    "ibanOptional": "Freiwillig: Mit IBAN zieht der Verein die Beiträge per Lastschrift ein; ohne sagt Ihnen der Verein, wie Sie zahlen.",
     "mandateAgreeGuardian": "Ich erteile dieses SEPA-Lastschriftmandat (als Elternteil bzw. Erziehungsberechtigte/r, für die Beiträge des Kindes).",
     "sign": "Unterschrift",
     "signGuardian": "Unterschrift eines Elternteils bzw. Erziehungsberechtigten",
-    "signHint": "Mit der Unterschrift beantragst du die Mitgliedschaft und erteilst, wenn du eine IBAN angegeben hast, als Kontoinhaber/in das Mandat. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
+    "signHint": "Mit der Unterschrift beantragen Sie die Mitgliedschaft und erteilen, wenn Sie eine IBAN angegeben haben, als Kontoinhaber/in das Mandat. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
     "signer": "Name der unterschreibenden Person",
     "signerOther": "Jemand anderes",
     "signerName": "Name der unterschreibenden Person",
@@ -961,13 +1080,13 @@
     "holderSign": "Unterschrift der Kontoinhaberin / des Kontoinhabers",
     "holderSignHint": "Kontoinhaberin bzw. Kontoinhaber unterschreiben hier das SEPA-Mandat, in diesem Formular, auf diesem Gerät.",
     "creditor": "Zahlungsempfänger: {0}, {1}. Gläubiger-Identifikationsnummer: {2}. Wiederkehrende Zahlung.",
-    "signHintChild": "Als Erziehungsberechtigte/r beantragst du mit der Unterschrift die Mitgliedschaft von {0} und erteilst, wenn du eine IBAN angegeben hast, als Kontoinhaber/in das Mandat. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
+    "signHintChild": "Als Erziehungsberechtigte/r beantragen Sie mit der Unterschrift die Mitgliedschaft von {0} und erteilen, wenn Sie eine IBAN angegeben haben, als Kontoinhaber/in das Mandat. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
     "paymentTitle": "Zahlung der Beiträge",
     "paymentAgree": "Ich bin mit dieser Zahlungsweise einverstanden.",
     "paymentAgreeGuardian": "Ich bin mit dieser Zahlungsweise für das Kind einverstanden.",
-    "accountOptional": "Wenn du möchtest, gib dein Konto an (eine IBAN aus jedem Land oder andere Kontoangaben): Das hilft dem Verein, deine Zahlungen zuzuordnen. Du kannst es leer lassen.",
-    "signHintNoMandate": "Mit der Unterschrift beantragst du die Mitgliedschaft und stimmst der Zahlungsweise der Beiträge zu. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
-    "signHintChildNoMandate": "Als Erziehungsberechtigte/r beantragst du mit der Unterschrift die Mitgliedschaft von {0} und stimmst der Zahlungsweise der Beiträge zu. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier."
+    "accountOptional": "Wenn Sie möchten, geben Sie Ihr Konto an (eine IBAN aus jedem Land oder andere Kontoangaben): Das hilft dem Verein, Ihre Zahlungen zuzuordnen. Sie können es leer lassen.",
+    "signHintNoMandate": "Mit der Unterschrift beantragen Sie die Mitgliedschaft und stimmen der Zahlungsweise der Beiträge zu. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
+    "signHintChildNoMandate": "Als Erziehungsberechtigte/r beantragen Sie mit der Unterschrift die Mitgliedschaft von {0} und stimmen der Zahlungsweise der Beiträge zu. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier."
   },
   "consents": {
     "required": "Pflicht",
@@ -975,10 +1094,8 @@
     "yes": "Ich stimme zu",
     "no": "Ich stimme nicht zu",
     "hello": "Hallo {0}",
-    "intro": "Der Verein bittet dich, die folgenden Texte zu bestätigen. Deine Antworten kannst du später über den Verein ändern.",
     "send": "Antworten senden",
     "thanks": "Danke!",
-    "saved": "Deine Antworten sind gespeichert. Du kannst diese Seite schließen.",
     "texts": "Texte",
     "textsIntro": "Texte, denen Personen zustimmen oder die sie zur Kenntnis nehmen: Datenschutzinformation, Vereinsregeln, Fotos. Ein geänderter Text wird als neue Fassung veröffentlicht; die Mitglieder antworten dann erneut. Alte Fassungen bleiben zum Nachweis.",
     "version": "Fassung {0}",
@@ -1063,7 +1180,8 @@
     "keepDays": "Nicht angenommene Anmeldungen löschen nach (Tagen)",
     "returnFeeClause": "Das Mandat sagt, dass Bankgebühren für eine vom Mitglied verschuldete Rücklastschrift weiterberechnet werden",
     "duplicateArchived": "Ein archiviertes früheres Mitglied kommt zurück, indem es auf seiner Seite wieder eintritt (gleicher Datensatz, gleiche Nummer), nicht durch Annehmen dieser Anmeldung als neues Mitglied.",
-    "paymentYes": "Zahlung per Überweisung zugestimmt"
+    "paymentYes": "Zahlung per Überweisung zugestimmt",
+    "copyInvite": "Text mit Link kopieren"
   },
   "brand": {
     "madeWith": "Erstellt mit Vereinsheim"
@@ -1263,9 +1381,9 @@
   },
   "unsubscribe": {
     "hello": "Hallo {name},",
-    "text": "möchtest du keine Informationen des Vereins mehr bekommen? Pflichtmitteilungen, etwa zu Beiträgen oder zur Mitgliederversammlung, kommen weiter.",
+    "text": "möchten Sie keine Informationen des Vereins mehr bekommen? Pflichtmitteilungen, etwa zu Beiträgen oder zur Mitgliederversammlung, kommen weiter.",
     "confirm": "Abbestellen",
-    "done": "Erledigt. Du bekommst keine Informationen mehr; der Verein kann sie für dich wieder einschalten.",
+    "done": "Erledigt. Sie bekommen keine Informationen mehr; der Verein kann sie für Sie wieder einschalten.",
     "title": "Abbestellt"
   },
   "setup": {
@@ -1384,7 +1502,9 @@
       "fee_settings": "Beitragseinstellungen",
       "category": "Beitragskategorie",
       "rate": "Beitragssatz",
-      "consent": "Zustimmungstext"
+      "consent": "Zustimmungstext",
+      "letterhead": "Briefkopf",
+      "terms": "Bedingungen"
     },
     "actions": {
       "create": "neu",
@@ -1423,7 +1543,11 @@
       "fees": "Beiträge",
       "portal": "Aufnahmeportal",
       "attendance": "Anwesenheit",
-      "messages": "Nachrichten"
+      "messages": "Nachrichten",
+      "address_form": "Anrede",
+      "sender": "Anschrift",
+      "footer": "Fußzeile",
+      "url": "Link"
     },
     "fields": {
       "member_no": "Mitgliedsnummer",
@@ -1460,22 +1584,22 @@
     "small": "Zu klein für eine Unterschrift: bitte über das Feld unterschreiben.",
     "full": "Das Feld ist voll: Weitere Striche werden nicht aufgezeichnet. Wenn die Unterschrift unvollständig ist, löschen und neu unterschreiben.",
     "typeInstead": "Zeichnen geht nicht? Namen tippen",
-    "typedName": "Dein Name, getippt als Unterschrift",
+    "typedName": "Ihr Name, getippt als Unterschrift",
     "typedConfirm": "Ich bestätige, dass dieser getippte Name für meine Unterschrift steht.",
     "typedNote": "Das PDF zeigt den getippten Namen und vermerkt, dass er getippt statt gezeichnet wurde.",
     "drawInstead": "Doch zeichnen"
   },
   "cancel": {
     "title": "Mitgliedschaft im {0} kündigen",
-    "intro": "Hallo {0}, wenn du heute kündigst, endet die Mitgliedschaft am {1}.",
+    "intro": "Guten Tag {0}, wenn Sie heute kündigen, endet die Mitgliedschaft am {1}.",
     "reason": "Grund (freiwillig)",
     "send": "Mitgliedschaft kündigen",
     "confirm": "Mitgliedschaft zum {0} kündigen?",
     "doneTitle": "Gekündigt",
-    "done": "Deine Kündigung ist beim Verein angekommen. Die Mitgliedschaft endet am {0}.",
-    "introWithdraw": "Hallo {0}, die Mitgliedschaft beginnt am {1}. Wenn du jetzt, vor Beginn, kündigst, wird sie nie wirksam: keine Beiträge und keine Aufnahmegebühr.",
+    "done": "Ihre Kündigung ist beim Verein angekommen. Die Mitgliedschaft endet am {0}.",
+    "introWithdraw": "Guten Tag {0}, die Mitgliedschaft beginnt am {1}. Wenn Sie jetzt, vor Beginn, kündigen, wird sie nie wirksam: keine Beiträge und keine Aufnahmegebühr.",
     "confirmWithdraw": "Die Mitgliedschaft, die am {0} beginnen sollte, kündigen?",
-    "doneWithdraw": "Deine Kündigung ist beim Verein angekommen. Die Mitgliedschaft, die am {0} beginnen sollte, wird nicht wirksam.",
+    "doneWithdraw": "Ihre Kündigung ist beim Verein angekommen. Die Mitgliedschaft, die am {0} beginnen sollte, wird nicht wirksam.",
     "sendWithdraw": "Vor Beginn kündigen",
     "guardianName": "Name der unterschreibenden erziehungsberechtigten Person",
     "minorHint": "{0} ist unter 18: Ein Elternteil bzw. eine erziehungsberechtigte Person kündigt und unterschreibt.",
@@ -1684,14 +1808,14 @@
     "copy": "Kopieren"
   },
   "mailPassword": {
-    "title": "Passwort für dein Vereinspostfach",
-    "intro": "Wähle das Passwort für {0}. Nur du kennst es; Vereinsheim behält es nicht.",
+    "title": "Passwort für Ihr Vereinspostfach",
+    "intro": "Wählen Sie das Passwort für {0}. Nur Sie kennen es; Vereinsheim behält es nicht.",
     "new": "Neues Passwort (mindestens {0} Zeichen)",
     "again": "Passwort wiederholen",
     "differ": "Die beiden Passwörter sind verschieden.",
     "save": "Passwort speichern",
     "done": "Gespeichert",
-    "doneText": "Melde dich in deiner Mail-App mit {0} und deinem neuen Passwort an."
+    "doneText": "Melden Sie sich in Ihrer Mail-App mit {0} und Ihrem neuen Passwort an."
   },
   "roles": {
     "title": "Rollen",
@@ -2015,7 +2139,7 @@
   "coachApp": {
     "invalid": "Dieser Link gilt nicht (mehr). Bitte den Vorstand um einen neuen.",
     "pinTitle": "PIN",
-    "pinIntro": "Dein Link hat eine PIN. Gib sie ein, um deine Gruppen zu öffnen.",
+    "pinIntro": "Ihr Link hat eine PIN. Geben Sie sie ein, um Ihre Gruppen zu öffnen.",
     "pin": "PIN",
     "unlock": "Öffnen",
     "sections": "Bereiche",
@@ -2028,11 +2152,11 @@
       "payments": "Zahlungen",
       "competitions": "Wettkämpfe"
     },
-    "install": "Tipp: Leg diese Seite auf den Startbildschirm; sie öffnet dann wie eine App. Der Link bleibt auf diesem Gerät.",
-    "confirmForget": "Den Link von diesem Gerät entfernen? Zum Wiederkommen brauchst du den Link erneut.",
+    "install": "Tipp: Legen Sie diese Seite auf den Startbildschirm; sie öffnet dann wie eine App. Der Link bleibt auf diesem Gerät.",
+    "confirmForget": "Den Link von diesem Gerät entfernen? Zum Wiederkommen brauchen Sie den Link erneut.",
     "forget": "Von diesem Gerät entfernen",
     "queueSent": "{0} gespeicherte Einträge gesendet.",
-    "queueRefused": "{0} gespeicherte Einträge wurden nicht mehr angenommen (zu alt oder nicht mehr deine Gruppe).",
+    "queueRefused": "{0} gespeicherte Einträge wurden nicht mehr angenommen (zu alt oder nicht mehr Ihre Gruppe).",
     "saved": "Gespeichert.",
     "queued": "Kein Netz: auf diesem Handy gespeichert, wird gesendet, sobald es Verbindung gibt.",
     "today": "Heute",
@@ -2072,7 +2196,7 @@
     "saveContact": "Aufs Handy",
     "nameOnly": "nur Name",
     "sent": "Gesendet: {0} E-Mails gehen jetzt raus.",
-    "byHand": "Diese per WhatsApp von deinem Handy senden (jeweils antippen):",
+    "byHand": "Diese per WhatsApp von Ihrem Handy senden (jeweils antippen):",
     "pasteText": "Der Text ist für die Links zu lang: kopiere ihn und füge ihn in jedem Chat ein.",
     "newMessage": "Neue Nachricht",
     "recipients": "An",
@@ -2094,7 +2218,7 @@
     "check": "Empfänger prüfen",
     "reach": "{0} E-Mails, {1} WhatsApp, {2} nicht erreicht.",
     "notReached": "nicht erreicht",
-    "leftToday": "Du kannst in den nächsten 24 Stunden noch {0} Nachrichten senden.",
+    "leftToday": "Sie können in den nächsten 24 Stunden noch {0} Nachrichten senden.",
     "send": "Senden",
     "year": "Jahr",
     "myHours": "Meine Einheiten",
@@ -2106,18 +2230,18 @@
     "name": "Name",
     "recent": "Heute und die letzten Tage",
     "coming": "Demnächst",
-    "none": "Auf diesem Gerät ist kein Übungsleiter-Link. Öffne den Link, den du vom Vorstand bekommen hast.",
+    "none": "Auf diesem Gerät ist kein Übungsleiter-Link. Öffnen Sie den Link, den Sie vom Vorstand bekommen haben.",
     "newInvalid": "Der gerade geöffnete Link funktioniert nicht (mehr). Der auf diesem Gerät gespeicherte Link bleibt.",
     "keepStored": "Mit dem gespeicherten Link weiter",
     "unavailableTitle": "Im Moment nicht verfügbar",
-    "unavailable": "Dein Link funktioniert im Moment nicht: vielleicht wurde er gesperrt, deine Rolle in der Gruppe ruht oder der Verein hat die Anwesenheitslisten abgeschaltet. Er bleibt auf diesem Gerät und funktioniert wieder, sobald der Vorstand es erlaubt; sonst bitte ihn um einen neuen.",
+    "unavailable": "Ihr Link funktioniert im Moment nicht: vielleicht wurde er gesperrt, Ihre Rolle in der Gruppe ruht oder der Verein hat die Anwesenheitslisten abgeschaltet. Er bleibt auf diesem Gerät und funktioniert wieder, sobald der Vorstand es erlaubt; sonst bitten Sie ihn um einen neuen.",
     "askTitle": "Den neuen Link verwenden?",
     "ask": "Auf diesem Gerät ist schon ein anderer Übungsleiter-Link gespeichert, der noch funktioniert. Durch den gerade geöffneten Link (für {0}) ersetzen? Einträge, die noch auf dem Handy warten, werden mit dem neuen Link gesendet.",
     "useNew": "Neuen Link verwenden",
-    "offlineStart": "Ohne Verbindung kann die Seite deine Gruppen nicht zeigen. Auf dem Handy gespeicherte Einträge bleiben und werden gesendet, sobald wieder eine Verbindung besteht.",
+    "offlineStart": "Ohne Verbindung kann die Seite Ihre Gruppen nicht zeigen. Auf dem Handy gespeicherte Einträge bleiben und werden gesendet, sobald wieder eine Verbindung besteht.",
     "boardCancelled": "Vom Vorstand abgesagt: nur der Vorstand kann sie doch stattfinden lassen.",
     "addedByCoach": "von Übungsleiter angelegt",
-    "notReachedByHand": "Nicht per WhatsApp von deinem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}."
+    "notReachedByHand": "Nicht per WhatsApp von Ihrem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}."
   },
   "attendance": {
     "tabs": {
@@ -2269,7 +2393,8 @@
       "fixedHint": "Buchungen werden nie gelöscht. Text und Kategorie lassen sich in den Tagen für Änderungen ändern, die beim Buchen galten, bis zu einer Zählung oder einem Storno; ein fehlender Beleg lässt sich immer nachreichen, ein Beleg wird nur am Tag des Buchens ersetzt und nie entfernt.",
       "tapHint": "Eine Buchung antippen, um sie zu ändern, einen Beleg nachzureichen oder zu stornieren.",
       "changed": "einmal geändert | {n}-mal geändert",
-      "transferOthers": "Einen Übertrag storniert, wer beide Kassen führt (die andere ist nicht deine oder geschlossen)."
+      "transferOthers": "Einen Übertrag storniert, wer beide Kassen führt (die andere ist nicht deine oder geschlossen).",
+      "voucher": "Beleg (PDF)"
     },
     "boxes": {
       "add": "Kasse anlegen",
@@ -2768,7 +2893,7 @@
         "open": "noch nicht abgerechnet"
       },
       "hint": "Selbst angelegte Einheiten werden bezahlt, sobald der Vorstand sie bestätigt hat. Fragen zu einer Zahlung: an die Kasse.",
-      "declared": "Deine Erklärung für dieses Jahr ist erfasst.",
+      "declared": "Ihre Erklärung für dieses Jahr ist erfasst.",
       "notDeclared": "Für dieses Jahr ist noch keine Erklärung erfasst."
     }
   },
@@ -2948,5 +3073,9 @@
     "overall": "Gesamt",
     "linkAnyway": "Trotzdem verknüpfen",
     "makeAnyway": "Trotzdem neuen Termin anlegen"
+  },
+  "terms": {
+    "read": "Nutzungsbedingungen lesen",
+    "notPublished": "Der Verein hat diese Seite nicht veröffentlicht."
   }
 }

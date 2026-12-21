@@ -30,8 +30,8 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from . import db, demoguard
-from .commands import Context, NotFound, command
-from .i18n import MESSAGES
+from .commands import Context, NotFound, address_form, command
+from .i18n import ADDRESS, MESSAGES
 from .i18n import message as text_of
 from .models import Job, utcnow
 from .schemas import ById, Out
@@ -284,6 +284,9 @@ def _begin(job_id: int) -> _Active | None:
             return None
         with db.session() as s:
             target_id = s.get(Job, job_id).target_id  # type: ignore[union-attr]
+            # texts the job makes (e-mails, PDFs) address members in the club's form; one setting for every job, so
+            # the worker thread keeps it until the next job begins
+            ADDRESS.set(address_form(s))
         fn = _HANDLERS.get(kind)
         if fn is None:
             raise RuntimeError(f"no handler for job kind {kind}")

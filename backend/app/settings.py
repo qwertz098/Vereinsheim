@@ -17,7 +17,7 @@ from sqlalchemy import text as sql
 from sqlalchemy.orm import Session
 
 from . import brand, money
-from .commands import CommandError, Context, FileResult, NotFound, command
+from .commands import CommandError, Context, FileResult, NotFound, address_form, command
 from .config import settings
 from .models import Setting
 from .schemas import Empty, In, Out
@@ -131,6 +131,7 @@ class LookOut(Out):
     currency: str = money.DEFAULT  # the club's currency (ISO 4217): amounts everywhere are in it
     minor_units: int = 2  # its digits after the decimal point: amounts are integers in that unit (cents, yen)
     sepa: bool = True  # fees are collected by SEPA direct debit (euro and the fee setting): mandates, IBAN checks
+    address: str = "sie"  # how German texts for members address them: "sie" or "du" (owntexts.py)
 
 
 def _mark_version(look: ClubLook) -> str:
@@ -147,7 +148,7 @@ def _look_out(s: Session) -> LookOut:
                    admin_url=settings().admin_url, timezone=settings().timezone,
                    public_url=settings().public_url, demo=settings().demo, currency=currency(s),
                    minor_units=money.minor_units(currency(s)),
-                   sepa=money.is_sepa_currency(currency(s)) and _direct_debit(s))
+                   sepa=money.is_sepa_currency(currency(s)) and _direct_debit(s), address=address_form(s))
 
 
 def look_version(s: Session) -> tuple[object, ...]:

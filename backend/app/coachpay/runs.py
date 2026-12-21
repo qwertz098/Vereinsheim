@@ -16,12 +16,24 @@ from reportlab.lib.units import mm
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import crypto, filestore, iban, messages, modules, money, pdfs, roles, sepa_transfer, sheets
+from .. import (
+    crypto,
+    filestore,
+    iban,
+    letterhead,
+    messages,
+    modules,
+    money,
+    owntexts,
+    pdfs,
+    roles,
+    sepa_transfer,
+    sheets,
+)
 from .. import settings as club_settings
 from ..attendance.models import AttEntry, AttSession
 from ..commands import CommandError, Context, FileResult, NotFound, command
 from ..dates import shown, today
-from ..documents import letterhead_logo
 from ..i18n import LANGUAGES, message
 from ..models import Member, Message, MessageRecipient, SportGroup, StoredFile, utcnow
 from ..schemas import ById, Empty, In, Ok, Out
@@ -838,9 +850,10 @@ def statement(s: Session, run: CpRun, item: CpItem, lang: str) -> pdfs.Document:
         allowance_rows.append(("", message("cp_pdf_allowance_note", lang)))
         sections.append(pdfs.Section(message("cp_pdf_allowance_head", lang), allowance_rows))
     title = message("cp_pdf_title", lang, core.period_label(run.period_start, run.period_end))
-    return pdfs.Document(title=title, club=look.name, logo=letterhead_logo(s), sections=sections,
-                         footer=message("cp_pdf_footer", lang, look.name, shown(today(), lang)),
-                         transliteration_note=message("doc_transliterated", lang))
+    doc = letterhead.document(s, lang, title, transliteration_note=message("doc_transliterated", lang))
+    doc.sections = sections
+    doc.footer = message("cp_pdf_footer", lang, look.name, shown(today(), lang))
+    return doc
 
 
 class StatementIn(In):
@@ -893,12 +906,13 @@ def mail(s: Session, item_id: int, lang: str, name: str) -> tuple[str, str, list
     look = club_settings.load(s, "look", club_settings.ClubLook)
     period = f"{shown(run.period_start, lang)} – {shown(run.period_end, lang)}"
     # the amount only in the PDF: an e-mail passes servers that a bank statement does not
-    body = "\n".join([message("cp_mail_hello", lang, name), "",
-                      message("cp_mail_body", lang, period, shown(run.pay_on or "", lang)), "",
+    own = owntexts.load(s)
+    body = "\n".join([own("cp_mail_hello", lang, name=name), "",
+                      own("cp_mail_body", lang, period=period, pay_day=shown(run.pay_on or "", lang)), "",
                       message("cp_mail_attached", lang)])
     file = (f"{message('cp_file_statement', lang)}-{core.period_label(run.period_start, run.period_end)}.pdf",
             "application/pdf", pdfs.render(statement(s, run, item, lang)).data)
-    return message("cp_mail_subject", lang, look.short_name or look.name, period), body, [file]
+    return own("cp_mail_subject", lang, club=look.short_name or look.name, period=period), body, [file]
 
 
 def withdrawn(s: Session, item_id: int) -> str:

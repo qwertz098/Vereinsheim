@@ -98,7 +98,7 @@ defineExpose({ load });
     <p v-if="!mayManage" class="muted">{{ t("coachLinks.manageNote") }}</p>
     <div v-if="made" class="made">
       <QrCode :text="made.url" :label="t('homepage.coaches.qr')" :size="140" />
-      <CopyLink :link="made.url" :intro="t('coachLinks.made', [made.name])" />
+      <CopyLink :link="made.url" :intro="t('coachLinks.made', [made.name])" :invite="{ code: 'own_invite_coach', first_name: made.name.split(' ')[0] }" />
     </div>
     <p v-if="!rows.length" class="muted">{{ t("coachLinks.none") }}</p>
     <div v-for="r in rows" :key="r.member_id" class="row stack">

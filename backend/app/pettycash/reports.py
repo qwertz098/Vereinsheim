@@ -29,11 +29,10 @@ from reportlab.lib.units import mm
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import db, filestore, money, pdfs, sheets, worker
+from .. import db, filestore, letterhead, money, pdfs, sheets, worker
 from .. import settings as club_settings
 from ..commands import CommandError, Context, FileResult, NotFound, audit, command
 from ..dates import MONTHS_EN, shown, today
-from ..documents import letterhead_logo
 from ..i18n import message
 from ..models import Department, Job, StoredFile
 from ..schemas import ById, In, Out
@@ -494,9 +493,9 @@ def book_pdf(ctx: Context, box: PcBox, year: int, month: int | None) -> pdfs.Ren
             (shown(c.day, lang), message("pc_pdf_count_line", lang, m(c.counted), m(c.book), m(c.difference),
                                          c.counted_by or c.created_by)) for c in counts]))
     sections.append(pdfs.Section(message("pc_pdf_retention_head", lang), [("", message("pc_pdf_retention", lang))]))
-    doc = pdfs.Document(title=title, club=look.name, logo=letterhead_logo(s), sections=sections,
-                        footer=message("pc_pdf_footer", lang, look.name, box.name, shown(today(), lang)),
-                        transliteration_note=message("doc_transliterated", lang))
+    doc = letterhead.document(s, lang, title, transliteration_note=message("doc_transliterated", lang))
+    doc.sections = sections
+    doc.footer = message("pc_pdf_footer", lang, look.name, box.name, shown(today(), lang))
     return pdfs.render(doc)
 
 

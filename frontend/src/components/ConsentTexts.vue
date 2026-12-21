@@ -13,12 +13,21 @@ export interface PublicText {
 
 defineProps<{ texts: PublicText[]; answers: Record<number, boolean | null> }>();
 const { t } = useI18n();
+
+function termsLink(text: PublicText): string {
+  const body = text.body.trim();
+  return /^(https:\/\/\S+|\/\S*)$/.test(body) ? body : "/terms/terms";
+}
 </script>
 
 <template>
   <section v-for="text in texts" :key="text.id" class="card stack text">
     <h2>{{ text.title }} <span v-if="text.required" class="muted req">({{ t("consents.required") }})</span></h2>
-    <details>
+    <!-- the club's terms of use (topic "terms"): Markdown or a link, shown on a page of their own -->
+    <p v-if="text.topic === 'terms'">
+      <a :href="termsLink(text)" target="_blank" rel="noopener">{{ t("terms.read") }}</a>
+    </p>
+    <details v-else>
       <summary>{{ t("consents.read") }}</summary>
       <div class="body">{{ text.body }}</div>
     </details>

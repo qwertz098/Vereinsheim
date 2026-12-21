@@ -9,6 +9,7 @@ import ConsentTexts, { type PublicText } from "../../components/ConsentTexts.vue
 import ErrorNote from "../../components/ErrorNote.vue";
 import PublicFrame from "../../components/PublicFrame.vue";
 import { useAction } from "../../composables";
+import { loadPortalTexts, portalText } from "../../portalTexts";
 import { forgetLink, linkToken } from "../../publicLink";
 
 const KIND = "consent";
@@ -42,7 +43,10 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  void loadPortalTexts();
+  void load();
+});
 
 async function send(): Promise<void> {
   await run(() => api.post("/public/consent/answer", { token, answers: Object.fromEntries(Object.entries(answers).filter(([, v]) => v !== null)) }));
@@ -69,11 +73,11 @@ async function send(): Promise<void> {
     </div>
     <div v-else-if="state === 'sent'" class="card">
       <h1>{{ t("consents.thanks") }}</h1>
-      <p>{{ t("consents.saved") }}</p>
+      <p class="own-text">{{ portalText("own_consent_done") }}</p>
     </div>
     <form v-else-if="page" class="stack" @submit.prevent="send">
       <h1>{{ t("consents.hello", [page.first_name]) }}</h1>
-      <p class="muted">{{ t("consents.intro") }}</p>
+      <p class="muted own-text">{{ portalText("own_consent_intro") }}</p>
       <ConsentTexts :texts="page.texts" :answers="answers" />
       <ErrorNote :error="error" />
       <div class="actions"><button class="primary" type="submit" :disabled="busy">{{ t("consents.send") }}</button></div>

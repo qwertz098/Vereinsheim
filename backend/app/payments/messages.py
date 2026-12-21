@@ -187,7 +187,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "receipt_cancelled": {"en": "cancelled", "de": "storniert"},
     "receipt_cancelled_text": {
         "en": "This payment was reversed; the receipt is void. Its number is not used again.",
-        "de": "Diese Zahlung wurde storniert; die Quittung ist ungültig. Ihre Nummer wird nicht wieder vergeben.",
+        "de": "Diese Zahlung wurde storniert; die Quittung ist ungültig. Die Nummer wird nicht wieder vergeben.",
     },
     "prenotice_subject": {
         "en": "Direct debit on {1}: {0}", "de": "Lastschrift am {1}: {0}",

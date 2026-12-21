@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session
 
 from . import fees as fee_rules
 from . import iban, money
+from . import letterhead as club_letterhead
 from . import modules as club_modules
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, NotFound, command, run
@@ -48,6 +49,7 @@ from .feeruns import fee_settings
 from .i18n import LANGUAGES, message, validation_text
 from .members import member_current
 from .models import ConsentText, Department, FeeCategory, FeeRate, Member, SportGroup
+from .owntexts import ClubAddress
 from .schemas import Empty, In, Out
 from .settings import Colour
 from .structure import ClubContacts
@@ -133,6 +135,23 @@ class ClubPart(Part):
                                         "downloads it and uploads it)")
     currency: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z]{3}$")] | None \
         = Field(default=None, description="The club's currency, ISO 4217 (EUR, CHF, GBP, USD, …)")
+    address_form: Literal["sie", "du"] | None = Field(
+        default=None, description="How the club's German texts address members: formally (sie) or informally (du)")
+
+
+class LetterheadPart(Part):
+    sender: Annotated[str, StringConstraints(strip_whitespace=True, max_length=600)] | None = Field(
+        default=None, description="The club's postal address and contact for the letterhead, one line each (\\n)")
+    footer: list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]] | None = Field(
+        default=None, max_length=3, description="Up to 3 footer columns (board, bank, register and tax number), lines "
+        "separated by \\n")
+
+
+class TermsPart(Part):
+    lenient: ClassVar[frozenset[str] | None] = None
+    terms_url: WebAddress | None = Field(default=None, description="The club's terms of use on its website (https)")
+    privacy_url: WebAddress | None = Field(default=None, description="The club's privacy notice (https)")
+    imprint_url: WebAddress | None = Field(default=None, description="The club's imprint (https)")
 
 
 class ContactsPart(Part):
@@ -243,6 +262,8 @@ class SetupFile(Part):
     groups: list[GroupPart] = Field(default=[], max_length=200, description="Groups without a department")
     fees: FeesPart | None = None
     consents: list[ConsentPart] = Field(default=[], max_length=20)
+    letterhead: LetterheadPart | None = None
+    terms: TermsPart | None = None
     notes: list[Text] = Field(default=[], max_length=100)
     open_questions: list[Text] = Field(default=[], max_length=100)
     guesses: list[GuessPart] = Field(default=[], max_length=200)
@@ -451,6 +472,8 @@ class Parsed(BaseModel):
     categories: list[tuple[str, CategoryPart]] = []
     rates: list[tuple[str, RatePart]] = []
     consents: list[tuple[str, ConsentPart]] = []
+    letterhead: LetterheadPart | None = None
+    terms: TermsPart | None = None
     notes: list[str] = []
     open_questions: list[str] = []
     guesses: list[Guess] = []
@@ -520,6 +543,10 @@ def parse(text: str, lang: str) -> tuple[Parsed, list[Problem]]:
     elif fees_raw is not None:
         problems.append(Problem(path="fees", text=message("setup_not_object", lang)))
     p.consents = _items(ConsentPart, data.get("consents"), "consents", problems, lang, 20)
+    if data.get("letterhead") is not None:
+        p.letterhead = _lenient(LetterheadPart, data["letterhead"], "letterhead", problems, lang)
+    if data.get("terms") is not None:
+        p.terms = _lenient(TermsPart, data["terms"], "terms", problems, lang)
 
     for key in ("notes", "open_questions"):
         values = data.get(key)
@@ -643,8 +670,10 @@ class Runner:
     def club(self, part: ClubPart) -> None:
         if part.currency is not None:
             self.currency(part.currency)
+        if part.address_form is not None:
+            self.address_form(part.address_form)
         look = club_settings.load(self.s, "look", club_settings.ClubLook)
-        given = part.model_dump(exclude_none=True, exclude={"logo_url", "currency"})
+        given = part.model_dump(exclude_none=True, exclude={"logo_url", "currency", "address_form"})
         if not given:
             return
         changes = {k: v for k, v in given.items() if getattr(look, k) != v}
@@ -652,6 +681,39 @@ class Runner:
                     action="update" if changes else "unchanged",
                     before={k: str(getattr(look, k)) for k in changes}, after={k: str(v) for k, v in changes.items()})
         self.change(step, lambda: run(self.ctx, "club_look_update", changes))
+
+    def address_form(self, form: str) -> None:
+        now = club_settings.load(self.s, "address", ClubAddress).form
+        step = Step(section="club", path="club.address_form", name=form, action="update" if form != now else
+                    "unchanged", before={"address_form": now} if form != now else {},
+                    after={"address_form": form} if form != now else {})
+        self.change(step, lambda: run(self.ctx, "own_texts_update", {"address": form}))
+
+    def letterhead(self, part: LetterheadPart) -> None:
+        now = club_letterhead.settings_of(self.s)
+        wanted: dict[str, Any] = {}
+        if part.sender is not None and part.sender != now.sender:
+            wanted["sender"] = part.sender
+        if part.footer is not None and part.footer != now.footer:
+            wanted["footer"] = part.footer
+        step = Step(section="letterhead", path="letterhead", name="", action="update" if wanted else "unchanged",
+                    before={k: "\n".join(getattr(now, k)) if k == "footer" else getattr(now, k) for k in wanted},
+                    after={k: "\n".join(v) if k == "footer" else v for k, v in wanted.items()})
+        self.change(step, lambda: run(self.ctx, "letterhead_settings_update", wanted))
+
+    def terms(self, part: TermsPart) -> None:
+        published = {d.doc: d for d in run(self.ctx, "terms_settings", {}).items}
+        for doc in ("terms", "privacy", "imprint"):
+            url = getattr(part, f"{doc}_url")
+            if url is None:
+                continue
+            now = published[doc]
+            same = now.mode == "link" and now.url == url
+            step = Step(section="terms", path=f"terms.{doc}_url", name=message(f"terms_title_{doc}", self.ctx.lang),
+                        action="unchanged" if same else "update", before={} if same else {"url": now.url},
+                        after={} if same else {"url": url})
+            body = {"doc": doc, "mode": "link", "url": url}
+            self.change(step, lambda body=body: run(self.ctx, "terms_publish", body))  # type: ignore[misc]
 
     def currency(self, code: str) -> None:
         now = club_settings.currency(self.s)
@@ -911,6 +973,10 @@ def _run_all(ctx: Context, p: Parsed, problems: list[Problem], apply: bool) -> S
     drafts = {d.topic: d for d in memory.drafts}
     for path, consent in p.consents:
         r.consent(path, consent, drafts)
+    if p.letterhead is not None:
+        r.letterhead(p.letterhead)
+    if p.terms is not None:
+        r.terms(p.terms)
     logo_url = (p.club.logo_url or "") if p.club else ""
     website = (p.source.website or "") if p.source else ""
     if apply:

@@ -65,7 +65,10 @@
       "api": "API reference",
       "account": "My account",
       "setup": "Setup",
-      "backup": "Backup"
+      "backup": "Backup",
+      "texts": "Texts",
+      "letterhead": "Letterhead",
+      "terms": "Terms"
     },
     "look": {
       "intro": "Name, colours and logo appear on the sign-up portal, the attendance lists, in e-mails and on the website.",
@@ -128,6 +131,124 @@
       "intro": "Every function of Vereinsheim is a command with its own address. Scripts and AI agents read the full description from",
       "filter": "Search commands …",
       "fields": "Fields (* required)"
+    },
+    "texts": {
+      "addressTitle": "Addressing members in German",
+      "addressIntro": "How Vereinsheim's German texts for members, parents and coaches speak to them: e-mails, PDFs, the portal, the coach page. The administration and English texts stay as they are.",
+      "address": {
+        "sie": "Formal (Sie): „Bitte überweisen Sie …“",
+        "du": "Informal (du): „Bitte überweise …“"
+      },
+      "ownTitle": "Own texts",
+      "ownIntro": "Replace a text the club sends or shows with its own words, per language. Plain text with line breaks; placeholders in curly braces are filled in. An empty text keeps the default.",
+      "text": "Text",
+      "language": "Language",
+      "groups": {
+        "mail": "E-mails",
+        "pdf": "PDFs",
+        "portal": "Portal pages",
+        "invite": "Texts with personal links"
+      },
+      "default": "Default",
+      "ownText": "The club's own text",
+      "ownEmpty": "Own text (empty: the default)",
+      "placeholders": "Placeholders:",
+      "required": "required: {0}",
+      "limit": "{0} of {1} characters",
+      "preview": "Preview",
+      "previewTitle": "Preview with made-up values",
+      "reset": "Back to the default",
+      "items": {
+        "pr_mail_subject": "Payment request: subject",
+        "pr_mail_hello": "Payment e-mails: greeting",
+        "pr_mail_fees": "Payment request: text",
+        "pr_mail_subject_reminder1": "Reminder: subject",
+        "pr_mail_reminder1": "Reminder: text",
+        "pr_mail_subject_reminder2": "Second reminder: subject",
+        "pr_mail_reminder2": "Second reminder: text",
+        "prenotice_subject": "Pre-notification: subject",
+        "prenotice_text": "Pre-notification: text",
+        "cp_mail_subject": "Coach statement: subject",
+        "cp_mail_hello": "Coach statement: greeting",
+        "cp_mail_body": "Coach statement: text",
+        "mail_footer_member": "E-mail footer: to members",
+        "mail_footer_contact": "E-mail footer: to contacts (parents)",
+        "doc_footer": "PDF footer line",
+        "own_join_intro": "Sign-up: intro",
+        "own_join_done": "Sign-up: thanks",
+        "own_consent_intro": "Confirmation link: intro",
+        "own_consent_done": "Confirmation link: thanks",
+        "own_invite_join": "Sign-up link",
+        "own_invite_consent": "Confirmation link",
+        "own_invite_cancel": "Cancellation link",
+        "own_invite_password": "Mailbox password link",
+        "own_invite_coach": "Coach link"
+      }
+    },
+    "letterhead": {
+      "headTitle": "Letterhead of every PDF",
+      "intro": "Payment requests, reminders, receipts, pre-notifications, coach statements, the cash book, vouchers and the signed documents all use this letterhead: the logo and colours of the club look, the address below, page numbers and the footer.",
+      "logo": "Logo",
+      "logoAt": {
+        "right": "right",
+        "left": "left",
+        "none": "none"
+      },
+      "window": "Letters in window envelopes",
+      "windowAt": {
+        "off": "no address field",
+        "b": "DIN 5008 form B (address 45 mm from the top)",
+        "a": "DIN 5008 form A (address 27 mm from the top)"
+      },
+      "sender": "The club's address and contact (one line each)",
+      "senderHint": "Empty: the club's address of the fee settings. At most 8 lines of 80 characters.",
+      "senderLine": "Return address above the recipient",
+      "pageNumbers": "Page numbers („Page 1 of 2“)",
+      "colour": "Title and lines in the club's main colour",
+      "footerTitle": "Footer",
+      "footerIntro": "Up to three columns at the foot of every page (not on the page of a Swiss QR-bill), at most 4 lines of 70 characters each.",
+      "column": "Column {0}",
+      "columnExample": {
+        "0": "Board: …",
+        "1": "Bank: … IBAN …",
+        "2": "Register of associations … · Tax number …"
+      },
+      "receiptsTitle": "Receipt numbers",
+      "receiptsIntro": "Receipts are numbered without gaps; here you choose how the number is shown. {'{number}'} is required; {'{year}'} is the year of the payment, {'{box}'} the cash box.",
+      "cashFormat": "Cash receipts (fees)",
+      "pettyFormat": "Petty cash vouchers",
+      "digits": "At least digits",
+      "examples": "Shown as: {0} · {1}",
+      "preview": "Sample letter (PDF)",
+      "previewHint": "The sample shows what is saved; save first."
+    },
+    "terms": {
+      "intro": "Terms of use, privacy notice and imprint: shown at the foot of the portal, the coach page and the website. Write them here (Markdown) or link to the club's own pages. Templates are a start, not legal advice.",
+      "title": {
+        "terms": "Terms of use",
+        "privacy": "Privacy notice",
+        "imprint": "Imprint"
+      },
+      "about": {
+        "terms": "Agreed to on sign-up and on confirmation links; each agreement records the version. A new version asks members again unless it only corrects the wording.",
+        "privacy": "Information only, nobody agrees to it.",
+        "imprint": "Information only, nobody agrees to it."
+      },
+      "published": "Published: version {0} of {1}",
+      "none": "Not published.",
+      "accepted": "{0} members agreed",
+      "modeText": "Own text (Markdown)",
+      "modeLink": "Link to a page",
+      "url": "Address (https://… or a page of this site, /…)",
+      "text": "Text in Markdown",
+      "editorial": "Only the wording is corrected: earlier agreements stay valid",
+      "publish": "Publish new version",
+      "template": "Load template",
+      "templateLoaded": "Template loaded in every language: adapt it, fill in every […] and delete the note at the top before publishing.",
+      "confirmTemplate": "Replace the text in the editor with the template?",
+      "open": "Open",
+      "remove": "Take off",
+      "confirmRemove": "Take this page off the portal, the coach page and the website? Versions and agreements stay for the record."
     }
   },
   "errors": {
@@ -933,7 +1054,6 @@
   },
   "join": {
     "title": "Join {0}",
-    "intro": "Please fill in the form. The club checks it and then confirms your membership. What you enter here cannot be seen by anyone opening this page again.",
     "joinOn": "I want to join on (optional)",
     "guardian": "Parent or guardian",
     "guardianIntro": "For members under 18: who signs up for them and whom the club may contact.",
@@ -942,7 +1062,6 @@
     "message": "Message to the club (optional)",
     "send": "Send sign-up",
     "sentTitle": "Thank you!",
-    "sent": "Your sign-up has reached the club. You will hear from them soon. You can close this page.",
     "invalidTitle": "This link does not work",
     "invalid": "It was used already, has expired or was withdrawn. Please ask the club for a new link.",
     "countryHint": "Two letters, e.g. DE, AT, CH",
@@ -975,10 +1094,8 @@
     "yes": "I agree",
     "no": "I do not agree",
     "hello": "Hello {0}",
-    "intro": "The club asks you to confirm the following texts. You can change your answers later by asking the club.",
     "send": "Send answers",
     "thanks": "Thank you!",
-    "saved": "Your answers are saved. You can close this page.",
     "texts": "Texts",
     "textsIntro": "Texts people agree to or acknowledge: privacy information, club rules, photos. A changed text is published as a new version; members then answer again. Old versions stay for the record.",
     "version": "version {0}",
@@ -1063,7 +1180,8 @@
     "keepDays": "Delete sign-ups not accepted after (days)",
     "returnFeeClause": "The mandate says that bank fees for a return debit the member is responsible for are passed on",
     "duplicateArchived": "An archived former member comes back by joining again on their page (same record and number), not by accepting this sign-up as a new member.",
-    "paymentYes": "agreed to pay by transfer"
+    "paymentYes": "agreed to pay by transfer",
+    "copyInvite": "Copy text with link"
   },
   "brand": {
     "madeWith": "Made with Vereinsheim"
@@ -1384,7 +1502,9 @@
       "fee_settings": "Fee settings",
       "category": "Fee category",
       "rate": "Rate",
-      "consent": "Consent text"
+      "consent": "Consent text",
+      "letterhead": "Letterhead",
+      "terms": "Terms"
     },
     "actions": {
       "create": "new",
@@ -1423,7 +1543,11 @@
       "fees": "Fees",
       "portal": "Sign-up portal",
       "attendance": "Attendance",
-      "messages": "Messages"
+      "messages": "Messages",
+      "address_form": "Address form",
+      "sender": "Address",
+      "footer": "Footer",
+      "url": "Link"
     },
     "fields": {
       "member_no": "Member number",
@@ -2269,7 +2393,8 @@
       "fixedHint": "Entries are never deleted. Text and category can be changed for the days for changes that held when the entry was booked, until a cash count or a reversal; a missing receipt can always be added, a receipt is replaced only on the day of booking and never removed.",
       "tapHint": "Tap an entry to change it, add a receipt or reverse it.",
       "changed": "changed once | changed {n} times",
-      "transferOthers": "A transfer is reversed by someone who keeps both boxes (the other one is not yours or closed)."
+      "transferOthers": "A transfer is reversed by someone who keeps both boxes (the other one is not yours or closed).",
+      "voucher": "Voucher (PDF)"
     },
     "boxes": {
       "add": "Add a cash box",
@@ -2948,5 +3073,9 @@
     "overall": "Overall",
     "linkAnyway": "Link it anyway",
     "makeAnyway": "Make a new date anyway"
+  },
+  "terms": {
+    "read": "Read the terms of use",
+    "notPublished": "The club has not published this page."
   }
 }

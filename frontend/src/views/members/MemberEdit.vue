@@ -398,6 +398,7 @@ const docs = ref<MemberDoc[]>([]);
 const cancelForm = ref<{ notice_on: string; left_on: string; via: "letter" | "email" | "oral"; reason: string; confirm: boolean } | null>(null);
 const cancelEarly = ref(""); // the earliest last day, when the one entered is earlier: confirm to keep it
 const cancelLink = ref("");
+const cancelUntil = ref("");
 const linkState = ref<LinkState | null>(null);
 const takeBackAsk = ref(false);
 
@@ -439,10 +440,11 @@ async function takeBackCancellation(): Promise<void> {
 }
 
 async function makeCancelLink(): Promise<void> {
-  const r = await run(() => api.post<{ path: string }>(`/members/${route.params.id}/cancel-link`));
+  const r = await run(() => api.post<{ path: string; expires_at: string }>(`/members/${route.params.id}/cancel-link`));
   done.value = false; // a link is no saved change
   if (r) {
     cancelLink.value = `${publicBase()}${r.path}`;
+    cancelUntil.value = r.expires_at?.slice(0, 10) ?? "";
     await run(loadDocs);
     done.value = false;
   }
@@ -625,7 +627,12 @@ watch(
         <button type="button" @click="startCancel">{{ t("members.cancelEnter") }}</button>
         <button v-if="modules.portal" type="button" :disabled="busy" @click="makeCancelLink">{{ t(linkState?.open ? "members.cancelLinkNew" : "members.cancelLink") }}</button>
       </div>
-      <CopyLink v-if="cancelLink" :link="cancelLink" :intro="t('members.cancelLinkMade')" />
+      <CopyLink
+        v-if="cancelLink"
+        :link="cancelLink"
+        :intro="t('members.cancelLinkMade')"
+        :invite="{ code: 'own_invite_cancel', first_name: loaded?.first_name ?? '', lang: loaded?.language ?? '', valid_until: cancelUntil }"
+      />
       <p v-if="linkState?.open && !loaded?.left_on && !loaded?.withdrawn_on" class="muted small">
         {{ t("members.cancelLinkOpen", [formatDay(linkState.created_at?.slice(0, 10), locale), formatDay(linkState.expires_at?.slice(0, 10), locale)]) }}
         <button type="button" class="link" :disabled="busy" @click="revokeCancelLink">{{ t("members.cancelLinkRevoke") }}</button>

@@ -57,6 +57,7 @@ const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean
 const open = ref<Detail | null>(null);
 const label = ref("");
 const fresh = ref("");
+const freshUntil = ref("");
 const joinedOn = ref("");
 const { error, busy, run } = useAction();
 const linkState = (l: Link) =>
@@ -79,6 +80,7 @@ const create = () =>
   run(async () => {
     const made = await api.post<Link>("/portal/links", { label: label.value });
     fresh.value = `${publicBase()}${made.path}`;
+    freshUntil.value = made.expires_at?.slice(0, 10) ?? "";
     label.value = "";
     await load();
   });
@@ -124,7 +126,7 @@ onMounted(() => run(load));
         <input v-model="label" maxlength="200" :placeholder="t('portal.labelPlaceholder')" :aria-label="t('portal.label')" />
         <button class="primary" type="submit" :disabled="busy">{{ t("portal.make") }}</button>
       </div>
-      <CopyLink v-if="fresh" :link="fresh" :intro="t('portal.copyNow')" />
+      <CopyLink v-if="fresh" :link="fresh" :intro="t('portal.copyNow')" :invite="{ code: 'own_invite_join', valid_until: freshUntil }" />
     </form>
 
     <section v-if="open" class="card stack">

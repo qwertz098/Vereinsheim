@@ -10,14 +10,20 @@ import AdminUsers from "./settings/AdminUsers.vue";
 import ApiReference from "./settings/ApiReference.vue";
 import ApiTokens from "./settings/ApiTokens.vue";
 import BackupSettings from "./settings/BackupSettings.vue";
+import LetterheadSettings from "./settings/LetterheadSettings.vue";
 import LookSettings from "./settings/LookSettings.vue";
 import ModuleSettings from "./settings/ModuleSettings.vue";
 import SetupView from "./settings/SetupView.vue";
+import TermsSettings from "./settings/TermsSettings.vue";
+import TextsSettings from "./settings/TextsSettings.vue";
 
 const { t } = useI18n();
 const route = useRoute();
 const tabs = {
   look: LookSettings,
+  texts: TextsSettings,
+  letterhead: LetterheadSettings,
+  terms: TermsSettings,
   setup: SetupView,
   modules: ModuleSettings,
   admins: AdminUsers,
@@ -28,7 +34,7 @@ const tabs = {
 } as const;
 type Tab = keyof typeof tabs;
 // what each tab needs (backend app/roles.py); the others are for every account
-const needs: Partial<Record<Tab, string>> = { look: "club", setup: "club", modules: "club", admins: "club", backup: "backup" };
+const needs: Partial<Record<Tab, string>> = { look: "club", texts: "club", letterhead: "club", terms: "club", setup: "club", modules: "club", admins: "club", backup: "backup" };
 const shown = computed(() => (Object.keys(tabs) as Tab[]).filter((name) => can(needs[name] ?? "any")));
 const tab = computed<Tab>(() => {
   const value = route.params.tab;

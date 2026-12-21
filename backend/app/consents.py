@@ -26,6 +26,7 @@ from .members import member_current
 from .models import Consent, ConsentText, Member, utcnow
 from .schemas import ById, Empty, In, Ok, Out
 
+TERMS_TOPIC = "terms"  # the terms of use (terms.py publishes them; the generic editor does not)
 Topic = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{1,30}$")]
 Via = Literal["portal", "link", "admin", "coach", "paper"]
 
@@ -149,8 +150,10 @@ def consent_text_publish(ctx: Context, p: TextIn) -> TextOut:
     if unknown:
         raise CommandError("unknown_language", 400, ", ".join(sorted(unknown)))
     topic = p.topic
+    if topic == TERMS_TOPIC:
+        raise CommandError("terms_reserved", 400)
     if topic is None:
-        taken = set(s.scalars(select(ConsentText.topic).distinct()))
+        taken = set(s.scalars(select(ConsentText.topic).distinct())) | {TERMS_TOPIC}
         first = p.content.get(DEFAULT) or next(iter(p.content.values()))
         topic = _topic_from(first.title, taken)
     version = (s.scalar(select(func.max(ConsentText.version)).where(ConsentText.topic == topic)) or 0) + 1

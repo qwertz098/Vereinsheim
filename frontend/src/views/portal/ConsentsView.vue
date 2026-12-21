@@ -106,6 +106,21 @@ async function copy(text: string): Promise<void> {
   copied.value = text;
 }
 
+/** The text to send with a member's link (Settings › Texts: the club's own or the default), link put in. */
+async function copyInvite(l: { name: string; url: string }): Promise<void> {
+  const out = await run(() => api.post<{ text: string }>("/club/texts/invite", {
+    code: "own_invite_consent", link: l.url, first_name: l.name.split(" ")[0],
+    valid_until: new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10),
+  }));
+  if (!out) return;
+  try {
+    await navigator.clipboard.writeText(out.text);
+    copied.value = `text:${l.url}`;
+  } catch {
+    window.prompt(t("portal.copyInvite"), out.text); // no clipboard: the text to select by hand
+  }
+}
+
 function toggleAll(on: boolean): void {
   chosen.clear();
   if (on) overview.value?.missing.forEach((m) => chosen.add(m.member_id));
@@ -197,6 +212,7 @@ onMounted(() => run(load));
           <strong>{{ l.name }}</strong>
           <code>{{ l.url }}</code>
           <button type="button" @click="copy(l.url)">{{ copied === l.url ? t("portal.copied") : t("portal.copy") }}</button>
+          <button type="button" @click="copyInvite(l)">{{ copied === `text:${l.url}` ? t("portal.copied") : t("portal.copyInvite") }}</button>
         </div>
       </div>
     </section>

@@ -16,7 +16,7 @@ def _example(documents: str, note: str, question: str, guess: str) -> str:
   "source": {"website": "https://www.tsv-beispiel.de", "documents": [""" + documents + """]},
   "club": {"name": "TSV Beispielstadt 1898 e. V.", "short_name": "TSV Beispielstadt",
            "primary": "#1f5fa8", "accent": "#f2b632", "logo_url": "https://www.tsv-beispiel.de/logo.png",
-           "currency": "EUR"},
+           "currency": "EUR", "address_form": "du"},
   "contacts": {"contact": "Erika Mustermann", "deputy": "Max Mustermann"},
   "departments": [
     {"name": "Turnen", "description": "Kinder- und Erwachsenenturnen", "contact": "Erika Mustermann",
@@ -41,6 +41,9 @@ def _example(documents: str, note: str, question: str, guess: str) -> str:
     {"topic": "photos", "required": false,
      "content": {"de": {"title": "Fotos", "body": "Ich bin einverstanden, dass …"}}}
   ],
+  "letterhead": {"sender": "Sportplatzweg 1\\n12345 Beispielstadt\\ninfo@tsv-beispiel.de",
+                 "footer": ["Vorstand: Erika Mustermann, Max Mustermann", "Amtsgericht Beispielstadt VR 1234"]},
+  "terms": {"privacy_url": "https://www.tsv-beispiel.de/datenschutz", "imprint_url": "https://www.tsv-beispiel.de/impressum"},
   "notes": [""" + note + """],
   "open_questions": [""" + question + """],
   "guesses": [{"path": "club.accent", "note": """ + guess + """}]
@@ -57,7 +60,7 @@ EXAMPLES = {
 _FIELDS_EN = """format "vereinsheim-setup", version 1
 source: website (https://…), documents [file names], made_on
 club: name (≤ 120 characters), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…),
-      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …)
+      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …), address_form ("sie" or "du")
 contacts: contact, deputy ("First Last")
 departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
@@ -72,13 +75,15 @@ fees.rates[]: kind ("person", "family", "admission"), department, category, amou
               per ("period", "month", "quarter", "half_year", "year"; admission: "once"), valid_from (yyyy-mm-dd)
 consents[]: topic (lower case letters, digits, _), required (true or false),
             content {"de" / "en": {title (≤ 200), body (≤ 20 000)}}
+letterhead: sender (≤ 8 lines, \\n between them), footer [≤ 3 columns, ≤ 4 lines each]
+terms: terms_url, privacy_url, imprint_url (https://…)
 modules: fees, portal, attendance, messages (true or false)
 notes[], open_questions[] (≤ 1000 characters each), guesses[]: path, note"""
 
 _FIELDS_DE = """format "vereinsheim-setup", version 1
 source: website (https://…), documents [Dateinamen], made_on
 club: name (≤ 120 Zeichen), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…),
-      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …)
+      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …), address_form ("sie" oder "du")
 contacts: contact, deputy („Vorname Nachname“)
 departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
@@ -93,6 +98,8 @@ fees.rates[]: kind ("person", "family", "admission"), department, category, amou
               per ("period", "month", "quarter", "half_year", "year"; Aufnahme: "once"), valid_from (JJJJ-MM-TT)
 consents[]: topic (Kleinbuchstaben, Ziffern, _), required (true oder false),
             content {"de" / "en": {title (≤ 200), body (≤ 20 000)}}
+letterhead: sender (≤ 8 Zeilen, \\n dazwischen), footer [≤ 3 Spalten, je ≤ 4 Zeilen]
+terms: terms_url, privacy_url, imprint_url (https://…)
 modules: fees, portal, attendance, messages (true oder false)
 notes[], open_questions[] (je ≤ 1000 Zeichen), guesses[]: path, note"""
 
@@ -111,7 +118,8 @@ before anything is applied.
 3. Club: name, short name and colours (#rrggbb). Ask me which currency the club charges its fees in if the material
    does not show it, and give it as "club.currency" (ISO 4217 code: EUR, CHF, GBP, USD, …). In "club.logo_url" the
    full address (https://…) of the best logo file you find (SVG or PNG, at most 200 KB); the board downloads it and
-   uploads it in Vereinsheim.
+   uploads it in Vereinsheim. "club.address_form": "du" if the club's German texts address members informally (du,
+   dein), "sie" if formally (Sie, Ihr); leave it out if the material does not show it.
 4. Departments with their training groups; "groups" at the top level are groups without a department. Descriptions
    at most 500 characters (training times, place).
 5. Fees ("fees"):
@@ -141,7 +149,10 @@ before anything is applied.
    "privacy", "rules", "photos" or "data_use"; left out, Vereinsheim makes it from the title. "required": true only if
    members must agree to it. The drafts are not published automatically; the board reads and publishes them. If the
    club has no text, you may write a short draft and list it in "guesses". This is no legal advice.
-8. "modules" only if I tell you which parts of Vereinsheim the club wants to use.
+8. "letterhead": the club's postal address and contact as printed on its letters ("sender", one line each) and up
+   to three footer columns ("footer": board, bank, register and tax number), only as the club publishes them (the
+   imprint usually has them). "terms": the addresses of the club's own pages with terms of use, privacy notice and
+   imprint, if it has them. "modules" only if I tell you which parts of Vereinsheim the club wants to use.
 9. Member data does not belong here. Do not ask for member lists, addresses or bank data of members, and do not use
    them: the member list is imported in Vereinsheim itself (Settings › Setup, with a template for Excel or
    LibreOffice). If I paste personal data of members, remind me of that.
@@ -171,7 +182,9 @@ einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
 3. Verein: Name, Kurzname und Farben (#rrggbb). Frag mich, in welcher Währung der Verein seine Beiträge erhebt,
    wenn das Material es nicht zeigt, und gib sie als "club.currency" an (ISO-4217-Code: EUR, CHF, GBP, USD, …). In
    "club.logo_url" die vollständige Adresse (https://…) der besten Logo-Datei, die du findest (SVG oder PNG,
-   höchstens 200 KB); der Vorstand lädt sie herunter und in Vereinsheim hoch.
+   höchstens 200 KB); der Vorstand lädt sie herunter und in Vereinsheim hoch. "club.address_form": "du", wenn die
+   Texte des Vereins Mitglieder duzen (du, dein), "sie", wenn sie siezen (Sie, Ihr); weglassen, wenn das Material es
+   nicht zeigt.
 4. Bereiche (Abteilungen) mit ihren Trainingsgruppen; "groups" auf oberster Ebene sind Gruppen ohne Bereich.
    Beschreibungen höchstens 500 Zeichen (Trainingszeiten, Ort).
 5. Beiträge ("fees"):
@@ -203,7 +216,11 @@ einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
    "required": true nur, wenn Mitglieder zustimmen müssen. Die Entwürfe werden nicht automatisch veröffentlicht; der
    Vorstand liest und veröffentlicht sie. Hat der Verein keinen Text, darfst du einen kurzen Entwurf schreiben und
    ihn in "guesses" aufführen. Das ist keine Rechtsberatung.
-8. "modules" nur, wenn ich dir sage, welche Teile von Vereinsheim der Verein nutzen will.
+8. "letterhead": Anschrift und Kontakt des Vereins, wie sie auf seinen Briefen stehen ("sender", je Zeile eins), und
+   bis zu drei Spalten für die Fußzeile ("footer": Vorstand, Bank, Registergericht und Steuernummer), nur wie der
+   Verein sie veröffentlicht (meist im Impressum). "terms": die Adressen der eigenen Seiten des Vereins mit
+   Nutzungsbedingungen, Datenschutzhinweisen und Impressum, wenn es sie gibt. "modules" nur, wenn ich dir sage, welche
+   Teile von Vereinsheim der Verein nutzen will.
 9. Mitgliederdaten gehören nicht hierher. Frag nicht nach Mitgliederlisten, Adressen oder Bankdaten von Mitgliedern
    und verwende sie nicht: Die Mitgliederliste wird in Vereinsheim selbst eingelesen (Einstellungen › Einrichten, mit
    einer Vorlage für Excel oder LibreOffice). Füge ich personenbezogene Daten von Mitgliedern ein, erinnere mich

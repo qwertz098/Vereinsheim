@@ -5,6 +5,7 @@ import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api, call } from "../../api";
+import CopyLink from "../../components/CopyLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
@@ -14,7 +15,7 @@ import { type Boxes, copy, type Mailbox, slug } from "./types";
 const { t, d } = useI18n();
 const boxes = ref<Boxes | null>(null);
 const creating = ref<{ member: MemberHit; local: string; quota_mb: number | null } | null>(null);
-const secret = ref<{ address: string; password?: string; link?: string } | null>(null);
+const secret = ref<{ address: string; password?: string; link?: string; first?: string } | null>(null);
 const deleting = ref<{ address: string; typed: string; member_id?: number; local?: string } | null>(null);
 const { error, busy, run } = useAction();
 
@@ -53,10 +54,14 @@ const newPassword = (b: Mailbox) =>
     secret.value = await api.post<{ address: string; password: string }>(`/mail/mailboxes/${b.member_id}/password`);
   });
 
+function inDays(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
 const makeLink = (b: Mailbox) =>
   run(async () => {
     const r = await api.post<{ address: string; path: string }>(`/mail/mailboxes/${b.member_id}/link`);
-    secret.value = { address: r.address, link: `${window.location.origin}${r.path}` };
+    secret.value = { address: r.address, link: `${window.location.origin}${r.path}`, first: b.member_name.split(" ")[0] };
   });
 
 const remove = () =>
@@ -84,8 +89,11 @@ const server = (b: Mailbox) => t(`mail.mailboxes.server.${b.on_server}`);
       <p class="secret"><code>{{ secret.password }}</code> <button type="button" @click="copy(secret.password)">{{ t("mail.copy") }}</button></p>
     </template>
     <template v-else-if="secret.link">
-      <p>{{ t("mail.mailboxes.linkOnce", [secret.address]) }}</p>
-      <p class="secret"><code>{{ secret.link }}</code> <button type="button" @click="copy(secret.link)">{{ t("mail.copy") }}</button></p>
+      <CopyLink
+        :link="secret.link"
+        :intro="t('mail.mailboxes.linkOnce', [secret.address])"
+        :invite="{ code: 'own_invite_password', first_name: secret.first, address: secret.address, valid_until: inDays(7) }"
+      />
     </template>
     <button type="button" @click="secret = null">{{ t("mail.mailboxes.noted") }}</button>
   </section>

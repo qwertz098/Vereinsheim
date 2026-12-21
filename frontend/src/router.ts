@@ -24,6 +24,8 @@ export const router = createRouter({
     { path: "/mail-password", name: "mail-password", component: () => import("./views/public/MailPasswordView.vue") },
     { path: "/unsubscribe", name: "unsubscribe", component: () => import("./views/public/UnsubscribeView.vue") },
     { path: "/cancel", name: "cancel", component: () => import("./views/public/CancelView.vue") },
+    // the club's terms of use, privacy notice and imprint (a page of their own; "terms" is a reserved name)
+    { path: "/terms/:doc", name: "terms", component: () => import("./views/public/TermsView.vue") },
     {
       path: "/admin",
       component: () => import("./views/AdminLayout.vue"),

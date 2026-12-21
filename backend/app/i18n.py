@@ -3,18 +3,29 @@
 English is the base, German the first translation and always complete (`tests/test_basics.py`). The web app shows
 these texts as they come (the request's Accept-Language picks the language), so they exist only here. A missing
 language falls back to English. Another language is one more key per entry, nothing else.
+
+Address form (Du/Sie, decisions 2026-12-21 "Individueller Touch"): German texts that speak to members, parents and
+coaches (e-mails, PDFs, errors of their pages) are written formally ("de": Sie) and have an informal variant under
+"de@du" where the wording differs. The club's setting (owntexts.py, setting "address") is put into `ADDRESS` for the
+work of a command (commands.run) or a background job (worker.py); `message` then takes the variant. Texts for the
+board stay as they are (informal, no variant). `MEMBER_FACING` names the texts members read; tests/test_owntexts.py
+checks that each of them has both forms or is neutral.
 """
 
 import re
+from contextvars import ContextVar
 from typing import Any
 
 from .dates import shown
 from .i18n_mail import MAIL_MESSAGES
+from .i18n_own import INFORMAL, OWN_MESSAGES
 from .i18n_pay import PAY_MESSAGES
 from .i18n_reports import REPORT_MESSAGES
 
 LANGUAGES = ("en", "de")
 DEFAULT = "en"
+FORMS = ("sie", "du")  # how German texts address members: formally (the default) or informally
+ADDRESS: ContextVar[str] = ContextVar("vh_address", default="sie")
 
 MESSAGES: dict[str, dict[str, str]] = {
     "not_found": {"en": "Not found.", "de": "Nicht gefunden."},
@@ -586,7 +597,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "consent_required": {
         "en": "Please agree to “{0}”; without it the club cannot take you in.",
-        "de": "Bitte „{0}“ zustimmen; ohne diese Zustimmung kann der Verein dich nicht aufnehmen.",
+        "de": "Bitte „{0}“ zustimmen; ohne diese Zustimmung kann der Verein Sie nicht aufnehmen.",
     },
     "consent_required_member": {
         "en": "Please agree to “{0}”; the club needs this agreement from every member.",
@@ -770,11 +781,11 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "mail_footer_member": {
         "en": "You receive this message as a member of {0}.",
-        "de": "Du erhältst diese Nachricht als Mitglied von {0}.",
+        "de": "Sie erhalten diese Nachricht als Mitglied von {0}.",
     },
     "mail_footer_contact": {
         "en": "You receive this message as a contact of {0} at {1}.",
-        "de": "Du erhältst diese Nachricht als Kontakt von {0} bei {1}.",
+        "de": "Sie erhalten diese Nachricht als Kontakt von {0} bei {1}.",
     },
     "mail_footer_also": {"en": "Also for: {0}", "de": "Auch für: {0}"},
     "mail_unsubscribe": {
@@ -937,7 +948,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "doc_withdrawal_effect": {
         "en": "The membership was to begin on {0}. It was cancelled before it began and does not take effect: no "
               "fees and no admission fee are charged for it.",
-        "de": "Die Mitgliedschaft sollte am {0} beginnen. Sie wurde vor Beginn gekündigt und wird nicht wirksam: "
+        "de": "Die Mitgliedschaft sollte am {0} beginnen, wurde aber vor Beginn gekündigt und wird nicht wirksam: "
               "Dafür werden weder Beiträge noch Aufnahmegebühr berechnet.",
     },
     "doc_addressee": {"en": "Addressed to", "de": "Empfänger"},
@@ -1278,6 +1289,12 @@ def _merge_module_texts() -> None:
 
 
 _merge_module_texts()
+for _code, _texts in OWN_MESSAGES.items():
+    if _code in MESSAGES:
+        raise RuntimeError(f"duplicate message {_code}")
+    MESSAGES[_code] = _texts
+for _code, _informal in INFORMAL.items():
+    MESSAGES[_code]["de@du"] = _informal  # a KeyError here: the variant names a text that is gone
 
 
 def lang_of(accept_language: str | None) -> str:
@@ -1335,9 +1352,36 @@ def validation_text(error: Any, lang: str) -> str:
     return message(code, lang, value)
 
 
-def message(code: str, lang: str, *args: Any) -> str:
+def template(code: str, lang: str, form: str | None = None) -> str:
+    """The text of `code` in `lang` before its arguments go in: the informal variant ("de@du") when the address form
+    (`form`, else the one of the work in progress) is "du" and the text has one."""
     texts = MESSAGES.get(code)
     if texts is None:
         return code
-    template = texts.get(lang) or texts[DEFAULT]
-    return template.format(*(_shown(a, lang) for a in args)) if args else template
+    if (form or ADDRESS.get()) == "du" and (informal := texts.get(f"{lang}@du")):
+        return informal
+    return texts.get(lang) or texts[DEFAULT]
+
+
+def message(code: str, lang: str, *args: Any, form: str | None = None) -> str:
+    text = template(code, lang, form)
+    if code not in MESSAGES:
+        return code
+    return text.format(*(_shown(a, lang) for a in args)) if args else text
+
+
+# Texts members, parents and coaches read (e-mails, PDFs for them, their pages): codes and code prefixes. Each has both
+# address forms or is neutral (tests/test_owntexts.py); texts for the board are not listed.
+MEMBER_FACING_PREFIXES = ("doc_", "pr_", "prenotice", "receipt_", "qrb_", "cp_mail_", "cp_pdf_", "cp_coach_",
+                          "mail_footer_", "mail_unsubscribe", "own_", "terms_", "voucher_", "lh_")
+MEMBER_FACING_CODES = frozenset({
+    "consent_required", "consent_required_member", "consent_outdated", "nothing_answered", "guardian_required",
+    "link_invalid", "signature_required", "signer_required", "mandate_required", "payment_consent_required",
+    "holder_signature_required", "account_holder_not_signer", "whatsapp_no_phone", "coach_pin_required",
+    "coach_pin_wrong", "coach_pin_locked", "att_not_own_group", "att_helper_messages", "att_message_limit",
+    "att_too_old", "att_no_duty", "att_board_cancelled", "deleted_person", "method_cash",
+})
+
+
+def member_facing(code: str) -> bool:
+    return code in MEMBER_FACING_CODES or code.startswith(MEMBER_FACING_PREFIXES)

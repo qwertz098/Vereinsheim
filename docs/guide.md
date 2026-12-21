@@ -442,7 +442,8 @@ before anything is applied.
 3. Club: name, short name and colours (#rrggbb). Ask me which currency the club charges its fees in if the material
    does not show it, and give it as "club.currency" (ISO 4217 code: EUR, CHF, GBP, USD, …). In "club.logo_url" the
    full address (https://…) of the best logo file you find (SVG or PNG, at most 200 KB); the board downloads it and
-   uploads it in Vereinsheim.
+   uploads it in Vereinsheim. "club.address_form": "du" if the club's German texts address members informally (du,
+   dein), "sie" if formally (Sie, Ihr); leave it out if the material does not show it.
 4. Departments with their training groups; "groups" at the top level are groups without a department. Descriptions
    at most 500 characters (training times, place).
 5. Fees ("fees"):
@@ -472,7 +473,10 @@ before anything is applied.
    "privacy", "rules", "photos" or "data_use"; left out, Vereinsheim makes it from the title. "required": true only if
    members must agree to it. The drafts are not published automatically; the board reads and publishes them. If the
    club has no text, you may write a short draft and list it in "guesses". This is no legal advice.
-8. "modules" only if I tell you which parts of Vereinsheim the club wants to use.
+8. "letterhead": the club's postal address and contact as printed on its letters ("sender", one line each) and up
+   to three footer columns ("footer": board, bank, register and tax number), only as the club publishes them (the
+   imprint usually has them). "terms": the addresses of the club's own pages with terms of use, privacy notice and
+   imprint, if it has them. "modules" only if I tell you which parts of Vereinsheim the club wants to use.
 9. Member data does not belong here. Do not ask for member lists, addresses or bank data of members, and do not use
    them: the member list is imported in Vereinsheim itself (Settings › Setup, with a template for Excel or
    LibreOffice). If I paste personal data of members, remind me of that.
@@ -485,7 +489,7 @@ The fields (all optional, keys in English):
 format "vereinsheim-setup", version 1
 source: website (https://…), documents [file names], made_on
 club: name (≤ 120 characters), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…),
-      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …)
+      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …), address_form ("sie" or "du")
 contacts: contact, deputy ("First Last")
 departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
@@ -500,6 +504,8 @@ fees.rates[]: kind ("person", "family", "admission"), department, category, amou
               per ("period", "month", "quarter", "half_year", "year"; admission: "once"), valid_from (yyyy-mm-dd)
 consents[]: topic (lower case letters, digits, _), required (true or false),
             content {"de" / "en": {title (≤ 200), body (≤ 20 000)}}
+letterhead: sender (≤ 8 lines, \n between them), footer [≤ 3 columns, ≤ 4 lines each]
+terms: terms_url, privacy_url, imprint_url (https://…)
 modules: fees, portal, attendance, messages (true or false)
 notes[], open_questions[] (≤ 1000 characters each), guesses[]: path, note
 
@@ -510,7 +516,7 @@ Example (only the shape: its club, people and bank data are made up and never be
   "source": {"website": "https://www.tsv-beispiel.de", "documents": ["Flyer 2026.pdf", "Fee rules.pdf"]},
   "club": {"name": "TSV Beispielstadt 1898 e. V.", "short_name": "TSV Beispielstadt",
            "primary": "#1f5fa8", "accent": "#f2b632", "logo_url": "https://www.tsv-beispiel.de/logo.png",
-           "currency": "EUR"},
+           "currency": "EUR", "address_form": "du"},
   "contacts": {"contact": "Erika Mustermann", "deputy": "Max Mustermann"},
   "departments": [
     {"name": "Turnen", "description": "Kinder- und Erwachsenenturnen", "contact": "Erika Mustermann",
@@ -535,6 +541,9 @@ Example (only the shape: its club, people and bank data are made up and never be
     {"topic": "photos", "required": false,
      "content": {"de": {"title": "Fotos", "body": "Ich bin einverstanden, dass …"}}}
   ],
+  "letterhead": {"sender": "Sportplatzweg 1\n12345 Beispielstadt\ninfo@tsv-beispiel.de",
+                 "footer": ["Vorstand: Erika Mustermann, Max Mustermann", "Amtsgericht Beispielstadt VR 1234"]},
+  "terms": {"privacy_url": "https://www.tsv-beispiel.de/datenschutz", "imprint_url": "https://www.tsv-beispiel.de/impressum"},
   "notes": ["The fee rules of 2024 are the newest found."],
   "open_questions": ["Since when does the department fee for Turnen apply?"],
   "guesses": [{"path": "club.accent", "note": "taken from the logo"}]

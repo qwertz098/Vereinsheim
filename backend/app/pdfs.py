@@ -3,6 +3,12 @@ the cancellation (or withdrawal) of a membership; payment requests with a QR cod
 QR-bill's payment part. Pure functions: data in, PDF bytes out; the callers store them in
 the file store.
 
+Every document carries the club's letterhead (`Letterhead`, made from the settings by letterhead.py): logo, name and
+address, optionally a DIN 5008 address field for window envelopes (form A or B, with fold marks), a footer of up to
+three columns (board, bank, register), page numbers "Page 1 of 3" and the club's colour. The Swiss QR-bill's payment
+part is drawn after its own rules in Arimo (OFL; the design of Liberation Sans 2, which the Style Guide names), and no
+footer stands on its page.
+
 A signature is kept as strokes (lists of points, 0..1 of the pad's width and height) and drawn as lines, so it is sharp
 at any size and needs no image; a name typed instead of a drawn signature is printed as such. The club's logo is drawn
 when it is a PNG or JPEG. The font (IBM Plex Sans, SIL Open Font License, app/fonts/) is embedded: Latin, Greek and
@@ -28,6 +34,7 @@ log = logging.getLogger(__name__)
 
 FONTS = Path(__file__).parent / "fonts"
 REGULAR, BOLD = "Plex", "Plex-SemiBold"
+SWISS, SWISS_BOLD = "Arimo", "Arimo-Bold"  # the payment part of the QR-bill (Style Guide: Arial, Helvetica, Liberation)
 _glyphs: set[int] = set()
 
 # A logo is at most 200 KB, but a small PNG can claim a huge picture; Pillow refuses more than this many pixels.
@@ -41,6 +48,8 @@ def _fonts() -> None:
         regular = TTFont(REGULAR, str(FONTS / "IBMPlexSans-Regular.ttf"))
         pdfmetrics.registerFont(regular)
         pdfmetrics.registerFont(TTFont(BOLD, str(FONTS / "IBMPlexSans-SemiBold.ttf")))
+        pdfmetrics.registerFont(TTFont(SWISS, str(FONTS / "Arimo-Regular.ttf")))
+        pdfmetrics.registerFont(TTFont(SWISS_BOLD, str(FONTS / "Arimo-Bold.ttf")))
         _glyphs.update(regular.face.charToGlyph)
 
 
@@ -182,14 +191,33 @@ class SwissPart:
 
 
 @dataclass
+class Letterhead:
+    """The club's letterhead, the same on every document (letterhead.py makes it from the settings)."""
+
+    name: str
+    logo: bytes | None = None  # PNG or JPEG
+    logo_position: str = "right"  # right | left | none
+    sender: list[str] = field(default_factory=list)  # the club's address and contact lines, beside or under the name
+    sender_line: str = ""  # the return address above the recipient in a window envelope (one short line)
+    window: str = ""  # "" (no address field), "a" or "b": DIN 5008 form A or B
+    footer_columns: list[list[str]] = field(default_factory=list)  # at most 3 columns of short lines
+    page_numbers: bool = True
+    colour: str = ""  # #rrggbb for the title and the rule under the head; "" black
+
+
+@dataclass
 class Document:
     title: str
     club: str
-    logo: bytes | None = None  # PNG or JPEG
+    logo: bytes | None = None  # PNG or JPEG (used when there is no `letterhead`)
     sections: list[Section] = field(default_factory=list)
     footer: str = ""
     transliteration_note: str = ""  # printed at the end when a name had to be transliterated
     swiss: SwissPart | None = None  # the QR-bill's payment part at the foot of the last page
+    letterhead: Letterhead | None = None  # None: the club's name and logo only
+    recipient: list[str] = field(default_factory=list)  # a letter's address: in the window, else under `to`
+    to: str = ""  # the heading of the address without a window ("To")
+    page_label: str = ""  # "Page {0} of": the total follows; "" numbers pages without the total
 
 
 @dataclass
@@ -202,6 +230,21 @@ class Rendered:
 TOP, BOTTOM, MARGIN = 22 * mm, 26 * mm, 22 * mm
 LABEL_W = 52 * mm
 LINE = 5 * mm
+FOOT_LINE = 3.2 * mm  # a line of the footer columns
+
+# DIN 5008 address fields (from the top of the page): where the field begins, the height of its zone for notes and
+# the return address, where the text begins after it, and the fold marks
+WINDOW = {"a": {"top": 27 * mm, "notes": 12.7 * mm, "text": 80.5 * mm, "folds": (87 * mm, 192 * mm)},
+          "b": {"top": 45 * mm, "notes": 17.7 * mm, "text": 98.5 * mm, "folds": (105 * mm, 210 * mm)}}
+WINDOW_LEFT, WINDOW_WIDTH, WINDOW_HEIGHT = 20 * mm, 85 * mm, 45 * mm
+INFO_LEFT = 125 * mm  # DIN 5008 information block, beside the address field
+
+
+def _hex(colour: str) -> tuple[float, float, float] | None:
+    if len(colour) != 7 or not colour.startswith("#"):
+        return None
+    n = int(colour[1:], 16)
+    return ((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255
 
 
 class _Writer:
@@ -212,21 +255,37 @@ class _Writer:
         self.c.setTitle(doc.title)
         self.c.setAuthor(doc.club)
         self.c.setCreator("Vereinsheim")
-        self.doc = doc
         self.width, self.height = A4
-        self.left, self.right = MARGIN, self.width - MARGIN
-        self.y = self.height - TOP
-        self.page = 1
+        self.page = 0
+        self.doc_no = 0  # documents in this file (each counts its own pages)
         self.dry = False  # measuring: move down without drawing
         self.lines: list[tuple[int, str]] = []
         self.transliterated = False
+        self.begin(doc)
+
+    def begin(self, doc: Document) -> None:
+        """Start a document on a new page (the first one, or the next of several in one file)."""
+        self.doc = doc
+        self.lh = doc.letterhead or Letterhead(name=doc.club, logo=doc.logo)
+        self.window = self.lh.window if doc.recipient else ""  # only letters get the address field
+        self.left = 25 * mm if self.window else MARGIN
+        self.right = self.width - (20 * mm if self.window else MARGIN)
+        lines = max((len(c) for c in self.lh.footer_columns), default=0)
+        self.bottom = BOTTOM + lines * FOOT_LINE + (2 * mm if lines else 0)
+        self.y = self.height - TOP
+        self.page += 1
+        self.doc_page = 1
+        self.doc_no += 1
 
     # drawing primitives (skipped while measuring)
 
-    def text(self, x: float, value: str, font: str = REGULAR, size: float = 10, gray: float = 0) -> None:
+    def text(self, x: float, value: str, font: str = REGULAR, size: float = 10, gray: float = 0,
+             coloured: bool = False) -> None:
         if not self.dry:
             self.c.setFont(font, size)
             self.c.setFillGray(gray)
+            if coloured:
+                self.colour()
             self.c.drawString(x, self.y, value)
             self.c.setFillGray(0)
             self.lines.append((self.page, value))
@@ -237,7 +296,7 @@ class _Writer:
         return shown
 
     def need(self, space: float) -> None:
-        if self.y - space < BOTTOM:
+        if self.y - space < self.bottom:
             self.new_page()
 
     def new_page(self) -> None:
@@ -247,42 +306,155 @@ class _Writer:
         self.footer()
         self.c.showPage()
         self.page += 1
+        self.doc_page += 1
         self.y = self.height - TOP
 
+    def colour(self) -> None:
+        rgb = _hex(self.lh.colour)
+        if rgb:
+            self.c.setFillColorRGB(*rgb)
+            self.c.setStrokeColorRGB(*rgb)
+
     def footer(self) -> None:
+        """The footer columns, the footer line and the page number ("Page 2 of" and the total, a form drawn once the
+        document's last page is known)."""
+        c = self.c
+        columns = [col for col in self.lh.footer_columns if col][:3]
+        if columns:
+            top = 14 * mm + 4 * mm + max(len(col) for col in columns) * FOOT_LINE
+            c.setLineWidth(0.4)
+            c.setStrokeGray(0.75)
+            self.colour()
+            c.line(self.left, top, self.right, top)
+            c.setStrokeGray(0)
+            c.setFillGray(0.3)
+            width = (self.right - self.left) / len(columns)
+            for i, col in enumerate(columns):
+                y = top - 3.2 * mm
+                for line in col:
+                    shown = self.clean(line)
+                    while shown and pdfmetrics.stringWidth(shown, REGULAR, 7) > width - 2 * mm:
+                        shown = shown[:-1]
+                    c.setFont(REGULAR, 7)
+                    c.drawString(self.left + i * width, y, shown)
+                    self.lines.append((self.page, shown))
+                    y -= FOOT_LINE
+        c.setFillGray(0.4)
         if self.doc.footer:
-            self.c.setFont(REGULAR, 7.5)
-            self.c.setFillGray(0.4)
-            self.c.drawString(self.left, 14 * mm, self.clean(self.doc.footer)[:160])
-            self.c.drawRightString(self.right, 14 * mm, str(self.page))
-            self.c.setFillGray(0)
+            c.setFont(REGULAR, 7.5)
+            text = self.clean(self.doc.footer)[:160]
+            c.drawString(self.left, 12 * mm, text)
+            self.lines.append((self.page, text))
+        if self.lh.page_numbers:
+            c.setFont(REGULAR, 7.5)
+            if self.doc.page_label:
+                label = self.doc.page_label.format(self.doc_page)
+                c.drawRightString(self.right - 5 * mm, 12 * mm, label)
+                self.lines.append((self.page, label))
+                c.saveState()
+                c.translate(self.right - 4 * mm, 12 * mm)
+                c.doForm(f"vh-pages-{self.doc_no}")
+                c.restoreState()
+            else:
+                c.drawRightString(self.right, 12 * mm, str(self.doc_page))
+        c.setFillGray(0)
 
     # parts
 
+    def logo(self, top: float) -> float:
+        """The logo at the right or left edge with its top at `top`; its width (0 without)."""
+        lh = self.lh
+        if not lh.logo or lh.logo_position == "none":
+            return 0.0
+        try:
+            image = ImageReader(io.BytesIO(lh.logo))
+            w, h = image.getSize()
+            height = 16 * mm
+            width = min(60 * mm, height * w / h)
+            x = self.left if lh.logo_position == "left" else self.right - width
+            self.c.drawImage(image, x, top - height, width=width, height=height, preserveAspectRatio=True,
+                             mask="auto")
+            return width
+        except Exception as exc:  # noqa: BLE001 - a broken logo must not stop the document
+            log.warning("club logo not drawn in the PDF: %s", exc)
+            return 0.0
+
     def head(self) -> None:
-        doc = self.doc
-        if doc.logo:
-            try:
-                image = ImageReader(io.BytesIO(doc.logo))
-                w, h = image.getSize()
-                height = 16 * mm
-                width = min(60 * mm, height * w / h)
-                self.c.drawImage(image, self.right - width, self.y - height + 4 * mm, width=width, height=height,
-                                 preserveAspectRatio=True, mask="auto")
-            except Exception as exc:  # noqa: BLE001 - a broken logo must not stop the document
-                log.warning("club logo not drawn in the PDF: %s", exc)
-        self.text(self.left, self.clean(doc.club), size=10)
-        self.y -= 9 * mm
-        for line in wrap(self.clean(doc.title), BOLD, 16, self.right - self.left - 64 * mm):
-            self.text(self.left, line, BOLD, 16)
+        """The letterhead, the address (in the DIN 5008 field or under a heading) and the title."""
+        doc, lh = self.doc, self.lh
+        top = self.y + 4 * mm
+        logo_w = self.logo(top)
+        left_logo = logo_w and lh.logo_position == "left"
+        if self.window:
+            self.window_head(logo_w)
+        else:
+            x = self.left + (logo_w + 6 * mm if left_logo else 0)
+            self.text(x, self.clean(lh.name), BOLD if lh.sender else REGULAR, 10)
+            self.y -= 4.2 * mm
+            for line in lh.sender[:5]:
+                self.text(x, self.clean(line)[:100], size=8, gray=0.35)
+                self.y -= 3.6 * mm
+            self.y = min(self.y, top - 18 * mm) - 3 * mm
+        if not self.dry and _hex(lh.colour):
+            self.colour()
+            self.c.setLineWidth(1.2)
+            self.c.line(self.left, self.y + 3 * mm, self.right, self.y + 3 * mm)
+            self.c.setStrokeGray(0)
+            self.c.setFillGray(0)
+        self.y -= 4 * mm
+        for line in wrap(self.clean(doc.title), BOLD, 16, self.right - self.left - (0 if self.window else 30 * mm)):
+            self.text(self.left, line, BOLD, 16, coloured=True)
             self.y -= 7 * mm
         self.y -= 3 * mm
+        if doc.recipient and not self.window:
+            self.section(Section(doc.to, [("", "\n".join(doc.recipient))]))
+
+    def window_head(self, logo_w: float) -> None:
+        """DIN 5008: the club's name and address in the information block on the right (under a logo there), the
+        return address and the recipient in the address field, fold marks and the hole mark at the left edge."""
+        lh, c = self.lh, self.c
+        form = WINDOW[self.window]
+        x = INFO_LEFT
+        y = self.height - form["top"] - 2 * mm  # the information block starts beside the address field
+        if logo_w:
+            y = min(y, self.height - TOP - 16 * mm)
+        self.y = y
+        self.text(x, self.clean(lh.name)[:60], BOLD, 9.5)
+        self.y -= 4.4 * mm
+        for line in lh.sender[:8]:
+            self.text(x, self.clean(line)[:60], size=8.5, gray=0.3)
+            self.y -= 3.9 * mm
+        field_top = self.height - form["top"]
+        left = WINDOW_LEFT + 5 * mm
+        if lh.sender_line:
+            self.y = field_top - form["notes"] + 1.5 * mm
+            line = self.clean(lh.sender_line)
+            while line and pdfmetrics.stringWidth(line, REGULAR, 7) > WINDOW_WIDTH - 10 * mm:
+                line = line[:-1]
+            self.text(left, line, size=7, gray=0.3)
+            if not self.dry:
+                c.setLineWidth(0.3)
+                c.setStrokeGray(0.5)
+                c.line(left, self.y - 0.8 * mm, left + pdfmetrics.stringWidth(line, REGULAR, 7), self.y - 0.8 * mm)
+                c.setStrokeGray(0)
+        self.y = field_top - form["notes"] - 4.2 * mm
+        for line in self.doc.recipient[:6]:
+            self.text(left, self.clean(line)[:60], size=10)
+            self.y -= 4.4 * mm
+        if not self.dry:
+            c.setLineWidth(0.3)
+            c.setStrokeGray(0.6)
+            for fold in form["folds"]:
+                c.line(3 * mm, self.height - fold, 8 * mm, self.height - fold)
+            c.line(3 * mm, self.height / 2, 10 * mm, self.height / 2)  # the hole mark
+            c.setStrokeGray(0)
+        self.y = self.height - form["text"]
 
     def section(self, sec: Section) -> None:
         if sec.keep_together:
-            fits = self.height - TOP - BOTTOM
+            fits = self.height - TOP - self.bottom
             height = self.measure(sec)
-            if height <= fits and self.y - height < BOTTOM:
+            if height <= fits and self.y - height < self.bottom:
                 self.new_page()
         self.need(6 * mm + LINE)  # the heading never stands alone at the bottom
         self.text(self.left, self.clean(sec.heading), BOLD, 11)
@@ -311,7 +483,7 @@ class _Writer:
         wrapped = [wrap(self.clean(v), font, table.size, w - 2 * mm) if v else [""]
                    for (w, _), v in zip(table.columns, cells, strict=True)]
         height = max(len(lines) for lines in wrapped) * line
-        if self.y - height < BOTTOM:
+        if self.y - height < self.bottom:
             self.new_page()
             if head is not None:
                 self.table_row(table, head, True, True, line, None)
@@ -381,19 +553,19 @@ class _Writer:
         c.line(0, h, self.width, h)
         c.line(62 * mm, 0, 62 * mm, h)
         c.setDash()
-        c.setFont(REGULAR, 7)
+        c.setFont(SWISS, 7)
         c.drawCentredString(self.width / 2, h + 1.5 * mm, self.clean(part.labels["separate"]))
         lab = part.labels
 
         def heading(x: float, y: float, text: str, size: float, right: bool = False) -> None:
-            c.setFont(BOLD, size)
+            c.setFont(SWISS_BOLD, size)
             (c.drawRightString if right else c.drawString)(x, y, self.clean(text))
             self.lines.append((self.page, text))
 
         def values(x: float, y: float, lines: list[str], size: float, width: float) -> float:
             for text in lines:
-                for line in wrap(self.clean(text), REGULAR, size, width):
-                    c.setFont(REGULAR, size)
+                for line in wrap(self.clean(text), SWISS, size, width):
+                    c.setFont(SWISS, size)
                     c.drawString(x, y, line)
                     self.lines.append((self.page, line))
                     y -= size + 1  # line spacing 9 pt (receipt) and 11 pt (payment part)
@@ -554,6 +726,13 @@ class _Writer:
             self.swiss(self.doc.swiss)  # nothing else may stand in the payment part: no footer on this page
         else:
             self.footer()
+        if self.lh.page_numbers and self.doc.page_label:  # the total of "Page 2 of", now that it is known
+            self.c.beginForm(f"vh-pages-{self.doc_no}", 0, -2 * mm, 12 * mm, 4 * mm)
+            self.c.setFont(REGULAR, 7.5)
+            self.c.setFillGray(0.4)
+            self.c.drawString(0, 0, str(self.doc_page))
+            self.c.endForm()
+            self.lines.append((self.page, str(self.doc_page)))
 
     def finish(self) -> bytes:
         self.end_document()
@@ -588,7 +767,7 @@ class Renderer:
         else:
             w.end_document()
             w.c.showPage()
-            w.doc, w.page, w.y = doc, w.page + 1, w.height - TOP
+            w.begin(doc)
         w.head()
         for sec in doc.sections:
             w.section(sec)

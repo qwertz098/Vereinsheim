@@ -17,7 +17,8 @@ from pydantic import Field
 from sqlalchemy import Select, select, update
 from sqlalchemy.orm import Session
 
-from .. import archive, db, filestore, messages, modules, money, pdfs, worker
+from .. import archive, db, filestore, messages, modules, money, owntexts, pdfs, worker
+from .. import letterhead as letterhead_settings
 from ..commands import CommandError, Context, FileResult, NotFound, audit, command
 from ..dates import shown, today
 from ..feeruns import MODULE, fee_settings
@@ -60,12 +61,11 @@ def receipt(s: Session, pay: Payment, lang: str) -> pdfs.Document:
     head = letterhead(s)
     amount = money.format_amount(pay.amount_cents, run.currency, lang)
     cancelled = core.is_reversed(s, pay)
-    title = text_of("receipt_title", lang, pay.receipt_no or "")
+    title = text_of("receipt_title", lang, letterhead_settings.cash_receipt_no(s, pay.receipt_no, pay.booked_on))
     if cancelled:
         title += " – " + text_of("receipt_cancelled", lang)
-    doc = pdfs.Document(title=title, club=head.name, logo=head.logo,
-                        footer=text_of("doc_footer", lang, head.name, shown(pay.created_at[:10], lang)),
-                        transliteration_note=text_of("doc_transliterated", lang))
+    doc = letterhead_settings.document(None, lang, title, made_on=pay.created_at[:10], head_=head.pdf, own=head.own,
+                                       transliteration_note=text_of("doc_transliterated", lang))
     if cancelled:
         doc.sections.append(pdfs.Section(text_of("receipt_cancelled", lang),
                                          [("", text_of("receipt_cancelled_text", lang))]))
@@ -100,7 +100,8 @@ def payment_receipt(ctx: Context, p: EntryRef) -> FileResult:
         raise NotFound()
     rendered = pdfs.render(receipt(s, pay, ctx.lang))
     return FileResult(rendered.data, "application/pdf", "",
-                      filename=f"{text_of('receipt_file', ctx.lang)}-{pay.receipt_no}.pdf")
+                      filename=f"{text_of('receipt_file', ctx.lang)}-"
+                               f"{letterhead_settings.cash_receipt_no(s, pay.receipt_no, pay.booked_on)}.pdf")
 
 
 # --- reminders -------------------------------------------------------------------------------------------------------
@@ -396,11 +397,13 @@ def prenotice(s: Session, item: FeeItem, lang: str) -> tuple[str, list[str]]:
     if run is None:
         raise NotFound()
     head = letterhead(s)
+    own = owntexts.load(s)
     amount = money.format_amount(item.amount_cents, run.currency, lang)
-    lines = [text_of("prenotice_text", lang, shown(run.collection_date, lang), amount, item.mandate_ref,
-                     item.iban_hint, head.name), ""]
+    day = shown(run.collection_date, lang)
+    lines = [own("prenotice_text", lang, date=day, amount=amount, mandate=item.mandate_ref or "",
+                 account=item.iban_hint or "", creditor=head.name), ""]
     lines += [f"– {what}: {money.format_amount(cents, run.currency, lang)}" for what, cents in positions(item, lang)]
-    return text_of("prenotice_subject", lang, head.short, shown(run.collection_date, lang)), lines
+    return own("prenotice_subject", lang, club=head.short, date=day), lines
 
 
 class PrenoticeOut(Out):
@@ -468,11 +471,10 @@ def fee_run_prenotices(ctx: Context, p: RunRef) -> FileResult:
         payer = s.get(Member, item.payer_member_id) if item.payer_member_id else None
         lang = payer.language if payer is not None and payer.language in LANGUAGES else ctx.lang
         subject, lines = prenotice(s, item, lang)
-        doc = pdfs.Document(title=subject, club=head.name, logo=head.logo,
-                            footer=text_of("doc_footer", lang, head.name, shown(today(), lang)),
-                            transliteration_note=text_of("doc_transliterated", lang))
-        if payer is not None:
-            doc.sections.append(pdfs.Section(text_of("pr_to", lang), [("", "\n".join(postal_address(payer)))]))
+        doc = letterhead_settings.document(None, lang, subject, head_=head.pdf, own=head.own,
+                                           recipient=postal_address(payer) if payer is not None else [],
+                                           to=text_of("pr_to", lang),
+                                           transliteration_note=text_of("doc_transliterated", lang))
         doc.sections.append(pdfs.Section(text_of("prenotice_head", lang), [("", x) for x in lines if x]))
         out.add(doc)
     return FileResult(out.finish().data, "application/pdf", "",

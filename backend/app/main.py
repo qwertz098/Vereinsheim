@@ -47,11 +47,13 @@ def load_commands() -> None:
     from . import documents as _documents  # noqa: F401
     from . import exports as _exports  # noqa: F401
     from . import feeruns as _feeruns  # noqa: F401
+    from . import letterhead as _letterhead  # noqa: F401
     from . import mailcommands as _mailcommands  # noqa: F401
     from . import member_import as _member_import  # noqa: F401
     from . import members as _members  # noqa: F401
     from . import messages as _messages  # noqa: F401
     from . import modules as _modules  # noqa: F401
+    from . import owntexts as _owntexts  # noqa: F401
     from . import payrequests as _payrequests  # noqa: F401
     from . import portal as _portal  # noqa: F401
     from . import settings as _settings  # noqa: F401
@@ -59,6 +61,7 @@ def load_commands() -> None:
     from . import statistics as _statistics  # noqa: F401
     from . import structure as _structure  # noqa: F401
     from . import system as _system  # noqa: F401
+    from . import terms as _terms  # noqa: F401
     from . import worker as _worker  # noqa: F401
     from .attendance import admin as _att_admin  # noqa: F401
     from .attendance import coach as _att_coach  # noqa: F401

@@ -375,6 +375,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
                   </label>
                   <span v-if="!e.can_reverse && e.kind === 'transfer' && !e.reversed_by_number && !current.closed_on" class="muted small">{{ t("pettycash.book.transferOthers") }}</span>
                   <button v-if="e.can_reverse" type="button" class="small-button" @click="reversing = { id: e.id, reason: '' }; editing = null">{{ t("pettycash.book.reverse") }}</button>
+                  <a v-if="e.kind === 'booking' || e.kind === 'bank'" class="button small-button" :href="`/api/v1/pettycash/entries/${e.id}/voucher`">{{ t("pettycash.book.voucher") }}</a>
                 </div>
               </td>
               <td class="num amount" :class="e.direction" :data-label="t('pettycash.amount')">{{ e.direction === "in" ? "+" : "−" }}{{ money(e.amount) }}</td>

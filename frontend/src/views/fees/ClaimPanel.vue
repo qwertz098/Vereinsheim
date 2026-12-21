@@ -144,7 +144,7 @@ const owed = computed(() => !!claim.value && ["open", "part", "returned"].includ
             <span v-if="e.carried_to_run" class="muted"> {{ t("payments.carriedTo", [e.carried_to_run]) }}</span>
           </td>
           <td class="acts">
-            <button v-if="e.receipt_no" type="button" class="link" @click="receipt(e.id)">{{ t("payments.receipt", [e.receipt_no]) }}</button>
+            <button v-if="e.receipt_no" type="button" class="link" @click="receipt(e.id)">{{ t("payments.receipt", [e.receipt_label || e.receipt_no]) }}</button>
             <template v-if="e.reversible">
               <button v-if="undoing !== e.id" type="button" class="link" :disabled="busy" @click="undoing = e.id">{{ t("payments.undo") }}</button>
               <span v-else class="confirm">

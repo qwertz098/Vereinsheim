@@ -383,3 +383,42 @@ def pettycash_receipt(ctx: Context, p: ById) -> FileResult:
     name = f"{box.name}-{e.number}-{f.name}"
     return FileResult(b"", f.media_type, f.sha256[:32], filename=name, load=lambda: filestore.read(f))
 
+
+
+@command("pettycash_entry_voucher", "A voucher of an entry as PDF with the club's letterhead (cash receipt for income, "
+         "payment voucher for an expense; numbered by the club's format, with lines to sign), e.g. where the shop "
+         "gave no receipt. Every download is written to the audit log.", input=ById, output=None, method="GET",
+         path="/pettycash/entries/{id}/voucher", tag="pettycash", audit=True)
+def pettycash_entry_voucher(ctx: Context, p: ById) -> FileResult:
+    from .. import letterhead, money, pdfs
+    from .. import settings as club_settings
+    from ..dates import shown
+
+    core.require(ctx)
+    s, lang = ctx.session, ctx.lang
+    e, box = core.entry_for(ctx, p.id)
+    number = letterhead.petty_voucher_no(s, e.number, e.day, box.name)
+    title = message("voucher_title_in" if e.direction == "in" else "voucher_title_out", lang, number)
+    if s.scalar(select(PcEntry.id).where(PcEntry.reverses_id == e.id)) is not None:
+        title += f" – {message('voucher_reversed', lang)}"
+    doc = letterhead.document(s, lang, title, transliteration_note=message("doc_transliterated", lang))
+    category = s.get(PcCategory, e.category_id) if e.category_id else None
+    amount = money.format_amount(e.amount, club_settings.currency(s), lang)
+    rows: list[pdfs.Row] = [
+        (message("voucher_box", lang), box.name), (message("voucher_entry", lang), str(e.number)),
+        (message("voucher_day", lang), shown(e.day, lang)),
+        (message("voucher_kind", lang), message("voucher_kind_in" if e.direction == "in" else "voucher_kind_out",
+                                                lang)),
+        (message("voucher_amount", lang), amount)]
+    if category is not None:
+        rows.append((message("voucher_category", lang), category.name))
+    rows += [(message("voucher_text", lang), e.text or "–"), (message("voucher_booked_by", lang), e.created_by or "–"),
+             (message("voucher_receipt", lang),
+              message("voucher_receipt_yes" if e.receipt_file_id else "voucher_receipt_no", lang))]
+    doc.sections.append(pdfs.Section(title, rows))
+    line = "\n\n\n______________________________"
+    doc.sections.append(pdfs.Section(message("voucher_signatures", lang), [
+        (message("voucher_sign_in" if e.direction == "in" else "voucher_sign_out", lang), line),
+        (message("voucher_sign_keeper", lang), line)], keep_together=True))
+    data = pdfs.render(doc).data
+    return FileResult(data, "application/pdf", "", filename=f"{message('voucher_file', lang)}-{number}.pdf")

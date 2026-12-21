@@ -38,6 +38,7 @@ export interface Entry {
   counterparty: string;
   actor: string;
   receipt_no: number | null;
+  receipt_label: string; // the number as the club shows it (Settings › Letterhead)
   carried_to_run: number | null;
   imported: boolean;
   assumed: boolean;

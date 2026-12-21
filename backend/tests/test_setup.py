@@ -251,6 +251,7 @@ def test_example_in_prompt_is_a_valid_file(lang):
 def test_prompt_lists_every_field(lang):
     models = [setup.SourcePart, setup.ClubPart, setup.ContactsPart, setup.DepartmentPart, setup.GroupPart,
               setup.FeeSettingsPart, setup.CategoryPart, setup.RatePart, setup.ConsentPart, setup.GuessPart,
+              setup.LetterheadPart, setup.TermsPart,
               setup.SetupFile]
     names = {name for model in models for name in model.model_fields}
     missing = {n for n in names if n not in PROMPTS[lang]}

@@ -3,6 +3,7 @@
 import { createI18n } from "vue-i18n";
 
 import de from "./locales/de.json";
+import deDu from "./locales/de-du.json";
 import en from "./locales/en.json";
 
 export const LOCALES = { en: "English", de: "Deutsch" } as const;
@@ -46,6 +47,28 @@ export const i18n = createI18n({
     de: { percent: { style: "percent", maximumFractionDigits: 1 } },
   },
 });
+
+type Messages = { [key: string]: string | Messages };
+
+function merged(base: Messages, over: Messages): Messages {
+  const out: Messages = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    const below = out[key];
+    out[key] = typeof value === "object" && typeof below === "object" ? merged(below, value) : value;
+  }
+  return out;
+}
+
+export type AddressForm = "sie" | "du";
+let addressForm: AddressForm = "sie";
+
+/** How the German texts for members address them (the club's setting, sent with its look): formal texts are in
+ * de.json, the informal variants in de-du.json, merged over them for "du". English is not affected. */
+export function setAddressForm(form: AddressForm): void {
+  if (form === addressForm) return;
+  addressForm = form;
+  i18n.global.setLocaleMessage("de", (form === "du" ? merged(de as Messages, deDu as Messages) : de) as typeof de);
+}
 
 export function currentLocale(): Locale {
   return i18n.global.locale.value as Locale;

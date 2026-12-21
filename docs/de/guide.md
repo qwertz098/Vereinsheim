@@ -442,7 +442,9 @@ einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
 3. Verein: Name, Kurzname und Farben (#rrggbb). Frag mich, in welcher Währung der Verein seine Beiträge erhebt,
    wenn das Material es nicht zeigt, und gib sie als "club.currency" an (ISO-4217-Code: EUR, CHF, GBP, USD, …). In
    "club.logo_url" die vollständige Adresse (https://…) der besten Logo-Datei, die du findest (SVG oder PNG,
-   höchstens 200 KB); der Vorstand lädt sie herunter und in Vereinsheim hoch.
+   höchstens 200 KB); der Vorstand lädt sie herunter und in Vereinsheim hoch. "club.address_form": "du", wenn die
+   Texte des Vereins Mitglieder duzen (du, dein), "sie", wenn sie siezen (Sie, Ihr); weglassen, wenn das Material es
+   nicht zeigt.
 4. Bereiche (Abteilungen) mit ihren Trainingsgruppen; "groups" auf oberster Ebene sind Gruppen ohne Bereich.
    Beschreibungen höchstens 500 Zeichen (Trainingszeiten, Ort).
 5. Beiträge ("fees"):
@@ -474,7 +476,11 @@ einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
    "required": true nur, wenn Mitglieder zustimmen müssen. Die Entwürfe werden nicht automatisch veröffentlicht; der
    Vorstand liest und veröffentlicht sie. Hat der Verein keinen Text, darfst du einen kurzen Entwurf schreiben und
    ihn in "guesses" aufführen. Das ist keine Rechtsberatung.
-8. "modules" nur, wenn ich dir sage, welche Teile von Vereinsheim der Verein nutzen will.
+8. "letterhead": Anschrift und Kontakt des Vereins, wie sie auf seinen Briefen stehen ("sender", je Zeile eins), und
+   bis zu drei Spalten für die Fußzeile ("footer": Vorstand, Bank, Registergericht und Steuernummer), nur wie der
+   Verein sie veröffentlicht (meist im Impressum). "terms": die Adressen der eigenen Seiten des Vereins mit
+   Nutzungsbedingungen, Datenschutzhinweisen und Impressum, wenn es sie gibt. "modules" nur, wenn ich dir sage, welche
+   Teile von Vereinsheim der Verein nutzen will.
 9. Mitgliederdaten gehören nicht hierher. Frag nicht nach Mitgliederlisten, Adressen oder Bankdaten von Mitgliedern
    und verwende sie nicht: Die Mitgliederliste wird in Vereinsheim selbst eingelesen (Einstellungen › Einrichten, mit
    einer Vorlage für Excel oder LibreOffice). Füge ich personenbezogene Daten von Mitgliedern ein, erinnere mich
@@ -489,7 +495,7 @@ Die Felder (alle optional, Schlüssel englisch):
 format "vereinsheim-setup", version 1
 source: website (https://…), documents [Dateinamen], made_on
 club: name (≤ 120 Zeichen), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…),
-      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …)
+      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …), address_form ("sie" oder "du")
 contacts: contact, deputy („Vorname Nachname“)
 departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
@@ -504,6 +510,8 @@ fees.rates[]: kind ("person", "family", "admission"), department, category, amou
               per ("period", "month", "quarter", "half_year", "year"; Aufnahme: "once"), valid_from (JJJJ-MM-TT)
 consents[]: topic (Kleinbuchstaben, Ziffern, _), required (true oder false),
             content {"de" / "en": {title (≤ 200), body (≤ 20 000)}}
+letterhead: sender (≤ 8 Zeilen, \n dazwischen), footer [≤ 3 Spalten, je ≤ 4 Zeilen]
+terms: terms_url, privacy_url, imprint_url (https://…)
 modules: fees, portal, attendance, messages (true oder false)
 notes[], open_questions[] (je ≤ 1000 Zeichen), guesses[]: path, note
 
@@ -514,7 +522,7 @@ Beispiel (nur die Form: Verein, Personen und Bankdaten sind erfunden und gehöre
   "source": {"website": "https://www.tsv-beispiel.de", "documents": ["Flyer 2026.pdf", "Beitragsordnung.pdf"]},
   "club": {"name": "TSV Beispielstadt 1898 e. V.", "short_name": "TSV Beispielstadt",
            "primary": "#1f5fa8", "accent": "#f2b632", "logo_url": "https://www.tsv-beispiel.de/logo.png",
-           "currency": "EUR"},
+           "currency": "EUR", "address_form": "du"},
   "contacts": {"contact": "Erika Mustermann", "deputy": "Max Mustermann"},
   "departments": [
     {"name": "Turnen", "description": "Kinder- und Erwachsenenturnen", "contact": "Erika Mustermann",
@@ -539,6 +547,9 @@ Beispiel (nur die Form: Verein, Personen und Bankdaten sind erfunden und gehöre
     {"topic": "photos", "required": false,
      "content": {"de": {"title": "Fotos", "body": "Ich bin einverstanden, dass …"}}}
   ],
+  "letterhead": {"sender": "Sportplatzweg 1\n12345 Beispielstadt\ninfo@tsv-beispiel.de",
+                 "footer": ["Vorstand: Erika Mustermann, Max Mustermann", "Amtsgericht Beispielstadt VR 1234"]},
+  "terms": {"privacy_url": "https://www.tsv-beispiel.de/datenschutz", "imprint_url": "https://www.tsv-beispiel.de/impressum"},
   "notes": ["Die Beitragsordnung von 2024 ist die neueste."],
   "open_questions": ["Seit wann gilt der Bereichsbeitrag für Turnen?"],
   "guesses": [{"path": "club.accent", "note": "aus dem Logo abgelesen"}]

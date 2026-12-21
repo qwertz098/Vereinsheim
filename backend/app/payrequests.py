@@ -31,11 +31,11 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import archive, db, filestore, iban, messages, modules, money, pdfs, qrpay, roles, sheets, worker
+from . import archive, db, filestore, iban, messages, modules, money, owntexts, pdfs, qrpay, roles, sheets, worker
+from . import letterhead as club_letterhead
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, NotFound, audit, command
 from .dates import shown
-from .documents import letterhead_logo
 from .feeruns import MODULE, FeeSettings, Line, fee_settings, needs_request
 from .i18n import LANGUAGES
 from .i18n import message as text_of
@@ -77,16 +77,17 @@ class Account:
 
 @dataclass(frozen=True)
 class Letterhead:
-    """The club's name and logo, loaded once for many requests."""
+    """The club's name, its letterhead and own texts, loaded once for many requests."""
 
     name: str
     short: str
-    logo: bytes | None
+    pdf: pdfs.Letterhead
+    own: owntexts.Texts
 
 
 def letterhead(s: Session) -> Letterhead:
     look = club_settings.load(s, "look", club_settings.ClubLook)
-    return Letterhead(look.name, look.short_name or look.name, letterhead_logo(s))
+    return Letterhead(look.name, look.short_name or look.name, club_letterhead.head(s), owntexts.load(s))
 
 
 def club_account(s: Session, f: FeeSettings) -> Account:
@@ -243,11 +244,9 @@ def document(r: Request, sepa_on: bool = True) -> pdfs.Document:
     amount = money.format_amount(r.open_cents, run.currency, lang)
     due = shown(r.due, lang) if r.due else ""
     title = text_of(f"pr_title_reminder{r.level}", lang) if r.level else text_of("pr_title", lang)
-    doc = pdfs.Document(title=title, club=r.head.name, logo=r.head.logo,
-                        footer=text_of("doc_footer", lang, r.head.name,
-                                       shown((run.finalized_at or run.created_at)[:10], lang)),
-                        transliteration_note=text_of("doc_transliterated", lang))
-    doc.sections.append(pdfs.Section(text_of("pr_to", lang), [("", "\n".join(postal_address(r.payer)))]))
+    doc = club_letterhead.document(None, lang, title, made_on=(run.finalized_at or run.created_at)[:10],
+                                   head_=r.head.pdf, own=r.head.own, recipient=postal_address(r.payer),
+                                   to=text_of("pr_to", lang), transliteration_note=text_of("doc_transliterated", lang))
     rows = [(what, money.format_amount(cents, run.currency, lang)) for what, cents in positions(item, lang)]
     rows.append((text_of("pr_total", lang), money.format_amount(item.amount_cents, run.currency, lang)))
     if r.open_cents != item.amount_cents:
@@ -341,9 +340,10 @@ def mail(s: Session, item_id: int, lang: str, name: str, level: int = 0) -> tupl
     amount = money.format_amount(r.open_cents, run.currency, lang)
     due = shown(r.due, lang) if r.due else ""
     period = _period(run, lang)
-    lines = [text_of("pr_mail_hello", lang, name), "",
-             text_of(f"pr_mail_reminder{level}", lang, period, _names(item), amount) if level else
-             text_of("pr_mail_fees", lang, period, _names(item), amount), "",
+    own = owntexts.load(s)
+    lines = [own("pr_mail_hello", lang, name=name), "",
+             own(f"pr_mail_reminder{level}" if level else "pr_mail_fees", lang, period=period, names=_names(item),
+                 amount=amount, due=due), "",
              text_of("pr_cash_intro" if r.method == "cash" else "pr_transfer_intro", lang, amount, due), ""]
     if r.method == "transfer":
         lines.append(f"{text_of('pr_recipient', lang)}: {r.account.name}")
@@ -364,7 +364,8 @@ def mail(s: Session, item_id: int, lang: str, name: str, level: int = 0) -> tupl
     if r.payload:
         lines.append(text_of("pr_mail_qr", lang))
         files.append((f"{stem}-qr.png", "image/png", qrpay.png(r.payload, swiss_cross=r.qr == "swiss")))
-    subject = text_of(f"pr_mail_subject_reminder{level}" if level else "pr_mail_subject", lang, r.head.short, period)
+    subject = own(f"pr_mail_subject_reminder{level}" if level else "pr_mail_subject", lang, club=r.head.short,
+                  period=period)
     return subject, "\n".join(lines), files
 
 

@@ -2,7 +2,7 @@
 complete)."""
 
 MESSAGES: dict[str, dict[str, str]] = {
-    "coach_pin_required": {"en": "Enter the PIN of your link.", "de": "Gib die PIN deines Links ein."},
+    "coach_pin_required": {"en": "Enter the PIN of your link.", "de": "Bitte geben Sie die PIN Ihres Links ein."},
     "coach_pin_wrong": {"en": "The PIN is wrong.", "de": "Die PIN stimmt nicht."},
     "coach_not_candidate": {
         "en": "This member leads no group today and does not write for the website.",
@@ -14,7 +14,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "coach_pin_locked": {
         "en": "This link is locked after too many wrong PINs. Ask the board for a new PIN.",
-        "de": "Dieser Link ist nach zu vielen falschen PINs gesperrt. Bitte den Vorstand um eine neue PIN.",
+        "de": "Dieser Link ist nach zu vielen falschen PINs gesperrt. Eine neue PIN gibt es beim Vorstand.",
     },
     "att_key_required": {
         "en": "A session added on the phone needs the phone's key (update the page).",
@@ -30,7 +30,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "att_helper_messages": {
         "en": "Helpers send no messages in this club; ask the coach of the group.",
-        "de": "Helfer senden in diesem Verein keine Nachrichten; frag den Übungsleiter der Gruppe.",
+        "de": "Helfer senden in diesem Verein keine Nachrichten; bitte beim Übungsleiter der Gruppe nachfragen.",
     },
     "att_no_duty": {
         "en": "Coaches send information only; the board sends club duty messages.",
@@ -67,7 +67,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Attendance can be entered for today and {0} days back; ask the board to correct older ones.",
         "de": "Anwesenheit lässt sich für heute und {0} Tage zurück eintragen; ältere korrigiert der Vorstand.",
     },
-    "att_not_own_group": {"en": "This is not one of your groups.", "de": "Das ist keine deiner Gruppen."},
+    "att_not_own_group": {"en": "This is not one of your groups.", "de": "Das ist keine Ihrer Gruppen."},
     "att_group_has_attendance": {
         "en": "The group has attendance entered; it stays for the records (coach payments). End its members' "
               "memberships instead.",
@@ -80,7 +80,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "att_message_limit": {
         "en": "At most {0} messages in 24 hours; try again later.",
-        "de": "Höchstens {0} Nachrichten in 24 Stunden; versuch es später noch einmal.",
+        "de": "Höchstens {0} Nachrichten in 24 Stunden; bitte später noch einmal versuchen.",
     },
     "att_message_blocked": {
         "en": "The message cannot be sent like this (see the notes in the preview).",

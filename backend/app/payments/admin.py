@@ -14,6 +14,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from .. import consents, modules, money, sheets, worker
+from .. import letterhead as club_letterhead
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound, command
 from ..dates import today
@@ -90,6 +91,7 @@ class EntryOut(Out):
     counterparty: str
     actor: str
     receipt_no: int | None  # a cash payment's receipt
+    receipt_label: str  # its number as the club shows it (letterhead.ReceiptSettings), "" without
     carried_to_run: int | None  # carry: the run that took the amount over
     imported: bool  # booked from a bank statement
     assumed: bool  # booked by the daily job (a SEPA debit taken as collected)
@@ -266,7 +268,9 @@ def _entry_out(s: Session, p: Payment, reversed_ids: set[int], charged: set[int]
         p.id not in charged and p.way not in ("carry",)
     return EntryOut(id=p.id, booked_on=date.fromisoformat(p.booked_on), amount_cents=p.amount_cents,
                     way=p.way, reason=p.reason, note=p.note, counterparty=p.counterparty,
-                    actor=p.actor, receipt_no=p.receipt_no, carried_to_run=run_id, imported=p.import_id is not None,
+                    actor=p.actor, receipt_no=p.receipt_no,
+                    receipt_label=club_letterhead.cash_receipt_no(s, p.receipt_no, p.booked_on), carried_to_run=run_id,
+                    imported=p.import_id is not None,
                     assumed=assumed, reverses_id=p.reverses_id, reversed=undone, reversible=reversible)
 
 

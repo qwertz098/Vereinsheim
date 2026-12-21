@@ -1,0 +1,45 @@
+{
+  "join": {
+    "ibanOptional": "Freiwillig: Mit IBAN zieht der Verein die Beiträge per Lastschrift ein; ohne sagt dir der Verein, wie du zahlst.",
+    "signHint": "Mit der Unterschrift beantragst du die Mitgliedschaft und erteilst, wenn du eine IBAN angegeben hast, als Kontoinhaber/in das Mandat. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
+    "signHintChild": "Als Erziehungsberechtigte/r beantragst du mit der Unterschrift die Mitgliedschaft von {0} und erteilst, wenn du eine IBAN angegeben hast, als Kontoinhaber/in das Mandat. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
+    "accountOptional": "Wenn du möchtest, gib dein Konto an (eine IBAN aus jedem Land oder andere Kontoangaben): Das hilft dem Verein, deine Zahlungen zuzuordnen. Du kannst es leer lassen.",
+    "signHintNoMandate": "Mit der Unterschrift beantragst du die Mitgliedschaft und stimmst der Zahlungsweise der Beiträge zu. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
+    "signHintChildNoMandate": "Als Erziehungsberechtigte/r beantragst du mit der Unterschrift die Mitgliedschaft von {0} und stimmst der Zahlungsweise der Beiträge zu. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier."
+  },
+  "unsubscribe": {
+    "text": "möchtest du keine Informationen des Vereins mehr bekommen? Pflichtmitteilungen, etwa zu Beiträgen oder zur Mitgliederversammlung, kommen weiter.",
+    "done": "Erledigt. Du bekommst keine Informationen mehr; der Verein kann sie für dich wieder einschalten."
+  },
+  "signature": {
+    "typedName": "Dein Name, getippt als Unterschrift"
+  },
+  "cancel": {
+    "intro": "Hallo {0}, wenn du heute kündigst, endet die Mitgliedschaft am {1}.",
+    "done": "Deine Kündigung ist beim Verein angekommen. Die Mitgliedschaft endet am {0}.",
+    "introWithdraw": "Hallo {0}, die Mitgliedschaft beginnt am {1}. Wenn du jetzt, vor Beginn, kündigst, wird sie nie wirksam: keine Beiträge und keine Aufnahmegebühr.",
+    "doneWithdraw": "Deine Kündigung ist beim Verein angekommen. Die Mitgliedschaft, die am {0} beginnen sollte, wird nicht wirksam."
+  },
+  "mailPassword": {
+    "title": "Passwort für dein Vereinspostfach",
+    "intro": "Wähle das Passwort für {0}. Nur du kennst es; Vereinsheim behält es nicht.",
+    "doneText": "Melde dich in deiner Mail-App mit {0} und deinem neuen Passwort an."
+  },
+  "coachApp": {
+    "pinIntro": "Dein Link hat eine PIN. Gib sie ein, um deine Gruppen zu öffnen.",
+    "confirmForget": "Den Link von diesem Gerät entfernen? Zum Wiederkommen brauchst du den Link erneut.",
+    "queueRefused": "{0} gespeicherte Einträge wurden nicht mehr angenommen (zu alt oder nicht mehr deine Gruppe).",
+    "byHand": "Diese per WhatsApp von deinem Handy senden (jeweils antippen):",
+    "leftToday": "Du kannst in den nächsten 24 Stunden noch {0} Nachrichten senden.",
+    "none": "Auf diesem Gerät ist kein Übungsleiter-Link. Öffne den Link, den du vom Vorstand bekommen hast.",
+    "unavailable": "Dein Link funktioniert im Moment nicht: vielleicht wurde er gesperrt, deine Rolle in der Gruppe ruht oder der Verein hat die Anwesenheitslisten abgeschaltet. Er bleibt auf diesem Gerät und funktioniert wieder, sobald der Vorstand es erlaubt; sonst bitte ihn um einen neuen.",
+    "offlineStart": "Ohne Verbindung kann die Seite deine Gruppen nicht zeigen. Auf dem Handy gespeicherte Einträge bleiben und werden gesendet, sobald wieder eine Verbindung besteht.",
+    "notReachedByHand": "Nicht per WhatsApp von deinem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}.",
+    "install": "Tipp: Leg diese Seite auf den Startbildschirm; sie öffnet dann wie eine App. Der Link bleibt auf diesem Gerät."
+  },
+  "coachpay": {
+    "coach": {
+      "declared": "Deine Erklärung für dieses Jahr ist erfasst."
+    }
+  }
+}

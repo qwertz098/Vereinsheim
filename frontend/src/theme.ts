@@ -2,6 +2,7 @@
 import { reactive } from "vue";
 
 import { api } from "./api";
+import { type AddressForm, setAddressForm } from "./i18n";
 import { applyIcons, DEFAULT_ACCENT, DEFAULT_NAME, DEFAULT_PRIMARY } from "./brand";
 import { onColour, readable, rgb } from "./colour";
 
@@ -22,6 +23,8 @@ export interface ClubLook {
   minor_units: number;
   /** the club collects fees by SEPA direct debit (euro and the fee setting) */
   sepa: boolean;
+  /** how German texts for members address them */
+  address: AddressForm;
 }
 
 export const look = reactive<ClubLook>({
@@ -39,6 +42,7 @@ export const look = reactive<ClubLook>({
   currency: "EUR",
   minor_units: 2,
   sepa: true,
+  address: "sie",
 });
 
 /** The name shown in headers and the tab: the short name, else the name, else Vereinsheim. */
@@ -81,6 +85,7 @@ dark?.addEventListener("change", paint);
 
 export function applyLook(value: ClubLook): void {
   Object.assign(look, value);
+  setAddressForm(look.address === "du" ? "du" : "sie");
   paint();
   applyIcons(look);
   document.title = shownName(look);

@@ -35,7 +35,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
-from . import commands, crypto, db, demoguard, links, modules, outbox, phones, worker
+from . import commands, crypto, db, demoguard, links, modules, outbox, owntexts, phones, worker
 from . import settings as club_settings
 from .auth import Throttle
 from .commands import CommandError, Context, NotFound, command
@@ -997,13 +997,15 @@ def unsubscribe_confirm(ctx: Context, p: TokenIn) -> Ok:
 
 # --- the background job -----------------------------------------------------------------------------------------------
 
-def footer(lang: str, club: str, about: str, as_member: bool) -> str:
+def footer(lang: str, club: str, about: str, as_member: bool, own: "owntexts.Texts | None" = None) -> str:
+    """Why the recipient gets the e-mail (the club's own text if it has one)."""
+    own = own or owntexts.Texts()
     if as_member:
-        text = text_of("mail_footer_member", lang, club)
+        text = own("mail_footer_member", lang, club=club)
         return f"{text}\n{text_of('mail_footer_also', lang, about)}" if about else text
     if about:
-        return text_of("mail_footer_contact", lang, about, club)
-    return text_of("mail_footer_member", lang, club)
+        return own("mail_footer_contact", lang, about=about, club=club)
+    return own("mail_footer_member", lang, club=club)
 
 
 def unsubscribe_line(s: Session, lang: str, people: list[str], member_id: int | None) -> str:
@@ -1131,6 +1133,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
         if m is None:
             return
         club = _club_name(s)
+        own = owntexts.load(s)
         subject, body, reply_to, kind, fallback = m.subject, m.body, m.reply_to, m.kind, m.lang
         rows = list(s.execute(select(MessageRecipient.id, MessageRecipient.channel).where(
             MessageRecipient.message_id == m.id, MessageRecipient.status == "pending").order_by(MessageRecipient.id)))
@@ -1165,7 +1168,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
 
                                 own_subject, prenotice_lines = prenotice(rs, rs.get_one(FeeItem, claim.fee_item_id),
                                                                          claim.lang)
-                                own_body = "\n".join([text_of("pr_mail_hello", claim.lang, claim.name), "",
+                                own_body = "\n".join([own("pr_mail_hello", claim.lang, name=claim.name), "",
                                                       *prenotice_lines])
                             else:
                                 own_subject, own_body, files = payrequests.mail(rs, claim.fee_item_id, claim.lang,
@@ -1173,7 +1176,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                     elif claim.mail_ref and (found := _ref(claim.mail_ref)) is not None:
                         with db.session() as rs:
                             own_subject, own_body, files = found[0][0](rs, found[1], claim.lang, claim.name)
-                    text = f"{own_body}\n\n-- \n{club}\n{footer(claim.lang, club, claim.about, claim.as_member)}\n"
+                    text = f"{own_body}\n\n-- \n{club}\n{footer(claim.lang, club, claim.about, claim.as_member, own)}\n"
                     if claim.unsubscribe:
                         text += f"{claim.unsubscribe}\n"
                     msg = outbox.email(cfg.sender_address, cfg.sender_name or club, claim.address, claim.name,

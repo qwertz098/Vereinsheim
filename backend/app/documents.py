@@ -10,7 +10,6 @@ wording as shown, and how and when it was signed. These texts are a developer's 
 not legal advice; the user guide says so.
 """
 
-import base64
 import math
 import re
 from typing import Annotated, Literal
@@ -20,7 +19,7 @@ from pydantic_core import PydanticCustomError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import crypto, filestore, iban, pdfs
+from . import crypto, filestore, iban, letterhead, pdfs
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, NotFound, command
 from .dates import shown, shown_time, today
@@ -96,21 +95,8 @@ def t(lang: str, key: str, *args: object) -> str:
     return re.sub(r"\.\.(?=\s|$)", ".", message(f"doc_{key}", lang, *args))
 
 
-def letterhead_logo(s: Session) -> bytes | None:
-    """The club's logo as a raster picture: the logo itself when it is PNG or JPEG, else the square icon the web app
-    drew from it (an SVG or WebP logo cannot go into the PDF)."""
-    for key in ("logo", "icon"):
-        pic = club_settings.load(s, key, club_settings.Logo)
-        if pic.data and pic.media_type in ("image/png", "image/jpeg"):
-            return base64.b64decode(pic.data)
-    return None
-
-
 def _base(s: Session, kind: DocumentKind, lang: str) -> pdfs.Document:
-    look = club_settings.load(s, "look", club_settings.ClubLook)
-    return pdfs.Document(title=t(lang, f"{kind}_title"), club=look.name, logo=letterhead_logo(s),
-                         footer=t(lang, "footer", look.name, shown(today(), lang)),
-                         transliteration_note=t(lang, "transliterated"))
+    return letterhead.document(s, lang, t(lang, f"{kind}_title"), transliteration_note=t(lang, "transliterated"))
 
 
 def _evidence(lang: str, at: str, link_id: int | None) -> list[pdfs.Row]:
