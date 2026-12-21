@@ -1,0 +1,77 @@
+# The image ghcr.io/qwertz098/vereinsheim-app, built on every push to claude/v1 and main (and by hand for any branch:
+# Actions › Image › Run workflow). The one exception to "CI runs by hand only" (Kristian, 2026-12-21: "ich hätte gern
+# dann auch immer das image auf ghcr gebaut"). First every check of ./ci.sh (lint, types, tests, docs, browser
+# tests), then the image for linux/amd64 and linux/arm64. Tags: one per branch (claude/v1 -> v1, main -> latest,
+# others: the branch name with "/" as "-"), plus sha-<commit> to pin one state.
+name: Image
+
+on:
+  push:
+    branches: [claude/v1, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/qwertz098/vereinsheim-app
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      # GitHub's runners have Google Chrome at /usr/bin/google-chrome; the browser tests use it (no download)
+      - name: All checks (./ci.sh)
+        run: ./ci.sh
+
+  image:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io with the workflow's own token; only this job may
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4 # arm64 on the amd64 runner
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=v1,enable=${{ github.ref == 'refs/heads/claude/v1' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=ref,event=branch,enable=${{ github.ref != 'refs/heads/claude/v1' && github.ref != 'refs/heads/main' }}
+            type=sha,format=short
+          labels: |
+            org.opencontainers.image.title=Vereinsheim
+            org.opencontainers.image.description=Club management: members, families, fees with SEPA, sign-up portal
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+          # source, revision, created and url come from the repository and the commit
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,7 +1,9 @@
 # One image for Vereinsheim: API and the built web app. Multi-stage (Konventionen, section 3): Node, uv and build
 # tools stay in the build stages, the runtime image holds only the virtual environment, the code and the web files.
 
-FROM node:lts-alpine AS web
+# The web app is the same for every platform: built once on the build machine's own platform (no emulation when
+# the arm64 image is built on amd64).
+FROM --platform=$BUILDPLATFORM node:lts-alpine AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
