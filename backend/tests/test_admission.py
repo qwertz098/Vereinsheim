@@ -3,7 +3,8 @@
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from app import sepa
+from app import db, sepa
+from app.models import Member
 
 from .conftest import delete_member
 
@@ -155,7 +156,11 @@ def test_member_deleted_while_draft_waits(admin):
     eva = member(admin, "Eva", iban=IBAN, account_holder="Eva Muster", mandate_signed_on=SIGNED)
     member(admin, "Jo", iban=IBAN, account_holder="Jo Muster", mandate_signed_on=SIGNED)
     run = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
-    delete_member(admin, eva["id"])
+    # a draft holds her: deleting waits (archive review, finding 4) ...
+    assert delete_member(admin, eva["id"]).json()["code"] == "delete_in_draft"
+    # ... and should she be gone anyway, the draft no longer matches and is not made final
+    with db.session(write=True) as s:
+        s.delete(s.get(Member, eva["id"]))
     r = admin.post(f"/api/v1/fees/runs/{run['id']}/finalize", json={"collection_date": WHEN}).json()
     assert r["code"] == "run_changed"
 
