@@ -16,7 +16,7 @@ States are computed from sums per claim and way in SQL (one grouped query), not 
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Annotated, Literal
@@ -274,6 +274,25 @@ def next_receipt_no(s: Session) -> int:
 def booked_before(s: Session, base_ref: str) -> int | None:
     """The claim a bank booking was booked to, if it was (by the bank's reference, indexed)."""
     return s.scalar(select(Payment.item_id).where(Payment.base_ref == base_ref).limit(1))
+
+
+# Bank bookings another module took instead of a fee payment (a donation: app/donations/bank.py). Each hook gets the
+# bank references of a statement and answers those it booked, with the reason shown on the row ("donation"); such a
+# row is neither suggested nor booked as a fee payment.
+ElsewhereHook = Callable[[Session, list[str]], dict[str, str]]
+_ELSEWHERE: list[ElsewhereHook] = []
+
+
+def on_booked_elsewhere(hook: ElsewhereHook) -> ElsewhereHook:
+    _ELSEWHERE.append(hook)
+    return hook
+
+
+def booked_elsewhere(s: Session, refs: list[str]) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for hook in _ELSEWHERE:
+        out.update(hook(s, refs))
+    return out
 
 
 def book(s: Session, ctx: Context | None, item: FeeItem, amount: int, way: str, booked_on: date, *,

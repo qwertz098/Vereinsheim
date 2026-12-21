@@ -280,6 +280,9 @@ def _read_statement(run_: worker.Run, import_id: int) -> Iterator[worker.Step]:
             for ref, booked_item in s.execute(select(Payment.base_ref, Payment.item_id).where(
                     Payment.base_ref.in_(refs[start:start + CHUNK]))):
                 booked[ref or ""] = booked_item
+        elsewhere: dict[str, str] = {}
+        for start in range(0, len(refs), CHUNK):
+            elsewhere.update(core.booked_elsewhere(s, refs[start:start + CHUNK]))
         made: list[PaymentImportEntry] = []
         seen: set[str] = set()
         for e in statement.entries:
@@ -291,6 +294,8 @@ def _read_statement(run_: worker.Run, import_id: int) -> Iterator[worker.Step]:
                 problem = "currency"
             elif e.ref in booked:
                 problem, item_id, run_id, how = "booked_before", booked[e.ref], None, ""
+            elif e.ref in elsewhere:  # taken by another module (a donation)
+                problem, item_id, run_id, how = elsewhere[e.ref], None, None, ""
             elif e.ref in seen:
                 problem = "twice"
             seen.add(e.ref)
@@ -355,7 +360,7 @@ class EntryOut(Out):
     match_payer_id: int | None  # the suggested claim's payer (a split goes to claims of this payer only)
     difference_cents: int  # a run's collection: the amount less the debits still expected
     suggested: bool  # preselected for booking: a sure match without a problem
-    problem: str  # not_booked | currency | booked_before | twice
+    problem: str  # not_booked | currency | booked_before | twice | donation (booked as a donation)
     payment_id: int | None  # booked
 
 
@@ -479,7 +484,8 @@ def payment_import_book(ctx: Context, p: BookIn) -> BookOut:
 
 
 def _book(s: Session, ctx: Context, row: PaymentImport, e: PaymentImportEntry, want: BookRow) -> None:
-    if e.payment_id is not None or e.problem == "booked_before" or core.booked_before(s, e.bank_ref) is not None:
+    if e.payment_id is not None or e.problem == "booked_before" or core.booked_before(s, e.bank_ref) is not None \
+            or core.booked_elsewhere(s, [e.bank_ref]):
         raise CommandError("payment_booked_before", 409)
     if e.problem:
         raise CommandError(f"statement_{e.problem}", 409)

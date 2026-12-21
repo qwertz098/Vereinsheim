@@ -598,3 +598,15 @@ def test_the_demo_has_competitions_with_personal_bests(demo_env):
     assert any(x["pb"] for x in later["items"]) and not all(x["pb"] for x in later["items"])
     assert c.get("/api/v1/competitions/records").json()["items"]
     assert c.get("/api/v1/competitions/settings").json()["results_ok"]
+
+
+def test_the_demo_has_donations_and_a_collective_receipt(demo_env):
+    c = _client()
+    assert c.get("/api/v1/public/club/modules").json()["donations"]
+    settings = c.get("/api/v1/donations/settings").json()
+    assert settings["can_issue"] and not settings["missing"]
+    kinds = {d["kind"] for d in c.get("/api/v1/donations").json()["items"]}
+    assert kinds == {"money", "in_kind", "expense"}
+    receipts = c.get("/api/v1/donations/receipts").json()["items"]
+    assert [r["kind"] for r in receipts] == ["collective"] and len(receipts[0]["lines"]) == 3
+    assert c.get(f"/api/v1/donations/receipts/{receipts[0]['id']}/file").status_code == 200

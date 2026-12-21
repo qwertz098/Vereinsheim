@@ -71,6 +71,9 @@ def load_commands() -> None:
     from .competitions import evaluations as _comp_evaluations  # noqa: F401
     from .competitions import public as _comp_public  # noqa: F401
     from .competitions import settings as _comp_settings  # noqa: F401
+    from .donations import admin as _don_admin  # noqa: F401
+    from .donations import bank as _don_bank  # noqa: F401
+    from .donations import receipts as _don_receipts  # noqa: F401
     from .homepage import admin as _hp_admin  # noqa: F401
     from .homepage import coach as _hp_coach  # noqa: F401
     from .homepage import design as _hp_design  # noqa: F401

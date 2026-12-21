@@ -25,6 +25,8 @@ MODULES: dict[str, bool] = {
     "coachpay": False,
     # competitions: entries, results, records and evaluations; off like the petty cash (decisions 2026-12-21)
     "competitions": False,
+    # donations and receipts (Zuwendungsbestätigungen): off like the petty cash (decisions 2026-12-21)
+    "donations": False,
 }
 
 Modules = create_model("Modules", **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]

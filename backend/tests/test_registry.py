@@ -162,6 +162,11 @@ def test_decisions_about_roles_hold():
             assert cmd.path.startswith("/public/coach/"), cmd.name
         else:
             assert cmd.name == "competition_public_results", cmd.name
+    # donations (decisions 2026-12-21): right "donations" for board and treasurer, no new role; administration only
+    # (no public or link command: donors' names and amounts never leave the admin site)
+    assert {role for role in roles.ROLES if "donations" in may[role]} == {"board", "treasurer"}
+    donations = [c for c in REGISTRY.values() if c.tags[0] == "donations"]
+    assert donations and all(c.access == "admin" and c.right == "donations" for c in donations)
     for cmd in REGISTRY.values():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
@@ -405,7 +410,8 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  # the coach link serves the attendance lists, the website and competitions: refused only when all
                  # three are off (coachlinks.py), so the attendance run below switches the other two off too
                  "coaches": "attendance",
-                 "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions"}
+                 "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions",
+                 "donations": "donations"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
              "system", "jobs", "backup"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far
