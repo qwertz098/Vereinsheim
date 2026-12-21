@@ -1,0 +1,22 @@
+// The plan editor's API in the administration (right "training").
+import { api } from "../../api";
+import type { Exercise, FeedbackInput, ItemInput, Plan, PlanApi } from "./types";
+
+const where = (p: Plan) => ({ group_id: p.group_id, day: p.day, schedule_id: p.schedule_id, session_id: p.session_id });
+
+export const adminPlanApi: PlanApi = {
+  searchExercises: async (q: string) => (await api.get<{ items: Exercise[] }>("/training/exercises", { q })).items,
+  exercise: (id: number) => api.get<Exercise>(`/training/exercises/${id}`),
+  save: (p: Plan, items: ItemInput[], note: string, coachMemberId?: number | null) =>
+    api.post<Plan>("/training/plans", {
+      ...where(p), id: p.id ?? undefined, note, items, coach_member_id: coachMemberId,
+      ...(p.linked ? {} : { start_time: p.start_time, end_time: p.end_time }),
+    }),
+  copy: (p: Plan, source, templateId, replace) =>
+    api.post<Plan>("/training/plans/copy", { ...where(p), source, template_id: templateId ?? undefined, replace }),
+  feedback: (p: Plan, input: FeedbackInput) => api.post<Plan>(`/training/plans/${p.id}/feedback`, input),
+  link: async (p: Plan, close: boolean) =>
+    close ? { path: "", plan: await api.del<Plan>(`/training/plans/${p.id}/feedback-link`) } : api.post<{ path: string; plan: Plan }>(`/training/plans/${p.id}/feedback-link`, {}),
+};
+
+export const pictureUrl = (e: Exercise) => `/api/v1/training/exercises/${e.id}/picture?v=${e.picture_version}`;

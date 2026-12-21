@@ -520,6 +520,7 @@ def test_coach_participant_link(club):
 def test_deleted_coach_stays_as_deleted_person(club):
     plan = club.plan(-7, coach_member_id=club.coach)
     ok(club.a.post(f"{API}/training/plans/{plan['id']}/feedback", json={"rating": 3}))
+    assert [x["name"] for x in plan["leaders"]] == ["Carla Coach"] and plan["coach_name"] == "Carla Coach"
     assert club.plan(0, coach_member_id=club.kids[0], status=400)["code"] == "tr_not_a_coach"
     ok(delete_member(club.a, club.coach))
     kept = ok(club.a.get(f"{API}/training/plans/{plan['id']}"))

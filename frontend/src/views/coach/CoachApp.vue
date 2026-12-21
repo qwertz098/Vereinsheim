@@ -20,10 +20,11 @@ import CoachCompetitions from "./CoachCompetitions.vue";
 import CoachMessages from "./CoachMessages.vue";
 import CoachPayments from "./CoachPayments.vue";
 import CoachStats from "./CoachStats.vue";
+import CoachTraining from "./CoachTraining.vue";
 import CoachWebsite from "./CoachWebsite.vue";
 import type { CoachStart } from "./types";
 
-type Tab = "attendance" | "book" | "messages" | "stats" | "payments" | "competitions" | "website";
+type Tab = "attendance" | "training" | "book" | "messages" | "stats" | "payments" | "competitions" | "website";
 type State = "loading" | "ready" | "pin" | "ask" | "none" | "newInvalid" | "unavailable" | "failed";
 const { t, locale } = useI18n();
 const auth = ref<Auth>({ token: "", pin: "" });
@@ -42,7 +43,9 @@ const tabs = computed<Tab[]>(() => {
   const s = start.value;
   if (!s) return [];
   const out: Tab[] = [];
-  if (s.attendance) out.push("attendance", "book");
+  if (s.attendance) out.push("attendance");
+  if (s.training) out.push("training");
+  if (s.attendance) out.push("book");
   if (s.messages) out.push("messages");
   if (s.attendance) out.push("stats");
   if (s.payments) out.push("payments");
@@ -212,6 +215,7 @@ onBeforeUnmount(() => {
       </nav>
       <!-- keyed by the day: after midnight the parts load anew -->
       <CoachAttendance v-if="tab === 'attendance'" :key="`a${start.today}`" :auth="auth" :start="start" />
+      <CoachTraining v-else-if="tab === 'training'" :key="`t${start.today}`" :auth="auth" :start="start" />
       <CoachBook v-else-if="tab === 'book'" :key="`b${start.today}`" :auth="auth" :start="start" />
       <CoachMessages v-else-if="tab === 'messages'" :key="`m${start.today}`" :auth="auth" :start="start" />
       <CoachStats v-else-if="tab === 'stats'" :key="`s${start.today}`" :auth="auth" :start="start" />

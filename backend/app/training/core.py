@@ -458,6 +458,29 @@ class FeedbackLink(Out):
     until: str | None
 
 
+class Leader(Out):
+    member_id: int
+    name: str
+
+
+def leaders(s: Session, group_id: int, day: str) -> list[Leader]:
+    """Coaches and helpers of the group on that day (who may lead the plan), coaches first."""
+    from ..coachlinks import COACH_ROLES
+    from ..members import group_current
+    from ..models import MemberGroup
+
+    rows = s.execute(select(Member.id, Member.first_name, Member.last_name, MemberGroup.role).join(
+        MemberGroup, MemberGroup.member_id == Member.id).where(
+        MemberGroup.group_id == group_id, MemberGroup.role.in_(COACH_ROLES), group_current(day))).all()
+    best: dict[int, tuple[int, str]] = {}
+    for mid, first, last, role in rows:
+        rank = 0 if role == "coach" else 1
+        if mid not in best or rank < best[mid][0]:
+            best[mid] = (rank, f"{first} {last}")
+    return [Leader(member_id=mid, name=name) for mid, (_, name) in
+            sorted(best.items(), key=lambda x: (x[1][0], x[1][1].casefold()))]
+
+
 class PlanOut(Out):
     id: int | None  # None: no plan yet (the session's facts and an empty plan)
     group_id: int
@@ -474,6 +497,7 @@ class PlanOut(Out):
     note: str
     coach_member_id: int | None
     coach_name: str
+    leaders: list[Leader]  # who may lead it (coaches and helpers of the group that day)
     items: list[ItemOut]
     minutes: int
     reported: bool
@@ -516,7 +540,8 @@ def plan_out(s: Session, plan: TrPlan | None, *, ref: SessionRef | None = None, 
         place=slot.place if slot else "", session_minutes=att.plan.minutes(start, end) if start and end else 0,
         cancelled=bool(slot and slot.cancelled), linked=slot is not None, note=plan.note if plan else "",
         coach_member_id=plan.coach_member_id if plan else None,
-        coach_name=_coach_names(s, [plan], lang)[plan.id] if plan else "", items=outs,
+        coach_name=_coach_names(s, [plan], lang)[plan.id] if plan else "", leaders=leaders(s, group_id, day),
+        items=outs,
         minutes=sum(i.minutes for i in outs), reported=bool(plan and plan.feedback_at),
         rating=plan.rating if plan else None, feedback_note=plan.feedback_note if plan else "",
         feedback_worked=plan.feedback_worked if plan else "", feedback_at=plan.feedback_at if plan else None,

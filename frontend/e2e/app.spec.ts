@@ -992,3 +992,100 @@ test("amendment details show on the member and in the run, not in a cancelled on
     await drafts();
   }
 });
+
+/** Today's weekday as the server counts it (0 Monday … 6 Sunday). */
+function weekdayToday(): number {
+  return (new Date().getUTCDay() + 6) % 7;
+}
+
+test("training plan: a new exercise, today's session planned from the library, feedback, statistics (desktop)", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { training: true, attendance: true });
+  const stamp = Date.now();
+  const group = await api<{ id: number }>("POST", "/groups", { name: `Turnzwerge ${stamp}` });
+  await api("POST", "/attendance/schedules", { group_id: group.id, weekday: weekdayToday(), start_time: "16:00", end_time: "17:00", valid_from: daysAgo(30) });
+  await admin.setViewportSize(DESKTOP);
+  await admin.goto("/admin/training/exercises");
+  await admin.getByRole("button", { name: "New exercise" }).click();
+  await admin.getByLabel("Title").fill(`Balancieren ${stamp}`);
+  await admin.getByLabel("Description").fill("Over the **bench**, then the beam.");
+  await admin.getByLabel("Tags (separated by commas)").fill("balance, kids");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.locator(".exercise strong", { hasText: "bench" })).toBeVisible(); // Markdown made on the server
+  await admin.goto("/admin/training");
+  await admin.getByLabel("Group").selectOption({ label: `Turnzwerge ${stamp}` });
+  await admin.getByRole("button", { name: new RegExp(`Turnzwerge ${stamp} · 16:00–17:00`) }).click();
+  await admin.getByLabel("Find an exercise").fill(`Balancieren ${stamp}`);
+  await admin.getByRole("button", { name: `Add “Balancieren ${stamp}”` }).click();
+  await admin.getByLabel("Free part (without exercise)").fill("Abschlusskreis");
+  await admin.getByRole("button", { name: "Add part" }).click();
+  await admin.getByRole("button", { name: "Save plan" }).click();
+  await expect(admin.getByText("Saved.")).toBeVisible();
+  await admin.getByLabel("4", { exact: true }).check();
+  await admin.getByLabel("What worked").fill("Alles");
+  await admin.getByRole("button", { name: "Save feedback" }).click();
+  await expect(admin.getByText(/Feedback given on/)).toBeVisible();
+  await admin.getByRole("button", { name: "‹ Back to the week" }).click();
+  await expect(admin.getByText(/2 parts · 20 min · reported, rating 4/)).toBeVisible();
+  await admin.goto("/admin/training/statistics");
+  await expect(admin.getByRole("cell", { name: "balance" })).toBeVisible();
+  await expectNoOverflow(admin, "the training statistics");
+});
+
+test("training with long names at 390 px: the administration, the coach's phone and the participants' page", async ({ admin, api, browser }) => {
+  await api("PATCH", "/club/modules", { training: true, attendance: true });
+  await api("PATCH", "/training/settings", { participant_feedback: true });
+  const stamp = Date.now();
+  const group = await api<{ id: number }>("POST", "/groups", { name: `Gruppe${LONG}${stamp}` });
+  const coach = await api<{ id: number }>("POST", "/members", { first_name: "Trude", last_name: `Training${LONG}`,
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  await api("POST", "/attendance/schedules", { group_id: group.id, weekday: weekdayToday(), start_time: "18:00", end_time: "19:30", valid_from: daysAgo(30) });
+  await api("POST", "/training/exercises", { title: `Übung${LONG}${stamp}`, description: `Text${LONG}`, equipment: `Material${LONG}`, tags: [`Tag${LONG.slice(0, 30)}`], minutes: 15 });
+  await api("POST", "/training/templates", { name: `Vorlage${LONG}${stamp}`, items: [{ phase: "main", title: `Teil${LONG}`, minutes: 30 }] });
+  await admin.setViewportSize(PHONE);
+  for (const tab of ["", "/exercises", "/templates", "/season", "/statistics", "/settings"]) {
+    await admin.goto(`/admin/training${tab}`);
+    await admin.waitForLoadState("networkidle");
+    await expectNoOverflow(admin, `/admin/training${tab}`);
+  }
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  const phone = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(phone, problems);
+  await phone.goto(link.path);
+  await expect(phone.getByRole("heading", { name: "Hello Trude" })).toBeVisible();
+  await phone.getByRole("button", { name: "Training", exact: true }).click();
+  await expectNoOverflow(phone, "the coach's sessions");
+  await phone.getByRole("button", { name: new RegExp(`Gruppe${LONG}${stamp}`) }).first().click();
+  await phone.getByLabel("Template").selectOption({ label: `Vorlage${LONG}${stamp}` });
+  await phone.getByRole("button", { name: "Use template" }).click();
+  await expect(phone.locator(".title-input")).toHaveValue(`Teil${LONG}`);
+  await phone.getByLabel("Find an exercise").fill(`Übung${LONG}`);
+  await phone.getByRole("button", { name: `Add “Übung${LONG}${stamp}”` }).click();
+  await phone.getByRole("button", { name: "Save plan" }).click();
+  await expect(phone.getByText("Saved.")).toBeVisible();
+  await phone.getByRole("button", { name: `Übung${LONG}${stamp}`, exact: true }).click();
+  await expect(phone.getByText(`Material${LONG}`)).toBeVisible();
+  await expectNoOverflow(phone, "the coach's plan with an exercise open");
+  await phone.getByLabel("5", { exact: true }).check();
+  await phone.getByRole("button", { name: "Save feedback" }).click();
+  await expect(phone.getByText(/Feedback given on/)).toBeVisible();
+  await phone.getByRole("button", { name: "Ask the participants" }).click();
+  const shared = await phone.locator("code.link").textContent();
+  expect(shared).toContain("/feedback#");
+  await expectNoOverflow(phone, "the coach's plan with feedback");
+  // the participants' page: no name asked, one answer per device
+  const kid = await browser.newPage({ viewport: PHONE });
+  await watch(kid, problems);
+  await kid.goto(shared ?? "");
+  await expect(kid.getByRole("heading", { name: "How was training?" })).toBeVisible();
+  await expectNoOverflow(kid, "the participants' page");
+  await kid.getByText("great").click();
+  await kid.getByLabel("Anything else? (optional)").fill("Mehr Spiele");
+  await kid.getByRole("button", { name: "Send" }).click();
+  await expect(kid.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+  await kid.reload();
+  await expect(kid.getByText("You answered already; sending again changes your answer.")).toBeVisible();
+  expect(problems).toEqual([]);
+  await kid.close();
+  await phone.close();
+});
