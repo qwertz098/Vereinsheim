@@ -8,10 +8,11 @@
     "dev": "vite",
     "build": "node scripts/check-i18n.mjs && node scripts/check-licenses.mjs && vue-tsc -b && vite build",
     "typecheck": "vue-tsc -b",
-    "lint": "oxlint src scripts",
+    "lint": "oxlint src scripts e2e playwright.config.ts",
     "test": "vitest run",
     "check-i18n": "node scripts/check-i18n.mjs",
-    "licenses": "node scripts/check-licenses.mjs"
+    "licenses": "node scripts/check-licenses.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.1",
@@ -30,6 +31,7 @@
     "vue-router": "^5.7.6"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/test-utils": "^2.6.0",
