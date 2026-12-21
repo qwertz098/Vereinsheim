@@ -318,12 +318,33 @@ def _json(text: str) -> Any:
     if start < 0 or end < start:
         raise CommandError("setup_not_json", 400, offset + 1, 1)
     try:
-        return json.loads(text[start:end + 1])
+        data = json.loads(text[start:end + 1])
     except json.JSONDecodeError as exc:
         line = offset + text[:start].count("\n") + exc.lineno
         raise CommandError("setup_not_json", 400, line, exc.colno) from exc
     except (RecursionError, ValueError) as exc:  # nested too deep, a number too long
         raise CommandError("setup_not_json", 400, offset + 1, 1) from exc
+    if _too_deep(data):
+        # Newer Pythons parse deep nesting without a RecursionError; the walks below are recursive.
+        raise CommandError("setup_not_json", 400, offset + 1, 1)
+    return data
+
+
+MAX_DEPTH = 32  # a setup file needs about 5 levels
+
+
+def _too_deep(data: Any) -> bool:
+    """Whether the parsed JSON nests deeper than MAX_DEPTH (checked without recursion)."""
+    stack: list[tuple[Any, int]] = [(data, 1)]
+    while stack:
+        value, depth = stack.pop()
+        if depth > MAX_DEPTH:
+            return True
+        if isinstance(value, dict):
+            stack.extend((v, depth + 1) for v in value.values())
+        elif isinstance(value, list):
+            stack.extend((v, depth + 1) for v in value)
+    return False
 
 
 def _where(loc: tuple[Any, ...]) -> str:

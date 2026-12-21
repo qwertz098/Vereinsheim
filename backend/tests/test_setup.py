@@ -377,6 +377,14 @@ def test_deep_or_odd_json_is_no_500(admin):
     assert r.status_code == 400 and r.json()["code"] == "setup_not_json"
 
 
+def test_moderately_deep_json_is_refused_before_the_walk(admin):
+    # 2000 levels parse without a RecursionError on every Python, so only the depth check stops them
+    # (Python 3.14 in CI parsed even 100 000 levels and the recursive walk then failed with a 500).
+    deep = '{"a": ' + "[" * 2000 + "]" * 2000 + "}"
+    r = admin.post("/api/v1/setup/preview", json={"text": deep})
+    assert r.status_code == 400 and r.json()["code"] == "setup_not_json"
+
+
 def test_too_many_departments_said(admin):
     data = {"version": 1, "departments": [{"name": f"D{i}"} for i in range(101)]}
     result = admin.post("/api/v1/setup/preview", json={"text": text(data)}).json()
