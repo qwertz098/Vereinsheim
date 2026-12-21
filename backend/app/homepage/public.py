@@ -33,7 +33,10 @@ MAX_EVENTS = 500
 
 
 def _require(ctx: Context) -> Session:
-    modules.require(ctx, "homepage")
+    """The public website answers 404 while the module is off, like any address that is not there (as the mail
+    module's autoconfig does): strangers learn nothing from it."""
+    if not modules.enabled(ctx.session).get("homepage", False):
+        raise NotFound()
     return ctx.session
 
 

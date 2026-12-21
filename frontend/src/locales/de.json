@@ -1359,7 +1359,9 @@
     "doneWithdraw": "Deine Kündigung ist beim Verein angekommen. Die Mitgliedschaft, die am {0} beginnen sollte, wird nicht wirksam.",
     "sendWithdraw": "Vor Beginn kündigen",
     "guardianName": "Name der unterschreibenden erziehungsberechtigten Person",
-    "minorHint": "{0} ist unter 18: Ein Elternteil bzw. eine erziehungsberechtigte Person kündigt und unterschreibt."
+    "minorHint": "{0} ist unter 18: Ein Elternteil bzw. eine erziehungsberechtigte Person kündigt und unterschreibt.",
+    "confirmYes": "Ja, kündigen",
+    "keep": "Nein, nicht kündigen"
   },
   "mail": {
     "tabs": {

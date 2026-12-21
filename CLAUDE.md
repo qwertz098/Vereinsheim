@@ -5,7 +5,7 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
 
 - **What it is:** club management for a sports club: members and families, groups, fees with SEPA direct debit,
   a sign-up portal, attendance lists, later coach payments, petty cash, exports, statistics and the club website.
-  AGPL-3.0.
+  AGPL-3.0-or-later.
 - **Layout:** `backend/` FastAPI app (`app/`, tests in `tests/`), `frontend/` Vue 3 + Vite + TypeScript, `caddy/`
   the web server config, `scripts/` checks, `docs/` plan, decisions and the user guide.
 - **Language:** code, comments, commit messages, reference docs in English. UI and user guide default to English,
@@ -76,4 +76,4 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   at phone size. Every review finding gets a regression test that fails without the fix; `docs/testing.md` maps
   findings to tests. CI runs by hand only, with one exception (Kristian, 2026-12-21): `.github/workflows/image.yml`
   runs `./ci.sh` on every push to `claude/v1` and `main` and then publishes `ghcr.io/qwertz098/vereinsheim-app`
-  (amd64 and arm64; tags `v1`, `latest`, per branch, `sha-<commit>`).
+  (amd64 and arm64, after a smoke start of the amd64 image; tags `v1`, `latest`, `branch-<name>`, `sha-<commit>`).

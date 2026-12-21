@@ -24,7 +24,7 @@ REGISTRY=ghcr.io/qwertz098
 TAG=v1        # version 1; "latest" follows the main branch
 ```
 
-Then, for the first start and for every update:
+Without `TAG`, compose takes `latest`, which follows the main branch: for version 1 set `TAG=v1`. Then, for the first start and for every update:
 
 ```sh
 docker compose pull && docker compose up -d

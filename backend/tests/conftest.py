@@ -11,9 +11,12 @@ from app.auth import THROTTLE
 
 ADMIN = {"login": "anna", "password": "correct horse battery"}
 
-# Speed (docs/testing.md): the routes come from the command registry, which is the same for every test, so they are
-# built once per test process instead of once per app; scrypt for passwords runs with a small cost factor (the hash
-# keeps its parameters, so verifying works the same way).
+# Speed (docs/testing.md), for tests only:
+# - The command routes are built once per process and shared by the apps of later tests. They depend only on the
+#   command registry, which every module fills once at import, and hold no state of an app: settings, database,
+#   worker and error handlers are still set up per test by create_app.
+# - scrypt for passwords runs with a small cost factor; a hash keeps its own parameters, so verifying works the same
+#   way. test_review_gaps::test_production_scrypt_cost_is_unchanged guards the server's own cost.
 api.command_router = functools.cache(api.command_router)
 auth._SCRYPT["n"] = 2**10
 

@@ -30,6 +30,7 @@ const loadError = ref<unknown>(null);
 const signature = ref<Signature | null>(null);
 const reason = ref("");
 const signer = ref("");
+const asking = ref(false); // the confirmation in the form (no browser dialog, like the administration)
 const { error, busy, run } = useAction();
 
 async function load(): Promise<void> {
@@ -54,11 +55,18 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
+function question(p: Page): string {
+  return p.outcome === "withdraw" ? t("cancel.confirmWithdraw", [formatDay(p.joined_on, locale.value)]) : t("cancel.confirm", [formatDay(p.left_on, locale.value)]);
+}
+
 async function send(): Promise<void> {
   const p = page.value;
   if (!p) return;
-  const question = p.outcome === "withdraw" ? t("cancel.confirmWithdraw", [formatDay(p.joined_on, locale.value)]) : t("cancel.confirm", [formatDay(p.left_on, locale.value)]);
-  if (!confirm(question)) return;
+  if (!asking.value) {
+    asking.value = true; // first ask in the form, then send
+    return;
+  }
+  asking.value = false;
   const done = await run(() =>
     api.post<Page>("/public/cancel/submit", { token, signature: signature.value, signed_by: signer.value.trim(), reason: reason.value }),
   );
@@ -100,7 +108,25 @@ async function send(): Promise<void> {
         <SignaturePad v-model="signature" :label="page.minor ? t('join.signGuardian') : t('join.sign')" :name="signer" />
       </section>
       <ErrorNote :error="error" :labels="{ signed_by: t('join.signer'), signature: t('join.sign') }" />
-      <div class="actions"><button class="primary danger" type="submit" :disabled="busy || !signature || !signer.trim()">{{ page.outcome === "withdraw" ? t("cancel.sendWithdraw") : t("cancel.send") }}</button></div>
+      <div v-if="asking" class="confirm-box" role="alert">
+        <p>{{ question(page) }}</p>
+        <div class="actions">
+          <button class="primary danger" type="submit" :disabled="busy || !signature || !signer.trim()">{{ t("cancel.confirmYes") }}</button>
+          <button type="button" @click="asking = false">{{ t("cancel.keep") }}</button>
+        </div>
+      </div>
+      <div v-else class="actions"><button class="primary danger" type="submit" :disabled="busy || !signature || !signer.trim()">{{ page.outcome === "withdraw" ? t("cancel.sendWithdraw") : t("cancel.send") }}</button></div>
     </form>
   </PublicFrame>
 </template>
+
+<style scoped>
+.confirm-box {
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--panel2);
+}
+.confirm-box p {
+  margin: 0 0 8px;
+}
+</style>

@@ -24,7 +24,7 @@ REGISTRY=ghcr.io/qwertz098
 TAG=v1        # Version 1; "latest" folgt dem Zweig main
 ```
 
-Dann, beim ersten Start und bei jedem Update:
+Ohne `TAG` nimmt compose `latest`, das dem Zweig main folgt: für Version 1 `TAG=v1` setzen. Dann, beim ersten Start und bei jedem Update:
 
 ```sh
 docker compose pull && docker compose up -d

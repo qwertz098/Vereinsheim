@@ -4,15 +4,26 @@
 import { ADMIN } from "./global-setup";
 import { DESKTOP, expect, expectNoOverflow, PHONE, sign, test, watch } from "./fixtures";
 
+/** A day relative to today, as ISO date (mandates older than 36 months lapse, future ones are refused). */
+function daysAgo(days: number): string {
+  return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+}
+
 const CREDITOR = { creditor_name: "TSV Beispiel 1890 e.V.", creditor_iban: "DE02120300000000202051",
   creditor_id: "DE98ZZZ09999999999" };
 
-test("sign in, switch the language, sign out", async ({ page, problems }) => {
-  void problems;
+test("sign in, switch the language, sign out", async ({ admin, browser, api }) => {
+  void admin; // signed in to make the account
+  // an account of its own: the wrong password below counts against this login only (5 tries lock a login)
+  const login = `e2e-${Date.now()}`;
+  await api("POST", "/admin-users", { login, password: ADMIN.password, roles: ["board"] });
+  const page = await browser.newPage();
+  const problems: string[] = [];
+  await watch(page, problems);
   await page.goto("/admin/login");
   await page.getByLabel("Language").selectOption("de");
   await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
-  await page.getByLabel("Benutzername").fill(ADMIN.login);
+  await page.getByLabel("Benutzername").fill(login);
   await page.getByLabel("Passwort").fill("wrong password!");
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(page.getByText("Benutzername oder Passwort falsch.")).toBeVisible();
@@ -24,6 +35,8 @@ test("sign in, switch the language, sign out", async ({ page, problems }) => {
   await expect(page.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/admin\/login/);
+  expect(problems).toEqual([]);
+  await page.close();
 });
 
 for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
@@ -36,13 +49,25 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await admin.getByLabel("IBAN").fill("DE89 3704 0044 0532 0130 00");
     await admin.getByLabel("Account holder").fill("Eva Ğüç");
     await expectNoOverflow(admin, "the new member form");
+    // a slow server: reading a member takes a moment, so anything that reloads the form after creating would land
+    // on top of what is typed meanwhile
+    await admin.route(/\/api\/v1\/members\/\d+$/, async (route) => {
+      if (route.request().method() === "GET") await new Promise((done) => setTimeout(done, 500));
+      await route.continue();
+    });
+    const created = admin.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/api/v1/members"));
     await admin.getByRole("button", { name: "Save" }).click();
-    await expect(admin).toHaveURL(/\/admin\/members\/\d+$/);
-    await expect(admin.getByLabel("IBAN")).toHaveValue("");  // never shown again, only masked
+    const id = ((await (await created).json()) as { id: number }).id;
+    await expect(admin).toHaveURL(new RegExp(`/admin/members/${id}$`));
+    await expect(admin.getByLabel("First name")).toHaveValue(`Zoë ${label}`);
+    await expect(admin.getByLabel("IBAN")).toHaveValue(""); // never shown again, only masked
+    // typed right after creating: the form of the new member keeps it (no reload over the input)
     await admin.getByLabel("Place").fill("Öhringen");
+    await admin.waitForTimeout(800); // longer than the slow read: a reload would have landed by now
+    await expect(admin.getByLabel("Place")).toHaveValue("Öhringen");
+    const patched = admin.waitForResponse((r) => r.request().method() === "PATCH" && r.url().endsWith(`/api/v1/members/${id}`));
     await admin.getByRole("button", { name: "Save" }).click();
-    await expect(admin.getByText("Saved.", { exact: true })).toBeVisible();
-    const id = admin.url().split("/").pop();
+    expect((await patched).status()).toBe(200);
     const stored = await api<{ city: string; has_iban: boolean }>("GET", `/members/${id}`);
     expect(stored.city).toBe("Öhringen");
     expect(stored.has_iban).toBe(true);
@@ -55,9 +80,15 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
 
 test("make a draft fee run", async ({ admin, api }) => {
   await api("PATCH", "/fees/settings", CREDITOR);
-  await api("POST", "/fees/rates", { amount_cents: 6000, valid_from: "2020-01-01" });
+  // the same server for every test (and every repeat): set up what is missing, take back an earlier draft
+  const rates = await api<{ items: unknown[] }>("GET", "/fees/rates");
+  if (!rates.items.length) await api("POST", "/fees/rates", { amount_cents: 6000, valid_from: "2020-01-01" });
+  const earlier = await api<{ items: { id: number; status: string; period_start: string }[] }>("GET", "/fees/runs");
+  for (const run of earlier.items.filter((r) => r.status === "draft" && r.period_start === "2026-01-01")) {
+    await api("DELETE", `/fees/runs/${run.id}`);
+  }
   await api("POST", "/members", { first_name: "Jo", last_name: "Zahler", joined_on: "2020-01-01",
-    iban: "DE89370400440532013000", account_holder: "Jo Zahler", mandate_signed_on: "2026-11-01" });
+    iban: "DE89370400440532013000", account_holder: "Jo Zahler", mandate_signed_on: daysAgo(30) });
   await admin.setViewportSize(PHONE);
   await admin.goto("/admin/fees/runs");
   await admin.getByLabel("A day in the period").fill("2026-01-01");
@@ -111,8 +142,10 @@ test("cancel through a personal link", async ({ admin, api, browser }) => {
   await expect(stranger.getByText(/Hello Jo/)).toBeVisible();
   await stranger.getByLabel("Name of the person signing").fill("Jo Geht");
   await sign(stranger);
-  stranger.once("dialog", (d) => void d.accept()); // "Really cancel? The membership ends on …"
   await stranger.getByRole("button", { name: "Cancel membership" }).click();
+  // asked in the form, not in a browser dialog (the watch fails the test on any dialog)
+  await expect(stranger.getByRole("alert")).toContainText("Cancel the membership as of");
+  await stranger.getByRole("button", { name: "Yes, cancel" }).click();
   await expect(stranger.getByRole("heading", { name: "Cancelled" })).toBeVisible();
   const after = await api<{ left_on: string | null; notice_on: string | null }>("GET", `/members/${m.id}`);
   expect(after.left_on).not.toBeNull();
@@ -126,7 +159,7 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/families", 
   "/admin/fees/rates", "/admin/fees/settings", "/admin/portal", "/admin/consents", "/admin/messages",
   "/admin/messages/settings", "/admin/settings", "/admin/settings/account", "/admin/settings/look",
   "/admin/settings/modules", "/admin/settings/backup", "/admin/settings/import", "/admin/settings/setup",
-  "/admin/settings/api"];
+  "/admin/settings/api", "/admin/homepage"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin }) => {
   await admin.setViewportSize(PHONE);
@@ -151,4 +184,33 @@ test("the watch catches CSP violations", async ({ page, problems }) => {
   });
   await expect.poll(() => problems.some((p) => p.includes("CSP violation: img-src"))).toBe(true);
   problems.length = 0; // seen: the guard works
+});
+
+const WEBSITE_TABS = ["review", "pages", "calendar", "blog", "photos", "coaches", "design"];
+
+test("the website: every tab of its administration and its public pages (phone)", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { homepage: true });
+  try {
+    const made = await api<{ id: number; slug: string }>("POST", "/homepage/pages", { title: "Fußball",
+      body: "Training **dienstags** um 17 Uhr." });
+    const pages = await api<{ items: { id: number; updated_at: string }[] }>("GET", "/homepage/pages");
+    const current = pages.items.find((p) => p.id === made.id);
+    await api("POST", "/homepage/status", { kind: "page", id: made.id, status: "published",
+      updated_at: current?.updated_at });
+    await admin.setViewportSize(PHONE);
+    for (const tab of WEBSITE_TABS) {
+      await admin.goto(`/admin/homepage/${tab}`);
+      await expect(admin.locator("main h1").first()).toBeVisible();
+      await admin.waitForLoadState("networkidle");
+      await expectNoOverflow(admin, `/admin/homepage/${tab}`);
+    }
+    for (const path of ["/", `/${made.slug}`]) {
+      await admin.goto(path);
+      await admin.waitForLoadState("networkidle");
+      await expectNoOverflow(admin, path);
+    }
+    await expect(admin.getByText("dienstags").first()).toBeVisible(); // the page, rendered from Markdown
+  } finally {
+    await api("PATCH", "/club/modules", { homepage: false });
+  }
 });

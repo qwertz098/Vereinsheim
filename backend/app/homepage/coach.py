@@ -296,7 +296,7 @@ def pages_in_scope(s: Session, scope: Scope) -> set[int]:
 
 @command("homepage_coach_start", "A coach's link: their departments and own contributions with status and notes.",
          input=links.TokenIn, output=CoachStart, method="POST", path="/public/homepage/coach/start", access="link",
-         tag=TAG, write=False)
+         tag=TAG, write=False, audit=True)
 def homepage_coach_start(ctx: Context, p: links.TokenIn) -> CoachStart:
     s = ctx.session
     scope = resolve(ctx, p.token)
@@ -322,7 +322,8 @@ class CoachItemIn(links.TokenIn):
 
 
 @command("homepage_coach_post_get", "One of the coach's own posts with its photos.", input=CoachItemIn,
-         output=PostDetail, method="POST", path="/public/homepage/coach/post", access="link", tag=TAG, write=False)
+         output=PostDetail, method="POST", path="/public/homepage/coach/post", access="link", tag=TAG, write=False,
+         audit=True)
 def homepage_coach_post_get(ctx: Context, p: CoachItemIn) -> PostDetail:
     scope = resolve(ctx, p.token)
     post = _own(ctx.session, scope, HpPost, p.id, editable=False)
@@ -508,7 +509,7 @@ class CoachPhotoFileIn(CoachItemIn):
 
 @command("homepage_coach_photo_file", "A photo of an own post (the page shows it with the token).",
          input=CoachPhotoFileIn, output=None, method="POST", path="/public/homepage/coach/photo/file",
-         access="link", tag=TAG, write=False)
+         access="link", tag=TAG, write=False, audit=True)
 def homepage_coach_photo_file(ctx: Context, p: CoachPhotoFileIn) -> FileResult:
     scope = resolve(ctx, p.token)
     f = content.photo_file(ctx.session, _own_photo(ctx.session, scope, p.id, editable=False), p.size)
@@ -522,7 +523,7 @@ class CoachPeopleIn(links.TokenIn):
 @command("homepage_coach_people", "Search as you type for tagging photos: members of the groups of the coach's "
          "departments (names only, and whether they agreed to photos on the website).", input=CoachPeopleIn,
          output=people.People, method="POST", path="/public/homepage/coach/people", access="link", tag=TAG,
-         write=False)
+         write=False, audit=True)
 def homepage_coach_people(ctx: Context, p: CoachPeopleIn) -> people.People:
     scope = resolve(ctx, p.token)
     groups, _ = _scope_people(ctx.session, scope)

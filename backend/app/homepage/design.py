@@ -104,7 +104,8 @@ class CssQuery(In):
 @command("homepage_style", "The website's own CSS (scoped to the website).", input=CssQuery, output=None,
          method="GET", path="/public/homepage/style.css", access="public", tag=TAG)
 def homepage_style(ctx: Context, p: CssQuery) -> FileResult:
-    modules.require(ctx, "homepage")
+    if not modules.enabled(ctx.session).get("homepage", False):
+        raise NotFound()  # like every public address of the website while the module is off
     d = load(ctx.session)
     if not d.css_version:
         raise NotFound()

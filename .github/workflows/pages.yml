@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no moving major tag (decisions 2026-12-21)
       - id: pages
         uses: actions/configure-pages@v6
       - name: Build the site

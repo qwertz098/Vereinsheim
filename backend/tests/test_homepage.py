@@ -279,8 +279,11 @@ def test_only_published_content_is_public(site):
 
 
 def test_module_off_refuses(admin):
+    """The public website is simply not there while the module is off (404, as for any address); the
+    administration says why (409 module_off)."""
     r = make_client().get("/api/v1/public/homepage/site", headers=PUBLIC)
-    assert r.status_code == 409 and r.json()["code"] == "module_off"
+    assert r.status_code == 404 and r.json()["code"] == "not_found"
+    assert admin.get("/api/v1/homepage/pages").json()["code"] == "module_off"
 
 
 # --- photos and consent ----------------------------------------------------------------------------------------------

@@ -80,6 +80,10 @@ const operations = computed(() => {
   gap: 8px;
   align-items: baseline;
 }
+.route code {
+  min-width: 0;
+  overflow-wrap: anywhere; /* long paths (/api/v1/public/homepage/coach/…) wrap on a phone */
+}
 .method {
   font-weight: 600;
   color: var(--accent-text);

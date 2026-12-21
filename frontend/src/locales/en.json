@@ -1359,7 +1359,9 @@
     "doneWithdraw": "Your cancellation has reached the club. The membership that was to begin on {0} does not take effect.",
     "sendWithdraw": "Cancel before the start",
     "guardianName": "Name of the parent or guardian signing",
-    "minorHint": "{0} is under 18: a parent or guardian cancels and signs."
+    "minorHint": "{0} is under 18: a parent or guardian cancels and signs.",
+    "confirmYes": "Yes, cancel",
+    "keep": "No, keep it"
   },
   "mail": {
     "tabs": {

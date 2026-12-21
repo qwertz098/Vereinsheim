@@ -6,7 +6,9 @@ import base64
 import csv
 import io
 import json
+import re
 import threading
+import time
 import zipfile
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -55,6 +57,19 @@ def ok(r):
 def audit_rows() -> list[AuditLog]:
     with db.session() as s:
         return list(s.scalars(select(AuditLog)))
+
+
+def assert_audit_holds_no_values(rows: list[AuditLog]) -> None:
+    """Every entry: the detail is JSON with field names (and role names) only, the target an id, a file name or a
+    command's own key; none of the values the club sent appears anywhere."""
+    assert rows
+    for row in rows:
+        detail = json.loads(row.detail)
+        assert set(detail) <= {"fields", "roles", "before"}, (row.command, detail)  # before: a backup file name
+        assert all(re.fullmatch(r"[a-z_][a-z0-9_.]*", f) for f in detail.get("fields", [])), (row.command, detail)
+        assert re.fullmatch(r"[\w.:@/-]{0,80}", row.target or ""), (row.command, row.target)  # "4/1": member/document
+        for value in SECRETS:
+            assert value not in f"{row.target} {row.detail}", (row.command, value)
 
 
 def busy_club(admin) -> dict:
@@ -118,7 +133,8 @@ def test_club_life_from_setup_to_restore(admin, smtp):
     stranger = make_client()
     public = {"X-Vereinsheim-Site": "public"}
     page = ok(stranger.post("/api/v1/public/join/page", json={"token": token}, headers=public))
-    assert "TSV" in page["mandate"]["mandate_text"] or page["mandate"]["mandate_text"]
+    assert CREDITOR["creditor_name"] in page["mandate"]["mandate_text"]
+    assert CREDITOR["creditor_id"] in page["mandate"]["mandate_text"]
     body = {"token": token, "person": person(), "account_holder": "Eva Neu", "iban": IBAN_EVA,
             "mandate_agreed": True, "signature": SIG, "signed_by": "Eva Neu",
             "answers": {str(privacy["id"]): True}}
@@ -195,9 +211,7 @@ def test_club_life_from_setup_to_restore(admin, smtp):
     assert ok(admin.get(f"/api/v1/members/{club['eva']['id']}/bank"))["iban"].replace(" ", "") == IBAN_EVA
 
     # nothing of what was sent is in the audit log
-    for row in audit_rows():
-        for value in SECRETS:
-            assert value not in f"{row.target} {row.detail}", (row.command, value)
+    assert_audit_holds_no_values(audit_rows())
 
 
 def test_mail_module_off_and_on_with_a_fake_mail_server(admin, monkeypatch):
@@ -328,7 +342,8 @@ def test_very_long_and_odd_input_is_refused_cleanly(admin):
     r = admin.get("/api/v1/members", params={"limit": 10**9})
     assert r.status_code == 422
     r = admin.get("/api/v1/members", params={"q": "x" * 5000})
-    assert r.status_code in (200, 422)
+    assert r.status_code == 422 and r.json()["fields"] == ["q"]  # a search text has at most 100 characters
+    assert admin.get("/api/v1/members", params={"q": "x" * 100}).json()["total"] == 0
 
 
 # --- two sessions at once ---------------------------------------------------------------------------------------------
@@ -395,12 +410,10 @@ def test_restart_mid_job_is_resumed_by_hand_and_sends_nobody_twice(admin, smtp, 
     monkeypatch.setattr(FakeSmtp, "send_message", slow_send)
     sent = ok(admin.post("/api/v1/messages", json={"audience": {"kind": "members", "ids": ids}, "route": "email",
                                                    "kind": "info", "subject": "Hallo", "body": "Text"}))
-    for _ in range(100):
-        if len(FakeSmtp.sent) >= 2:
-            break
-        threading.Event().wait(0.05)
+    _until(lambda: len(FakeSmtp.sent) >= 2)
     stopper = threading.Thread(target=worker.shutdown, args=(10,))
     stopper.start()
+    _until(worker._stop.is_set)  # the stop is asked for while the third send waits
     gate.set()
     stopper.join()
     with db.session(write=True) as s:
@@ -436,6 +449,17 @@ def test_expired_used_and_revoked_links(admin):
              "consent": (consent, "/api/v1/public/consent/page")}
     for _, (token, path) in pages.items():
         assert stranger.post(path, json={"token": token}).status_code == 200
+    # used: a cancellation link once sent; revoked: the board takes a sign-up link back
+    other = ok(admin.post("/api/v1/members", json={"first_name": "Bo", "last_name": "C", "joined_on": "2020-01-01"}))
+    used = ok(admin.post(f"/api/v1/members/{other['id']}/cancel-link"))["path"].split("#", 1)[1]
+    ok(stranger.post("/api/v1/public/cancel/submit", json={"token": used, "signature": SIG, "signed_by": "Bo C"}))
+    r = stranger.post("/api/v1/public/cancel/page", json={"token": used})
+    assert r.status_code == 404 and r.json()["code"] == "link_invalid"
+    revoked = ok(admin.post("/api/v1/portal/links", json={}))
+    ok(admin.post(f"/api/v1/portal/links/{revoked['id']}/revoke"))
+    r = stranger.post("/api/v1/public/join/page", json={"token": token_of(revoked)})
+    assert r.status_code == 404 and r.json()["code"] == "link_invalid"
+    # expired
     with db.session(write=True) as s:
         for link in s.scalars(select(PersonalLink)):
             link.expires_at = "2020-01-01T00:00:00+00:00"
@@ -463,6 +487,7 @@ def test_invalid_session_and_token(client):
 # --- spreadsheet formulas ---------------------------------------------------------------------------------------------
 
 FORMULAS = ["=HYPERLINK(\"http://evil.example\",\"x\")", "+1+1", "-2+3", "@SUM(A1)", "＝1+1", "＠SUM(A1)"]
+DEFUSED = ["'=HYPERLINK(\"http://evil.example\",\"x\")", "'+1+1", "'-2+3", "'@SUM(A1)", "'＝1+1", "'＠SUM(A1)"]
 
 
 def test_formulas_from_an_import_are_defused_in_every_export(admin):
@@ -477,6 +502,8 @@ def test_formulas_from_an_import_are_defused_in_every_export(admin):
     for i, f in enumerate(FORMULAS):
         ok(admin.post("/api/v1/members", json={"first_name": "Direkt", "last_name": f"T{i}", "city": f,
                                                "joined_on": "2020-01-01"}))
+    ok(admin.post("/api/v1/members", json={"first_name": "Tel", "last_name": "Plus", "phone": "+49 170 1234567",
+                                           "joined_on": "2020-01-01"}))
     stored = {m["last_name"]: m for m in ok(admin.get("/api/v1/members", params={"limit": 200}))["items"]}
     assert stored["Formel0"]["first_name"].startswith("=HYPERLINK")  # kept as typed
     ok(admin.post("/api/v1/backup/key", json={"passphrase": BACKUP_KEY}))
@@ -484,6 +511,7 @@ def test_formulas_from_an_import_are_defused_in_every_export(admin):
     job = backup.wait_for_job(30)
     assert job.ok, job
     export = admin.get(f"/api/v1/backup/downloads/{job.download}")
+    cells: list[str] = []
     with zipfile.ZipFile(io.BytesIO(export.content)) as z:
         for name in z.namelist():
             if not name.endswith(".csv"):
@@ -492,6 +520,10 @@ def test_formulas_from_an_import_are_defused_in_every_export(admin):
             for row in csv.reader(io.StringIO(text), delimiter=","):
                 for cell in row:
                     assert not cell.startswith(sheets.FORMULA_START) or _numeric(cell), (name, cell)
+                    cells.append(cell)
+    for value in DEFUSED:  # each one is there, defused
+        assert value in cells, value
+    assert "'+49 170 1234567" in cells  # Excel would compute a phone number with +
 
 
 def _numeric(cell: str) -> bool:
@@ -502,7 +534,23 @@ def _numeric(cell: str) -> bool:
         return False
 
 
-def test_worker_starts_again_after_a_stop_in_the_middle_of_a_step(admin):
+def _until(check, seconds: float = 5.0) -> None:
+    deadline = time.monotonic() + seconds
+    while not check():
+        assert time.monotonic() < deadline, f"{check} did not become true"
+        time.sleep(0.01)
+
+
+@pytest.fixture
+def test_handlers():
+    """Worker handlers a test registers are removed afterwards."""
+    before = dict(worker._HANDLERS)
+    yield
+    worker._HANDLERS.clear()
+    worker._HANDLERS.update(before)
+
+
+def test_worker_starts_again_after_a_stop_in_the_middle_of_a_step(admin, test_handlers):
     """A stop while a job is in the middle of a step ends the loop at its next turn; the stop marker must not stay in
     the queue, or the next start of the worker ends at once and leaves what was queued undone."""
     release = threading.Event()
@@ -524,7 +572,7 @@ def test_worker_starts_again_after_a_stop_in_the_middle_of_a_step(admin):
     assert entered.wait(5)
     stopper = threading.Thread(target=worker.shutdown, args=(10,))
     stopper.start()
-    threading.Event().wait(0.2)  # shutdown has set the stop and queued its marker
+    _until(worker._stop.is_set)  # shutdown has set the stop and queued its marker
     release.set()
     stopper.join()
     with db.session() as s:

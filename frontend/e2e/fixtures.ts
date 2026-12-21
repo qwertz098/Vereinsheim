@@ -39,6 +39,11 @@ export async function watch(page: Page, problems: string[]): Promise<void> {
     problems.push(`console: ${m.text()} (${m.location().url})`);
   });
   page.on("pageerror", (e) => problems.push(`exception: ${e.message}`));
+  // confirmations belong in the page (decisions, review of step 3c); a browser dialog is a fault
+  page.on("dialog", (d) => {
+    problems.push(`dialog: ${d.message()}`);
+    void d.dismiss();
+  });
   await page.addInitScript(() => {
     document.addEventListener("securitypolicyviolation", (e) => {
       console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI}`);

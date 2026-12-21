@@ -6,6 +6,8 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
+
 from app import auth, cli, config, links
 from app.auth import Throttle
 
@@ -168,3 +170,48 @@ def test_prune_keeps_manual_backups_30_days_and_never_touches_copied_ones(monkey
     assert "copied-old" not in gone and "kept-old" not in gone
     assert "failed-new" in gone
     assert (tmp_path / "copied-old").exists() and not (tmp_path / "manual-old").exists()
+
+
+def test_production_scrypt_cost_is_unchanged():
+    """The tests hash with a small scrypt cost (conftest.py); the server keeps N=2^15, r=8, p=1. The dummy hash is
+    made when the module is imported, before the tests lower the cost, so it shows the server's parameters."""
+    kind, n, r, p, _salt, _digest = auth._DUMMY_HASH.split("$")
+    assert (kind, n, r, p) == ("scrypt", "32768", "8", "1")
+    source = Path(auth.__file__).read_text(encoding="utf-8")
+    assert '_SCRYPT = {"n": 2**15, "r": 8, "p": 1}' in source
+
+
+def test_file_and_row_are_written_and_deleted_together(client):
+    """Step 3: a stored file and its database row go together: a rolled-back write leaves no file behind, a rolled-back
+    deletion keeps the file, a committed deletion removes it."""
+    from app import db, filestore
+    from app.config import settings
+    from app.models import StoredFile
+
+    root = settings().data_dir / "files"
+    with pytest.raises(RuntimeError), db.session(write=True) as s:
+        filestore.store().save(s, "x.pdf", "application/pdf", b"%PDF", encrypt=True, owner="test")
+        raise RuntimeError("rolled back")
+    assert not [p for p in root.rglob("*") if p.is_file()]
+    with db.session(write=True) as s:
+        row_id = filestore.store().save(s, "y.pdf", "application/pdf", b"%PDF", encrypt=True, owner="test").id
+    (path,) = [p for p in root.rglob("*") if p.is_file()]
+    with pytest.raises(RuntimeError), db.session(write=True) as s:
+        filestore.delete(s, s.get(StoredFile, row_id))
+        raise RuntimeError("rolled back")
+    assert path.exists()
+    with db.session(write=True) as s:
+        filestore.delete(s, s.get(StoredFile, row_id))
+    assert not path.exists()
+
+
+def test_board_sees_possible_duplicates_of_a_sign_up(admin):
+    """Step 4: the board sees members with the same name and birth date as a sign-up."""
+    from .test_portal import person, sign_up
+
+    known = admin.post("/api/v1/members", json={"first_name": "Mia", "last_name": "Neu", "birth_date": "2014-05-01",
+                                                "joined_on": "2020-01-01"}).json()
+    sign_up(admin, person=person())
+    a = admin.get("/api/v1/portal/applications").json()["items"][0]
+    dups = admin.get(f"/api/v1/portal/applications/{a['id']}").json()["possible_duplicates"]
+    assert [d["id"] for d in dups] == [known["id"]]

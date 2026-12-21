@@ -41,7 +41,10 @@ a run); both only make the suite faster.
   expired and wrong links, spreadsheet formulas from an import.
 - **Properties of every command** (`test_registry.py`), generated from the registry, `roles.py` and `modules.py`, so a
   new command is covered without a test of its own: the rights matrix (each role, an account without roles and an
-  API token call every command; refused exactly where `roles.py` says, before the input is read), every
+  API token call every command; refused exactly where `roles.py` says, before the input is read). The matrix
+  checks that the server *enforces* `roles.py` on every route; whether `roles.py` itself grants what Kristian
+  decided is checked apart, with hand-written expectations, in `test_decisions_about_roles_hold` (a wrong entry in
+  `roles.py` would pass the matrix but fail there). Further: every
   administration route refuses the public site and other networks, every public route answers there, every
   change needs the CSRF header, no command answers 500 to empty or odd input, every list works on an empty
   database, every change is audited (or listed in `NOT_AUDITED` with its reason), the audit log holds no values,
@@ -54,10 +57,13 @@ a run); both only make the suite faster.
 **Frontend** (`frontend/src/*.test.ts`, vitest): money, colours, the mark, the signature rules, input patterns.
 
 **Browser** (`frontend/e2e`, Playwright): sign-in with a wrong and a right password, language switch, sign-out;
-creating and changing a member at 390 px and on the desktop; a draft fee run; the public sign-up with a drawn
-signature (and a reload in the middle); a cancellation link used once; no sideways scrolling on the main pages at
-390 px. Every page fails its test on a console error, an uncaught exception or a Content-Security-Policy violation
-(`e2e/fixtures.ts`; 4xx answers of the API are not errors, the app shows them).
+creating and changing a member at 390 px and on the desktop (with a slow server, so nothing reloads over typed
+input); a draft fee run; the public sign-up with a drawn signature (and a reload in the middle); a cancellation link
+used once, confirmed in the page; the website's administration tabs and public pages; no sideways scrolling on the
+main pages at 390 px. Every page fails its test on a console error, an uncaught exception, a browser dialog or a
+Content-Security-Policy violation (`e2e/fixtures.ts`; 4xx answers of the API are not errors, the app shows them).
+All tests run against one server, so each sets up what it needs and may run again (checked with
+`npx playwright test --repeat-each 10`).
 
 ## Writing a test for a finding
 
@@ -125,7 +131,7 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Duplicate rates refused | `test_feeruns::test_mandate_date_and_rates` |
 | Categories can be changed | `test_review_gaps::test_fee_categories_can_be_changed` |
 | `rotate-key` re-encrypts files | `test_feeruns::test_rotate_key_reencrypts_files` |
-| File and database row written and deleted together | `test_feeruns::test_finalize_writes_valid_pain008` (file encrypted at rest, owner row) |
+| File and database row written and deleted together | `test_review_gaps::test_file_and_row_are_written_and_deleted_together` |
 | Dates in server texts by language | `test_scenarios::test_year_and_leap_day_boundaries`, `test_documents::test_pdf_in_the_signers_language` |
 | Category by age on the period's first day, around 29 February | `test_fees::test_categories_by_age_and_by_hand`, `test_scenarios::test_fee_category_by_age_around_a_leap_day` |
 | New rates start with the period by default | Not covered (default of the web form) |
@@ -154,7 +160,7 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 |---|---|
 | Consents from the sign-up dated on the sign-up day | `test_portal::test_consents_are_dated_on_the_sign_up_day` |
 | Form takes only guardians and emergency contacts (two at most); a child needs a guardian | `test_portal::test_strangers_cannot_set_other_contact_fields`, `test_child_needs_a_guardian` |
-| Board sees the versions answered and possible duplicates | `test_portal::test_board_sees_the_versions_answered` |
+| Board sees the versions answered and possible duplicates | `test_portal::test_board_sees_the_versions_answered`, `test_review_gaps::test_board_sees_possible_duplicates_of_a_sign_up` |
 | Text versions and answer history readable; retiring; corrections keep answers; topic key from the title | `test_portal::test_editorial_correction_keeps_answers_and_retired_topics_are_not_asked` |
 | A valid link always gets through, only failures count; IPv6 per /64; table bounded | `test_portal::test_valid_link_passes_a_full_guess_limit`, `test_review_gaps::test_link_guesses_count_per_ipv6_64_and_the_table_is_bounded`, `test_link_guess_limit_over_http_per_64` |
 | A reload loses neither link nor input | `frontend/e2e/app.spec.ts` ("sign up through a personal link") |
@@ -305,6 +311,33 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Old files expire, also an expired export until housekeeping | `test_exports::test_old_files_expire`, `test_expired_export_stays_until_housekeeping` |
 | Module off | `test_exports::test_module_off`, `test_registry::test_module_commands_refuse_when_switched_off` |
 
+### Website (two reviews)
+
+| Finding | Test |
+|---|---|
+| Pictures made anew by the server: size and pixel limits, no metadata, preview from the large picture, HEIC refused; 16-bit, colour profiles to sRGB, 25 megapixels | `test_homepage::test_pictures_are_made_anew`, `test_pictures_16_bit_and_colour_profiles`, `test_pictures_pixel_limit_and_colour_profile` |
+| Consent topics chosen by the editors, nobody agreed while none is chosen; chosen only with the right `members` | `test_homepage::test_photo_consent_and_use`, `test_homepage_role_cannot_choose_consents` |
+| Photos public only when published content shows them and everybody tagged agreed; verdicts follow tag changes at once | `test_homepage::test_photo_consent_and_use`, `test_only_published_content_is_public`, `test_verdicts_follow_tag_changes_at_once` |
+| Group tag means today's members; leavers of the group left out; a deleted member blocks until removed | `test_homepage::test_group_tag_means_todays_members`, `test_group_tag_leaves_out_who_left_the_group`, `test_deleted_member_blocks_until_removed` |
+| Markdown safe (no raw HTML, own links and photos only), with tables | `test_homepage::test_markdown_is_safe`, `test_markdown_pictures_tables` |
+| Coach posts locked while reviewed; decisions name the state (`updated_at`, else 409); status audited with kind and id | `test_homepage::test_status_audit_names_kind_and_id`, `test_coach_link_only_own_department` |
+| Coach links of leavers or without a coach role are invalid; club-wide only with a coach role; only own department | `test_homepage::test_ended_coach_role_makes_the_link_invalid`, `test_club_wide_needs_a_coach_role`, `test_coach_link_only_own_department` |
+| Limits per link (open posts, photos per post, bytes per day, attachments counted); coaches see only their own photos; unknown tags can be dropped | `test_homepage::test_photo_quota_per_post`, `test_coach_attachments_count_towards_the_allowance`, `test_coach_shows_only_own_photos_and_counts_bytes`, `test_coach_can_drop_unknown_tags` |
+| Caddy takes large bodies only for uploads | `test_homepage::test_caddy_takes_large_bodies_only_for_uploads` |
+| Deleting an event deletes its attachment; event contacts | `test_homepage::test_event_contact_attachment_and_delete` |
+| Own CSS scoped and checked (no nesting, `@scope`, `image()`, `//`) | `test_homepage::test_own_css_is_scoped_and_checked` |
+| Addresses from the page structure; two levels, page blogs; group pages stay on two levels | `test_homepage::test_addresses_come_from_the_structure`, `test_two_levels_and_page_blogs`, `test_group_page_stays_on_two_levels` |
+| Renaming, moving, deleting keep every old address below (301); redirects only for what was published; a draft on an old address keeps the redirect | `test_homepage::test_rename_and_move_keep_old_addresses`, `test_renamed_parent_taken_over_keeps_child_redirects`, `test_deleting_a_page_keeps_its_posts_addresses`, `test_draft_on_old_address_keeps_the_redirect`, `test_page_head_redirect_and_not_found` |
+| A post's page fixed at its first save; a draft department page keeps its posts online | `test_homepage::test_draft_department_page_keeps_posts_online` |
+| One check "address free" for all slugs, also automatic ones; reserved names | `test_homepage::test_automatic_slugs_avoid_every_collision`, `test_addresses_come_from_the_structure` |
+| Short links, calendar feed and single events | `test_homepage::test_short_links`, `test_ics_feed`, `test_calendar_text_helpers` |
+| Photo list in pages | `test_homepage::test_photo_list_pages` |
+| Module off: public website 404 (nothing tells strangers its state), administration and coach links 409 | `test_homepage::test_module_off_refuses`, `test_registry::test_module_commands_refuse_when_switched_off`, `test_registry::test_public_routes_answer_on_the_public_site` |
+| Role "Homepage": board and that role; member names only through the module's own search | `test_registry::test_decisions_about_roles_hold`, `test_registry::test_role_matrix_for_every_command` |
+| Coach link reads audited (who looked at people and photos), previews store nothing | `test_registry::test_every_change_is_audited` |
+| Administration tabs and public pages at 390 px without errors | `frontend/e2e/app.spec.ts` ("the website") |
+| Answers of the public site cached one minute (ETag), photo releases cached in memory | Not covered |
+
 ### Documentation site
 
 | Finding | Test |
@@ -318,4 +351,7 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 |---|---|
 | A new member could not be saved in the web app (it sent `earlier`, which only updates accept) | `frontend/e2e/app.spec.ts` ("create and change a member") |
 | Input patterns (member number, phone) invalid for the browser's `v` flag, so never checked | `frontend/src/patterns.test.ts`, every page of `frontend/e2e` (console error) |
+| The member form reloaded over what was typed right after creating a member (a slow server made it visible) | `frontend/e2e/app.spec.ts` ("create and change a member", slow reads) |
+| The API reference ran wider than a phone (long paths of the website module did not wrap) | `frontend/e2e/app.spec.ts` ("no sideways scrolling …") |
+| The public cancellation page asked in a browser dialog (the last one); now in the page like the administration | `frontend/e2e/app.spec.ts` ("cancel through a personal link"; any dialog fails a test) |
 | A stop while a job was in the middle of a step left the worker's stop marker in the queue: the next start of the worker ended at once and left queued jobs undone | `test_scenarios::test_worker_starts_again_after_a_stop_in_the_middle_of_a_step` |

@@ -37,7 +37,7 @@ Everything is set in `.env`; [.env.example](.env.example) lists every key with a
 
 ## Deployment
 
-Ready-made images for amd64 and arm64: `ghcr.io/qwertz098/vereinsheim-app` (public; tag `v1` for version 1, `latest` for `main`, `sha-<commit>` for one state), built by `.github/workflows/image.yml` on every push after all checks of `ci.sh`. On the server: `compose.yaml`, `caddy/Caddyfile` and a `.env` with `REGISTRY=ghcr.io/qwertz098` and `TAG=v1`, then `docker compose pull && docker compose up -d`.
+Ready-made images for amd64 and arm64: `ghcr.io/qwertz098/vereinsheim-app` (tag `v1` for version 1, `latest` for `main`, `sha-<commit>` for one state; without `TAG` compose takes `latest`, so set `TAG=v1` for version 1), built by `.github/workflows/image.yml` on every push after all checks of `ci.sh`. On the server: `compose.yaml`, `caddy/Caddyfile` and a `.env` with `REGISTRY=ghcr.io/qwertz098` and `TAG=v1`, then `docker compose pull && docker compose up -d`.
 
 Your own registry instead: `deploy.bat <host> <port>` builds the image and pushes it to your Docker registry (`registry:2`) as `:latest` and `:<commit>`; `deploy-verknuepfung.bat` puts a shortcut for that on the desktop. On the server: the same `compose.yaml` and `caddy/Caddyfile`, a `.env` with `REGISTRY=<host>:<port>`, then `docker compose pull && docker compose up -d`.
 

@@ -73,6 +73,10 @@ def test_decisions_about_roles_hold():
     assert {"fees", "bank", "bank.write", "members.read"} <= may["treasurer"] and "members" not in may["treasurer"]
     assert "bank" not in may["messages"] and "members.read" in may["messages"]
     assert "fees" not in may["members"] and "messages" not in may["members"]
+    # the website (decisions 2026-12-21, Rolle „Homepage“): board and the homepage role; that role sees member names
+    # only through the module's own search, no other member data, no fees, messages, exports or backups
+    assert {role for role in roles.ROLES if "homepage" in may[role]} == {"board", "homepage"}
+    assert may["homepage"] == {roles.ANY, "homepage"}
     # exports (decisions 2026-12-21): lists for board, treasurer and membership; bank columns and full IBANs only for
     # board and treasurer ("Ja, ohne Bankdaten"); statistics read by the same three
     assert {role for role in roles.ROLES if "exports" in may[role]} == {"board", "treasurer", "members"}
@@ -169,15 +173,17 @@ def test_public_routes_answer_on_the_public_site(client):
     for cmd in PUBLIC_COMMANDS:
         if cmd.method == "GET":
             r = client.get(url(cmd), headers=public)
-            # the same answer as on the administration site (logo and icon: 404 until the club has one)
+            # the same answer as on the administration site; 404 for a module that is off in a new installation
+            # (nothing tells strangers its state) and for logo and icon until the club has one
             same = client.get(url(cmd))
             assert (r.status_code, r.content) == (same.status_code, same.content), cmd.name
-            assert r.status_code == (404 if cmd.name in ("mail_autoconfig", "club_logo", "club_icon") else 200), \
-                (cmd.name, r.status_code)
+            missing = off_by_default(cmd) or cmd.name in ("club_logo", "club_icon")
+            assert r.status_code == (404 if missing else 200), (cmd.name, r.status_code)
         else:
             r = client.request(cmd.method, url(cmd), json={"token": "x" * 43}, headers=public)
             assert r.status_code in (404, 409, 422), (cmd.name, r.status_code)  # demo_reset: 409 outside the demo
-            codes = ("demo_off",) if cmd.name == "demo_reset" else ("link_invalid", "invalid_input", "module_off")
+            codes = ("demo_off",) if cmd.name == "demo_reset" else (
+                "link_invalid", "invalid_input", "module_off", "not_found")
             assert r.json()["code"] in codes, (cmd.name, r.json())
 
 
@@ -202,6 +208,11 @@ def test_no_command_answers_500_to_empty_or_odd_input(admin):
             r = call(admin, cmd, bogus=bogus)
             if r.status_code >= 500:
                 failed.append((cmd.name, bogus, r.status_code))
+    # what the empty calls started (a backup without key fails at once, jobs of other modules) ends here
+    from app import backup, worker
+
+    backup.wait_for_job(30)
+    assert worker.wait(20)
     assert failed == []
 
 
@@ -213,7 +224,7 @@ def test_every_list_works_on_an_empty_database(admin):
         if any(f.is_required() for f in cmd.input.model_fields.values()):
             continue
         r = admin.get(url(cmd))
-        expected = 409 if cmd.tags[0] == "mail" else 200  # mail is off by default
+        expected = 409 if off_by_default(cmd) else 200  # mail, homepage: off in a new installation
         assert r.status_code == expected, (cmd.name, r.status_code, r.text[:200])
 
 
@@ -229,6 +240,8 @@ NOT_AUDITED = {
     "backup_repo_test": "tries the connection, changes nothing in the data",
     "message_preview": "lists the recipients, changes nothing",
     "demo_reset": "only with VH_DEMO=1; replaces the whole demo database, its audit log included",
+    "homepage_preview": "renders the Markdown being typed, stores nothing",
+    "homepage_coach_preview": "renders the Markdown a coach is typing, stores nothing",
 }
 
 
@@ -303,23 +316,23 @@ def test_openapi_builds_and_names_every_route(client):
 
 # tag -> module whose commands carry it; tags not here belong to the core (never switched off).
 MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "portal", "messages": "messages",
-                 "mail": "mail", "exports": "exports", "statistics": "exports"}
+                 "mail": "mail", "exports": "exports", "statistics": "exports", "homepage": "homepage"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
              "system", "jobs", "backup"}
 NOT_BUILT_YET = {"attendance"}  # modules without commands so far
-# Commands of a module tag that answer while it is off, with the reason.
+# While its module is off, a public command answers 404 (strangers learn nothing about the module), a link command
+# module_off or "invalid link", an administration command 409 module_off. Exceptions, with the reason:
 OPEN_WHEN_OFF = {
-    "mail_autoconfig": "public: answers 404 (no mail server) instead of module_off",
-    "unsubscribe_page": "a link: refuses as an invalid link, telling a stranger nothing",
-    "unsubscribe_confirm": "a link: refuses as an invalid link",
-    "join_page": "a link: refuses as an invalid link",
-    "join_submit": "a link: refuses as an invalid link",
-    "mail_password_page": "a link: refuses as an invalid link",
-    "mail_password_set": "a link: refuses as an invalid link",
     # consents are core (decisions 2026-12-20); their settings (prefill, keeping sign-ups) stay reachable
     "portal_settings": "holds the consent settings, which are core",
     "portal_settings_update": "holds the consent settings, which are core",
 }
+
+
+def off_by_default(cmd) -> bool:
+    """The command belongs to a module that a new installation has switched off (modules.MODULES)."""
+    module = MODULE_OF_TAG.get(cmd.tags[0])
+    return module is not None and not modules.MODULES[module]
 
 
 def test_every_tag_is_core_or_a_module():
@@ -346,9 +359,9 @@ def test_module_commands_refuse_when_switched_off(admin, module):
                 if cmd.name not in OPEN_WHEN_OFF:
                     wrong.append((cmd.name, "ran"))
             except CommandError as exc:
-                ok = exc.code == "module_off" or (cmd.name in OPEN_WHEN_OFF and exc.code in ("link_invalid",
-                                                                                            "not_found"))
-                if not ok:
+                allowed = {"public": {"not_found"}, "link": {"module_off", "link_invalid"},
+                           "admin": {"module_off"}}[cmd.access]
+                if exc.code not in allowed:
                     wrong.append((cmd.name, exc.code))
             except Exception as exc:  # noqa: BLE001 - anything else ran before the module check
                 wrong.append((cmd.name, type(exc).__name__))

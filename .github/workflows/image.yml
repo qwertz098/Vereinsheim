@@ -1,8 +1,9 @@
 # The image ghcr.io/qwertz098/vereinsheim-app, built on every push to claude/v1 and main (and by hand for any branch:
 # Actions › Image › Run workflow). The one exception to "CI runs by hand only" (Kristian, 2026-12-21: "ich hätte gern
 # dann auch immer das image auf ghcr gebaut"). First every check of ./ci.sh (lint, types, tests, docs, browser
-# tests), then the image for linux/amd64 and linux/arm64. Tags: one per branch (claude/v1 -> v1, main -> latest,
-# others: the branch name with "/" as "-"), plus sha-<commit> to pin one state.
+# tests), then the image: built for amd64 and started (scripts/smoke-image.sh), then pushed for linux/amd64 and
+# linux/arm64. Tags: one per branch (claude/v1 -> v1, main -> latest, others branch-<name> with "/" as "-"), plus
+# sha-<commit> to pin one state.
 name: Image
 
 on:
@@ -26,7 +27,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      # setup-uv has no moving major tag since v8 (decisions 2026-12-21): the newest release, bumped by hand
+      - uses: astral-sh/setup-uv@v10.4.2
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
@@ -52,19 +54,33 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: meta
         uses: docker/metadata-action@v6
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index # the labels also on the multi-platform index
         with:
           images: ${{ env.IMAGE }}
           flavor: latest=false
           tags: |
             type=raw,value=v1,enable=${{ github.ref == 'refs/heads/claude/v1' }}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-            type=ref,event=branch,enable=${{ github.ref != 'refs/heads/claude/v1' && github.ref != 'refs/heads/main' }}
+            type=ref,event=branch,prefix=branch-,enable=${{ github.ref != 'refs/heads/claude/v1' && github.ref != 'refs/heads/main' }}
             type=sha,format=short
           labels: |
             org.opencontainers.image.title=Vereinsheim
             org.opencontainers.image.description=Club management: members, families, fees with SEPA, sign-up portal
             org.opencontainers.image.licenses=AGPL-3.0-or-later
           # source, revision, created and url come from the repository and the commit
+      # first for amd64 into the runner's Docker, started and checked before anything is pushed
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: vereinsheim-ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke check (starts, /health, no build tools)
+        run: scripts/smoke-image.sh vereinsheim-ci
+      # then both platforms, amd64 from the cache
       - uses: docker/build-push-action@v7
         with:
           context: .

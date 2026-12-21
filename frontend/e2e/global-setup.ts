@@ -46,7 +46,14 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     },
   );
   let log = "";
-  const url = await new Promise<string>((done, fail) => {
+  const stop = async (): Promise<void> => {
+    if (server.exitCode === null && server.signalCode === null) {
+      server.kill("SIGTERM");
+      await new Promise((done) => server.once("exit", done));
+    }
+    rmSync(data, { recursive: true, force: true });
+  };
+  const started = new Promise<string>((done, fail) => {
     const timer = setTimeout(() => fail(new Error(`the server did not start:\n${log}`)), 60_000);
     const read = (chunk: Buffer): void => {
       log += chunk.toString();
@@ -59,10 +66,13 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     server.stderr.on("data", read);
     server.on("exit", (code) => fail(new Error(`the server stopped (${code}):\n${log}`)));
   });
+  let url: string;
+  try {
+    url = await started;
+  } catch (err) {
+    await stop(); // no server or data folder left behind when the start fails
+    throw err;
+  }
   process.env.E2E_URL = url;
-  return async () => {
-    server.kill("SIGTERM");
-    await new Promise((done) => server.once("exit", done));
-    rmSync(data, { recursive: true, force: true });
-  };
+  return stop;
 }

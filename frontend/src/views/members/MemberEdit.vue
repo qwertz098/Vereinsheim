@@ -138,14 +138,20 @@ async function load(): Promise<void> {
   families.value = f.items.map((x) => ({ id: x.id, label: x.name }));
   familyList.value = f.items;
   adopt(isNew.value ? null : await api.get<Member>(`/members/${route.params.id}`));
-  if (!isNew.value && can("members")) consentAnswers.value = (await api.get<{ items: ConsentAnswer[] }>(`/members/${route.params.id}/consents`)).items;
-  if (!isNew.value && can("members.read")) await loadDocs();
   if (modules.fees && can("fees")) {
     feeCategories.value = (await api.get<{ items: { id: number; name: string }[] }>("/fees/categories")).items;
     fee.value = isNew.value ? { category_id: null, exempt: false, pay_cash: false, category_now: null } : await api.get<FeeInfo>(`/members/${route.params.id}/fee`);
     feeLoaded.value = JSON.stringify(fee.value);
-    if (!isNew.value) await loadAdmissions();
   }
+  await loadAround();
+}
+
+/** What belongs to a saved member besides the form: consents, documents, admission fees. Never touches the form. */
+async function loadAround(): Promise<void> {
+  if (isNew.value) return;
+  if (can("members")) consentAnswers.value = (await api.get<{ items: ConsentAnswer[] }>(`/members/${route.params.id}/consents`)).items;
+  if (can("members.read")) await loadDocs();
+  if (modules.fees && can("fees")) await loadAdmissions();
 }
 
 async function loadAdmissions(): Promise<void> {
@@ -434,7 +440,10 @@ onBeforeRouteUpdate(() => !dirty.value || confirm(t("common.discardChanges")));
 watch(
   () => route.params.id,
   (id, before) => {
-    if (id && id !== before && route.name === "member") void run(load);
+    if (!id || id === before || route.name !== "member") return;
+    // just created here: the form already holds the saved member (and maybe what was typed since), so keep it
+    if (before === "new" && loaded.value && String(loaded.value.id) === id) void run(loadAround);
+    else void run(load);
   },
 );
 </script>
