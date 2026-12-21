@@ -103,9 +103,9 @@ def training_feedback_send(ctx: Context, p: SendIn) -> Ok:
         return Ok()  # a bot: looks accepted, nothing is stored
     if _LINK.search(p.comment):
         raise CommandError("tr_feedback_no_links", 400)
-    # counted per address of the sender; the demo's seed (no address: not over HTTP) is not counted
+    # counted per address of the sender over HTTP; the demo's seed (command line, in process) is not counted
     key = f"tr-feedback:{links._guess_key(ctx.client_ip)}"  # noqa: SLF001 - the same address grouping as links
-    if ctx.client_ip and (wait := SENDS.attempt({key: PER_ADDRESS})):
+    if ctx.via in ("api", "ui") and (wait := SENDS.attempt({key: PER_ADDRESS})):
         raise CommandError("tr_feedback_wait", 429, (wait + 59) // 60, retry_after=wait)
     digest = _hash(plan.id, p.device)
     mine = s.scalar(select(TrAnswer).where(TrAnswer.plan_id == plan.id, TrAnswer.device_hash == digest))
