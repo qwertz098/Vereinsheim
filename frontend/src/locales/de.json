@@ -508,7 +508,8 @@
       "cancelConfirm": "Stornieren",
       "listParts": "davon bar {cash} · per Lastschrift {debit}",
       "autoLater": "Später",
-      "summary": "Einziehbar: {0} ({1} Zahler); insgesamt {2}."
+      "summary": "Einziehbar: {0} ({1} Zahler); insgesamt {2}.",
+      "deletedPerson": "(gelöschte Person)"
     }
   },
   "site": {

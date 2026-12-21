@@ -247,7 +247,8 @@ CREATE TABLE fee_item (
     lines TEXT NOT NULL DEFAULT '[]',
     end_to_end_id TEXT NOT NULL DEFAULT '',
     mandate_ref TEXT NOT NULL DEFAULT '',
-    iban_hint TEXT NOT NULL DEFAULT ''
+    iban_hint TEXT NOT NULL DEFAULT '',
+    forgotten TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX ix_fee_item_run ON fee_item(run_id);
 

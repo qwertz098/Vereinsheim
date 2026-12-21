@@ -297,6 +297,9 @@ class FeeItem(Base):
     end_to_end_id: Mapped[str] = mapped_column(default="")
     mandate_ref: Mapped[str] = mapped_column(default="")
     iban_hint: Mapped[str] = mapped_column(default="")
+    # members deleted for good whose data is still in this item (feeforget.py): {"payer": true, "members": [ids]};
+    # anonymised once the run's own retention period is over, then "{}" again
+    forgotten: Mapped[str] = mapped_column(default="{}")
 
 
 class PersonalLink(Base):

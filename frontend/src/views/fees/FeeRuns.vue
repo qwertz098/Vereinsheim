@@ -255,7 +255,7 @@ onMounted(() => run(load));
           <tr v-for="item in open.items" :key="item.id" :class="{ problem: item.problem && item.problem !== 'cash' }">
             <td>
               <RouterLink v-if="item.payer_member_id" :to="{ name: 'member', params: { id: item.payer_member_id } }">{{ item.payer_name }}</RouterLink>
-              <span v-else>{{ item.payer_name }}</span>
+              <span v-else>{{ item.payer_name || t("fees.runs.deletedPerson") }}</span>
               <span v-if="item.family_id" class="muted small"> · {{ t("fees.runs.familyPayer") }}</span>
               <div v-if="item.iban_hint" class="muted small">{{ item.iban_hint }}</div>
               <div v-if="item.problem" class="small" :class="item.problem === 'cash' ? 'muted' : 'warn'">{{ t(`fees.runs.problem.${item.problem}`) }}</div>
@@ -263,8 +263,8 @@ onMounted(() => run(load));
             <td :data-label="t('fees.runs.for')">
               <div v-for="(line, i) in item.lines" :key="i" class="small line">
                 <span>
-                  <template v-if="line.kind === 'admission'">{{ line.name }} · {{ t("fees.rates.kinds.admission") }} {{ line.department || t("fees.runs.club") }}</template>
-                  <template v-else>{{ line.name }} · {{ line.department || t("fees.rates.base") }}</template>
+                  <template v-if="line.kind === 'admission'">{{ line.name || t("fees.runs.deletedPerson") }} · {{ t("fees.rates.kinds.admission") }} {{ line.department || t("fees.runs.club") }}</template>
+                  <template v-else>{{ line.name || t("fees.runs.deletedPerson") }} · {{ line.department || t("fees.rates.base") }}</template>
                   <span v-if="line.kind === 'family'" class="muted">({{ t("fees.rates.kinds.family") }})</span>
                   <span v-if="line.months" class="muted"> · {{ t("fees.runs.months", [line.months]) }}</span>
                 </span>

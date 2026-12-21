@@ -17,7 +17,8 @@ notice. Nothing is ever deleted by itself.
 
 Final deletion runs every forget hook: documents and their files (documents.py), the club's contact persons
 (structure.py), the message log (messages.py), function addresses of the mail server (mailserver.py), prepared
-exports (exports.py), and hooks of modules from other branches (`on_forget`). Tables that point at the member clear
+exports (exports.py), fee runs (feeforget.py: kept as bookkeeping, anonymised once their own retention period is
+over), and hooks of modules from other branches (`on_forget`). Tables that point at the member clear
 by their foreign keys (consents, sign-ups, links, contacts, departments, groups, earlier memberships, fee details,
 admission fees; payer of a family, contact persons of departments and groups, recipients of messages).
 """
@@ -143,8 +144,13 @@ def mark_due(s: Session, members: list[Member] | None = None) -> int:
 
 
 def run_daily(s: Session) -> int:
-    """The daily job (jobs.py): marks only, never deletes."""
-    return mark_due(s)
+    """The daily job (jobs.py): marks archived members past retention (never deletes them) and anonymises fee runs
+    past their own retention that still hold members deleted for good (feeforget.py). Returns how many are marked."""
+    from . import feeforget
+
+    due = mark_due(s)
+    feeforget.anonymise_due(s, load(s).retention_years, today())
+    return due
 
 
 # --- final deletion --------------------------------------------------------------------------------------------------
@@ -161,10 +167,10 @@ def on_forget(hook: ForgetHook) -> ForgetHook:
 
 
 def hooks() -> list[ForgetHook]:
-    from . import documents, exports, mailserver, messages, structure
+    from . import documents, exports, feeforget, mailserver, messages, structure
 
     return [documents.forget_member, structure.forget_contact, messages.forget_member, mailserver.forget_member,
-            exports.forget_member, *_EXTRA]
+            exports.forget_member, feeforget.forget_member, *_EXTRA]
 
 
 def delete_for_good(s: Session, m: Member) -> None:

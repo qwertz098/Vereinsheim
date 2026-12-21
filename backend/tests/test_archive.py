@@ -486,3 +486,61 @@ def test_hidden_on_the_website(admin):
     assert not again["allowed"] and None in [b["member_id"] for b in again["blockers"]]
     with db.session() as s:
         assert s.get(Member, gone["id"]) is None
+
+
+# --- fee runs of members deleted for good: anonymised after the run's own retention ----------------------------------
+
+def test_fee_runs_are_anonymised_after_their_retention(admin, monkeypatch):
+    from app import feeforget
+
+    from .test_feeruns import SCHEMA, WHEN, setup_club
+
+    mum, kid, single, _ = setup_club(admin)
+    run = admin.post(f"{API}/fees/runs", json={"period_start": "2026-01-01"}).json()
+    admin.post(f"{API}/fees/runs/{run['id']}/finalize", json={"collection_date": WHEN})
+    # Eva (who paid for the family) and her son leave, are archived and deleted for good
+    with db.session(write=True) as s:
+        for mid in (mum["id"], kid["id"]):
+            s.get(Member, mid).left_on = day(-1)
+    for m in (mum, kid):
+        assert archive_it(admin, m["id"]).status_code == 200
+        assert purge(admin, m["id"], f"{m['first_name']} Muster").status_code == 200
+    # the books stay complete during the run's retention period
+    detail = admin.get(f"{API}/fees/runs/{run['id']}").json()
+    eva = next(i for i in detail["items"] if i["payer_name"] == "Eva Muster")
+    assert eva["payer_member_id"] is None and eva["iban_hint"] and eva["mandate_ref"]
+    assert {x["name"] for x in eva["lines"]} == {"Eva Muster", "Ben Muster"}
+    db_run = _fee_run(run["id"])  # end of the year the period ended (or the run was made final, if later) + 10
+    until = feeforget.run_retention_until(db_run, 10)
+    assert until == date(int(max(db_run.period_end, db_run.finalized_at[:10])[:4]) + 10, 12, 31)
+    _with_today(monkeypatch, until)  # the last day: nothing yet
+    with db.session(write=True) as s:
+        archive.run_daily(s)
+    assert admin.get(f"{API}/fees/runs/{run['id']}").json()["items"] == detail["items"]
+    _with_today(monkeypatch, until + timedelta(days=1))
+    with db.session(write=True) as s:
+        archive.run_daily(s)
+    after = admin.get(f"{API}/fees/runs/{run['id']}").json()
+    items = {i["id"]: i for i in after["items"]}
+    gone = items[eva["id"]]
+    assert (gone["payer_name"], gone["iban_hint"], gone["mandate_ref"]) == ("", "", "")
+    assert {x["name"] for x in gone["lines"]} == {""}
+    assert gone["amount_cents"] == eva["amount_cents"] and after["total_cents"] == detail["total_cents"]
+    jo = next(i for i in after["items"] if i["payer_name"] == "Jo Muster")  # the others stay as they were
+    assert jo["iban_hint"] and jo["lines"][0]["name"] == "Jo Muster"
+    text = admin.get(f"{API}/fees/runs/{run['id']}/file").content.decode()
+    SCHEMA.validate(text)  # still a valid file
+    assert "DE89370400440532013000" not in text and "Eva" not in text and feeforget.DELETED_NAME in text
+    assert "DE02120300000000202051" in text and "<CtrlSum>150.00</CtrlSum>" in text
+    with db.session() as s:
+        assert s.scalar(select(func.count()).select_from(StoredFile)) == 1  # the old file went
+        assert all(i.forgotten == "{}" for i in s.scalars(select(FeeItem)))
+    with db.session(write=True) as s:  # done once: a second night changes nothing
+        assert feeforget.anonymise_due(s, 10, until + timedelta(days=2)) == 0
+
+
+def _fee_run(run_id: int) -> FeeRun:
+    with db.session() as s:
+        run = s.get(FeeRun, run_id)
+        s.expunge(run)
+        return run

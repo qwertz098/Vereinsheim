@@ -508,7 +508,8 @@
       "cancelConfirm": "Cancel run",
       "listParts": "of which cash {cash} · direct debit {debit}",
       "autoLater": "Later",
-      "summary": "Can be collected: {0} ({1} payers); total {2}."
+      "summary": "Can be collected: {0} ({1} payers); total {2}.",
+      "deletedPerson": "(deleted person)"
     }
   },
   "site": {
