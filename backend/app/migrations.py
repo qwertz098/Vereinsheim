@@ -131,6 +131,7 @@ CREATE TABLE member (
     prev_creditor_name TEXT,
     mandate_changed_on TEXT,
     amend_run_id INTEGER,
+    amend_before_enc TEXT NOT NULL DEFAULT '',
     mandate_aliases TEXT NOT NULL DEFAULT '[]',
     account_enc TEXT NOT NULL DEFAULT '',
     account_hint TEXT NOT NULL DEFAULT '',

@@ -82,7 +82,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
-  `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests).
+  `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests). A changed mandate or creditor: `app/amendments.py`
+  (`member.prev_*`: what the bank last saw; carried by the next final run; a new mandate is the member's explicit choice).
 - **Payments:** `backend/app/payments/` (module "fees", tag/right "fees"; tables in `schema.py`, appended to migration
   1; texts in `messages.py`): a claim is a fee item of a final run, its state is computed from sums of its entries
   per way (`core.py`, never stored); entries are never deleted or changed (triggers, CHECKs): undo is a reversal

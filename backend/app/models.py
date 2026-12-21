@@ -153,6 +153,8 @@ class Member(Base):
     prev_creditor_name: Mapped[str | None] = mapped_column(default=None)
     mandate_changed_on: Mapped[str | None] = mapped_column(default=None)
     amend_run_id: Mapped[int | None] = mapped_column(default=None)
+    # changed again after amend_run_id: that run and the prev_* values before it (JSON, encrypted), for its cancellation
+    amend_before_enc: Mapped[str] = mapped_column(default="")
     # earlier references of the current mandate (changed as amendments, JSON list): a return on one of them still
     # stops direct debits; a new mandate empties it
     mandate_aliases: Mapped[str] = mapped_column(default="[]")

@@ -923,4 +923,14 @@ test("a changed IBAN asks: same mandate or a new one (phone)", async ({ admin, a
   await expect.poll(async () => (await api<{ mandate_ref: string }>("GET", `/members/${m.id}`)).mandate_ref).toBe(`${m.mandate_ref}-NEU`);
   await expect(admin.getByRole("group", { name: "What changed?" })).toBeHidden();
   await expectNoOverflow(admin, "the member after a new mandate (phone)");
+  // another new mandate signed on the same day: the unchanged day is sent along
+  await admin.getByLabel("Mandate reference").fill(`${m.mandate_ref}-NEU2`);
+  await admin.getByLabel("New mandate signed").check();
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect.poll(async () => (await api<{ mandate_ref: string }>("GET", `/members/${m.id}`)).mandate_ref).toBe(`${m.mandate_ref}-NEU2`);
+  // the IBAN was removed, the mandate kept: entering one asks too
+  await api("PATCH", `/members/${m.id}`, { iban: null });
+  await admin.reload();
+  await admin.getByLabel("IBAN", { exact: true }).fill("DE62370400440532013001");
+  await expect(admin.getByRole("group", { name: "What changed?" })).toBeVisible();
 });

@@ -745,4 +745,11 @@ All in `test_touch_review.py`. Finding 9 (no transition rule for the form Sie) i
 | Archived members keep their pending details and cannot be changed | `test_archived_member_keeps_its_pending_details` |
 | `rotate-key` re-encrypts the kept earlier IBAN (found while building this: it was left under the old key) | `test_rotate_key_reencrypts_the_kept_iban` |
 | Every variant as a pure file against the schema | `test_pure_file_variants_follow_the_schema` |
+| The only run is cancelled after the change: the bank never saw the mandate, no details then or later | `test_no_details_when_the_only_run_is_cancelled_after_the_change` |
+| Changed again, then the delivering run is cancelled: details start from what the bank knew before it | `test_changed_again_before_the_delivering_run_is_cancelled` |
+| `rotate-key` re-encrypts that earlier state too | `test_rotate_key_reencrypts_the_state_before_a_run` |
+| Mandate removed, later another entered: a reference never used is a new mandate, the old one is still stopped | `test_a_mandate_entered_after_the_old_one_was_removed` |
+| Reference cleared with the IBAN kept (default reference): an amendment, no new mandate | `test_a_removed_reference_with_the_iban_kept_is_an_amendment` |
+| A creditor change reaches a mandate whose IBAN is missing at the moment | `test_creditor_change_reaches_a_mandate_without_an_iban_at_the_moment` |
+| A new mandate signed on the same day as the last one can be saved; the choice also shows after the IBAN was removed | `frontend/e2e/app.spec.ts` ("a changed IBAN asks: same mandate or a new one (phone)") |
 | A long name on the member page wraps at 390 px (found by the browser test) | `frontend/e2e/app.spec.ts` ("a changed IBAN asks …") |

@@ -891,11 +891,12 @@ def _draft_amendments(s: Session, r: FeeRun, items: list[FeeItem]) -> dict[int, 
     if not payers:
         return {}
     f = fee_settings(s)
+    known = amendments.known_refs(s, list(payers))
     out = {}
     for i in items:
         m = payers.get(i.payer_member_id or 0)
         if m is not None and not i.problem and (kinds := amendments.kinds(
-                amendments.pending(s, m, f.creditor_id, f.creditor_name))):
+                amendments.pending(s, m, f.creditor_id, f.creditor_name, known))):
             out[i.id] = kinds
     return out
 
@@ -1292,7 +1293,8 @@ class FinalizeIn(In):
     due_on: date | None = None  # payment requests: pay by this day (default: today + payment_days of the settings)
 
 
-def _debit(s: Session, run: FeeRun, item: FeeItem, payer: Member, f: FeeSettings, club: str) -> sepa.Debit:
+def _debit(s: Session, run: FeeRun, item: FeeItem, payer: Member, f: FeeSettings, club: str,
+           known: dict[int, set[str]]) -> sepa.Debit:
     lines = [Line(**x) for x in json.loads(item.lines)]
     try:
         debtor_iban = crypto.decrypt(payer.iban_enc)
@@ -1305,7 +1307,7 @@ def _debit(s: Session, run: FeeRun, item: FeeItem, payer: Member, f: FeeSettings
     if not sepa.sepa_text(purpose, 140):
         purpose = f"{club} {period}"
     outside = sepa.outside_eea(debtor_iban)
-    amendment = amendments.pending(s, payer, f.creditor_id, f.creditor_name)
+    amendment = amendments.pending(s, payer, f.creditor_id, f.creditor_name, known)
     return sepa.Debit(
         end_to_end_id=f"VH{run.id}-{item.id}", amount_cents=item.amount_cents, mandate_id=payer.mandate_ref or "",
         mandate_signed_on=date.fromisoformat(payer.mandate_signed_on or ""),
@@ -1355,14 +1357,15 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
     look = club_settings.load(s, "look", club_settings.ClubLook)
     club = look.short_name or look.name
     debits = []
+    known = amendments.known_refs(s, [i.payer_member_id for i in collectable if i.payer_member_id])
     for item in collectable:
         payer = s.get(Member, item.payer_member_id) if item.payer_member_id else None
         if payer is None:  # deleted since the draft was made: the run must be made again, never a silent gap
             raise CommandError("payer_missing", 409, item.payer_name)
-        debit = _debit(s, run, item, payer, f, club)
+        debit = _debit(s, run, item, payer, f, club, known)
         item.end_to_end_id, item.mandate_ref, item.iban_hint = debit.end_to_end_id, debit.mandate_id, payer.iban_hint
         item.amendment = ",".join(amendments.kinds(debit.amendment))
-        amendments.finalizing(s, payer, run, debit.amendment)  # delivered with this run (pending again if cancelled)
+        amendments.finalizing(payer, run, debit.amendment)  # delivered with this run (pending again if cancelled)
         debits.append(debit)
     run.status, run.finalized_at = "final", utcnow()
     run.due_on = due_on.isoformat() if others else None
@@ -1452,6 +1455,8 @@ def fee_run_cancel(ctx: Context, p: CancelIn) -> RunDetail:
 
     further.on_cancel(ctx.session, run, p.confirm)  # refused once money was booked on it; carried amounts open again
     run.status, run.cancelled_at, run.cancel_reason = "cancelled", utcnow(), p.reason
+    ctx.session.flush()
+    amendments.run_cancelled(ctx.session, run)  # what the bank knows is the state before the run again
     from .payrequests import cancel_pending  # imports this module
 
     cancel_pending(ctx.session, run.id)  # queued payment requests of the run do not go out

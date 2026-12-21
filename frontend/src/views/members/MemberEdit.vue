@@ -271,6 +271,7 @@ function body(): Record<string, unknown> {
   if (changed("family_id") && (before || f.family_id !== null)) out.family_id = f.family_id;
   if (changed("info_opt_out") && (before || f.info_opt_out)) out.info_opt_out = f.info_opt_out;
   if (mandateChoice.value && f.mandate_change) out.mandate_change = f.mandate_change;
+  if (out.mandate_change === "new") out.mandate_signed_on = f.mandate_signed_on || null; // also when signed the same day
   if (f.iban) out.iban = f.iban;
   else if (f.account_details) out.account_details = f.account_details;
   else if (f.removeIban) {
@@ -299,7 +300,7 @@ function body(): Record<string, unknown> {
 const mandateChoice = computed(() => {
   const m = loaded.value;
   const f = form.value;
-  if (isNew.value || !m || !f || !look.sepa || !m.mandate_ref || !m.has_iban || f.removeIban) return false;
+  if (isNew.value || !m || !f || !look.sepa || !m.mandate_ref || !(m.has_iban || m.mandate_signed_on) || f.removeIban) return false;
   return !!f.iban || f.mandate_ref !== (m.mandate_ref ?? "") || f.mandate_signed_on !== (m.mandate_signed_on ?? "");
 });
 const mandateChoiceMissing = ref(false);

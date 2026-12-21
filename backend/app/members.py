@@ -461,7 +461,7 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
         m.iban_hint = iban.masked(value)
         if value:
             m.account_enc, m.account_hint = "", ""
-    if old_mandate[0]:
+    if old_mandate[0] or amendments.aliases(m):  # it has a mandate, or had one that was removed
         # within the same mandate the next debit tells the bank what changed; a new mandate is no amendment
         # (amendments.py, decisions 2026-12-21)
         if getattr(p, "mandate_change", None) == "new":
@@ -469,7 +469,7 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
                     m.mandate_signed_on < (old_mandate[3] or ""):  # signed anew: given, not before the old one
                 raise CommandError("new_mandate_signed", 400)
             amendments.new_mandate(s, m, old_mandate[0])
-        elif "iban" in given or m.mandate_ref != old_mandate[0]:
+        elif old_mandate[0] and ("iban" in given or m.mandate_ref != old_mandate[0]):
             before = old_iban if "iban" in given else amendments.plain(m.iban_enc)  # unchanged IBAN
             amendments.mandate_changed(s, m, old_mandate[0], before, old_mandate[2])
     if "account_details" in given:
@@ -816,6 +816,7 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
     joined = {0: m.joined_on} | {e.id: e.joined_on for e in m.earlier}
     departments = {d.id: (d.department_id, d.joined_on) for d in m.departments}
     before = (m.notice_on, m.left_on)
+    had_mandate = bool(m.mandate_ref)
     _apply(s, m, p)
     if (m.notice_on, m.left_on) != before:
         if cancellation_on_file(s, m, before[1]) is not None:  # one way only: take the cancellation back first
@@ -825,6 +826,8 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
     if p.earlier is not None:
         _set_earlier(m, p.earlier)
     _default_mandate_ref(s, m)
+    if m.mandate_ref and not had_mandate and p.mandate_change is None:
+        amendments.mandate_entered(s, m)
     _check(m)
     _follow_admissions(s, m, joined, departments)
     s.flush()

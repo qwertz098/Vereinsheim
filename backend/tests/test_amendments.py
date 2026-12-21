@@ -308,3 +308,100 @@ def test_rotate_key_reencrypts_the_kept_iban(admin, monkeypatch):
     assert admin.get(f"{API}/members/{mum['id']}").json()["mandate_amendment"] == ["iban"]
     _, d = details(tx_of(file_of(admin, next_run(admin)), "Eva Muster"))
     assert d.find(f"{NS}OrgnlDbtrAcct/{NS}Id/{NS}IBAN").text == EVA_IBAN
+
+
+def test_no_details_when_the_only_run_is_cancelled_after_the_change(admin):
+    """Changed first, cancelled then: the bank never saw the mandate, neither the next debit nor a later one says so."""
+    run, mum, *_ = club_with_run(admin)
+    patch(admin, mum["id"], iban=OTHER_BANK, mandate_ref="NEU-EVA")
+    admin.patch(f"{API}/fees/settings", json={"creditor_name": "TSV Neu"})
+    admin.post(f"{API}/fees/runs/{run['id']}/cancel", json={"reason": "Bank refused"})
+    assert admin.get(f"{API}/members/{mum['id']}").json()["mandate_amendment"] == []
+    first = next_run(admin)
+    assert first["amended"] == 0 and "AmdmntInd" not in file_of(admin, first)
+    third = admin.post(f"{API}/fees/runs", json={"period_start": "2027-01-01", "unfinished_ok": True}).json()
+    assert third["amended"] == 0
+
+
+def test_changed_again_before_the_delivering_run_is_cancelled(admin):
+    """The bank never saw the cancelled run: the details start from what it knew before, not from that run."""
+    run, mum, *_ = club_with_run(admin)
+    patch(admin, mum["id"], iban=OTHER_BANK, mandate_ref="NEU-EVA")
+    admin.patch(f"{API}/fees/settings", json={"creditor_name": "TSV Neu"})
+    first = next_run(admin)
+    patch(admin, mum["id"], iban=SAME_BANK, mandate_ref="NEU-EVA-2")
+    admin.patch(f"{API}/fees/settings", json={"creditor_name": "TSV Neuer"})
+    assert admin.get(f"{API}/members/{mum['id']}").json()["mandate_amendment"] == [
+        "mandate_ref", "account", "creditor_name"]
+    admin.post(f"{API}/fees/runs/{first['id']}/cancel", json={"reason": "Bank refused"})
+    text = file_of(admin, next_run(admin))
+    _, d = details(tx_of(text, "Eva Muster"))
+    assert d.find(f"{NS}OrgnlMndtId").text == mum["mandate_ref"]
+    assert d.find(f"{NS}OrgnlDbtrAcct/{NS}Id/{NS}IBAN").text == EVA_IBAN  # the same bank as before the cancelled run
+    for name in ("Eva Muster", "Jo Muster"):
+        _, d = details(tx_of(text, name))
+        assert d.find(f"{NS}OrgnlCdtrSchmeId/{NS}Nm").text == "TSV Beispiel 1890 e.V."
+
+
+def test_rotate_key_reencrypts_the_state_before_a_run(admin, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    from app import cli, crypto
+    from app.config import settings
+
+    run, mum, *_ = club_with_run(admin)
+    patch(admin, mum["id"], iban=SAME_BANK)
+    first = next_run(admin)
+    patch(admin, mum["id"], iban=OTHER_BANK)
+    new = Fernet.generate_key().decode()
+    monkeypatch.setenv("VH_DATA_KEY", f"{new},{','.join(settings().data_keys)}")
+    settings.cache_clear()
+    cli.rotate_key()
+    monkeypatch.setenv("VH_DATA_KEY", new)
+    settings.cache_clear()
+    crypto._fernet.cache_clear()
+    r = admin.post(f"{API}/fees/runs/{first['id']}/cancel", json={"reason": "Bank refused"})
+    assert r.status_code == 200, r.text
+    with db.session() as s:
+        assert crypto.decrypt(s.get(Member, mum["id"]).prev_iban_enc) == EVA_IBAN
+
+
+@pytest.mark.parametrize("again", ["another", "explicit", "default", "amend"])
+def test_a_mandate_entered_after_the_old_one_was_removed(admin, again):
+    """Removed with the IBAN, later signed anew: another reference is a new mandate (no details, stop lifted), the old
+    reference is the old mandate (still stopped)."""
+    run, mum, kid, single, ida = club_with_run(admin)
+    jo = by_payer(admin)["Jo Muster"]
+    admin.post(f"{API}/payments/claims/{jo['item_id']}/return", json={"reason": "MD06"})
+    old, today = single["mandate_ref"], run["finalized_at"][:10]
+    patch(admin, single["id"], iban=None, mandate_ref=None, mandate_signed_on=None)
+    body = {"iban": OTHER_BANK, "mandate_signed_on": today}
+    if again == "explicit":  # said to be new, but with the old reference
+        r = admin.patch(f"{API}/members/{single['id']}", json={**body, "mandate_ref": old, "mandate_change": "new"})
+        assert r.json()["code"] == "new_mandate_ref"
+        body |= {"mandate_ref": "JO-2", "mandate_change": "new"}
+    elif again != "default":
+        body |= {"mandate_ref": "JO-2"} | ({"mandate_change": "amend"} if again == "amend" else {})
+    m = patch(admin, single["id"], **body)
+    new = again in ("another", "explicit")
+    assert (m["mandate_ref"] == old) == (again == "default")
+    kinds = {"default": ["account"], "amend": ["mandate_ref", "account"]}.get(again, [])
+    assert m["mandate_amendment"] == kinds
+    draft = next_run(admin, final=False)
+    assert item(draft, "Jo Muster")["problem"] == ("" if new else "return_stop")
+
+
+def test_a_removed_reference_with_the_iban_kept_is_an_amendment(admin):
+    """The default reference takes its place at once: still the same mandate, never a new one by accident."""
+    run, mum, *_ = club_with_run(admin)
+    patch(admin, mum["id"], mandate_ref="EVA-X")
+    next_run(admin)
+    m = patch(admin, mum["id"], mandate_ref=None)
+    assert m["mandate_ref"] == mum["mandate_ref"] and m["mandate_amendment"] == ["mandate_ref"]
+
+
+def test_creditor_change_reaches_a_mandate_without_an_iban_at_the_moment(admin):
+    run, mum, *_ = club_with_run(admin)
+    patch(admin, mum["id"], iban=None)
+    admin.patch(f"{API}/fees/settings", json={"creditor_id": "DE79ZZZ01234567890"})
+    assert patch(admin, mum["id"], iban=EVA_IBAN)["mandate_amendment"] == ["creditor_id"]
