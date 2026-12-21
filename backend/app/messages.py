@@ -773,6 +773,11 @@ def _start(ctx: Context, m: Message) -> None:
         worker.create(ctx, "message", m.id, pending)
 
 
+def start_job(ctx: Context, m: Message) -> None:
+    """Send a message made elsewhere (payment requests of a fee run) like one composed here."""
+    _start(ctx, m)
+
+
 def _footer_about(names: list[str], first: str) -> list[str]:
     out: list[str] = []
     for n in names:
@@ -1010,6 +1015,7 @@ class _Claim:
     as_member: bool
     unsubscribe: str
     cfg: MessageSettings
+    fee_item_id: int | None = None  # a payment request: the text and files are made for this claim
 
 
 def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) -> _Claim | None | str:
@@ -1038,7 +1044,7 @@ def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) 
             unsubscribe = unsubscribe_line(s, r.lang or fallback_lang, json.loads(r.people or "[]"), r.member_id)
         r.status = "sending"
         return _Claim(rid, r.channel, r.address, r.name, r.lang or fallback_lang, r.about, r.as_member,
-                      unsubscribe, cfg)
+                      unsubscribe, cfg, r.fee_item_id)
 
     return worker.write(go)
 
@@ -1093,11 +1099,19 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                 elif claim.channel == "email":
                     if mailer is None:
                         mailer = outbox.Mailer(cfg, crypto.decrypt(cfg.smtp_password_enc))
-                    text = f"{body}\n\n-- \n{club}\n{footer(claim.lang, club, claim.about, claim.as_member)}\n"
+                    own_subject, own_body = subject, body
+                    files: list[tuple[str, str, bytes]] = []
+                    if claim.fee_item_id is not None:  # a payment request: its own text, PDF and QR code
+                        from . import payrequests
+
+                        with db.session() as rs:
+                            own_subject, own_body, files = payrequests.mail(rs, claim.fee_item_id, claim.lang,
+                                                                            claim.name)
+                    text = f"{own_body}\n\n-- \n{club}\n{footer(claim.lang, club, claim.about, claim.as_member)}\n"
                     if claim.unsubscribe:
                         text += f"{claim.unsubscribe}\n"
                     msg = outbox.email(cfg.sender_address, cfg.sender_name or club, claim.address, claim.name,
-                                       subject, text, reply_to)
+                                       own_subject, text, reply_to, attachments=files)
                     mailer.send(msg)
                 else:
                     if cloud is None:

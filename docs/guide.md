@@ -61,27 +61,44 @@ Departments and groups are optional: a club can use both, only groups, only depa
 - **Periods:** month, quarter, half year or year, and the month the fee year starts. Fees are collected after a period, when joinings and leavings are known.
 - **Notice:** weeks before the end of a period. On a member, *Work out the leaving date from the notice* fills in *Member until*: the end of the period if the notice came in time, else the end of the next one.
 - **Joining or leaving during a period:** pay per month (a started month in full) or the whole period.
-- **Creditor:** the club's name, IBAN, BIC and creditor identifier (from the Deutsche Bundesbank), and the purpose on the statement.
+- **Currency and payment:** the club's currency (euro, Swiss franc, pound, US dollar or any other ISO 4217 code), whether fees are collected by **SEPA direct debit** (euro only; can be switched off), and how many days payment requests give to pay. See *Currencies and payment requests* below.
+- **Creditor** (with direct debit) or **the club's account** (without): the club's name, IBAN, BIC, address, and with direct debit the creditor identifier (from the Deutsche Bundesbank) and the purpose on the statement. Without an IBAN (a US account, say) enter the account as text; it is printed on the payment requests.
 
 ### Rates
 
-A rate is an amount per period from a start date on; a newer rate of the same kind takes over from its day, older ones stay listed. The **base fee** applies to every member; **department rates** come on top for members of that department. **Categories** reduce a rate: with an age range (e.g. children 0–17) by the age on the first day of the period, otherwise chosen on the member. A **family rate** replaces the individual rates of a family's members, and everything a family owes is collected from its payer. On a member, *Fees* sets the category by hand, marks them exempt (honorary members) or as **paying in cash**: what a cash payer owes stays in the fee run as an open item, never in the SEPA file (the receipt comes with the payment feedback). In a family the payer's choice counts: on the other members the box is locked, with a link to the payer.
+A rate is an amount per period from a start date on; a newer rate of the same kind takes over from its day, older ones stay listed. The **base fee** applies to every member; **department rates** come on top for members of that department. **Categories** reduce a rate: with an age range (e.g. children 0–17) by the age on the first day of the period, otherwise chosen on the member. A **family rate** replaces the individual rates of a family's members, and everything a family owes is collected from its payer. On a member, *Fees* sets the category by hand, marks them exempt (honorary members) and chooses **how they pay**: *SEPA direct debit* (only when the club collects by direct debit), *transfer* or *cash*. Transfer and cash payers are never in the SEPA file; they get a payment request when the run is made final (the receipt comes with the payment feedback). In a family the payer's choice counts: on the other members the choice is locked, with a link to the payer.
 
 ### Admission fees
 
-A rate of the kind *Admission fee* is charged once: the club's base amount on joining the club, a department's amount on joining that department, each optionally per category (by the age on the joining day). Under *Settings* › *Admission fees* choose from which joining day on they are charged; joinings before were settled before Vereinsheim, empty means no admission fees. They go into the next fee run of the payer (or are paid in cash) and are listed on the fee runs page until then. Someone who joins again owes the admission fee again; coming back to a department within the same membership does not, even if the department's dates are corrected or entered again later. On the member, *Waive* lets you waive it in full or in part, always with a reason; *Take back waiver* undoes it. A charged admission fee can no longer be waived; if its run is cancelled, it is due again. When a run is made final, the admission fees in its SEPA file and those of cash payers count as charged; those of payers with a problem (no mandate and the like) stay due for their next run. Correcting a joining date takes the waiver along.
+A rate of the kind *Admission fee* is charged once: the club's base amount on joining the club, a department's amount on joining that department, each optionally per category (by the age on the joining day). Under *Settings* › *Admission fees* choose from which joining day on they are charged; joinings before were settled before Vereinsheim, empty means no admission fees. They go into the next fee run of the payer (or are paid in cash) and are listed on the fee runs page until then. Someone who joins again owes the admission fee again; coming back to a department within the same membership does not, even if the department's dates are corrected or entered again later. On the member, *Waive* lets you waive it in full or in part, always with a reason; *Take back waiver* undoes it. A charged admission fee can no longer be waived; if its run is cancelled, it is due again. When a run is made final, its admission fees count as charged: those in the SEPA file, and those of everyone who gets a payment request (transfer and cash payers, and payers direct debit could not reach, since the request asks them for the whole amount). Only a family without payer keeps them due. Correcting a joining date takes the waiver along.
 
 ### A fee run
 
 1. *Fee runs* › pick a day in the period › *Make draft*. Nothing is collected yet. Under *Settings* › *Fee runs* you choose: **by hand** (the default of a new installation: nothing appears by itself) or **make a draft automatically**, from the period starting on a day you give (the start of the current period is suggested; earlier periods were settled before Vereinsheim and never get an automatic draft). Then **the night after a period ends Vereinsheim makes the draft itself** (if the period has no run yet and someone owes something), marked *made automatically*, with a notice on top of the fee runs and a number on *Fees* in the menu; *Later* hides the notice until tomorrow. A draft you delete is not made again.
 2. Check the list: who pays how much for whom. Payers without a complete SEPA mandate (IBAN, mandate reference, date signed) are marked; complete the data and *Compute again*, or collect from them another way.
-3. Choose the collection date (a bank business day at least two business days ahead; if it does not fit, the first possible day is put in) and *Make final and write SEPA file*. If members, rates or bank data changed since the draft was computed, Vereinsheim asks you to compute it again first. *Download SEPA file* and upload it in the club's online banking (SEPA direct debit, file upload).
+3. Choose the collection date (a bank business day at least two business days ahead; if it does not fit, the first possible day is put in), and the day payment requests ask to pay by, and *Make final and write SEPA file*. Without direct debit (or when nobody in the run pays by direct debit) it is *Make final (payment requests, no SEPA file)*, without a collection date. If members, rates or bank data changed since the draft was computed, Vereinsheim asks you to compute it again first. *Download SEPA file* and upload it in the club's online banking (SEPA direct debit, file upload).
 
-**Good to know:** one main run per period; a period that has not ended yet only after a question. Who joins after the main run is collected by a *supplementary run* of the same period (only what has not been collected yet). A final run is never deleted: if the bank refuses the file, *Cancel run* with the reason, correct, and make the period again; the cancelled run stays for the record. Payers who cannot be collected by direct debit stay in the run, marked with the reason (no mandate, a mandate not used for 36 months, an IBAN from outside the EEA without address and BIC, a family without payer); cash payers are listed apart. A run of cash payers only is made final with *Finish (cash payers only, no SEPA file)*, without a collection date. The run list shows each run's total, and for runs with cash payers how much of it is cash and how much direct debit. *Cancel run* asks for the reason right below the button. The SEPA file holds IBANs: it is stored encrypted, and every download is written to the audit log.
+**Good to know:** one main run per period; a period that has not ended yet only after a question. Who joins after the main run is collected by a *supplementary run* of the same period (only what has not been collected yet). A final run is never deleted: if the bank refuses the file, *Cancel run* with the reason, correct, and make the period again; the cancelled run stays for the record. Payers who cannot be collected by direct debit stay in the run, marked with the reason (no mandate, a mandate not used for 36 months, an IBAN from outside the EEA without address and BIC, a family without payer); transfer and cash payers are listed apart. The run list shows each run's total, and for runs with cash payers how much of it is cash and how much direct debit. *Cancel run* asks for the reason right below the button. The SEPA file holds IBANs: it is stored encrypted, and every download is written to the audit log.
+
+### Currencies and payment requests
+
+**One currency per club**, under *Fees › Settings* (board only). It can be changed until the first fee run is made final; amounts keep their value (60.00 stays 60.00, in yen it becomes 60), drafts are computed again. Afterwards it is fixed, because the final runs' amounts are in it. Amounts are shown in the currency and the language (`€12.50`, `12,50 €`, `CHF 12.50`); currencies without cents (yen) or with three digits (dinar) are counted in their own units.
+
+**SEPA direct debit only in euros**, and only when switched on. Without it there is no mandate on members, no SEPA question at sign-up (the person agrees to pay by transfer after a payment request and may give an IBAN of any country or other account details), no creditor identifier and no SEPA file: everyone pays by transfer or in cash. Account details that are no IBAN are stored encrypted like IBANs and shown masked (`•••• 6789`); *Show IBAN* shows them in full (written to the audit log).
+
+**Claims as a file:** every fee run (a draft too) downloads as Excel (XLSX) or CSV: payer, member number, e-mail, for whom, amount, currency, payment method, reference and the day to pay by. Texts that a spreadsheet would run as a formula are made harmless.
+
+**Payment requests** go to everyone in a final run who is not in the SEPA file: transfer and cash payers, and those direct debit could not reach. Each shows what for, the amount, the club's account, a **reference** (an RF creditor reference, the same for the same item every time, so the payment can be matched) and the day to pay by, with a QR code banking apps read:
+
+- **euro:** the EPC QR code (“GiroCode”); the app fills in the transfer;
+- **Swiss franc:** the Swiss QR-bill with receipt and payment part at the foot of the page (needs a Swiss or Liechtenstein IBAN and the club's full address; with a QR-IBAN the reference is a 27-digit QR reference);
+- **other currencies:** no QR code (there is no common one); the request says so.
+
+*All as PDF* gives one page per payer for printing; each payer also has their own PDF. *Send by e-mail* shows who gets it (the payer, and contacts who receive club messages) and who has no address (print theirs); the e-mails go out in the background like messages (module *Messages* with a mail server), each with its own amount, reference, the PDF and the QR code as a picture. They count as obligatory messages: opting out of information does not stop them. WhatsApp is not used for payment requests.
 
 ## Sign-ups
 
-*Sign-ups* appears when the module is on. **New sign-up link:** write for whom (only you see it), *Make link*, copy it and pass it on by e-mail, chat or in person. It works once, for 30 days; the person can reload the page or come back later in the same browser tab without losing what they typed. The person fills in their data (for children also a parent), the bank account with the SEPA mandate (when the club collects fees by direct debit) and answers the consent texts. Nobody can read anything through the page: it only sends.
+*Sign-ups* appears when the module is on. **New sign-up link:** write for whom (only you see it), *Make link*, copy it and pass it on by e-mail, chat or in person. It works once, for 30 days; the person can reload the page or come back later in the same browser tab without losing what they typed. The person fills in their data (for children also a parent), the bank account with the SEPA mandate (when the club collects fees by direct debit; otherwise they agree to pay by transfer and may give their account) and answers the consent texts. Nobody can read anything through the page: it only sends.
 
 **Received sign-ups:** open one, check it, choose the joining date and *Accept as member*: the member is made with contacts, bank data, the mandate (signed on the day of the sign-up) and the consent answers. If the person may already be a member (same name and birth date), the sign-up says so. For a child, the parent who filled it in is recorded as the one who gave the consents and the mandate. After accepting, the sign-up keeps only what proves the declarations (answers, mandate, date); deleting the member deletes it too. *Delete sign-up* removes everything the person entered. Sign-ups not accepted are deleted after 90 days (changeable under *Settings* on the same page), and so are done links; unused links can be *withdrawn* or deleted at once.
 
@@ -392,13 +409,17 @@ before anything is applied.
    field you do not know, and put the question into "open_questions". If you conclude something that is not written
    plainly (a colour taken from the logo, a fee period worked out from amounts), add it to "guesses" with its path
    (e.g. "fees.rates[2].amount") and a short note. Every section and field is optional.
-3. Club: name, short name and colours (#rrggbb). In "club.logo_url" the full address (https://…) of the best logo file
-   you find (SVG or PNG, at most 200 KB); the board downloads it and uploads it in Vereinsheim.
+3. Club: name, short name and colours (#rrggbb). Ask me which currency the club charges its fees in if the material
+   does not show it, and give it as "club.currency" (ISO 4217 code: EUR, CHF, GBP, USD, …). In "club.logo_url" the
+   full address (https://…) of the best logo file you find (SVG or PNG, at most 200 KB); the board downloads it and
+   uploads it in Vereinsheim.
 4. Departments with their training groups; "groups" at the top level are groups without a department. Descriptions
    at most 500 characters (training times, place).
 5. Fees ("fees"):
    - "settings": "period_months" is how often fees are collected: every 1, 3, 6 or 12 months. The club's creditor
      name, IBAN, BIC and creditor ID only if they are in the club's own documents (e.g. the membership form).
+     "direct_debit": true only if the club collects fees by SEPA direct debit (euro only); otherwise false. Outside
+     the euro and without an IBAN, the club's account for transfers goes into "account_details".
      "year_start_month", "notice_weeks", "proration", "remittance" and "admission_from" only if the material says so.
    - "categories": members with rates of their own. By age with "age_from" and "age_to" (whole years; the age on the
      first day of the fee period counts). Categories that are not about age, such as pensioners, students or passive
@@ -406,8 +427,9 @@ before anything is applied.
    - "rates": "kind" is "person" (the fee of one member), "family" (one fee for a whole family instead of the single
      fees) or "admission" (a one-off fee on joining). Without "department" it is the club's base fee; with
      "department" it is the fee of that department, which comes on top of the base fee. "category" names a category
-     of the file; without it, the rate is the standard rate. "amount" in euros as written in the material, always as
-     text with a decimal point ("60.00"), with "per": "period" (one fee period), "month", "quarter", "half_year" or
+     of the file; without it, the rate is the standard rate. "amount" in the club's currency as written in the
+     material, always as text with a decimal point ("60.00"), with "per": "period" (one fee period), "month",
+     "quarter", "half_year" or
      "year"; admission fees "once". Vereinsheim converts the amount to the fee period. "valid_from" is the first day
      (yyyy-mm-dd); if the material does not say, leave it out (Vereinsheim then takes the start of the current fee
      period) and ask in "open_questions".
@@ -430,14 +452,16 @@ before anything is applied.
 The fields (all optional, keys in English):
 format "vereinsheim-setup", version 1
 source: website (https://…), documents [file names], made_on
-club: name (≤ 120 characters), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…)
+club: name (≤ 120 characters), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…),
+      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …)
 contacts: contact, deputy ("First Last")
 departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
 groups[]: name, description, contact, deputy (groups without a department)
 fees.settings: period_months (1, 3, 6 or 12), year_start_month (1–12), notice_weeks (0–52),
                proration ("month" or "period"), creditor_name (≤ 70), creditor_iban, creditor_bic, creditor_id,
-               remittance (≤ 140), admission_from (yyyy-mm-dd)
+               remittance (≤ 140), admission_from (yyyy-mm-dd), direct_debit (true or false),
+               account_details (≤ 200, the club's account when it has no IBAN)
 fees.categories[]: name, age_from, age_to (whole years 0–120), sort
 fees.rates[]: kind ("person", "family", "admission"), department, category, amount ("60.00"),
               per ("period", "month", "quarter", "half_year", "year"; admission: "once"), valid_from (yyyy-mm-dd)
@@ -452,7 +476,8 @@ Example (only the shape: its club, people and bank data are made up and never be
   "version": 1,
   "source": {"website": "https://www.tsv-beispiel.de", "documents": ["Flyer 2026.pdf", "Fee rules.pdf"]},
   "club": {"name": "TSV Beispielstadt 1898 e. V.", "short_name": "TSV Beispielstadt",
-           "primary": "#1f5fa8", "accent": "#f2b632", "logo_url": "https://www.tsv-beispiel.de/logo.png"},
+           "primary": "#1f5fa8", "accent": "#f2b632", "logo_url": "https://www.tsv-beispiel.de/logo.png",
+           "currency": "EUR"},
   "contacts": {"contact": "Erika Mustermann", "deputy": "Max Mustermann"},
   "departments": [
     {"name": "Turnen", "description": "Kinder- und Erwachsenenturnen", "contact": "Erika Mustermann",

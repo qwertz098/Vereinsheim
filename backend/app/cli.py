@@ -61,8 +61,9 @@ def rotate_key() -> int:
     db.open_db(settings().db_path)
     count = files = 0
     with db.session(write=True) as s:
-        for m in s.scalars(select(Member).where(Member.iban_enc != "")):
+        for m in s.scalars(select(Member).where((Member.iban_enc != "") | (Member.account_enc != ""))):
             m.iban_enc = crypto.reencrypt(m.iban_enc)
+            m.account_enc = crypto.reencrypt(m.account_enc)
             count += 1
         for a in s.scalars(select(Application)):
             a.data_enc = crypto.reencrypt(a.data_enc)

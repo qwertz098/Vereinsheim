@@ -195,6 +195,15 @@ def application_pdf(s: Session, member: Member, data: dict, created_at: str, lin
             mandate.signatures.append(signature(data["holder_signature"], lang, data.get("account_holder", ""),
                                                 signed_at, t(lang, "holder_signature")))  # type: ignore[arg-type]
         doc.sections.append(mandate)
+    elif data.get("payment_text"):  # no direct debit: the agreement to pay by transfer, with the account if given
+        payment = pdfs.Section(t(lang, "payment"), [(t(lang, "payment_method"), t(lang, "method_transfer"))],
+                               keep_together=True)
+        if data.get("iban") or data.get("account_details"):
+            payment.rows.append((t(lang, "account_holder"), data.get("account_holder", "")))
+            payment.rows.append((t(lang, "iban"), iban.grouped(iban.normalise(data["iban"]))) if data.get("iban")
+                                else (t(lang, "account_details"), data["account_details"]))
+        payment.rows.append(("", data["payment_text"]))
+        doc.sections.append(payment)
     if texts:
         doc.sections.append(pdfs.Section(t(lang, "consents"), [
             (f"{title} ({t(lang, 'version', version)})", t(lang, "agreed" if agreed else "declined"))

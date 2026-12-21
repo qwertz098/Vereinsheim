@@ -32,7 +32,9 @@ interface Detail extends Row {
   wants_to_join_on: string | null;
   account_holder: string;
   iban_masked: string;
+  account_masked: string;
   mandate_agreed: boolean;
+  payment_agreed: boolean;
   answers: { id: number; title: string; version: number; current: boolean; agreed: boolean }[];
   message: string;
   possible_duplicates: { id: number; name: string; member_no: string | null; archived: boolean }[];
@@ -147,7 +149,9 @@ onMounted(() => run(load));
           <template v-for="c in open.person.contacts" :key="c.name"><dt>{{ t(`members.kinds.${c.kind}`) }}</dt><dd>{{ joined(c.name, c.phone, c.email) }}</dd></template>
         </template>
         <template v-if="open.wants_to_join_on"><dt>{{ t("join.joinOn") }}</dt><dd>{{ formatDay(open.wants_to_join_on, locale) }}</dd></template>
-        <dt>{{ t("members.bank") }}</dt><dd>{{ open.iban_masked ? joined(open.account_holder, open.iban_masked, open.mandate_agreed ? t("portal.mandateYes") : t("portal.mandateNo")) : "–" }}</dd>
+        <dt>{{ t("members.bank") }}</dt>
+        <dd v-if="open.payment_agreed">{{ joined(open.account_holder, open.iban_masked || open.account_masked, t("portal.paymentYes")) }}</dd>
+        <dd v-else>{{ open.iban_masked ? joined(open.account_holder, open.iban_masked, open.mandate_agreed ? t("portal.mandateYes") : t("portal.mandateNo")) : "–" }}</dd>
         <template v-for="a in open.answers" :key="a.id">
           <dt>{{ a.title }}</dt>
           <dd>{{ a.agreed ? t("consents.yes") : t("consents.no") }} <span v-if="!a.current" class="muted">({{ t("portal.olderVersion", [a.version]) }})</span></dd>

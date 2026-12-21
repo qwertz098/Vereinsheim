@@ -8,7 +8,8 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
-import { euros, fromCents, toCents } from "../../money";
+import { fromMinor, money, toMinor } from "../../money";
+import { look } from "../../theme";
 import type { Structure } from "../../types";
 
 interface Category {
@@ -108,13 +109,13 @@ function editRate(r: Rate): void {
     kind: r.kind,
     department_id: r.department_id === null ? "" : String(r.department_id),
     category_id: r.category_id === null ? "" : String(r.category_id),
-    amount: fromCents(r.amount_cents),
+    amount: fromMinor(r.amount_cents),
     valid_from: r.valid_from,
   });
 }
 
 async function saveRate(): Promise<void> {
-  const cents = toCents(rate.amount);
+  const cents = toMinor(rate.amount);
   amountWrong.value = cents === null;
   if (cents === null) return;
   const body = {
@@ -159,7 +160,7 @@ onMounted(() => run(load));
             <td :data-label="t('fees.rates.kind')">{{ t(`fees.rates.kinds.${r.kind}`) }}</td>
             <td :data-label="t('structure.department')">{{ departmentName(r.department_id) }}</td>
             <td :data-label="t('fees.rates.category')">{{ r.kind === "family" ? "–" : categoryName(r.category_id) }}</td>
-            <td :data-label="t('fees.rates.amount')" class="num">{{ euros(r.amount_cents, locale) }}</td>
+            <td :data-label="t('fees.rates.amount')" class="num">{{ money(r.amount_cents, locale) }}</td>
             <td :data-label="t('fees.rates.from')" class="num">
               {{ formatDay(r.valid_from, locale) }}
               <span v-if="current.has(r.id)" class="tag">{{ t("fees.rates.inForce") }}</span>
@@ -197,8 +198,8 @@ onMounted(() => run(load));
             </select>
           </label>
           <label class="field">
-            <span>{{ t(rate.kind === "admission" ? "fees.rates.amountOnce" : "fees.rates.amountPerPeriod") }}</span>
-            <input v-model="rate.amount" inputmode="decimal" required placeholder="60,00" />
+            <span>{{ t(rate.kind === "admission" ? "fees.rates.amountOnce" : "fees.rates.amountPerPeriod", { currency: look.currency }) }}</span>
+            <input v-model="rate.amount" inputmode="decimal" required :placeholder="fromMinor(6000 * 10 ** look.minor_units / 100)" />
           </label>
           <label class="field"><span>{{ t("fees.rates.from") }}</span><input v-model="rate.valid_from" type="date" required /></label>
         </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The sign-up page of a personal link (/join#<token>). It shows nothing about members: only the club, the texts and
-// the mandate wording; what is entered goes to the board, nothing comes back.
+// the mandate wording (or, without direct debit, how fees are paid); what is entered goes to the board, nothing comes
+// back.
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
@@ -19,6 +20,9 @@ interface Page {
   club: string;
   texts: PublicText[];
   mandate: { creditor_name: string; creditor_address: string; creditor_id: string; mandate_text: string } | null;
+  /** without direct debit: pay by transfer after a payment request (agreed instead of a mandate) */
+  payment: { text: string; currency: string } | null;
+  sepa: boolean;
   whatsapp: { adult: string; guardian: string } | null;
 }
 
@@ -32,7 +36,7 @@ const { error, busy, run } = useAction();
 const draft = reactive({
   person: { first_name: "", last_name: "", birth_date: "", gender: "", street: "", postcode: "", city: "", country: "DE", phone: "", email: "" },
   guardian: { name: "", phone: "", email: "" },
-  bank: { account_holder: "", iban: "", mandate_agreed: false },
+  bank: { account_holder: "", iban: "", mandate_agreed: false, details: "", payment_agreed: false },
   joinOn: "",
   message: "",
   whatsapp: false,
@@ -55,7 +59,8 @@ const labels = computed<Record<string, string>>(() => {
     out[`person.${k}`] = t(`members.${{ first_name: "firstName", last_name: "lastName", birth_date: "birthDate" }[k] ?? k}`);
   for (const k of ["name", "phone", "email"]) out[`person.contacts.0.${k}`] = `${t("join.guardian")}: ${t(`members.${k}`)}`;
   Object.assign(out, {
-    account_holder: t("members.accountHolder"), iban: t("members.iban"), wants_to_join_on: t("join.joinOn"), message: t("join.message"),
+    account_holder: t("members.accountHolder"), iban: t("members.iban"), account_details: t("members.accountDetails"),
+    payment_agreed: t("join.paymentTitle"), wants_to_join_on: t("join.joinOn"), message: t("join.message"),
     signed_by: t("join.signer"), place: t("join.place"), whatsapp: "WhatsApp", signature: t("join.sign"), holder_signature: t("join.holderSign"),
   });
   return out;
@@ -115,10 +120,18 @@ async function send(): Promise<void> {
       token,
       person: { ...person, language: currentLocale(), contacts },
       wants_to_join_on: draft.joinOn || null,
-      ...(bank.iban
+      ...(page.value?.mandate && bank.iban
         ? {
             iban: bank.iban, mandate_agreed: bank.mandate_agreed, account_holder: holderName.value, holder_is_signer: draft.holderIsSigner,
             holder_signature: draft.holderIsSigner ? null : draft.holderSignature,
+          }
+        : {}),
+      // without direct debit: an IBAN (any country) or other account details, and the agreement to pay by transfer
+      ...(page.value?.payment
+        ? {
+            payment_agreed: bank.payment_agreed,
+            ...(bank.iban ? { iban: bank.iban } : bank.details ? { account_details: bank.details } : {}),
+            ...(bank.iban || bank.details ? { account_holder: bank.account_holder || signerName.value } : {}),
           }
         : {}),
       answers: Object.fromEntries(Object.entries(answers).filter(([, v]) => v !== null)),
@@ -213,6 +226,20 @@ async function send(): Promise<void> {
           <p class="muted small">{{ t("join.holderSignHint") }}</p>
         </div>
       </section>
+      <section v-if="page.payment" class="card stack">
+        <h2>{{ t("join.paymentTitle") }}</h2>
+        <p class="mandate">{{ page.payment.text }}</p>
+        <label class="check"><input v-model="draft.bank.payment_agreed" type="checkbox" required /> {{ t(isChild() ? "join.paymentAgreeGuardian" : "join.paymentAgree") }}</label>
+        <p class="muted">{{ t("join.accountOptional") }}</p>
+        <div class="fields">
+          <label class="field"><span>{{ t("members.iban") }}</span><input v-model="draft.bank.iban" autocomplete="off" spellcheck="false" maxlength="42" :disabled="!!draft.bank.details" /></label>
+          <label class="field">
+            <span>{{ t("members.accountDetails") }}</span>
+            <input v-model="draft.bank.details" autocomplete="off" spellcheck="false" maxlength="200" :disabled="!!draft.bank.iban" :placeholder="t('members.accountDetailsExample')" />
+          </label>
+          <label class="field"><span>{{ t("members.accountHolder") }}</span><input v-model="draft.bank.account_holder" maxlength="200" :placeholder="signerName" /></label>
+        </div>
+      </section>
       <ConsentTexts :texts="page.texts" :answers="answers" />
       <section class="card stack">
         <label v-if="page.whatsapp" class="check"><input v-model="draft.whatsapp" type="checkbox" /> {{ isChild() ? page.whatsapp.guardian : page.whatsapp.adult }}</label>
@@ -237,10 +264,10 @@ async function send(): Promise<void> {
           <label class="field"><span>{{ t("join.place") }}</span><input v-model="draft.place" maxlength="200" :placeholder="draft.person.city" /></label>
         </div>
         <SignaturePad v-model="draft.signature" :label="t(isChild() ? 'join.signGuardian' : 'join.sign')" :name="signerName" />
-        <p class="muted small">{{ t(isChild() ? "join.signHintChild" : "join.signHint", [fullName() || "…"]) }}</p>
+        <p class="muted small">{{ t((isChild() ? "join.signHintChild" : "join.signHint") + (page.mandate ? "" : "NoMandate"), [fullName() || "…"]) }}</p>
       </section>
       <ErrorNote :error="error" :labels="labels" />
-      <div class="actions"><button class="primary" type="submit" :disabled="busy || !draft.signature || !signerName || (!!draft.bank.iban && !draft.holderIsSigner && !draft.holderSignature)">{{ t("join.send") }}</button></div>
+      <div class="actions"><button class="primary" type="submit" :disabled="busy || !draft.signature || !signerName || (!!page.mandate && !!draft.bank.iban && !draft.holderIsSigner && !draft.holderSignature)">{{ t("join.send") }}</button></div>
     </form>
   </PublicFrame>
 </template>

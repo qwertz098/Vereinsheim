@@ -79,8 +79,8 @@ def test_cash_payer_is_not_in_the_file(admin):
     eva = member(admin, "Eva", joined_on="2020-01-01", iban=IBAN, account_holder="Eva Muster",
                  mandate_signed_on=SIGNED)
     member(admin, "Jo", joined_on="2020-01-01", iban=IBAN, account_holder="Jo Muster", mandate_signed_on=SIGNED)
-    admin.patch(f"/api/v1/members/{eva['id']}/fee", json={"pay_cash": True})
-    assert admin.get(f"/api/v1/members/{eva['id']}/fee").json()["pay_cash"] is True
+    admin.patch(f"/api/v1/members/{eva['id']}/fee", json={"payment_method": "cash"})
+    assert admin.get(f"/api/v1/members/{eva['id']}/fee").json()["payment_method"] == "cash"
     run = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
     assert {i["payer_name"]: i["problem"] for i in run["items"]} == {"Eva Muster": "cash", "Jo Muster": ""}
     final = admin.post(f"/api/v1/fees/runs/{run['id']}/finalize", json={"collection_date": WHEN}).json()
@@ -171,7 +171,7 @@ def test_family_payer_in_cash_pays_the_admission(admin):
     kid = member(admin, "Kid")
     admin.post("/api/v1/families", json={"name": "Muster", "member_ids": [mum["id"], kid["id"]],
                                          "payer_member_id": mum["id"]})
-    admin.patch(f"/api/v1/members/{mum['id']}/fee", json={"pay_cash": True})
+    admin.patch(f"/api/v1/members/{mum['id']}/fee", json={"payment_method": "cash"})
     run = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
     assert run["problems"] == 0 and run["cash"] == 1
     [item] = run["items"]

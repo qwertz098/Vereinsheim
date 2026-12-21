@@ -119,6 +119,8 @@ CREATE TABLE member (
     bic TEXT NOT NULL DEFAULT '',
     mandate_ref TEXT UNIQUE COLLATE NOCASE,
     mandate_signed_on TEXT,
+    account_enc TEXT NOT NULL DEFAULT '',
+    account_hint TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT '',
     import_batch TEXT,
     import_line INTEGER,
@@ -212,7 +214,7 @@ CREATE TABLE member_fee (
     member_id INTEGER PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
     category_id INTEGER REFERENCES fee_category(id) ON DELETE SET NULL,
     exempt INTEGER NOT NULL DEFAULT 0,
-    pay_cash INTEGER NOT NULL DEFAULT 0
+    payment_method TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE fee_run (
@@ -232,7 +234,9 @@ CREATE TABLE fee_run (
     downloaded_at TEXT,
     cancelled_at TEXT,
     cancel_reason TEXT NOT NULL DEFAULT '',
-    auto INTEGER NOT NULL DEFAULT 0
+    auto INTEGER NOT NULL DEFAULT 0,
+    currency TEXT NOT NULL DEFAULT 'EUR',
+    due_on TEXT
 );
 CREATE INDEX ix_fee_run_period ON fee_run(period_start, period_end);
 
@@ -349,7 +353,8 @@ CREATE TABLE message (
     lang TEXT NOT NULL DEFAULT 'en',
     kind TEXT NOT NULL DEFAULT 'info',
     route TEXT NOT NULL DEFAULT 'both',
-    body_cleared_at TEXT
+    body_cleared_at TEXT,
+    fee_run_id INTEGER REFERENCES fee_run(id) ON DELETE SET NULL
 );
 CREATE INDEX ix_message_created ON message(created_at);
 
@@ -368,7 +373,8 @@ CREATE TABLE message_recipient (
     status TEXT NOT NULL DEFAULT 'pending',
     error TEXT NOT NULL DEFAULT '',
     external_id TEXT NOT NULL DEFAULT '',
-    sent_at TEXT
+    sent_at TEXT,
+    fee_item_id INTEGER REFERENCES fee_item(id) ON DELETE SET NULL
 );
 CREATE INDEX ix_message_recipient_message ON message_recipient(message_id, status);
 CREATE TABLE member_document (

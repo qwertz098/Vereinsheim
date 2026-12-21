@@ -16,14 +16,16 @@ def normalise(iban: str) -> str:
     return re.sub(r"[\s-]+", "", iban or "").upper()
 
 
-def problem(iban: str) -> str | None:
-    """None if the (normalised) IBAN is a valid SEPA IBAN, else a short machine code."""
+def problem(iban: str, sepa_only: bool = True) -> str | None:
+    """None if the (normalised) IBAN is valid, else a short machine code. `sepa_only`: only countries the SEPA direct
+    debit reaches (with their exact length); else any country (15 to 34 characters, a SEPA country's exact length),
+    for clubs that do not collect by direct debit."""
     if not re.fullmatch(r"[A-Z]{2}[0-9]{2}[A-Z0-9]+", iban):
         return "format"
     expected = SEPA_LENGTHS.get(iban[:2])
-    if expected is None:
+    if expected is None and sepa_only:
         return "country"
-    if len(iban) != expected:
+    if (expected is not None and len(iban) != expected) or not 15 <= len(iban) <= 34:
         return "length"
     rearranged = iban[4:] + iban[:4]
     if int("".join(str(int(c, 36)) for c in rearranged)) % 97 != 1:

@@ -15,7 +15,8 @@ def _example(documents: str, note: str, question: str, guess: str) -> str:
   "version": 1,
   "source": {"website": "https://www.tsv-beispiel.de", "documents": [""" + documents + """]},
   "club": {"name": "TSV Beispielstadt 1898 e. V.", "short_name": "TSV Beispielstadt",
-           "primary": "#1f5fa8", "accent": "#f2b632", "logo_url": "https://www.tsv-beispiel.de/logo.png"},
+           "primary": "#1f5fa8", "accent": "#f2b632", "logo_url": "https://www.tsv-beispiel.de/logo.png",
+           "currency": "EUR"},
   "contacts": {"contact": "Erika Mustermann", "deputy": "Max Mustermann"},
   "departments": [
     {"name": "Turnen", "description": "Kinder- und Erwachsenenturnen", "contact": "Erika Mustermann",
@@ -55,14 +56,16 @@ EXAMPLES = {
 
 _FIELDS_EN = """format "vereinsheim-setup", version 1
 source: website (https://…), documents [file names], made_on
-club: name (≤ 120 characters), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…)
+club: name (≤ 120 characters), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…),
+      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …)
 contacts: contact, deputy ("First Last")
 departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
 groups[]: name, description, contact, deputy (groups without a department)
 fees.settings: period_months (1, 3, 6 or 12), year_start_month (1–12), notice_weeks (0–52),
                proration ("month" or "period"), creditor_name (≤ 70), creditor_iban, creditor_bic, creditor_id,
-               remittance (≤ 140), admission_from (yyyy-mm-dd)
+               remittance (≤ 140), admission_from (yyyy-mm-dd), direct_debit (true or false),
+               account_details (≤ 200, the club's account when it has no IBAN)
 fees.categories[]: name, age_from, age_to (whole years 0–120), sort
 fees.rates[]: kind ("person", "family", "admission"), department, category, amount ("60.00"),
               per ("period", "month", "quarter", "half_year", "year"; admission: "once"), valid_from (yyyy-mm-dd)
@@ -73,14 +76,16 @@ notes[], open_questions[] (≤ 1000 characters each), guesses[]: path, note"""
 
 _FIELDS_DE = """format "vereinsheim-setup", version 1
 source: website (https://…), documents [Dateinamen], made_on
-club: name (≤ 120 Zeichen), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…)
+club: name (≤ 120 Zeichen), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…),
+      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …)
 contacts: contact, deputy („Vorname Nachname“)
 departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
 groups[]: name, description, contact, deputy (Gruppen ohne Bereich)
 fees.settings: period_months (1, 3, 6 oder 12), year_start_month (1–12), notice_weeks (0–52),
                proration ("month" oder "period"), creditor_name (≤ 70), creditor_iban, creditor_bic, creditor_id,
-               remittance (≤ 140), admission_from (JJJJ-MM-TT)
+               remittance (≤ 140), admission_from (JJJJ-MM-TT), direct_debit (true oder false),
+               account_details (≤ 200, das Konto des Vereins, wenn es keine IBAN hat)
 fees.categories[]: name, age_from, age_to (ganze Jahre 0–120), sort
 fees.rates[]: kind ("person", "family", "admission"), department, category, amount ("60.00"),
               per ("period", "month", "quarter", "half_year", "year"; Aufnahme: "once"), valid_from (JJJJ-MM-TT)
@@ -101,13 +106,17 @@ before anything is applied.
    field you do not know, and put the question into "open_questions". If you conclude something that is not written
    plainly (a colour taken from the logo, a fee period worked out from amounts), add it to "guesses" with its path
    (e.g. "fees.rates[2].amount") and a short note. Every section and field is optional.
-3. Club: name, short name and colours (#rrggbb). In "club.logo_url" the full address (https://…) of the best logo file
-   you find (SVG or PNG, at most 200 KB); the board downloads it and uploads it in Vereinsheim.
+3. Club: name, short name and colours (#rrggbb). Ask me which currency the club charges its fees in if the material
+   does not show it, and give it as "club.currency" (ISO 4217 code: EUR, CHF, GBP, USD, …). In "club.logo_url" the
+   full address (https://…) of the best logo file you find (SVG or PNG, at most 200 KB); the board downloads it and
+   uploads it in Vereinsheim.
 4. Departments with their training groups; "groups" at the top level are groups without a department. Descriptions
    at most 500 characters (training times, place).
 5. Fees ("fees"):
    - "settings": "period_months" is how often fees are collected: every 1, 3, 6 or 12 months. The club's creditor
      name, IBAN, BIC and creditor ID only if they are in the club's own documents (e.g. the membership form).
+     "direct_debit": true only if the club collects fees by SEPA direct debit (euro only); otherwise false. Outside
+     the euro and without an IBAN, the club's account for transfers goes into "account_details".
      "year_start_month", "notice_weeks", "proration", "remittance" and "admission_from" only if the material says so.
    - "categories": members with rates of their own. By age with "age_from" and "age_to" (whole years; the age on the
      first day of the fee period counts). Categories that are not about age, such as pensioners, students or passive
@@ -115,8 +124,9 @@ before anything is applied.
    - "rates": "kind" is "person" (the fee of one member), "family" (one fee for a whole family instead of the single
      fees) or "admission" (a one-off fee on joining). Without "department" it is the club's base fee; with
      "department" it is the fee of that department, which comes on top of the base fee. "category" names a category
-     of the file; without it, the rate is the standard rate. "amount" in euros as written in the material, always as
-     text with a decimal point ("60.00"), with "per": "period" (one fee period), "month", "quarter", "half_year" or
+     of the file; without it, the rate is the standard rate. "amount" in the club's currency as written in the
+     material, always as text with a decimal point ("60.00"), with "per": "period" (one fee period), "month",
+     "quarter", "half_year" or
      "year"; admission fees "once". Vereinsheim converts the amount to the fee period. "valid_from" is the first day
      (yyyy-mm-dd); if the material does not say, leave it out (Vereinsheim then takes the start of the current fee
      period) and ask in "open_questions".
@@ -154,15 +164,18 @@ einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
    Feld weg, das du nicht kennst, und schreib die Frage in "open_questions". Wenn du etwas ableitest, das nicht
    ausdrücklich dasteht (eine Farbe aus dem Logo, ein Abrechnungszeitraum aus Beträgen), trag es mit seinem Pfad
    (z. B. "fees.rates[2].amount") und kurzer Begründung in "guesses" ein. Jeder Teil und jedes Feld ist optional.
-3. Verein: Name, Kurzname und Farben (#rrggbb). In "club.logo_url" die vollständige Adresse (https://…) der besten
-   Logo-Datei, die du findest (SVG oder PNG, höchstens 200 KB); der Vorstand lädt sie herunter und in Vereinsheim
-   hoch.
+3. Verein: Name, Kurzname und Farben (#rrggbb). Frag mich, in welcher Währung der Verein seine Beiträge erhebt,
+   wenn das Material es nicht zeigt, und gib sie als "club.currency" an (ISO-4217-Code: EUR, CHF, GBP, USD, …). In
+   "club.logo_url" die vollständige Adresse (https://…) der besten Logo-Datei, die du findest (SVG oder PNG,
+   höchstens 200 KB); der Vorstand lädt sie herunter und in Vereinsheim hoch.
 4. Bereiche (Abteilungen) mit ihren Trainingsgruppen; "groups" auf oberster Ebene sind Gruppen ohne Bereich.
    Beschreibungen höchstens 500 Zeichen (Trainingszeiten, Ort).
 5. Beiträge ("fees"):
    - "settings": "period_months" sagt, wie oft Beiträge eingezogen werden: alle 1, 3, 6 oder 12 Monate. Name, IBAN,
      BIC und Gläubiger-ID des Vereins nur, wenn sie in den eigenen Unterlagen des Vereins stehen (z. B. im
-     Aufnahmeantrag). "year_start_month", "notice_weeks", "proration", "remittance" und "admission_from" nur, wenn
+     Aufnahmeantrag). "direct_debit": true nur, wenn der Verein Beiträge per SEPA-Lastschrift einzieht (nur in
+     Euro); sonst false. Außerhalb des Euro und ohne IBAN kommt das Vereinskonto für Überweisungen in
+     "account_details". "year_start_month", "notice_weeks", "proration", "remittance" und "admission_from" nur, wenn
      das Material es sagt.
    - "categories": Mitglieder mit eigenen Beiträgen. Nach Alter mit "age_from" und "age_to" (ganze Jahre; es zählt
      das Alter am ersten Tag des Abrechnungszeitraums). Kategorien, die nicht vom Alter abhängen, etwa Rentner,
@@ -170,8 +183,9 @@ einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
    - "rates": "kind" ist "person" (Beitrag eines Mitglieds), "family" (ein Beitrag für die ganze Familie statt der
      Einzelbeiträge) oder "admission" (einmalige Aufnahmegebühr). Ohne "department" ist es der Grundbeitrag des
      Vereins; mit "department" der Beitrag dieses Bereichs, der zum Grundbeitrag dazukommt. "category" nennt eine
-     Kategorie aus der Datei; ohne sie ist es der Standardsatz. "amount" in Euro wie im Material, immer als Text mit
-     Dezimalpunkt ("60.00"), mit "per": "period" (ein Abrechnungszeitraum), "month", "quarter", "half_year" oder
+     Kategorie aus der Datei; ohne sie ist es der Standardsatz. "amount" in der Währung des Vereins wie im Material,
+     immer als Text mit Dezimalpunkt ("60.00"), mit "per": "period" (ein Abrechnungszeitraum), "month", "quarter",
+     "half_year" oder
      "year"; Aufnahmegebühren "once". Vereinsheim rechnet den Betrag auf den Abrechnungszeitraum um. "valid_from" ist
      der erste Tag (JJJJ-MM-TT); sagt das Material nichts, lass es weg (Vereinsheim nimmt dann den Beginn des
      laufenden Abrechnungszeitraums) und frag in "open_questions" nach.

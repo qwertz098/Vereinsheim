@@ -61,27 +61,44 @@ Bereiche und Gruppen sind optional: beides, nur Gruppen, nur Bereiche oder keine
 - **Zeiträume:** Monat, Quartal, Halbjahr oder Jahr, und der Monat, in dem das Beitragsjahr beginnt. Eingezogen wird nach einem Zeitraum, wenn Ein- und Austritte feststehen.
 - **Kündigungsfrist:** Wochen vor dem Ende eines Zeitraums. Am Mitglied füllt *Austrittsdatum aus der Kündigung berechnen* das Feld *Mitglied bis*: das Ende des Zeitraums, wenn die Kündigung rechtzeitig kam, sonst das Ende des nächsten.
 - **Eintritt oder Austritt im Zeitraum:** je Monat zahlen (angefangener Monat voll) oder den ganzen Zeitraum.
-- **Gläubiger:** Name, IBAN, BIC und Gläubiger-ID des Vereins (von der Deutschen Bundesbank) und der Verwendungszweck.
+- **Währung und Zahlung:** die Währung des Vereins (Euro, Schweizer Franken, Pfund, US-Dollar oder jeder andere ISO-4217-Code), ob Beiträge per **SEPA-Lastschrift** eingezogen werden (nur in Euro; abschaltbar) und wie viele Tage Zahlungsaufforderungen bis zur Zahlung geben. Siehe *Währungen und Zahlungsaufforderungen* unten.
+- **Gläubiger** (mit Lastschrift) oder **Konto des Vereins** (ohne): Name, IBAN, BIC und Anschrift des Vereins, mit Lastschrift auch die Gläubiger-ID (von der Deutschen Bundesbank) und der Verwendungszweck. Ohne IBAN (etwa ein US-Konto) das Konto als Text eintragen; es steht auf den Zahlungsaufforderungen.
 
 ### Beitragssätze
 
-Ein Satz ist ein Betrag je Zeitraum ab einem Datum; ein neuerer Satz derselben Art gilt ab seinem Tag, ältere bleiben in der Liste. Der **Grundbeitrag** gilt für jedes Mitglied; **Bereichsbeiträge** kommen für Mitglieder des Bereichs dazu. **Kategorien** ermäßigen: mit Altersspanne (z. B. Kinder 0–17) nach dem Alter am ersten Tag des Zeitraums, sonst am Mitglied gewählt. Ein **Familienbeitrag** ersetzt die Einzelbeiträge der Familienmitglieder, und alles, was eine Familie schuldet, wird bei ihrem Zahler eingezogen. Am Mitglied setzt *Beiträge* die Kategorie von Hand, macht es beitragsfrei (Ehrenmitglieder) oder markiert es als **Barzahler**: Was ein Barzahler schuldet, bleibt im Beitragslauf als offener Posten und kommt nie in die SEPA-Datei (die Quittung kommt mit der Zahlungsrückmeldung). In einer Familie zählt die Wahl des Zahlers: Bei den anderen Mitgliedern ist das Häkchen gesperrt, mit einem Link zum Zahler.
+Ein Satz ist ein Betrag je Zeitraum ab einem Datum; ein neuerer Satz derselben Art gilt ab seinem Tag, ältere bleiben in der Liste. Der **Grundbeitrag** gilt für jedes Mitglied; **Bereichsbeiträge** kommen für Mitglieder des Bereichs dazu. **Kategorien** ermäßigen: mit Altersspanne (z. B. Kinder 0–17) nach dem Alter am ersten Tag des Zeitraums, sonst am Mitglied gewählt. Ein **Familienbeitrag** ersetzt die Einzelbeiträge der Familienmitglieder, und alles, was eine Familie schuldet, wird bei ihrem Zahler eingezogen. Am Mitglied setzt *Beiträge* die Kategorie von Hand, macht es beitragsfrei (Ehrenmitglieder) und wählt, **wie es zahlt**: *SEPA-Lastschrift* (nur wenn der Verein per Lastschrift einzieht), *Überweisung* oder *bar*. Überweiser und Barzahler stehen nie in der SEPA-Datei; sie bekommen beim Abschließen des Laufs eine Zahlungsaufforderung (die Quittung kommt mit der Zahlungsrückmeldung). In einer Familie zählt die Wahl des Zahlers: Bei den anderen Mitgliedern ist die Auswahl gesperrt, mit einem Link zum Zahler.
 
 ### Aufnahmegebühren
 
-Ein Satz der Art *Aufnahmegebühr* wird einmal berechnet: der Grundbetrag des Vereins beim Eintritt in den Verein, der Betrag eines Bereichs beim Eintritt in diesen Bereich, jeweils optional je Kategorie (nach dem Alter am Eintrittstag). Unter *Einstellungen* › *Aufnahmegebühren* wählen, ab welchem Eintrittstag sie berechnet werden; frühere Eintritte wurden vor Vereinsheim abgerechnet, leer heißt: keine Aufnahmegebühren. Sie kommen in den nächsten Beitragslauf des Zahlers (oder werden bar bezahlt) und stehen bis dahin auf der Seite der Beitragsläufe. Wer wieder eintritt, schuldet sie wieder; die Rückkehr in einen Bereich innerhalb derselben Mitgliedschaft nicht, auch wenn die Bereichszeiten später korrigiert oder neu eingetragen werden. Am Mitglied lässt *Erlassen* sie ganz oder teilweise erlassen, immer mit Grund; *Erlass zurücknehmen* macht das rückgängig. Eine berechnete Aufnahmegebühr lässt sich nicht mehr erlassen; wird ihr Lauf storniert, ist sie wieder fällig. Beim Abschließen eines Laufs gelten die Aufnahmegebühren in der SEPA-Datei und die der Barzahler als abgerechnet; die von Zahlern mit Problem (kein Mandat o. ä.) bleiben für deren nächsten Lauf offen. Wird ein Eintrittsdatum korrigiert, wandert der Erlass mit.
+Ein Satz der Art *Aufnahmegebühr* wird einmal berechnet: der Grundbetrag des Vereins beim Eintritt in den Verein, der Betrag eines Bereichs beim Eintritt in diesen Bereich, jeweils optional je Kategorie (nach dem Alter am Eintrittstag). Unter *Einstellungen* › *Aufnahmegebühren* wählen, ab welchem Eintrittstag sie berechnet werden; frühere Eintritte wurden vor Vereinsheim abgerechnet, leer heißt: keine Aufnahmegebühren. Sie kommen in den nächsten Beitragslauf des Zahlers (oder werden bar bezahlt) und stehen bis dahin auf der Seite der Beitragsläufe. Wer wieder eintritt, schuldet sie wieder; die Rückkehr in einen Bereich innerhalb derselben Mitgliedschaft nicht, auch wenn die Bereichszeiten später korrigiert oder neu eingetragen werden. Am Mitglied lässt *Erlassen* sie ganz oder teilweise erlassen, immer mit Grund; *Erlass zurücknehmen* macht das rückgängig. Eine berechnete Aufnahmegebühr lässt sich nicht mehr erlassen; wird ihr Lauf storniert, ist sie wieder fällig. Beim Abschließen eines Laufs gelten seine Aufnahmegebühren als abgerechnet: die in der SEPA-Datei und die aller, die eine Zahlungsaufforderung bekommen (Überweiser, Barzahler und Zahler, die die Lastschrift nicht erreicht, denn die Aufforderung verlangt von ihnen den ganzen Betrag). Nur bei einer Familie ohne Zahler bleiben sie offen. Wird ein Eintrittsdatum korrigiert, wandert der Erlass mit.
 
 ### Ein Beitragslauf
 
 1. *Beitragsläufe* › einen Tag im Zeitraum wählen › *Entwurf erstellen*. Noch wird nichts eingezogen. Unter *Einstellungen* › *Beitragsläufe* wählst du: **von Hand** (Vorgabe einer neuen Einrichtung: von selbst entsteht nichts) oder **automatisch als Entwurf erstellen**, ab dem Zeitraum, der an einem Tag deiner Wahl beginnt (vorgeschlagen ist der Beginn des laufenden Zeitraums; frühere Zeiträume wurden vor Vereinsheim abgerechnet und bekommen nie einen automatischen Entwurf). Dann **erstellt Vereinsheim in der Nacht nach dem Ende eines Zeitraums den Entwurf selbst** (wenn es für den Zeitraum noch keinen Lauf gibt und jemand etwas schuldet), markiert mit *automatisch erstellt*, mit einem Hinweis oben bei den Beitragsläufen und einer Zahl an *Beiträge* im Menü; *Später* blendet den Hinweis bis morgen aus. Ein gelöschter Entwurf wird nicht noch einmal erstellt.
 2. Die Liste prüfen: wer zahlt wie viel für wen. Zahler ohne vollständiges SEPA-Mandat (IBAN, Mandatsreferenz, Datum) sind markiert; Daten ergänzen und *Neu berechnen*, oder anders kassieren.
-3. Einzugsdatum wählen (ein Bankgeschäftstag, mindestens zwei Geschäftstage voraus; passt es nicht, wird der erste mögliche Tag eingesetzt) und *Abschließen und SEPA-Datei schreiben*. Haben sich Mitglieder, Sätze oder Bankdaten seit dem Berechnen geändert, bittet Vereinsheim, erst neu zu berechnen. *SEPA-Datei herunterladen* und im Online-Banking des Vereins hochladen (SEPA-Lastschrift, Datei-Upload).
+3. Einzugsdatum wählen (ein Bankgeschäftstag, mindestens zwei Geschäftstage voraus; passt es nicht, wird der erste mögliche Tag eingesetzt), dazu den Tag, bis zu dem Zahlungsaufforderungen um Zahlung bitten, und *Abschließen und SEPA-Datei schreiben*. Ohne Lastschrift (oder wenn niemand im Lauf per Lastschrift zahlt) heißt es *Abschließen (Zahlungsaufforderungen, keine SEPA-Datei)*, ohne Einzugsdatum. Haben sich Mitglieder, Sätze oder Bankdaten seit dem Berechnen geändert, bittet Vereinsheim, erst neu zu berechnen. *SEPA-Datei herunterladen* und im Online-Banking des Vereins hochladen (SEPA-Lastschrift, Datei-Upload).
 
-**Gut zu wissen:** ein Hauptlauf je Zeitraum; für einen noch laufenden Zeitraum nur nach Rückfrage. Wer nach dem Hauptlauf eintritt, kommt in einen *Nachlauf* desselben Zeitraums (nur was noch nicht eingezogen ist). Ein abgeschlossener Lauf wird nie gelöscht: Lehnt die Bank die Datei ab, *Lauf stornieren* mit Grund, korrigieren und den Zeitraum neu machen; der stornierte Lauf bleibt zur Nachweisführung. Zahler, bei denen keine Lastschrift geht, bleiben im Lauf, markiert mit dem Grund (kein Mandat, Mandat 36 Monate nicht genutzt, IBAN außerhalb des EWR ohne Adresse und BIC, Familie ohne Zahler); Barzahler stehen getrennt. Ein Lauf nur mit Barzahlern wird mit *Abschließen (nur Barzahler, keine SEPA-Datei)* abgeschlossen, ohne Einzugsdatum. Die Liste der Läufe zeigt die Summe jedes Laufs und bei Barzahlern, wie viel davon bar und wie viel per Lastschrift ist. *Lauf stornieren* fragt den Grund direkt unter dem Knopf ab. Die SEPA-Datei enthält IBANs: Sie wird verschlüsselt gespeichert, und jeder Download steht im Prüfprotokoll.
+**Gut zu wissen:** ein Hauptlauf je Zeitraum; für einen noch laufenden Zeitraum nur nach Rückfrage. Wer nach dem Hauptlauf eintritt, kommt in einen *Nachlauf* desselben Zeitraums (nur was noch nicht eingezogen ist). Ein abgeschlossener Lauf wird nie gelöscht: Lehnt die Bank die Datei ab, *Lauf stornieren* mit Grund, korrigieren und den Zeitraum neu machen; der stornierte Lauf bleibt zur Nachweisführung. Zahler, bei denen keine Lastschrift geht, bleiben im Lauf, markiert mit dem Grund (kein Mandat, Mandat 36 Monate nicht genutzt, IBAN außerhalb des EWR ohne Adresse und BIC, Familie ohne Zahler); Überweiser und Barzahler stehen getrennt. Die Liste der Läufe zeigt die Summe jedes Laufs und bei Barzahlern, wie viel davon bar und wie viel per Lastschrift ist. *Lauf stornieren* fragt den Grund direkt unter dem Knopf ab. Die SEPA-Datei enthält IBANs: Sie wird verschlüsselt gespeichert, und jeder Download steht im Prüfprotokoll.
+
+### Währungen und Zahlungsaufforderungen
+
+**Eine Währung je Verein**, unter *Beiträge › Einstellungen* (nur der Vorstand). Sie lässt sich ändern, bis der erste Beitragslauf abgeschlossen ist; Beträge behalten ihren Wert (60,00 bleibt 60,00, in Yen wird daraus 60), Entwürfe werden neu berechnet. Danach steht sie fest, weil die Beträge der abgeschlossenen Läufe in ihr sind. Beträge erscheinen in Währung und Sprache (`12,50 €`, `€12.50`, `12,50 CHF`); Währungen ohne Cent (Yen) oder mit drei Stellen (Dinar) werden in ihren eigenen Einheiten gezählt.
+
+**SEPA-Lastschrift nur in Euro**, und nur wenn eingeschaltet. Ohne sie gibt es kein Mandat am Mitglied, keine SEPA-Frage bei der Anmeldung (die Person stimmt der Zahlung per Überweisung nach Zahlungsaufforderung zu und kann eine IBAN aus jedem Land oder andere Kontoangaben nennen), keine Gläubiger-ID und keine SEPA-Datei: Alle zahlen per Überweisung oder bar. Kontoangaben, die keine IBAN sind, werden wie IBANs verschlüsselt gespeichert und maskiert gezeigt (`•••• 6789`); *IBAN zeigen* zeigt sie ganz (steht im Prüfprotokoll).
+
+**Forderungen als Datei:** Jeder Beitragslauf (auch ein Entwurf) lässt sich als Excel (XLSX) oder CSV herunterladen: Zahler, Mitgliedsnummer, E-Mail, für wen, Betrag, Währung, Zahlungsweise, Referenz und Zahlungsziel. Texte, die eine Tabellenkalkulation als Formel ausführen würde, werden entschärft.
+
+**Zahlungsaufforderungen** bekommen alle in einem abgeschlossenen Lauf, die nicht in der SEPA-Datei stehen: Überweiser, Barzahler und alle, die die Lastschrift nicht erreicht. Jede zeigt wofür, den Betrag, das Konto des Vereins, eine **Referenz** (eine RF-Gläubigerreferenz, für denselben Posten immer gleich, damit sich die Zahlung zuordnen lässt) und das Zahlungsziel, mit einem QR-Code, den Banking-Apps lesen:
+
+- **Euro:** der EPC-QR-Code („GiroCode“); die App füllt die Überweisung aus;
+- **Schweizer Franken:** die Schweizer QR-Rechnung mit Empfangsschein und Zahlteil unten auf der Seite (braucht eine Schweizer oder Liechtensteiner IBAN und die vollständige Anschrift des Vereins; mit einer QR-IBAN ist die Referenz eine 27-stellige QR-Referenz);
+- **andere Währungen:** kein QR-Code (es gibt keinen gängigen); die Aufforderung sagt das.
+
+*Alle als PDF* gibt eine Seite je Zahler zum Drucken; jeder Zahler hat auch sein eigenes PDF. *Per E-Mail senden* zeigt, wer sie bekommt (der Zahler und Kontakte, die Vereinsnachrichten erhalten) und wer keine Adresse hat (dessen PDF drucken); die E-Mails gehen wie Nachrichten im Hintergrund hinaus (Modul *Nachrichten* mit Mailserver), jede mit eigenem Betrag, eigener Referenz, dem PDF und dem QR-Code als Bild. Sie gelten als Pflichtmitteilung: Wer Informationen abbestellt hat, bekommt sie trotzdem. WhatsApp wird für Zahlungsaufforderungen nicht genutzt.
 
 ## Anmeldungen
 
-*Anmeldungen* erscheint, wenn das Modul an ist. **Neuer Anmeldelink:** eintragen, für wen er ist (nur für dich sichtbar), *Link erstellen*, kopieren und weitergeben, per E-Mail, Chat oder persönlich. Er funktioniert einmal, 30 Tage lang; die Person kann die Seite neu laden oder im selben Browser-Tab später weitermachen, ohne Eingaben zu verlieren. Die Person trägt ihre Daten ein (bei Kindern auch ein Elternteil), das Konto mit SEPA-Mandat (wenn der Verein Beiträge per Lastschrift einzieht) und beantwortet die Zustimmungstexte. Über die Seite kann niemand etwas lesen: Sie sendet nur.
+*Anmeldungen* erscheint, wenn das Modul an ist. **Neuer Anmeldelink:** eintragen, für wen er ist (nur für dich sichtbar), *Link erstellen*, kopieren und weitergeben, per E-Mail, Chat oder persönlich. Er funktioniert einmal, 30 Tage lang; die Person kann die Seite neu laden oder im selben Browser-Tab später weitermachen, ohne Eingaben zu verlieren. Die Person trägt ihre Daten ein (bei Kindern auch ein Elternteil), das Konto mit SEPA-Mandat (wenn der Verein Beiträge per Lastschrift einzieht; sonst stimmt sie der Zahlung per Überweisung zu und kann ihr Konto angeben) und beantwortet die Zustimmungstexte. Über die Seite kann niemand etwas lesen: Sie sendet nur.
 
 **Eingegangene Anmeldungen:** öffnen, prüfen, Eintrittsdatum wählen und *Als Mitglied aufnehmen*: Das Mitglied entsteht mit Kontakten, Bankdaten, Mandat (erteilt am Tag der Anmeldung) und den Antworten zu den Texten. Ist die Person vielleicht schon Mitglied (gleicher Name und Geburtstag), sagt die Anmeldung das. Bei Kindern wird der Elternteil, der ausgefüllt hat, als derjenige festgehalten, der Zustimmungen und Mandat erteilt hat. Nach der Aufnahme behält die Anmeldung nur, was die Erklärungen belegt (Antworten, Mandat, Datum); wird das Mitglied gelöscht, verschwindet sie mit. *Anmeldung löschen* entfernt alles, was die Person eingegeben hat. Nicht angenommene Anmeldungen werden nach 90 Tagen gelöscht (änderbar unter *Einstellungen* auf derselben Seite), erledigte Links ebenso; unbenutzte Links lassen sich *zurückziehen* oder sofort löschen.
 
@@ -392,15 +409,18 @@ einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
    Feld weg, das du nicht kennst, und schreib die Frage in "open_questions". Wenn du etwas ableitest, das nicht
    ausdrücklich dasteht (eine Farbe aus dem Logo, ein Abrechnungszeitraum aus Beträgen), trag es mit seinem Pfad
    (z. B. "fees.rates[2].amount") und kurzer Begründung in "guesses" ein. Jeder Teil und jedes Feld ist optional.
-3. Verein: Name, Kurzname und Farben (#rrggbb). In "club.logo_url" die vollständige Adresse (https://…) der besten
-   Logo-Datei, die du findest (SVG oder PNG, höchstens 200 KB); der Vorstand lädt sie herunter und in Vereinsheim
-   hoch.
+3. Verein: Name, Kurzname und Farben (#rrggbb). Frag mich, in welcher Währung der Verein seine Beiträge erhebt,
+   wenn das Material es nicht zeigt, und gib sie als "club.currency" an (ISO-4217-Code: EUR, CHF, GBP, USD, …). In
+   "club.logo_url" die vollständige Adresse (https://…) der besten Logo-Datei, die du findest (SVG oder PNG,
+   höchstens 200 KB); der Vorstand lädt sie herunter und in Vereinsheim hoch.
 4. Bereiche (Abteilungen) mit ihren Trainingsgruppen; "groups" auf oberster Ebene sind Gruppen ohne Bereich.
    Beschreibungen höchstens 500 Zeichen (Trainingszeiten, Ort).
 5. Beiträge ("fees"):
    - "settings": "period_months" sagt, wie oft Beiträge eingezogen werden: alle 1, 3, 6 oder 12 Monate. Name, IBAN,
      BIC und Gläubiger-ID des Vereins nur, wenn sie in den eigenen Unterlagen des Vereins stehen (z. B. im
-     Aufnahmeantrag). "year_start_month", "notice_weeks", "proration", "remittance" und "admission_from" nur, wenn
+     Aufnahmeantrag). "direct_debit": true nur, wenn der Verein Beiträge per SEPA-Lastschrift einzieht (nur in
+     Euro); sonst false. Außerhalb des Euro und ohne IBAN kommt das Vereinskonto für Überweisungen in
+     "account_details". "year_start_month", "notice_weeks", "proration", "remittance" und "admission_from" nur, wenn
      das Material es sagt.
    - "categories": Mitglieder mit eigenen Beiträgen. Nach Alter mit "age_from" und "age_to" (ganze Jahre; es zählt
      das Alter am ersten Tag des Abrechnungszeitraums). Kategorien, die nicht vom Alter abhängen, etwa Rentner,
@@ -408,8 +428,9 @@ einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
    - "rates": "kind" ist "person" (Beitrag eines Mitglieds), "family" (ein Beitrag für die ganze Familie statt der
      Einzelbeiträge) oder "admission" (einmalige Aufnahmegebühr). Ohne "department" ist es der Grundbeitrag des
      Vereins; mit "department" der Beitrag dieses Bereichs, der zum Grundbeitrag dazukommt. "category" nennt eine
-     Kategorie aus der Datei; ohne sie ist es der Standardsatz. "amount" in Euro wie im Material, immer als Text mit
-     Dezimalpunkt ("60.00"), mit "per": "period" (ein Abrechnungszeitraum), "month", "quarter", "half_year" oder
+     Kategorie aus der Datei; ohne sie ist es der Standardsatz. "amount" in der Währung des Vereins wie im Material,
+     immer als Text mit Dezimalpunkt ("60.00"), mit "per": "period" (ein Abrechnungszeitraum), "month", "quarter",
+     "half_year" oder
      "year"; Aufnahmegebühren "once". Vereinsheim rechnet den Betrag auf den Abrechnungszeitraum um. "valid_from" ist
      der erste Tag (JJJJ-MM-TT); sagt das Material nichts, lass es weg (Vereinsheim nimmt dann den Beginn des
      laufenden Abrechnungszeitraums) und frag in "open_questions" nach.
@@ -436,14 +457,16 @@ einliest. Der Vorstand prüft eine Vorschau, bevor etwas übernommen wird.
 Die Felder (alle optional, Schlüssel englisch):
 format "vereinsheim-setup", version 1
 source: website (https://…), documents [Dateinamen], made_on
-club: name (≤ 120 Zeichen), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…)
+club: name (≤ 120 Zeichen), short_name (≤ 40), primary, accent (#rrggbb), logo_url (https://…),
+      currency (ISO 4217: "EUR", "CHF", "GBP", "USD", …)
 contacts: contact, deputy („Vorname Nachname“)
 departments[]: name, description (≤ 500), contact, deputy,
                groups[]: name, description (≤ 500), contact, deputy
 groups[]: name, description, contact, deputy (Gruppen ohne Bereich)
 fees.settings: period_months (1, 3, 6 oder 12), year_start_month (1–12), notice_weeks (0–52),
                proration ("month" oder "period"), creditor_name (≤ 70), creditor_iban, creditor_bic, creditor_id,
-               remittance (≤ 140), admission_from (JJJJ-MM-TT)
+               remittance (≤ 140), admission_from (JJJJ-MM-TT), direct_debit (true oder false),
+               account_details (≤ 200, das Konto des Vereins, wenn es keine IBAN hat)
 fees.categories[]: name, age_from, age_to (ganze Jahre 0–120), sort
 fees.rates[]: kind ("person", "family", "admission"), department, category, amount ("60.00"),
               per ("period", "month", "quarter", "half_year", "year"; Aufnahme: "once"), valid_from (JJJJ-MM-TT)
@@ -458,7 +481,8 @@ Beispiel (nur die Form: Verein, Personen und Bankdaten sind erfunden und gehöre
   "version": 1,
   "source": {"website": "https://www.tsv-beispiel.de", "documents": ["Flyer 2026.pdf", "Beitragsordnung.pdf"]},
   "club": {"name": "TSV Beispielstadt 1898 e. V.", "short_name": "TSV Beispielstadt",
-           "primary": "#1f5fa8", "accent": "#f2b632", "logo_url": "https://www.tsv-beispiel.de/logo.png"},
+           "primary": "#1f5fa8", "accent": "#f2b632", "logo_url": "https://www.tsv-beispiel.de/logo.png",
+           "currency": "EUR"},
   "contacts": {"contact": "Erika Mustermann", "deputy": "Max Mustermann"},
   "departments": [
     {"name": "Turnen", "description": "Kinder- und Erwachsenenturnen", "contact": "Erika Mustermann",

@@ -173,9 +173,11 @@ def _address_header(name: str, addr: str) -> Address:
 
 
 def email(sender: str, sender_name: str, to: str, to_name: str, subject: str, body: str,
-          reply_to: str = "", headers: dict[str, str] | None = None) -> EmailMessage:
+          reply_to: str = "", headers: dict[str, str] | None = None,
+          attachments: list[tuple[str, str, bytes]] | None = None) -> EmailMessage:
     """A plain-text e-mail (UTF-8, quoted-printable). Names and subject are made single lines first; an address that
-    cannot be used raises SendError("bad_address")."""
+    cannot be used raises SendError("bad_address"). `attachments`: (file name, media type, bytes); pictures are
+    marked inline, so mail programs show them below the text (the QR code of a payment request)."""
     msg = EmailMessage()
     sender_addr, to_addr = address(sender), address(to)
     msg["From"] = _address_header(sender_name, sender_addr)
@@ -188,6 +190,10 @@ def email(sender: str, sender_name: str, to: str, to_name: str, subject: str, bo
     for name, value in (headers or {}).items():
         msg[name] = clean_line(value)
     msg.set_content(body, cte="quoted-printable")
+    for filename, media_type, data in attachments or []:
+        maintype, _, subtype = media_type.partition("/")
+        msg.add_attachment(data, maintype=maintype, subtype=subtype, filename=clean_line(filename),
+                           disposition="inline" if maintype == "image" else "attachment")
     return msg
 
 

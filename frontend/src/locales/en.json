@@ -257,7 +257,15 @@
     "suggestLeaving": "Work out the leaving date from the notice",
     "address": "Address",
     "contactWays": "Phone, e-mail",
-    "payCash": "Pays in cash (never in a SEPA file)",
+    "paymentMethod": "Pays by",
+    "methods": {
+      "sepa": "SEPA direct debit",
+      "transfer": "Transfer (payment request)",
+      "cash": "Cash (payment request)"
+    },
+    "accountDetails": "Account details (no IBAN)",
+    "accountDetailsExample": "e.g. account 123456789, routing 021000021",
+    "accountHint": "IBAN (any country) or other account details; stored encrypted and shown masked. Type new ones to replace them.",
     "admissions": "Admission fees",
     "of": "of {0}",
     "admissionCharged": "charged by a fee run",
@@ -266,7 +274,7 @@
     "waiveAll": "Waive",
     "waivePart": "Waive in part",
     "waiveUndo": "Take back waiver",
-    "waivePartAmount": "Amount waived (€)",
+    "waivePartAmount": "Amount waived ({currency})",
     "waiveReason": "Reason (stored with it)",
     "rejoinOn": "Joins again on",
     "rejoin": "Join again",
@@ -277,7 +285,7 @@
     "waiveSave": "Save waiver",
     "rejoinUndo": "Take back the joining again",
     "payCashByPayer": "In a family the payer's choice counts:",
-    "payCashNoPayer": "The family has no payer yet; paying in cash is chosen at the payer.",
+    "payCashNoPayer": "The family has no payer yet; how it pays is chosen at the payer.",
     "rejoinHint": "New membership from {0}: number and history stay; add the departments again afterwards.",
     "rejoinConfirm": "Record joining again",
     "rejoinUndoHint": "The current membership from {0} goes with its departments; the membership {1} – {2} is current again.",
@@ -325,7 +333,9 @@
     "groupLeave": "Leave",
     "groupLeaveHint": "Ends the membership in the group yesterday; it stays in the history.",
     "groupHistory": "Earlier groups ({0})",
-    "export": "Export"
+    "export": "Export",
+    "bankNoSepa": "Bank account",
+    "showAccount": "Show account details"
   },
   "families": {
     "family": "Family",
@@ -403,7 +413,27 @@
       "runsFrom": "From the period starting on",
       "runsFromHint": "For periods that start earlier Vereinsheim never makes a draft itself (they were settled before Vereinsheim). The start of the current period is suggested.",
       "runsFromMissing": "Please give the period from which drafts are made automatically.",
-      "creditorAddressHint": "The address appears on the mandate in signed applications and as the addressee of cancellations."
+      "creditorAddressHint": "The address appears on the mandate in signed applications and as the addressee of cancellations.",
+      "payment": "Currency and payment",
+      "currency": "Currency",
+      "currencies": {
+        "EUR": "euro",
+        "CHF": "Swiss franc",
+        "GBP": "pound sterling",
+        "USD": "US dollar"
+      },
+      "currencyOther": "Other …",
+      "currencyCode": "Currency code (ISO 4217)",
+      "currencyHint": "One currency for the whole club. It can be changed until the first fee run is made final; amounts keep their value (60.00 stays 60.00).",
+      "currencyLocked": "The currency is fixed: a fee run in it has been made final.",
+      "paymentDays": "Payment requests: days to pay",
+      "directDebit": "Collect fees by SEPA direct debit",
+      "directDebitHint": "Off: members pay by transfer or in cash after a payment request (PDF or e-mail, with a QR code); the sign-up asks for no mandate.",
+      "directDebitEuroOnly": "SEPA direct debit exists only in euros. Members pay by transfer or in cash after a payment request; the fee run gives the claims as CSV/XLSX.",
+      "account": "The club's account",
+      "accountIntro": "Printed on payment requests. With a Swiss IBAN and the full address, payment requests in francs carry a Swiss QR-bill (a QR-IBAN gives QR references).",
+      "accountDetails": "Account without IBAN (e.g. account and routing number)",
+      "accountAddressHint": "The address is printed on payment requests (and on the Swiss QR-bill) and as the addressee of cancellations."
     },
     "rates": {
       "title": "Rates per period",
@@ -419,7 +449,7 @@
       "category": "Category",
       "standard": "Standard",
       "amount": "Amount",
-      "amountPerPeriod": "Amount per period (€)",
+      "amountPerPeriod": "Amount per period ({currency})",
       "from": "From",
       "inForce": "in force",
       "add": "Add rate",
@@ -436,7 +466,7 @@
       "confirmDeleteCategory": "Delete the category {0} with its rates? Its members then pay the standard rate.",
       "fromHint": "New rates start best with a period; a rate that starts within a period counts from the next one.",
       "sort": "Order",
-      "amountOnce": "Amount, once (€)"
+      "amountOnce": "Amount, once ({currency})"
     },
     "runs": {
       "dayInPeriod": "A day in the period",
@@ -460,7 +490,8 @@
         "mandate_expired": "The mandate was not used for 36 months and has lapsed: get a new mandate (new reference and date).",
         "needs_address": "IBAN from outside the EEA: the bank needs BIC, street, postcode, town and country of the account holder.",
         "bad_name": "The account holder's name has no letters the bank can take: enter it in Latin letters.",
-        "cash": "Pays in cash: not in the SEPA file."
+        "cash": "Pays in cash: gets a payment request, not in the SEPA file.",
+        "transfer": "Pays by transfer: gets a payment request."
       },
       "recalculate": "Compute again",
       "collectionDate": "Collection date",
@@ -501,15 +532,43 @@
       "summaryTotal": "Total {0}.",
       "partDebit": "By direct debit {amount} ({n} payer). | By direct debit {amount} ({n} payers).",
       "partCash": "In cash {amount} ({n} payer). | In cash {amount} ({n} payers).",
-      "finalizeCash": "Finish (cash payers only, no SEPA file)",
-      "confirmFinalizeCash": "Finish this run? No SEPA file is made; {0} is to be collected in cash.",
-      "finalizeCashHint": "Nobody in this run pays by direct debit: no collection date, no file. What the cash payers owe stays in the run; their admission fees count as charged afterwards.",
       "cancelHint": "Items and file stay for the record; afterwards the period can be run again. Admission fees of the run are open again.",
       "cancelConfirm": "Cancel run",
-      "listParts": "of which cash {cash} · direct debit {debit}",
       "autoLater": "Later",
       "summary": "Can be collected: {0} ({1} payers); total {2}.",
-      "deletedPerson": "(deleted person)"
+      "deletedPerson": "(deleted person)",
+      "partTransfer": "By transfer {amount} ({n} payer). | By transfer {amount} ({n} payers).",
+      "dueOn": "Pay by (payment requests)",
+      "finalizeRequests": "Make final (payment requests, no SEPA file)",
+      "confirmFinalizeRequests": "Make this run final? No SEPA file is made; payment requests ask for {0} by {1}.",
+      "finalizeRequestsHint": "Nobody in this run pays by direct debit: no collection date, no file. Afterwards every payer gets a payment request (PDF or e-mail); admission fees count as charged.",
+      "claims": "Claims as a file",
+      "claimsDownload": "Download claims",
+      "requests": {
+        "title": "Payment request for {n} payer | Payment requests for {n} payers",
+        "hint": "Everyone not in the SEPA file: transfer and cash payers, and those direct debit could not reach. Pay by {0}.",
+        "pdf": "All as PDF (for printing)",
+        "one": "Payment request (PDF)",
+        "byEmail": "Send by e-mail …",
+        "qr": {
+          "epc": "With an EPC QR code (GiroCode) that banking apps read.",
+          "swiss": "With a Swiss QR-bill.",
+          "none": "Without QR code: there is none for this currency, or the club account is missing in the fee settings."
+        },
+        "noEmail": "E-mail is not set up: switch on the module Messages and enter the mail server (Messages › Settings). Print the PDF instead.",
+        "withoutEmail": "no e-mail address: print the PDF",
+        "alreadySent": "sent before",
+        "send": "Send e-mails",
+        "confirmSend": "Send the payment request to {n} payer by e-mail? | Send the payment requests to {n} payers by e-mail?",
+        "sent": "{n} e-mail is being sent. | {n} e-mails are being sent.",
+        "follow": "Follow under Messages"
+      },
+      "listOf": "of which {0}",
+      "listPart": {
+        "debit": "direct debit {0}",
+        "transfer": "transfer {0}",
+        "cash": "cash {0}"
+      }
     }
   },
   "site": {
@@ -851,7 +910,13 @@
     "holderSign": "Signature of the account holder",
     "holderSignHint": "The account holder signs here for the SEPA mandate, in this form, on this device.",
     "creditor": "Creditor: {0}, {1}. Creditor identifier: {2}. Recurring payment.",
-    "signHintChild": "As parent or guardian you apply for membership of {0} with your signature and, as account holder, grant the mandate if you gave an IBAN. The club keeps the application as a PDF. A signature on screen is not a handwritten signature on paper."
+    "signHintChild": "As parent or guardian you apply for membership of {0} with your signature and, as account holder, grant the mandate if you gave an IBAN. The club keeps the application as a PDF. A signature on screen is not a handwritten signature on paper.",
+    "paymentTitle": "Payment of the fees",
+    "paymentAgree": "I agree to pay this way.",
+    "paymentAgreeGuardian": "I agree to pay this way for the child.",
+    "accountOptional": "If you like, give your account (an IBAN of any country, or other account details): it helps the club match your payments. You can leave it empty.",
+    "signHintNoMandate": "With your signature you apply for membership and agree to how the fees are paid. The club keeps the application as a PDF. A signature on screen is not a handwritten signature on paper.",
+    "signHintChildNoMandate": "As parent or guardian you apply for membership of {0} with your signature and agree to how the fees are paid. The club keeps the application as a PDF. A signature on screen is not a handwritten signature on paper."
   },
   "consents": {
     "required": "required",
@@ -946,7 +1011,8 @@
     "prefillForced": "Set by the server (VH_CONSENT_PREFILL); the switch here has no effect.",
     "keepDays": "Delete sign-ups not accepted after (days)",
     "returnFeeClause": "The mandate says that bank fees for a return debit the member is responsible for are passed on",
-    "duplicateArchived": "An archived former member comes back by joining again on their page (same record and number), not by accepting this sign-up as a new member."
+    "duplicateArchived": "An archived former member comes back by joining again on their page (same record and number), not by accepting this sign-up as a new member.",
+    "paymentYes": "agreed to pay by transfer"
   },
   "brand": {
     "madeWith": "Made with Vereinsheim"
@@ -1284,7 +1350,7 @@
       "description": "Description",
       "contact": "Contact person",
       "deputy": "Deputy",
-      "amount": "Amount (€ per period)",
+      "amount": "Amount (per period)",
       "valid_from": "Valid from",
       "converted": "Converted",
       "period_months": "Months per period",

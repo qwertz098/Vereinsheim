@@ -41,8 +41,9 @@ export const i18n = createI18n({
     de: { date: { year: "numeric", month: "2-digit", day: "2-digit" }, datetime: { dateStyle: "medium", timeStyle: "short" } },
   },
   numberFormats: {
-    en: { money: { style: "currency", currency: "EUR" }, percent: { style: "percent", maximumFractionDigits: 1 } },
-    de: { money: { style: "currency", currency: "EUR" }, percent: { style: "percent", maximumFractionDigits: 1 } },
+    // money: money.ts (the club's currency, not a fixed one)
+    en: { percent: { style: "percent", maximumFractionDigits: 1 } },
+    de: { percent: { style: "percent", maximumFractionDigits: 1 } },
   },
 });
 

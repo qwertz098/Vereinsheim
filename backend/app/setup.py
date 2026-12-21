@@ -19,7 +19,7 @@ import json
 import re
 from collections.abc import Callable
 from datetime import UTC, date, datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import (
@@ -37,7 +37,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import fees as fee_rules
-from . import iban
+from . import iban, money
 from . import modules as club_modules
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, NotFound, command, run
@@ -85,16 +85,17 @@ WebAddress = Annotated[str, StringConstraints(strip_whitespace=True, max_length=
 
 
 def _amount(value: Any) -> Any:
-    """60, "60.00", "60,00", "1.200,50 €" -> a decimal text; anything else is left for the validator to refuse."""
+    """60, "60.00", "60,00", "1.200,50 €", "CHF 25.–" -> a decimal text; anything else is left for the validator
+    to refuse."""
     if isinstance(value, str):
-        text = value.replace("€", "").replace("EUR", "").replace(" ", "").strip()
+        text = re.sub(r"[A-Za-z€$£¥\s'’]", "", value).replace(".–", "").replace(",–", "").strip()
         if "," in text:
             text = text.replace(".", "").replace(",", ".")
         return text
     return value
 
 
-Amount = Annotated[Decimal, BeforeValidator(_amount), Field(ge=0, le=100_000, decimal_places=2)]
+Amount = Annotated[Decimal, BeforeValidator(_amount), Field(ge=0, le=100_000_000, decimal_places=3)]
 
 
 # --- the file format (version 1). Every section and field is optional, except the name of a thing. ----------------
@@ -121,6 +122,8 @@ class ClubPart(Part):
     accent: Colour | None = Field(default=None, description="Second colour of the club, #rrggbb")
     logo_url: WebAddress | None = Field(default=None, description="Where the logo is found, http(s) (the board "
                                         "downloads it and uploads it)")
+    currency: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z]{3}$")] | None \
+        = Field(default=None, description="The club's currency, ISO 4217 (EUR, CHF, GBP, USD, …)")
 
 
 class ContactsPart(Part):
@@ -152,6 +155,10 @@ class FeeSettingsPart(Part):
     creditor_id: Annotated[str, StringConstraints(strip_whitespace=True, max_length=35)] | None = None
     remittance: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=140)] | None = None
     admission_from: Day | None = None
+    direct_debit: bool | None = Field(default=None, description="Collects fees by SEPA direct debit (euro only)")
+    account_details: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = Field(
+        default=None, description="The club's account for transfers when it has no IBAN (e.g. a US account and "
+        "routing number)")
 
 
 class CategoryPart(Part):
@@ -174,7 +181,7 @@ class RatePart(Part):
     department: Name | None = Field(default=None, description="Department name; none: the club's base fee. A "
                                     "department fee comes on top of the base fee.")
     category: Name | None = Field(default=None, description="Fee category name (person and admission rates)")
-    amount: Amount = Field(description="In euros")
+    amount: Amount = Field(description="In the club's currency (major units, e.g. 60.00)")
     per: Per | None = Field(
         default=None, description="What the amount is for: one fee period (default), a month, a quarter, a half "
         "year or a year; admission fees: once (default)")
@@ -548,8 +555,8 @@ class People:
 
 # --- applying ------------------------------------------------------------------------------------------------------
 
-def _money(cents: int) -> str:
-    return f"{cents / 100:.2f}"
+def _money(minor: int, currency: str) -> str:
+    return money.plain(minor, currency)
 
 
 class Runner:
@@ -623,8 +630,10 @@ class Runner:
     # -- sections --
 
     def club(self, part: ClubPart) -> None:
+        if part.currency is not None:
+            self.currency(part.currency)
         look = club_settings.load(self.s, "look", club_settings.ClubLook)
-        given = part.model_dump(exclude_none=True, exclude={"logo_url"})
+        given = part.model_dump(exclude_none=True, exclude={"logo_url", "currency"})
         if not given:
             return
         changes = {k: v for k, v in given.items() if getattr(look, k) != v}
@@ -632,6 +641,12 @@ class Runner:
                     action="update" if changes else "unchanged",
                     before={k: str(getattr(look, k)) for k in changes}, after={k: str(v) for k, v in changes.items()})
         self.change(step, lambda: run(self.ctx, "club_look_update", changes))
+
+    def currency(self, code: str) -> None:
+        now = club_settings.currency(self.s)
+        step = Step(section="club", path="club.currency", name=code, action="update" if code != now else "unchanged",
+                    before={"currency": now} if code != now else {}, after={"currency": code} if code != now else {})
+        self.change(step, lambda: run(self.ctx, "club_currency_update", {"currency": code}))
 
     def modules(self, wanted: dict[str, bool]) -> None:
         now = club_modules.enabled(self.s)
@@ -782,10 +797,13 @@ class Runner:
         converted = part.kind != "admission" and per in PER_MONTHS and PER_MONTHS[per] != months
         if converted:
             amount = part.amount * months / PER_MONTHS[per]
-        cents = int((amount * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
-        step.after = {"amount": _money(cents), "valid_from": valid_from.isoformat()}
+        currency = club_settings.currency(self.s)
+        cents = money.from_decimal(amount, currency)
+        step.after = {"amount": _money(cents, currency), "valid_from": valid_from.isoformat()}
         if converted:
-            step.after["converted"] = message(f"setup_per_{per}", lang, f"{part.amount:.2f}", months)
+            step.after["converted"] = message(f"setup_per_{per}", lang,
+                                              money.format_amount(money.from_decimal(part.amount, currency),
+                                                                  currency, lang), months)
         body: dict[str, Any] = {"kind": part.kind, "department_id": department_id, "category_id": category_id,
                                 "amount_cents": cents, "valid_from": valid_from.isoformat()}
         found = self.s.scalar(select(FeeRate).where(
@@ -799,7 +817,7 @@ class Runner:
             self.keep(step)
         else:
             step.action = "update"
-            step.before = {"amount": _money(found.amount_cents)}
+            step.before = {"amount": _money(found.amount_cents, currency)}
             self.attempt(step, lambda: run(self.ctx, "fee_rate_update", {"id": found.id, **body}))
 
     def consent(self, path: str, part: ConsentPart, drafts: dict[str, Draft]) -> None:

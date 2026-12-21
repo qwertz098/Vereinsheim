@@ -363,7 +363,7 @@ def _rows(s: Session, ids: list[int], p: ExportIn, lang: str) -> list[list[Any]]
             elif c == "category":
                 cells.append(categories.get(mid, ""))
             elif c == "iban":
-                cells.append(_iban(m) if p.full_iban else m.iban_hint)
+                cells.append(_iban(m) if p.full_iban else (m.iban_hint or m.account_hint))
             else:
                 cells.append(getattr(m, c) or "")
         out.append(cells)
@@ -371,10 +371,11 @@ def _rows(s: Session, ids: list[int], p: ExportIn, lang: str) -> list[list[Any]]
 
 
 def _iban(m: Member) -> str:
-    if not m.iban_enc:
-        return ""
+    """The IBAN, else the free-text account details (clubs outside the euro)."""
     try:
-        return iban.grouped(crypto.decrypt(m.iban_enc))
+        if m.iban_enc:
+            return iban.grouped(crypto.decrypt(m.iban_enc))
+        return crypto.decrypt(m.account_enc) if m.account_enc else ""
     except crypto.InvalidToken:
         return ""
 

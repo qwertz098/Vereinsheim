@@ -10,6 +10,7 @@ from typing import Any
 
 from .dates import shown
 from .i18n_mail import MAIL_MESSAGES
+from .i18n_pay import PAY_MESSAGES
 from .i18n_reports import REPORT_MESSAGES
 
 LANGUAGES = ("en", "de")
@@ -116,13 +117,13 @@ MESSAGES: dict[str, dict[str, str]] = {
     "setup_department_failed": {
         "en": "The department “{0}” could not be made.", "de": "Der Bereich „{0}“ konnte nicht angelegt werden."},
     "setup_per_month": {
-        "en": "{0} € per month × {1} months per period", "de": "{0} € im Monat × {1} Monate je Zeitraum"},
+        "en": "{0} per month × {1} months per period", "de": "{0} im Monat × {1} Monate je Zeitraum"},
     "setup_per_quarter": {
-        "en": "{0} € per quarter, for a period of {1} months",
-        "de": "{0} € im Vierteljahr, für einen Zeitraum von {1} Monaten"},
+        "en": "{0} per quarter, for a period of {1} months",
+        "de": "{0} im Vierteljahr, für einen Zeitraum von {1} Monaten"},
     "setup_per_half_year": {
-        "en": "{0} € per half year, for a period of {1} months",
-        "de": "{0} € im Halbjahr, für einen Zeitraum von {1} Monaten"},
+        "en": "{0} per half year, for a period of {1} months",
+        "de": "{0} im Halbjahr, für einen Zeitraum von {1} Monaten"},
     "setup_item_left_out": {
         "en": "The whole entry is left out, because a value of it is invalid (left out, it would mean something "
               "else).",
@@ -153,7 +154,7 @@ MESSAGES: dict[str, dict[str, str]] = {
               "erneut zustimmen.",
     },
     "setup_per_year": {
-        "en": "{0} € per year, for a period of {1} months", "de": "{0} € im Jahr, für einen Zeitraum von {1} Monaten"},
+        "en": "{0} per year, for a period of {1} months", "de": "{0} im Jahr, für einen Zeitraum von {1} Monaten"},
     "import_too_large": {"en": "The file may be at most {0}.", "de": "Die Datei darf höchstens {0} groß sein."},
     "import_empty": {"en": "The file is empty.", "de": "Die Datei ist leer."},
     "import_xls_old": {
@@ -1254,6 +1255,10 @@ _VALIDATION: dict[str, tuple[str, str | None]] = {
 }
 MESSAGES.update(MAIL_MESSAGES)  # the texts of the module "mail"
 MESSAGES.update(REPORT_MESSAGES)  # the texts of the module "exports"
+for _code in PAY_MESSAGES:
+    if _code in MESSAGES:
+        raise RuntimeError(f"duplicate message {_code}")
+MESSAGES.update(PAY_MESSAGES)  # currencies, payment methods and payment requests
 
 
 def _merge_module_texts() -> None:

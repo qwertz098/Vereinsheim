@@ -142,6 +142,10 @@ class Member(Base):
     bic: Mapped[str] = mapped_column(default="")
     mandate_ref: Mapped[str | None] = mapped_column(unique=True, default=None)
     mandate_signed_on: Mapped[str | None] = mapped_column(default=None)
+    # account details that are no IBAN (a US account with routing number …), encrypted like the IBAN; for lists only
+    # the masked hint ("•••• 6789")
+    account_enc: Mapped[str] = mapped_column(default="")
+    account_hint: Mapped[str] = mapped_column(default="")
     notes: Mapped[str] = mapped_column(default="")
     import_batch: Mapped[str | None] = mapped_column(default=None)  # the member list import that made the member
     import_line: Mapped[int | None] = mapped_column(default=None)  # its line in that file
@@ -255,7 +259,9 @@ class MemberFee(Base):
     member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"), primary_key=True)
     category_id: Mapped[int | None] = mapped_column(ForeignKey("fee_category.id", ondelete="SET NULL"), default=None)
     exempt: Mapped[bool] = mapped_column(default=False)
-    pay_cash: Mapped[bool] = mapped_column(default=False)  # pays in cash: never in a SEPA file
+    # how the member pays: "" the club's default (SEPA direct debit where the club collects, else transfer) |
+    # sepa | transfer | cash (feeruns.payment_method)
+    payment_method: Mapped[str] = mapped_column(default="")
 
 
 class FeeRun(Base):
@@ -279,6 +285,8 @@ class FeeRun(Base):
     cancelled_at: Mapped[str | None] = mapped_column(default=None)
     cancel_reason: Mapped[str] = mapped_column(default="")
     auto: Mapped[bool] = mapped_column(default=False)  # made by Vereinsheim after the period ended (automatic draft)
+    currency: Mapped[str] = mapped_column(default="EUR")  # the club's currency when the run was made
+    due_on: Mapped[str | None] = mapped_column(default=None)  # final: by when payment requests ask to pay
 
 
 class FeeItem(Base):
@@ -421,6 +429,8 @@ class Message(Base):
     kind: Mapped[str] = mapped_column(default="info")  # info (members may opt out) | duty (obligatory: fees, meeting)
     route: Mapped[str] = mapped_column(default="both")  # both | email | whatsapp | whatsapp_else_email
     body_cleared_at: Mapped[str | None] = mapped_column(default=None)
+    # payment requests of a fee run: each recipient gets the text and PDF of their own claim (fee_item_id)
+    fee_run_id: Mapped[int | None] = mapped_column(ForeignKey("fee_run.id", ondelete="SET NULL"), default=None)
 
 
 class MessageRecipient(Base):
@@ -444,6 +454,9 @@ class MessageRecipient(Base):
     error: Mapped[str] = mapped_column(default="")
     external_id: Mapped[str] = mapped_column(default="")  # the WhatsApp message id
     sent_at: Mapped[str | None] = mapped_column(default=None)
+    fee_item_id: Mapped[int | None] = mapped_column(ForeignKey("fee_item.id", ondelete="SET NULL"), default=None)
+
+
 class MemberDocument(Base):
     """A signed document of a member (documents.py): application or cancellation, a PDF in the file store."""
 

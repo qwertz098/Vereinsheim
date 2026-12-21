@@ -1,7 +1,9 @@
 """Sign-up portal (module "portal"): the board makes a personal link for a new member; the person opens it, enters
-their data, answers the consent texts and gives the SEPA mandate. The portal only takes data in, it never shows any
-(plan: "Das Portal kann nur Daten abgeben, nie Daten lesen"): the page gets the club's look and the texts, nothing
-about any member. What is sent waits as an application until the board accepts it (a member is made) or deletes it.
+their data, answers the consent texts and gives the SEPA mandate (where the club collects by direct debit; else they
+agree to pay by transfer after a payment request, and give an IBAN or other account details if they like). The
+portal only takes data in, it never shows any (plan: "Das Portal kann nur Daten abgeben, nie Daten lesen"): the page
+gets the club's look and the texts, nothing about any member. What is sent waits as an application until the board
+accepts it (a member is made) or deletes it.
 
 The link's token travels in the address's fragment (/join#<token>), which browsers never send to a server, and the
 page sends it in the request body; it never appears in an address a server or proxy logs.
@@ -20,9 +22,19 @@ from . import consents, crypto, demoguard, documents, iban, links, modules
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, audit, command, input_error
 from .dates import age_on, today
-from .feeruns import creditor_address, fee_settings
+from .feeruns import creditor_address, fee_settings, uses_sepa
 from .i18n import message
-from .members import ContactIn, Country, Day, MemberCreate, Phone, member_create
+from .members import (
+    ACCOUNT_MAX,
+    ContactIn,
+    Country,
+    Day,
+    MemberCreate,
+    Phone,
+    account_masked,
+    account_text,
+    member_create,
+)
 from .models import Application, ConsentText, Member, PersonalLink, utcnow
 from .schemas import ById, Email, Empty, In, Language, Name, Ok, Out, ShortText
 
@@ -131,10 +143,19 @@ class WhatsApp(Out):
     guardian: str
 
 
+class Payment(Out):
+    """Without direct debit: how the fees are paid, to agree to instead of a mandate."""
+
+    text: str  # the wording in the reader's language
+    currency: str
+
+
 class JoinPage(Out):
     club: str
     texts: list[consents.PublicText]
     mandate: Mandate | None  # set when the club collects fees by direct debit
+    payment: Payment | None  # set when the club charges fees without direct debit
+    sepa: bool  # IBANs only of SEPA countries (direct debit); else any IBAN or other account details
     whatsapp: WhatsApp | None  # set when the club sends messages (module "messages")
 
 
@@ -158,7 +179,7 @@ RETURN_FEE = {
 
 
 def _mandate(s: Session, lang: str) -> Mandate | None:
-    if not modules.enabled(s).get("fees"):
+    if not modules.enabled(s).get("fees") or not uses_sepa(s):
         return None
     f = fee_settings(s)
     if not (f.creditor_name and f.creditor_id):
@@ -168,6 +189,14 @@ def _mandate(s: Session, lang: str) -> Mandate | None:
         text += RETURN_FEE.get(lang) or RETURN_FEE["en"]
     return Mandate(creditor_name=f.creditor_name, creditor_address=creditor_address(f), creditor_id=f.creditor_id,
                    mandate_text=text)
+
+
+def _payment(s: Session, lang: str) -> Payment | None:
+    if not modules.enabled(s).get("fees") or uses_sepa(s):
+        return None
+    club = club_settings.load(s, "look", club_settings.ClubLook).name
+    return Payment(text=message("join_payment_transfer", lang, club),
+                   currency=club_settings.currency(s))
 
 
 def _whatsapp(s: Session, lang: str) -> WhatsApp | None:
@@ -192,7 +221,7 @@ def join_page(ctx: Context, p: links.TokenIn) -> JoinPage:
     links.resolve(s, "join", p.token, ctx.client_ip)
     look = club_settings.load(s, "look", club_settings.ClubLook)
     return JoinPage(club=look.name, texts=consents.public_texts(s, ctx.lang), mandate=_mandate(s, ctx.lang),
-                    whatsapp=_whatsapp(s, ctx.lang))
+                    payment=_payment(s, ctx.lang), sepa=uses_sepa(s), whatsapp=_whatsapp(s, ctx.lang))
 
 
 class JoinContact(In):
@@ -228,7 +257,9 @@ class JoinIn(links.TokenIn):
     wants_to_join_on: Day | None = None
     account_holder: ShortText = ""
     iban: Annotated[str, StringConstraints(max_length=42)] = ""
+    account_details: Annotated[str, StringConstraints(max_length=ACCOUNT_MAX)] = ""  # without direct debit: no IBAN
     mandate_agreed: bool = False
+    payment_agreed: bool = False  # without direct debit: agrees to pay by transfer (JoinPage.payment)
     answers: dict[int, bool] = {}  # consent text id -> agreed
     message: Annotated[str, StringConstraints(max_length=2000)] = ""  # a note to the board
     whatsapp: bool = False  # the signer agrees to club messages by WhatsApp (an adult: own phone; else theirs)
@@ -283,9 +314,20 @@ def join_submit(ctx: Context, p: JoinIn) -> Ok:
     if not signer:
         raise CommandError("signer_required", 400, paths=["signed_by"])
     mandate = _mandate(s, ctx.lang)
+    payment = _payment(s, ctx.lang)
+    sepa_on = uses_sepa(s)
+    if payment is not None and not p.payment_agreed:
+        raise CommandError("payment_consent_required", 400, paths=["payment_agreed"])
+    details = account_text(p.account_details)
+    if details and (sepa_on or p.iban):
+        raise CommandError("account_both" if p.iban else "sepa_off", 400, paths=["account_details"])
+    if details and demoguard.active():
+        raise CommandError("demo_account", 400, paths=["account_details"])
+    if details and not p.account_holder:
+        raise CommandError("account_holder_missing", 400)
     if p.iban:
         value = iban.normalise(p.iban)
-        if problem := iban.problem(value):
+        if problem := iban.problem(value, sepa_only=sepa_on):
             raise CommandError(f"bad_iban_{problem}", 400, iban.masked(value) or value[:4])
         if not demoguard.iban_allowed(value):
             raise CommandError("demo_iban", 400, demoguard.TEST_IBANS[0], paths=["iban"])
@@ -293,9 +335,10 @@ def join_submit(ctx: Context, p: JoinIn) -> Ok:
             raise CommandError("account_holder_missing", 400)
         if mandate is not None and not p.mandate_agreed:
             raise CommandError("mandate_required", 400)
-        if p.holder_is_signer and _fold(p.account_holder) != _fold(signer):
+        # the mandate needs the account holder's signature; a transfer needs no signature of the holder
+        if sepa_on and p.holder_is_signer and _fold(p.account_holder) != _fold(signer):
             raise CommandError("account_holder_not_signer", 400, paths=["account_holder"])
-        if not p.holder_is_signer and p.holder_signature is None:
+        if sepa_on and not p.holder_is_signer and p.holder_signature is None:
             raise CommandError("holder_signature_required", 400, paths=["holder_signature"])
     consents.check_answers(s, p.answers, ctx.lang, sign_up=True)
     whatsapp = _whatsapp(s, ctx.lang)
@@ -306,6 +349,9 @@ def join_submit(ctx: Context, p: JoinIn) -> Ok:
         if not phone:
             raise CommandError("whatsapp_no_phone", 400, paths=["whatsapp"])
     data = p.model_dump(mode="json", exclude={"token"})
+    data["account_details"] = details
+    data["mandate_agreed"] = bool(p.mandate_agreed and mandate is not None)
+    data["payment_text"] = payment.text if payment is not None else ""  # the wording as shown
     f = fee_settings(s)
     data |= {
         "lang": ctx.lang, "minor": minor, "signed_by": signer,
@@ -314,7 +360,7 @@ def join_submit(ctx: Context, p: JoinIn) -> Ok:
         "whatsapp": bool(phone), "whatsapp_phone": phone,
         "whatsapp_text": (whatsapp.guardian if minor else whatsapp.adult) if phone and whatsapp else "",
     }
-    if p.holder_is_signer:
+    if p.holder_is_signer or not sepa_on:
         data["holder_signature"] = None
     application = Application(link_id=link.id, display_name=f"{p.person.first_name} {p.person.last_name}",
                               data_enc=crypto.encrypt(json.dumps(data, ensure_ascii=False)), submit_hash=digest)
@@ -368,7 +414,9 @@ class ApplicationOut(ApplicationRow):
     wants_to_join_on: date | None
     account_holder: str
     iban_masked: str
+    account_masked: str  # account details that are no IBAN, masked
     mandate_agreed: bool
+    payment_agreed: bool  # without direct debit: agreed to pay by transfer
     answers: list[AnsweredText]
     message: str
     possible_duplicates: list[Duplicate]  # members with the same name and birth date
@@ -446,7 +494,10 @@ def application_get(ctx: Context, p: ById) -> ApplicationOut:
                           person=JoinPerson.model_validate(person) if person else None,
                           wants_to_join_on=data.get("wants_to_join_on"), account_holder=data.get("account_holder", ""),
                           iban_masked=data.get("iban_masked") or iban.masked(iban.normalise(data.get("iban", ""))),
+                          account_masked=data.get("account_masked")
+                          or account_masked(data.get("account_details", "")),
                           mandate_agreed=data.get("mandate_agreed", False),
+                          payment_agreed=data.get("payment_agreed", False),
                           answers=_answered(s, data.get("answers", {}), ctx.lang), message=data.get("message", ""),
                           possible_duplicates=_duplicates(s, person) if person and a.accepted_at is None else [])
 
@@ -464,9 +515,10 @@ class Accepted(Out):
 def _proof(data: dict) -> dict:
     """What an accepted sign-up keeps besides the signed PDF (which holds the wording and the signatures): who
     declared what and when; the address and the full IBAN are in the member now and are dropped here."""
-    keep = {k: data.get(k) for k in ("wants_to_join_on", "account_holder", "mandate_agreed", "answers", "message",
-                                      "signed_by", "holder_is_signer", "whatsapp", "lang")}
+    keep = {k: data.get(k) for k in ("wants_to_join_on", "account_holder", "mandate_agreed", "payment_agreed",
+                                      "answers", "message", "signed_by", "holder_is_signer", "whatsapp", "lang")}
     keep["iban_masked"] = iban.masked(iban.normalise(data.get("iban", "")))
+    keep["account_masked"] = account_masked(data.get("account_details", ""))
     return keep
 
 
@@ -498,8 +550,10 @@ def application_accept(ctx: Context, p: AcceptIn) -> Accepted:
         fields["whatsapp_on"] = signed
     if data.get("iban"):
         fields |= {"iban": data["iban"], "account_holder": data["account_holder"]}
-        if data.get("mandate_agreed"):
+        if data.get("mandate_agreed") and uses_sepa(s):
             fields["mandate_signed_on"] = a.created_at[:10]
+    elif data.get("account_details"):
+        fields |= {"account_details": data["account_details"], "account_holder": data.get("account_holder", "")}
     try:
         payload = MemberCreate.model_validate({k: v for k, v in fields.items() if v not in ("", None, [])})
     except ValidationError as exc:

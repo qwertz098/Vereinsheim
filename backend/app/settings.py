@@ -7,6 +7,7 @@ import base64
 import binascii
 import hashlib
 import html
+import json
 import re
 from typing import Annotated
 
@@ -14,7 +15,7 @@ from pydantic import AfterValidator, BaseModel, StringConstraints
 from sqlalchemy import text as sql
 from sqlalchemy.orm import Session
 
-from . import brand
+from . import brand, money
 from .commands import CommandError, Context, FileResult, NotFound, command
 from .config import settings
 from .models import Setting
@@ -44,6 +45,23 @@ class ClubLook(BaseModel):
     short_name: str = ""
     primary: Colour = brand.DEFAULT_PRIMARY
     accent: Colour = brand.DEFAULT_ACCENT
+
+
+class ClubMoney(BaseModel):
+    """The club's currency (one per club, ISO 4217). Changed only through `club_currency_update` (feeruns.py), which
+    refuses once a fee run has been made final."""
+
+    currency: str = money.DEFAULT
+
+
+def currency(s: Session) -> str:
+    return load(s, "money", ClubMoney).currency
+
+
+def _direct_debit(s: Session) -> bool:
+    """The fee setting `direct_debit` (feeruns.FeeSettings; read here without it, which imports this module)."""
+    row = s.get(Setting, "fees")
+    return bool(json.loads(row.value).get("direct_debit", True)) if row else True
 
 
 class Counters(BaseModel):
@@ -90,6 +108,9 @@ class LookOut(Out):
     timezone: str  # the club's time zone: what "today" is in the app
     public_url: str  # the public site's address, for links the board hands out
     demo: bool = False  # the public demo (VH_DEMO=1): the web app shows its banner and asks /public/demo
+    currency: str = money.DEFAULT  # the club's currency (ISO 4217): amounts everywhere are in it
+    minor_units: int = 2  # its digits after the decimal point: amounts are integers in that unit (cents, yen)
+    sepa: bool = True  # fees are collected by SEPA direct debit (euro and the fee setting): mandates, IBAN checks
 
 
 def _mark_version(look: ClubLook) -> str:
@@ -104,7 +125,9 @@ def _look_out(s: Session) -> LookOut:
                    icon_url=f"/api/v1/public/club/icon?v={icon.etag}" if icon.data else "",
                    mark_url=f"/api/v1/public/club/mark?v={_mark_version(look)}",
                    admin_url=settings().admin_url, timezone=settings().timezone,
-                   public_url=settings().public_url, demo=settings().demo)
+                   public_url=settings().public_url, demo=settings().demo, currency=currency(s),
+                   minor_units=money.minor_units(currency(s)),
+                   sepa=money.is_sepa_currency(currency(s)) and _direct_debit(s))
 
 
 def look_version(s: Session) -> tuple[object, ...]:

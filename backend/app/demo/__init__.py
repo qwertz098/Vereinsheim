@@ -219,11 +219,17 @@ def _born(age: int, n: int) -> date:
     return date(t.year - age - 1, 1 + n % 12, 1 + (n * 7) % 28)
 
 
-def seed(ctx: Context, lang: Lang, kind: Kind = "demo") -> None:
-    """Fill an empty database with the demo club, through the usual commands."""
+SWISS_IBAN = "CH0900000000000000001"  # invented like the German ones (institution 00000), for a club in francs
+
+
+def seed(ctx: Context, lang: Lang, kind: Kind = "demo", currency: str = "EUR") -> None:
+    """Fill an empty database with the demo club, through the usual commands. The demo club pays in euros by direct
+    debit; another `currency` (tests, a sample club) makes the same club without SEPA: members pay by transfer after
+    payment requests, and in francs the club's account is a (made-up) Swiss IBAN for the QR-bill."""
     c = CLUB[lang]
     t = today()
     s = ctx.session
+    sepa_on = currency == "EUR"
     if kind == "demo":  # the public demo's board; a sample club leaves the first-run page to its user
         user = auth.create_first_admin(s, DEMO_LOGIN, c["board"], auth.new_token())  # nobody knows the password
         user.language = lang
@@ -231,6 +237,8 @@ def seed(ctx: Context, lang: Lang, kind: Kind = "demo") -> None:
 
     run(ctx, "club_look_update", {"name": c["name"], "short_name": c["short"], "primary": "#1f7a4d",
                                   "accent": "#e0a24a"})
+    if not sepa_on:
+        run(ctx, "club_currency_update", {"currency": currency})
     # structure
     dep: dict[str, int] = {}
     for i, (key, (name, text)) in enumerate(c["departments"].items()):
@@ -244,11 +252,14 @@ def seed(ctx: Context, lang: Lang, kind: Kind = "demo") -> None:
     current = fees.period_of(t, 6, 1)
     previous = fees.period_of(current.start - timedelta(days=1), 6, 1)
     since = date(t.year - 5, 1, 1)
+    swiss = currency == "CHF"
     run(ctx, "fee_settings_update", {
         "period_months": 6, "year_start_month": 1, "notice_weeks": 6, "proration": "month",
-        "creditor_name": c["name"], "creditor_iban": TEST_IBANS[0], "creditor_id": CREDITOR_ID,
-        "creditor_street": f"{c['street']} 1", "creditor_postcode": "12345", "creditor_city": c["town"],
-        "creditor_country": "DE", "admission_from": current.start.isoformat()})
+        "creditor_name": c["name"], "creditor_iban": SWISS_IBAN if swiss else TEST_IBANS[0],
+        "creditor_id": CREDITOR_ID if sepa_on else "",
+        "creditor_street": f"{c['street']} 1", "creditor_postcode": "1234" if swiss else "12345",
+        "creditor_city": c["town"], "creditor_country": "CH" if swiss else "DE",
+        "admission_from": current.start.isoformat()})
     kids = run(ctx, "fee_category_create", {"name": c["category"], "age_from": 0, "age_to": 17}).id
     for rate_kind, department, category, cents in (
             ("person", None, None, 3000), ("person", None, kids, 1800), ("family", None, None, 6000),
@@ -285,7 +296,7 @@ def seed(ctx: Context, lang: Lang, kind: Kind = "demo") -> None:
                 payload["whatsapp_on"] = joined.isoformat()
         if iban_no is not None:
             payload |= {"account_holder": f"{first} {last}", "iban": TEST_IBANS[iban_no]}
-            if "no_mandate" not in extra:
+            if "no_mandate" not in extra and sepa_on:
                 # a mandate unused for 36 months expires (SEPA rules): renewed within the last two years
                 payload["mandate_signed_on"] = max(joined, t - timedelta(days=700)).isoformat()
         if "former" in extra:
@@ -318,7 +329,7 @@ def seed(ctx: Context, lang: Lang, kind: Kind = "demo") -> None:
         if "exempt" in x.extra:
             run(ctx, "member_fee_update", {"id": ids[x.key], "exempt": True})
         if "cash" in x.extra:
-            run(ctx, "member_fee_update", {"id": ids[x.key], "pay_cash": True})
+            run(ctx, "member_fee_update", {"id": ids[x.key], "payment_method": "cash"})
     run(ctx, "club_contacts_update", {"contact_member_id": ids["chair"], "deputy_member_id": ids["deputy"]})
     run(ctx, "department_update", {"id": dep["ball"], "contact_member_id": ids["coach"],
                                    "deputy_member_id": ids["hella"]})
@@ -347,7 +358,8 @@ def seed(ctx: Context, lang: Lang, kind: Kind = "demo") -> None:
 
     # finished fee run of the previous half-year, with its SEPA file
     run_id = run(ctx, "fee_run_create", {"period_start": previous.start.isoformat()}).id
-    run(ctx, "fee_run_finalize", {"id": run_id, "collection_date": sepa.earliest_collection(t).isoformat()})
+    run(ctx, "fee_run_finalize", {"id": run_id, "collection_date": sepa.earliest_collection(t).isoformat()}
+        if sepa_on else {"id": run_id})
 
     # a cancellation the club received
     run(ctx, "member_cancel", {"id": ids["eva"], "notice_on": (t - timedelta(days=9)).isoformat(), "via": "letter",
@@ -374,7 +386,8 @@ def seed(ctx: Context, lang: Lang, kind: Kind = "demo") -> None:
         link_ctx = Context(session=s, actor="public", via="api", lang=lang, client_ip="127.0.0.1")
         run(link_ctx, "join_submit", {
             "token": token, "person": form, "wants_to_join_on": (t + timedelta(days=12)).isoformat(),
-            "account_holder": signer, "iban": TEST_IBANS[12 + n], "mandate_agreed": True, "answers": answers,
+            "account_holder": signer, "iban": TEST_IBANS[12 + n], "answers": answers,
+            **({"mandate_agreed": True} if sepa_on else {"payment_agreed": True}),
             "signature": _signature(n), "signed_by": signer, "place": c["town"]})
 
     # messages: the way out is set up, but nothing leaves (demoguard): recipients show "would be sent"
@@ -459,7 +472,7 @@ def is_empty(s: Session) -> bool:
     return not any(s.scalar(select(func.count()).select_from(table)) for table in Base.metadata.tables.values())
 
 
-def build(target: Path, lang: Lang, kind: Kind = "demo") -> None:
+def build(target: Path, lang: Lang, kind: Kind = "demo", currency: str = "EUR") -> None:
     """The demo club in a new database file `target`. The live database and the worker are out of reach meanwhile
     (demoguard.building: db.session and worker.create raise), so nothing of the build can land in the live club."""
     engine = db.make_engine(target)
@@ -468,7 +481,7 @@ def build(target: Path, lang: Lang, kind: Kind = "demo") -> None:
             s = db.session_for(engine, write=True)
             try:
                 ctx = Context(session=s, actor=f"admin:{DEMO_LOGIN}", via="cli", lang=lang, client_ip="127.0.0.1")
-                seed(ctx, lang, kind)
+                seed(ctx, lang, kind, currency)
                 s.commit()
             except BaseException:
                 s.rollback()

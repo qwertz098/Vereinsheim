@@ -279,7 +279,7 @@ def test_template_round_trip_xlsx(admin):
     assert sheet.column_dimensions[letter["birth_date"]].number_format == "DD.MM.YYYY"
     assert all(v.errorStyle == "warning" for v in sheet.data_validations.dataValidation)
     notes = [[c.value for c in row] for row in book["Hinweise"].iter_rows()]
-    assert ["Familie", "nein"] == notes[-7][:2] and notes[-7][3] == "Mustermann, Musterweg 1"
+    assert ["Familie", "nein"] == notes[-8][:2] and notes[-8][3] == "Mustermann, Musterweg 1"
     rows = [
         {"first_name": "Anna", "last_name": "Andersen", "birth_date": date(2015, 3, 1), "gender": "w",
          "postcode": "01069", "joined_on": date(2024, 9, 1), "departments": "Turnen", "family": "Andersen",

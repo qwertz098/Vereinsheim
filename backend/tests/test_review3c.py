@@ -96,7 +96,7 @@ def test_partial_waiver_keeps_gross_and_charged(admin):
 def test_cash_only_run_needs_no_collection_date(admin):
     club(admin, admission_from=None)
     eva = member(admin, "Eva", joined_on="2020-01-01")
-    admin.patch(f"/api/v1/members/{eva['id']}/fee", json={"pay_cash": True})
+    admin.patch(f"/api/v1/members/{eva['id']}/fee", json={"payment_method": "cash"})
     admin.patch("/api/v1/fees/settings", json={"creditor_iban": ""})
     run = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
     assert (run["cash"], run["cash_cents"], run["collectable_cents"]) == (1, 6000, 0)
@@ -110,24 +110,25 @@ def test_mixed_run_shows_both_parts(admin):
     club(admin, admission_from=None)
     eva = payer(admin, "Eva", joined_on="2020-01-01")
     payer(admin, "Jo", joined_on="2020-01-01")
-    admin.patch(f"/api/v1/members/{eva['id']}/fee", json={"pay_cash": True})
+    admin.patch(f"/api/v1/members/{eva['id']}/fee", json={"payment_method": "cash"})
     final = finalize(admin)
     assert (final["total_cents"], final["cash_cents"], final["file_cents"]) == (12000, 6000, 6000)
     assert final["collection_date"] == WHEN
 
 
-# --- finding 9: admission of a payer with a problem stays due ---------------------------------------------------------
+# --- finding 9, changed 2026-12-21: a payer with a problem gets a payment request for everything --------------------
 
-def test_admission_of_a_problem_payer_stays_due(admin):
+def test_admission_of_a_problem_payer_is_requested_not_charged_again(admin):
     club(admin)
     payer(admin, "Jo", joined_on="2020-01-01")
     ida = member(admin, "Ida")  # no mandate
     run = finalize(admin)
-    assert any(i["problem"] == "no_mandate" for i in run["items"])
-    assert [d["member_id"] for d in admissions(admin, open=True)] == [ida["id"]]
+    item = next(i for i in run["items"] if i["problem"] == "no_mandate")
+    assert item["payer_member_id"] == ida["id"] and run["requests"] == 1
+    assert admissions(admin, open=True) == []  # the payment request asks for it
     nxt = admin.post("/api/v1/fees/runs", json={"period_start": "2026-07-01", "unfinished_ok": True}).json()
-    item = next(i for i in nxt["items"] if i["payer_member_id"] == ida["id"])
-    assert ("admission", 2500) in [(x["kind"], x["amount_cents"]) for x in item["lines"]]
+    later = next(i for i in nxt["items"] if i["payer_member_id"] == ida["id"])
+    assert "admission" not in [x["kind"] for x in later["lines"]]
 
 
 # --- findings 5 and 6: joining again and taking it back ---------------------------------------------------------------

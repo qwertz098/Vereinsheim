@@ -12,10 +12,10 @@ import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { LOCALES } from "../../i18n";
 import { modules } from "../../modules";
-import { euros, fromCents, toCents } from "../../money";
+import { fromMinor, money, toMinor } from "../../money";
 import { can } from "../../session";
 import { groupOptions } from "../../structure";
-import { publicBase } from "../../theme";
+import { look, publicBase } from "../../theme";
 import type { Contact, ContactKind, Family, GroupRole, Member, Structure } from "../../types";
 
 // In the form a date is "" when empty; the server gets null for it (null clears, a left-out field stays).
@@ -23,7 +23,7 @@ const DATES = ["birth_date", "joined_on", "notice_on", "left_on", "mandate_signe
 const TEXTS = ["member_no", "first_name", "last_name", "gender", "street", "postcode", "city", "country", "phone",
   "email", "language", "account_holder", "bic", "mandate_ref", "notes"] as const;
 // What the treasurer may change (backend members.BANK_FIELDS).
-const BANK_FIELDS = new Set(["account_holder", "iban", "bic", "mandate_ref", "mandate_signed_on"]);
+const BANK_FIELDS = new Set(["account_holder", "iban", "account_details", "bic", "mandate_ref", "mandate_signed_on"]);
 // Fields where "" means "none" on the server (null), not an empty text.
 const NULLABLE_TEXTS = new Set(["member_no", "mandate_ref"]);
 type ContactForm = Omit<Contact, "whatsapp_on"> & { whatsapp_on: string; consentWas: string };
@@ -32,6 +32,7 @@ type Form = Record<(typeof DATES)[number] | (typeof TEXTS)[number], string> & {
   info_opt_out: boolean;
   iban: string;
   removeIban: boolean;
+  account_details: string;
   departments: { id: number | null; department_id: number | null; joined_on: string; left_on: string }[];
   earlier: { id: number; joined_on: string; notice_on: string; left_on: string }[];
   groups: { id: number | null; group_id: number; role: GroupRole; since: string; until: string }[];
@@ -60,9 +61,11 @@ const { error, busy, done, run } = useAction();
 interface FeeInfo {
   category_id: number | null;
   exempt: boolean;
-  pay_cash: boolean;
+  payment_method: PaymentMethod;
+  payment_method_set: boolean;
   category_now: number | null;
 }
+type PaymentMethod = "sepa" | "transfer" | "cash";
 const fee = ref<FeeInfo | null>(null);
 interface Admission {
   department_id: number | null;
@@ -113,6 +116,7 @@ function toForm(m: Member | null): Form {
   f.info_opt_out = m?.info_opt_out ?? false;
   f.iban = "";
   f.removeIban = false;
+  f.account_details = "";
   f.departments = (m?.departments ?? []).map((x) => ({ id: x.id, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on ?? "" }));
   f.earlier = (m?.earlier ?? []).map((e) => ({ id: e.id, joined_on: e.joined_on, notice_on: e.notice_on ?? "", left_on: e.left_on }));
   // the groups now and planned ones; ended ones are the history (shown, sent back unchanged by leaving them out)
@@ -142,7 +146,7 @@ async function load(): Promise<void> {
   adopt(isNew.value ? null : await api.get<Member>(`/members/${route.params.id}`));
   if (modules.fees && can("fees")) {
     feeCategories.value = (await api.get<{ items: { id: number; name: string }[] }>("/fees/categories")).items;
-    fee.value = isNew.value ? { category_id: null, exempt: false, pay_cash: false, category_now: null } : await api.get<FeeInfo>(`/members/${route.params.id}/fee`);
+    fee.value = isNew.value ? { category_id: null, exempt: false, payment_method: look.sepa ? "sepa" : "transfer", payment_method_set: false, category_now: null } : await api.get<FeeInfo>(`/members/${route.params.id}/fee`);
     feeLoaded.value = JSON.stringify(fee.value);
   }
   await loadAround();
@@ -177,7 +181,7 @@ function startWaiver(a: Admission): void {
   waiver.value = {
     key: admissionKey(a),
     all: a.waived_all || !a.waived_cents,
-    amount: fromCents(a.waived_cents || a.amount_cents),
+    amount: fromMinor(a.waived_cents || a.amount_cents),
     reason: a.waive_reason,
     amountWrong: false,
   };
@@ -187,7 +191,7 @@ async function saveWaiver(a: Admission, takeBack = false): Promise<void> {
   const w = waiver.value;
   let cents = 0;
   if (!takeBack && w && !w.all) {
-    const value = toCents(w.amount);
+    const value = toMinor(w.amount);
     w.amountWrong = value === null || value <= 0;
     if (w.amountWrong) return;
     cents = value ?? 0;
@@ -262,7 +266,11 @@ function body(): Record<string, unknown> {
   if (changed("family_id") && (before || f.family_id !== null)) out.family_id = f.family_id;
   if (changed("info_opt_out") && (before || f.info_opt_out)) out.info_opt_out = f.info_opt_out;
   if (f.iban) out.iban = f.iban;
-  else if (f.removeIban) out.iban = null;
+  else if (f.account_details) out.account_details = f.account_details;
+  else if (f.removeIban) {
+    if (loaded.value?.has_iban) out.iban = null;
+    if (loaded.value?.has_account_details) out.account_details = null;
+  }
   if (changed("departments"))
     out.departments = f.departments.map((x) => ({ id: x.id ?? undefined, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on || null }));
   if (before && changed("earlier")) // earlier memberships exist only on a saved member (made by rejoining)
@@ -292,7 +300,7 @@ async function save(): Promise<void> {
         );
   if (!saved) return;
   if (fee.value && JSON.stringify(fee.value) !== feeLoaded.value) {
-    const feeBody = { category_id: fee.value.category_id, exempt: fee.value.exempt, pay_cash: fee.value.pay_cash };
+    const feeBody = { category_id: fee.value.category_id, exempt: fee.value.exempt, payment_method: fee.value.payment_method };
     const updated = await run(() => api.patch<FeeInfo>(`/members/${saved.id}/fee`, feeBody));
     if (updated) {
       fee.value = updated;
@@ -337,8 +345,8 @@ async function remove(typed: string): Promise<void> {
 }
 
 async function showIban(): Promise<void> {
-  const bank = await run(() => api.get<{ iban: string }>(`/members/${route.params.id}/bank`));
-  if (bank) shownIban.value = bank.iban;
+  const bank = await run(() => api.get<{ iban: string; account_details: string }>(`/members/${route.params.id}/bank`));
+  if (bank) shownIban.value = bank.iban || bank.account_details;
   done.value = false;
 }
 
@@ -603,7 +611,7 @@ watch(
         <template v-if="undoAdmissions.length">
           <p>{{ t("members.rejoinUndoFees") }}</p>
           <ul>
-            <li v-for="a in undoAdmissions" :key="admissionKey(a)">{{ a.department || t("fees.runs.club") }} · {{ formatDay(a.due_on, locale) }} · {{ euros(a.to_pay_cents, locale) }}</li>
+            <li v-for="a in undoAdmissions" :key="admissionKey(a)">{{ a.department || t("fees.runs.club") }} · {{ formatDay(a.due_on, locale) }} · {{ money(a.to_pay_cents, locale) }}</li>
           </ul>
         </template>
         <div class="actions">
@@ -757,20 +765,26 @@ watch(
     </section>
 
     <section class="card stack">
-      <h2>{{ t("members.bank") }}</h2>
+      <h2>{{ t(look.sepa ? "members.bank" : "members.bankNoSepa") }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("members.accountHolder") }}</span><input v-model="form.account_holder" maxlength="200" autocomplete="off" /></label>
         <label class="field">
           <span>{{ t("members.iban") }}</span>
-          <input v-model="form.iban" autocomplete="off" spellcheck="false" :placeholder="form.removeIban ? t('members.ibanRemoved') : loaded?.iban_masked || 'DE00 0000 0000 0000 0000 00'" />
+          <input v-model="form.iban" autocomplete="off" spellcheck="false" :placeholder="form.removeIban ? t('members.ibanRemoved') : loaded?.iban_masked || (look.sepa ? 'DE00 0000 0000 0000 0000 00' : '')" />
+        </label>
+        <label v-if="!look.sepa || loaded?.has_account_details" class="field">
+          <span>{{ t("members.accountDetails") }}</span>
+          <input v-model="form.account_details" maxlength="200" autocomplete="off" spellcheck="false" :placeholder="form.removeIban ? t('members.ibanRemoved') : loaded?.account_masked || t('members.accountDetailsExample')" />
         </label>
         <label class="field"><span>BIC</span><input v-model="form.bic" maxlength="11" autocomplete="off" /></label>
-        <label class="field"><span>{{ t("members.mandateRef") }}</span><input v-model="form.mandate_ref" maxlength="35" :placeholder="t('members.mandateAuto')" /></label>
-        <label class="field"><span>{{ t("members.mandateSigned") }}</span><input v-model="form.mandate_signed_on" type="date" /></label>
+        <template v-if="look.sepa || loaded?.mandate_signed_on">
+          <label class="field"><span>{{ t("members.mandateRef") }}</span><input v-model="form.mandate_ref" maxlength="35" :placeholder="t('members.mandateAuto')" /></label>
+          <label class="field"><span>{{ t("members.mandateSigned") }}</span><input v-model="form.mandate_signed_on" type="date" :disabled="!look.sepa" /></label>
+        </template>
       </div>
-      <p class="muted">{{ t("members.ibanHint") }}</p>
-      <div v-if="loaded?.has_iban" class="actions">
-        <button v-if="can('bank')" type="button" @click="showIban">{{ t("members.showIban") }}</button>
+      <p class="muted">{{ t(look.sepa ? "members.ibanHint" : "members.accountHint") }}</p>
+      <div v-if="loaded?.has_iban || loaded?.has_account_details" class="actions">
+        <button v-if="can('bank')" type="button" @click="showIban">{{ t(loaded?.has_iban ? "members.showIban" : "members.showAccount") }}</button>
         <code v-if="shownIban">{{ shownIban }}</code>
         <button v-if="!form.removeIban" type="button" class="danger" @click="form.removeIban = true; form.iban = ''">{{ t("members.removeIban") }}</button>
         <button v-else type="button" @click="form.removeIban = false">{{ t("members.keepIban") }}</button>
@@ -791,7 +805,14 @@ watch(
         </label>
       </div>
       <label class="check"><input v-model="fee.exempt" type="checkbox" /> {{ t("members.feeExempt") }}</label>
-      <label class="check"><input v-model="fee.pay_cash" type="checkbox" :disabled="cashByPayer && !fee.pay_cash" /> {{ t("members.payCash") }}</label>
+      <label class="field narrow">
+        <span>{{ t("members.paymentMethod") }}</span>
+        <select v-model="fee.payment_method" :disabled="cashByPayer">
+          <option v-if="look.sepa" value="sepa">{{ t("members.methods.sepa") }}</option>
+          <option value="transfer">{{ t("members.methods.transfer") }}</option>
+          <option value="cash">{{ t("members.methods.cash") }}</option>
+        </select>
+      </label>
       <p v-if="cashByPayer" class="muted small">
         <template v-if="familyPayer">
           {{ t("members.payCashByPayer") }}
@@ -805,8 +826,8 @@ watch(
           <div class="admission-line">
             <span>{{ a.department || t("fees.runs.club") }} · {{ formatDay(a.due_on, locale) }}</span>
             <span class="num">
-              {{ euros(a.to_pay_cents, locale) }}
-              <span v-if="a.to_pay_cents !== a.amount_cents" class="muted"> ({{ t("members.of", [euros(a.amount_cents, locale)]) }})</span>
+              {{ money(a.to_pay_cents, locale) }}
+              <span v-if="a.to_pay_cents !== a.amount_cents" class="muted"> ({{ t("members.of", [money(a.amount_cents, locale)]) }})</span>
             </span>
             <span class="muted state">
               <template v-if="a.charged_run_id">{{ t("members.admissionCharged") }}</template>
@@ -825,7 +846,7 @@ watch(
             </div>
             <div class="fields">
               <label v-if="!waiver.all" class="field narrow">
-                <span>{{ t("members.waivePartAmount") }}</span>
+                <span>{{ t("members.waivePartAmount", { currency: look.currency }) }}</span>
                 <input v-model="waiver.amount" inputmode="decimal" :aria-invalid="waiver.amountWrong" @keydown.enter.prevent="saveWaiver(a)" />
                 <small v-if="waiver.amountWrong" class="warn">{{ t("fees.rates.amountWrong") }}</small>
               </label>

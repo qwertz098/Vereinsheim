@@ -40,8 +40,9 @@ from . import demoguard, iban
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, command, run
 from .db import fold
+from .feeruns import uses_sepa
 from .i18n import LANGUAGES, message, validation_text
-from .members import Day, MemberCreate
+from .members import ACCOUNT_MAX, Day, MemberCreate, account_text
 from .models import Department, Member, SportGroup
 from .schemas import In, Out
 
@@ -60,13 +61,15 @@ NOTES_MAX = 4000
 # import_help_*); the labels of every language are also recognised as headers.
 FIELDS = ("member_no", "first_name", "last_name", "birth_date", "gender", "street", "postcode", "city", "country",
           "phone", "mobile", "email", "joined_on", "left_on", "departments", "groups", "family", "account_holder",
-          "iban", "bic", "mandate_ref", "mandate_signed_on", "notes")
+          "iban", "account_details", "bic", "mandate_ref", "mandate_signed_on", "notes")
 EXTRA_FIELDS = ("full_name",)  # only by mapping or a header such as "Name" without a first-name column
 REQUIRED = ("first_name", "last_name", "joined_on")
 DATE_FIELDS = ("birth_date", "joined_on", "left_on", "mandate_signed_on")
-TEXT_FIELDS = ("member_no", "postcode", "phone", "mobile", "iban", "bic", "mandate_ref")  # text cells in the template
+# text cells in the template
+TEXT_FIELDS = ("member_no", "postcode", "phone", "mobile", "iban", "account_details", "bic", "mandate_ref")
 ONE_LINE_FIELDS = ("member_no", "first_name", "last_name", "full_name", *DATE_FIELDS)  # a line break: open quote
-WIDTHS = {"street": 26, "email": 28, "iban": 28, "notes": 40, "account_holder": 22, "departments": 20, "groups": 20,
+WIDTHS = {"street": 26, "email": 28, "iban": 28, "account_details": 30,
+          "notes": 40, "account_holder": 22, "departments": 20, "groups": 20,
           "family": 26}
 
 # Further headers seen in lists and exports of other club software (folded: lower case, no accents, letters and
@@ -100,6 +103,8 @@ ALIASES: dict[str, tuple[str, ...]] = {
     "account_holder": ("kontoinhaber", "inhaber", "kontoinhaberin", "accountholder", "accountowner", "accountname"),
     "iban": ("iban", "ibannr", "kontonummeriban"),
     "bic": ("bic", "swift", "swiftbic"),
+    "account_details": ("kontoverbindung", "bankverbindung", "kontoangaben", "accountdetails", "bankdetails",
+                        "bankaccount", "accountnumber", "kontonummer"),
     "mandate_ref": ("mandatsreferenz", "mandatsref", "mandatsnummer", "mandatereference", "mandateref", "mandateid"),
     "mandate_signed_on": ("mandatsdatum", "mandatvom", "unterschriftsdatum", "datumdesmandats", "mandatedate",
                           "mandatesignedon", "dateofsignature", "signedon"),
@@ -404,6 +409,7 @@ class Lookup:
     mandate references); with an import batch also the members that batch has made, by line."""
 
     def __init__(self, s: Session, batch: str | None = None):
+        self.sepa = uses_sepa(s)  # the club collects by direct debit: SEPA IBANs and mandates
         self.departments = {fold(n): i for i, n in s.execute(select(Department.id, Department.name)).all()}
         self.groups: dict[str, list[int]] = {}
         for gid, name in s.execute(select(SportGroup.id, SportGroup.name)).all():
@@ -545,10 +551,14 @@ def parse_row(line: int, cells: list[Any], columns: list[str], lookup: Lookup, l
         else:
             _put_in_notes(row, notes, "email", text["email"], lang)
 
+    details = account_text(text.get("account_details", ""))
     if text.get("iban"):
         value = iban.normalise(text["iban"])
-        problem = iban.problem(value)
-        if problem:
+        problem = iban.problem(value, sepa_only=lookup.sepa)
+        if problem == "format" and not lookup.sepa and not details:
+            details = account_text(text["iban"])  # outside SEPA: account details that are no IBAN
+            row.warnings.append(message("import_iban_as_account", lang))
+        elif problem:
             row.problems.append(message(f"bad_iban_{problem}", lang, iban.masked(value) or value[:4]))
         elif not demoguard.iban_allowed(value):
             row.problems.append(message("demo_iban", lang, demoguard.TEST_IBANS[0]))
@@ -557,16 +567,30 @@ def parse_row(line: int, cells: list[Any], columns: list[str], lookup: Lookup, l
             if not p.get("account_holder"):
                 p["account_holder"] = row.name
                 row.warnings.append(message("import_holder_default", lang, row.name))
-            if not p.get("mandate_signed_on"):
+            if not p.get("mandate_signed_on") and lookup.sepa:
                 row.no_mandate_date = True
                 row.warnings.append(message("import_no_mandate_date", lang))
+    if details:
+        if "iban" in p:
+            row.problems.append(message("account_both", lang))
+        elif len(details) > ACCOUNT_MAX:
+            row.problems.append(message("import_account_long", lang, ACCOUNT_MAX))
+        else:
+            p["account_details"] = details
+            if not p.get("account_holder"):
+                p["account_holder"] = row.name
+                row.warnings.append(message("import_holder_default", lang, row.name))
     if text.get("bic"):
         bic = iban.normalise_bic(text["bic"])
         if iban.bic_ok(bic):
             p["bic"] = bic
         else:
             row.problems.append(message("bad_bic", lang, bic))
-    if (text.get("mandate_ref") or text.get("mandate_signed_on")) and "iban" not in p and not row.problems:
+    if (text.get("mandate_ref") or text.get("mandate_signed_on")) and not lookup.sepa:
+        p.pop("mandate_ref", None)
+        p.pop("mandate_signed_on", None)
+        row.warnings.append(message("import_mandate_ignored", lang))
+    elif (text.get("mandate_ref") or text.get("mandate_signed_on")) and "iban" not in p and not row.problems:
         row.warnings.append(message("import_mandate_without_iban", lang))
 
     if text.get("departments"):
@@ -830,7 +854,8 @@ def _mask(value: str) -> str:
 
 def _sample(r: Row) -> dict[str, str]:
     """The row's cells as read (IBANs masked); the phone as it will be stored (the mobile wins)."""
-    out = {k: _mask(v) for k, v in r.text.items() if v and k not in ("phone", "mobile")}
+    out = {k: _mask(v) if k not in ("iban", "account_details") or _IBAN_LIKE.match(v.strip()) else "••••"
+           for k, v in r.text.items() if v and k not in ("phone", "mobile")}
     if r.payload.get("phone"):
         out["phone"] = r.payload["phone"]
     return out
@@ -1045,7 +1070,7 @@ def _example_row(lang: str) -> dict[str, str]:
         "joined_on": "01.01.2020" if de else "2020-01-01", "left_on": "",
         "departments": "Turnen" if de else "Gymnastics", "groups": "",
         "family": "Mustermann, Musterweg 1",
-        "account_holder": "Max Mustermann", "iban": "DE02120300000000202051", "bic": "",
+        "account_holder": "Max Mustermann", "iban": "DE02120300000000202051", "account_details": "", "bic": "",
         "mandate_ref": "", "mandate_signed_on": "01.01.2020" if de else "2020-01-01",
         "notes": "",
     }

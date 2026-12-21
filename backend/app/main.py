@@ -51,6 +51,7 @@ def load_commands() -> None:
     from . import members as _members  # noqa: F401
     from . import messages as _messages  # noqa: F401
     from . import modules as _modules  # noqa: F401
+    from . import payrequests as _payrequests  # noqa: F401
     from . import portal as _portal  # noqa: F401
     from . import settings as _settings  # noqa: F401
     from . import setup as _setup  # noqa: F401

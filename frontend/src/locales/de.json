@@ -257,7 +257,15 @@
     "suggestLeaving": "Austrittsdatum aus der Kündigung berechnen",
     "address": "Adresse",
     "contactWays": "Telefon, E-Mail",
-    "payCash": "Zahlt bar (nie in einer SEPA-Datei)",
+    "paymentMethod": "Zahlt per",
+    "methods": {
+      "sepa": "SEPA-Lastschrift",
+      "transfer": "Überweisung (Zahlungsaufforderung)",
+      "cash": "Bar (Zahlungsaufforderung)"
+    },
+    "accountDetails": "Kontoangaben (keine IBAN)",
+    "accountDetailsExample": "z. B. Konto 123456789, Routing 021000021",
+    "accountHint": "IBAN (jedes Land) oder andere Kontoangaben; verschlüsselt gespeichert und maskiert angezeigt. Neue eintippen, um sie zu ersetzen.",
     "admissions": "Aufnahmegebühren",
     "of": "von {0}",
     "admissionCharged": "mit einem Beitragslauf berechnet",
@@ -266,7 +274,7 @@
     "waiveAll": "Erlassen",
     "waivePart": "Teilweise erlassen",
     "waiveUndo": "Erlass zurücknehmen",
-    "waivePartAmount": "Erlassener Betrag (€)",
+    "waivePartAmount": "Erlassener Betrag ({currency})",
     "waiveReason": "Grund (wird mit gespeichert)",
     "rejoinOn": "Wieder Mitglied ab",
     "rejoin": "Wieder eintreten",
@@ -277,7 +285,7 @@
     "waiveSave": "Erlass speichern",
     "rejoinUndo": "Wiedereintritt zurücknehmen",
     "payCashByPayer": "In der Familie gilt die Wahl des Zahlers:",
-    "payCashNoPayer": "Die Familie hat noch keinen Zahler; Barzahlung wählt der Zahler.",
+    "payCashNoPayer": "Die Familie hat noch keinen Zahler; die Zahlungsweise wählt der Zahler.",
     "rejoinHint": "Neue Mitgliedschaft ab {0}: Nummer und Historie bleiben; die Bereiche danach wieder eintragen.",
     "rejoinConfirm": "Wiedereintritt eintragen",
     "rejoinUndoHint": "Die aktuelle Mitgliedschaft ab {0} entfällt mit ihren Bereichen; die Mitgliedschaft {1} – {2} gilt wieder.",
@@ -325,7 +333,9 @@
     "groupLeave": "Austragen",
     "groupLeaveHint": "Beendet die Gruppenzugehörigkeit gestern; sie bleibt in der Geschichte.",
     "groupHistory": "Frühere Gruppen ({0})",
-    "export": "Exportieren"
+    "export": "Exportieren",
+    "bankNoSepa": "Bankverbindung",
+    "showAccount": "Kontoangaben zeigen"
   },
   "families": {
     "family": "Familie",
@@ -403,7 +413,27 @@
       "runsFrom": "Ab dem Zeitraum, der beginnt am",
       "runsFromHint": "Für Zeiträume, die früher beginnen, erstellt Vereinsheim nie selbst einen Entwurf (sie wurden vor Vereinsheim abgerechnet). Vorgeschlagen ist der Beginn des laufenden Zeitraums.",
       "runsFromMissing": "Bitte angeben, ab welchem Zeitraum automatisch erstellt wird.",
-      "creditorAddressHint": "Die Anschrift steht im Mandat der unterschriebenen Anträge und als Empfänger von Kündigungen."
+      "creditorAddressHint": "Die Anschrift steht im Mandat der unterschriebenen Anträge und als Empfänger von Kündigungen.",
+      "payment": "Währung und Zahlung",
+      "currency": "Währung",
+      "currencies": {
+        "EUR": "Euro",
+        "CHF": "Schweizer Franken",
+        "GBP": "Britisches Pfund",
+        "USD": "US-Dollar"
+      },
+      "currencyOther": "Andere …",
+      "currencyCode": "Währungscode (ISO 4217)",
+      "currencyHint": "Eine Währung für den ganzen Verein. Sie lässt sich ändern, bis der erste Beitragslauf abgeschlossen ist; Beträge behalten ihren Wert (60,00 bleibt 60,00).",
+      "currencyLocked": "Die Währung steht fest: Ein Beitragslauf in ihr ist abgeschlossen.",
+      "paymentDays": "Zahlungsaufforderungen: Tage bis zur Zahlung",
+      "directDebit": "Beiträge per SEPA-Lastschrift einziehen",
+      "directDebitHint": "Aus: Mitglieder zahlen per Überweisung oder bar nach einer Zahlungsaufforderung (PDF oder E-Mail, mit QR-Code); der Aufnahmeantrag fragt kein Mandat ab.",
+      "directDebitEuroOnly": "SEPA-Lastschrift gibt es nur in Euro. Mitglieder zahlen per Überweisung oder bar nach einer Zahlungsaufforderung; der Beitragslauf liefert die Forderungen als CSV/XLSX.",
+      "account": "Konto des Vereins",
+      "accountIntro": "Steht auf den Zahlungsaufforderungen. Mit Schweizer IBAN und vollständiger Anschrift tragen Zahlungsaufforderungen in Franken eine Schweizer QR-Rechnung (eine QR-IBAN gibt QR-Referenzen).",
+      "accountDetails": "Konto ohne IBAN (z. B. Konto- und Routing-Nummer)",
+      "accountAddressHint": "Die Anschrift steht auf den Zahlungsaufforderungen (und der Schweizer QR-Rechnung) und als Empfänger von Kündigungen."
     },
     "rates": {
       "title": "Beitragssätze je Zeitraum",
@@ -419,7 +449,7 @@
       "category": "Kategorie",
       "standard": "Standard",
       "amount": "Betrag",
-      "amountPerPeriod": "Betrag je Zeitraum (€)",
+      "amountPerPeriod": "Betrag je Zeitraum ({currency})",
       "from": "Ab",
       "inForce": "gilt",
       "add": "Satz hinzufügen",
@@ -436,7 +466,7 @@
       "confirmDeleteCategory": "Kategorie {0} mit ihren Sätzen löschen? Ihre Mitglieder zahlen dann den Standardsatz.",
       "fromHint": "Neue Sätze beginnen am besten mit einem Zeitraum; ein Satz, der mitten im Zeitraum beginnt, zählt ab dem nächsten.",
       "sort": "Reihenfolge",
-      "amountOnce": "Betrag, einmalig (€)"
+      "amountOnce": "Betrag, einmalig ({currency})"
     },
     "runs": {
       "dayInPeriod": "Ein Tag im Zeitraum",
@@ -460,7 +490,8 @@
         "mandate_expired": "Das Mandat wurde 36 Monate nicht genutzt und ist verfallen: neues Mandat einholen (neue Referenz und Datum).",
         "needs_address": "IBAN außerhalb des EWR: Die Bank braucht BIC, Straße, PLZ, Ort und Land des Kontoinhabers.",
         "bad_name": "Der Name des Kontoinhabers hat keine Buchstaben, die die Bank annimmt: in lateinischen Buchstaben eintragen.",
-        "cash": "Zahlt bar: nicht in der SEPA-Datei."
+        "cash": "Zahlt bar: bekommt eine Zahlungsaufforderung, nicht in der SEPA-Datei.",
+        "transfer": "Zahlt per Überweisung: bekommt eine Zahlungsaufforderung."
       },
       "recalculate": "Neu berechnen",
       "collectionDate": "Einzugsdatum",
@@ -501,15 +532,43 @@
       "summaryTotal": "Insgesamt {0}.",
       "partDebit": "Per Lastschrift {amount} ({n} Zahler). | Per Lastschrift {amount} ({n} Zahler).",
       "partCash": "Bar {amount} ({n} Zahler). | Bar {amount} ({n} Zahler).",
-      "finalizeCash": "Abschließen (nur Barzahler, keine SEPA-Datei)",
-      "confirmFinalizeCash": "Lauf abschließen? Es entsteht keine SEPA-Datei; {0} sind bar zu kassieren.",
-      "finalizeCashHint": "In diesem Lauf zahlt niemand per Lastschrift: kein Einzugsdatum, keine Datei. Was die Barzahler schulden, steht im Lauf; ihre Aufnahmegebühren gelten danach als abgerechnet.",
       "cancelHint": "Posten und Datei bleiben zur Nachweisführung erhalten; danach kann der Zeitraum neu gemacht werden. Aufnahmegebühren des Laufs sind wieder offen.",
       "cancelConfirm": "Stornieren",
-      "listParts": "davon bar {cash} · per Lastschrift {debit}",
       "autoLater": "Später",
       "summary": "Einziehbar: {0} ({1} Zahler); insgesamt {2}.",
-      "deletedPerson": "(gelöschte Person)"
+      "deletedPerson": "(gelöschte Person)",
+      "partTransfer": "Per Überweisung {amount} ({n} Zahler). | Per Überweisung {amount} ({n} Zahler).",
+      "dueOn": "Zahlbar bis (Zahlungsaufforderungen)",
+      "finalizeRequests": "Abschließen (Zahlungsaufforderungen, keine SEPA-Datei)",
+      "confirmFinalizeRequests": "Diesen Lauf abschließen? Es entsteht keine SEPA-Datei; Zahlungsaufforderungen fordern {0} bis zum {1} an.",
+      "finalizeRequestsHint": "Niemand in diesem Lauf zahlt per Lastschrift: kein Einzugsdatum, keine Datei. Danach bekommt jeder Zahler eine Zahlungsaufforderung (PDF oder E-Mail); Aufnahmegebühren gelten als berechnet.",
+      "claims": "Forderungen als Datei",
+      "claimsDownload": "Forderungen herunterladen",
+      "requests": {
+        "title": "Zahlungsaufforderung für {n} Zahler | Zahlungsaufforderungen für {n} Zahler",
+        "hint": "Alle, die nicht in der SEPA-Datei stehen: Überweiser, Barzahler und alle, die die Lastschrift nicht erreicht. Zahlbar bis {0}.",
+        "pdf": "Alle als PDF (zum Drucken)",
+        "one": "Zahlungsaufforderung (PDF)",
+        "byEmail": "Per E-Mail senden …",
+        "qr": {
+          "epc": "Mit EPC-QR-Code (GiroCode), den Banking-Apps lesen.",
+          "swiss": "Mit Schweizer QR-Rechnung.",
+          "none": "Ohne QR-Code: Für diese Währung gibt es keinen, oder das Vereinskonto fehlt in den Beitragseinstellungen."
+        },
+        "noEmail": "E-Mail ist nicht eingerichtet: Modul Nachrichten einschalten und den Mailserver eintragen (Nachrichten › Einstellungen). Sonst das PDF drucken.",
+        "withoutEmail": "keine E-Mail-Adresse: PDF drucken",
+        "alreadySent": "schon gesendet",
+        "send": "E-Mails senden",
+        "confirmSend": "Die Zahlungsaufforderung an {n} Zahler per E-Mail senden? | Die Zahlungsaufforderungen an {n} Zahler per E-Mail senden?",
+        "sent": "{n} E-Mail wird gesendet. | {n} E-Mails werden gesendet.",
+        "follow": "Unter Nachrichten verfolgen"
+      },
+      "listOf": "davon {0}",
+      "listPart": {
+        "debit": "per Lastschrift {0}",
+        "transfer": "per Überweisung {0}",
+        "cash": "bar {0}"
+      }
     }
   },
   "site": {
@@ -851,7 +910,13 @@
     "holderSign": "Unterschrift der Kontoinhaberin / des Kontoinhabers",
     "holderSignHint": "Kontoinhaberin bzw. Kontoinhaber unterschreiben hier das SEPA-Mandat, in diesem Formular, auf diesem Gerät.",
     "creditor": "Zahlungsempfänger: {0}, {1}. Gläubiger-Identifikationsnummer: {2}. Wiederkehrende Zahlung.",
-    "signHintChild": "Als Erziehungsberechtigte/r beantragst du mit der Unterschrift die Mitgliedschaft von {0} und erteilst, wenn du eine IBAN angegeben hast, als Kontoinhaber/in das Mandat. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier."
+    "signHintChild": "Als Erziehungsberechtigte/r beantragst du mit der Unterschrift die Mitgliedschaft von {0} und erteilst, wenn du eine IBAN angegeben hast, als Kontoinhaber/in das Mandat. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
+    "paymentTitle": "Zahlung der Beiträge",
+    "paymentAgree": "Ich bin mit dieser Zahlungsweise einverstanden.",
+    "paymentAgreeGuardian": "Ich bin mit dieser Zahlungsweise für das Kind einverstanden.",
+    "accountOptional": "Wenn du möchtest, gib dein Konto an (eine IBAN aus jedem Land oder andere Kontoangaben): Das hilft dem Verein, deine Zahlungen zuzuordnen. Du kannst es leer lassen.",
+    "signHintNoMandate": "Mit der Unterschrift beantragst du die Mitgliedschaft und stimmst der Zahlungsweise der Beiträge zu. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
+    "signHintChildNoMandate": "Als Erziehungsberechtigte/r beantragst du mit der Unterschrift die Mitgliedschaft von {0} und stimmst der Zahlungsweise der Beiträge zu. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier."
   },
   "consents": {
     "required": "Pflicht",
@@ -946,7 +1011,8 @@
     "prefillForced": "Vom Server festgelegt (VH_CONSENT_PREFILL); der Schalter hier wirkt nicht.",
     "keepDays": "Nicht angenommene Anmeldungen löschen nach (Tagen)",
     "returnFeeClause": "Das Mandat sagt, dass Bankgebühren für eine vom Mitglied verschuldete Rücklastschrift weiterberechnet werden",
-    "duplicateArchived": "Ein archiviertes früheres Mitglied kommt zurück, indem es auf seiner Seite wieder eintritt (gleicher Datensatz, gleiche Nummer), nicht durch Annehmen dieser Anmeldung als neues Mitglied."
+    "duplicateArchived": "Ein archiviertes früheres Mitglied kommt zurück, indem es auf seiner Seite wieder eintritt (gleicher Datensatz, gleiche Nummer), nicht durch Annehmen dieser Anmeldung als neues Mitglied.",
+    "paymentYes": "Zahlung per Überweisung zugestimmt"
   },
   "brand": {
     "madeWith": "Erstellt mit Vereinsheim"
@@ -1284,7 +1350,7 @@
       "description": "Beschreibung",
       "contact": "Ansprechpartner",
       "deputy": "Vertretung",
-      "amount": "Betrag (€ je Zeitraum)",
+      "amount": "Betrag (je Zeitraum)",
       "valid_from": "Gültig ab",
       "converted": "Umgerechnet",
       "period_months": "Monate je Zeitraum",

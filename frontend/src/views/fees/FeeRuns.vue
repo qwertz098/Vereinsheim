@@ -1,15 +1,16 @@
 <script setup lang="ts">
-// Fee runs: a draft for a period, checked here, then made final with the SEPA file for online banking. A final run is
+// Fee runs: a draft for a period, checked here, then made final with the SEPA file for online banking (where the club
+// collects by direct debit) and payment requests for everyone else (PDF with a QR code, or by e-mail). A final run is
 // never deleted, only cancelled (for instance when the bank refused the file); who joins after the main run of a period
-// is collected by a supplementary run.
+// is collected by a supplementary run. The claims of every run can be downloaded as CSV or XLSX.
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { ApiError, api } from "../../api";
+import { ApiError, api, download } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
-import { euros } from "../../money";
+import { money } from "../../money";
 import { isPutOff, loadFeeNotices, putOff } from "../../notices";
 
 interface Line {
@@ -46,6 +47,11 @@ interface Run {
   problems: number;
   cash: number;
   cash_cents: number;
+  transfer: number;
+  transfer_cents: number;
+  currency: string;
+  due_on: string | null;
+  requests: number;
   auto: boolean;
   has_file: boolean;
   file_cents: number;
@@ -66,7 +72,16 @@ interface Admission {
 }
 const openAdmissions = ref<Admission[]>([]);
 const open = ref<(Run & { items: Item[] }) | null>(null);
-const period = ref({ period_months: 6, year_start_month: 1 });
+const period = ref({ period_months: 6, year_start_month: 1, payment_days: 14, sepa: true });
+interface Overview {
+  items: { item_id: number; payer_name: string; amount_cents: number; method: string; emails: string[]; sent: number }[];
+  qr: "epc" | "swiss" | "";
+  email_ready: boolean;
+  without_email: number;
+}
+const overview = ref<Overview | null>(null);
+const sentNote = ref("");
+const claimsFormat = ref<"xlsx" | "csv">("xlsx");
 const { error, busy, run } = useAction();
 const addDays = (iso: string, days: number) => {
   const d = new Date(`${iso}T12:00:00Z`);
@@ -84,6 +99,7 @@ const lastPeriodDay = computed(() => {
 const newPeriod = ref("");
 const newKind = ref<"main" | "supplement">("main");
 const collection = ref(addDays(todayIso(), 5));
+const dueOn = ref("");
 const label = (r: Run) => `${formatDay(r.period_start, locale.value)} – ${formatDay(r.period_end, locale.value)}`;
 // The run list tells the board which runs still matter: a final run with a file not yet downloaded is the next step.
 // drafts Vereinsheim made itself after a period ended: shown on top until the board finalizes or deletes them, or puts
@@ -99,16 +115,30 @@ function later(r: Run): void {
 }
 // what goes into the SEPA file (draft: would go; final: went) and what is to be collected in cash
 const debitCents = (r: Run) => (r.status === "draft" ? r.collectable_cents : r.file_cents);
-const debitPayers = (r: Run) => (r.status === "draft" ? r.payers - r.problems - r.cash : r.file_count);
-const cashOnly = computed(() => !!open.value && open.value.status === "draft" && debitPayers(open.value) === 0 && open.value.cash > 0);
+const debitPayers = (r: Run) => (r.status === "draft" ? r.payers - r.problems - r.cash - r.transfer : r.file_count);
+// nobody in the draft is collected by direct debit: no collection date, no file (payment requests only)
+const noDebit = computed(() => !!open.value && open.value.status === "draft" && debitPayers(open.value) === 0 && open.value.payers > 0);
+// who is asked with a payment request after finalizing: everyone not collected by direct debit
+const requested = (r: Run) => r.cash + r.transfer + r.problems;
 const cancelling = ref<{ reason: string } | null>(null);
 const nextStep = (r: Run) =>
-  r.status === "draft" ? t("fees.runs.next.check") : r.status === "final" && !r.downloaded_at ? t("fees.runs.next.download") : "";
+  r.status === "draft" ? t("fees.runs.next.check") : r.status === "final" && r.has_file && !r.downloaded_at ? t("fees.runs.next.download") : "";
+// "of which direct debit … · transfer … · cash …": only the ways that occur
+const listParts = (r: Run) =>
+  t("fees.runs.listOf", [
+    [
+      debitCents(r) ? t("fees.runs.listPart.debit", [money(debitCents(r), locale.value)]) : "",
+      r.transfer ? t("fees.runs.listPart.transfer", [money(r.transfer_cents, locale.value)]) : "",
+      r.cash ? t("fees.runs.listPart.cash", [money(r.cash_cents, locale.value)]) : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  ]);
 
 async function load(): Promise<void> {
   const [list, settings, admissions] = await Promise.all([
     api.get<{ items: Run[] }>("/fees/runs"),
-    api.get<{ period_months: number; year_start_month: number }>("/fees/settings"),
+    api.get<{ period_months: number; year_start_month: number; payment_days: number; sepa: boolean }>("/fees/settings"),
     api.get<{ items: Admission[] }>("/fees/admissions", { open: true }),
   ]);
   runs.value = list.items;
@@ -116,12 +146,15 @@ async function load(): Promise<void> {
   void loadFeeNotices().catch(() => undefined);
   period.value = settings;
   if (!newPeriod.value) newPeriod.value = lastPeriodDay.value;
+  if (!dueOn.value) dueOn.value = addDays(todayIso(), settings.payment_days);
 }
 
 const show = (id: number) =>
   run(async () => {
     open.value = await api.get(`/fees/runs/${id}`);
     cancelling.value = null;
+    overview.value = null;
+    sentNote.value = "";
   });
 
 async function create(): Promise<void> {
@@ -148,12 +181,13 @@ const recalculate = () =>
 async function finalize(): Promise<void> {
   const r = open.value;
   if (!r) return;
-  const question = cashOnly.value
-    ? t("fees.runs.confirmFinalizeCash", [euros(r.cash_cents, locale.value)])
-    : t("fees.runs.confirmFinalize", [formatDay(collection.value, locale.value), euros(r.collectable_cents, locale.value)]);
+  const question = noDebit.value
+    ? t("fees.runs.confirmFinalizeRequests", [money(r.total_cents, locale.value), formatDay(dueOn.value, locale.value)])
+    : t("fees.runs.confirmFinalize", [formatDay(collection.value, locale.value), money(r.collectable_cents, locale.value)]);
   if (!confirm(question)) return;
+  const others = requested(r) > 0 ? { due_on: dueOn.value } : {};
   await run(async () => {
-    open.value = await api.post(`/fees/runs/${r.id}/finalize`, cashOnly.value ? {} : { collection_date: collection.value });
+    open.value = await api.post(`/fees/runs/${r.id}/finalize`, noDebit.value ? others : { collection_date: collection.value, ...others });
     await load();
   });
   // the server names the first possible day: take it, so the next try works
@@ -190,6 +224,27 @@ function downloaded(): void {
     void run(load);
   }, 800);
 }
+
+const loadOverview = () =>
+  run(async () => {
+    if (open.value) overview.value = await api.get<Overview>(`/fees/runs/${open.value.id}/requests/overview`);
+  });
+
+async function sendRequests(): Promise<void> {
+  const r = open.value;
+  const o = overview.value;
+  if (!r || !o) return;
+  const reachable = o.items.length - o.without_email;
+  if (!confirm(t("fees.runs.requests.confirmSend", { n: reachable }, reachable))) return;
+  await run(async () => {
+    const sent = await api.post<{ message_id: number; emails: number; without_email: number }>(`/fees/runs/${r.id}/requests/send`, {});
+    sentNote.value = t("fees.runs.requests.sent", { n: sent.emails }, sent.emails);
+    overview.value = await api.get<Overview>(`/fees/runs/${r.id}/requests/overview`);
+  });
+}
+
+// claims and payment requests come in the app's language (download sends it)
+const getFile = (path: string, query: Record<string, string> = {}) => run(() => download(path, query));
 
 onMounted(() => run(load));
 </script>
@@ -230,15 +285,17 @@ onMounted(() => run(load));
         <button type="button" @click="open = null">{{ t("common.close") }}</button>
       </div>
       <p v-if="open.status === 'draft'" class="parts">
-        <span>{{ t("fees.runs.summaryTotal", [euros(open.total_cents, locale)]) }}</span>
-        <span v-if="debitPayers(open)">{{ t("fees.runs.partDebit", { amount: euros(open.collectable_cents, locale), n: debitPayers(open) }, debitPayers(open)) }}</span>
-        <span v-if="open.cash">{{ t("fees.runs.partCash", { amount: euros(open.cash_cents, locale), n: open.cash }, open.cash) }}</span>
+        <span>{{ t("fees.runs.summaryTotal", [money(open.total_cents, locale)]) }}</span>
+        <span v-if="debitPayers(open)">{{ t("fees.runs.partDebit", { amount: money(open.collectable_cents, locale), n: debitPayers(open) }, debitPayers(open)) }}</span>
+        <span v-if="open.transfer">{{ t("fees.runs.partTransfer", { amount: money(open.transfer_cents, locale), n: open.transfer }, open.transfer) }}</span>
+        <span v-if="open.cash">{{ t("fees.runs.partCash", { amount: money(open.cash_cents, locale), n: open.cash }, open.cash) }}</span>
         <strong v-if="open.problems" class="warn">{{ t("fees.runs.problems", [open.problems]) }}</strong>
       </p>
       <p v-else class="parts">
-        <span v-if="open.has_file">{{ t("fees.runs.fileSummary", [euros(open.file_cents, locale), open.file_count, formatDay(open.collection_date, locale)]) }}</span>
+        <span v-if="open.has_file">{{ t("fees.runs.fileSummary", [money(open.file_cents, locale), open.file_count, formatDay(open.collection_date, locale)]) }}</span>
         <span v-else>{{ t("fees.runs.noFile") }}</span>
-        <span v-if="open.cash">{{ t("fees.runs.partCash", { amount: euros(open.cash_cents, locale), n: open.cash }, open.cash) }}</span>
+        <span v-if="open.transfer">{{ t("fees.runs.partTransfer", { amount: money(open.transfer_cents, locale), n: open.transfer }, open.transfer) }}</span>
+        <span v-if="open.cash">{{ t("fees.runs.partCash", { amount: money(open.cash_cents, locale), n: open.cash }, open.cash) }}</span>
         <strong v-if="open.problems" class="warn">{{ t("fees.runs.problemsOutside", [open.problems]) }}</strong>
       </p>
       <p v-if="open.auto && open.status === 'draft'" class="muted">{{ t("fees.runs.autoHint") }}</p>
@@ -252,13 +309,19 @@ onMounted(() => run(load));
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in open.items" :key="item.id" :class="{ problem: item.problem && item.problem !== 'cash' }">
+          <tr v-for="item in open.items" :key="item.id" :class="{ problem: item.problem && !['cash', 'transfer'].includes(item.problem) }">
             <td>
               <RouterLink v-if="item.payer_member_id" :to="{ name: 'member', params: { id: item.payer_member_id } }">{{ item.payer_name }}</RouterLink>
               <span v-else>{{ item.payer_name || t("fees.runs.deletedPerson") }}</span>
               <span v-if="item.family_id" class="muted small"> · {{ t("fees.runs.familyPayer") }}</span>
               <div v-if="item.iban_hint" class="muted small">{{ item.iban_hint }}</div>
-              <div v-if="item.problem" class="small" :class="item.problem === 'cash' ? 'muted' : 'warn'">{{ t(`fees.runs.problem.${item.problem}`) }}</div>
+              <div v-if="item.problem" class="small" :class="['cash', 'transfer'].includes(item.problem) ? 'muted' : 'warn'">{{ t(`fees.runs.problem.${item.problem}`) }}</div>
+              <button
+                v-if="open.status === 'final' && !item.end_to_end_id && item.payer_member_id"
+                type="button"
+                class="link small"
+                @click="getFile(`/fees/runs/${open.id}/requests`, { item_id: String(item.id) })"
+              >{{ t("fees.runs.requests.one") }}</button>
             </td>
             <td :data-label="t('fees.runs.for')">
               <div v-for="(line, i) in item.lines" :key="i" class="small line">
@@ -268,27 +331,69 @@ onMounted(() => run(load));
                   <span v-if="line.kind === 'family'" class="muted">({{ t("fees.rates.kinds.family") }})</span>
                   <span v-if="line.months" class="muted"> · {{ t("fees.runs.months", [line.months]) }}</span>
                 </span>
-                <span v-if="line.amount_cents" class="num muted">{{ euros(line.amount_cents, locale) }}</span>
+                <span v-if="line.amount_cents" class="num muted">{{ money(line.amount_cents, locale) }}</span>
               </div>
             </td>
-            <td :data-label="t('fees.rates.amount')" class="num">{{ euros(item.amount_cents, locale) }}</td>
+            <td :data-label="t('fees.rates.amount')" class="num">{{ money(item.amount_cents, locale) }}</td>
           </tr>
         </tbody>
       </table>
       <div v-if="open.status === 'draft'" class="actions finish">
         <button type="button" :disabled="busy" @click="recalculate">{{ t("fees.runs.recalculate") }}</button>
-        <label v-if="!cashOnly" class="field">
+        <label v-if="!noDebit" class="field">
           <span>{{ t("fees.runs.collectionDate") }}</span>
           <input v-model="collection" type="date" :min="addDays(todayIso(), 1)" required />
         </label>
-        <button class="primary" type="button" :disabled="busy" @click="finalize">{{ t(cashOnly ? "fees.runs.finalizeCash" : "fees.runs.finalize") }}</button>
+        <label v-if="requested(open) > 0" class="field">
+          <span>{{ t("fees.runs.dueOn") }}</span>
+          <input v-model="dueOn" type="date" :min="todayIso()" required />
+        </label>
+        <button class="primary" type="button" :disabled="busy" @click="finalize">{{ t(noDebit ? "fees.runs.finalizeRequests" : "fees.runs.finalize") }}</button>
       </div>
-      <p v-if="open.status === 'draft'" class="muted small">{{ t(cashOnly ? "fees.runs.finalizeCashHint" : "fees.runs.collectionHint") }}</p>
+      <p v-if="open.status === 'draft'" class="muted small">{{ t(noDebit ? "fees.runs.finalizeRequestsHint" : "fees.runs.collectionHint") }}</p>
       <div v-else class="actions">
         <a v-if="open.has_file" class="button" :class="{ primary: open.status === 'final' }" :href="`/api/v1/fees/runs/${open.id}/file`" @click="downloaded">{{ t("fees.runs.download") }}</a>
         <span v-if="open.downloaded_at" class="muted">{{ t("fees.runs.downloadedAt", [formatDay(open.downloaded_at.slice(0, 10), locale)]) }}</span>
       </div>
-      <p v-if="open.status === 'final'" class="muted">{{ t("fees.runs.uploadHint") }}</p>
+      <p v-if="open.status === 'final' && open.has_file" class="muted">{{ t("fees.runs.uploadHint") }}</p>
+      <div class="actions claims">
+        <label class="field">
+          <span>{{ t("fees.runs.claims") }}</span>
+          <select v-model="claimsFormat">
+            <option value="xlsx">Excel (XLSX)</option>
+            <option value="csv">CSV</option>
+          </select>
+        </label>
+        <button type="button" :disabled="busy" @click="getFile(`/fees/runs/${open.id}/claims`, { format: claimsFormat })">{{ t("fees.runs.claimsDownload") }}</button>
+      </div>
+      <section v-if="open.status === 'final' && open.requests" class="inline-box stack">
+        <h3>{{ t("fees.runs.requests.title", { n: open.requests }, open.requests) }}</h3>
+        <p class="muted small">
+          {{ t("fees.runs.requests.hint", [formatDay(open.due_on, locale)]) }}
+        </p>
+        <div class="actions">
+          <button type="button" class="primary" :disabled="busy" @click="getFile(`/fees/runs/${open.id}/requests`)">{{ t("fees.runs.requests.pdf") }}</button>
+          <button type="button" :disabled="busy" @click="loadOverview">{{ t("fees.runs.requests.byEmail") }}</button>
+        </div>
+        <template v-if="overview">
+          <p class="muted small">{{ t(`fees.runs.requests.qr.${overview.qr || "none"}`) }}</p>
+          <p v-if="!overview.email_ready" class="note">{{ t("fees.runs.requests.noEmail") }}</p>
+          <ul class="small recipients">
+            <li v-for="x in overview.items" :key="x.item_id">
+              {{ x.payer_name }} · {{ money(x.amount_cents, locale) }} ·
+              <span v-if="x.emails.length">{{ x.emails.join(", ") }}</span>
+              <span v-else class="warn">{{ t("fees.runs.requests.withoutEmail") }}</span>
+              <span v-if="x.sent" class="muted"> · {{ t("fees.runs.requests.alreadySent") }}</span>
+            </li>
+          </ul>
+          <div class="actions">
+            <button type="button" class="primary" :disabled="busy || !overview.email_ready || overview.without_email === overview.items.length" @click="sendRequests">
+              {{ t("fees.runs.requests.send") }}
+            </button>
+          </div>
+        </template>
+        <p v-if="sentNote" class="note ok">{{ sentNote }} <RouterLink :to="{ name: 'messages' }">{{ t("fees.runs.requests.follow") }}</RouterLink></p>
+      </section>
       <div class="actions">
         <button v-if="open.status === 'draft'" type="button" class="danger" :disabled="busy" @click="remove">{{ t("fees.runs.delete") }}</button>
         <button v-if="open.status === 'final' && !cancelling" type="button" class="danger" :disabled="busy" @click="cancelling = { reason: '' }">{{ t("fees.runs.cancel") }}</button>
@@ -315,7 +420,7 @@ onMounted(() => run(load));
             <td><RouterLink :to="{ name: 'member', params: { id: a.member_id } }">{{ a.name }}</RouterLink></td>
             <td>{{ a.department || t("fees.runs.club") }}</td>
             <td class="num">{{ formatDay(a.due_on, locale) }}</td>
-            <td class="num">{{ euros(a.to_pay_cents, locale) }}</td>
+            <td class="num">{{ money(a.to_pay_cents, locale) }}</td>
           </tr>
         </tbody>
       </table>
@@ -334,8 +439,8 @@ onMounted(() => run(load));
             </td>
             <td><span class="tag" :class="r.status">{{ t(`fees.runs.status.${r.status}`) }}</span></td>
             <td class="num">
-              {{ euros(r.total_cents, locale) }}
-              <div v-if="r.cash" class="muted small">{{ t("fees.runs.listParts", { cash: euros(r.cash_cents, locale), debit: euros(debitCents(r), locale) }) }}</div>
+              {{ money(r.total_cents, locale) }}
+              <div v-if="r.cash || r.transfer" class="muted small">{{ listParts(r) }}</div>
             </td>
             <td>
               <span v-if="r.problems" class="warn">{{ t("fees.runs.problems", [r.problems]) }}</span>
@@ -408,6 +513,22 @@ tr.problem td {
 .auto-actions {
   display: flex;
   gap: 8px;
+}
+.claims {
+  align-items: flex-end;
+}
+button.link {
+  display: block;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 0;
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.recipients {
+  margin: 0;
+  padding-left: 1.2em;
 }
 .inline-box {
   padding: 10px;

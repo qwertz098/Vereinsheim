@@ -33,6 +33,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Antrag mit SEPA-Mandat wird im Portal auf dem Bildschirm unterschrieben und als PDF abgelegt, ebenso Kündigungen. Anträge und Kündigungen stößt immer der Verein an: per persönlichem Link oder selbst eingetragen, je Fall (ergänzt 20.12.2026).
 - Wiedereintritt: gleicher Datensatz und gleiche Mitgliedsnummer mit neuem Mitgliedszeitraum; frühere Zeiten, Beiträge und Einwilligungen bleiben sichtbar (ergänzt 20.12.2026).
 - Archiv (ergänzt 21.12.2026): frühere Mitglieder archivieren (ausgeblendet, Daten bleiben, Statistik früherer Tage zählt sie), zurückholen, Wiedereintritt holt zurück; Einstellung „Immer archivieren statt löschen“; Aufbewahrungsfrist (Vorgabe 10 Jahre ab Jahresende) mit Hinweis, nie automatisch gelöscht; endgültig löschen nur Vorstand mit eingetipptem Namen.
+- Eine Währung je Verein (Euro, Franken, Pfund, Dollar …); SEPA nur in Euro und abschaltbar. Ohne Lastschrift (und für Überweiser, Barzahler und alle, die die Lastschrift nicht erreicht): Forderungen als CSV/Excel und Zahlungsaufforderung je Zahler als PDF und per E-Mail, mit QR-Code (EPC „GiroCode“ in Euro, Schweizer QR-Rechnung in Franken); Kontoangaben als IBAN oder freier Text (ergänzt 21.12.2026).
 
 ### Mitgliederportal und Aufnahme
 

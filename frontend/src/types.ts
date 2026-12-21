@@ -67,6 +67,9 @@ export interface Member {
   account_holder: string;
   iban_masked: string;
   has_iban: boolean;
+  /** account details that are no IBAN (clubs outside the euro), masked */
+  account_masked: string;
+  has_account_details: boolean;
   bic: string;
   mandate_ref: string | null;
   mandate_signed_on: string | null;

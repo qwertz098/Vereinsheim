@@ -1,5 +1,9 @@
 """Fees module: settings, categories, rates, the fee details of members, and fee runs with their SEPA file.
 
+Direct debit is optional (Kristian, 2026-12-21: "sepa ist ja nicht immer aktiv in jedem verein"): it needs the euro
+and the setting `direct_debit`. Without it (or for members who pay by transfer or in cash) a final run asks for
+payment with payment requests (payrequests.py) instead of a SEPA file.
+
 A fee run is made for one period as a draft (nothing leaves the house); the board checks it, then makes it final with
 a collection date, which writes the pain.008 file to the file store. A draft can be computed again at any time (after
 corrections) or deleted. A final run is never deleted: if the bank refused its file, it is cancelled (rows and file
@@ -17,7 +21,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import commands, crypto, demoguard, fees, filestore, iban, modules, sepa
+from . import commands, crypto, demoguard, fees, filestore, iban, modules, money, sepa
 from . import settings as club_settings
 from .archive import check_not_archived
 from .commands import CommandError, Context, FileResult, NotFound, command
@@ -40,7 +44,8 @@ from .models import (
 from .schemas import ById, Empty, In, Name, Ok, Out
 
 MODULE = "fees"
-Cents = Annotated[int, Field(ge=0, le=100_000_00)]
+Cents = Annotated[int, Field(ge=0, le=100_000_00)]  # in the currency's minor unit (cents, yen …)
+PaymentMethod = Literal["sepa", "transfer", "cash"]
 
 
 # --- settings --------------------------------------------------------------------------------------------------------
@@ -68,10 +73,18 @@ class FeeSettings(BaseModel):
     # starting on or after runs_from; checking and finalizing stay with the board. A new install runs by hand.
     auto_draft: bool = False
     runs_from: date | None = None  # automatic drafts only for periods from this day on (None: none yet)
+    # SEPA direct debit (only in euros): off, members pay by transfer or in cash after a payment request
+    direct_debit: bool = True
+    payment_days: int = Field(default=14, ge=0, le=365)  # payment requests: pay within this many days of finalizing
+    # the club's account for transfers when it has no IBAN (a US account with routing number …); else creditor_iban
+    account_details: str = ""
 
 
 class FeeSettingsOut(Out, FeeSettings):
     ready: bool  # creditor data complete: a SEPA file can be made
+    currency: str  # the club's currency (settings: club_currency_update)
+    sepa: bool  # direct debit in use: euro and direct_debit on
+    can_change_currency: bool  # no fee run has been made final yet
 
 
 class FeeSettingsUpdate(In):
@@ -91,6 +104,9 @@ class FeeSettingsUpdate(In):
     admission_from: date | None = None  # null: no admission fees
     auto_draft: bool | None = None
     runs_from: date | None = None  # null: no automatic drafts until set
+    direct_debit: bool | None = None  # refused for another currency than the euro
+    payment_days: int | None = Field(default=None, ge=0, le=365)
+    account_details: Annotated[str, StringConstraints(max_length=200)] | None = None
 
 
 PLACEHOLDERS = ("club", "period", "names", "member_no")
@@ -110,16 +126,34 @@ def fee_settings(s: Session) -> FeeSettings:
     return club_settings.load(s, "fees", FeeSettings)
 
 
-def _settings_out(f: FeeSettings) -> FeeSettingsOut:
+def uses_sepa(s: Session, f: FeeSettings | None = None) -> bool:
+    """Whether the club collects by SEPA direct debit: only in euros, and only with the setting on."""
+    return money.is_sepa_currency(club_settings.currency(s)) and (f or fee_settings(s)).direct_debit
+
+
+def payment_method(stored: str, sepa_on: bool) -> PaymentMethod:
+    """How a member pays: cash or transfer as set; else (and for "sepa" when the club does not collect) the club's
+    way: direct debit where it collects, transfer otherwise."""
+    if stored in ("cash", "transfer"):
+        return stored  # type: ignore[return-value]
+    return "sepa" if sepa_on else "transfer"
+
+
+def _finalized(s: Session) -> bool:
+    return s.scalar(select(FeeRun.id).where(FeeRun.status != "draft").limit(1)) is not None
+
+
+def _settings_out(s: Session, f: FeeSettings) -> FeeSettingsOut:
     ready = bool(f.creditor_name and f.creditor_iban and f.creditor_id)
-    return FeeSettingsOut(**f.model_dump(), ready=ready)
+    return FeeSettingsOut(**f.model_dump(), ready=ready, currency=club_settings.currency(s), sepa=uses_sepa(s, f),
+                          can_change_currency=not _finalized(s))
 
 
 @command("fee_settings", "Fee periods, notice, proration and the club's creditor data for SEPA.", input=Empty,
          output=FeeSettingsOut, method="GET", path="/fees/settings", tag="fees")
 def fee_settings_get(ctx: Context, _: Empty) -> FeeSettingsOut:
     modules.require(ctx, MODULE)
-    return _settings_out(fee_settings(ctx.session))
+    return _settings_out(ctx.session, fee_settings(ctx.session))
 
 
 @command("fee_settings_update", "Change fee settings. Fields left out stay.", input=FeeSettingsUpdate,
@@ -130,9 +164,13 @@ def fee_settings_update(ctx: Context, p: FeeSettingsUpdate) -> FeeSettingsOut:
     for name in ("admission_from", "runs_from"):  # null clears these
         if name in p.model_fields_set:
             changes[name] = getattr(p, name)
+    if changes.get("direct_debit") and not money.is_sepa_currency(club_settings.currency(ctx.session)):
+        raise CommandError("sepa_needs_euro", 409, club_settings.currency(ctx.session))
+    if "account_details" in changes:
+        changes["account_details"] = " ".join(changes["account_details"].split())
     if "creditor_iban" in changes:
         value = iban.normalise(changes["creditor_iban"])
-        if value and (problem := iban.problem(value)):
+        if value and (problem := iban.problem(value, sepa_only=uses_sepa(ctx.session))):
             raise CommandError(f"bad_iban_{problem}", 400, iban.grouped(value))
         if not demoguard.iban_allowed(value):
             raise CommandError("demo_iban", 400, demoguard.TEST_IBANS[0])
@@ -152,7 +190,49 @@ def fee_settings_update(ctx: Context, p: FeeSettingsUpdate) -> FeeSettingsOut:
         raise CommandError("bad_remittance", 400)
     updated = fee_settings(ctx.session).model_copy(update=changes)
     club_settings.store(ctx.session, "fees", updated)
-    return _settings_out(updated)
+    return _settings_out(ctx.session, updated)
+
+
+class CurrencyIn(In):
+    currency: Annotated[str, StringConstraints(pattern=r"^[A-Za-z]{3}$")]
+
+
+class CurrencyOut(Out):
+    currency: str
+    minor_units: int
+    sepa: bool  # direct debit in use afterwards
+    converted_rates: int  # rates whose amounts were moved to the new minor unit (other number of digits)
+
+
+@command("club_currency_update", "Set the club's currency (ISO 4217, e.g. EUR, CHF, GBP, USD). Refused once a fee "
+         "run has been made final (its amounts are in the old currency). Amounts keep their value in major units: "
+         "60.00 EUR becomes 60 JPY; drafts are computed again. Another currency than the euro switches SEPA direct "
+         "debit off.", input=CurrencyIn, output=CurrencyOut, method="PUT", path="/club/currency", tag="settings")
+def club_currency_update(ctx: Context, p: CurrencyIn) -> CurrencyOut:
+    s = ctx.session
+    new = p.currency.upper()
+    if not money.valid(new):
+        raise CommandError("unknown_currency", 400, new)
+    old = club_settings.currency(s)
+    converted = 0
+    if new != old:
+        if _finalized(s):
+            raise CommandError("currency_locked", 409, old)
+        if money.minor_units(new) != money.minor_units(old):
+            for r in s.scalars(select(FeeRate)):
+                r.amount_cents = money.convert(r.amount_cents, old, new)
+                converted += 1
+            for a in s.scalars(select(AdmissionFee).where(AdmissionFee.run_id.is_(None))):
+                a.waived_cents = money.convert(a.waived_cents, old, new)
+        club_settings.store(s, "money", club_settings.ClubMoney(currency=new))
+        f = fee_settings(s)
+        if not money.is_sepa_currency(new) and f.direct_debit:
+            club_settings.store(s, "fees", f.model_copy(update={"direct_debit": False}))
+        s.flush()
+        for run in s.scalars(select(FeeRun).where(FeeRun.status == "draft")):
+            run.currency = new
+            _write(s, run, _compute(s, run, fee_settings(s)))
+    return CurrencyOut(currency=new, minor_units=money.minor_units(new), sepa=uses_sepa(s), converted_rates=converted)
 
 
 def leaving_day(s: Session, notice_on: date) -> date:
@@ -356,7 +436,8 @@ class MemberFeeOut(Out):
     id: int  # the member
     category_id: int | None  # set by hand
     exempt: bool
-    pay_cash: bool
+    payment_method: PaymentMethod  # in effect: as set, else the club's way (direct debit if it collects, else transfer)
+    payment_method_set: bool  # set for this member (else the club's way)
     category_now: int | None  # in effect today (by hand or by age)
 
 
@@ -364,7 +445,8 @@ class MemberFeeUpdate(In):
     id: int
     category_id: int | None = None  # null: by age (or the standard rate); left out: unchanged
     exempt: bool | None = None
-    pay_cash: bool | None = None  # pays in cash (fees of this payer never go into a SEPA file)
+    # sepa (direct debit; only where the club collects by direct debit), transfer or cash; null: the club's way
+    payment_method: PaymentMethod | None = None
 
 
 def _categories(s: Session) -> list[fees.Category]:
@@ -376,8 +458,9 @@ def _member_fee_out(s: Session, m: Member) -> MemberFeeOut:
     row = s.get(MemberFee, m.id)
     facts = fees.MemberFacts(id=m.id, name="", joined_on=today(), left_on=None, birth_date=parse(m.birth_date),
                              category_id=row.category_id if row else None)
+    stored = row.payment_method if row else ""
     return MemberFeeOut(id=m.id, category_id=row.category_id if row else None, exempt=bool(row and row.exempt),
-                        pay_cash=bool(row and row.pay_cash),
+                        payment_method=payment_method(stored, uses_sepa(s)), payment_method_set=bool(stored),
                         category_now=fees.category_of(facts, _categories(s), today()))
 
 
@@ -392,7 +475,7 @@ def member_fee_get(ctx: Context, p: ById) -> MemberFeeOut:
 
 
 @command("member_fee_update", "Set a member's fee category by hand (or back to by age), exempt them from fees, or "
-         "mark them as paying in cash.",
+         "set how they pay: SEPA direct debit (only where the club collects by direct debit), transfer or cash.",
          input=MemberFeeUpdate, output=MemberFeeOut, method="PATCH", path="/members/{id}/fee", tag="fees")
 def member_fee_update(ctx: Context, p: MemberFeeUpdate) -> MemberFeeOut:
     modules.require(ctx, MODULE)
@@ -408,8 +491,10 @@ def member_fee_update(ctx: Context, p: MemberFeeUpdate) -> MemberFeeOut:
         row.category_id = p.category_id
     if p.exempt is not None:
         row.exempt = p.exempt
-    if p.pay_cash is not None:
-        row.pay_cash = p.pay_cash
+    if "payment_method" in p.model_fields_set:
+        if p.payment_method == "sepa" and not uses_sepa(s):
+            raise CommandError("sepa_off", 409)
+        row.payment_method = p.payment_method or ""
     s.add(row)
     s.flush()
     return _member_fee_out(s, m)
@@ -646,10 +731,13 @@ def admission_waive(ctx: Context, p: WaiveIn) -> AdmissionOut:
 # --- fee runs --------------------------------------------------------------------------------------------------------
 
 # Why an item is not in the SEPA file. Payers with these problems stay in the run, marked, so the board sees them.
-# "cash" is no problem: the payer pays in cash, so the item is not in the file either.
-PROBLEMS = ("no_payer", "cash", "no_mandate", "mandate_future", "mandate_expired", "needs_address", "bad_name")
-Problem = Literal["", "no_payer", "cash", "no_mandate", "mandate_future", "mandate_expired", "needs_address",
-                  "bad_name"]
+# "cash" and "transfer" are no problems: the payer pays in cash or by transfer after a payment request (also every
+# payer of a club that does not collect by direct debit), so the item is not in the file either.
+PROBLEMS = ("no_payer", "cash", "transfer", "no_mandate", "mandate_future", "mandate_expired", "needs_address",
+            "bad_name")
+Problem = Literal["", "no_payer", "cash", "transfer", "no_mandate", "mandate_future", "mandate_expired",
+                  "needs_address", "bad_name"]
+NOT_PROBLEMS = ("cash", "transfer")
 MANDATE_MONTHS = 36  # a mandate not used for 36 months lapses (SEPA rulebook)
 
 
@@ -690,9 +778,14 @@ class RunOut(Out):
     total_cents: int
     collectable_cents: int  # draft: what would go into the file now; final: what the file collects
     payers: int
-    problems: int  # payers who cannot be collected by direct debit (cash payers not counted)
+    problems: int  # payers who cannot be collected by direct debit (cash and transfer payers not counted)
     cash: int  # payers who pay in cash
     cash_cents: int  # what they owe (outside the SEPA file)
+    transfer: int  # payers who pay by transfer (a payment request)
+    transfer_cents: int
+    currency: str  # of the amounts (the club's currency when the run was made)
+    due_on: date | None  # final: by when payment requests ask to pay
+    requests: int  # final: payers who get a payment request (not in the SEPA file, with a payer)
     auto: bool  # made by Vereinsheim itself after the period ended (automatic draft)
     has_file: bool
     file_cents: int
@@ -718,13 +811,23 @@ def _run_out(s: Session, r: FeeRun) -> RunOut:
     return RunOut(id=r.id, period_start=date.fromisoformat(r.period_start), period_end=date.fromisoformat(r.period_end),
                   kind=r.kind, status=r.status, collection_date=parse(r.collection_date),
                   total_cents=r.total_cents, collectable_cents=collectable, payers=len(items),
-                  problems=sum(1 for i in items if i.problem and i.problem != "cash"),
+                  problems=sum(1 for i in items if i.problem and i.problem not in NOT_PROBLEMS),
                   cash=sum(1 for i in items if i.problem == "cash"),
-                  cash_cents=sum(i.amount_cents for i in items if i.problem == "cash"), auto=r.auto,
+                  cash_cents=sum(i.amount_cents for i in items if i.problem == "cash"),
+                  transfer=sum(1 for i in items if i.problem == "transfer"),
+                  transfer_cents=sum(i.amount_cents for i in items if i.problem == "transfer"),
+                  currency=r.currency, due_on=parse(r.due_on),
+                  requests=sum(1 for i in items if needs_request(i)) if r.status != "draft" else 0, auto=r.auto,
                   has_file=r.file_id is not None,
                   file_cents=r.file_cents, file_count=r.file_count, created_at=r.created_at,
                   finalized_at=r.finalized_at, downloaded_at=r.downloaded_at, cancelled_at=r.cancelled_at,
                   cancel_reason=r.cancel_reason)
+
+
+def needs_request(item: FeeItem) -> bool:
+    """Whether a payer of a final run is asked to pay with a payment request: everyone not in the SEPA file who has a
+    payer (transfer and cash payers, and those direct debit could not reach)."""
+    return not item.end_to_end_id and item.payer_member_id is not None and item.problem != "no_payer"
 
 
 def _run_detail(s: Session, r: FeeRun) -> RunDetail:
@@ -823,15 +926,16 @@ UNSET = _Unset()
 
 
 def payer_problem(s: Session, payer: Member | None, fee: MemberFee | None | _Unset = UNSET,
-                  last_used: dict[tuple[int, str], str] | None = None) -> str:
-    """Why fees cannot be collected from this payer by direct debit ("" if they can). `fee` and `last_used` may be
-    preloaded (a fee run looks at many payers)."""
+                  last_used: dict[tuple[int, str], str] | None = None, sepa_on: bool | None = None) -> str:
+    """Why fees cannot be collected from this payer by direct debit ("" if they can; "cash" and "transfer" are the
+    other ways of paying). `fee`, `last_used` and `sepa_on` may be preloaded (a fee run looks at many payers)."""
     if payer is None:
         return "no_payer"
     if isinstance(fee, _Unset):
         fee = s.get(MemberFee, payer.id)
-    if fee is not None and fee.pay_cash:
-        return "cash"
+    method = payment_method(fee.payment_method if fee else "", uses_sepa(s) if sepa_on is None else sepa_on)
+    if method != "sepa":
+        return method
     if not (payer.iban_enc and payer.mandate_ref and payer.mandate_signed_on):
         return "no_mandate"
     if payer.mandate_signed_on > today().isoformat():
@@ -894,12 +998,13 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
         members.update({m.id: m for m in s.scalars(select(Member).where(Member.id.in_(missing)))})
     payer_fees = {r.member_id: r for r in s.scalars(select(MemberFee).where(MemberFee.member_id.in_(payer_ids)))}
     last_used = _last_used(s, payer_ids)
+    sepa_on = uses_sepa(s, f)
     out = []
     for (payer_id, family_id), lines in grouped.items():
         payer = members.get(payer_id) if payer_id else None
         name = (payer.account_holder or f"{payer.first_name} {payer.last_name}") if payer else lines[0].name
         fam = family_id if payer is None else payer.family_id
-        problem = payer_problem(s, payer, payer_fees.get(payer.id) if payer else None, last_used)
+        problem = payer_problem(s, payer, payer_fees.get(payer.id) if payer else None, last_used, sepa_on)
         stored = [x.model_dump(mode="json", exclude={"due_on"} if x.due_on is None else None) for x in lines]
         out.append(_Item(payer_id, fam, name, sum(x.amount_cents for x in lines), problem,
                          json.dumps(stored, ensure_ascii=False)))
@@ -960,7 +1065,8 @@ def fee_run_create(ctx: Context, p: RunCreate) -> RunDetail:
         raise CommandError("period_has_run", 409, main.id, id=main.id)
     if p.kind == "supplement" and main is None:
         raise CommandError("supplement_needs_main", 409)
-    run = FeeRun(period_start=period.start.isoformat(), period_end=period.end.isoformat(), kind=p.kind)
+    run = FeeRun(period_start=period.start.isoformat(), period_end=period.end.isoformat(), kind=p.kind,
+                 currency=club_settings.currency(s))
     s.add(run)
     s.flush()
     _write(s, run, _compute(s, run, f))
@@ -1008,6 +1114,7 @@ def fee_run_recalculate(ctx: Context, p: ById) -> RunDetail:
 class FinalizeIn(In):
     id: int
     collection_date: date | None = None  # needed when something goes into the SEPA file (not for cash payers only)
+    due_on: date | None = None  # payment requests: pay by this day (default: today + payment_days of the settings)
 
 
 def _debit(run: FeeRun, item: FeeItem, payer: Member, f: FeeSettings, club: str) -> sepa.Debit:
@@ -1034,8 +1141,9 @@ def _debit(run: FeeRun, item: FeeItem, payer: Member, f: FeeSettings, club: str)
 
 @command("fee_run_finalize", "Make a draft final: writes the SEPA direct debit file (pain.008) for the collection "
          "date, a TARGET business day at least two business days ahead. Payers with a problem stay in the run, "
-         "marked, and are not in the file. A run of cash payers only is made final without a file and without a "
-         "collection date. Refused if the data changed since the draft was computed.",
+         "marked, and are not in the file; they, cash and transfer payers get payment requests (due_on). A run "
+         "without direct debits (a club without SEPA, or only cash and transfer payers) is made final without a "
+         "file and without a collection date. Refused if the data changed since the draft was computed.",
          input=FinalizeIn, output=RunDetail, method="POST", path="/fees/runs/{id}/finalize", tag="fees")
 def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
     modules.require(ctx, MODULE)
@@ -1046,11 +1154,16 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
         raise CommandError("run_changed", 409)  # the board finalizes what it has seen, nothing else
     collectable = list(s.scalars(select(FeeItem).where(FeeItem.run_id == run.id, FeeItem.problem == "")
                                  .order_by(FeeItem.id)))
-    cash = s.scalar(select(func.count()).select_from(FeeItem).where(FeeItem.run_id == run.id,
-                                                                    FeeItem.problem == "cash"))
-    if not collectable and not cash:
+    if collectable and not uses_sepa(s, f):  # direct debit switched off after the draft was computed
+        raise CommandError("run_changed", 409)
+    others = s.scalar(select(func.count()).select_from(FeeItem).where(
+        FeeItem.run_id == run.id, FeeItem.problem != "", FeeItem.problem != "no_payer"))
+    if not collectable and not others:
         raise CommandError("nothing_to_collect", 409)
-    if collectable:  # a run of cash payers only needs neither creditor data nor a collection date
+    due_on = p.due_on or today() + timedelta(days=f.payment_days)
+    if due_on < today():
+        raise CommandError("due_date_past", 400, today().isoformat())
+    if collectable:  # a run without direct debits needs neither creditor data nor a collection date
         if not (f.creditor_name and f.creditor_iban and f.creditor_id):
             raise CommandError("creditor_missing", 409)
         earliest = sepa.earliest_collection(today())
@@ -1072,6 +1185,7 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
         item.end_to_end_id, item.mandate_ref, item.iban_hint = debit.end_to_end_id, debit.mandate_id, payer.iban_hint
         debits.append(debit)
     run.status, run.finalized_at = "final", utcnow()
+    run.due_on = due_on.isoformat() if others else None
     run.collection_date = p.collection_date.isoformat() if debits and p.collection_date else None
     if debits and p.collection_date:  # only cash payers: final without a file (what they owe stays in the run)
         message_id = f"VH-{run.id}-{utcnow()[:19].replace('-', '').replace(':', '').replace('T', '')}"
@@ -1090,12 +1204,12 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
 
 
 def _charge_admissions(s: Session, run: FeeRun, f: FeeSettings) -> None:
-    """Mark the admission fees of a final run as charged by it: those in the SEPA file and those of cash payers.
-    Admission fees of payers with a problem (no mandate and the like) stay due for the payer's next run (decisions
-    2026-12-20)."""
+    """Mark the admission fees of a final run as charged by it: those in the SEPA file and those of everyone who gets
+    a payment request (cash and transfer payers, and payers direct debit could not reach: since 2026-12-21 the
+    request asks them for the whole amount). Only a family without payer keeps them due."""
     wanted: dict[tuple[int, int | None, str], int] = {}
     for item in s.scalars(select(FeeItem).where(FeeItem.run_id == run.id)):
-        if item.problem not in ("", "cash") or (item.problem == "" and not item.end_to_end_id):
+        if not (item.end_to_end_id or needs_request(item)):
             continue
         for x in json.loads(item.lines):
             if x["kind"] == "admission":

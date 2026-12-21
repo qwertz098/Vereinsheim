@@ -17,6 +17,11 @@ export interface ClubLook {
   timezone: string;
   public_url: string;
   demo?: boolean;
+  /** the club's currency (ISO 4217) and its digits: amounts from the server are integers in that unit */
+  currency: string;
+  minor_units: number;
+  /** the club collects fees by SEPA direct debit (euro and the fee setting) */
+  sepa: boolean;
 }
 
 export const look = reactive<ClubLook>({
@@ -31,6 +36,9 @@ export const look = reactive<ClubLook>({
   timezone: "Europe/Berlin",
   public_url: "",
   demo: false,
+  currency: "EUR",
+  minor_units: 2,
+  sepa: true,
 });
 
 /** The name shown in headers and the tab: the short name, else the name, else Vereinsheim. */

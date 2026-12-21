@@ -5,7 +5,8 @@ fields that must have a value); a given list replaces the old list, and list ite
 in place, so later records (fees, consents, attendance) can point at them.
 
 A member's IBAN is stored encrypted (crypto.py) and shown masked; the full IBAN only comes from `member_bank_get`,
-which is written to the audit log like a change.
+which is written to the audit log like a change. Account details that are no IBAN (a US account with its routing
+number; clubs outside the euro) are free text, kept the same way (encrypted, masked in lists, same rights).
 """
 
 import json
@@ -21,7 +22,7 @@ from . import settings as club_settings
 from .archive import check_may_read, check_not_archived
 from .commands import CommandError, Context, NotFound, command
 from .dates import age_on, iso, parse, today
-from .feeruns import leaving_day
+from .feeruns import leaving_day, uses_sepa
 from .models import (
     AdmissionFee,
     Department,
@@ -54,6 +55,7 @@ Country = Annotated[str, BeforeValidator(lambda v: v.strip().upper() if isinstan
 MemberNo = Annotated[str, StringConstraints(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9./-]+$")]
 MandateRef = Annotated[str, StringConstraints(min_length=1, max_length=35, pattern=r"^[A-Za-z0-9+?/:().,'-]+$")]
 Gender = Literal["", "f", "m", "d"]
+ACCOUNT_MAX = 200  # characters of free-text account details
 ContactKind = Literal["guardian", "emergency", "other"]
 GroupRole = Literal["participant", "coach", "helper"]
 Status = Literal["upcoming", "active", "leaving", "left", "withdrawn"]
@@ -152,6 +154,9 @@ class MemberFields(In):
     bic: Annotated[str, StringConstraints(max_length=11)] | None = None
     mandate_ref: MandateRef | None = None
     mandate_signed_on: Day | None = None
+    account_details: Annotated[str, StringConstraints(max_length=ACCOUNT_MAX)] | None = Field(
+        default=None, description="Account details that are no IBAN (e.g. a US account and routing number), one line. "
+        "Write only; null or \"\" removes them, an IBAN given replaces them (and the other way round).")
     notes: LongText | None = None
     departments: list[DepartmentMembershipIn] | None = Field(default=None, max_length=50)
     groups: list[GroupMembershipIn] | None = Field(default=None, max_length=100)
@@ -171,7 +176,8 @@ class EarlierIn(In):
     left_on: Day
 
 
-BANK_FIELDS = {"id", "account_holder", "iban", "bic", "mandate_ref", "mandate_signed_on"}  # treasurer (roles.py)
+# the treasurer's fields (roles.py)
+BANK_FIELDS = {"id", "account_holder", "iban", "bic", "mandate_ref", "mandate_signed_on", "account_details"}
 
 
 class MemberUpdate(MemberFields):
@@ -262,6 +268,8 @@ class MemberOut(Out):
     bic: str
     mandate_ref: str | None
     mandate_signed_on: date | None
+    account_masked: str  # free-text account details, masked: "•••• 6789"
+    has_account_details: bool
     notes: str
     departments: list[DepartmentMembershipOut]
     groups: list[GroupMembershipOut]
@@ -283,7 +291,7 @@ class MemberRow(Out):
     status: Status
     family: FamilyRef | None
     departments: list[str]
-    iban_masked: str
+    iban_masked: str  # the IBAN masked, else the masked account details
 
 
 class MemberPage(Out):
@@ -316,7 +324,8 @@ def member_out(s: Session, m: Member) -> MemberOut:
                            left_on=date.fromisoformat(e.left_on)) for e in m.earlier],
         family=FamilyRef(id=family.id, name=family.name) if family else None,
         account_holder=m.account_holder, iban_masked=m.iban_hint, has_iban=bool(m.iban_enc), bic=m.bic,
-        mandate_ref=m.mandate_ref, mandate_signed_on=parse(m.mandate_signed_on), notes=m.notes,
+        mandate_ref=m.mandate_ref, mandate_signed_on=parse(m.mandate_signed_on), account_masked=m.account_hint,
+        has_account_details=bool(m.account_enc), notes=m.notes,
         departments=[DepartmentMembershipOut(id=d.id, department_id=d.department_id,
                                              department=names.get(d.department_id, ""),
                                              joined_on=date.fromisoformat(d.joined_on), left_on=parse(d.left_on))
@@ -354,7 +363,7 @@ def _unique(s: Session, column, value: str | None, own_id: int | None, code: str
 
 def _default_mandate_ref(s: Session, m: Member) -> None:
     """With bank data but no mandate reference: M-<member number> (numbers are never reused), else M-ID<id>."""
-    if not m.iban_enc or m.mandate_ref:
+    if not m.iban_enc or m.mandate_ref or not uses_sepa(s):
         return
     candidate = f"M-{m.member_no}" if m.member_no else f"M-ID{m.id}"
     if s.scalar(select(Member.id).where(func.lower(Member.mandate_ref) == candidate.lower(), Member.id != m.id)):
@@ -395,6 +404,8 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
     if "member_no" in given:
         _unique(s, Member.member_no, p.member_no, m.id, "member_no_taken")
         m.member_no = p.member_no
+    if (p.mandate_ref or p.mandate_signed_on) and not uses_sepa(s):
+        raise CommandError("sepa_off", 409)  # a mandate only where the club collects by direct debit
     if "mandate_ref" in given:
         _unique(s, Member.mandate_ref, p.mandate_ref, m.id, "mandate_ref_taken")
         m.mandate_ref = p.mandate_ref
@@ -407,22 +418,45 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
         if bic and not iban.bic_ok(bic):
             raise CommandError("bad_bic", 400, bic)
         m.bic = bic
+    if p.iban and p.account_details:
+        raise CommandError("account_both", 400)
     if "iban" in given:
         value = iban.normalise(p.iban or "")
         if value:
-            problem = iban.problem(value)
+            problem = iban.problem(value, sepa_only=uses_sepa(s))
             if problem:
                 raise CommandError(f"bad_iban_{problem}", 400, iban.masked(value) or value[:4])
         if not demoguard.iban_allowed(value):
             raise CommandError("demo_iban", 400, demoguard.TEST_IBANS[0])
-        m.iban_enc = crypto.encrypt(value)
+        m.iban_enc = crypto.encrypt(value) if value else ""
         m.iban_hint = iban.masked(value)
+        if value:
+            m.account_enc, m.account_hint = "", ""
+    if "account_details" in given:
+        text = account_text(p.account_details or "")
+        if text and demoguard.active():
+            raise CommandError("demo_account", 400)
+        m.account_enc = crypto.encrypt(text) if text else ""
+        m.account_hint = account_masked(text)
+        if text:
+            m.iban_enc, m.iban_hint = "", ""
     if p.departments is not None:
         _set_departments(s, m, p.departments)
     if p.groups is not None:
         _set_groups(s, m, p.groups, new=isinstance(p, MemberCreate))
     if p.contacts is not None:
         _set_contacts(m, p.contacts)
+
+
+def account_text(text: str) -> str:
+    """Free-text account details as stored: one line, no control characters."""
+    return " ".join("".join(ch for ch in text if ch.isprintable()).split())
+
+
+def account_masked(text: str) -> str:
+    """The last four letters or digits, enough to recognise an account: "•••• 6789"; "" for short texts."""
+    tail = "".join(ch for ch in text if ch.isalnum())[-4:]
+    return f"•••• {tail}" if len(tail) == 4 and len(text) > 8 else ("••••" if text else "")
 
 
 def _set_departments(s: Session, m: Member, rows: list[DepartmentMembershipIn]) -> None:
@@ -657,7 +691,7 @@ def member_list(ctx: Context, p: MemberQuery) -> MemberPage:
                        status=status_of(m, day),
                        family=FamilyRef(id=m.family_id, name=families[m.family_id]) if m.family_id in families
                        else None,
-                       departments=deps.get(m.id, []), iban_masked=m.iban_hint) for m in members]
+                       departments=deps.get(m.id, []), iban_masked=m.iban_hint or m.account_hint) for m in members]
     return MemberPage(total=total, items=items)
 
 
@@ -833,6 +867,7 @@ class BankOut(Out):
     bic: str
     mandate_ref: str | None
     mandate_signed_on: date | None
+    account_details: str  # free text (no IBAN)
 
 
 class RejoinIn(In):
@@ -999,11 +1034,12 @@ def member_bank_get(ctx: Context, p: ById) -> BankOut:
     m = _load(ctx.session, p.id)
     check_may_read(ctx, m)
     try:
-        plain = crypto.decrypt(m.iban_enc)
+        plain = crypto.decrypt(m.iban_enc) if m.iban_enc else ""
+        details = crypto.decrypt(m.account_enc) if m.account_enc else ""
     except crypto.InvalidToken as exc:
         raise CommandError("data_key_wrong", 500) from exc
     return BankOut(id=m.id, account_holder=m.account_holder, iban=iban.grouped(plain), bic=m.bic,
-                   mandate_ref=m.mandate_ref, mandate_signed_on=parse(m.mandate_signed_on))
+                   mandate_ref=m.mandate_ref, mandate_signed_on=parse(m.mandate_signed_on), account_details=details)
 
 
 # --- families --------------------------------------------------------------------------------------------------------
