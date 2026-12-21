@@ -19,6 +19,8 @@ export const router = createRouter({
     // the coach's personal link (attendance, address book, messages, statistics, competitions, website); installable
     { path: "/coach", name: "coach", component: () => import("./views/coach/CoachApp.vue") },
     { path: "/admin/login", name: "login", component: () => import("./views/LoginView.vue") },
+    // the participants' anonymous feedback on a session (module "training"): /feedback#<token>
+    { path: "/feedback", name: "feedback", component: () => import("./views/public/FeedbackView.vue") },
     { path: "/join", name: "join", component: () => import("./views/public/JoinView.vue") },
     { path: "/consent", name: "consent", component: () => import("./views/public/ConsentView.vue") },
     { path: "/mail-password", name: "mail-password", component: () => import("./views/public/MailPasswordView.vue") },
@@ -44,6 +46,7 @@ export const router = createRouter({
         { path: "mail/:tab?", name: "mail", component: () => import("./views/mail/MailView.vue"), meta: { right: "club" } },
         { path: "attendance/:tab?", name: "attendance", component: () => import("./views/attendance/AttendanceView.vue"), meta: { right: "attendance" } },
         { path: "competitions/:tab?", name: "competitions", component: () => import("./views/competitions/CompetitionsView.vue"), meta: { right: "competitions" } },
+        { path: "training/:tab?", name: "training", component: () => import("./views/training/TrainingView.vue"), meta: { right: "training" } },
         { path: "pettycash/:tab?", name: "pettycash", component: () => import("./views/pettycash/PettyCashView.vue"), meta: { right: "pettycash" } },
         { path: "coachpay/:tab?", name: "coachpay", component: () => import("./views/coachpay/CoachPayView.vue"), meta: { right: "coachpay" } },
         { path: "homepage/:tab?", name: "homepage", component: () => import("./views/homepage/HomepageView.vue"), meta: { right: "homepage" } },
