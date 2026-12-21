@@ -442,3 +442,47 @@ def test_rights_matrix(admin, role, archive_ok, list_ok, purge_ok, settings_ok):
     if archive_ok:
         archive_it(c, m["id"])
     assert purge(c, m["id"], "Fritz Früher").status_code == expect(purge_ok)
+
+
+# --- the website (homepage module) -----------------------------------------------------------------------------------
+
+def test_hidden_on_the_website(admin):
+    from .test_homepage import agree, data_url, jpeg, ok, resolve, topics
+
+    admin.patch(f"{API}/club/modules", json={"homepage": True})
+    texts = topics(admin, photos=True, contact=True)
+    kept = member(admin, "Paula", "Weg", email="p@x.org")
+    gone = member(admin, "Archie", "Weg", email="a@x.org")
+    for m in (kept, gone):
+        agree(admin, m["id"], texts["contact_public"])
+        agree(admin, m["id"], texts["photos_website"])
+    cal = ok(admin.post(f"{API}/homepage/pages", json={"title": "Calendar", "kind": "calendar"}))
+    admin.post(f"{API}/homepage/status", json={"kind": "page", "id": cal["id"], "status": "published",
+                                               "updated_at": next(p for p in admin.get(f"{API}/homepage/pages")
+                                                                  .json()["items"] if p["id"] == cal["id"])
+                                               ["updated_at"]})
+    event = ok(admin.post(f"{API}/homepage/events", json={"title": "Cup", "start_date": "2099-03-01",
+                                                          "contact_member_id": gone["id"], "publish": True}))
+    photo = ok(admin.post(f"{API}/homepage/photos", json={"large": data_url(jpeg()), "member_ids": [gone["id"]]}))
+    assert ok(resolve(event["path"]))["event"]["contact"]["email"] == "a@x.org"
+    # leaves and is archived
+    with db.session(write=True) as s:
+        s.get(Member, gone["id"]).left_on = day(-1)
+    assert archive_it(admin, gone["id"]).status_code == 200
+    people = admin.get(f"{API}/homepage/people", params={"q": "Weg"}).json()["items"]
+    assert [p["first_name"] for p in people] == ["Paula"]  # contact and tag pickers
+    assert ok(resolve(event["path"]))["event"]["contact"] is None  # no public contact any more
+    r = admin.post(f"{API}/homepage/events", json={"title": "New", "start_date": "2099-04-01",
+                                                   "contact_member_id": gone["id"]})
+    assert r.json()["code"] == "member_archived"
+    r = admin.post(f"{API}/homepage/photos", json={"large": data_url(jpeg()), "member_ids": [gone["id"]]})
+    assert r.json()["code"] == "member_archived"
+    # what was set before stays (the photo still shows the person), also when saved again
+    r = admin.patch(f"{API}/homepage/photos/{photo['id']}", json={"member_ids": [gone["id"], kept["id"]]})
+    assert r.status_code == 200, r.text
+    # deleted for good: the photo tag becomes an unknown person, which keeps the photo off the website
+    assert purge(admin, gone["id"], "Archie Weg").status_code == 200
+    again = next(p for p in admin.get(f"{API}/homepage/photos").json()["items"] if p["id"] == photo["id"])
+    assert not again["allowed"] and None in [b["member_id"] for b in again["blockers"]]
+    with db.session() as s:
+        assert s.get(Member, gone["id"]) is None

@@ -205,7 +205,9 @@ def contacts(s: Session, rows: list[HpEvent]) -> dict[int, PublicContact]:
     """The contacts of these dates that may be shown: members who agreed to be shown as contact."""
     ids = {e.contact_member_id for e in rows if e.contact_member_id}
     ok = {mid for mid, state in consent.contact_consent(s, ids).items() if state == "yes"}
-    people = {m.id: m for m in s.scalars(select(Member).where(Member.id.in_(ok)))} if ok else {}
+    # an archived member is no contact on the website any more (the date shows its free text, if any)
+    people = {m.id: m for m in s.scalars(select(Member).where(Member.id.in_(ok), Member.archived_on.is_(None)))} \
+        if ok else {}
     return {e.id: PublicContact(name=f"{m.first_name} {m.last_name}", email=m.email, phone=m.phone)
             for e in rows if e.contact_member_id and (m := people.get(e.contact_member_id))}
 

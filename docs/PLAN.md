@@ -1,6 +1,6 @@
 # Vereinsverwaltung – Projektplan
 
-Stand: 20.12.2026 · Kristian
+Stand: 21.12.2026 · Kristian
 
 ## Ziel
 
@@ -32,6 +32,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Aufnahmegebühr: Grundbetrag des Vereins und optional je Bereich, je Kategorie; eingezogen mit dem nächsten Beitragslauf (oder bar); Erlass ganz oder teilweise mit Grund; bei Wiedereintritt wieder fällig, außer sie wird erlassen (ergänzt 20.12.2026).
 - Antrag mit SEPA-Mandat wird im Portal auf dem Bildschirm unterschrieben und als PDF abgelegt, ebenso Kündigungen. Anträge und Kündigungen stößt immer der Verein an: per persönlichem Link oder selbst eingetragen, je Fall (ergänzt 20.12.2026).
 - Wiedereintritt: gleicher Datensatz und gleiche Mitgliedsnummer mit neuem Mitgliedszeitraum; frühere Zeiten, Beiträge und Einwilligungen bleiben sichtbar (ergänzt 20.12.2026).
+- Archiv (ergänzt 21.12.2026): frühere Mitglieder archivieren (ausgeblendet, Daten bleiben, Statistik früherer Tage zählt sie), zurückholen, Wiedereintritt holt zurück; Einstellung „Immer archivieren statt löschen“; Aufbewahrungsfrist (Vorgabe 10 Jahre ab Jahresende) mit Hinweis, nie automatisch gelöscht; endgültig löschen nur Vorstand mit eingetipptem Namen.
 
 ### Mitgliederportal und Aufnahme
 

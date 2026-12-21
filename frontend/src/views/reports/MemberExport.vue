@@ -10,6 +10,7 @@ import { api, fetchFile, type FetchedFile, saveFile } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
 import { useAction, useLatest } from "../../composables";
+import { can } from "../../session";
 import { departmentOptions, groupOptions } from "../../structure";
 import type { Structure } from "../../types";
 import type { Job } from "../messages/types";
@@ -195,6 +196,7 @@ const percent = computed(() => (job.value && job.value.total ? Math.round((job.v
             <option value="left">{{ t("members.statusLeft") }}</option>
             <option value="withdrawn">{{ t("members.statusWithdrawn") }}</option>
             <option value="all">{{ t("members.statusAll") }}</option>
+            <option v-if="can('members')" value="archived">{{ t("archive.statusArchived") }}</option>
           </select>
         </label>
         <div v-if="departments.length" class="field">

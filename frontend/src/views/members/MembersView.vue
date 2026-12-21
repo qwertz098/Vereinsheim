@@ -66,10 +66,13 @@ const more = () =>
     total.value = page.total;
   });
 
+// archived members past their retention period: a notice on this start page (nothing is deleted by itself)
+const archiveDue = ref(0);
 onMounted(() =>
   run(async () => {
     structure.value = await api.get<Structure>("/departments");
     await search.now();
+    if (can("members")) archiveDue.value = (await api.get<{ due: number }>("/members/archive/due")).due;
   }),
 );
 </script>
@@ -78,6 +81,7 @@ onMounted(() =>
   <div class="head">
     <h1>{{ t("nav.members") }}</h1>
     <span class="head-actions">
+      <RouterLink v-if="can('members')" class="button" :to="{ name: 'member-archive' }">{{ t("archive.title") }}</RouterLink>
       <RouterLink
         v-if="modules.exports && can('exports')"
         class="button"
@@ -86,6 +90,10 @@ onMounted(() =>
       <RouterLink v-if="can('members')" class="button primary" :to="{ name: 'member', params: { id: 'new' } }">{{ t("members.new") }}</RouterLink>
     </span>
   </div>
+  <p v-if="archiveDue" class="note warn archive-due" role="status">
+    {{ t("archive.dueCount", archiveDue) }}
+    <RouterLink :to="{ name: 'member-archive', query: { due: 'true' } }">{{ t("archive.showDue") }}</RouterLink>
+  </p>
   <div class="filters card">
     <input v-model="filter.q" type="search" class="q" :placeholder="t('members.searchPlaceholder')" :aria-label="t('common.search')" />
     <select v-model="filter.status" :aria-label="t('members.status')">
@@ -186,6 +194,9 @@ onMounted(() =>
 }
 .filters > .q {
   flex: 3 1 240px;
+}
+.archive-due {
+  margin: 0 0 12px;
 }
 .count {
   margin: 10px 2px;

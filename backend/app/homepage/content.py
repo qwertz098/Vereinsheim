@@ -243,6 +243,11 @@ def set_tags(s: Session, photo: HpPhoto, member_ids: list[int], group_ids: list[
         raise CommandError("unknown_member", 400, min(outside))
     current = {t.member_id: t for t in s.scalars(select(HpPhotoTag).where(HpPhotoTag.photo_id == photo.id))
                if t.member_id is not None}
+    # an archived member is not tagged anew (a tag from before stays: the photo still shows the person)
+    archived = s.scalar(select(Member.archived_on).where(Member.id.in_(set(member_ids) - set(current)),
+                                                         Member.archived_on.is_not(None)).limit(1))
+    if archived is not None:
+        raise CommandError("member_archived", 409, archived)
     for mid, tag in current.items():
         if mid not in wanted:
             s.delete(tag)
@@ -384,8 +389,11 @@ def event_outs(s: Session, events: Sequence[HpEvent], member_id: int | None = No
 def apply_event(s: Session, e: HpEvent, p: EventFields) -> None:
     """Set the fields of a date (new ones get a slug and a short code); its old address keeps leading to it."""
     check_department(s, p.department_id)
-    if p.contact_member_id is not None and s.get(Member, p.contact_member_id) is None:
+    contact = s.get(Member, p.contact_member_id) if p.contact_member_id is not None else None
+    if p.contact_member_id is not None and contact is None:
         raise CommandError("unknown_member", 400, p.contact_member_id)
+    if contact is not None and contact.archived_on is not None and contact.id != e.contact_member_id:
+        raise CommandError("member_archived", 409, contact.archived_on)  # archived members are chosen nowhere
     idx = paths.Index(s)
     old = idx.event_path(e) if e.id else None
     with s.no_autoflush:

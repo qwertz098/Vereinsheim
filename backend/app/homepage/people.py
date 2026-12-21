@@ -32,7 +32,7 @@ def search(s: Session, q: str, limit: int, group_ids: set[int] | None = None) ->
     if not words:
         return People(items=[])
     day = today().isoformat()
-    query = select(Member).where(member_current(day))
+    query = select(Member).where(member_current(day), Member.archived_on.is_(None))  # never an archived member
     if group_ids is not None:
         query = query.where(Member.id.in_(select(MemberGroup.member_id).where(MemberGroup.group_id.in_(group_ids),
                                                                               group_current(day))))

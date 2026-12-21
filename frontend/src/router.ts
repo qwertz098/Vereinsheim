@@ -30,6 +30,7 @@ export const router = createRouter({
       children: [
         { path: "", name: "admin-home", redirect: { name: "members" } },
         { path: "members", name: "members", component: () => import("./views/members/MembersView.vue"), meta: { right: "members.read" } },
+        { path: "members/archive", name: "member-archive", component: () => import("./views/members/ArchiveView.vue"), meta: { right: "members" } },
         { path: "members/:id", name: "member", component: () => import("./views/members/MemberEdit.vue"), meta: { right: "members.read" } },
         { path: "families", name: "families", component: () => import("./views/members/FamiliesView.vue"), meta: { right: "members.read" } },
         { path: "structure", name: "structure", component: () => import("./views/members/StructureView.vue"), meta: { right: "members.read" } },

@@ -14,7 +14,7 @@ from PIL import Image
 from app.commands import CommandError
 from app.homepage import content, design, images, markdown
 from app.homepage.ics import calendar
-from tests.conftest import make_client
+from tests.conftest import delete_member, make_client
 
 PUBLIC = {"X-Vereinsheim-Site": "public"}
 
@@ -354,7 +354,7 @@ def test_deleted_member_blocks_until_removed(site):
     agree(site, m, texts["photos_website"])
     photo = upload(site, member_ids=[m])
     assert photo["allowed"]
-    assert site.delete(f"/api/v1/members/{m}").status_code == 200
+    assert delete_member(site, m).status_code == 200
     again = site.get("/api/v1/homepage/photos").json()["items"][0]
     assert not again["allowed"] and again["blockers"][0]["member_id"] is None
     fixed = site.patch(f"/api/v1/homepage/photos/{photo['id']}", json={"drop_unknown": True, "no_people": True})
@@ -756,7 +756,7 @@ def test_coach_can_drop_unknown_tags(site):
     call = coach_client(made["path"].split("#", 1)[1])
     p = ok(call("post/save", title="Mine", department_id=football))
     photo = ok(call("photo/upload", post_id=p["id"], large=data_url(jpeg()), member_ids=[kid]))
-    site.delete(f"/api/v1/members/{kid}")
+    delete_member(site, kid)
     fixed = ok(call("photo/update", id=photo["id"], drop_unknown=True, no_people=True))
     assert fixed["tags"] == [] and fixed["allowed"]
 

@@ -58,6 +58,8 @@ export interface Member {
   notice_on: string | null;
   left_on: string | null;
   withdrawn_on: string | null; // withdrawn before the membership began: it never took effect
+  archived_on: string | null; // archived: hidden from lists, searches and messages (backend archive.py)
+  retention_due: boolean; // archived and past the retention period: may be deleted for good
   status: Status;
   cancellation_id: number | null; // the signed cancellation behind notice_on/left_on/withdrawn_on
   earlier: { id: number; joined_on: string; notice_on: string | null; left_on: string }[];

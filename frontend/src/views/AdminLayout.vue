@@ -68,14 +68,16 @@ async function logout(): Promise<void> {
         <RouterLink v-if="can('members')" :to="{ name: 'consents' }">{{ t("nav.consents") }}</RouterLink>
         <RouterLink v-if="modules.mail && can('club')" :to="{ name: 'mail' }">{{ t("nav.mail") }}</RouterLink>
         <RouterLink v-if="modules.homepage && can('homepage')" :to="{ name: 'homepage' }">{{ t("nav.homepage") }}</RouterLink>
-        <RouterLink :to="{ name: 'settings' }"><WbIcon name="settings" /> {{ t("nav.settings") }}</RouterLink>
+        <RouterLink :to="{ name: 'settings' }" :title="t('nav.settings')" :aria-label="t('nav.settings')">
+          <WbIcon name="settings" /> <span class="help-text">{{ t("nav.settings") }}</span>
+        </RouterLink>
       </nav>
       <span class="spacer" />
-      <a class="help" :href="helpUrl" target="_blank" rel="noopener" :title="t('nav.helpTitle')">
-        <WbIcon name="help" /> {{ t("nav.help") }}
+      <a class="help" :href="helpUrl" target="_blank" rel="noopener" :title="t('nav.helpTitle')" :aria-label="t('nav.help')">
+        <WbIcon name="help" /> <span class="help-text">{{ t("nav.help") }}</span>
       </a>
       <LanguageSwitch />
-      <span class="who muted">{{ me?.name || me?.login }}</span>
+      <span class="who muted" :title="me?.name || me?.login">{{ me?.name || me?.login }}</span>
       <button v-if="!demo.demo" type="button" :title="t('nav.logout')" @click="logout">{{ t("nav.logout") }}</button>
     </header>
     <main class="content">
@@ -161,6 +163,41 @@ nav a.router-link-active {
   max-width: 1100px;
   margin: 0 auto;
   padding: 16px;
+}
+/* Desktop: one row. The menu wraps inside its own box when it is long, so the help link, language and the user's
+   name stay together at the right instead of the name falling onto a line of its own; the help link shows only
+   its icon where the row is tight. */
+@media (min-width: 720px) {
+  .top {
+    flex-wrap: nowrap;
+  }
+  nav {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .spacer {
+    flex: 0 0 0;
+  }
+  nav a {
+    padding: 6px 8px;
+  }
+  .brand,
+  .help,
+  .who {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .who {
+    max-width: 14em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (min-width: 720px) and (max-width: 1399px) {
+  /* help and settings: icon only, the name stays as title and label */
+  .help-text {
+    display: none;
+  }
 }
 @media (max-width: 719px) {
   .who {

@@ -7,6 +7,7 @@ import { api, ApiError } from "../../api";
 import CopyLink from "../../components/CopyLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
+import TypedConfirm from "../../components/TypedConfirm.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { LOCALES } from "../../i18n";
@@ -130,6 +131,7 @@ function adopt(m: Member | null): void {
   rejoinAsk.value = false;
   undoAsk.value = false;
   editEarlier.value = false;
+  deleteAsk.value = false;
 }
 
 async function load(): Promise<void> {
@@ -151,6 +153,7 @@ async function loadAround(): Promise<void> {
   if (isNew.value) return;
   if (can("members")) consentAnswers.value = (await api.get<{ items: ConsentAnswer[] }>(`/members/${route.params.id}/consents`)).items;
   if (can("members.read")) await loadDocs();
+  await loadArchiveSettings();
   if (modules.fees && can("fees")) await loadAdmissions();
 }
 
@@ -300,14 +303,36 @@ async function save(): Promise<void> {
   if (isNew.value) await router.replace({ name: "member", params: { id: saved.id } });
 }
 
-async function remove(): Promise<void> {
+// Archive and delete (backend archive.py): former members are archived; deleting for good is the board's, with the
+// name typed again, unless the setting "always archive" makes the delete button archive.
+const alwaysArchive = ref(false);
+const deleteAsk = ref(false);
+const archivable = computed(() => loaded.value?.status === "left" || loaded.value?.status === "withdrawn");
+async function loadArchiveSettings(): Promise<void> {
+  alwaysArchive.value = (await api.get<{ always_archive: boolean }>("/members/archive/settings")).always_archive;
+}
+
+async function archiveMember(): Promise<void> {
   const m = loaded.value;
-  if (!m || !confirm(t("members.confirmDelete", [`${m.first_name} ${m.last_name}`]))) return;
-  await run(() => api.del(`/members/${m.id}`));
-  if (!error.value) {
-    snapshot.value = JSON.stringify(form.value); // nothing left to lose
-    await router.replace({ name: "members" });
-  }
+  if (!m) return;
+  const answered = await run(() => api.post(`/members/${m.id}/archive`));
+  if (answered) adopt(await api.get<Member>(`/members/${m.id}`));
+}
+
+async function unarchive(): Promise<void> {
+  const m = loaded.value;
+  if (!m) return;
+  const answered = await run(() => api.post(`/members/${m.id}/unarchive`));
+  if (answered) adopt(await api.get<Member>(`/members/${m.id}`));
+}
+
+async function remove(typed: string): Promise<void> {
+  const m = loaded.value;
+  if (!m) return;
+  const res = await run(() => api.del<{ archived: boolean }>(`/members/${m.id}`, { confirm: typed }));
+  if (!res) return;
+  snapshot.value = JSON.stringify(form.value); // nothing left to lose
+  await router.replace({ name: "members" });
 }
 
 async function showIban(): Promise<void> {
@@ -458,6 +483,14 @@ watch(
   </div>
   <ErrorNote v-if="!form" :error="error" />
   <form v-if="form" class="stack" @submit.prevent="save">
+    <section v-if="loaded?.archived_on" class="card archived-note" role="status">
+      <p>{{ t("archive.archivedNote", [formatDay(loaded.archived_on, locale)]) }}</p>
+      <p v-if="loaded.retention_due" class="warn">{{ t("archive.dueNote") }}</p>
+      <div class="actions">
+        <button v-if="can('members')" type="button" :disabled="busy" @click="unarchive">{{ t("archive.unarchive") }}</button>
+        <RouterLink v-if="can('members')" :to="{ name: 'member-archive' }">{{ t("archive.open") }}</RouterLink>
+      </div>
+    </section>
     <section class="card stack">
       <h2>{{ t("members.person") }}</h2>
       <div class="fields">
@@ -830,12 +863,26 @@ watch(
       <textarea v-model="form.notes" rows="3" maxlength="4000" />
     </section>
 
-    <section v-if="!isNew && can('members')" class="card danger-zone">
-      <span class="muted">{{ t("members.deleteHint") }}</span>
-      <button type="button" class="danger" @click="remove">{{ t("members.delete") }}</button>
+    <section v-if="!isNew && can('members') && !loaded?.archived_on" class="card stack">
+      <div class="danger-zone">
+        <span class="muted">{{ archivable ? t("archive.archiveHint") : t("archive.archiveCurrentHint") }}</span>
+        <button type="button" :disabled="busy || !archivable || dirty" @click="archiveMember">{{ t("archive.archive") }}</button>
+      </div>
+      <div v-if="!alwaysArchive" class="danger-zone">
+        <span class="muted">{{ can("members.delete") ? t("members.deleteHint") : t("archive.deleteBoardOnly") }}</span>
+        <button v-if="can('members.delete') && !deleteAsk" type="button" class="danger" @click="deleteAsk = true">{{ t("members.delete") }}</button>
+      </div>
+      <p v-else class="muted small">{{ t("archive.alwaysArchiveOn") }}</p>
+      <TypedConfirm
+        v-if="deleteAsk && loaded"
+        :name="`${loaded.first_name} ${loaded.last_name}`"
+        :busy="busy"
+        @confirm="remove"
+        @cancel="deleteAsk = false"
+      />
     </section>
 
-    <div v-if="can('members') || can('bank.write') || fee" class="savebar">
+    <div v-if="(can('members') || can('bank.write') || fee) && !loaded?.archived_on" class="savebar">
       <ErrorNote :error="error" />
       <p v-if="done && !dirty" class="note ok">{{ t("common.saved") }}</p>
       <div class="actions">
@@ -972,6 +1019,12 @@ h3 {
   align-items: center;
   flex-wrap: wrap;
   margin-top: 8px;
+}
+.archived-note {
+  background: color-mix(in srgb, var(--warn, #a86400) 12%, var(--panel));
+}
+.archived-note p {
+  margin: 0 0 8px;
 }
 .danger-zone {
   display: flex;
