@@ -1,0 +1,337 @@
+"""Properties of the whole command registry, checked for every command, so a command added later is covered without
+a test of its own: rights, the public/admin split, CSRF, audit without values, error texts, modules, no 500s.
+
+The expected answers are generated from `app/roles.py` and `app/modules.py`; the only hand-written lists here are the
+classifications a new command or tag must be put into on purpose (an unknown one fails the test)."""
+
+import inspect
+import re
+from pathlib import Path
+
+import pytest
+
+from app import db, i18n, modules, roles
+from app.commands import REGISTRY, CommandError, Context
+from app.main import load_commands
+
+from .conftest import make_client
+
+load_commands()
+ADMIN_COMMANDS = sorted((c for c in REGISTRY.values() if c.access == "admin"), key=lambda c: c.name)
+PUBLIC_COMMANDS = sorted((c for c in REGISTRY.values() if c.access != "admin"), key=lambda c: c.name)
+PW = "long enough pass"
+
+# A value for each path parameter that names nothing (so allowed calls end in 404/409/422, not in a change).
+PATH_VALUES = {"id": "999999", "member_id": "999999", "document_id": "999999", "recipient_id": "999999",
+               "name": "nothing.vhbak", "topic": "nothing"}
+
+
+def url(cmd, **values: str) -> str:
+    path = cmd.path
+    for name in re.findall(r"{(\w+)}", path):
+        path = path.replace("{" + name + "}", values.get(name, PATH_VALUES[name]))
+    return "/api/v1" + path
+
+
+def call(client, cmd, *, bogus: bool = True, **kw):
+    """The command over HTTP with an input field that does not exist: refused before it runs (422) unless the
+    caller lacks the right (403, checked first) or the site/session (404/401)."""
+    if cmd.method == "GET":
+        return client.request(cmd.method, url(cmd), params={"no_such_field": "1"} if bogus else None, **kw)
+    return client.request(cmd.method, url(cmd), json={"no_such_field": 1} if bogus else {}, **kw)
+
+
+def account(admin, login: str, role_list: list[str]):
+    r = admin.post("/api/v1/admin-users", json={"login": login, "password": PW, "roles": role_list})
+    assert r.status_code == 200, r.text
+    c = make_client()
+    assert c.post("/api/v1/auth/login", json={"login": login, "password": PW}).status_code == 200
+    c.headers["X-Vereinsheim"] = "1"
+    return c
+
+
+# --- declarations -----------------------------------------------------------------------------------------------------
+
+def test_every_command_is_declared_consistently():
+    for cmd in REGISTRY.values():
+        assert cmd.right in roles.RIGHTS, cmd.name
+        assert cmd.path.startswith("/public/") == (cmd.access != "admin"), cmd.name
+        assert cmd.access in ("public", "admin", "link"), cmd.name
+        assert cmd.method in ("GET", "POST", "PATCH", "PUT", "DELETE"), cmd.name
+        assert set(re.findall(r"{(\w+)}", cmd.path)) <= set(cmd.input.model_fields), cmd.name
+        assert set(re.findall(r"{(\w+)}", cmd.path)) <= set(PATH_VALUES), f"{cmd.name}: add a value to PATH_VALUES"
+        assert cmd.input.model_config.get("extra") == "forbid", f"{cmd.name}: input must refuse unknown fields"
+        for tag in cmd.tags:
+            assert tag in roles.TAG_RIGHTS, f"{cmd.name}: tag {tag} has no rights in roles.TAG_RIGHTS"
+
+
+def test_decisions_about_roles_hold():
+    """The rights Kristian chose (decisions 2026-12-20, "Rollen mit Rechten"), as a table of what each role may."""
+    may = {role: roles.RIGHTS_OF_ROLE[role] for role in roles.ROLES}
+    assert "backup" not in may["board"]  # "Vorstand umfasst Sicherungen nicht"
+    assert may["backup"] == {roles.ANY, "backup"}
+    assert {"fees", "bank", "bank.write", "members.read"} <= may["treasurer"] and "members" not in may["treasurer"]
+    assert "bank" not in may["messages"] and "members.read" in may["messages"]
+    assert "fees" not in may["members"] and "messages" not in may["members"]
+    for cmd in REGISTRY.values():
+        if cmd.tags[0] in ("mail", "admins", "settings", "setup") and cmd.access == "admin":
+            assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
+        if cmd.tags[0] == "backup":
+            assert cmd.right == "backup", cmd.name
+
+
+# --- rights, sites and sessions over HTTP ----------------------------------------------------------------------------
+
+def test_role_matrix_for_every_command(admin):
+    """Each role (and an account without roles, and an API token) calls every administration command: refused with
+    403 exactly when roles.py says so, before the input is read."""
+    callers = {role: account(admin, f"r-{role}", [role]) for role in roles.ROLES}
+    callers["none"] = account(admin, "r-none", [])
+    token = admin.post("/api/v1/api-tokens", json={"name": "t", "roles": ["treasurer"]}).json()["token"]
+    bot = make_client()
+    bot.headers["Authorization"] = f"Bearer {token}"
+    callers["token:treasurer"] = bot
+    wrong = []
+    for who, c in callers.items():
+        role_list = [] if who == "none" else [who.split(":")[-1]]
+        rights = roles.rights_of(role_list)
+        for cmd in ADMIN_COMMANDS:
+            r = call(c, cmd)
+            refused = r.status_code == 403 and r.json().get("code") == "forbidden"
+            if refused == roles.allows(rights, cmd.right) or r.status_code >= 500:
+                wrong.append((who, cmd.name, r.status_code, r.json().get("code")))
+    assert wrong == []
+
+
+def test_admin_routes_refuse_the_public_site(admin):
+    """Caddy marks requests of the public site; no administration route answers them, signed in or not, with or
+    without input (404 as if the route did not exist)."""
+    for cmd in ADMIN_COMMANDS:
+        for bogus in (True, False):
+            r = call(admin, cmd, bogus=bogus, headers={"X-Vereinsheim-Site": "public"})
+            assert r.status_code == 404 and r.json()["code"] == "not_found", (cmd.name, r.status_code)
+    for path in ("/api/v1/auth/login", "/api/v1/auth/setup"):
+        assert admin.post(path, json={}, headers={"X-Vereinsheim-Site": "public"}).status_code == 404
+    # neither from outside the administration networks
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    far = TestClient(create_app(), client=("203.0.113.9", 40000), cookies=admin.cookies)
+    far.headers["X-Vereinsheim"] = "1"
+    for cmd in ADMIN_COMMANDS:
+        assert call(far, cmd).status_code == 404, cmd.name
+
+
+def test_public_routes_answer_on_the_public_site(client):
+    """Public and link routes are reached through the public site (only /api/v1/public/* passes Caddy): none needs a
+    session, and link routes refuse a made-up token as an invalid link, not as a missing route."""
+    public = {"X-Vereinsheim-Site": "public"}
+    spec = client.get("/api/openapi.json").json()
+    for path, ops in spec["paths"].items():
+        for op in ops.values():
+            cmd = REGISTRY.get(op.get("operationId", ""))
+            if cmd is not None:
+                assert path.startswith("/api/v1/public/") == (cmd.access != "admin"), path
+    for cmd in PUBLIC_COMMANDS:
+        if cmd.method == "GET":
+            r = client.get(url(cmd), headers=public)
+            # the same answer as on the administration site (logo and icon: 404 until the club has one)
+            same = client.get(url(cmd))
+            assert (r.status_code, r.content) == (same.status_code, same.content), cmd.name
+            assert r.status_code == (404 if cmd.name in ("mail_autoconfig", "club_logo", "club_icon") else 200), \
+                (cmd.name, r.status_code)
+        else:
+            r = client.request(cmd.method, url(cmd), json={"token": "x" * 43}, headers=public)
+            assert r.status_code in (404, 409, 422), (cmd.name, r.status_code)
+            assert r.json()["code"] in ("link_invalid", "invalid_input", "module_off"), (cmd.name, r.json())
+
+
+def test_changing_commands_need_the_csrf_header(admin):
+    """With the session cookie every changing request needs X-Vereinsheim: 1, which another site cannot send."""
+    del admin.headers["X-Vereinsheim"]
+    for cmd in ADMIN_COMMANDS:
+        r = call(admin, cmd)
+        if cmd.method == "GET":
+            assert r.json().get("code") != "csrf", cmd.name
+        else:
+            assert r.status_code == 403 and r.json()["code"] == "csrf", (cmd.name, r.status_code)
+
+
+def test_no_command_answers_500_to_empty_or_odd_input(admin):
+    """Every command with an empty input, an input it does not know and made-up ids answers with an error of its
+    own (4xx) or works; never 500. Runs on an empty database, so lists and overviews of nothing are covered too."""
+    admin.patch("/api/v1/club/modules", json={"mail": True})  # its commands get past the module check
+    failed = []
+    for cmd in [*ADMIN_COMMANDS, *PUBLIC_COMMANDS]:
+        for bogus in (False, True):
+            r = call(admin, cmd, bogus=bogus)
+            if r.status_code >= 500:
+                failed.append((cmd.name, bogus, r.status_code))
+    assert failed == []
+
+
+def test_every_list_works_on_an_empty_database(admin):
+    """The first start: every GET without required input answers 200 (or 409 for a module that is off)."""
+    for cmd in ADMIN_COMMANDS:
+        if cmd.method != "GET" or "{" in cmd.path:
+            continue
+        if any(f.is_required() for f in cmd.input.model_fields.values()):
+            continue
+        r = admin.get(url(cmd))
+        expected = 409 if cmd.tags[0] == "mail" else 200  # mail is off by default
+        assert r.status_code == expected, (cmd.name, r.status_code, r.text[:200])
+
+
+# --- audit log --------------------------------------------------------------------------------------------------------
+
+# Changing commands that write no audit entry, each with its reason. A new one must be added here on purpose.
+NOT_AUDITED = {
+    "application_list": "a read; the GET clears old sign-ups (housekeeping)",
+    "join_link_list": "a read; the GET clears used links (housekeeping)",
+    "member_import": "each member it makes is audited as member_create",
+    "member_import_preview": "reads the file, changes nothing",
+    "setup_preview": "reads the file, changes nothing",
+    "backup_repo_test": "tries the connection, changes nothing in the data",
+    "message_preview": "lists the recipients, changes nothing",
+}
+
+
+def _audits_by_hand(cmd) -> bool:
+    source = inspect.getsource(cmd.handler)
+    return bool(re.search(r"\baudit\(|_commit\(ctx|run\(ctx, \"", source))
+
+
+def test_every_change_is_audited():
+    missing = []
+    for cmd in REGISTRY.values():
+        changes = cmd.method != "GET" or cmd.write
+        if not changes or cmd.audit or cmd.name in NOT_AUDITED or _audits_by_hand(cmd):
+            continue
+        if cmd.access != "admin" and cmd.method == "POST" and cmd.name.endswith("_page"):
+            continue  # link pages are reads sent as POST (the token goes in the body, never in the address)
+        missing.append(cmd.name)
+    assert missing == [], "audit these commands or explain in NOT_AUDITED"
+    assert set(NOT_AUDITED) <= set(REGISTRY), "NOT_AUDITED names commands that are gone"
+
+
+def test_audit_entries_hold_field_names_never_values(admin):
+    """The audit log of a busy session (members with bank data, families, structure, fees, consents, accounts)
+    holds who, which command, a target id and field names; none of the values that were sent."""
+    from tests.test_scenarios import SECRETS, audit_rows, busy_club
+
+    busy_club(admin)
+    rows = audit_rows()
+    assert len(rows) > 10
+    for row in rows:
+        blob = f"{row.target} {row.detail}"
+        for value in SECRETS:
+            assert value not in blob, (row.command, value)
+
+
+# --- texts ------------------------------------------------------------------------------------------------------------
+
+def _app_source() -> str:
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(Path(__file__).parents[1].glob("app/*.py")))
+
+
+def test_every_error_code_has_a_text_in_every_language():
+    src = _app_source()
+    codes = set(re.findall(r'(?:CommandError|Error|_fail|_refuse|fail|refuse)\(\s*"([a-z][a-z0-9_]+)"', src))
+    codes = {c for c in codes if not c.startswith("vh_")}  # pydantic's own errors, mapped to val_* below
+    codes |= set(re.findall(r'message\(\s*"([a-z0-9_]+)"', src))
+    codes |= {f"val_{c}" for c in re.findall(r'PydanticCustomError\(\s*"vh_([a-z0-9_]+)"', src)}
+    codes |= {code for code, _ in i18n._VALIDATION.values()}
+    assert len(codes) > 150
+    for code in sorted(codes):
+        assert code in i18n.MESSAGES, f"no text for {code}"
+        for lang in i18n.LANGUAGES:
+            assert i18n.MESSAGES[code].get(lang), f"{code} has no {lang}"
+
+
+def test_errors_come_in_the_readers_language(client):
+    for lang, word in (("de", "anmelden"), ("en", "sign in")):
+        r = client.get("/api/v1/members", headers={"Accept-Language": lang})
+        assert word in r.json()["detail"]
+
+
+def test_openapi_builds_and_names_every_route(client):
+    spec = client.get("/api/openapi.json").json()
+    assert spec["openapi"].startswith("3.")
+    ops = {op["operationId"]: op for path in spec["paths"].values() for op in path.values()}
+    assert set(REGISTRY) <= set(ops)
+    for name, cmd in REGISTRY.items():
+        assert ops[name]["summary"] == cmd.summary
+
+
+# --- modules ----------------------------------------------------------------------------------------------------------
+
+# tag -> module whose commands carry it; tags not here belong to the core (never switched off).
+MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "portal", "messages": "messages",
+                 "mail": "mail"}
+CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
+             "system", "jobs", "backup"}
+NOT_BUILT_YET = {"attendance"}  # modules without commands so far
+# Commands of a module tag that answer while it is off, with the reason.
+OPEN_WHEN_OFF = {
+    "mail_autoconfig": "public: answers 404 (no mail server) instead of module_off",
+    "unsubscribe_page": "a link: refuses as an invalid link, telling a stranger nothing",
+    "unsubscribe_confirm": "a link: refuses as an invalid link",
+    "join_page": "a link: refuses as an invalid link",
+    "join_submit": "a link: refuses as an invalid link",
+    "mail_password_page": "a link: refuses as an invalid link",
+    "mail_password_set": "a link: refuses as an invalid link",
+    # consents are core (decisions 2026-12-20); their settings (prefill, keeping sign-ups) stay reachable
+    "portal_settings": "holds the consent settings, which are core",
+    "portal_settings_update": "holds the consent settings, which are core",
+}
+
+
+def test_every_tag_is_core_or_a_module():
+    for cmd in REGISTRY.values():
+        assert cmd.tags[0] in CORE_TAGS | set(MODULE_OF_TAG), f"{cmd.name}: classify tag {cmd.tags[0]}"
+    with_commands = set(MODULE_OF_TAG.values())
+    assert set(modules.MODULES) == with_commands | NOT_BUILT_YET
+
+
+@pytest.mark.parametrize("module", sorted(set(MODULE_OF_TAG.values())))
+def test_module_commands_refuse_when_switched_off(admin, module):
+    """With the module off, each of its commands stops at modules.require before it looks at its input (the input
+    here is empty and unvalidated, so anything that runs before the check fails the test)."""
+    admin.patch("/api/v1/club/modules", json={m: m != module for m in modules.MODULES})
+    wrong = []
+    for cmd in REGISTRY.values():
+        if MODULE_OF_TAG.get(cmd.tags[0]) != module:
+            continue
+        with db.session(write=True) as s:
+            ctx = Context(session=s, actor="test")
+            try:
+                given = {"token": "x" * 43} if "token" in cmd.input.model_fields else {}
+                cmd.handler(ctx, cmd.input.model_construct(**given))
+                if cmd.name not in OPEN_WHEN_OFF:
+                    wrong.append((cmd.name, "ran"))
+            except CommandError as exc:
+                ok = exc.code == "module_off" or (cmd.name in OPEN_WHEN_OFF and exc.code in ("link_invalid",
+                                                                                            "not_found"))
+                if not ok:
+                    wrong.append((cmd.name, exc.code))
+            except Exception as exc:  # noqa: BLE001 - anything else ran before the module check
+                wrong.append((cmd.name, type(exc).__name__))
+            s.rollback()
+    assert wrong == []
+    # over HTTP: 409 module_off for the administration commands (with valid ids, input or not)
+    for cmd in REGISTRY.values():
+        if MODULE_OF_TAG.get(cmd.tags[0]) == module and cmd.access == "admin" and cmd.method == "GET" \
+                and cmd.name not in OPEN_WHEN_OFF \
+                and "{" not in cmd.path and not any(f.is_required() for f in cmd.input.model_fields.values()):
+            r = admin.get(url(cmd))
+            assert r.status_code == 409 and r.json()["code"] == "module_off", (cmd.name, r.status_code)
+
+
+def test_core_commands_work_with_every_module_off(admin):
+    admin.patch("/api/v1/club/modules", json={m: False for m in modules.MODULES})
+    for cmd in ADMIN_COMMANDS:
+        if cmd.tags[0] in CORE_TAGS and cmd.method == "GET" and "{" not in cmd.path \
+                and not any(f.is_required() for f in cmd.input.model_fields.values()):
+            r = admin.get(url(cmd))
+            assert r.status_code == 200, (cmd.name, r.status_code, r.text[:200])
