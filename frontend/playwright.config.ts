@@ -1,9 +1,13 @@
+import { existsSync } from "node:fs";
+
 import { defineConfig, devices } from "@playwright/test";
 
-// Browser end-to-end tests (./ci.sh e2e). They use the Chrome installed on the machine (no browser download):
-// E2E_CHROME names it, default /usr/bin/google-chrome. e2e/global-setup.ts starts the server with the built web app
-// (npm run build first) on a free port with a throwaway data folder.
-const executablePath = process.env.E2E_CHROME ?? "/usr/bin/google-chrome";
+// Browser end-to-end tests (part of ./ci.sh; alone: ./ci.sh e2e). They use the Chrome installed on the machine, no
+// browser download: E2E_CHROME names a browser, else /usr/bin/google-chrome (Linux, GitHub's runners), else
+// Playwright's "chrome" channel finds the installed Google Chrome (Windows, macOS). e2e/global-setup.ts starts the
+// server with the built web app (npm run build first) on a free port with a throwaway data folder.
+const executablePath = process.env.E2E_CHROME ?? (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : "");
+const browser = executablePath ? { launchOptions: { executablePath, args: ["--no-sandbox"] } } : { channel: "chrome" };
 
 export default defineConfig({
   testDir: "e2e",
@@ -15,7 +19,7 @@ export default defineConfig({
   timeout: 30_000,
   use: {
     ...devices["Desktop Chrome"],
-    launchOptions: { executablePath, args: ["--no-sandbox"] },
+    ...browser,
     trace: "retain-on-failure",
   },
 });

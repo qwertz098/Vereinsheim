@@ -1,9 +1,23 @@
 #!/usr/bin/env bash
 # All checks before a push (Konventionen, section 8; CI runs by hand only). Needs uv and Node LTS.
-#   ./ci.sh          backend and frontend
-#   ./ci.sh image    also build the image and check it (starts, health, no compiler inside)
+#   ./ci.sh          backend, docs, frontend and the browser tests (e2e)
+#   ./ci.sh e2e      only the browser tests (builds the web app first)
+#   ./ci.sh image    everything, then build the image and check it (starts, health, no compiler inside)
+# The browser tests use the installed Google Chrome (E2E_CHROME names another one); about 20 s.
 set -euo pipefail
 cd "$(dirname "$0")"
+
+e2e() {
+  echo "== e2e"
+  (cd backend && uv sync --frozen --quiet)
+  (cd frontend && npm run e2e)
+}
+
+if [[ "${1:-}" == "e2e" ]]; then
+  (cd frontend && npm ci --silent && npm run build)
+  e2e
+  exit 0
+fi
 # throwaway environments, one per run (several worktrees may run at once)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -39,6 +53,7 @@ echo "== frontend"
   npm test
   npm run build   # includes the i18n and licence checks and the type check
 )
+e2e
 
 if [[ "${1:-}" == "image" ]]; then
   echo "== image"
