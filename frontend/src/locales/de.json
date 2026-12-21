@@ -3300,7 +3300,9 @@
     "coachIntro": "Plane die Einheiten deiner Gruppen und sag danach, wie es gelaufen ist.",
     "plansHeld": "Kein Plan gehalten. | Ein Plan gehalten. | {n} Pläne gehalten.",
     "statsRest": "Mit Rückmeldung: {0}; nicht gehalten (abgesagt oder noch voraus): {1}.",
-    "ledByLabel": "Leitung"
+    "ledByLabel": "Leitung",
+    "keepAsTemplate": "Als Vorlage speichern",
+    "templateName": "Name der Vorlage"
   },
   "feedbackPage": {
     "title": "Wie war das Training?",

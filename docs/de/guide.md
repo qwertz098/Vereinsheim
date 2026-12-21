@@ -863,3 +863,57 @@ Mit dem Modul *Homepage* bekommt ein Wettkampf seinen **Termin im Kalender der W
 - Wird eine Gruppe oder ein Bereich gelöscht, bleiben ihre Wettkämpfe (ohne die Gruppe).
 - Jeder Eintrag steht im Prüfprotokoll mit dem, der ihn gemacht hat (ein Verwaltungskonto oder ein Übungsleiter-Link), und den Namen der Felder, nie mit Ergebnissen oder Namen.
 - Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
+
+## Trainingsplan
+
+Das Modul *Trainingsplan* (Einstellungen › Module, anfangs aus) plant die Einheiten der Anwesenheitslisten: welche Übungen in welchem Abschnitt, wie lange, und danach, wie es gelaufen ist. Übungsleiter planen und melden die Einheiten ihrer Gruppen über ihren Übungsleiter-Link zurück; alles andere machen **Vorstand** und **Mitgliederverwaltung**.
+
+### Übungen
+
+*Trainingsplan › Übungen › Neue Übung*: Titel, Kategorie (die Liste der Einstellungen), übliche Minuten, Intensität, Alter (ab, bis), Bereich, Material, eine Beschreibung in Markdown (**fett**, Listen, Links; kein HTML, keine Bilder von anderen Seiten), Schlagwörter, Links (nur `http://` oder `https://`; Videos werden **verlinkt, nie eingebettet**, damit keine andere Seite erfährt, wer den Plan liest) und ein Bild. Das Bild wird auf dem Server neu erstellt (höchstens 1200 Pixel, ohne Metadaten); am besten eine Skizze des Aufbaus, Personen sollten nicht erkennbar sein. Mit dem Modul *Wettkämpfe* kann eine Übung eine Disziplin nennen. Die Suche findet Wörter in Titel, Material, Kategorie und Schlagwörtern und filtert nach Kategorie und Schlagwort; *Abgeschaltete Übungen zeigen* listet die übrigen. Eine Übung, die ein Plan oder eine Vorlage nutzt, wird abgeschaltet (*In Gebrauch* abhaken) statt gelöscht; Pläne behalten sie.
+
+### Pläne einer Woche
+
+*Trainingsplan › Pläne* zeigt die Einheiten einer Woche (aus den Anwesenheitslisten, mit Pausen und Absagen) für eine Gruppe oder alle, jede mit dem Stand ihres Plans. Eine Einheit antippen, um sie zu planen:
+
+- *Übung suchen* und *„…“ hinzufügen* setzt eine Übung in den Abschnitt, der unter *Hinzufügen zu* gewählt ist (Aufwärmen, Hauptteil, Ausklang oder die Abschnitte der Einstellungen), mit ihren üblichen Minuten; *Freier Teil* fügt einen Teil ohne Übung hinzu (Trinkpause, Besprechung). Minuten und Notiz jedes Teils ändern, mit ↑ ↓ verschieben, mit ✕ entfernen. Die Summe wird gezeigt; ein Hinweis erscheint, wenn die Teile länger dauern als die Einheit.
+- *Letzte Woche übernehmen* holt die Teile desselben wöchentlichen Termins eine Woche vorher (sonst den Plan der Gruppe an dem Tag); *Vorlage übernehmen* die Teile einer Vorlage. Ein Plan mit Teilen wird erst nach *Ersetzen* ersetzt. Die Kopie ist eigenständig: Ändern lässt die Quelle, wie sie ist.
+- *Leitung*: wer die Einheit leitet (Übungsleiter und Helfer der Gruppe an dem Tag); wer über den Link plant, leitet seine Pläne.
+- Oben stehen die Ziele der **Saison** (unten) für diesen Tag.
+- *Andere Zeit planen* plant eine Zeit, die nicht in den Anwesenheitslisten steht (ein Spiel, eine Zusatzeinheit), mit Gruppe, Tag und Uhrzeiten; ohne Anwesenheitslisten ist das der einzige Weg.
+
+Eine abgesagte Einheit bekommt keinen neuen Plan; ein Plan von vor der Absage bleibt, bekommt keine Rückmeldung und zählt als nicht gehalten. Zeiten sind Uhrzeiten des Vereins: Die Sommerzeit verschiebt nichts, und „letzte Woche“ heißt sieben Kalendertage zurück.
+
+### Vorlagen
+
+*Trainingsplan › Vorlagen*: Eine Vorlage hat Namen, Teile und Notiz und gilt für jede Gruppe. Mit einem **wöchentlichen Termin** ist sie dessen Vorlage: Seine Einheiten bieten sie zuerst an. *Als Vorlage speichern* (unter *Pläne*, in einem Plan) speichert einen Plan als neue Vorlage. Wird eine Vorlage gelöscht, bleiben die Pläne daraus.
+
+### Saison
+
+*Trainingsplan › Saison*: je Gruppe **Makrozyklen** (eine Saison, ein Halbjahr) und **Mesozyklen** darin (einige Wochen mit einem Schwerpunkt), jeweils mit Tagen und Zielen. Makrozyklen einer Gruppe überschneiden sich nicht, Mesozyklen eines Makrozyklus auch nicht; ein Makrozyklus lässt sich nicht über seine Mesozyklen hinaus kürzen. Wird ein Makrozyklus gelöscht, gehen seine Mesozyklen mit.
+
+### Rückmeldung
+
+Ab dem Tag der Einheit nimmt *Wie ist es gelaufen?* eine Bewertung von 1 (schlecht) bis 5 (sehr gut), was gut lief und Notizen. Unter *Gemachte Minuten je Teil* nur die Minuten eintragen, die vom Plan abwichen; leer heißt wie geplant. *Rückmeldung zurücknehmen* entfernt sie wieder.
+
+**Rückmeldung der Teilnehmenden** (Einstellung, anfangs aus): *Teilnehmende fragen* erstellt einen kurzen Link für die Einheit, einmal gezeigt zum Kopieren und Teilen mit der Gruppe (Teilnehmende ab dem eingestellten Alter oder ihre Eltern, wie die Einstellung sagt). Die Seite fragt nach einer Bewertung und einem freiwilligen Kommentar, **nicht nach dem Namen**; sie ist anonym: Weder die Adresse des Absenders noch die Uhrzeit werden gespeichert, und jedes Gerät antwortet einmal (erneutes Senden ändert seine Antwort). Kommentare mit Webadressen werden abgelehnt, viele Antworten aus einem Netz innerhalb einer Stunde müssen warten. Der Link bleibt bis zur eingestellten Zahl von Tagen nach der Einheit offen; *Neuer Link* beendet den früheren, *Link schließen* beendet ihn (Antworten bleiben). Schnitt und Kommentare erscheinen erst ab der eingestellten Zahl von Antworten (Vorgabe 3), die Kommentare nach ihrem Text sortiert, nicht nach Eingang. In einer kleinen Gruppe kann ein Kommentar trotzdem auf eine Person zeigen: Das beim Teilen des Links sagen.
+
+### Übungsleiter
+
+Im Übungsleiter-Link listet der Reiter *Training* die Einheiten der Gruppen, die die Person heute leitet, von den eingestellten Tagen zurück bis zu den Tagen voraus (Vorgabe 7 und 14). Übungsleiter planen sie wie der Vorstand (Sammlung, freie Teile, Vorlagen, letzte Woche), geben nach der Einheit Rückmeldung und öffnen, wenn der Verein es erlaubt, den Link für die Teilnehmenden. Planen geht **nur mit Netz**: Ohne Netz wird der Plan nicht gespeichert und bleibt auf dem Bildschirm (anders als bei der Anwesenheit gibt es keine Warteschlange). Wird *Übungsleiter planen … über ihren Link* abgeschaltet, verschwindet der Teil. Ein Übungsleiter-Link funktioniert auch, wenn nur dieses Modul an ist; sind die Anwesenheitslisten aus, entstehen die Links unter *Trainingsplan › Übungsleiter-Links*.
+
+### Statistik
+
+*Trainingsplan › Statistik* für einen Zeitraum, eine Gruppe und eine Übungsleitung:
+
+- **Minuten je Kategorie, Schlagwort und Abschnitt**, geplant und gemacht. Ein Plan zählt, sobald sein Tag gekommen und die Einheit nicht abgesagt ist; *gemacht* zählt nur Pläne mit Rückmeldung. Kategorien und Schlagwörter sind die der Übungen, wie sie jetzt sind; eine Übung mit mehreren Schlagwörtern zählt für jedes; freie Teile zählen als „sonstiges“.
+- **Je Monat**: Pläne, Minuten, die durchschnittliche Bewertung der Übungsleiter und der Teilnehmenden mit der Zahl der Antworten.
+- **Anwesenheit je Gruppe** (mit eingeschalteten Anwesenheitslisten): Einheiten mit eingetragener Anwesenheit, durchschnittlich Anwesende mit und ohne Plan und der Zusammenhang der Bewertung mit der Zahl der Anwesenden (ab 5 Einheiten mit beidem; er zeigt ein Miteinander, keine Ursache).
+- **Je Übungsleiter**: Pläne, mit Rückmeldung, Minuten, durchschnittliche Bewertung.
+
+### Gut zu wissen
+
+- Wird ein Mitglied endgültig **gelöscht**, bleiben die Pläne, die es geleitet hat, mit „(gelöschte Person)“; die Statistik behält sie.
+- Wird eine Gruppe gelöscht, gehen ihre Pläne und ihre Saison mit; wird ein wöchentlicher Termin gelöscht, bleiben seine Pläne als Pläne einer freien Zeit.
+- Jede Änderung steht im Prüfprotokoll mit dem, der sie gemacht hat, und den Namen der Felder, nie mit Texten oder Bewertungen.
+- Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.

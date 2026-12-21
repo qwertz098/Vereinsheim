@@ -79,6 +79,12 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   personal bests, seasons; texts in `messages.py`; right "competitions"). Coaches enter their groups' results through
   the coach link (`coach.py`; `coachlinks.Coach.competition_groups`); results on the website only with the consent
   topic of the template "results_public" (`public.py`); deleted members stay as "(deleted person)" (`core.forget_member`).
+- **Training plan:** module "training" (off by default) in `backend/app/training/` (tables `tr_*` in `schema.py`, appended
+  to migration 1; pure rules in `rules.py`: minutes, the week before, cycles, statistics, correlation; texts in
+  `messages.py`; right "training"). Plans belong to attendance sessions by slot and day or record, or are free;
+  coaches plan through the coach link (`coach.py`, `coachlinks.Coach.training_groups`, online only); participants'
+  anonymous feedback through `/feedback#<token>` (`public.py`, off by default); web app `frontend/src/views/training/`
+  (the plan editor is shared with the coach page).
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in

@@ -3300,7 +3300,9 @@
     "coachIntro": "Plan the sessions of your groups and say afterwards how it went.",
     "plansHeld": "No plan held. | One plan held. | {n} plans held.",
     "statsRest": "With feedback: {0}; not held (cancelled or still ahead): {1}.",
-    "ledByLabel": "Led by"
+    "ledByLabel": "Led by",
+    "keepAsTemplate": "Keep as template",
+    "templateName": "Name of the template"
   },
   "feedbackPage": {
     "title": "How was training?",
