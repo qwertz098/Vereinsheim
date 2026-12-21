@@ -147,7 +147,7 @@ class Member(Base):
         cascade="all, delete-orphan", order_by="MemberDepartment.joined_on")
     earlier: Mapped[list["MemberPeriod"]] = relationship(
         cascade="all, delete-orphan", order_by="MemberPeriod.joined_on")
-    groups: Mapped[list["MemberGroup"]] = relationship(cascade="all, delete-orphan")
+    groups: Mapped[list["MemberGroup"]] = relationship(cascade="all, delete-orphan", order_by="MemberGroup.since")
     contacts: Mapped[list["MemberContact"]] = relationship(cascade="all, delete-orphan", order_by="MemberContact.sort")
 
 
@@ -174,10 +174,16 @@ class MemberDepartment(Base):
 
 
 class MemberGroup(Base):
+    """Membership in a training group from `since` to `until` (inclusive; None: open). Leaving a group ends the row
+    instead of deleting it, so counts for an earlier day stay right (Kristian, 2026-12-21)."""
+
     __tablename__ = "member_group"
-    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"), primary_key=True)
-    group_id: Mapped[int] = mapped_column(ForeignKey("sport_group.id", ondelete="CASCADE"), primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"))
+    group_id: Mapped[int] = mapped_column(ForeignKey("sport_group.id", ondelete="CASCADE"))
     role: Mapped[str] = mapped_column(default="participant")  # participant | coach | helper
+    since: Mapped[str]
+    until: Mapped[str | None] = mapped_column(default=None)
 
 
 class MemberContact(Base):
@@ -443,4 +449,16 @@ class MemberDocument(Base):
     transliterated: Mapped[bool] = mapped_column(default=False)  # names in a script the PDF font lacks
     withdrawn_at: Mapped[str | None] = mapped_column(default=None)  # the cancellation was taken back
     withdrawn_by: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[str] = mapped_column(default=utcnow)
+
+
+class MemberExport(Base):
+    """A member list export (exports.py) built in the background: what was asked (filters and columns, no personal
+    data) and the file, which is fetched once and deleted after an hour at the latest."""
+
+    __tablename__ = "member_export"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    actor: Mapped[str]  # who asked; only they may fetch the file
+    params: Mapped[str] = mapped_column(default="{}")
+    file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id", ondelete="SET NULL"), default=None)
     created_at: Mapped[str] = mapped_column(default=utcnow)

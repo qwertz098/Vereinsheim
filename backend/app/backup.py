@@ -45,7 +45,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
-from . import __version__, backupfile, backupgit, crypto, db, migrations
+from . import __version__, backupfile, backupgit, crypto, db, filestore, migrations, sheets
 from . import settings as club_settings
 from .backupfile import BackupFileError
 from .commands import CommandError, Context, FileResult, NotFound, audit, command
@@ -472,6 +472,7 @@ def write_backup(out_path: Path, passphrase: str | None, progress: Callable[[str
         if progress:
             progress("snapshot", 0)
         backupfile.snapshot(cfg.db_path, snap)
+        _drop_temporary(snap)
         version, _ = backupfile.check_database(snap)
         files_root = cfg.data_dir / "files"
         manifest = backupfile.Manifest(app_version=__version__, schema_version=version, created_at=utcnow(),
@@ -491,6 +492,18 @@ def write_backup(out_path: Path, passphrase: str | None, progress: Callable[[str
         raise
     finally:
         snap.unlink(missing_ok=True)
+
+
+def _drop_temporary(snap: Path) -> None:
+    """Prepared downloads (member exports, fetched once, deleted within the hour) are not part of a backup: their
+    rows go from the snapshot; their files lie in the hidden folder the archive skips."""
+    conn = sqlite3.connect(snap)
+    try:
+        with conn:
+            conn.execute("DELETE FROM member_export")
+            conn.execute(f"DELETE FROM stored_file WHERE location LIKE '{filestore.TEMPORARY}/%'")  # noqa: S608
+    finally:
+        conn.close()
 
 
 def _tree_size(root: Path) -> int:
@@ -755,15 +768,8 @@ def _copy_db(source: Path, target: Path) -> None:
 
 # --- readable export --------------------------------------------------------------------------------------------------
 
-SKIP_TABLES = {"admin_session", "api_token", "personal_link", "sqlite_sequence", "job"}
+SKIP_TABLES = {"admin_session", "api_token", "personal_link", "sqlite_sequence", "job", "member_export"}
 SKIP_COLUMNS = {"password_hash", "token_hash", "submit_hash"}
-_FORMULA = ("=", "+", "-", "@", "\t", "\r")
-
-
-def _cell(value: Any) -> Any:
-    if isinstance(value, str) and value.startswith(_FORMULA):
-        return "'" + value  # spreadsheet programs would run it as a formula
-    return value
 
 
 def write_export(out_path: Path, lang: str, progress: Callable[[int], None] | None = None, note: str = "") -> None:
@@ -800,7 +806,7 @@ def write_export(out_path: Path, lang: str, progress: Callable[[int], None] | No
                                     value = crypto.decrypt(value)
                                 except crypto.InvalidToken:
                                     value = ""
-                            cells.append(_cell(value))
+                            cells.append(sheets.defuse(value))  # no formulas in Excel
                         writer.writerow(cells)
                     z.writestr(f"{table}.csv", buf.getvalue().encode("utf-8"))
                     if progress:

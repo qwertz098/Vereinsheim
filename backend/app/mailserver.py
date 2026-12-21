@@ -40,7 +40,7 @@ from . import crypto, db, mailrules, modules, stalwart
 from . import settings as club_settings
 from .commands import CommandError
 from .dates import today
-from .members import department_current, member_current
+from .members import department_current, group_current, member_current
 from .models import Department, Member, MemberContact, MemberDepartment, MemberGroup, SportGroup, utcnow
 from .structure import Resolver
 
@@ -290,7 +290,8 @@ def resolve(s: Session, cfg: MailConfig, data: MailData) -> Resolved:
     for lst in data.lists:
         if lst.kind == "group":
             ids = [i for i in s.scalars(select(MemberGroup.member_id).where(
-                MemberGroup.group_id == (lst.ref_id or 0), MemberGroup.role.in_(lst.roles))) if i in current]
+                MemberGroup.group_id == (lst.ref_id or 0), MemberGroup.role.in_(lst.roles), group_current(day)))
+                   if i in current]
         elif lst.kind == "department":
             ids = [i for i in s.scalars(select(MemberDepartment.member_id).where(
                 MemberDepartment.department_id == (lst.ref_id or 0), department_current(day))) if i in current]

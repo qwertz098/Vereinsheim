@@ -447,3 +447,52 @@ def test_the_old_clubs_backup_job_is_forgotten(demo_env):
     backup._JOB = backup.Job(kind="backup", ok=True, code="backup_done", finished_at="2026-12-20T03:00:00+00:00")
     demo.reset()
     assert backup.current_job().kind == "" and not backup.current_job().finished_at
+
+
+# --- exports and statistics in the demo ------------------------------------------------------------------------------
+
+
+def test_the_demo_has_group_history_for_the_statistics(demo_env):
+    from app.models import MemberGroup
+
+    c = _client()
+    with db.session() as s:
+        ended = list(s.scalars(select(MemberGroup).where(MemberGroup.until.is_not(None))))
+    assert len(ended) == 5 and all(g.since <= g.until for g in ended)
+    first_day = min(g.since for g in ended)
+    switch = max(g.until for g in ended)
+    early = c.get("/api/v1/statistics", params={"as_of": first_day}).json()
+    now = c.get("/api/v1/statistics").json()
+    groups_early = {g["key"]: g["count"] for g in early["by_group"]}
+    groups_now = {g["key"]: g["count"] for g in now["by_group"]}
+    assert groups_early != groups_now and early["years"] and switch < date.today().isoformat()
+    member = next(m for m in c.get("/api/v1/members", params={"limit": 100}).json()["items"]
+                  if m["first_name"] in ("Toni", "Toby"))
+    rows = c.get(f"/api/v1/members/{member['id']}").json()["groups"]
+    assert [r["current"] for r in rows].count(False) == 1 and [r["current"] for r in rows].count(True) == 1
+
+
+def test_exports_work_in_the_demo_and_go_with_a_reset(demo_env):
+    from app import worker
+
+    c = _client()
+    data = config.settings().data_dir
+    job = c.post("/api/v1/exports", json={"columns": ["last_name", "iban"], "format": "xlsx"}).json()
+    assert worker.wait(10)
+    assert c.get(f"/api/v1/jobs/{job['id']}").json()["status"] == "done"
+    temporary = data / "files" / ".temporary"
+    files = [p for p in temporary.iterdir() if p.is_file()]
+    assert len(files) == 1
+    demo._size_cache.clear()
+    size = files[0].stat().st_size
+    before = demo.data_size()
+    files[0].unlink()  # the quota counts the hidden folder too
+    demo._size_cache.clear()
+    assert demo.data_size() == before - size
+    # a second export waits unfetched; a reset clears it
+    c.post("/api/v1/exports", json={"columns": ["last_name"], "format": "csv"})
+    assert worker.wait(10)
+    assert any(temporary.iterdir())
+    demo.reset()
+    assert not temporary.exists() or not any(p.is_file() for p in temporary.rglob("*"))
+    assert c.get("/api/v1/exports/mine").json()["items"] == []

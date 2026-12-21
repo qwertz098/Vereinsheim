@@ -43,6 +43,7 @@ def load_commands() -> None:
     from . import consents as _consents  # noqa: F401
     from . import demo as _demo  # noqa: F401
     from . import documents as _documents  # noqa: F401
+    from . import exports as _exports  # noqa: F401
     from . import feeruns as _feeruns  # noqa: F401
     from . import mailcommands as _mailcommands  # noqa: F401
     from . import member_import as _member_import  # noqa: F401
@@ -52,6 +53,7 @@ def load_commands() -> None:
     from . import portal as _portal  # noqa: F401
     from . import settings as _settings  # noqa: F401
     from . import setup as _setup  # noqa: F401
+    from . import statistics as _statistics  # noqa: F401
     from . import structure as _structure  # noqa: F401
     from . import system as _system  # noqa: F401
     from . import worker as _worker  # noqa: F401

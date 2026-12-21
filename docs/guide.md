@@ -25,7 +25,7 @@
 *New member*: first name, last name and the joining date are enough; the member number is the next one unless you type one (a number is never given twice, also not after a member was deleted). Everything else can follow later. Leaving the form with unsaved changes asks first.
 
 - **Departments** (if your club has them) have their own from and until dates within the membership; fees will follow them. Two memberships in the same department may not overlap.
-- **Groups:** a member can be in several groups, in each as participant, coach or helper.
+- **Groups:** a member can be in several groups, in each as participant, coach or helper, *since* a day (empty: from the joining day for a new member, else today). *Leave* ends the membership in the group yesterday instead of deleting it; *Earlier groups* shows the history, so statistics and exports for an earlier day stay right. Removing a group the member was added to today takes it out completely (a correction).
 - **Contacts:** parents or guardians of children, emergency contacts and others, each with phone and e-mail. *Gets club messages* means messages to the member also go to this contact (for children: to the parents).
 - **WhatsApp:** tick it when the person agreed to messages by WhatsApp; the date of the agreement is kept.
 - **Bank and SEPA mandate:** account holder, IBAN, BIC, mandate reference and the date the mandate was signed. The IBAN is checked (country, length, check digits), stored encrypted and shown masked; *Show IBAN* shows it in full and is noted in the audit log. Type a new IBAN to replace it; *Remove bank data* deletes it when you save. The mandate reference is M-<member number> unless you type one; references are unique, also regardless of case.
@@ -429,5 +429,39 @@ Member data is imported in Vereinsheim, never through the AI: do not paste names
 - Importing the same file again doubles nobody: members already there count as duplicates and are skipped. With *Import possible duplicates too*, a row with the same name, birthday and member number as a member is still never imported twice.
 - Dates as `20.12.2026` or `2026-12-20`, years 1900 to 2100. Without an account holder, the member's own name is taken; check it for children. An IBAN without mandate date is imported, but not debited until the date of the signed mandate is entered; the preview counts these rows.
 - With mobile and landline, the mobile becomes the phone (WhatsApp, text messages) and the landline goes into the notes.
-- Cells that start with `=`, `+`, `-` or `@` are kept as they are.
+- Cells that start with `=`, `+`, `-` or `@` are kept as they are; every export of Vereinsheim defuses them (see *Reports*).
 - Remove a member imported by mistake on their page (*Delete*).
+
+## Reports
+
+Under **Reports** (module *Exports and statistics*, switched on by default under Settings › Modules) are the statistics of the membership, the federation report and the member export. The board, the treasurer and the membership role read the statistics and the report; the board, the treasurer and the membership role export member lists and change the age bands; bank columns only the board and the treasurer.
+
+### Statistics
+
+Choose the day (*As of*, today by default). The page shows the members on that day, the average age, the average years of membership (all periods together) and the average years of the current membership, then:
+
+- **Joins and leaves per year** as a chart and a table, with the members on 1 January of each year. A membership counts as a join in the year it began and as a leave in the year of its last day.
+- **Departments, groups, gender, fee categories, age bands and years of membership**, each as a table with bars. A member in two departments counts in both. Years of membership count all periods together (someone who left for two years and came back keeps the years before); *Years of the current membership* counts only the period since the last joining.
+- **Age distribution** in steps of five years (*As a table* shows the numbers).
+
+Counts on an earlier day are right: Vereinsheim counts the membership periods, so someone who left and joined again counts only for the times they were a member, and departments and groups by their own dates. A withdrawal before the start never counts. *Excel* and *CSV* download the tables (counts only, no names).
+
+**Age bands:** under *Age bands* at the bottom (board and treasurer), as lower bounds separated by commas, starting with 0. The default `0, 7, 15, 19, 27, 41, 61` are the bands of the sports federations: up to 6, 7–14, 15–18, 19–26, 27–40, 41–60, 61 and older.
+
+### Federation report
+
+The table most federations ask for once a year (Bestandserhebung of the Landessportbund): members by age band and gender, for the whole club and for each department, as of 1 January by default. Age counts as *year of the day minus year of birth*, as the federations do (everyone born in 2020 is 7 in the report of 2027); under *Age bands and age counting* you can switch to the exact age on the day and set the report's own bands. Members without a birthday stand in their own row, members without gender in the column *not given*. Download it as Excel (a sheet per department) or CSV.
+
+### Member export
+
+1. **Who:** the same filters as the member list (search, status, department, group) and more: fee category, gender, age from/to, an *As of* day (default today), joined or left between two days, the answer to a consent (*agreed*, or *not agreed* including no answer; needs the membership role) and the order. One file shows one day: status, departments, groups, age and fee category are those of the *As of* day (someone born later has no age). *Export* on the member list opens this page with the list's filters (also the filter of a list import). The number of members is shown at once.
+2. **Columns:** tick the columns. A **preset** sets them at once; *Report to the sports federation* (birth year, gender, department) and *Contact list* come with Vereinsheim. Save your own choice under a name; a preset can be deleted. Bank columns only the board and the treasurer can export. The **IBAN** is masked (`DE89 •••• 3000`) unless *Full IBANs* is ticked, which only the board and the treasurer can.
+3. **File:** Excel (.xlsx), or CSV with UTF-8 (Excel since 2016, LibreOffice) or Windows-1252 (older programs; characters it lacks become `?`), separated by semicolons (German Excel), commas or tabs. Dates are real dates in Excel and `2026-12-20` in CSV.
+4. *Export* prepares the file in the background (with progress for long lists); then *Save file* fetches it. The file lies encrypted on the server only until it is fetched (it is never part of a backup), and only the person who asked for it can fetch it; *Save again* saves it once more while the page is open. After reloading the page, *Exports not saved yet* lists your own files of the last hour; a file that is not fetched is deleted after an hour.
+
+**Good to know**
+
+- No cell is ever run as a formula (a name typed as `=HYPERLINK(…)` in the sign-up portal stays text): in Excel files every text is a text cell; in CSV files, which have no types, a cell that starts with `=`, `+`, `-`, `@` (also the full-width forms), a tab or a line break gets an apostrophe in front. That includes phone numbers such as `'+49 170 …`, which Excel would otherwise compute.
+- Control characters (from old data) are left out of Excel files; new entries refuse them in address and account fields.
+- Every export is in the audit log with the names of the filters and columns (and whether full IBANs were asked for), never with the values or names of members.
+- A file with full IBANs holds bank data: keep it on an encrypted drive and delete it when it is no longer needed.

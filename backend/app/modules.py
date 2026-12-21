@@ -15,6 +15,7 @@ MODULES: dict[str, bool] = {
     "portal": True,  # sign-up portal for new members and consents
     "attendance": True,  # attendance lists for coaches
     "messages": True,  # messages by e-mail and WhatsApp
+    "exports": True,  # member list exports, statistics and the federation report
     "mail": False,  # the club's own mail server (Stalwart container, compose.mail.yaml)
 }
 

@@ -10,6 +10,7 @@ from typing import Any
 
 from .dates import shown
 from .i18n_mail import MAIL_MESSAGES
+from .i18n_reports import REPORT_MESSAGES
 
 LANGUAGES = ("en", "de")
 DEFAULT = "en"
@@ -442,6 +443,18 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "unknown_department": {"en": "There is no department {0}.", "de": "Es gibt keinen Bereich {0}."},
     "unknown_group": {"en": "There is no group {0}.", "de": "Es gibt keine Gruppe {0}."},
+    "val_one_line": {
+        "en": "one line, without tabs or other control characters",
+        "de": "eine Zeile, ohne Tabulator oder andere Steuerzeichen",
+    },
+    "group_until_before_since": {
+        "en": "A group membership cannot end before it begins.",
+        "de": "Eine Gruppenzugehörigkeit kann nicht enden, bevor sie beginnt.",
+    },
+    "group_overlap": {
+        "en": "The times in the same group overlap.",
+        "de": "Die Zeiten in derselben Gruppe überschneiden sich.",
+    },
     "unknown_family": {"en": "There is no family {0}.", "de": "Es gibt keine Familie {0}."},
     "unknown_member": {"en": "There is no member {0}.", "de": "Es gibt kein Mitglied {0}."},
     "member_no_taken": {
@@ -1190,6 +1203,7 @@ _VALIDATION: dict[str, tuple[str, str | None]] = {
     "model_type": ("val_object", None), "model_attributes_type": ("val_object", None), "list_type": ("val_list", None),
 }
 MESSAGES.update(MAIL_MESSAGES)  # the texts of the module "mail"
+MESSAGES.update(REPORT_MESSAGES)  # the texts of the module "exports"
 
 
 def lang_of(accept_language: str | None) -> str:
@@ -1232,6 +1246,8 @@ def validation_text(error: Any, lang: str) -> str:
         return message(f"val_{kind[3:]}", lang)
     if kind == "value_error" and "colour" in str(error.get("msg", "")):
         return message("val_colour", lang)
+    if kind == "value_error" and "control characters" in str(error.get("msg", "")):
+        return message("val_one_line", lang)
     if kind == "value_error" and "email" in str(error.get("msg", "")).lower():
         return message("val_email", lang)
     code, key = _VALIDATION.get(kind, ("val_invalid", None))

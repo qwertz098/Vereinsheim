@@ -25,7 +25,7 @@
 *Neues Mitglied*: Vorname, Nachname und Eintrittsdatum genügen; die Mitgliedsnummer ist die nächste, wenn du keine eintippst (eine Nummer wird nie zweimal vergeben, auch nicht nach dem Löschen eines Mitglieds). Alles andere kann später folgen. Wer das Formular mit ungespeicherten Änderungen verlässt, wird vorher gefragt.
 
 - **Bereiche** (wenn dein Verein welche hat) haben eigene Ab- und Bis-Daten innerhalb der Mitgliedschaft; die Beiträge folgen ihnen. Zwei Mitgliedschaften im selben Bereich dürfen sich nicht überschneiden.
-- **Gruppen:** Ein Mitglied kann in mehreren Gruppen sein, in jeder als Teilnehmer, Übungsleiter oder Helfer.
+- **Gruppen:** Ein Mitglied kann in mehreren Gruppen sein, in jeder als Teilnehmer, Übungsleiter oder Helfer, *seit* einem Tag (leer: ab Eintritt bei einem neuen Mitglied, sonst heute). *Austragen* beendet die Gruppenzugehörigkeit gestern, statt sie zu löschen; *Frühere Gruppen* zeigt die Geschichte, damit Statistik und Exporte für einen früheren Tag stimmen. Wer erst heute in eine Gruppe eingetragen wurde, verschwindet beim Austragen ganz (eine Korrektur).
 - **Kontakte:** Eltern bzw. Erziehungsberechtigte von Kindern, Notfallkontakte und andere, jeweils mit Telefon und E-Mail. *Bekommt Vereinsnachrichten* heißt: Nachrichten an das Mitglied gehen auch an diesen Kontakt (bei Kindern: an die Eltern).
 - **WhatsApp:** abhaken, wenn die Person Nachrichten per WhatsApp zugestimmt hat; das Datum der Zustimmung wird gespeichert.
 - **Bank und SEPA-Mandat:** Kontoinhaber, IBAN, BIC, Mandatsreferenz und Datum des Mandats. Die IBAN wird geprüft (Land, Länge, Prüfziffern), verschlüsselt gespeichert und verdeckt angezeigt; *IBAN anzeigen* zeigt sie ganz und wird im Prüfprotokoll vermerkt. Zum Ersetzen eine neue IBAN eintippen; *Bankdaten entfernen* löscht sie beim Speichern. Die Mandatsreferenz ist M-<Mitgliedsnummer>, wenn du keine eintippst; Referenzen sind eindeutig, auch ohne Rücksicht auf Groß- und Kleinschreibung.
@@ -435,5 +435,39 @@ Mitgliederdaten werden in Vereinsheim eingelesen, nie über die KI: Namen, Adres
 - Dieselbe Datei noch einmal einlesen verdoppelt niemanden: Wer schon da ist, zählt als doppelt und wird übersprungen. Auch mit *Mögliche Doppelte auch einlesen* wird eine Zeile mit gleichem Namen, Geburtstag und gleicher Mitgliedsnummer wie ein Mitglied nie doppelt angelegt.
 - Daten als `20.12.2026` oder `2026-12-20`, Jahre 1900 bis 2100. Ohne Kontoinhaber wird der Name des Mitglieds eingetragen; bei Kindern prüfen. Eine IBAN ohne Mandatsdatum wird übernommen, aber erst eingezogen, wenn das Datum des unterschriebenen Mandats eingetragen ist; die Vorschau zählt diese Zeilen.
 - Mit Handy und Festnetz wird das Handy die Telefonnummer (WhatsApp, SMS), das Festnetz kommt in die Bemerkungen.
-- Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bleiben, wie sie sind.
+- Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bleiben, wie sie sind; jeder Export von Vereinsheim entschärft sie (siehe *Auswertungen*).
 - Ein versehentlich eingelesenes Mitglied auf seiner Seite löschen (*Löschen*).
+
+## Auswertungen
+
+Unter **Auswertungen** (Modul *Exporte und Statistik*, unter Einstellungen › Module standardmäßig eingeschaltet) stehen die Mitgliederstatistik, die Bestandserhebung und der Mitgliederexport. Statistik und Bestandserhebung lesen Vorstand, Kasse und Mitgliederverwaltung; Mitgliederlisten exportieren und Altersgruppen ändern Vorstand, Kasse und Mitgliederverwaltung; Bankspalten nur Vorstand und Kasse.
+
+### Statistik
+
+Den Tag wählen (*Stichtag*, vorgegeben heute). Die Seite zeigt die Mitglieder an diesem Tag, das Durchschnittsalter, die durchschnittlichen Mitgliedsjahre (alle Zeiten zusammen) und die durchschnittlichen Jahre der laufenden Mitgliedschaft, dann:
+
+- **Ein- und Austritte pro Jahr** als Diagramm und Tabelle, mit den Mitgliedern am 1. Januar jedes Jahres. Eine Mitgliedschaft zählt als Eintritt im Jahr ihres Beginns und als Austritt im Jahr ihres letzten Tags.
+- **Abteilungen, Gruppen, Geschlecht, Beitragskategorien, Altersgruppen und Mitgliedsjahre**, jeweils als Tabelle mit Balken. Wer in zwei Abteilungen ist, zählt in beiden. Mitgliedsjahre zählen alle Zeiten zusammen (wer zwei Jahre weg war und wiederkam, behält die Jahre davor); *Jahre der laufenden Mitgliedschaft* zählt nur die Zeit seit dem letzten Eintritt.
+- **Altersverteilung** in Fünf-Jahres-Schritten (*Als Tabelle* zeigt die Zahlen).
+
+Zahlen für einen früheren Tag stimmen: Vereinsheim zählt die Mitgliedschaftszeiten, wer ausgetreten und wieder eingetreten ist, zählt also nur in den Zeiten seiner Mitgliedschaft, Abteilungen und Gruppen nach ihren eigenen Daten. Ein Rücktritt vor Beginn zählt nie. *Excel* und *CSV* laden die Tabellen herunter (nur Zahlen, keine Namen).
+
+**Altersgruppen:** unten unter *Altersgruppen* (Vorstand und Kasse), als Untergrenzen durch Kommas getrennt, beginnend mit 0. Vorgegeben sind `0, 7, 15, 19, 27, 41, 61`, die Gruppen der Sportverbände: bis 6, 7–14, 15–18, 19–26, 27–40, 41–60, 61 und älter.
+
+### Bestandserhebung
+
+Die Tabelle, die die meisten Verbände einmal im Jahr abfragen (Bestandserhebung des Landessportbunds): Mitglieder nach Altersgruppe und Geschlecht, für den Gesamtverein und jede Abteilung, vorgegeben zum 1. Januar. Das Alter zählt als *Jahr des Stichtags minus Geburtsjahr*, wie bei den Verbänden (wer 2020 geboren ist, ist in der Erhebung 2027 sieben); unter *Altersgruppen und Alterszählung der Bestandserhebung* lässt sich auf das genaue Alter am Stichtag umstellen und lassen sich eigene Gruppen für die Erhebung setzen. Mitglieder ohne Geburtstag stehen in einer eigenen Zeile, Mitglieder ohne Geschlecht in der Spalte *ohne Angabe*. Herunterladen als Excel (ein Blatt je Abteilung) oder CSV.
+
+### Mitgliederexport
+
+1. **Wer:** dieselben Filter wie in der Mitgliederliste (Suche, Status, Abteilung, Gruppe) und mehr: Beitragskategorie, Geschlecht, Alter von/bis, ein *Stichtag* (sonst heute), Eintritt oder Austritt zwischen zwei Tagen, die Antwort auf eine Zustimmung (*zugestimmt* oder *nicht zugestimmt*, auch ohne Antwort; braucht die Rolle Mitgliederverwaltung) und die Reihenfolge. Eine Datei zeigt einen Tag: Status, Abteilungen, Gruppen, Alter und Beitragskategorie sind die des Stichtags (wer später geboren ist, hat kein Alter). *Exportieren* in der Mitgliederliste öffnet diese Seite mit den Filtern der Liste (auch dem Filter eines Listenimports). Die Zahl der Mitglieder steht sofort da.
+2. **Spalten:** die Spalten ankreuzen. Eine **Vorlage** setzt sie auf einmal; *Meldung Landessportbund* (Jahrgang, Geschlecht, Abteilung) und *Kontaktliste* sind dabei. Die eigene Auswahl lässt sich unter einem Namen speichern, eine Vorlage löschen. Bankspalten können nur Vorstand und Kasse exportieren. Die **IBAN** ist maskiert (`DE89 •••• 3000`), außer *Vollständige IBANs* ist angehakt; das können nur Vorstand und Kasse.
+3. **Datei:** Excel (.xlsx) oder CSV mit UTF-8 (Excel ab 2016, LibreOffice) oder Windows-1252 (ältere Programme; Zeichen, die es nicht kennt, werden zu `?`), getrennt durch Semikolon (deutsches Excel), Komma oder Tabulator. Daten sind in Excel echte Datumswerte, in CSV `2026-12-20`.
+4. *Exportieren* bereitet die Datei im Hintergrund vor (bei langen Listen mit Fortschritt); dann holt *Datei speichern* sie ab. Die Datei liegt nur bis zum Abholen verschlüsselt auf dem Server (nie in einer Sicherung), und nur wer sie angefordert hat, kann sie abholen; *Noch einmal speichern* speichert sie erneut, solange die Seite offen ist. Nach einem Neuladen zeigt *Noch nicht gespeicherte Exporte* die eigenen Dateien der letzten Stunde; eine nicht abgeholte Datei wird nach einer Stunde gelöscht.
+
+**Gut zu wissen**
+
+- Keine Zelle wird je als Formel ausgeführt (ein im Aufnahmeportal als `=HYPERLINK(…)` eingetippter Name bleibt Text): In Excel-Dateien ist jeder Text eine Textzelle; in CSV-Dateien, die keine Typen kennen, bekommt eine Zelle, die mit `=`, `+`, `-`, `@` (auch in voller Breite), einem Tabulator oder Zeilenumbruch beginnt, ein Apostroph davor. Das gilt auch für Telefonnummern wie `'+49 170 …`, die Excel sonst ausrechnen würde.
+- Steuerzeichen (aus alten Daten) werden in Excel-Dateien weggelassen; neue Eingaben in Adress- und Kontofeldern lehnen sie ab.
+- Jeder Export steht im Prüfprotokoll mit den Namen der Filter und Spalten (und ob vollständige IBANs angefordert wurden), nie mit Werten oder Namen von Mitgliedern.
+- Eine Datei mit vollständigen IBANs enthält Bankdaten: auf einem verschlüsselten Laufwerk aufbewahren und löschen, wenn sie nicht mehr gebraucht wird.

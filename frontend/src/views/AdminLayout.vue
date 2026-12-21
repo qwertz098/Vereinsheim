@@ -64,6 +64,7 @@ async function logout(): Promise<void> {
         </RouterLink>
         <RouterLink v-if="modules.portal && can('members')" :to="{ name: 'portal' }">{{ t("nav.portal") }}</RouterLink>
         <RouterLink v-if="modules.messages && can('messages')" :to="{ name: 'messages' }">{{ t("nav.messages") }}</RouterLink>
+        <RouterLink v-if="modules.exports && can('statistics')" :to="{ name: 'reports' }">{{ t("nav.reports") }}</RouterLink>
         <RouterLink v-if="can('members')" :to="{ name: 'consents' }">{{ t("nav.consents") }}</RouterLink>
         <RouterLink v-if="modules.mail && can('club')" :to="{ name: 'mail' }">{{ t("nav.mail") }}</RouterLink>
         <RouterLink :to="{ name: 'settings' }"><WbIcon name="settings" /> {{ t("nav.settings") }}</RouterLink>

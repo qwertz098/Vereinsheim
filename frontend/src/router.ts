@@ -28,6 +28,7 @@ export const router = createRouter({
         { path: "fees/:tab?", name: "fees", component: () => import("./views/fees/FeesView.vue"), meta: { right: "fees" } },
         { path: "messages/sent/:id(\\d+)", name: "message", component: () => import("./views/messages/MessageDetail.vue"), meta: { right: "messages" } },
         { path: "messages/:tab?", name: "messages", component: () => import("./views/messages/MessagesView.vue"), meta: { right: "messages" } },
+        { path: "reports/:tab?", name: "reports", component: () => import("./views/reports/ReportsView.vue"), meta: { right: "statistics" } },
         { path: "mail/:tab?", name: "mail", component: () => import("./views/mail/MailView.vue"), meta: { right: "club" } },
         { path: "settings/:tab?", name: "settings", component: () => import("./views/SettingsView.vue") },
       ],

@@ -70,7 +70,8 @@ export interface Member {
   mandate_signed_on: string | null;
   notes: string;
   departments: { id: number; department_id: number; department: string; joined_on: string; left_on: string | null }[];
-  groups: { group_id: number; group: string; role: GroupRole }[];
+  /** every group membership with its time; `current`: in the group today. Ended rows are the history. */
+  groups: { id: number; group_id: number; group: string; role: GroupRole; since: string; until: string | null; current: boolean }[];
   contacts: Contact[];
 }
 

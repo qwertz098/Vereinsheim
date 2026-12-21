@@ -23,6 +23,7 @@ from . import crypto
 from .config import settings
 from .models import StoredFile
 
+TEMPORARY = ".temporary"  # under the store's folder; backups skip folders starting with a dot
 _WRITTEN = "filestore_written"
 _DOOMED = "filestore_doomed"
 
@@ -30,7 +31,8 @@ _DOOMED = "filestore_doomed"
 class FileStore(Protocol):
     name: str
 
-    def save(self, s: Session, name: str, media_type: str, data: bytes, encrypt: bool, owner: str) -> StoredFile: ...
+    def save(self, s: Session, name: str, media_type: str, data: bytes, encrypt: bool, owner: str,
+             temporary: bool = False) -> StoredFile: ...
 
     def read(self, row: StoredFile) -> bytes: ...
 
@@ -57,8 +59,11 @@ class FolderStore:
         tmp.write_bytes(content)
         tmp.replace(target)  # never a half-written file under the real name
 
-    def save(self, s: Session, name: str, media_type: str, data: bytes, encrypt: bool, owner: str) -> StoredFile:
-        relative = Path(str(datetime.now(UTC).year)) / f"{uuid.uuid4().hex}-{_safe(name)}"
+    def save(self, s: Session, name: str, media_type: str, data: bytes, encrypt: bool, owner: str,
+             temporary: bool = False) -> StoredFile:
+        # temporary files (prepared downloads) go to a hidden folder that backups leave out
+        folder = TEMPORARY if temporary else str(datetime.now(UTC).year)
+        relative = Path(folder) / f"{uuid.uuid4().hex}-{_safe(name)}"
         target = self.root / relative
         self._write(target, crypto.encrypt_bytes(data) if encrypt else data)
         s.info.setdefault(_WRITTEN, []).append(target)

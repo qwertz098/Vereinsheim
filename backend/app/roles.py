@@ -33,6 +33,11 @@ RIGHTS: dict[str, frozenset[str]] = {
     "fees": frozenset({"board", "treasurer"}),  # fees, admission fees, fee runs, SEPA files, later payments, cash
     "messages": frozenset({"board", "messages"}),  # e-mails and WhatsApp
     "backup": frozenset({"backup"}),  # backups, restore, backup key and targets
+    # member list exports, presets, statistics settings (Kristian: membership role too, "Ja, ohne Bankdaten")
+    "exports": frozenset({"board", "treasurer", "members"}),
+    "exports.bank": frozenset({"board", "treasurer"}),  # bank columns in an export (IBAN masked unless the next)
+    "exports.iban": frozenset({"board", "treasurer"}),  # full IBANs in an export (explicitly ticked)
+    "statistics": frozenset({"board", "treasurer", "members"}),  # read statistics and the federation report
 }
 
 # role -> rights it grants
@@ -53,6 +58,8 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "messages": ("messages", "messages"),
     "mail": ("club", "club"),  # the club's own mail server: addresses, mailboxes, DNS; board only
     "backup": ("backup", "backup"),
+    "exports": ("exports", "exports"),
+    "statistics": ("statistics", "exports"),
     "system": (ANY, "club"),
     "jobs": (ANY, "club"),  # progress of a background job (messages, fee runs): whoever started it reads it
     "settings": ("club", "club"),

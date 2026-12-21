@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, command
 from .dates import today
-from .members import department_current, member_current
+from .members import department_current, group_current, member_current
 from .models import AdmissionFee, Department, Member, MemberDepartment, MemberGroup, SportGroup
 from .schemas import ById, Empty, In, Name, Ok, Out
 
@@ -167,7 +167,7 @@ def _group_counts(s: Session, day: str) -> Counts:
     """Per group: (participants, coaches and helpers), counting only today's members."""
     out: dict[int, list[int]] = {}
     rows = s.execute(select(MemberGroup.group_id, MemberGroup.role, func.count()).join(Member)
-                     .where(member_current(day)).group_by(MemberGroup.group_id, MemberGroup.role))
+                     .where(member_current(day), group_current(day)).group_by(MemberGroup.group_id, MemberGroup.role))
     for gid, role, n in rows.all():
         out.setdefault(gid, [0, 0])[0 if role == "participant" else 1] += n
     return {gid: (a, b) for gid, (a, b) in out.items()}

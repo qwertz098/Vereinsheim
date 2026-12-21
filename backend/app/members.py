@@ -36,7 +36,7 @@ from .models import (
     SportGroup,
     utcnow,
 )
-from .schemas import ById, Email, In, Language, Name, Ok, Out, ShortText
+from .schemas import ById, Email, In, Language, Line, Name, Ok, Out, ShortText, one_line
 
 
 def _plausible(d: date) -> date:
@@ -72,6 +72,11 @@ def department_current(day: str) -> ColumnElement[bool]:
                 or_(MemberDepartment.left_on.is_(None), MemberDepartment.left_on >= day))
 
 
+def group_current(day: str) -> ColumnElement[bool]:
+    """A group membership on `day` (rows keep their history: since/until)."""
+    return and_(MemberGroup.since <= day, or_(MemberGroup.until.is_(None), MemberGroup.until >= day))
+
+
 def status_of(m: Member, day: date) -> Status:
     d = day.isoformat()
     if m.withdrawn_on is not None:
@@ -101,8 +106,11 @@ class DepartmentMembershipIn(In):
 
 
 class GroupMembershipIn(In):
+    id: int | None = None  # an existing row to keep and change (else the open row of that group, if any)
     group_id: int
     role: GroupRole = "participant"
+    since: Day | None = None  # default: the joining day for a new member, else today (not before joining)
+    until: Day | None = None  # the last day in the group; leaving it out keeps the membership open
 
 
 class ContactIn(In):
@@ -124,9 +132,9 @@ class MemberFields(In):
     last_name: Name | None = None
     birth_date: Day | None = None
     gender: Gender | None = None
-    street: ShortText | None = None
-    postcode: Annotated[str, StringConstraints(max_length=12)] | None = None
-    city: ShortText | None = None
+    street: Line | None = None  # one line: no control characters (they break spreadsheets and addresses)
+    postcode: Annotated[str, StringConstraints(max_length=12), AfterValidator(one_line)] | None = None
+    city: Line | None = None
     country: Country | None = None
     phone: Phone | None = None
     email: Email | None = None
@@ -137,7 +145,7 @@ class MemberFields(In):
     notice_on: Day | None = None
     left_on: Day | None = None
     family_id: int | None = None
-    account_holder: ShortText | None = None
+    account_holder: Line | None = None
     iban: Annotated[str, StringConstraints(max_length=42)] | None = Field(
         default=None, description="Write only; null or \"\" removes it. Answers show only a masked form.")
     bic: Annotated[str, StringConstraints(max_length=11)] | None = None
@@ -186,9 +194,13 @@ class DepartmentMembershipOut(Out):
 
 
 class GroupMembershipOut(Out):
+    id: int
     group_id: int
     group: str
     role: GroupRole
+    since: date
+    until: date | None
+    current: bool  # in the group today
 
 
 class ContactOut(Out):
@@ -285,6 +297,7 @@ def _age(m: Member, day: date) -> int | None:
 
 def member_out(s: Session, m: Member) -> MemberOut:
     day = today()
+    d_iso = day.isoformat()
     names = dict(s.execute(select(Department.id, Department.name)).all())
     group_names = dict(s.execute(select(SportGroup.id, SportGroup.name)).all())
     family = s.get(Family, m.family_id) if m.family_id else None
@@ -304,9 +317,10 @@ def member_out(s: Session, m: Member) -> MemberOut:
                                              department=names.get(d.department_id, ""),
                                              joined_on=date.fromisoformat(d.joined_on), left_on=parse(d.left_on))
                      for d in m.departments],
-        groups=[GroupMembershipOut(group_id=g.group_id, group=group_names.get(g.group_id, ""),
-                                   role=g.role)
-                for g in sorted(m.groups, key=lambda g: group_names.get(g.group_id, "").casefold())],
+        groups=[GroupMembershipOut(id=g.id, group_id=g.group_id, group=group_names.get(g.group_id, ""), role=g.role,
+                                   since=date.fromisoformat(g.since), until=parse(g.until),
+                                   current=g.since <= d_iso and (g.until is None or g.until >= d_iso))
+                for g in sorted(m.groups, key=lambda g: (group_names.get(g.group_id, "").casefold(), g.since))],
         contacts=[ContactOut(id=c.id, kind=c.kind, name=c.name, relation=c.relation,
                              phone=c.phone, email=c.email, whatsapp_on=parse(c.whatsapp_on),
                              info_opt_out=c.info_opt_out, receives_messages=c.receives_messages, notes=c.notes)
@@ -402,7 +416,7 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
     if p.departments is not None:
         _set_departments(s, m, p.departments)
     if p.groups is not None:
-        _set_groups(s, m, p.groups)
+        _set_groups(s, m, p.groups, new=isinstance(p, MemberCreate))
     if p.contacts is not None:
         _set_contacts(m, p.contacts)
 
@@ -422,17 +436,53 @@ def _set_departments(s: Session, m: Member, rows: list[DepartmentMembershipIn]) 
     m.departments = kept
 
 
-def _set_groups(s: Session, m: Member, rows: list[GroupMembershipIn]) -> None:
-    roles = {g.group_id: g.role for g in rows}  # a group listed twice: the last role counts
-    missing = sorted(set(roles) - set(s.scalars(select(SportGroup.id).where(SportGroup.id.in_(roles)))))
+def _set_groups(s: Session, m: Member, rows: list[GroupMembershipIn], new: bool = False) -> None:
+    """The given rows are the member's groups now (and planned ones); an open row not given is ended yesterday (or
+    removed, if it began today or later: a correction). Ended rows stay as history unless given by id."""
+    wanted = {g.group_id for g in rows}
+    missing = sorted(wanted - set(s.scalars(select(SportGroup.id).where(SportGroup.id.in_(wanted)))))
     if missing:
         raise CommandError("unknown_group", 400, missing[0])
-    old = {g.group_id: g for g in m.groups}
-    kept = []
-    for gid, role in sorted(roles.items()):
-        row = old.get(gid) or MemberGroup(group_id=gid)
-        row.role = role
+    day = today()
+    d = day.isoformat()
+    by_id = {g.id: g for g in m.groups if g.id is not None}
+    open_rows = {g.group_id: g for g in m.groups if g.until is None or g.until >= d}
+    joined = m.joined_on
+    default_since = joined if new else max(d, joined)
+    touched: set[int] = set()
+    kept: list[MemberGroup] = []
+    for r in rows:
+        row = by_id.get(r.id) if r.id is not None else open_rows.get(r.group_id)
+        if row is None or id(row) in touched:
+            row = MemberGroup(group_id=r.group_id, since=default_since)
+        touched.add(id(row))
+        row.group_id, row.role = r.group_id, r.role
+        if r.since is not None:
+            row.since = r.since.isoformat()
+        if r.until is not None or r.id is not None:
+            row.until = iso(r.until)
         kept.append(row)
+    yesterday = date.fromordinal(day.toordinal() - 1).isoformat()
+    for g in m.groups:
+        if id(g) in touched:
+            continue
+        if g.until is not None and g.until < d:
+            kept.append(g)  # history
+        elif g.since < d:
+            g.until = yesterday  # left the group
+            kept.append(g)
+        # else: began today or later and is no longer wanted: removed
+    for g in kept:
+        if g.until is not None and g.until < g.since:
+            raise CommandError("group_until_before_since", 400)
+    by_group: dict[int, list[MemberGroup]] = {}
+    for g in kept:
+        by_group.setdefault(g.group_id, []).append(g)
+    for spans in by_group.values():
+        spans.sort(key=lambda g: g.since)
+        for a, b in zip(spans, spans[1:], strict=False):
+            if a.until is None or a.until >= b.since:
+                raise CommandError("group_overlap", 400)
     m.groups = kept
 
 
@@ -531,13 +581,15 @@ class MemberQuery(In):
     offset: int = Field(default=0, ge=0)
 
 
-def _filtered(p: MemberQuery, day: str) -> Select[Any]:
+def member_filter(p: MemberQuery, day: str) -> Select[Any]:
     query = select(Member)
     condition = search_condition(p.q)
     if condition is not None:
         query = query.where(condition)
-    if p.status == "current":  # members today, also those who gave notice
-        query = query.where(member_current(day))
+    if p.status == "current":  # members on the day, also those who gave notice (or, before, in an earlier membership)
+        earlier = exists().where(MemberPeriod.member_id == Member.id, MemberPeriod.joined_on <= day,
+                                 MemberPeriod.left_on >= day)
+        query = query.where(or_(member_current(day), earlier))
     elif p.status == "active":
         query = query.where(member_current(day), Member.left_on.is_(None), Member.notice_on.is_(None))
     elif p.status == "leaving":
@@ -552,7 +604,7 @@ def _filtered(p: MemberQuery, day: str) -> Select[Any]:
         query = query.where(Member.id.in_(select(MemberDepartment.member_id).where(
             MemberDepartment.department_id == p.department_id, department_current(day))))
     if p.group_id is not None:
-        in_group = select(MemberGroup.member_id).where(MemberGroup.group_id == p.group_id)
+        in_group = select(MemberGroup.member_id).where(MemberGroup.group_id == p.group_id, group_current(day))
         if p.role is not None:
             in_group = in_group.where(MemberGroup.role == p.role)
         query = query.where(Member.id.in_(in_group))
@@ -561,6 +613,15 @@ def _filtered(p: MemberQuery, day: str) -> Select[Any]:
     if p.import_batch:
         query = query.where(Member.import_batch == p.import_batch)
     return query
+
+
+# the orders of the member list (and the exports)
+ORDER: dict[str, tuple[Any, ...]] = {
+    "name": (Member.last_name.collate("vh_fold"), Member.first_name.collate("vh_fold")),
+    "member_no": (func.length(Member.member_no), Member.member_no),
+    "joined_on": (Member.joined_on.desc(),),
+    "birth_date": (Member.birth_date,),
+}
 
 
 def _families_by_id(s: Session, members: list[Member]) -> dict[int, str]:
@@ -575,15 +636,9 @@ def _families_by_id(s: Session, members: list[Member]) -> dict[int, str]:
 def member_list(ctx: Context, p: MemberQuery) -> MemberPage:
     s = ctx.session
     day = today()
-    query = _filtered(p, day.isoformat())
+    query = member_filter(p, day.isoformat())
     total = s.scalar(select(func.count()).select_from(query.subquery())) or 0
-    order = {
-        "name": (Member.last_name.collate("vh_fold"), Member.first_name.collate("vh_fold")),
-        "member_no": (func.length(Member.member_no), Member.member_no),
-        "joined_on": (Member.joined_on.desc(),),
-        "birth_date": (Member.birth_date,),
-    }[p.sort]
-    members = list(s.scalars(query.order_by(*order, Member.id).limit(p.limit).offset(p.offset)))
+    members = list(s.scalars(query.order_by(*ORDER[p.sort], Member.id).limit(p.limit).offset(p.offset)))
     families = _families_by_id(s, members)
     deps: dict[int, list[str]] = {}
     for member_id, name in s.execute(

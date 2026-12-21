@@ -31,7 +31,8 @@
     "messages": "Messages",
     "mail": "Mail",
     "help": "Help",
-    "helpTitle": "User guide, operations and API reference (opens in a new tab)"
+    "helpTitle": "User guide, operations and API reference (opens in a new tab)",
+    "reports": "Reports"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -150,6 +151,10 @@
     "mail": {
       "name": "Mail server",
       "text": "The club's own mail server: function addresses, mailboxes for volunteers and distribution lists (needs compose.mail.yaml)."
+    },
+    "exports": {
+      "name": "Exports and statistics",
+      "text": "Member lists as Excel or CSV for federations and others, statistics of the membership and the federation report."
     }
   },
   "members": {
@@ -310,7 +315,13 @@
     "takeBackHint": "The member stays: notice day and last day are cleared, department memberships that ended with the cancellation run on. The document stays, marked as taken back.",
     "takeBackConfirm": "Take back",
     "cancelWithdrawal": "The membership begins on {0}: a cancellation before then is a withdrawal. The membership never takes effect, no fees are charged; no last day is set.",
-    "cancelEarlyConfirm": "Enter this last day anyway (the notice rules allow {0} at the earliest)"
+    "cancelEarlyConfirm": "Enter this last day anyway (the notice rules allow {0} at the earliest)",
+    "groupSince": "since",
+    "groupSinceDefault": "empty: from the joining day (new member) or today",
+    "groupLeave": "Leave",
+    "groupLeaveHint": "Ends the membership in the group yesterday; it stays in the history.",
+    "groupHistory": "Earlier groups ({0})",
+    "export": "Export"
   },
   "families": {
     "family": "Family",
@@ -1258,8 +1269,8 @@
     "backup": "Backup",
     "about": {
       "board": "everything except backups: members, fees, settings, accounts",
-      "treasurer": "fees, fee runs and SEPA files; changes bank data (IBAN, account holder, mandate), reads the rest",
-      "members": "members, families, structure, sign-up portal, consents and documents",
+      "treasurer": "fees, fee runs and SEPA files; changes bank data (IBAN, account holder, mandate), reads the rest; member exports and statistics",
+      "members": "members, families, structure, sign-up portal, consents and documents; statistics and member exports (without bank data)",
       "messages": "e-mails and WhatsApp; reads the member list (no bank data)",
       "backup": "backups, downloads of all data, restore, backup key and repository"
     },
@@ -1400,5 +1411,120 @@
     "formsTitle": "This is a demo",
     "formsText": "This page belongs to the public demo of Vereinsheim, not to a real club. Please enter nothing real here: no names, addresses, phone numbers or bank data of real people. Everything entered can be seen by every visitor until the next reset.",
     "formsOk": "Understood, show the demo form"
+  },
+  "reports": {
+    "tabs": {
+      "statistics": "Statistics",
+      "report": "Federation report",
+      "export": "Member export"
+    },
+    "bar": "Bar",
+    "count": "Members",
+    "share": "Share",
+    "total": "Total",
+    "asOf": "As of",
+    "years": "Joins and leaves",
+    "lastYears": "last {0} years",
+    "downloadXlsx": "Excel",
+    "downloadCsv": "CSV",
+    "membersOn": "Members on {0}",
+    "averageAge": "Average age",
+    "averageYears": "Average years of membership (all periods)",
+    "averageYearsCurrent": "Average years of the current membership",
+    "joinsLeaves": "Joins and leaves per year",
+    "joined": "Joined",
+    "left": "Left",
+    "year": "Year",
+    "onJanuary1": "Members on 1 January",
+    "noData": "No memberships yet.",
+    "byDepartment": "Departments",
+    "byGroup": "Groups",
+    "byGender": "Gender",
+    "byCategory": "Fee categories",
+    "byAgeBand": "Age bands",
+    "byDuration": "Years of membership (all periods)",
+    "byDurationCurrent": "Years of the current membership",
+    "ageDistribution": "Age distribution",
+    "withoutBirthday": "{0} without birthday (not in the chart).",
+    "asTable": "As a table",
+    "bandsTitle": "Age bands",
+    "bands": "Age bands (lower bounds)",
+    "bandsHint": "Separated by commas, starting with 0, e.g. 0, 7, 15, 19, 27, 41, 61 (the federations' bands: up to 6, 7–14, …, 61 and older).",
+    "bandsWrong": "Please give whole numbers that start with 0 and go up.",
+    "saved": "Saved.",
+    "gender": {
+      "f": "female",
+      "m": "male",
+      "d": "diverse",
+      "unknown": "not given"
+    },
+    "genderShort": {
+      "f": "f",
+      "m": "m",
+      "d": "d",
+      "unknown": "?"
+    },
+    "report": {
+      "intro": "Members by age band and gender, for the whole club and each department, as federations ask for it (Bestandserhebung). Usually as of 1 January.",
+      "basis": "As of {0}; age: {1}.",
+      "basis_year": "year of the day minus year of birth (as the federations count)",
+      "basis_day": "exact age on the day",
+      "age": "Age",
+      "settings": "Age bands and age counting of the report",
+      "basisTitle": "How age is counted"
+    },
+    "export": {
+      "filters": "Who",
+      "count": "{0} members",
+      "category": "Fee category",
+      "any": "all",
+      "gender": "Gender",
+      "ageFrom": "Age from",
+      "ageTo": "Age to",
+      "ageOn": "As of (status, department, group, age, category; default today)",
+      "joinedFrom": "Joined from",
+      "joinedTo": "Joined until",
+      "leftFrom": "Left from",
+      "leftTo": "Left until",
+      "consent": "Consent",
+      "consentState": "Answer",
+      "agreed": "agreed",
+      "notAgreed": "not agreed (or no answer)",
+      "columns": "Columns",
+      "preset": "Preset",
+      "ownChoice": "(own choice)",
+      "presetDelete": "Delete preset",
+      "presetDeleteConfirm": "Delete the preset “{0}”?",
+      "presetName": "Name for a new preset",
+      "presetSave": "Save columns as preset",
+      "bankNeedsRight": "Bank columns: only the board and the treasurer.",
+      "fullIban": "Full IBANs (the file then holds bank data; the export is written to the audit log)",
+      "ibanMasked": "IBANs are masked; only the board and the treasurer can export them in full.",
+      "file": "File",
+      "xlsx": "Excel (.xlsx)",
+      "csv": "CSV",
+      "encoding": "Character set",
+      "utf8": "UTF-8 (Excel since 2016, LibreOffice)",
+      "cp1252": "Windows-1252 (older programs; other characters become ?)",
+      "delimiter": "Separator",
+      "semicolon": "Semicolon ; (German Excel)",
+      "comma": "Comma ,",
+      "tab": "Tab",
+      "defused": "No cell is run as a formula: in Excel files every text is a text cell; in CSV files, cells that start with = + - or {'@'} get an apostrophe. The file is fetched once and then deleted on the server.",
+      "start": "Export",
+      "working": "Preparing … {0} of {1}",
+      "failed": "The export failed.",
+      "save": "Save file",
+      "saveAgain": "Save again",
+      "ready": "The file is ready; it can be fetched once and is deleted on the server then.",
+      "saved": "Saved. The file is kept in this tab for another save; on the server it is deleted.",
+      "waiting": "Exports not saved yet",
+      "waitingItem": "{0} · {1} · {2} members",
+      "sort": "Order",
+      "sortName": "by name",
+      "sortNo": "by member number",
+      "sortJoined": "by joining (newest first)",
+      "sortBirth": "by birth date"
+    }
   }
 }

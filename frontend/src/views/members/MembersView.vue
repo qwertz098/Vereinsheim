@@ -8,6 +8,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
 import { useAction, useLatest } from "../../composables";
 import { formatDay } from "../../dates";
+import { modules } from "../../modules";
 import { can } from "../../session";
 import { departmentOptions, groupOptions } from "../../structure";
 import type { MemberRow, Structure } from "../../types";
@@ -33,6 +34,12 @@ const filter = reactive({
   import_batch: String(route.query.import_batch ?? ""), // the members of one list import (Settings › Setup)
 });
 const query = () => ({ ...filter, limit: PAGE });
+// the export takes over the list's filters (the import filter too)
+const exportQuery = () =>
+  Object.fromEntries(Object.entries(filter).filter(([, v]) => v !== null && v !== "" && v !== "current")) as Record<
+    string,
+    string
+  >;
 const search = useLatest(
   () => api.get<{ total: number; items: MemberRow[] }>("/members", query()),
   (page) => {
@@ -70,7 +77,14 @@ onMounted(() =>
 <template>
   <div class="head">
     <h1>{{ t("nav.members") }}</h1>
-    <RouterLink v-if="can('members')" class="button primary" :to="{ name: 'member', params: { id: 'new' } }">{{ t("members.new") }}</RouterLink>
+    <span class="head-actions">
+      <RouterLink
+        v-if="modules.exports && can('exports')"
+        class="button"
+        :to="{ name: 'reports', params: { tab: 'export' }, query: exportQuery() }"
+      >{{ t("members.export") }}</RouterLink>
+      <RouterLink v-if="can('members')" class="button primary" :to="{ name: 'member', params: { id: 'new' } }">{{ t("members.new") }}</RouterLink>
+    </span>
   </div>
   <div class="filters card">
     <input v-model="filter.q" type="search" class="q" :placeholder="t('members.searchPlaceholder')" :aria-label="t('common.search')" />
@@ -155,6 +169,11 @@ onMounted(() =>
 }
 .head h1 {
   margin: 0;
+}
+.head-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .filters {
   display: flex;

@@ -146,11 +146,14 @@ CREATE INDEX ix_member_department_member ON member_department(member_id);
 CREATE INDEX ix_member_department_department ON member_department(department_id);
 
 CREATE TABLE member_group (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
     group_id INTEGER NOT NULL REFERENCES sport_group(id) ON DELETE CASCADE,
     role TEXT NOT NULL DEFAULT 'participant',
-    PRIMARY KEY (member_id, group_id)
+    since TEXT NOT NULL,
+    until TEXT
 );
+CREATE INDEX ix_member_group_member ON member_group(member_id);
 CREATE INDEX ix_member_group_group ON member_group(group_id);
 
 CREATE TABLE member_contact (
@@ -375,6 +378,14 @@ CREATE TABLE member_document (
     created_at TEXT NOT NULL
 );
 CREATE INDEX ix_member_document_member ON member_document(member_id);
+
+CREATE TABLE member_export (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor TEXT NOT NULL,
+    params TEXT NOT NULL DEFAULT '{}',
+    file_id INTEGER REFERENCES stored_file(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL
+);
 """
 
 MIGRATIONS: list[str] = [V1]

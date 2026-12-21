@@ -178,6 +178,12 @@ PEOPLE: list[Person] = [
      {"no_mandate", "no_consent"}),
     _p("rudi", ("Rudi", "Mentär"), ("Hugh", "Briss"), 66, "m", None, False, [], [], "", {"former", "no_consent"}),
 ]
+# earlier groups (statistics and exports on an earlier day show them): person -> (group, role) from joining until
+# halfway to today, when they moved to their groups of today
+EARLIER_GROUPS: dict[str, tuple[str, str]] = {
+    "toni": ("kidsgym", "participant"), "paul": ("kidsgym", "participant"), "ida": ("football", "participant"),
+    "helper": ("football", "participant"), "claire": ("fit", "participant"),
+}
 FAMILIES = {"wahnsinn": ("hella", "Wahnsinn", "Dwyer"), "nass": ("anna", "Nass", "Turner"),
             "ruhe": ("wilma", "Ruhe", "Bush")}
 # sign-ups waiting for the board: (first, last) German, English; age; guardian (German, English) for a child
@@ -262,6 +268,13 @@ def seed(ctx: Context, lang: Lang, kind: Kind = "demo") -> None:
             "departments": [{"department_id": dep[d], "joined_on": joined.isoformat()} for d in deps],
             "groups": [{"group_id": grp[g], "role": role} for g, role in groups],
         }
+        if key in EARLIER_GROUPS:
+            switch = joined + (t - joined) // 2
+            earlier, earlier_role = EARLIER_GROUPS[key]
+            payload["groups"] = [
+                {"group_id": grp[earlier], "role": earlier_role, "since": joined.isoformat(),
+                 "until": (switch - timedelta(days=1)).isoformat()},
+                *({"group_id": grp[g], "role": role, "since": switch.isoformat()} for g, role in groups)]
         if age >= 18:
             payload["email"] = _email(first, last)
             payload["phone"] = _mobile(n)

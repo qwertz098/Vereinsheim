@@ -33,7 +33,7 @@ type Form = Record<(typeof DATES)[number] | (typeof TEXTS)[number], string> & {
   removeIban: boolean;
   departments: { id: number | null; department_id: number | null; joined_on: string; left_on: string }[];
   earlier: { id: number; joined_on: string; notice_on: string; left_on: string }[];
-  groups: { group_id: number; role: GroupRole }[];
+  groups: { id: number | null; group_id: number; role: GroupRole; since: string; until: string }[];
   contacts: ContactForm[];
 };
 
@@ -50,6 +50,10 @@ const familyList = ref<Family[]>([]);
 const shownIban = ref("");
 const addGroup = ref<number | null>(null);
 const groups = groupOptions(structure);
+// groups the member has left (ended rows), newest first
+const groupHistory = computed(() =>
+  (loaded.value?.groups ?? []).filter((g) => g.until && g.until < todayIso()).toSorted((a, b) => (b.until ?? "").localeCompare(a.until ?? "")),
+);
 const { error, busy, done, run } = useAction();
 // Fee details (module "fees") are their own small record next to the member.
 interface FeeInfo {
@@ -110,7 +114,10 @@ function toForm(m: Member | null): Form {
   f.removeIban = false;
   f.departments = (m?.departments ?? []).map((x) => ({ id: x.id, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on ?? "" }));
   f.earlier = (m?.earlier ?? []).map((e) => ({ id: e.id, joined_on: e.joined_on, notice_on: e.notice_on ?? "", left_on: e.left_on }));
-  f.groups = (m?.groups ?? []).map((g) => ({ group_id: g.group_id, role: g.role }));
+  // the groups now and planned ones; ended ones are the history (shown, sent back unchanged by leaving them out)
+  f.groups = (m?.groups ?? [])
+    .filter((g) => !g.until || g.until >= todayIso())
+    .map((g) => ({ id: g.id, group_id: g.group_id, role: g.role, since: g.since, until: g.until ?? "" }));
   f.contacts = (m?.contacts ?? []).map((c) => ({ ...c, whatsapp_on: c.whatsapp_on ?? "", consentWas: c.whatsapp_on ?? "" }));
   return f;
 }
@@ -251,7 +258,14 @@ function body(): Record<string, unknown> {
     out.departments = f.departments.map((x) => ({ id: x.id ?? undefined, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on || null }));
   if (changed("earlier"))
     out.earlier = f.earlier.map((e) => ({ id: e.id, joined_on: e.joined_on, notice_on: e.notice_on || null, left_on: e.left_on }));
-  if (changed("groups")) out.groups = f.groups;
+  if (changed("groups"))
+    out.groups = f.groups.map((g) => ({
+      ...(g.id ? { id: g.id } : {}),
+      group_id: g.group_id,
+      role: g.role,
+      ...(g.since ? { since: g.since } : {}),
+      until: g.until || null,
+    }));
   if (changed("contacts"))
     out.contacts = f.contacts.map(({ consentWas: _was, whatsapp_on, ...c }) => ({ ...c, whatsapp_on: whatsapp_on || null }));
   return out;
@@ -301,7 +315,8 @@ function addContact(kind: ContactKind): void {
 }
 
 function pickGroup(id: number | null): void {
-  if (id && form.value && !form.value.groups.some((g) => g.group_id === id)) form.value.groups.push({ group_id: id, role: "participant" });
+  if (id && form.value && !form.value.groups.some((g) => g.group_id === id))
+    form.value.groups.push({ id: null, group_id: id, role: "participant", since: "", until: "" });
   addGroup.value = null;
 }
 
@@ -619,15 +634,28 @@ watch(
 
       <template v-if="groups.length">
         <h3>{{ t("structure.groups") }}</h3>
-        <div v-for="(g, i) in form.groups" :key="g.group_id" class="group-line">
+        <div v-for="(g, i) in form.groups" :key="g.id ?? `new-${g.group_id}`" class="group-line">
           <span>{{ groupLabel(g.group_id) }}</span>
           <select v-model="g.role" :aria-label="t('members.role')">
             <option value="participant">{{ t("members.roles.participant") }}</option>
             <option value="coach">{{ t("members.roles.coach") }}</option>
             <option value="helper">{{ t("members.roles.helper") }}</option>
           </select>
-          <button type="button" class="danger" @click="form.groups.splice(i, 1)">{{ t("common.remove") }}</button>
+          <label class="since">
+            <span class="muted">{{ t("members.groupSince") }}</span>
+            <input v-model="g.since" type="date" :placeholder="t('members.groupSinceDefault')" :title="t('members.groupSinceDefault')" />
+          </label>
+          <button type="button" class="danger" :title="t('members.groupLeaveHint')" @click="form.groups.splice(i, 1)">{{ t("members.groupLeave") }}</button>
         </div>
+        <details v-if="groupHistory.length" class="group-history">
+          <summary>{{ t("members.groupHistory", [groupHistory.length]) }}</summary>
+          <ul>
+            <li v-for="g in groupHistory" :key="g.id">
+              {{ groupLabel(g.group_id) }} · {{ t(`members.roles.${g.role}`) }} ·
+              {{ formatDay(g.since, locale) }} – {{ formatDay(g.until, locale) }}
+            </li>
+          </ul>
+        </details>
         <SearchSelect
           :model-value="addGroup"
           :options="groups.filter((x) => !form?.groups.some((y) => y.group_id === x.id))"
@@ -906,12 +934,24 @@ h3 {
   align-items: center;
   flex-wrap: wrap;
 }
-.group-line span {
+.group-line > span {
   flex: 1;
   min-width: 160px;
 }
 .group-line select {
   width: auto;
+}
+.group-line .since {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.group-line .since input {
+  width: auto;
+}
+.group-history ul {
+  margin: 6px 0;
+  padding-left: 18px;
 }
 .contact {
   border-top: 1px solid var(--line);

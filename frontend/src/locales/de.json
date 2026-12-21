@@ -31,7 +31,8 @@
     "messages": "Nachrichten",
     "mail": "Mail",
     "help": "Hilfe",
-    "helpTitle": "Handbuch, Betrieb und API-Referenz (öffnet in einem neuen Tab)"
+    "helpTitle": "Handbuch, Betrieb und API-Referenz (öffnet in einem neuen Tab)",
+    "reports": "Auswertungen"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -150,6 +151,10 @@
     "mail": {
       "name": "Mailserver",
       "text": "Eigener Mailserver des Vereins: Funktionsadressen, Postfächer für Ehrenamtliche und Verteiler (braucht compose.mail.yaml)."
+    },
+    "exports": {
+      "name": "Exporte und Statistik",
+      "text": "Mitgliederlisten als Excel oder CSV für Verbände und andere Stellen, Mitgliederstatistik und Bestandserhebung."
     }
   },
   "members": {
@@ -310,7 +315,13 @@
     "takeBackHint": "Das Mitglied bleibt: Kündigungseingang und letzter Tag werden geleert, Bereichsmitgliedschaften, die mit der Kündigung endeten, laufen weiter. Das Dokument bleibt, als zurückgenommen markiert.",
     "takeBackConfirm": "Zurücknehmen",
     "cancelWithdrawal": "Die Mitgliedschaft beginnt am {0}: Eine Kündigung davor ist ein Rücktritt. Die Mitgliedschaft wird nie wirksam, es werden keine Beiträge berechnet; ein letzter Tag wird nicht gesetzt.",
-    "cancelEarlyConfirm": "Diesen letzten Tag trotzdem eintragen (die Kündigungsfrist erlaubt frühestens den {0})"
+    "cancelEarlyConfirm": "Diesen letzten Tag trotzdem eintragen (die Kündigungsfrist erlaubt frühestens den {0})",
+    "groupSince": "seit",
+    "groupSinceDefault": "leer: ab Eintritt (neues Mitglied) oder heute",
+    "groupLeave": "Austragen",
+    "groupLeaveHint": "Beendet die Gruppenzugehörigkeit gestern; sie bleibt in der Geschichte.",
+    "groupHistory": "Frühere Gruppen ({0})",
+    "export": "Exportieren"
   },
   "families": {
     "family": "Familie",
@@ -1258,8 +1269,8 @@
     "backup": "Sicherung",
     "about": {
       "board": "alles außer Sicherungen: Mitglieder, Beiträge, Einstellungen, Konten",
-      "treasurer": "Beiträge, Beitragsläufe und SEPA-Dateien; ändert Bankdaten (IBAN, Kontoinhaber, Mandat), liest den Rest",
-      "members": "Mitglieder, Familien, Struktur, Aufnahmeportal, Zustimmungen und Dokumente",
+      "treasurer": "Beiträge, Beitragsläufe und SEPA-Dateien; ändert Bankdaten (IBAN, Kontoinhaber, Mandat), liest den Rest; Mitgliederexporte und Statistik",
+      "members": "Mitglieder, Familien, Struktur, Aufnahmeportal, Zustimmungen und Dokumente; Statistik und Mitgliederexporte (ohne Bankdaten)",
       "messages": "E-Mails und WhatsApp; liest die Mitgliederliste (ohne Bankdaten)",
       "backup": "Sicherungen, Download aller Daten, Wiederherstellung, Sicherungsschlüssel und Repository"
     },
@@ -1400,5 +1411,120 @@
     "formsTitle": "Das ist eine Demo",
     "formsText": "Diese Seite gehört zur öffentlichen Demo von Vereinsheim, nicht zu einem echten Verein. Bitte hier nichts Echtes eingeben: keine Namen, Adressen, Telefonnummern oder Bankdaten echter Personen. Alles Eingegebene sehen alle Besucher bis zum nächsten Zurücksetzen.",
     "formsOk": "Verstanden, Demo-Formular zeigen"
+  },
+  "reports": {
+    "tabs": {
+      "statistics": "Statistik",
+      "report": "Bestandserhebung",
+      "export": "Mitgliederexport"
+    },
+    "bar": "Balken",
+    "count": "Mitglieder",
+    "share": "Anteil",
+    "total": "Gesamt",
+    "asOf": "Stichtag",
+    "years": "Ein- und Austritte",
+    "lastYears": "letzte {0} Jahre",
+    "downloadXlsx": "Excel",
+    "downloadCsv": "CSV",
+    "membersOn": "Mitglieder am {0}",
+    "averageAge": "Durchschnittsalter",
+    "averageYears": "Durchschnittliche Mitgliedsjahre (alle Zeiten)",
+    "averageYearsCurrent": "Durchschnittliche Jahre der laufenden Mitgliedschaft",
+    "joinsLeaves": "Ein- und Austritte pro Jahr",
+    "joined": "Eintritte",
+    "left": "Austritte",
+    "year": "Jahr",
+    "onJanuary1": "Mitglieder am 1. Januar",
+    "noData": "Noch keine Mitgliedschaften.",
+    "byDepartment": "Abteilungen",
+    "byGroup": "Gruppen",
+    "byGender": "Geschlecht",
+    "byCategory": "Beitragskategorien",
+    "byAgeBand": "Altersgruppen",
+    "byDuration": "Mitgliedsjahre (alle Zeiten)",
+    "byDurationCurrent": "Jahre der laufenden Mitgliedschaft",
+    "ageDistribution": "Altersverteilung",
+    "withoutBirthday": "{0} ohne Geburtstag (nicht im Diagramm).",
+    "asTable": "Als Tabelle",
+    "bandsTitle": "Altersgruppen",
+    "bands": "Altersgruppen (Untergrenzen)",
+    "bandsHint": "Durch Kommas getrennt, beginnend mit 0, z. B. 0, 7, 15, 19, 27, 41, 61 (die Gruppen der Verbände: bis 6, 7–14, …, 61 und älter).",
+    "bandsWrong": "Bitte ganze Zahlen angeben, die mit 0 beginnen und aufsteigen.",
+    "saved": "Gespeichert.",
+    "gender": {
+      "f": "weiblich",
+      "m": "männlich",
+      "d": "divers",
+      "unknown": "ohne Angabe"
+    },
+    "genderShort": {
+      "f": "w",
+      "m": "m",
+      "d": "d",
+      "unknown": "?"
+    },
+    "report": {
+      "intro": "Mitglieder nach Altersgruppe und Geschlecht, für den Gesamtverein und jede Abteilung, wie die Verbände sie abfragen (Bestandserhebung). Meist zum 1. Januar.",
+      "basis": "Stichtag {0}; Alter: {1}.",
+      "basis_year": "Jahr des Stichtags minus Geburtsjahr (wie die Verbände zählen)",
+      "basis_day": "genaues Alter am Stichtag",
+      "age": "Alter",
+      "settings": "Altersgruppen und Alterszählung der Bestandserhebung",
+      "basisTitle": "Wie das Alter gezählt wird"
+    },
+    "export": {
+      "filters": "Wer",
+      "count": "{0} Mitglieder",
+      "category": "Beitragskategorie",
+      "any": "alle",
+      "gender": "Geschlecht",
+      "ageFrom": "Alter ab",
+      "ageTo": "Alter bis",
+      "ageOn": "Stichtag (Status, Abteilung, Gruppe, Alter, Kategorie; sonst heute)",
+      "joinedFrom": "Eintritt ab",
+      "joinedTo": "Eintritt bis",
+      "leftFrom": "Austritt ab",
+      "leftTo": "Austritt bis",
+      "consent": "Zustimmung",
+      "consentState": "Antwort",
+      "agreed": "zugestimmt",
+      "notAgreed": "nicht zugestimmt (oder keine Antwort)",
+      "columns": "Spalten",
+      "preset": "Vorlage",
+      "ownChoice": "(eigene Auswahl)",
+      "presetDelete": "Vorlage löschen",
+      "presetDeleteConfirm": "Die Vorlage „{0}“ löschen?",
+      "presetName": "Name für eine neue Vorlage",
+      "presetSave": "Spalten als Vorlage speichern",
+      "bankNeedsRight": "Bankspalten: nur Vorstand und Kasse.",
+      "fullIban": "Vollständige IBANs (die Datei enthält dann Bankdaten; der Export steht im Prüfprotokoll)",
+      "ibanMasked": "IBANs sind maskiert; vollständig exportieren können sie nur Vorstand und Kasse.",
+      "file": "Datei",
+      "xlsx": "Excel (.xlsx)",
+      "csv": "CSV",
+      "encoding": "Zeichensatz",
+      "utf8": "UTF-8 (Excel ab 2016, LibreOffice)",
+      "cp1252": "Windows-1252 (ältere Programme; andere Zeichen werden zu ?)",
+      "delimiter": "Trennzeichen",
+      "semicolon": "Semikolon ; (deutsches Excel)",
+      "comma": "Komma ,",
+      "tab": "Tabulator",
+      "defused": "Keine Zelle wird als Formel ausgeführt: In Excel-Dateien ist jeder Text eine Textzelle; in CSV-Dateien bekommen Zellen, die mit = + - oder {'@'} beginnen, ein Apostroph. Die Datei wird einmal abgeholt und dann auf dem Server gelöscht.",
+      "start": "Exportieren",
+      "working": "Wird vorbereitet … {0} von {1}",
+      "failed": "Der Export ist fehlgeschlagen.",
+      "save": "Datei speichern",
+      "saveAgain": "Noch einmal speichern",
+      "ready": "Die Datei ist fertig; sie lässt sich einmal abholen und wird dann auf dem Server gelöscht.",
+      "saved": "Gespeichert. Die Datei bleibt in diesem Tab für ein weiteres Speichern; auf dem Server ist sie gelöscht.",
+      "waiting": "Noch nicht gespeicherte Exporte",
+      "waitingItem": "{0} · {1} · {2} Mitglieder",
+      "sort": "Reihenfolge",
+      "sortName": "nach Name",
+      "sortNo": "nach Mitgliedsnummer",
+      "sortJoined": "nach Eintritt (neueste zuerst)",
+      "sortBirth": "nach Geburtsdatum"
+    }
   }
 }

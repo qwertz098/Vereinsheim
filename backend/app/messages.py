@@ -44,7 +44,7 @@ from .dates import today
 from .db import fold
 from .i18n import LANGUAGES
 from .i18n import message as text_of
-from .members import department_current, member_current
+from .members import department_current, group_current, member_current
 from .models import (
     Department,
     Job,
@@ -348,7 +348,7 @@ def _members(s: Session, a: Audience, day: str) -> tuple[list[Member], list[str]
             raise CommandError("unknown_group", 400, min(set(a.ids) - {g.id for g in groups}) if a.ids else 0)
         names = sorted((g.name for g in groups), key=fold)
         query = query.where(member_current(day), Member.id.in_(
-            select(MemberGroup.member_id).where(MemberGroup.group_id.in_(a.ids))))
+            select(MemberGroup.member_id).where(MemberGroup.group_id.in_(a.ids), group_current(day))))
     elif a.kind == "department":
         deps = list(s.scalars(select(Department).where(Department.id.in_(a.ids))))
         if not a.ids or len(deps) != len(set(a.ids)):

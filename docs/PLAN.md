@@ -85,6 +85,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 
 - Mitgliederlisten exportieren, gefiltert nach Gruppen, Bereichen usw., für Meldungen an Verbände und andere Stellen.
 - Statistik auf einen Blick: Zugänge und Abgänge pro Jahr, aktueller Bestand, Altersverteilung.
+- Umgesetzt 21.12.2026 als Modul „Exporte und Statistik“ (Seite *Auswertungen*): Mitgliederexport (Excel/CSV, Filter wie die Mitgliederliste plus Beitragskategorie, Geschlecht, Alter, Ein-/Austritt zwischen zwei Tagen, Zustimmungen; Spaltenauswahl mit gespeicherten Vorlagen; Hintergrundauftrag, Datei einmal abholbar, nach 1 Stunde gelöscht), Statistik zu einem Stichtag (Abteilungen, Gruppen, Kategorien, Geschlecht, Altersgruppen, Altersverteilung, Mitgliedsjahre, Ein- und Austritte pro Jahr mit Bestand am 1. Januar) und Bestandserhebung (Altersgruppe × Geschlecht je Abteilung zum 1. Januar). Statistik für Übungsleiter (eigene Stunden und Mitglieder) kommt mit den Anwesenheitslisten.
 
 ### Umstieg auf Vereinsheim (ergänzt 20.12.2026)
 
@@ -93,7 +94,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Mitgliederliste: CSV (UTF-8 oder Windows-1252, ; , oder Tab) oder Excel (.xlsx), Spalten aus deutschen und englischen Überschriften erraten und änderbar, Vorschau mit Problemen je Zeile (Pflichtfelder, Datum, IBAN, unbekannte Bereiche) und möglichen Doppelten, Import der guten Zeilen in Schritten mit Fortschritt, Familien aus einer Familienspalte. Vorlage als Excel (öffnet auch in LibreOffice/OpenOffice) und CSV.
 - Mitgliederdaten gehen nie durch die KI.
 - Durchsicht (Fable) eingearbeitet 20.12.2026: Beitragssätze und Zustimmungstexte mit einem ungültigen Wert fallen ganz weg, `null` leert nie, Beispielwerte des Prompts werden abgelehnt bzw. markiert, Vorschau mit Vermutungen, Fragen, Hinweisen, Logo-Adresse und voller Vereins-IBAN; Import mit Importkennung je Mitglied (Wiederholung legt niemanden doppelt an, „Fortsetzen“), Familien nur aus Mitgliedern desselben Imports, Nummern und Mandatsreferenzen in Datei und Bestand geprüft, unbekannte Bereiche zusammengefasst mit „Anlegen“ oder „Ohne sie einlesen“.
-- Offen für die Exporte: Zellen, die mit `=`, `+`, `-` oder `@` beginnen, werden beim Import unverändert übernommen; jeder CSV-/Excel-Export muss solche Werte entschärfen (Formel-Injection).
+- Zellen, die mit `=`, `+`, `-` oder `@` beginnen, werden beim Import unverändert übernommen; jeder CSV-/Excel-Export entschärft sie mit einem Apostroph (`app/sheets.py`, erledigt 21.12.2026).
 
 ### Datenschutzerklärung (DSGVO)
 

@@ -219,6 +219,28 @@ button:disabled {
   background: color-mix(in srgb, var(--warn) 12%, transparent);
 }
 
+/* tables of numbers (statistics): stay tables on phones, scroll sideways if needed */
+table.plain {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+table.plain th,
+table.plain td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+table.plain thead th {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+table.plain .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* tables become cards on phones */
 table.list {
   width: 100%;

@@ -79,3 +79,46 @@ export const api = {
   put: <T>(path: string, body: unknown) => call<T>("PUT", path, body),
   del: <T>(path: string) => call<T>("DELETE", path),
 };
+
+export interface FetchedFile {
+  blob: Blob;
+  name: string;
+}
+
+/** Fetch a file from a command route (in the app's language, unlike a plain link, which would send the browser's
+ * own Accept-Language). Errors come as ApiError like every other call. */
+export async function fetchFile(path: string, query?: Query): Promise<FetchedFile> {
+  let response: Response;
+  try {
+    response = await fetch(withQuery(`/api/v1${path}`, query), {
+      headers: { "Accept-Language": currentLocale() },
+      credentials: "same-origin",
+    });
+  } catch {
+    throw new ApiError(0, "offline", "");
+  }
+  if (!response.ok) {
+    const err = ((await response.json().catch(() => null)) ?? {}) as { code?: string; detail?: string; args?: string[] };
+    if (response.status === 401) signedOutHandlers.forEach((h) => h());
+    throw new ApiError(response.status, err.code ?? "internal", err.detail ?? "", err.args ?? []);
+  }
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(response.headers.get("Content-Disposition") ?? "")?.[1];
+  return { blob: await response.blob(), name: name ? decodeURIComponent(name) : "download" };
+}
+
+/** Let the browser save a fetched file (call it from a click: browsers allow downloads on a user's gesture). */
+export function saveFile(file: FetchedFile): void {
+  const url = URL.createObjectURL(file.blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Fetch a file and save it at once (files that can be fetched again, e.g. statistics). */
+export async function download(path: string, query?: Query): Promise<void> {
+  saveFile(await fetchFile(path, query));
+}
