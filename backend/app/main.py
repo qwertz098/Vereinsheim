@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -130,9 +130,12 @@ def mount_web(app: FastAPI, web_dir: Path) -> None:
     help_dir = web_dir / "help"
     if help_dir.is_dir():
         # The documentation site (scripts/build_docs.py --in-app, built into the image): /help/ English, /help/de/
-        # German. The public site does not pass it (caddy/Caddyfile).
+        # German. Only on the administration site, like the administration (Caddy's public site does not pass it
+        # either, caddy/Caddyfile).
         @app.get("/help", include_in_schema=False)
-        def help_start() -> RedirectResponse:  # with the slash, so the pages' relative links work
+        def help_start(request: Request) -> Response:  # with the slash, so the pages' relative links work
+            if not api.admin_reachable(request):
+                return NOT_FOUND()
             return RedirectResponse("/help/", status_code=308)
 
         app.mount("/help", HelpStatic(directory=help_dir, html=True), name="help")
@@ -161,8 +164,11 @@ def mount_web(app: FastAPI, web_dir: Path) -> None:
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str) -> Response:
         if path.startswith("api/"):
-            return JSONResponse({"detail": "Not found.", "code": "not_found"}, status_code=404)
+            return NOT_FOUND()
         candidate = (web_dir / path).resolve()
+        # the help is served by its mount (with the administration check); never by another spelling of its path
+        if candidate.is_relative_to(root / "help"):
+            return NOT_FOUND()
         if path and path != "index.html" and candidate.is_file() and candidate.is_relative_to(root):
             return FileResponse(candidate)
         return HTMLResponse(page(), headers={"Cache-Control": "no-cache"})
@@ -195,16 +201,29 @@ class SecurityHeaders:
         await self.app(scope, receive, send_with_headers)
 
 
+def NOT_FOUND() -> JSONResponse:  # noqa: N802 - reads like the constant answer it is
+    return JSONResponse({"detail": "Not found.", "code": "not_found"}, status_code=404)
+
+
 class HelpStatic(StaticFiles):
-    """The help pages; an address that names no page leads to the start page of the help instead of an error."""
+    """The help pages, only where the administration answers (VPN/LAN, administration site). A page address that
+    names no page leads to the start of the help in its language; a missing file (style, picture) is a plain 404."""
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "http" and not api.admin_reachable(Request(scope)):
+            await NOT_FOUND()(scope, receive, send)
+            return
+        await super().__call__(scope, receive, send)
 
     async def get_response(self, path: str, scope) -> Response:
         try:
             return await super().get_response(path, scope)
         except StarletteHTTPException as exc:
-            if exc.status_code != 404:
+            last = path.rstrip("/").rsplit("/", 1)[-1]
+            if exc.status_code != 404 or "." in last:
                 raise
-            return RedirectResponse("/help/", status_code=302)
+            start = "/help/de/" if path == "de" or path.startswith("de/") else "/help/"
+            return RedirectResponse(start, status_code=302)
 
 
 class ImmutableStatic(StaticFiles):

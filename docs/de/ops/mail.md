@@ -18,4 +18,10 @@ Vereinsheim versendet E-Mails (Nachrichten, Anmelde- und Bestätigungslinks, Tes
 
 **DNS:** Der MX-Eintrag der Domain schickt all ihre Post an diesen Server; die App nennt jeden Eintrag (A, MX, SPF, DKIM, DMARC, Autoconfig, SRV und PTR für direkte Zustellung). An einem Heimanschluss oder ohne feste Adresse über das Relay des Anbieters senden (*Mail › Einstellungen › Ausgehende Post*).
 
-**Aktualisieren:** `docker compose pull && docker compose up -d`; nach einem Update innerhalb von v1 den Mail-Container einmal mit `STALWART_UPDATE_ROLE_PERMISSIONS=1` starten, dann ohne.
+**Aktualisieren:** Nach einem neuen Image des Mailservers innerhalb von v1 muss Stalwart seinen Rollen einmal neue Rechte geben:
+
+1. `docker compose pull && docker compose up -d`
+2. In der `.env`: `STALWART_UPDATE_ROLE_PERMISSIONS=1`, dann `docker compose up -d mail` (der Container startet damit neu).
+3. In der `.env` wieder leeren (`STALWART_UPDATE_ROLE_PERMISSIONS=`), dann `docker compose up -d mail`.
+
+Vereinsheim warnt unter *Mail › Überblick*, wenn der Server eine andere Hauptversion als 1 meldet.

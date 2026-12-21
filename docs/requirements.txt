@@ -1,6 +1,0 @@
-# Tools of the documentation site (scripts/build_docs.py): build only, nothing of them runs in the server.
-# Lower bounds only (conventions, section 2). Licences: mkdocs BSD-2-Clause, mkdocs-material MIT,
-# mkdocs-static-i18n MIT; their own dependencies are checked by scripts/check_licenses.py --docs.
-mkdocs>=1.6.1
-mkdocs-material>=9.8.3
-mkdocs-static-i18n>=1.3.1

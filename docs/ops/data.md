@@ -34,15 +34,38 @@ What the backup does **not** hold, and what you keep yourself:
 - `VH_DATA_KEY` and the **backup key** (set in the app): both outside the server, together. Restoring needs both.
 - The mail server's volumes `mail-data` and `mail-etc`, if you use the module *Mail*: stop the mail container or take a snapshot, then copy them like below.
 
-From the command line (stop the app before a restore):
+Make a backup now and check one (the app keeps running; backups lie in `/data/backups` inside the container, or in `VH_BACKUP_DIR`):
 
 ```sh
-docker compose exec app python -m app.cli backup                 # make, test and clean up now
-docker compose exec app python -m app.cli test-restore <file>    # only check a backup
+docker compose exec app python -m app.cli backup
+docker compose exec app python -m app.cli test-restore /data/backups/<name>.vhbak
+```
+
+Restore a backup file from the server's current folder. Stop the app first:
+
+```sh
 docker compose stop app
-docker compose run --rm -v "$PWD/name.vhbak:/restore.vhbak:ro" app python -m app.cli restore /restore.vhbak [--replace]
+```
+
+Into a new, empty installation:
+
+```sh
+docker compose run --rm -v "$PWD/<name>.vhbak:/restore.vhbak:ro" app python -m app.cli restore /restore.vhbak
+```
+
+Over an installation that already has data (its current state is backed up first):
+
+```sh
+docker compose run --rm -v "$PWD/<name>.vhbak:/restore.vhbak:ro" app python -m app.cli restore /restore.vhbak --replace
+```
+
+Then start it again:
+
+```sh
 docker compose up -d
 ```
+
+The restore asks for the backup key.
 
 A volume can always be copied by hand while its container is stopped:
 

@@ -18,4 +18,10 @@ Vereinsheim sends e-mail (messages, sign-up and confirmation links, tests) in on
 
 **DNS:** the domain's MX record sends all its mail to this server; the app lists every record to set (A, MX, SPF, DKIM, DMARC, autoconfig, SRV, and PTR for direct delivery). On a home connection or a server without a fixed address, send through the provider's relay (*Mail › Settings › Outgoing mail*).
 
-**Updates:** `docker compose pull && docker compose up -d`; after an update within v1 start the mail container once with `STALWART_UPDATE_ROLE_PERMISSIONS=1`, then without.
+**Updates:** after a new mail server image within v1, Stalwart has to add new permissions to its roles once:
+
+1. `docker compose pull && docker compose up -d`
+2. In `.env`: `STALWART_UPDATE_ROLE_PERMISSIONS=1`, then `docker compose up -d mail` (the container starts again with it).
+3. In `.env` empty it again (`STALWART_UPDATE_ROLE_PERMISSIONS=`), then `docker compose up -d mail`.
+
+Vereinsheim warns on *Mail › Overview* when the server names another major version than 1.

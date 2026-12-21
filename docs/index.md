@@ -15,11 +15,13 @@ hide:
 
 For the board and the treasurer of a club with tens to a few thousand members who want their data in their own hands, without a monthly fee and without spreadsheets passed around.
 
-[Try the demo]({{ extra.demo_url }}){ .md-button .md-button--primary } [Get started](#get-started){ .md-button } [User guide](guide/index.md){ .md-button }
+{{ demo_button: Try the demo | Demo coming soon }} [Get started](#get-started){ .md-button } [User guide](guide/index.md){ .md-button }
 
 </div>
 
+<!-- if demo_url -->
 The demo shows the made-up club *Die Vereinsheimer*, in English and German. Its members are invented; do not enter real data there.
+<!-- endif -->
 
 ## What it does
 
@@ -35,7 +37,7 @@ The demo shows the made-up club *Die Vereinsheimer*, in English and German. Its 
 
     ---
 
-    Fee rates by department and age, admission fees, family caps, cash payers. A fee run makes the SEPA file (pain.008) for your bank, as a draft you check first.
+    Fee rates by department and age, family fees, admission fees, cash payers. A fee run makes the SEPA file (pain.008) for your bank, as a draft you check first.
 
 -   **Sign-up portal**
 
@@ -55,33 +57,33 @@ The demo shows the made-up club *Die Vereinsheimer*, in English and German. Its 
 
     To groups, departments or the whole club, by the club's mailbox or WhatsApp, also from a coach's own phone; with a log of who got what.
 
--   **Website, mail server, backups, roles**
+-   **Mail server, backups, roles**
 
     ---
 
-    An optional club website, an optional mail server of its own, encrypted daily backups and roles for board, treasurer and coaches. Everything but the member list is a module you switch on when you need it.
+    An optional mail server of its own with function addresses and lists, encrypted nightly backups (tested, also to a Git repository) and roles: board, treasurer, membership, messages, backup. Everything but the member list is a module you switch on when you need it.
 
 </div>
 
-Planned: attendance lists for coaches, coach payments, petty cash, exports and statistics.
+Coming soon: the club website as a module, with a role of its own. Planned: attendance lists for coaches, coach payments, petty cash, exports and statistics.
 
 ## A look inside
 
 <div class="vh-shots" markdown>
 
-![The member list](assets/screenshots/members-en.webp){ loading=lazy }
+![The member list](assets/screenshots/members-en.webp){ loading=lazy width=1360 height=760 }
 
-![A fee run with its SEPA file](assets/screenshots/fees-en.webp){ loading=lazy }
+![A fee run with its SEPA file](assets/screenshots/fees-en.webp){ loading=lazy width=1360 height=760 }
 
-![Writing a message](assets/screenshots/messages-en.webp){ loading=lazy }
+![Writing a message](assets/screenshots/messages-en.webp){ loading=lazy width=1360 height=760 }
 
-![The sign-up portal on a phone](assets/screenshots/join-en.webp){ loading=lazy .vh-phone }
+![The sign-up portal on a phone](assets/screenshots/join-en.webp){ loading=lazy .vh-phone width=780 height=1300 }
 
 </div>
 
 ## Built to be safe
 
-- **Two doors:** only the sign-up portal and the website are public. The administration with bank data answers only through a VPN (WireGuard) or the club's LAN.
+- **Two doors:** only the public pages (sign-up portal, confirmation links, later the website) face the internet. The administration with bank data answers only through a VPN (WireGuard) or the club's LAN.
 - **Encrypted:** IBANs, waiting sign-ups and stored passwords are encrypted with a key that stays with you.
 - **Your own server:** a small server is enough; one `docker compose up` starts everything. No data goes to the makers of Vereinsheim.
 - **Open:** every function is an HTTP route ([API reference](api/index.md)), usable by scripts and AI agents with a token.

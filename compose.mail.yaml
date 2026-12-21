@@ -25,6 +25,9 @@ services:
       # (Mail > Settings > Own account), remove this line and run `docker compose up -d`.
       STALWART_RECOVERY_ADMIN: "admin:${VH_MAIL_ADMIN_PASSWORD:?set VH_MAIL_ADMIN_PASSWORD in .env}"
       STALWART_PUBLIC_URL: "https://${VH_MAIL_HOST:?set VH_MAIL_HOST in .env}"
+      # Once after an update within v1 (new permissions for roles): STALWART_UPDATE_ROLE_PERMISSIONS=1 in .env,
+      # docker compose up -d, then empty it again (docs/ops/mail.md).
+      STALWART_UPDATE_ROLE_PERMISSIONS: ${STALWART_UPDATE_ROLE_PERMISSIONS:-}
     ports:
       - "${VH_MAIL_BIND:-0.0.0.0}:25:25"
       - "${VH_MAIL_BIND:-0.0.0.0}:465:465"

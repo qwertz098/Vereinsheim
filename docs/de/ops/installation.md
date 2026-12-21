@@ -15,7 +15,9 @@ Jeder weitere Start von `start.bat` holt den neuesten Stand und baut neu. `docke
 
 ## Erster Start auf einem Server
 
-1. Dateien holen: `git clone https://github.com/qwertz098/Vereinsheim.git` (oder nur `compose.yaml`, `caddy/Caddyfile` und `.env.example`, wenn das Image aus der eigenen Registry kommt, siehe [Aktualisieren](updates.md)).
+1. Dateien holen, auf einem von zwei Wegen ([Aktualisieren](updates.md) beschreibt beide):
+    - **Der Server baut selbst:** `git clone https://github.com/qwertz098/Vereinsheim.git`.
+    - **Images aus der eigenen Registry** (`deploy.bat`): nur `compose.yaml`, `caddy/Caddyfile` und `.env.example`, mit Mailserver zusätzlich `compose.mail.yaml` und `caddy/mail.caddy`, in denselben Ordnern; in der `.env` dann `REGISTRY=<host>:<port>`.
 2. `cp .env.example .env` und ausfüllen ([alle Schlüssel](environment.md)):
     - `VH_DATA_KEY`: einen erzeugen mit
       `docker run --rm python:3-slim python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`

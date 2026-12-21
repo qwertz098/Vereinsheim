@@ -1,30 +1,40 @@
 # Updates and rollback
 
-## On the computer that builds (Windows)
+**Before every update** make a backup ([Data, keys and backups](data.md)): migrations bring the database to the new version by themselves and cannot be undone.
 
-- `start.bat` fetches the newest state of the repository, pulls current base images, rebuilds and restarts. Local changes stop it (`git status` shows them); `set NO_PULL=1` starts the state as it is.
+After the update the new app starts, migrates the database (each step in its own transaction) and answers `/health`; Caddy waits for it. Background jobs cut off by the restart (sending messages) are shown in the app and continued by hand, so nobody gets a message twice.
+
+## A server that builds itself (from Git)
+
+The server has a Git checkout of the repository and builds the image there (as after [Installation](installation.md) with `docker compose up -d --build`):
+
+```sh
+git pull
+docker compose up -d --build
+```
+
+**Going back:** `git checkout <commit>` (a hash from `git log --oneline`), then `docker compose up -d --build`. Back to the newest state: `git checkout main && git pull`, then build again.
+
+## A server that takes images from your registry
+
+A computer with the checkout builds, the server only pulls. On Windows:
+
+- `start.bat` fetches the newest state, pulls current base images, rebuilds and restarts locally. Local changes stop it (`git status` shows them); `set NO_PULL=1` starts the state as it is.
 - `deploy.bat <host> <port>` builds the image and pushes it to your Docker registry (`registry:2`) twice: as `:latest` and as `:<commit>`, the short commit hash, for going back. `deploy-verknuepfung.bat` puts a shortcut for it on the desktop.
 - A registry that speaks only HTTP must be listed under *Settings › Docker Engine* › `"insecure-registries"` in Docker Desktop (on the server in `/etc/docker/daemon.json`); the script checks it and says so.
 
-## On the server
-
-With `REGISTRY=<host>:<port>` in `.env`:
+The server needs `REGISTRY=<host>:<port>` in `.env` and the files listed under [Installation](installation.md#first-start-on-a-server). Then:
 
 ```sh
 docker compose pull && docker compose up -d
 ```
 
-The new app starts, brings the database to its schema version (migrations run by themselves, each in its own transaction) and answers `/health`; Caddy waits for it. Background jobs cut off by the restart (sending messages) are shown in the app and continued by hand, so nobody gets a message twice.
+**Going back:** set `TAG=<commit>` in `.env` (the hash that `deploy.bat` printed), then `docker compose pull && docker compose up -d`. Remove `TAG` again to follow `latest`.
 
-**Before an update** make a backup ([Data, keys and backups](data.md)): a migration cannot be undone.
+## When the older version refuses the database
 
-## Going back to an earlier version
-
-1. Set `TAG=<commit>` in `.env` (the hash that `deploy.bat` printed, or one from `git log --oneline`).
-2. `docker compose pull && docker compose up -d`.
-
-An older version refuses a database that a newer one has already migrated ("database newer than this program"). Then restore the backup made before the update, or go forward again (remove `TAG`). Remove `TAG` from `.env` to follow `latest` again.
+An older version refuses a database that a newer one has already migrated ("database newer than this program"). Then restore the backup made before the update, or go forward again.
 
 ## Base images
 
-The image is built on `python:3-slim` and `node:lts-alpine` (moving tags, conventions section 2), Caddy is `caddy:2-alpine`. Rebuilding (`start.bat`, `deploy.bat`) takes their newest state; `docker compose pull` on the server brings the newest Caddy.
+The image is built on `python:3-slim` and `node:lts-alpine` (moving tags, conventions section 2), Caddy is `caddy:2-alpine`. Every build takes their newest state; `docker compose pull` brings the newest Caddy (and the mail server, if used).

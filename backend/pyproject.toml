@@ -27,6 +27,13 @@ dependencies = [
 ]
 
 [dependency-groups]
+# The documentation site (scripts/build_docs.py; Read the Docs, GitHub Pages, the app's help built in the image).
+# Build only: mkdocs BSD-2-Clause, mkdocs-material MIT, mkdocs-static-i18n MIT; checked by check_licenses.py --docs.
+docs = [
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.8.3",
+    "mkdocs-static-i18n>=1.3.1",
+]
 dev = [
     "httpx2>=2.18",  # FastAPI's TestClient
     # SEPA files are checked against the official pain.008 schema in the tests (sepaxml ships the XSD files)

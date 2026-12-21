@@ -4,7 +4,7 @@ Open-source, mobile-friendly software for running a sports club (German: *Verein
 
 Built to run on your own server with Docker. The administration area with bank data is reachable only via VPN or the local network; only the website, the sign-up portal and the attendance links are public.
 
-**Documentation:** <https://vereinsheim.readthedocs.io> (user guide in English and German, operations and installation, API reference, downloads for switching). The same documentation is inside the app under *Help*.
+**Documentation:** <https://vereinsheim.readthedocs.io/en/latest/> (German: <https://vereinsheim.readthedocs.io/en/latest/de/>): user guide in English and German, operations and installation, API reference, downloads for switching. The same documentation is inside the app under *Help*.
 
 **No warranty:** Vereinsheim comes without any guarantee or warranty; you run it at your own risk (AGPL-3.0, sections 15 and 16). Whoever runs it is responsible for the server, the backups and the protection of the members' data.
 
@@ -55,7 +55,7 @@ cd frontend && npm install && npm run dev      # http://localhost:5173, forwards
 ./ci.sh                                        # every check before a push; ./ci.sh image also builds the image
 ```
 
-The documentation site (MkDocs + Material) is made by `scripts/build_docs.py` from `docs/` and the server's code: it splits the guide into chapters, generates the API reference, the settings table and the downloads, and builds into `build/docs/site` (`--in-app <dir>` for the app's help). Run it with an environment that has the server's packages and `docs/requirements.txt`; `ci.sh` does that. Read the Docs uses `.readthedocs.yaml`, GitHub Pages `.github/workflows/pages.yml` (by hand).
+The documentation site (MkDocs + Material) is made by `scripts/build_docs.py` from `docs/` and the server's code: it splits the guide into chapters, generates the API reference, the settings table and the downloads, and builds into `build/docs/site` (`--in-app <dir>` for the app's help). Run it in an environment from `uv sync --frozen --no-dev --group docs` (backend; the docs tools are a dependency group, locked in `uv.lock`); `ci.sh` does that. Read the Docs uses `.readthedocs.yaml`, GitHub Pages `.github/workflows/pages.yml` (by hand).
 
 ## License
 

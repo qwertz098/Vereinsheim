@@ -62,3 +62,10 @@
   display: block;
   margin: 0 auto;
 }
+.md-typeset .md-button.vh-soon {
+  cursor: default;
+  opacity: 0.7;
+}
+.md-typeset .vh-shots img {
+  height: auto;
+}

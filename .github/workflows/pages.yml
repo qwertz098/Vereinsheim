@@ -7,8 +7,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -26,11 +24,11 @@ jobs:
         env:
           # the address GitHub gives the site (with a custom domain later, that one)
           DOCS_SITE_URL: ${{ steps.pages.outputs.base_url }}/
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/docs
         run: |
-          UV_PROJECT_ENVIRONMENT=$RUNNER_TEMP/docs uv sync --project backend --frozen --no-dev
-          uv pip install --python $RUNNER_TEMP/docs/bin/python -r docs/requirements.txt
-          $RUNNER_TEMP/docs/bin/python scripts/check_licenses.py --docs
-          $RUNNER_TEMP/docs/bin/python scripts/build_docs.py --site-dir build/docs/site
+          uv sync --project backend --frozen --no-dev --group docs
+          "$UV_PROJECT_ENVIRONMENT/bin/python" scripts/check_licenses.py --docs
+          "$UV_PROJECT_ENVIRONMENT/bin/python" scripts/build_docs.py --site-dir build/docs/site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build/docs/site
@@ -38,6 +36,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

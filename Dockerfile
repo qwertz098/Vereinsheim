@@ -21,8 +21,7 @@ RUN /opt/venv/bin/python /src/check_licenses.py
 # The documentation site as the app's help (/help): the server's packages (API reference, templates) plus the docs
 # tools, in this stage only; the runtime image gets the built HTML.
 FROM build AS docs
-COPY docs/requirements.txt /src/docs-requirements.txt
-RUN uv pip install --python /opt/venv/bin/python --no-cache -r /src/docs-requirements.txt \
+RUN uv sync --frozen --no-dev --group docs --no-cache \
  && /opt/venv/bin/python /src/check_licenses.py --docs
 WORKDIR /repo
 COPY .env.example mkdocs.yml ./

@@ -15,7 +15,9 @@ Every later start of `start.bat` fetches the newest state and rebuilds. `docker 
 
 ## First start on a server
 
-1. Get the files: `git clone https://github.com/qwertz098/Vereinsheim.git` (or only `compose.yaml`, `caddy/Caddyfile` and `.env.example` when the image comes from your registry, see [Updates](updates.md)).
+1. Get the files, one of two ways ([Updates](updates.md) describes both):
+    - **The server builds itself:** `git clone https://github.com/qwertz098/Vereinsheim.git`.
+    - **Images from your registry** (`deploy.bat`): only `compose.yaml`, `caddy/Caddyfile` and `.env.example`, with the mail server also `compose.mail.yaml` and `caddy/mail.caddy`, in the same folders; in `.env` then `REGISTRY=<host>:<port>`.
 2. `cp .env.example .env` and fill it in ([all keys](environment.md)):
     - `VH_DATA_KEY`: create one with
       `docker run --rm python:3-slim python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`

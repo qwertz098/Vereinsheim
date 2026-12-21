@@ -5,9 +5,9 @@
     python scripts/build_docs.py --site-dir DIR       build into DIR
     python scripts/build_docs.py --in-app DIR         build the help of the app into DIR (served under /help/)
 
-Run it with the interpreter of an environment that has the server's packages (backend, without dev tools) and the
-documentation tools (docs/requirements.txt): the API reference and the member list templates come from the server's
-own code. ci.sh, the Dockerfile and .readthedocs.yaml do exactly that.
+Run it with the interpreter of an environment that has the server's packages (without dev tools) and the
+documentation tools: `uv sync --frozen --no-dev --group docs` in backend/. The API reference and the member list
+templates come from the server's own code. ci.sh, the Dockerfile, .readthedocs.yaml and the Pages workflow do that.
 
 The guide stays one file per language (docs/guide.md, docs/de/guide.md); this script splits it at its `##` chapters
 into pages. Hand-written pages come from docs/ (index, downloads, ops/), the rest is generated:
@@ -37,7 +37,27 @@ BUILD = ROOT / "build" / "docs"
 SRC = BUILD / "src"
 LANGS = ("en", "de")  # English is the default (conventions, section 1), German the first translation
 REPO_URL = "https://github.com/qwertz098/Vereinsheim/blob/main/"
-FENCE = re.compile(r"^\s*(```|~~~)")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+
+
+def fenced(lines: list[str]) -> list[tuple[str, bool]]:
+    """Each line with whether it is inside a code fence (or is a fence line). A fence closes only with the same
+    character, at least as long as the opening (CommonMark), so ```` around ``` stays one block."""
+    out: list[tuple[str, bool]] = []
+    opening = ""
+    for line in lines:
+        m = FENCE.match(line)
+        if opening:
+            out.append((line, True))
+            if m and m.group(1)[0] == opening[0] and len(m.group(1)) >= len(opening) \
+                    and not line.strip()[len(m.group(1)):].strip():
+                opening = ""
+        elif m:
+            opening = m.group(1)
+            out.append((line, True))
+        else:
+            out.append((line, False))
+    return out
 
 
 def lang_dir(lang: str) -> Path:
@@ -62,10 +82,7 @@ def split_chapters(text: str) -> tuple[str, list[tuple[str, list[str]]]]:
     The intro before the first chapter is dropped except the title: it only links the other language."""
     title = ""
     chapters: list[tuple[str, list[str]]] = []
-    in_fence = False
-    for line in text.splitlines():
-        if FENCE.match(line):
-            in_fence = not in_fence
+    for line, in_fence in fenced(text.splitlines()):
         if not in_fence and line.startswith("# ") and not title:
             title = line[2:].strip()
             continue
@@ -79,15 +96,7 @@ def split_chapters(text: str) -> tuple[str, list[tuple[str, list[str]]]]:
 
 def promote(lines: list[str]) -> list[str]:
     """One heading level up (### -> ##), outside code fences."""
-    out = []
-    in_fence = False
-    for line in lines:
-        if FENCE.match(line):
-            in_fence = not in_fence
-        if not in_fence and re.match(r"^#{3,6} ", line):
-            line = line[1:]
-        out.append(line)
-    return out
+    return [line[1:] if not in_fence and re.match(r"^#{3,6} ", line) else line for line, in_fence in fenced(lines)]
 
 
 def fix_links(lines: list[str], anchors: dict[str, str], source: str) -> list[str]:
@@ -106,13 +115,8 @@ def fix_links(lines: list[str], anchors: dict[str, str], source: str) -> list[st
         path = (Path(source).parent / target.split("#")[0]).as_posix()
         return f"[{label}]({REPO_URL}{os.path.normpath(path)})"
 
-    out = []
-    in_fence = False
-    for line in lines:
-        if FENCE.match(line):
-            in_fence = not in_fence
-        out.append(line if in_fence else re.sub(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)", repl, line))
-    return out
+    return [line if in_fence else re.sub(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)", repl, line)
+            for line, in_fence in fenced(lines)]
 
 
 def write_help_home(chapters: list[str]) -> None:
@@ -134,6 +138,13 @@ def write_guide() -> list[str]:
     parsed = {lang: split_chapters((lang_dir(lang) / "guide.md").read_text(encoding="utf-8")) for lang in LANGS}
     en_chapters = parsed["en"][1]
     names = [slug(heading) for heading, _ in en_chapters]
+    for (heading, _), name in zip(en_chapters, names, strict=True):
+        if not name or name == "index":
+            raise SystemExit(f"docs/guide.md: the chapter '{heading}' gives no usable page name ({name or 'empty'})")
+    if len(set(names)) != len(names):
+        raise SystemExit(f"docs/guide.md: two chapters give the same page name: {sorted(names)}")
+    if not en_chapters:
+        raise SystemExit("docs/guide.md has no chapters (##)")
     for lang, (title, chapters) in parsed.items():
         if len(chapters) != len(en_chapters):
             raise SystemExit(f"docs/{'' if lang == 'en' else lang + '/'}guide.md has {len(chapters)} chapters (##), "
@@ -162,7 +173,18 @@ def write_guide() -> list[str]:
 # --- hand-written pages ----------------------------------------------------------------------------------------------
 
 def copy_pages() -> None:
-    """index.md, downloads.md and ops/ of each language; the German ones fall back to English where missing."""
+    """index.md, downloads.md, help.md and ops/ of each language. Both languages must have the same pages (German is
+    always complete, conventions section 1); the API reference is English only and generated."""
+    sets = {}
+    for lang in LANGS:
+        base = lang_dir(lang)
+        found = {n for n in ("index.md", "downloads.md", "help.md") if (base / n).is_file()}
+        found |= {p.relative_to(base).as_posix() for p in (base / "ops").rglob("*.md")} if (base / "ops").is_dir() \
+            else set()
+        sets[lang] = found
+    if sets["en"] != sets["de"]:
+        raise SystemExit("English and German pages differ: only English " + str(sorted(sets["en"] - sets["de"]))
+                         + ", only German " + str(sorted(sets["de"] - sets["en"])))
     for lang in LANGS:
         base = lang_dir(lang)
         for name in ("index.md", "downloads.md"):
@@ -177,14 +199,18 @@ def copy_pages() -> None:
 
 # --- settings from .env.example --------------------------------------------------------------------------------------
 
-KEY_LINE = re.compile(r"^#?\s*([A-Z][A-Z0-9_]+)=(.*)$")
+# A key line: "KEY=value" or "# KEY=value" with no spaces in the value; "# VH_DEV=1 allows …" is prose.
+KEY_LINE = re.compile(r"^(#\s?)?([A-Z][A-Z0-9_]+)=(\S*)$")
+
+EnvKey = tuple[str, str, bool]  # key, value, set (not commented out)
 
 
-def env_entries() -> list[tuple[str, list[tuple[list[str], str, bool, str]]]]:
-    """Sections of .env.example: (title, [(keys, value, set, meaning)]). Keys right after another key share its
-    explanation (VH_ADMIN_LOGIN, VH_ADMIN_PASSWORD)."""
-    sections: list[tuple[str, list[tuple[list[str], str, bool, str]]]] = []
+def env_entries() -> list[tuple[str, list[tuple[list[EnvKey], str]]]]:
+    """Sections of .env.example: (title, [(keys, meaning)]). Keys right after another key share its explanation
+    (VH_ADMIN_LOGIN, VH_ADMIN_PASSWORD), each with its own value. A key twice fails the build."""
+    sections: list[tuple[str, list[tuple[list[EnvKey], str]]]] = []
     pending: list[str] = []
+    seen: set[str] = set()
     for raw in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines():
         line = raw.rstrip()
         head = re.match(r"^# -+ (.+?) -+$", line)
@@ -196,12 +222,16 @@ def env_entries() -> list[tuple[str, list[tuple[list[str], str, bool, str]]]]:
             continue
         key = KEY_LINE.match(line)
         if key:
+            name = key.group(2)
+            if name in seen:
+                raise SystemExit(f".env.example: {name} is listed twice")
+            seen.add(name)
+            item = (name, key.group(3), key.group(1) is None)
             entries = sections[-1][1]
             if not pending and entries:
-                keys, value, is_set, meaning = entries[-1]
-                entries[-1] = (keys + [key.group(1)], value, is_set, meaning)
+                entries[-1][0].append(item)
             else:
-                entries.append(([key.group(1)], key.group(2), not line.startswith("#"), _meaning(pending)))
+                entries.append(([item], _meaning(pending)))
             pending = []
         elif line.startswith("#"):
             pending.append(line[1:])
@@ -210,29 +240,34 @@ def env_entries() -> list[tuple[str, list[tuple[list[str], str, bool, str]]]]:
     return sections
 
 
+def cell(text: str) -> str:
+    """Text for a Markdown table cell: no line breaks, pipes escaped."""
+    return text.replace("\n", " ").replace("|", "\\|")
+
+
 def _meaning(lines: list[str]) -> str:
     parts: list[str] = []
     for line in lines:
         if line.startswith("   "):  # an indented command
             parts.append(f"`{line.strip()}`")
         else:
-            parts.append(line.strip())
-    return html.escape(" ".join(p for p in parts if p), quote=False).replace("|", "\\|")
+            parts.append(html.escape(line.strip(), quote=False))
+    return cell(" ".join(p for p in parts if p))
 
 
 def env_table(lang: str) -> str:
-    default = {"en": "Value in .env.example", "de": "Wert in .env.example"}[lang]
-    meaning = {"en": "Meaning", "de": "Bedeutung (aus .env.example)"}[lang]
-    off = {"en": "not set; example:", "de": "nicht gesetzt; Beispiel:"}[lang]
-    empty = {"en": "empty (required)", "de": "leer (Pflicht)"}[lang]
+    head = {"en": "| Setting in .env.example | Meaning |", "de": "| Einstellung in .env.example | Bedeutung |"}[lang]
+    off = {"en": "commented out", "de": "auskommentiert"}[lang]
+    fill = {"en": "fill in", "de": "ausfüllen"}[lang]
     out = []
     for title, entries in env_entries():
-        out += [f"### {title}", "", f"| Key | {default} | {meaning} |", "|---|---|---|"]
-        for keys, value, is_set, text in entries:
-            shown = f"`{value}`" if value else empty
-            if not is_set:
-                shown = f"{off} `{value}`" if value else "—"
-            out.append(f"| {'<br>'.join(f'`{k}`' for k in keys)} | {shown} | {text} |")
+        out += [f"### {title}", "", head, "|---|---|"]
+        for keys, text in entries:
+            shown = []
+            for name, value, is_set in keys:
+                note = off if not is_set else (fill if not value else "")
+                shown.append(f"`{cell(name + '=' + value)}`" + (f" ({note})" if note else ""))
+            out.append(f"| {'<br>'.join(shown)} | {text} |")
         out.append("")
     return "\n".join(out)
 
@@ -276,12 +311,12 @@ def _type(schema: dict, defs: dict) -> str:
         name = schema["$ref"].split("/")[-1]
         target = defs.get(name, {})
         if "enum" in target:
-            return " \\| ".join(f"`{v}`" for v in target["enum"])
+            return " or ".join(f"`{v}`" for v in target["enum"])
         return name
     if "anyOf" in schema:
         return " or ".join(_type(s, defs) for s in schema["anyOf"])
     if "enum" in schema:
-        return " \\| ".join(f"`{v}`" for v in schema["enum"])
+        return " or ".join(f"`{v}`" for v in schema["enum"])
     if "const" in schema:
         return f"`{schema['const']}`"
     kind = schema.get("type", "any")
@@ -306,17 +341,17 @@ def _field_rows(model, path_names: set[str], where: str) -> list[str]:
     required = set(schema.get("required", []))
     rows = []
     for name, prop in schema.get("properties", {}).items():
-        text = (prop.get("description") or "").replace("\n", " ").replace("|", "\\|")
+        text = cell(html.escape(prop.get("description") or "", quote=False))
         if where == "out":
-            rows.append(f"| `{name}` | {_type(prop, defs)} | {text} |")
+            rows.append(f"| `{name}` | {cell(_type(prop, defs))} | {text} |")
             continue
         place = "path" if name in path_names else where
         need = "yes" if name in required or name in path_names else ""
         default = ""
         if "default" in prop and prop["default"] not in (None, "", [], {}):
-            default = f"default `{json.dumps(prop['default'], ensure_ascii=False)}`"
+            default = cell(f"default `{json.dumps(prop['default'], ensure_ascii=False)}`")
         notes = "; ".join(x for x in (default, text) if x)
-        rows.append(f"| `{name}` | {place} | {need} | {_type(prop, defs)} | {notes} |")
+        rows.append(f"| `{name}` | {place} | {need} | {cell(_type(prop, defs))} | {notes} |")
     return rows
 
 
@@ -330,8 +365,8 @@ def _nested(model) -> list[str]:
             continue
         out += [f"`{name}`", "", "| Field | Type | |", "|---|---|---|"]
         for field, prop in sub["properties"].items():
-            text = (prop.get("description") or "").replace("\n", " ").replace("|", "\\|")
-            out.append(f"| `{field}` | {_type(prop, defs)} | {text} |")
+            text = cell(html.escape(prop.get("description") or "", quote=False))
+            out.append(f"| `{field}` | {cell(_type(prop, defs))} | {text} |")
         out.append("")
     return out
 
@@ -542,6 +577,16 @@ def split_search(site: Path) -> None:
         page.write_text(CONFIG.sub(repl, text, count=1), encoding="utf-8")
 
 
+def drop_canonical(site: Path) -> None:
+    """The app's help is a copy for one installation: no canonical address, no alternate language links to the
+    public site."""
+    for page in site.rglob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        new = re.sub(r'<link rel="(?:canonical|alternate)"[^>]*>\s*', "", text)
+        if new != text:
+            page.write_text(new, encoding="utf-8")
+
+
 def check_offline(site: Path) -> None:
     """The help works without the internet and asks no other server: no fonts, scripts or styles from elsewhere."""
     problems = []
@@ -578,7 +623,10 @@ def prepare(in_app: bool = False) -> None:
 
 
 def build(site_dir: Path, in_app: bool) -> None:
-    env = dict(os.environ, NO_MKDOCS_2_WARNING="1")  # the notice about Material's end of life: docs/decisions.md
+    # Material prints a large notice about its end of life (2027-05-05) on every build; one line instead, the move to
+    # Zensical is decided (docs/decisions.md, "Sobald Zensical stabil ist")
+    print("note: Material for MkDocs ends 2027-05-05; move to Zensical once it is stable (docs/decisions.md)")
+    env = dict(os.environ, NO_MKDOCS_2_WARNING="1")
     if in_app:
         env["DOCS_REPO_URL"] = ""  # no repository box: it would fetch the stars from api.github.com
     cmd = [sys.executable, "-m", "mkdocs", "build", "--strict", "--clean", "--quiet",
@@ -602,6 +650,7 @@ def main() -> int:
         # served under /help/ by the app (backend/app/main.py), which sends unknown addresses to /help/ instead of a
         # 404 page; links are relative, the canonical address stays the public documentation
         build(args.in_app.resolve(), True)
+        drop_canonical(args.in_app.resolve())
         (args.in_app / "404.html").unlink(missing_ok=True)
         (args.in_app / "sitemap.xml").unlink(missing_ok=True)
         (args.in_app / "sitemap.xml.gz").unlink(missing_ok=True)

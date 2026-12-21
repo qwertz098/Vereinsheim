@@ -34,15 +34,38 @@ Was die Sicherung **nicht** enthält und selbst aufbewahrt wird:
 - `VH_DATA_KEY` und der **Sicherungsschlüssel** (in der App gesetzt): beide außerhalb des Servers, zusammen. Wiederherstellen braucht beide.
 - Die Volumes `mail-data` und `mail-etc` des Mailservers, wenn das Modul *Mail* genutzt wird: Mail-Container anhalten oder Snapshot, dann wie unten kopieren.
 
-Auf der Kommandozeile (vor dem Wiederherstellen die App anhalten):
+Jetzt sichern und eine Sicherung prüfen (die App läuft weiter; Sicherungen liegen im Container unter `/data/backups` oder in `VH_BACKUP_DIR`):
 
 ```sh
-docker compose exec app python -m app.cli backup                 # jetzt sichern, prüfen, aufräumen
-docker compose exec app python -m app.cli test-restore <datei>   # eine Sicherung nur prüfen
+docker compose exec app python -m app.cli backup
+docker compose exec app python -m app.cli test-restore /data/backups/<name>.vhbak
+```
+
+Eine Sicherungsdatei aus dem aktuellen Ordner des Servers zurückspielen. Vorher die App anhalten:
+
+```sh
 docker compose stop app
-docker compose run --rm -v "$PWD/name.vhbak:/restore.vhbak:ro" app python -m app.cli restore /restore.vhbak [--replace]
+```
+
+In eine neue, leere Installation:
+
+```sh
+docker compose run --rm -v "$PWD/<name>.vhbak:/restore.vhbak:ro" app python -m app.cli restore /restore.vhbak
+```
+
+Über eine Installation, die schon Daten hat (ihr Stand wird vorher gesichert):
+
+```sh
+docker compose run --rm -v "$PWD/<name>.vhbak:/restore.vhbak:ro" app python -m app.cli restore /restore.vhbak --replace
+```
+
+Danach wieder starten:
+
+```sh
 docker compose up -d
 ```
+
+Das Zurückspielen fragt nach dem Sicherungsschlüssel.
 
 Ein Volume lässt sich immer von Hand kopieren, solange sein Container angehalten ist:
 

@@ -2,7 +2,7 @@
 BSD, ISC, Zlib). Run with the interpreter of the environment to check: `python scripts/check_licenses.py`.
 The Dockerfile runs it against the image's environment; a failure stops the build.
 
-`--docs` checks an environment that also has the documentation tools (docs/requirements.txt). They only build the
+`--docs` checks an environment that also has the documentation tools (dependency group `docs`). They only build the
 help pages; the image holds the built HTML, styles and scripts of Material for MkDocs (MIT), never these packages."""
 
 import re

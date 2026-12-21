@@ -15,11 +15,13 @@ hide:
 
 Für Vorstand und Kasse eines Vereins mit einigen Dutzend bis einigen Tausend Mitgliedern, die ihre Daten in der eigenen Hand haben wollen, ohne Monatsgebühr und ohne herumgereichte Tabellen.
 
-[Demo ausprobieren]({{ extra.demo_url }}){ .md-button .md-button--primary } [Loslegen](#loslegen){ .md-button } [Handbuch](guide/index.md){ .md-button }
+{{ demo_button: Demo ausprobieren | Demo folgt bald }} [Loslegen](#loslegen){ .md-button } [Handbuch](guide/index.md){ .md-button }
 
 </div>
 
+<!-- if demo_url -->
 Die Demo zeigt den erfundenen Verein *Die Vereinsheimer*, auf Deutsch und Englisch. Seine Mitglieder sind ausgedacht; dort bitte keine echten Daten eingeben.
+<!-- endif -->
 
 ## Was es kann
 
@@ -35,7 +37,7 @@ Die Demo zeigt den erfundenen Verein *Die Vereinsheimer*, auf Deutsch und Englis
 
     ---
 
-    Beitragssätze nach Bereich und Alter, Aufnahmegebühren, Familiendeckel, Barzahler. Ein Beitragslauf erstellt die SEPA-Datei (pain.008) für die Bank, als Entwurf, den man erst prüft.
+    Beitragssätze nach Bereich und Alter, Familienbeiträge, Aufnahmegebühren, Barzahler. Ein Beitragslauf erstellt die SEPA-Datei (pain.008) für die Bank, als Entwurf, den man erst prüft.
 
 -   **Aufnahmeportal**
 
@@ -55,33 +57,33 @@ Die Demo zeigt den erfundenen Verein *Die Vereinsheimer*, auf Deutsch und Englis
 
     An Gruppen, Bereiche oder den ganzen Verein, über das Vereinspostfach oder WhatsApp, auch vom eigenen Handy eines Übungsleiters; mit Protokoll, wer was bekommen hat.
 
--   **Homepage, Mailserver, Sicherungen, Rollen**
+-   **Mailserver, Sicherungen, Rollen**
 
     ---
 
-    Eine optionale Vereins-Homepage, ein optionaler eigener Mailserver, verschlüsselte tägliche Sicherungen und Rollen für Vorstand, Kasse und Übungsleiter. Alles außer der Mitgliederliste ist ein Modul, das man einschaltet, wenn man es braucht.
+    Ein optionaler eigener Mailserver mit Funktionsadressen und Verteilern, verschlüsselte nächtliche Sicherungen (geprüft, auch in ein Git-Repository) und Rollen: Vorstand, Kasse, Mitgliederverwaltung, Nachrichten, Sicherung. Alles außer der Mitgliederliste ist ein Modul, das man einschaltet, wenn man es braucht.
 
 </div>
 
-Geplant: Anwesenheitslisten für Übungsleiter, Übungsleiter-Abrechnung, Handkasse, Exporte und Statistik.
+Bald: die Vereins-Homepage als Modul, mit eigener Rolle. Geplant: Anwesenheitslisten für Übungsleiter, Übungsleiter-Abrechnung, Handkasse, Exporte und Statistik.
 
 ## Ein Blick hinein
 
 <div class="vh-shots" markdown>
 
-![Die Mitgliederliste](assets/screenshots/members-de.webp){ loading=lazy }
+![Die Mitgliederliste](assets/screenshots/members-de.webp){ loading=lazy width=1360 height=760 }
 
-![Ein Beitragslauf mit SEPA-Datei](assets/screenshots/fees-de.webp){ loading=lazy }
+![Ein Beitragslauf mit SEPA-Datei](assets/screenshots/fees-de.webp){ loading=lazy width=1360 height=760 }
 
-![Eine Nachricht schreiben](assets/screenshots/messages-de.webp){ loading=lazy }
+![Eine Nachricht schreiben](assets/screenshots/messages-de.webp){ loading=lazy width=1360 height=760 }
 
-![Das Aufnahmeportal auf dem Handy](assets/screenshots/join-de.webp){ loading=lazy .vh-phone }
+![Das Aufnahmeportal auf dem Handy](assets/screenshots/join-de.webp){ loading=lazy .vh-phone width=780 height=1300 }
 
 </div>
 
 ## Auf Sicherheit gebaut
 
-- **Zwei Türen:** Öffentlich sind nur Aufnahmeportal und Homepage. Die Verwaltung mit Bankdaten antwortet nur über ein VPN (WireGuard) oder das LAN des Vereins.
+- **Zwei Türen:** Ins Internet zeigen nur die öffentlichen Seiten (Aufnahmeportal, Bestätigungslinks, später die Homepage). Die Verwaltung mit Bankdaten antwortet nur über ein VPN (WireGuard) oder das LAN des Vereins.
 - **Verschlüsselt:** IBANs, wartende Anmeldungen und gespeicherte Passwörter sind mit einem Schlüssel verschlüsselt, der beim Verein bleibt.
 - **Eigener Server:** Ein kleiner Server reicht; ein `docker compose up` startet alles. Keine Daten gehen an die Macher von Vereinsheim.
 - **Offen:** Jede Funktion ist eine HTTP-Route ([API-Referenz](api/index.md)), nutzbar von Skripten und KI-Agenten mit einem Token.
