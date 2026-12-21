@@ -1,13 +1,21 @@
 """Test setup: every test gets its own data folder and database, in development mode with a fresh data key."""
 
+import functools
+
 import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 
-from app import config, db
+from app import api, auth, config, db
 from app.auth import THROTTLE
 
 ADMIN = {"login": "anna", "password": "correct horse battery"}
+
+# Speed (docs/testing.md): the routes come from the command registry, which is the same for every test, so they are
+# built once per test process instead of once per app; scrypt for passwords runs with a small cost factor (the hash
+# keeps its parameters, so verifying works the same way).
+api.command_router = functools.cache(api.command_router)
+auth._SCRYPT["n"] = 2**10
 
 
 @pytest.fixture(autouse=True)
