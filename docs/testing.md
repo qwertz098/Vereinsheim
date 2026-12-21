@@ -674,3 +674,30 @@ Tests in `test_coachpay_review.py` unless named otherwise.
 | Decision 5: former coaches keep the payments tab (payments only) | `test_a_former_coach_keeps_the_payments_tab` |
 | Not-a-member sessions listed with person and day | `test_coachpay::test_sessions_on_membership_boundaries` |
 | Deletion: the coach payments' draft guard runs in `archive.check_deletable` (`archive.on_deletable`, after the open items' guards), before any forget hook | `test_a_draft_refuses_the_final_deletion_before_any_forget_hook_runs` |
+
+### Work hours and honours (2026-12-21)
+
+The modules' own tests are in `test_workhours.py` and `test_honours.py`; rights (by name in `test_decisions_about_roles_hold`), module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`). Browser: `frontend/e2e/volunteering.spec.ts` (the shift list on a phone through the helper link, the administration's tabs at 390 px and on the desktop). The pure hours helpers: `frontend/src/views/workhours/hours.test.ts`.
+
+| Rule | Test |
+|---|---|
+| What a member owes: age reached in the year, unknown birth date, fee category (0 and own hours), fee exemption, exemption set by the board (never prorated), begun months of membership (joining on 31 October, leaving on 1 January, left and joined again within the year), not a member in the year | `test_workhours::test_obligation_by_age_category_exemption_and_months` |
+| Families together: the child's hours count, the cap, the payer (set, else who owes most), more hours carry nothing over, families apart, accounts without anything left out | `test_families_do_their_hours_together_with_a_cap` |
+| Amount rounded half up | `test_amount_is_rounded_half_up` |
+| Shifts: places and waiting list, signing up twice, overbooking by the board, fewer places keep everybody, more places and leaving move people up, length over midnight, shifts within the task's days | `test_full_shifts_fill_the_waiting_list_and_move_people_up`, `test_leaving_the_list_moves_the_first_waiting_up` |
+| Former members get no shifts | `test_archived_and_former_members_get_no_shifts` |
+| Helper link: the family only, the waiting list, cancelling in time and too late, closed tasks, a new link stops the old one; shifts that began | `test_helper_link_signs_up_the_family_and_cancels_in_time`, `test_shifts_that_began_take_no_sign_ups` |
+| Helper link limit: 30 changes per 15 minutes, reading goes on, other links unaffected | `test_helper_link_counts_its_changes` |
+| Reported hours count once confirmed; future days refused; reporting switched off | `test_reported_hours_count_once_confirmed` |
+| The lead confirms once (helper link), not a shift with a lead of its own, taking back removes the hours, the coach link's part, shifts ahead refused | `test_the_lead_confirms_a_shift_once_through_the_helper_and_the_coach_link` |
+| Closing: year boundary (31 December, 1 January), the running year refused, stale balances refused, fees module needed, claims to the family's payer once, second close refused, nothing booked into a closed year, statement PDF and Excel, opening again only while no fee run charged the claims | `test_closing_a_year_makes_further_claims_once` |
+| A shift over midnight on 31 December counts for that year; its confirmation is fixed once the year is closed | `test_a_closed_year_keeps_hours_its_confirmations_cannot_change` |
+| Archiving takes a member off shifts ahead and out of the lists; deleting removes the hours and the name in a closed year, the helper link stops | `test_archiving_and_deleting_a_member` |
+| Module off (administration and link); the shift list as PDF | `test_module_off_refuses_and_the_task_pdf` |
+| The membership role books but does not close; the treasurer has no access | `test_membership_role_books_but_does_not_charge` |
+| Anniversaries over every membership: breaks move the day, a break after it does not, the membership must run, joined on 29 February, years on a day | `test_honours::test_anniversaries_count_every_membership_and_move_by_breaks` |
+| Round, yearly and leap-day birthdays | `test_birthdays_round_yearly_and_on_leap_days` |
+| Due list with suggestion, an anniversary honoured once, years needed, used kinds kept, certificate text with placeholders (unknown refused), the assembly list (PDF, Excel), honours go with a deleted member | `test_due_anniversaries_honours_and_the_assembly_list` |
+| An anniversary after a break is listed on its day in its year only | `test_an_anniversary_after_a_break_is_listed_in_its_year` |
+| Birthdays for the board only, 29 February on 28 February, the consent topic from the template | `test_birthdays_are_the_boards_and_consent_decides_publishing` |
+| Honorary membership exempts from fees only with the right "fees" and a kind that offers it | `test_honorary_membership_exempts_from_fees_with_the_right` |

@@ -67,6 +67,16 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   personal bests, seasons; texts in `messages.py`; right "competitions"). Coaches enter their groups' results through
   the coach link (`coach.py`; `coachlinks.Coach.competition_groups`); results on the website only with the consent
   topic of the template "results_public" (`public.py`); deleted members stay as "(deleted person)" (`core.forget_member`).
+- **Work hours:** module "workhours" (off by default) in `backend/app/workhours/` (tables in `schema.py`, appended to
+  migration 1; pure rules in `rules.py`: what a member owes, families together, the amount; texts in `messages.py`;
+  rights "workhours": board and membership, "workhours.charge": board). Shifts with places and waiting lists; members
+  sign up through their helper link (`link.py`, kind "helper", `/helper#<token>`, at most `CHANGES` per 15 minutes),
+  leads confirm there or in the coach link (`coachlinks.Coach.workhours`); closing a year (`years.py`, once, with the
+  balances' check) makes further claims (`payments` `fee_claim`, kind "charge") and locks the year.
+- **Honours:** module "honours" (off by default) in `backend/app/honours/` (tables in `schema.py`, appended to migration
+  1; pure rules in `rules.py`: anniversaries over every membership, 29 February, birthdays; right "honours": board and
+  membership, "honours.birthdays": board). Certificates through `pdfs`, placeholders replaced without `str.format`;
+  congratulations in public only with the consent template "congratulations_public".
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in

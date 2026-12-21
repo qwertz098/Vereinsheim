@@ -29,7 +29,7 @@ from .models import HpEvent, HpPage, HpPhoto, HpPost, HpRedirect, HpShortCode
 
 # The app's own addresses (and "p" for short links): never a top-level page.
 RESERVED = {"p", "admin", "api", "assets", "icons", "coach", "join", "consent", "cancel", "mail-password",
-            "unsubscribe", "health", "favicon", "static", "public", "help"}
+            "unsubscribe", "health", "favicon", "static", "public", "help", "helper"}
 CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"  # no 0/o, 1/l/i
 CODE_LENGTH = 5
 

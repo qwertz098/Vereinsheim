@@ -16,8 +16,10 @@ from .attendance import schema as attendance_schema
 from .coachpay import schema as coachpay_schema
 from .competitions import schema as competitions_schema
 from .homepage import schema as homepage_schema
+from .honours import schema as honours_schema
 from .payments import schema as payments_schema
 from .pettycash import schema as pettycash_schema
+from .workhours import schema as workhours_schema
 
 V1 = """
 CREATE TABLE setting (
@@ -427,11 +429,13 @@ CREATE TABLE fee_request_file (
 );
 """
 
-# The tables of the website, the attendance lists, the petty cash, the payments, the coach payments and competitions
-# live with their modules (app/homepage/schema.py, app/attendance/schema.py, app/pettycash/schema.py,
-# app/payments/schema.py, app/coachpay/schema.py, app/competitions/schema.py).
+# The tables of the website, the attendance lists, the petty cash, the payments, the coach payments, competitions,
+# work hours and honours live with their modules (app/homepage/schema.py, app/attendance/schema.py,
+# app/pettycash/schema.py, app/payments/schema.py, app/coachpay/schema.py, app/competitions/schema.py,
+# app/workhours/schema.py, app/honours/schema.py).
 MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pettycash_schema.SQL + payments_schema.SQL
-                         + coachpay_schema.SQL + competitions_schema.SQL]
+                         + coachpay_schema.SQL + competitions_schema.SQL + workhours_schema.SQL
+                         + honours_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:

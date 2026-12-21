@@ -24,6 +24,8 @@ export const router = createRouter({
     { path: "/mail-password", name: "mail-password", component: () => import("./views/public/MailPasswordView.vue") },
     { path: "/unsubscribe", name: "unsubscribe", component: () => import("./views/public/UnsubscribeView.vue") },
     { path: "/cancel", name: "cancel", component: () => import("./views/public/CancelView.vue") },
+    // a member's helper link: shifts to sign up for, the year's hours (module "workhours")
+    { path: "/helper", name: "helper", component: () => import("./views/helper/HelperView.vue") },
     {
       path: "/admin",
       component: () => import("./views/AdminLayout.vue"),
@@ -44,6 +46,8 @@ export const router = createRouter({
         { path: "mail/:tab?", name: "mail", component: () => import("./views/mail/MailView.vue"), meta: { right: "club" } },
         { path: "attendance/:tab?", name: "attendance", component: () => import("./views/attendance/AttendanceView.vue"), meta: { right: "attendance" } },
         { path: "competitions/:tab?", name: "competitions", component: () => import("./views/competitions/CompetitionsView.vue"), meta: { right: "competitions" } },
+        { path: "workhours/:tab?", name: "workhours", component: () => import("./views/workhours/WorkhoursView.vue"), meta: { right: "workhours" } },
+        { path: "honours/:tab?", name: "honours", component: () => import("./views/honours/HonoursView.vue"), meta: { right: "honours" } },
         { path: "pettycash/:tab?", name: "pettycash", component: () => import("./views/pettycash/PettyCashView.vue"), meta: { right: "pettycash" } },
         { path: "coachpay/:tab?", name: "coachpay", component: () => import("./views/coachpay/CoachPayView.vue"), meta: { right: "coachpay" } },
         { path: "homepage/:tab?", name: "homepage", component: () => import("./views/homepage/HomepageView.vue"), meta: { right: "homepage" } },

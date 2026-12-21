@@ -6,7 +6,8 @@ an account (plan, "Anwesenheitslisten"; decisions 2026-12-21):
 - their contributions to the website (module "homepage", `app/homepage/coach.py`), for the departments the editors
   chose (`HpCoach`, kept per member),
 - the competitions of the groups they lead: entries and results, and their groups' statistics (module
-  "competitions", `app/competitions/coach.py`).
+  "competitions", `app/competitions/coach.py`),
+- the shifts of tasks they lead, to confirm who helped (module "workhours", `app/workhours/link.py`).
 
 What a link covers is worked out again on every use: the groups where the member is coach or helper today
 (`group_current`), and the website departments still held. A member who left the club, or holds none of these roles
@@ -156,6 +157,7 @@ class Coach:
     website: bool  # may write for the website (module on, departments chosen and still held)
     payments: bool = False  # the own coach payments (module "coachpay"; also for former coaches, see resolve)
     competition_groups: dict[int, str] = field(default_factory=dict)  # led today, with the module "competitions" on
+    workhours: bool = False  # leads shifts of tasks to confirm (module "workhours")
 
 
 def _modules_on(ctx: Context) -> dict[str, bool]:
@@ -171,7 +173,8 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     check_pin(token, pin)  # first: its own short write transaction (see check_pin)
     s = ctx.session
     on = modules.enabled(ctx.session)
-    if not (on.get("attendance") or on.get("homepage") or on.get("coachpay") or on.get("competitions")):
+    if not (on.get("attendance") or on.get("homepage") or on.get("coachpay") or on.get("competitions")
+            or on.get("workhours")):
         raise CommandError("module_off", 409, "attendance")
     link = links.resolve(s, KIND, token, ctx.client_ip)
     day = today().isoformat()
@@ -186,10 +189,17 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     # a former coach (no group any more, or no longer a member) keeps the own payments while there are sessions or
     # runs of this or last year (review of the coach payments): the link then opens that part only
     payments = bool(on.get("coachpay")) and (bool(groups) or _has_payments(s, member.id))
-    if not groups and not website and not payments and not competition_groups:
+    workhours = current and bool(on.get("workhours")) and _leads_shifts(s, member.id)
+    if not groups and not website and not payments and not competition_groups and not workhours:
         raise CommandError("link_invalid", 404)
     ctx.actor = links.actor(link)
-    return Coach(link, member, groups, website, payments, competition_groups)
+    return Coach(link, member, groups, website, payments, competition_groups, workhours)
+
+
+def _leads_shifts(s: Session, member_id: int) -> bool:
+    from .workhours.core import leads
+
+    return bool(leads(s, member_id))
 
 
 def _has_payments(s: Session, member_id: int) -> bool:
@@ -220,6 +230,7 @@ class CoachStart(Out):
     back_days: int  # attendance may be entered for today and this many days back
     own_sessions: bool  # the coach may add sessions that are not in the plan
     payments: bool  # the own coach payments (module "coachpay", read only)
+    workhours: bool  # shifts of tasks the coach leads, to confirm who helped (module "workhours")
 
 
 def _competition_entries(s: Session) -> bool:
@@ -255,7 +266,7 @@ def coach_start(ctx: Context, p: CoachIn) -> CoachStart:
                       competitions=bool(coach.competition_groups) and _competition_entries(ctx.session),
                       groups=group_refs(ctx.session, coach.groups or coach.competition_groups),
                       back_days=cfg.back_days, own_sessions=cfg.coach_sessions,
-                      payments=coach.payments)
+                      payments=coach.payments, workhours=coach.workhours)
 
 
 # --- the board makes, renews and blocks links ------------------------------------------------------------------------

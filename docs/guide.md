@@ -796,3 +796,73 @@ With the module *Website* on, a competition can get its **date in the website's 
 - Deleting a group or department keeps its competitions (without the group).
 - Every entry is in the audit log with who made it (an administrator or a coach link) and the names of the fields, never results or names.
 - The module can be switched off under *Settings › Modules*; its data stays.
+
+## Work hours
+
+The module *Work hours* (Settings › Modules, off by default) keeps the hours members owe the club each year: festivals and working days with **shift lists** that members sign up for on their phone, the hours they did, and at the end of the year a **substitute fee** for missing hours, charged with the next fee run. The **board** and the **membership role** do everything; closing a year (the money) is the board's alone.
+
+### What members owe
+
+*Work hours › Settings*: the hours per member and year (10 by default), the ages (the age reached in the year counts: year minus year of birth, so whoever turns 18 owes the whole year; without a birth date a member owes hours, and the year's overview says so), hours of their own per fee category (0 for none), whether members exempt from fees (honorary members) owe nothing, and whether a member who joins or leaves within the year owes only for their months (each begun month counts, like the fees). **Families** do their hours together by default: the family owes what its members owe together, at most the *limit per family*, and every hour any of them did counts, a child's too. *Exemptions* (tab *Year*) set what one member owes in one year instead of the rules (0 for exempt), with a reason: illness, an office in the club. Archived members are left out.
+
+### Tasks and shift lists
+
+*Work hours › Tasks and shifts › New task*: name, day (and last day), place, a note for helpers, a **lead** and whether members sign up through their link. Then the **shifts**: what (grill, cake stall, clearing up), day, from and to (a shift may run past midnight), how many helpers it needs and the hours it counts per helper (default: its length). The list shows per shift who signed up, who waits and how full it is. *Add a member* puts someone on a shift; when it is full they go on the **waiting list**, unless *Even when full* is ticked (the shift then shows "overbooked"). Fewer places keep everybody; more places, or someone leaving, move the first one waiting up. *Shift list as PDF* prints the list to hang up, with empty lines for the free places.
+
+After a shift the lead (or the board, under *Who helped*) says who **helped** and who **did not come**; the hours of those who helped are booked with the shift's day, once, whoever confirms. Taking it back takes the hours back.
+
+### Helper links
+
+*Work hours › Helper links*: a personal link per member (`/helper#…`, shown once; a new one stops the older; *Block* for a lost phone). With it a member, on the phone and without an account:
+
+- signs up for shifts of open tasks, for themselves or anybody of their family; a full shift puts them on the waiting list;
+- cancels up to the hours before the shift the settings say (24 by default); later they tell the club;
+- sees the year's account of the family (owed, done, missing) and their hours;
+- reports hours done without a shift (where the settings allow it); they count once the board confirms them under *Hours* (*Reported, to confirm*);
+- as a task's or shift's lead, confirms who helped.
+
+Each link takes at most 30 changes in 15 minutes. A coach who leads a task confirms its shifts in their **coach link** too (part *Shifts*).
+
+### Hours
+
+*Work hours › Hours*: the year's hours with who, what and how long; *Book hours* for anything done without a shift (hours as `2`, `1,5` or `1:30`). Hours count in the year of their day: a shift on 31 December counts for that year, even when it is confirmed in January.
+
+### Closing the year
+
+*Work hours › Year* shows per member or family what they owe, did and miss and what the missing hours cost (missing hours × the rate of the settings, rounded to the cent); *Who* lists the people of a family with why they owe what they owe. *Statements as PDF* and the row's *PDF* make the statement of an account; *Excel* and *CSV* the year.
+
+When the year is over, the board closes it: *Close the year…* shows how many further claims it makes and their total, *Close and charge* makes them. Each claim goes to the family's payer (without a payer: the member who owes most) or the member and is charged by their next fee run (*Fees*, further claims), or asked for at once there. The module *Fees* must be on. A year is closed once; if the hours changed since the page was opened, closing is refused (look again). In a closed year nothing changes any more (hours, shifts' confirmations, exemptions). *Open the year again…* deletes its claims, but only while no fee run has charged them. More hours than owed are not carried into the next year.
+
+### Good to know
+
+- Archiving a former member stops their helper link and takes them off shifts still ahead. **Deleting** a member for good deletes their shifts and hours; a closed year keeps its account without the name. A further claim that waits for a fee run holds the deletion back (as every further claim does).
+- Everything that changes something, and every file, is in the audit log with the names of the fields, never hours, names or amounts.
+- The module can be switched off under *Settings › Modules*; its data stays.
+
+## Honours
+
+The module *Honours* (Settings › Modules, off by default) lists the year's **anniversaries of membership** and **round birthdays**, keeps the honours given (pins, honorary membership) and makes **certificates** and the **list for the general assembly**. The **board** and the **membership role** use it; birthdays only the board sees.
+
+### Kinds of honours
+
+*Honours › Kinds*: name, kind (pin, honorary membership, other), the anniversary it is for (25 for the silver pin: the list of anniversaries suggests it) and order. *Offer the fee exemption* marks honorary memberships: when honouring, *Exempt from fees from now on* sets the member's fee exemption (only for those who manage fees, with the module *Fees* on). A kind that was given is switched off (*In use*) instead of deleted.
+
+### Anniversaries and birthdays
+
+*Honours › Anniversaries* lists, per year, the members who reach one of the settings' anniversaries (10, 25, 40, 50, 60, 70 by default). **All memberships count together**, like the statistics: a member who left for a year and joined again celebrates a year later (the anniversary moves on by the days away); the membership must still run on that day. Joined on 29 February: the anniversary is on 28 February in other years. Each row says whether the member agreed to congratulations in public (the consent topic of the settings). *Honour* opens the form with the anniversary and the suggested kind; an anniversary of the same years is honoured once.
+
+The **board** also sees the year's **round birthdays** (the settings' ages, and with *Every birthday from age* each one after; born on 29 February: on 28 February in other years) of today's members.
+
+### Honours, certificates and the general assembly
+
+*Honours › Honours*: the honours of a year or of all years; *Honour a member* for other occasions too (a birthday with the age, another reason). *Certificate* makes the PDF: the settings' title and text with `{name}`, `{honour}`, `{years}`, `{date}`, `{club}` and `{reason}` (an empty line starts a paragraph; other placeholders are refused), the club's letterhead and lines for the signatures with place and date. *List for the general assembly* (PDF or Excel) holds the honours given in the year and the year's anniversaries not honoured yet.
+
+### Congratulations in public
+
+Birthdays and anniversaries are internal. Whether the club may congratulate somebody on the notice board, in the club magazine or on the website follows the consent topic chosen under *Honours › Settings*; *Publish the shipped text* publishes the ready-made consent *Congratulations on birthdays and anniversaries* (choosing the topic needs the right to manage consents).
+
+### Good to know
+
+- **Deleting** a member for good deletes their honours; archived members leave the lists.
+- Everything that changes something, and every certificate and list, is in the audit log with the names of the fields, never names or reasons.
+- The module can be switched off under *Settings › Modules*; its data stays.

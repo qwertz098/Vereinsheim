@@ -37,7 +37,9 @@
     "attendance": "Anwesenheit",
     "pettycash": "Handkasse",
     "coachpay": "Übungsleiter",
-    "competitions": "Wettkämpfe"
+    "competitions": "Wettkämpfe",
+    "workhours": "Arbeitsstunden",
+    "honours": "Ehrungen"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -176,6 +178,14 @@
     "competitions": {
       "name": "Wettkämpfe",
       "text": "Meldungen und Ergebnisse von Wettkämpfen, persönliche Bestleistungen, Vereinsrekorde und Auswertungen; Übungsleiter tragen Ergebnisse über ihren Link ein."
+    },
+    "workhours": {
+      "name": "Arbeitsstunden",
+      "text": "Pflichtstunden der Mitglieder je Jahr, Schichtpläne für Feste, in die sich Mitglieder über ihren Link eintragen, und ein Ersatzbeitrag für fehlende Stunden."
+    },
+    "honours": {
+      "name": "Ehrungen",
+      "text": "Vereinsjubiläen, runde Geburtstage, Ehrennadeln und Ehrenmitgliedschaft mit Urkunden und der Liste für die Mitgliederversammlung."
     }
   },
   "members": {
@@ -1707,7 +1717,7 @@
     "about": {
       "board": "alles außer Sicherungen: Mitglieder, Beiträge, Einstellungen, Konten",
       "treasurer": "Beiträge, Beitragsläufe und SEPA-Dateien; ändert Bankdaten (IBAN, Kontoinhaber, Mandat), liest den Rest; Mitgliederexporte und Statistik; alle Handkassen; Übungsleiter-Abrechnung",
-      "members": "Mitglieder, Familien, Struktur, Aufnahmeportal, Zustimmungen und Dokumente; Statistik und Mitgliederexporte (ohne Bankdaten)",
+      "members": "Mitglieder, Familien, Struktur, Aufnahmeportal, Zustimmungen und Dokumente; Statistik und Mitgliederexporte (ohne Bankdaten); Arbeitsstunden und Ehrungen (Jahresabschluss und Geburtstage bleiben beim Vorstand)",
       "messages": "E-Mails und WhatsApp; liest die Mitgliederliste (ohne Bankdaten)",
       "homepage": "die Homepage des Vereins: Seiten, Kalender, Neuigkeiten mit Fotos, Links für Übungsleiter; sieht Namen von Mitgliedern nur zum Markieren auf Fotos",
       "pettycash": "die Kassen, die sie führen: Einnahmen und Ausgaben mit Belegen buchen, Kasse zählen; sonst nichts",
@@ -2026,7 +2036,8 @@
       "stats": "Statistik",
       "website": "Website",
       "payments": "Zahlungen",
-      "competitions": "Wettkämpfe"
+      "competitions": "Wettkämpfe",
+      "workhours": "Schichten"
     },
     "install": "Tipp: Leg diese Seite auf den Startbildschirm; sie öffnet dann wie eine App. Der Link bleibt auf diesem Gerät.",
     "confirmForget": "Den Link von diesem Gerät entfernen? Zum Wiederkommen brauchst du den Link erneut.",
@@ -2948,5 +2959,304 @@
     "overall": "Gesamt",
     "linkAnyway": "Trotzdem verknüpfen",
     "makeAnyway": "Trotzdem neuen Termin anlegen"
+  },
+  "workhours": {
+    "tabs": {
+      "tasks": "Aufgaben und Schichten",
+      "hours": "Stunden",
+      "year": "Jahr",
+      "links": "Helfer-Links",
+      "settings": "Einstellungen"
+    },
+    "year": {
+      "statements": "Abrechnungen als PDF",
+      "closedOn": "Abgeschlossen am {0}: {1} als Nachforderungen berechnet.",
+      "closedNow": "Abgeschlossen: {0} Nachforderungen, zusammen {1}. Der nächste Beitragslauf der Zahler berechnet sie.",
+      "owed": "Pflicht",
+      "done": "Geleistet",
+      "missing": "Fehlend",
+      "amount": "Ersatzbeitrag",
+      "rate": "{0} je fehlende Stunde",
+      "proposed": "Mitglieder haben {0} Std. gemeldet, die noch nicht bestätigt sind (Reiter Stunden): sie zählen erst bestätigt.",
+      "account": "Mitglied oder Familie",
+      "payer": "zahlt: {0}",
+      "capped": "Familien-Obergrenze",
+      "who": "Wer",
+      "deleted": "(gelöschte Person)",
+      "noBirth": "ohne Geburtsdatum",
+      "didHours": "{0} Std. geleistet",
+      "none": "In diesem Jahr schuldet niemand Stunden und niemand hat welche geleistet.",
+      "closeTitle": "Jahresabschluss",
+      "notYet": "Ein Jahr wird nach seinem letzten Tag abgeschlossen.",
+      "closeIntro": "Der Abschluss legt für jedes Mitglied und jede Familie mit fehlenden Stunden eine Nachforderung an (fehlende Stunden × Satz). Der nächste Beitragslauf des Zahlers berechnet sie. Stunden eines abgeschlossenen Jahres ändern sich nicht mehr.",
+      "close": "Jahr abschließen…",
+      "closeConfirm": "{0} Nachforderungen, zusammen {1}.",
+      "closeNow": "Abschließen und berechnen",
+      "reopen": "Jahr wieder öffnen…",
+      "reopenConfirm": "Die Nachforderungen des Jahres werden gelöscht (nur solange kein Beitragslauf sie berechnet hat).",
+      "reopenNow": "Wieder öffnen"
+    },
+    "tasks": {
+      "show": "Anzeigen",
+      "ahead": "Ab jetzt",
+      "new": "Neue Aufgabe",
+      "all": "Alle Aufgaben",
+      "none": "Keine Aufgaben.",
+      "intro": "Ein Fest, ein Arbeitseinsatz oder jede andere Aufgabe: Schichten mit der Zahl der nötigen Helfer anlegen. Mitglieder tragen sich über ihren Helfer-Link ein; der Vorstand trägt hier ein.",
+      "places": "{0} von {1} Plätzen",
+      "waiting": "{0} warten",
+      "closed": "keine Eintragung per Link",
+      "name": "Name",
+      "day": "Tag",
+      "endDay": "Letzter Tag",
+      "place": "Ort",
+      "note": "Hinweis für Helfer",
+      "lead": "Leitung (bestätigt die Stunden der Helfer)",
+      "leadIs": "Leitung: {0}",
+      "leadHint": "Die Leitung bestätigt nach jeder Schicht, wer geholfen hat – über ihren Helfer-Link (oder Übungsleiter-Link).",
+      "open": "Mitglieder tragen sich über ihren Helfer-Link ein",
+      "pdf": "Schichtplan als PDF",
+      "deleteConfirm": "Aufgabe mit Schichten löschen"
+    },
+    "slots": {
+      "title": "Schichten",
+      "none": "Noch keine Schichten.",
+      "new": "Neue Schicht",
+      "label": "Was (Grill, Kuchenstand …)",
+      "from": "Von",
+      "to": "Bis",
+      "needed": "Nötige Helfer",
+      "counts": "Angerechnete Stunden je Helfer",
+      "countsDefault": "die Dauer der Schicht",
+      "addShift": "Schicht anlegen",
+      "over": "{0} von {1}: überbucht",
+      "waitingOne": "wartet",
+      "viaLink": "per Link",
+      "empty": "Noch niemand.",
+      "add": "Mitglied eintragen",
+      "overAllowed": "Auch wenn voll (sonst Warteliste)",
+      "remove": "{0} aus der Schicht nehmen",
+      "delete": "Schicht löschen"
+    },
+    "confirm": {
+      "title": "Wer geholfen hat",
+      "none": "Keine Schichten zu bestätigen.",
+      "counts": "zählt {0} Std.",
+      "done": "Geholfen",
+      "absent": "Nicht gekommen",
+      "undo": "Für {0} zurücknehmen",
+      "save": "Speichern",
+      "nobody": "Niemand eingetragen."
+    },
+    "hours": {
+      "show": "Anzeigen",
+      "all": "Alle",
+      "proposed": "Gemeldet, zu bestätigen",
+      "booked": "Gebucht",
+      "total": "Zusammen gebucht: {0} Std.",
+      "day": "Tag",
+      "who": "Mitglied",
+      "what": "Was",
+      "time": "Stunden",
+      "timeHint": "2 oder 1:30",
+      "reported": "gemeldet",
+      "confirm": "Bestätigen",
+      "fromShift": "aus einer Schicht",
+      "delete": "Stunden von {0} löschen",
+      "none": "Keine Stunden.",
+      "add": "Stunden buchen",
+      "book": "Buchen"
+    },
+    "why": {
+      "set": "vom Vorstand festgelegt",
+      "none": "in diesem Jahr kein Mitglied",
+      "fee_exempt": "beitragsfrei",
+      "age": "außerhalb des Alters",
+      "category": "Beitragsgruppe ohne Stunden",
+      "prorated": "für die Monate der Mitgliedschaft",
+      "full": "das ganze Jahr"
+    },
+    "exemptions": {
+      "title": "Befreiungen",
+      "intro": "Was ein Mitglied in diesem Jahr statt nach den Regeln schuldet (0 für befreit), mit Grund.",
+      "free": "befreit",
+      "none": "Keine Befreiungen.",
+      "who": "Mitglied",
+      "hours": "Geschuldete Stunden",
+      "reason": "Grund",
+      "set": "Festlegen"
+    },
+    "links": {
+      "intro": "Mit dem Helfer-Link trägt sich ein Mitglied für sich und seine Familie in Schichten ein, sieht die Stunden des Jahres und meldet Stunden. Er wird einmal angezeigt; ein neuer Link stoppt den älteren.",
+      "for": "Link erstellen für",
+      "made": "Der Helfer-Link von {0} (wird nur einmal angezeigt):",
+      "member": "Mitglied",
+      "state": "Status",
+      "until": "Gültig bis",
+      "renew": "Neuer Link",
+      "block": "Sperren",
+      "none": "Noch keine Helfer-Links.",
+      "states": {
+        "active": "aktiv",
+        "blocked": "gesperrt",
+        "expired": "abgelaufen"
+      }
+    },
+    "settings": {
+      "owed": "Was Mitglieder schulden",
+      "hours": "Stunden je Mitglied und Jahr",
+      "ageFrom": "Ab Alter",
+      "ageTo": "Bis Alter",
+      "ageHint": "Es zählt das Alter, das im Jahr erreicht wird (Jahr minus Geburtsjahr). Mitglieder ohne Geburtsdatum schulden Stunden.",
+      "categoriesHint": "Stunden je Beitragsgruppe (leer: wie oben, 0: keine).",
+      "feeExempt": "Beitragsfreie Mitglieder (Ehrenmitglieder) schulden keine Stunden",
+      "prorate": "Wer im Jahr ein- oder austritt, schuldet für seine Monate",
+      "family": "Eine Familie leistet ihre Stunden gemeinsam",
+      "cap": "Höchstens je Familie (Stunden)",
+      "noCap": "keine Grenze",
+      "money": "Ersatzbeitrag",
+      "rate": "Je fehlende Stunde ({0})",
+      "rateHint": "Der Jahresabschluss legt Nachforderungen an, die der nächste Beitragslauf berechnet.",
+      "noFees": "Der Jahresabschluss braucht das Modul „Beiträge“.",
+      "link": "Helfer-Link",
+      "cancelHours": "Absagen bis … Stunden vor der Schicht",
+      "linkDays": "Ein neuer Link gilt … Tage",
+      "report": "Mitglieder melden geleistete Stunden (Vorstand oder Leitung bestätigt)"
+    },
+    "yearLabel": "Jahr"
+  },
+  "helper": {
+    "invalid": "Dieser Helfer-Link funktioniert nicht (mehr). Bitte fragen Sie den Verein nach einem neuen.",
+    "hello": "Hallo {0}",
+    "account": "Arbeitsstunden {0}",
+    "owed": "Pflicht",
+    "done": "Geleistet",
+    "missing": "Fehlend",
+    "proposed": "Gemeldet und noch nicht bestätigt: {0} Std.",
+    "family": "Die Stunden Ihrer Familie zählen zusammen.",
+    "shifts": "Schichten",
+    "who": "Für",
+    "noShifts": "Im Moment gibt es keine Schichten zum Eintragen.",
+    "free": "{0} von {1} Plätzen frei",
+    "full": "voll, {0} warten",
+    "otherSigned": "{0} ist eingetragen",
+    "otherWaiting": "{0} wartet",
+    "signed": "Eingetragen",
+    "waiting": "Auf der Warteliste",
+    "cancel": "Absagen",
+    "signUp": "Eintragen",
+    "wait": "Auf die Warteliste",
+    "mine": "Ihre Eintragungen",
+    "cancelHint": "Hier lässt sich bis {0} Stunden vor einer Schicht absagen; danach bitte dem Verein Bescheid geben.",
+    "leads": "Schichten, die Sie leiten",
+    "hours": "Stunden {0}",
+    "toConfirm": "zu bestätigen",
+    "noHours": "Noch keine Stunden.",
+    "report": "Stunden melden",
+    "reportHint": "Stunden ohne Schicht: der Verein bestätigt sie.",
+    "day": "Tag",
+    "time": "Stunden",
+    "what": "Was wurde gemacht",
+    "reported": "Danke! Die Stunden zählen, sobald der Verein sie bestätigt.",
+    "send": "Melden",
+    "until": "Dieser Link gilt bis {0}."
+  },
+  "honours": {
+    "tabs": {
+      "due": "Jubiläen",
+      "given": "Ehrungen",
+      "types": "Arten",
+      "settings": "Einstellungen"
+    },
+    "year": "Jahr",
+    "certificate": "Urkunde",
+    "publishYes": "darf öffentlich beglückwünscht werden",
+    "publishNo": "nur persönlich gratulieren",
+    "due": {
+      "title": "Jubiläen {0}",
+      "intro": "Alle Mitgliedschaften zählen zusammen; eine Pause verschiebt das Jubiläum.",
+      "years": "{0} Jahre am {1}",
+      "since": "Mitglied seit {0}",
+      "honour": "Ehren",
+      "honourWho": "{0} ehren",
+      "none": "Keine Jubiläen in diesem Jahr."
+    },
+    "birthdays": {
+      "title": "Runde Geburtstage {0}",
+      "intro": "Geburtstage sieht nur der Vorstand.",
+      "age": "{0} am {1}",
+      "none": "Keine runden Geburtstage in diesem Jahr."
+    },
+    "form": {
+      "title": "Ehrung",
+      "member": "Mitglied",
+      "type": "Ehrung",
+      "occasion": "Anlass",
+      "years": "Jahre",
+      "age": "Alter",
+      "day": "Tag",
+      "reason": "Begründung",
+      "feeExempt": "Ab jetzt beitragsfrei",
+      "feeExemptOther": "Die Beitragsfreiheit setzt, wer die Beiträge verwaltet.",
+      "save": "Ehrung speichern"
+    },
+    "occasions": {
+      "anniversary": "Jubiläum",
+      "birthday": "Geburtstag",
+      "other": "Sonstiger Anlass"
+    },
+    "occasionYears": {
+      "anniversary": "{0} Jahre Mitgliedschaft",
+      "birthday": "{0}. Geburtstag"
+    },
+    "kinds": {
+      "pin": "Ehrennadel",
+      "honorary": "Ehrenmitgliedschaft",
+      "other": "Sonstige"
+    },
+    "given": {
+      "all": "Alle Jahre",
+      "add": "Mitglied ehren",
+      "assembly": "Liste für die Mitgliederversammlung",
+      "name": "Name",
+      "honour": "Ehrung",
+      "occasion": "Anlass",
+      "day": "Tag",
+      "deleteConfirm": "Ehrung löschen",
+      "none": "Keine Ehrungen."
+    },
+    "types": {
+      "name": "Name",
+      "kind": "Art",
+      "years": "Für Jahre",
+      "sort": "Reihenfolge",
+      "off": "aus",
+      "exempt": "stellt beitragsfrei",
+      "none": "Noch keine Ehrungen angelegt.",
+      "add": "Neue Art",
+      "change": "Ändern",
+      "yearsHint": "Mit Jahren schlägt die Jubiläumsliste sie vor.",
+      "feeExempt": "Beitragsfreiheit anbieten (Ehrenmitglieder)",
+      "active": "In Gebrauch"
+    },
+    "settings": {
+      "lists": "Listen",
+      "milestones": "Jubiläen (Jahre)",
+      "birthdays": "Geburtstage (Alter)",
+      "yearlyFrom": "Jeder Geburtstag ab Alter",
+      "listsHint": "Zahlen durch Kommas getrennt.",
+      "certificate": "Urkunde",
+      "title": "Titel",
+      "text": "Text",
+      "placeholders": "Platzhalter: {0}. Eine Leerzeile beginnt einen neuen Absatz.",
+      "signers": "Unterschriftszeilen (eine je Zeile)",
+      "place": "Ort",
+      "topic": "Öffentliche Glückwünsche",
+      "topicIntro": "Nur Mitglieder mit der gewählten Einwilligung sind als „darf öffentlich beglückwünscht werden“ markiert.",
+      "topicRetired": "Der gewählte Einwilligungstext wird nicht mehr abgefragt.",
+      "topicChoice": "Einwilligungsthema",
+      "noTopic": "keines",
+      "fromTemplate": "Mitgelieferten Text veröffentlichen"
+    }
   }
 }

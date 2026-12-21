@@ -37,7 +37,9 @@
     "attendance": "Attendance",
     "pettycash": "Petty cash",
     "coachpay": "Coach payments",
-    "competitions": "Competitions"
+    "competitions": "Competitions",
+    "workhours": "Work hours",
+    "honours": "Honours"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -176,6 +178,14 @@
     "competitions": {
       "name": "Competitions",
       "text": "Entries and results of competitions, personal bests, club records and evaluations; coaches enter results through their link."
+    },
+    "workhours": {
+      "name": "Work hours",
+      "text": "Hours members owe per year, shift lists for festivals that members sign up for through their link, and a substitute fee for missing hours."
+    },
+    "honours": {
+      "name": "Honours",
+      "text": "Anniversaries of membership, round birthdays, pins and honorary membership with certificates and the list for the general assembly."
     }
   },
   "members": {
@@ -1707,7 +1717,7 @@
     "about": {
       "board": "everything except backups: members, fees, settings, accounts",
       "treasurer": "fees, fee runs and SEPA files; changes bank data (IBAN, account holder, mandate), reads the rest; member exports and statistics; every petty cash box; coach payments",
-      "members": "members, families, structure, sign-up portal, consents and documents; statistics and member exports (without bank data)",
+      "members": "members, families, structure, sign-up portal, consents and documents; statistics and member exports (without bank data); work hours and honours (closing the year and birthdays stay with the board)",
       "messages": "e-mails and WhatsApp; reads the member list (no bank data)",
       "homepage": "the club's website: pages, calendar, news with photos, coaches' links; sees members' names only to tag photos",
       "pettycash": "the cash boxes they keep: book income and expenses with receipts, count the cash; nothing else",
@@ -2026,7 +2036,8 @@
       "stats": "Statistics",
       "website": "Website",
       "payments": "Payments",
-      "competitions": "Competitions"
+      "competitions": "Competitions",
+      "workhours": "Shifts"
     },
     "install": "Tip: add this page to your home screen; it then opens like an app. The link stays on this device.",
     "confirmForget": "Remove the link from this device? You need the link again to come back.",
@@ -2948,5 +2959,304 @@
     "overall": "Overall",
     "linkAnyway": "Link it anyway",
     "makeAnyway": "Make a new date anyway"
+  },
+  "workhours": {
+    "tabs": {
+      "tasks": "Tasks and shifts",
+      "hours": "Hours",
+      "year": "Year",
+      "links": "Helper links",
+      "settings": "Settings"
+    },
+    "year": {
+      "statements": "Statements as PDF",
+      "closedOn": "Closed on {0}: {1} charged as further claims.",
+      "closedNow": "Closed: {0} further claims, {1} together. The payers' next fee runs charge them.",
+      "owed": "Owed",
+      "done": "Done",
+      "missing": "Missing",
+      "amount": "Substitute fee",
+      "rate": "{0} per missing hour",
+      "proposed": "Members reported {0} h that are not confirmed yet (Hours tab): they count only once confirmed.",
+      "account": "Member or family",
+      "payer": "pays: {0}",
+      "capped": "family limit",
+      "who": "Who",
+      "deleted": "(deleted person)",
+      "noBirth": "no birth date",
+      "didHours": "did {0} h",
+      "none": "Nobody owes or did hours in this year.",
+      "closeTitle": "Closing the year",
+      "notYet": "A year is closed after its last day.",
+      "closeIntro": "Closing makes a further claim for every member or family that misses hours (missing hours × rate). The payer's next fee run charges it. Hours of a closed year can no longer change.",
+      "close": "Close the year…",
+      "closeConfirm": "{0} further claims, {1} together.",
+      "closeNow": "Close and charge",
+      "reopen": "Open the year again…",
+      "reopenConfirm": "The year's further claims are deleted (only while no fee run charged them).",
+      "reopenNow": "Open again"
+    },
+    "tasks": {
+      "show": "Show",
+      "ahead": "From now on",
+      "new": "New task",
+      "all": "All tasks",
+      "none": "No tasks.",
+      "intro": "A festival, a working day or any job: give it shifts with the helpers they need. Members sign up through their helper link; the board adds people here.",
+      "places": "{0} of {1} places",
+      "waiting": "{0} waiting",
+      "closed": "no sign-up by link",
+      "name": "Name",
+      "day": "Day",
+      "endDay": "Last day",
+      "place": "Place",
+      "note": "Note for helpers",
+      "lead": "Lead (confirms the helpers' hours)",
+      "leadIs": "Lead: {0}",
+      "leadHint": "The lead confirms after each shift who helped, through their helper link (or their coach link).",
+      "open": "Members sign up through their helper link",
+      "pdf": "Shift list as PDF",
+      "deleteConfirm": "Delete the task with its shifts"
+    },
+    "slots": {
+      "title": "Shifts",
+      "none": "No shifts yet.",
+      "new": "New shift",
+      "label": "What (grill, cake stall …)",
+      "from": "From",
+      "to": "To",
+      "needed": "Helpers needed",
+      "counts": "Hours counted per helper",
+      "countsDefault": "the length of the shift",
+      "addShift": "Add the shift",
+      "over": "{0} of {1}: overbooked",
+      "waitingOne": "waiting",
+      "viaLink": "by link",
+      "empty": "Nobody yet.",
+      "add": "Add a member",
+      "overAllowed": "Even when full (else on the waiting list)",
+      "remove": "Take {0} off the shift",
+      "delete": "Delete the shift"
+    },
+    "confirm": {
+      "title": "Who helped",
+      "none": "No shifts to confirm.",
+      "counts": "counts {0} h",
+      "done": "Helped",
+      "absent": "Did not come",
+      "undo": "Take back for {0}",
+      "save": "Save",
+      "nobody": "Nobody signed up."
+    },
+    "hours": {
+      "show": "Show",
+      "all": "All",
+      "proposed": "Reported, to confirm",
+      "booked": "Booked",
+      "total": "Booked together: {0} h",
+      "day": "Day",
+      "who": "Member",
+      "what": "What",
+      "time": "Hours",
+      "timeHint": "2 or 1:30",
+      "reported": "reported",
+      "confirm": "Confirm",
+      "fromShift": "from a shift",
+      "delete": "Delete the hours of {0}",
+      "none": "No hours.",
+      "add": "Book hours",
+      "book": "Book"
+    },
+    "why": {
+      "set": "set by the board",
+      "none": "not a member this year",
+      "fee_exempt": "exempt from fees",
+      "age": "outside the age",
+      "category": "fee category without hours",
+      "prorated": "for the months of membership",
+      "full": "the whole year"
+    },
+    "exemptions": {
+      "title": "Exemptions",
+      "intro": "What a member owes in this year instead of the rules (0 for exempt), with the reason.",
+      "free": "exempt",
+      "none": "No exemptions.",
+      "who": "Member",
+      "hours": "Hours owed",
+      "reason": "Reason",
+      "set": "Set"
+    },
+    "links": {
+      "intro": "A helper link lets a member sign up for shifts for themselves and their family, see the year's hours and report hours. It is shown once; a new link stops the older one.",
+      "for": "Make a link for",
+      "made": "The helper link of {0} (shown once):",
+      "member": "Member",
+      "state": "State",
+      "until": "Valid until",
+      "renew": "New link",
+      "block": "Block",
+      "none": "No helper links yet.",
+      "states": {
+        "active": "active",
+        "blocked": "blocked",
+        "expired": "expired"
+      }
+    },
+    "settings": {
+      "owed": "What members owe",
+      "hours": "Hours per member and year",
+      "ageFrom": "From age",
+      "ageTo": "To age",
+      "ageHint": "The age reached in the year counts (year minus year of birth). Members without a birth date owe hours.",
+      "categoriesHint": "Hours per fee category (empty: as above, 0: none).",
+      "feeExempt": "Members exempt from fees (honorary members) owe no hours",
+      "prorate": "Who joins or leaves within the year owes for their months",
+      "family": "A family does its hours together",
+      "cap": "At most per family (hours)",
+      "noCap": "no limit",
+      "money": "Substitute fee",
+      "rate": "Per missing hour ({0})",
+      "rateHint": "Closing a year makes further claims that the next fee run charges.",
+      "noFees": "Closing a year needs the module “Fees”.",
+      "link": "Helper link",
+      "cancelHours": "Cancel up to … hours before a shift",
+      "linkDays": "A new link works for … days",
+      "report": "Members report hours they did (the board or the lead confirms them)"
+    },
+    "yearLabel": "Year"
+  },
+  "helper": {
+    "invalid": "This helper link does not work (any more). Please ask the club for a new one.",
+    "hello": "Hello {0}",
+    "account": "Work hours {0}",
+    "owed": "Owed",
+    "done": "Done",
+    "missing": "Missing",
+    "proposed": "Reported and not confirmed yet: {0} h.",
+    "family": "Your family's hours count together.",
+    "shifts": "Shifts",
+    "who": "For",
+    "noShifts": "No shifts to sign up for at the moment.",
+    "free": "{0} of {1} places free",
+    "full": "full, {0} waiting",
+    "otherSigned": "{0} is signed up",
+    "otherWaiting": "{0} is waiting",
+    "signed": "Signed up",
+    "waiting": "On the waiting list",
+    "cancel": "Cancel",
+    "signUp": "Sign up",
+    "wait": "Join the waiting list",
+    "mine": "Your sign-ups",
+    "cancelHint": "Cancelling here works until {0} hours before a shift; later please tell the club.",
+    "leads": "Shifts you lead",
+    "hours": "Hours {0}",
+    "toConfirm": "to confirm",
+    "noHours": "No hours yet.",
+    "report": "Report hours",
+    "reportHint": "Hours done without a shift: the club confirms them.",
+    "day": "Day",
+    "time": "Hours",
+    "what": "What was done",
+    "reported": "Thank you! The hours count once the club confirms them.",
+    "send": "Report",
+    "until": "This link works until {0}."
+  },
+  "honours": {
+    "tabs": {
+      "due": "Anniversaries",
+      "given": "Honours",
+      "types": "Kinds",
+      "settings": "Settings"
+    },
+    "year": "Year",
+    "certificate": "Certificate",
+    "publishYes": "may be congratulated in public",
+    "publishNo": "congratulate in person only",
+    "due": {
+      "title": "Anniversaries {0}",
+      "intro": "All memberships count together; a break moves the anniversary on.",
+      "years": "{0} years on {1}",
+      "since": "member since {0}",
+      "honour": "Honour",
+      "honourWho": "Honour {0}",
+      "none": "No anniversaries in this year."
+    },
+    "birthdays": {
+      "title": "Round birthdays {0}",
+      "intro": "Only the board sees birthdays.",
+      "age": "{0} on {1}",
+      "none": "No round birthdays in this year."
+    },
+    "form": {
+      "title": "Honour",
+      "member": "Member",
+      "type": "Honour",
+      "occasion": "Occasion",
+      "years": "Years",
+      "age": "Age",
+      "day": "Day",
+      "reason": "Reason",
+      "feeExempt": "Exempt from fees from now on",
+      "feeExemptOther": "Whoever manages fees sets the exemption.",
+      "save": "Save the honour"
+    },
+    "occasions": {
+      "anniversary": "Anniversary",
+      "birthday": "Birthday",
+      "other": "Other occasion"
+    },
+    "occasionYears": {
+      "anniversary": "{0} years of membership",
+      "birthday": "Birthday ({0})"
+    },
+    "kinds": {
+      "pin": "Pin",
+      "honorary": "Honorary membership",
+      "other": "Other"
+    },
+    "given": {
+      "all": "All years",
+      "add": "Honour a member",
+      "assembly": "List for the general assembly",
+      "name": "Name",
+      "honour": "Honour",
+      "occasion": "Occasion",
+      "day": "Day",
+      "deleteConfirm": "Delete the honour",
+      "none": "No honours."
+    },
+    "types": {
+      "name": "Name",
+      "kind": "Kind",
+      "years": "For years",
+      "sort": "Order",
+      "off": "off",
+      "exempt": "exempts from fees",
+      "none": "No kinds of honours yet.",
+      "add": "New kind",
+      "change": "Change",
+      "yearsHint": "With years, the list of anniversaries suggests it.",
+      "feeExempt": "Offer the fee exemption (honorary members)",
+      "active": "In use"
+    },
+    "settings": {
+      "lists": "Lists",
+      "milestones": "Anniversaries (years)",
+      "birthdays": "Birthdays (ages)",
+      "yearlyFrom": "Every birthday from age",
+      "listsHint": "Numbers separated by commas.",
+      "certificate": "Certificate",
+      "title": "Title",
+      "text": "Text",
+      "placeholders": "Placeholders: {0}. An empty line starts a new paragraph.",
+      "signers": "Signature lines (one per line)",
+      "place": "Place",
+      "topic": "Congratulations in public",
+      "topicIntro": "Only members who agreed to the chosen consent are marked as “may be congratulated in public”.",
+      "topicRetired": "The chosen consent text is no longer asked.",
+      "topicChoice": "Consent topic",
+      "noTopic": "none",
+      "fromTemplate": "Publish the shipped text"
+    }
   }
 }
