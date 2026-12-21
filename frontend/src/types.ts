@@ -73,6 +73,8 @@ export interface Member {
   bic: string;
   mandate_ref: string | null;
   mandate_signed_on: string | null;
+  /** what the next direct debit tells the bank about a change within the mandate (backend amendments.py) */
+  mandate_amendment: AmendmentKind[];
   notes: string;
   departments: { id: number; department_id: number; department: string; joined_on: string; left_on: string | null }[];
   /** every group membership with its time; `current`: in the group today. Ended rows are the history. */
@@ -138,3 +140,7 @@ export interface MemberHit {
   status: Status;
   family: FamilyRef | null;
 }
+
+/** SEPA amendment details of a debit: another reference, IBAN at the same bank, another account (SMNDA), creditor
+ * identifier or name (backend amendments.KINDS) */
+export type AmendmentKind = "mandate_ref" | "iban" | "account" | "creditor_id" | "creditor_name";

@@ -18,7 +18,7 @@ from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, 
 from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from . import crypto, demoguard, iban, links
+from . import amendments, crypto, demoguard, iban, links
 from . import settings as club_settings
 from .archive import check_may_read, check_not_archived
 from .commands import CommandError, Context, NotFound, command
@@ -178,11 +178,16 @@ class EarlierIn(In):
 
 
 # the treasurer's fields (roles.py)
-BANK_FIELDS = {"id", "account_holder", "iban", "bic", "mandate_ref", "mandate_signed_on", "account_details"}
+BANK_FIELDS = {"id", "account_holder", "iban", "bic", "mandate_ref", "mandate_signed_on", "account_details",
+               "mandate_change"}
 
 
 class MemberUpdate(MemberFields):
     id: int
+    mandate_change: Literal["amend", "new"] | None = Field(default=None, description=(
+        "When the IBAN or mandate reference of a member with a mandate changes: \"amend\" (default) keeps the mandate "
+        "and the next debit carries the SEPA amendment details; \"new\" records a newly signed mandate (needs a new "
+        "reference and signature date, no amendment details, lifts a stop after a return)."))
     earlier: list[EarlierIn] | None = Field(default=None, max_length=50, description=(
         "Corrections of earlier memberships (by id); those left out stay as they are."))
 
@@ -269,6 +274,8 @@ class MemberOut(Out):
     bic: str
     mandate_ref: str | None
     mandate_signed_on: date | None
+    # what the next debit tells the bank about a change within the mandate (amendments.KINDS)
+    mandate_amendment: list[Literal["mandate_ref", "iban", "account", "creditor_id", "creditor_name"]]
     account_masked: str  # free-text account details, masked: "•••• 6789"
     has_account_details: bool
     notes: str
@@ -325,7 +332,8 @@ def member_out(s: Session, m: Member) -> MemberOut:
                            left_on=date.fromisoformat(e.left_on)) for e in m.earlier],
         family=FamilyRef(id=family.id, name=family.name) if family else None,
         account_holder=m.account_holder, iban_masked=m.iban_hint, has_iban=bool(m.iban_enc), bic=m.bic,
-        mandate_ref=m.mandate_ref, mandate_signed_on=parse(m.mandate_signed_on), account_masked=m.account_hint,
+        mandate_ref=m.mandate_ref, mandate_signed_on=parse(m.mandate_signed_on),
+        mandate_amendment=_amendment_kinds(s, m), account_masked=m.account_hint,
         has_account_details=bool(m.account_enc), notes=m.notes,
         departments=[DepartmentMembershipOut(id=d.id, department_id=d.department_id,
                                              department=names.get(d.department_id, ""),
@@ -362,6 +370,18 @@ def _unique(s: Session, column, value: str | None, own_id: int | None, code: str
         raise CommandError(code, 409, value)
 
 
+def _amendment_kinds(s: Session, m: Member) -> list[Any]:
+    if m.prev_mandate_ref is None and m.prev_creditor_id is None and m.prev_creditor_name is None:
+        return []
+    from .feeruns import fee_settings
+
+    f = fee_settings(s)
+    try:
+        return amendments.kinds(amendments.pending(s, m, f.creditor_id, f.creditor_name))
+    except CommandError:  # the data key is wrong: shown elsewhere
+        return []
+
+
 def _default_mandate_ref(s: Session, m: Member) -> None:
     """With bank data but no mandate reference: M-<member number> (numbers are never reused), else M-ID<id>."""
     if not m.iban_enc or m.mandate_ref or not uses_sepa(s):
@@ -391,6 +411,7 @@ DATES = ("birth_date", "joined_on", "notice_on", "left_on", "mandate_signed_on",
 def _apply(s: Session, m: Member, p: MemberFields) -> None:
     """Write the fields given in `p` to `m` (null clears)."""
     given = p.model_fields_set
+    signed_before = m.mandate_signed_on
     for name in given & REQUIRED:
         if getattr(p, name) is None:
             raise CommandError("required", 400, name)
@@ -407,7 +428,13 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
         m.member_no = p.member_no
     if (p.mandate_ref or p.mandate_signed_on) and not uses_sepa(s):
         raise CommandError("sepa_off", 409)  # a mandate only where the club collects by direct debit
-    old_mandate = (m.mandate_ref, m.iban_enc, m.iban_hint)
+    old_mandate = (m.mandate_ref, m.iban_enc, m.iban_hint, signed_before)
+    old_iban = ""
+    if "iban" in given and m.iban_enc and m.mandate_ref:
+        try:
+            old_iban = crypto.decrypt(m.iban_enc)
+        except crypto.InvalidToken as exc:
+            raise CommandError("data_key_wrong", 500) from exc
     if "mandate_ref" in given:
         _unique(s, Member.mandate_ref, p.mandate_ref, m.id, "mandate_ref_taken")
         m.mandate_ref = p.mandate_ref
@@ -434,10 +461,17 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
         m.iban_hint = iban.masked(value)
         if value:
             m.account_enc, m.account_hint = "", ""
-    if old_mandate[0] and (m.mandate_ref != old_mandate[0] or m.iban_enc != old_mandate[1]):
-        # the mandate before the change, for the SEPA amendment details (decisions 2026-12-21; used later)
-        m.prev_mandate_ref, m.prev_iban_enc, m.prev_iban_hint = old_mandate
-        m.mandate_changed_on = today().isoformat()
+    if old_mandate[0]:
+        # within the same mandate the next debit tells the bank what changed; a new mandate is no amendment
+        # (amendments.py, decisions 2026-12-21)
+        if getattr(p, "mandate_change", None) == "new":
+            if "mandate_signed_on" not in given or not m.mandate_signed_on or \
+                    m.mandate_signed_on < (old_mandate[3] or ""):  # signed anew: given, not before the old one
+                raise CommandError("new_mandate_signed", 400)
+            amendments.new_mandate(s, m, old_mandate[0])
+        elif "iban" in given or m.mandate_ref != old_mandate[0]:
+            before = old_iban if "iban" in given else amendments.plain(m.iban_enc)  # unchanged IBAN
+            amendments.mandate_changed(s, m, old_mandate[0], before, old_mandate[2])
     if "account_details" in given:
         text = account_text(p.account_details or "")
         if text and demoguard.active():

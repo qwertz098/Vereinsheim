@@ -142,11 +142,20 @@ class Member(Base):
     bic: Mapped[str] = mapped_column(default="")
     mandate_ref: Mapped[str | None] = mapped_column(unique=True, default=None)
     mandate_signed_on: Mapped[str | None] = mapped_column(default=None)
-    # the mandate before the last change of reference or IBAN (for the SEPA amendment details, decisions 2026-12-21)
+    # SEPA amendment details (amendments.py): the mandate as the bank last saw it, kept while a change of reference,
+    # IBAN or the club's creditor data waits for its first debit. prev_mandate_ref set: reference and IBAN before the
+    # change; prev_creditor_*: the club's creditor identifier and name before their change. amend_run_id: the final run
+    # that carried the details (delivered once that run is final; a cancelled run leaves them pending)
     prev_mandate_ref: Mapped[str | None] = mapped_column(default=None)
     prev_iban_enc: Mapped[str] = mapped_column(default="")  # encrypted like the IBAN
     prev_iban_hint: Mapped[str] = mapped_column(default="")
+    prev_creditor_id: Mapped[str | None] = mapped_column(default=None)
+    prev_creditor_name: Mapped[str | None] = mapped_column(default=None)
     mandate_changed_on: Mapped[str | None] = mapped_column(default=None)
+    amend_run_id: Mapped[int | None] = mapped_column(default=None)
+    # earlier references of the current mandate (changed as amendments, JSON list): a return on one of them still
+    # stops direct debits; a new mandate empties it
+    mandate_aliases: Mapped[str] = mapped_column(default="[]")
     # account details that are no IBAN (a US account with routing number …), encrypted like the IBAN; for lists only
     # the masked hint ("•••• 6789")
     account_enc: Mapped[str] = mapped_column(default="")
@@ -318,6 +327,8 @@ class FeeItem(Base):
     end_to_end_id: Mapped[str] = mapped_column(default="")
     mandate_ref: Mapped[str] = mapped_column(default="")
     iban_hint: Mapped[str] = mapped_column(default="")
+    # the SEPA amendment details the debit carried (amendments.KINDS, comma separated; "" = none)
+    amendment: Mapped[str] = mapped_column(default="")
     # members deleted for good whose data is still in this item (feeforget.py): {"payer": true, "members": [ids]};
     # anonymised once the run's own retention period is over, then "{}" again
     forgotten: Mapped[str] = mapped_column(default="{}")

@@ -24,7 +24,7 @@ const DATES = ["birth_date", "joined_on", "notice_on", "left_on", "mandate_signe
 const TEXTS = ["member_no", "first_name", "last_name", "gender", "street", "postcode", "city", "country", "phone",
   "email", "language", "account_holder", "bic", "mandate_ref", "notes"] as const;
 // What the treasurer may change (backend members.BANK_FIELDS).
-const BANK_FIELDS = new Set(["account_holder", "iban", "account_details", "bic", "mandate_ref", "mandate_signed_on"]);
+const BANK_FIELDS = new Set(["account_holder", "iban", "account_details", "bic", "mandate_ref", "mandate_signed_on", "mandate_change"]);
 // Fields where "" means "none" on the server (null), not an empty text.
 const NULLABLE_TEXTS = new Set(["member_no", "mandate_ref"]);
 type ContactForm = Omit<Contact, "whatsapp_on"> & { whatsapp_on: string; consentWas: string };
@@ -34,6 +34,8 @@ type Form = Record<(typeof DATES)[number] | (typeof TEXTS)[number], string> & {
   iban: string;
   removeIban: boolean;
   account_details: string;
+  // a member with a mandate whose IBAN or mandate changes: the same mandate changed, or a newly signed one
+  mandate_change: "" | "amend" | "new";
   departments: { id: number | null; department_id: number | null; joined_on: string; left_on: string }[];
   earlier: { id: number; joined_on: string; notice_on: string; left_on: string }[];
   groups: { id: number | null; group_id: number; role: GroupRole; since: string; until: string }[];
@@ -119,6 +121,7 @@ function toForm(m: Member | null): Form {
   f.iban = "";
   f.removeIban = false;
   f.account_details = "";
+  f.mandate_change = "";
   f.departments = (m?.departments ?? []).map((x) => ({ id: x.id, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on ?? "" }));
   f.earlier = (m?.earlier ?? []).map((e) => ({ id: e.id, joined_on: e.joined_on, notice_on: e.notice_on ?? "", left_on: e.left_on }));
   // the groups now and planned ones; ended ones are the history (shown, sent back unchanged by leaving them out)
@@ -267,6 +270,7 @@ function body(): Record<string, unknown> {
   }
   if (changed("family_id") && (before || f.family_id !== null)) out.family_id = f.family_id;
   if (changed("info_opt_out") && (before || f.info_opt_out)) out.info_opt_out = f.info_opt_out;
+  if (mandateChoice.value && f.mandate_change) out.mandate_change = f.mandate_change;
   if (f.iban) out.iban = f.iban;
   else if (f.account_details) out.account_details = f.account_details;
   else if (f.removeIban) {
@@ -290,7 +294,22 @@ function body(): Record<string, unknown> {
   return out;
 }
 
+// A member with a mandate whose IBAN, reference or signature day changes: the same mandate with other details (the
+// next debit tells the bank, backend amendments.py) or a newly signed mandate; asked, never guessed.
+const mandateChoice = computed(() => {
+  const m = loaded.value;
+  const f = form.value;
+  if (isNew.value || !m || !f || !look.sepa || !m.mandate_ref || !m.has_iban || f.removeIban) return false;
+  return !!f.iban || f.mandate_ref !== (m.mandate_ref ?? "") || f.mandate_signed_on !== (m.mandate_signed_on ?? "");
+});
+const mandateChoiceMissing = ref(false);
+
 async function save(): Promise<void> {
+  mandateChoiceMissing.value = mandateChoice.value && !form.value?.mandate_change;
+  if (mandateChoiceMissing.value) {
+    document.getElementById("mandate-change")?.scrollIntoView({ block: "center" });
+    return;
+  }
   // the treasurer changes bank data and fees only (Kristian: "Bankdaten ändern, Rest lesen")
   const bankOnly = !can("members");
   const changes = bankOnly ? Object.fromEntries(Object.entries(body()).filter(([k]) => BANK_FIELDS.has(k))) : body();
@@ -785,6 +804,21 @@ watch(
         </template>
       </div>
       <p class="muted">{{ t(look.sepa ? "members.ibanHint" : "members.accountHint") }}</p>
+      <fieldset v-if="mandateChoice" id="mandate-change" class="mandate-change stack" :class="{ missing: mandateChoiceMissing && !form.mandate_change }">
+        <legend>{{ t("members.mandateChange") }}</legend>
+        <label class="check">
+          <input v-model="form.mandate_change" type="radio" name="mandate_change" value="amend" />
+          <span><strong>{{ t("members.mandateAmend") }}</strong><br /><span class="muted">{{ t("members.mandateAmendHint") }}</span></span>
+        </label>
+        <label class="check">
+          <input v-model="form.mandate_change" type="radio" name="mandate_change" value="new" />
+          <span><strong>{{ t("members.mandateNew") }}</strong><br /><span class="muted">{{ t("members.mandateNewHint") }}</span></span>
+        </label>
+        <p v-if="mandateChoiceMissing && !form.mandate_change" class="note warn" role="alert">{{ t("members.mandateChoose") }}</p>
+      </fieldset>
+      <p v-if="loaded?.mandate_amendment?.length" class="note">
+        {{ t("members.mandateAmendmentPending", { what: loaded.mandate_amendment.map((k) => t(`fees.amendment.${k}`)).join(", ") }) }}
+      </p>
       <div v-if="loaded?.has_iban || loaded?.has_account_details" class="actions">
         <button v-if="can('bank')" type="button" @click="showIban">{{ t(loaded?.has_iban ? "members.showIban" : "members.showAccount") }}</button>
         <code v-if="shownIban">{{ shownIban }}</code>
@@ -935,6 +969,22 @@ watch(
 </template>
 
 <style scoped>
+.head h1 {
+  overflow-wrap: anywhere; /* a long name without spaces wraps at 390 px */
+}
+.mandate-change {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0;
+  min-width: 0;
+}
+.mandate-change.missing {
+  border-color: var(--danger);
+}
+.mandate-change .check {
+  align-items: flex-start;
+}
 .row-actions {
   display: flex;
   gap: 6px;

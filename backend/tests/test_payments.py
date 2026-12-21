@@ -233,11 +233,11 @@ def test_return_before_assumed_stops_the_payer_until_a_new_mandate(admin):
     assert collected() == 1  # Eva only: Jo has entries
     nxt = admin.post(f"{API}/fees/runs", json={"period_start": "2026-07-01", "unfinished_ok": True}).json()
     assert next(i for i in nxt["items"] if i["payer_name"] == "Jo Muster")["problem"] == "return_stop"
-    # a new mandate (signed after the return) lifts it
+    # a new mandate (the explicit choice: new signature, new reference) lifts it (amendments.py)
     admin.delete(f"{API}/fees/runs/{nxt['id']}")
     tomorrow_ok = TODAY.isoformat()
     admin.patch(f"{API}/members/{single['id']}", json={"mandate_signed_on": tomorrow_ok,
-                                                       "mandate_ref": "NEU-1"})
+                                                       "mandate_ref": "NEU-1", "mandate_change": "new"})
     nxt = admin.post(f"{API}/fees/runs", json={"period_start": "2026-07-01", "unfinished_ok": True}).json()
     assert next(i for i in nxt["items"] if i["payer_name"] == "Jo Muster")["problem"] == ""
 

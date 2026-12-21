@@ -674,3 +674,29 @@ Tests in `test_coachpay_review.py` unless named otherwise.
 | Decision 5: former coaches keep the payments tab (payments only) | `test_a_former_coach_keeps_the_payments_tab` |
 | Not-a-member sessions listed with person and day | `test_coachpay::test_sessions_on_membership_boundaries` |
 | Deletion: the coach payments' draft guard runs in `archive.check_deletable` (`archive.on_deletable`, after the open items' guards), before any forget hook | `test_a_draft_refuses_the_final_deletion_before_any_forget_hook_runs` |
+
+### SEPA amendment details (2026-12-21)
+
+`test_amendments.py`; every file is validated against the pain.008.001.08 schema. Browser: `frontend/e2e/app.spec.ts` ("a changed IBAN asks: same mandate or a new one (phone)").
+
+| Rule | Test |
+|---|---|
+| IBAN at the same bank: OrgnlDbtrAcct with the original IBAN, RCUR, no FRST; draft and final run show it | `test_iban_within_the_same_bank_carries_the_original_iban` |
+| IBAN at another bank: OrgnlDbtrAcct "SMNDA", the old IBAN not in the file | `test_iban_at_another_bank_is_smnda` |
+| Same bank only where the IBAN shows it (unknown layout, other country: SMNDA) | `test_same_bank_only_where_the_iban_shows_it` |
+| Mandate reference changed: OrgnlMndtId | `test_mandate_reference_change` |
+| Creditor identifier changed: OrgnlCdtrSchmeId/Id for every mandate the bank saw | `test_creditor_id_change_for_every_mandate` |
+| Creditor name changed (and back: nothing pending) | `test_creditor_name_change_and_back` |
+| Combined changes in one debit, in schema order; a second change keeps what the bank knew | `test_combined_changes_in_one_debit` |
+| A change back, or the same IBAN again, needs no details | `test_a_change_back_needs_no_details` |
+| No details before the bank saw the mandate | `test_no_details_before_the_bank_saw_the_mandate` |
+| Delivered by a final run (then cleared), pending again after a cancelled one; the item keeps what it carried | `test_cleared_after_a_final_run_and_pending_after_a_cancelled_one` |
+| A change after delivery starts from what the bank knows | `test_a_change_after_delivery_starts_from_what_the_bank_knows` |
+| A new mandate needs a new reference and signature day and is no amendment | `test_a_new_mandate_is_no_amendment` |
+| Only a new mandate lifts a return stop (an amended reference does not) | `test_only_a_new_mandate_lifts_a_return_stop`, `test_payments::test_return_before_assumed_stops_the_payer_until_a_new_mandate` |
+| The treasurer may choose (bank field) | `test_the_treasurer_may_choose` |
+| Final deletion anonymises the original reference and IBAN in the kept file | `test_forget_anonymises_the_original_in_the_file` |
+| Archived members keep their pending details and cannot be changed | `test_archived_member_keeps_its_pending_details` |
+| `rotate-key` re-encrypts the kept earlier IBAN (found while building this: it was left under the old key) | `test_rotate_key_reencrypts_the_kept_iban` |
+| Every variant as a pure file against the schema | `test_pure_file_variants_follow_the_schema` |
+| A long name on the member page wraps at 390 px (found by the browser test) | `frontend/e2e/app.spec.ts` ("a changed IBAN asks …") |

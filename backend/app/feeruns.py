@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import commands, crypto, demoguard, fees, filestore, iban, modules, money, qrpay, sepa
+from . import amendments, commands, crypto, demoguard, fees, filestore, iban, modules, money, qrpay, sepa
 from . import settings as club_settings
 from .archive import check_not_archived
 from .commands import CommandError, Context, FileResult, NotFound, command
@@ -215,6 +215,9 @@ def fee_settings_update(ctx: Context, p: FeeSettingsUpdate) -> FeeSettingsOut:
     if "remittance" in changes and remittance_problem(changes["remittance"]):
         raise CommandError("bad_remittance", 400)
     updated = current.model_copy(update=changes)
+    if current.creditor_id and current.creditor_name:  # mandates the bank saw learn the change with their next debit
+        amendments.creditor_changed(ctx.session, current.creditor_id, current.creditor_name, updated.creditor_id,
+                                    updated.creditor_name)
     club_settings.store(ctx.session, "fees", updated)
     return _settings_out(ctx.session, updated, ctx.lang)
 
@@ -829,6 +832,8 @@ class ItemOut(Out):
     end_to_end_id: str  # set when the item is in the SEPA file
     mandate_ref: str
     iban_hint: str
+    # SEPA amendment details the debit carries (final: carried; draft: would carry now; amendments.KINDS)
+    amendment: list[Literal["mandate_ref", "iban", "account", "creditor_id", "creditor_name"]] = []
 
 
 class RunOut(Out):
@@ -849,6 +854,7 @@ class RunOut(Out):
     currency: str  # of the amounts (the club's currency when the run was made)
     due_on: date | None  # final: by when payment requests ask to pay
     requests: int  # final: payers who get a payment request (not in the SEPA file, with a payer)
+    amended: int  # debits that carry SEPA amendment details (a changed mandate or creditor data)
     changed_debits: int  # debits that differ from the fees alone (carried amounts, credits, further claims, the cap)
     family_over: int  # family fees higher than the members' fees alone, not capped (a draft proposes the cap)
     family_capped: int  # family fees lowered to the members' fees alone (setting family_cap)
@@ -872,8 +878,32 @@ class RunList(Out):
     items: list[RunOut]
 
 
-def _run_out(s: Session, r: FeeRun) -> RunOut:
+def _draft_amendments(s: Session, r: FeeRun, items: list[FeeItem]) -> dict[int, list[str]]:
+    """Per item of a draft, the amendment details its debit would carry if the run were made final now."""
+    if r.status != "draft":
+        return {i.id: [k for k in i.amendment.split(",") if k] for i in items if i.amendment}
+    payer_ids = [i.payer_member_id for i in items if not i.problem and i.payer_member_id is not None]
+    if not payer_ids:
+        return {}
+    payers = {m.id: m for m in s.scalars(select(Member).where(
+        Member.id.in_(payer_ids), or_(Member.prev_mandate_ref.is_not(None), Member.prev_creditor_id.is_not(None),
+                                      Member.prev_creditor_name.is_not(None))))}
+    if not payers:
+        return {}
+    f = fee_settings(s)
+    out = {}
+    for i in items:
+        m = payers.get(i.payer_member_id or 0)
+        if m is not None and not i.problem and (kinds := amendments.kinds(
+                amendments.pending(s, m, f.creditor_id, f.creditor_name))):
+            out[i.id] = kinds
+    return out
+
+
+def _run_out(s: Session, r: FeeRun, amended: dict[int, list[str]] | None = None) -> RunOut:
     items = list(s.scalars(select(FeeItem).where(FeeItem.run_id == r.id)))
+    if amended is None:
+        amended = _draft_amendments(s, r, items)
     family = [x for i in items for x in json.loads(i.lines) if x.get("individual_cents") is not None]
     collectable = r.file_cents if r.status != "draft" else sum(i.amount_cents for i in items if not i.problem)
     return RunOut(id=r.id, period_start=date.fromisoformat(r.period_start), period_end=date.fromisoformat(r.period_end),
@@ -886,6 +916,7 @@ def _run_out(s: Session, r: FeeRun) -> RunOut:
                   transfer_cents=sum(i.amount_cents for i in items if i.problem == "transfer"),
                   currency=r.currency, due_on=parse(r.due_on),
                   requests=sum(1 for i in items if needs_request(i)) if r.status != "draft" else 0, auto=r.auto,
+                  amended=len(amended),
                   changed_debits=sum(1 for i in items if (i.end_to_end_id or (r.status == "draft" and not i.problem))
                                      and any(changes_debit(x) for x in json.loads(i.lines))),
                   family_over=sum(1 for x in family if not x.get("capped")),
@@ -904,13 +935,15 @@ def needs_request(item: FeeItem) -> bool:
 
 
 def _run_detail(s: Session, r: FeeRun) -> RunDetail:
-    items = s.scalars(select(FeeItem).where(FeeItem.run_id == r.id)
-                      .order_by(FeeItem.problem.desc(), FeeItem.payer_name.collate("vh_fold"), FeeItem.id))
-    return RunDetail(**_run_out(s, r).model_dump(), items=[
+    items = list(s.scalars(select(FeeItem).where(FeeItem.run_id == r.id)
+                           .order_by(FeeItem.problem.desc(), FeeItem.payer_name.collate("vh_fold"), FeeItem.id)))
+    amended = _draft_amendments(s, r, items)
+    return RunDetail(**_run_out(s, r, amended).model_dump(), items=[
         ItemOut(id=i.id, payer_member_id=i.payer_member_id, family_id=i.family_id, payer_name=i.payer_name,
                 amount_cents=i.amount_cents, problem=i.problem,
                 lines=[Line(**x) for x in json.loads(i.lines)], end_to_end_id=i.end_to_end_id,
-                mandate_ref=i.mandate_ref, iban_hint=i.iban_hint) for i in items])
+                mandate_ref=i.mandate_ref, iban_hint=i.iban_hint, amendment=amended.get(i.id, []))
+        for i in items])
 
 
 def _facts(s: Session, period: fees.Period) -> tuple[list[fees.MemberFacts], dict[int, Member]]:
@@ -1259,7 +1292,7 @@ class FinalizeIn(In):
     due_on: date | None = None  # payment requests: pay by this day (default: today + payment_days of the settings)
 
 
-def _debit(run: FeeRun, item: FeeItem, payer: Member, f: FeeSettings, club: str) -> sepa.Debit:
+def _debit(s: Session, run: FeeRun, item: FeeItem, payer: Member, f: FeeSettings, club: str) -> sepa.Debit:
     lines = [Line(**x) for x in json.loads(item.lines)]
     try:
         debtor_iban = crypto.decrypt(payer.iban_enc)
@@ -1272,13 +1305,15 @@ def _debit(run: FeeRun, item: FeeItem, payer: Member, f: FeeSettings, club: str)
     if not sepa.sepa_text(purpose, 140):
         purpose = f"{club} {period}"
     outside = sepa.outside_eea(debtor_iban)
+    amendment = amendments.pending(s, payer, f.creditor_id, f.creditor_name)
     return sepa.Debit(
         end_to_end_id=f"VH{run.id}-{item.id}", amount_cents=item.amount_cents, mandate_id=payer.mandate_ref or "",
         mandate_signed_on=date.fromisoformat(payer.mandate_signed_on or ""),
         debtor_name=payer.account_holder or f"{payer.first_name} {payer.last_name}", debtor_iban=debtor_iban,
         debtor_bic=payer.bic, remittance=purpose,
         debtor_country=payer.country if outside else "", debtor_town=payer.city if outside else "",
-        debtor_street=payer.street if outside else "", debtor_postcode=payer.postcode if outside else "")
+        debtor_street=payer.street if outside else "", debtor_postcode=payer.postcode if outside else "",
+        amendment=amendment)
 
 
 @command("fee_run_finalize", "Make a draft final: writes the SEPA direct debit file (pain.008) for the collection "
@@ -1324,8 +1359,10 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
         payer = s.get(Member, item.payer_member_id) if item.payer_member_id else None
         if payer is None:  # deleted since the draft was made: the run must be made again, never a silent gap
             raise CommandError("payer_missing", 409, item.payer_name)
-        debit = _debit(run, item, payer, f, club)
+        debit = _debit(s, run, item, payer, f, club)
         item.end_to_end_id, item.mandate_ref, item.iban_hint = debit.end_to_end_id, debit.mandate_id, payer.iban_hint
+        item.amendment = ",".join(amendments.kinds(debit.amendment))
+        amendments.finalizing(s, payer, run, debit.amendment)  # delivered with this run (pending again if cancelled)
         debits.append(debit)
     run.status, run.finalized_at = "final", utcnow()
     run.due_on = due_on.isoformat() if others else None

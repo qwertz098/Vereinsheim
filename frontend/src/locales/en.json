@@ -352,7 +352,14 @@
     "export": "Export",
     "bankNoSepa": "Bank account",
     "showAccount": "Show account details",
-    "feeClause": "The signed mandate holds the clause on return fees"
+    "feeClause": "The signed mandate holds the clause on return fees",
+    "mandateChange": "What changed?",
+    "mandateAmend": "Same mandate, other details",
+    "mandateAmendHint": "The member moved to another account or the reference changed; the signed mandate stays valid. The next direct debit tells the bank what changed (SEPA amendment details).",
+    "mandateNew": "New mandate signed",
+    "mandateNewHint": "The member signed a new mandate. Give it a new reference and the day it was signed. The old mandate ends; a stop after a returned debit is lifted.",
+    "mandateChoose": "Choose whether the mandate stays the same or a new one was signed.",
+    "mandateAmendmentPending": "The next direct debit tells the bank what changed: {what}."
   },
   "families": {
     "family": "Family",
@@ -616,7 +623,17 @@
       "creditLine": "credit from {0} – {1}",
       "cancelCollected": "{n} direct debit of this run counts as collected already. Cancel anyway? Its collection is reversed. | {n} direct debits of this run count as collected already. Cancel anyway? Their collection is reversed.",
       "prenoticed": "{n} direct debit differs from the fees alone: its payer was sent a pre-notification by e-mail where possible. | {n} direct debits differ from the fees alone: their payers were sent a pre-notification by e-mail where possible.",
-      "prenoticePdf": "Pre-notifications as PDF"
+      "prenoticePdf": "Pre-notifications as PDF",
+      "amendment": "Change details: {what}",
+      "amendedDraft": "{n} direct debit will tell the bank about a changed mandate (SEPA amendment details). | {n} direct debits will tell the bank about a changed mandate (SEPA amendment details).",
+      "amended": "{n} direct debit told the bank about a changed mandate (SEPA amendment details). | {n} direct debits told the bank about a changed mandate (SEPA amendment details)."
+    },
+    "amendment": {
+      "mandate_ref": "earlier mandate reference",
+      "iban": "earlier IBAN (same bank)",
+      "account": "new account (SMNDA)",
+      "creditor_id": "earlier creditor identifier",
+      "creditor_name": "earlier creditor name"
     }
   },
   "site": {

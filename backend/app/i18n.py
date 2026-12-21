@@ -554,6 +554,14 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "There is already such a rate from {0}; change that one.",
         "de": "Es gibt schon einen solchen Beitrag ab {0}; diesen ändern.",
     },
+    "new_mandate_ref": {
+        "en": "A new mandate needs a new mandate reference, one this member has never used.",
+        "de": "Ein neues Mandat braucht eine neue Mandatsreferenz, die dieses Mitglied noch nie hatte.",
+    },
+    "new_mandate_signed": {
+        "en": "A new mandate needs the day it was signed, not before the old mandate.",
+        "de": "Ein neues Mandat braucht den Tag der Unterschrift, nicht vor dem alten Mandat.",
+    },
     "mandate_date_future": {
         "en": "The mandate cannot be signed in the future.",
         "de": "Das Mandat kann nicht in der Zukunft unterschrieben sein.",
