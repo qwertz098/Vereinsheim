@@ -674,3 +674,26 @@ Tests in `test_coachpay_review.py` unless named otherwise.
 | Decision 5: former coaches keep the payments tab (payments only) | `test_a_former_coach_keeps_the_payments_tab` |
 | Not-a-member sessions listed with person and day | `test_coachpay::test_sessions_on_membership_boundaries` |
 | Deletion: the coach payments' draft guard runs in `archive.check_deletable` (`archive.on_deletable`, after the open items' guards), before any forget hook | `test_a_draft_refuses_the_final_deletion_before_any_forget_hook_runs` |
+
+### Training plan (2026-12-21)
+
+The module's own tests are in `test_training.py` (pure rules without a database at the top, then through the API, the coach's link and the participants' page); rights, module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`, `test_decisions_about_roles_hold`), plus "no 500" with the module and competitions on (`test_no_command_fails_with_the_module_on`). Demo: `test_demo.py::test_the_demo_has_a_training_plan_with_feedback`. Browser: `frontend/e2e/app.spec.ts` ("training plan: …" on the desktop, "training with long names at 390 px: …" for every tab of the administration, the coach's phone and the participants' page); the week helpers in `frontend/src/views/training/labels.test.ts`.
+
+| Rule | Test |
+|---|---|
+| Planned and done minutes (empty: as planned); held, reported, tags counted once each | `test_minutes_planned_and_done`, `test_summary_counts_held_reported_and_tags_once_each` |
+| "Last week" is a calendar step, also across summer time; the session's length is the clock's | `test_the_week_before_is_a_calendar_step_across_summer_time`, `test_copy_last_week_across_summer_time` |
+| Cycles inside their macro cycle, no overlaps, a macro cycle not shortened past its meso cycles | `test_cycles_inside_and_overlapping`, `test_season_cycles` |
+| Correlation only from 5 pairs and with variation | `test_correlation_needs_pairs_and_variation` |
+| Library: safe Markdown, links only http(s), titles once, ages in order, discipline only with competitions, search, picture made anew and gone with the exercise, used exercises not deleted | `test_exercise_library` |
+| A plan stays with its session when the session gets a record; found by slot or record; phases of the settings; free parts need a title | `test_plan_of_a_planned_session_stays_when_it_gets_a_record`, `test_settings_lists` |
+| Free plans need times; without the attendance lists only free plans are listed | `test_free_plans_and_plans_without_attendance` |
+| Plan on a cancelled session: none new (also in a break), an earlier one keeps but takes no feedback and counts as not held | `test_plan_on_a_cancelled_session` |
+| Template copies are deep, replace only when asked, slot template offered, one per slot, inactive exercises still copied, a plan kept as template | `test_templates_and_copies_are_independent` |
+| Coach's feedback only from the day on; done minutes kept for kept parts; taken back | `test_coach_feedback_and_done_minutes` |
+| Participants: off by default, one answer per device (changeable), no names, address or time stored, device hashed with the plan, shown from the set number, comments sorted, no links, honeypot, rate limit per address, link closes, ends after the set days | `test_participants_feedback_is_anonymous_and_limited`, `test_feedback_link_ends_after_the_set_days` |
+| Statistics: categories, tags, planned vs done, months, attendance with and without plan, correlation, per coach, period limit | `test_statistics` |
+| Coach scope: own groups, days back and ahead, the library with pictures, copying, switched off by the club; only this module on; participants' link | `test_coach_plans_own_groups_within_the_window`, `test_coach_link_with_only_training_on`, `test_coach_participant_link` |
+| Deleted coach: "(deleted person)" in plans and statistics; only coaches of the group lead | `test_deleted_coach_stays_as_deleted_person` |
+| Deleting a group takes its plans | `test_deleting_a_group_takes_its_plans` |
+| Off by default and refused; audit without texts; every text in every language | `test_off_by_default_and_refused`, `test_audit_without_values`, `test_every_text_has_every_language` |

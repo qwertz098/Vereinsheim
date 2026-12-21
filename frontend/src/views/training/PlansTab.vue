@@ -24,6 +24,7 @@ const rows = ref<SessionRow[]>([]);
 const settings = ref<Settings | null>(null);
 const templates = ref<Template[]>([]);
 const plan = ref<Plan | null>(null);
+const keepName = ref<string | null>(null);
 const free = ref<{ group_id: number | null; day: string; start_time: string; end_time: string } | null>(null);
 
 const days = computed(() => Array.from({ length: 7 }, (_, n) => addDays(week.value, n)));
@@ -73,6 +74,15 @@ async function remove(): Promise<void> {
     await load();
   }
 }
+async function keep(): Promise<void> {
+  const id = plan.value?.id;
+  if (!id || !keepName.value) return;
+  const got = await run(() => api.post<Template>("/training/templates/from-plan", { plan_id: id, name: keepName.value }));
+  if (got) {
+    templates.value = [...templates.value, got];
+    keepName.value = null;
+  }
+}
 async function back(): Promise<void> {
   plan.value = null;
   await load();
@@ -88,8 +98,14 @@ const status = (r: SessionRow) =>
     <template v-if="plan && settings">
       <div class="actions">
         <button type="button" class="link" @click="back">{{ t("training.backToWeek") }}</button>
+        <button v-if="plan.id && keepName === null" type="button" :disabled="busy" @click="keepName = ''">{{ t("training.keepAsTemplate") }}</button>
         <button v-if="plan.id" type="button" class="danger" :disabled="busy" @click="remove">{{ t("training.deletePlan") }}</button>
       </div>
+      <form v-if="keepName !== null" class="actions" @submit.prevent="keep">
+        <label class="field"><span>{{ t("training.templateName") }}</span><input v-model="keepName" required maxlength="200" /></label>
+        <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
+        <button type="button" @click="keepName = null">{{ t("common.cancel") }}</button>
+      </form>
       <PlanEditor :plan="plan" :api="adminPlanApi" :phases="settings.phases" :templates="templates" :today="todayIso()"
         :participant-feedback="settings.participant_feedback" :feedback-who="settings.feedback_who" :feedback-min-age="settings.feedback_min_age"
         :picture-url="pictureUrl" choose-coach @changed="plan = $event" />
