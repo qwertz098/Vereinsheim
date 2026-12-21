@@ -2,6 +2,7 @@
 # All checks before a push (Konventionen, section 8; CI runs by hand only). Needs uv and Node LTS.
 #   ./ci.sh          backend, docs, frontend and the browser tests (e2e)
 #   ./ci.sh e2e      only the browser tests (builds the web app first)
+#   ./ci.sh update   raise every dependency to its newest version, then run everything
 #   ./ci.sh image    everything, then build the image and check it (starts, health, no compiler inside)
 # The browser tests use the installed Google Chrome (E2E_CHROME names another one); about 20 s.
 set -euo pipefail
@@ -17,6 +18,10 @@ if [[ "${1:-}" == "e2e" ]]; then
   (cd frontend && npm ci --silent && npm run build)
   e2e
   exit 0
+fi
+if [[ "${1:-}" == "update" ]]; then
+  echo "== update"
+  python3 scripts/latest.py --update
 fi
 # throwaway environments, one per run (several worktrees may run at once)
 tmp=$(mktemp -d)
@@ -57,6 +62,9 @@ e2e
 
 if [[ "${1:-}" == "image" ]]; then
   echo "== image"
-  docker build -t vereinsheim-ci .
+  docker build --pull -t vereinsheim-ci .
   scripts/smoke-image.sh vereinsheim-ci
 fi
+
+echo "== newest versions?"   # only a note: a release of today must not block a push
+python3 scripts/latest.py || echo "could not ask the registries"

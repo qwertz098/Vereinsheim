@@ -14,7 +14,9 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   Guide: `docs/<name>.md` and `docs/de/<name>.md`, updated together (`docs/ops/` and `docs/de/ops/` likewise). Dates in the UI follow the language
   (deviation, see decisions 2026-12-20); in the database, API and files ISO 8601.
 - **Dependencies:** newest versions, no pins in manifests (`uv.lock` and `package-lock.json` are committed); resolve
-  incompatibilities instead of pinning old versions. Licences MIT, Apache-2.0, BSD, ISC, Zlib only (fonts OFL),
+  incompatibilities instead of pinning old versions. Raise them with `./ci.sh update` whenever you work here
+  (`scripts/latest.py` lists what is behind); if a new version breaks something, fix the cause (adapt the code, replace the
+  package), never go back. `tests/test_latest.py` refuses pins, upper bounds and fixed image tags. Licences MIT, Apache-2.0, BSD, ISC, Zlib only (fonts OFL),
   checked by `scripts/check_licenses.py` (image build) and `frontend/scripts/check-licenses.mjs` (web build).
   Exceptions: cffi (MIT-0, via cryptography); Pillow (MIT-CMU, accepted by Kristian 2026-12-20); certifi and
   pathspec (MPL-2.0) only as build tools of the documentation (dependency group `docs`, `check_licenses.py --docs`,

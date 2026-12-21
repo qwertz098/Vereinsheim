@@ -719,3 +719,4 @@ All in `test_touch_review.py`. Finding 9 (no transition rule for the form Sie) i
 | 10 A long footer line stays clear of the page number | `test_10_a_long_footer_line_does_not_run_into_the_page_number` |
 | 10 The club's colour ends with the title | `test_10_the_clubs_colour_ends_with_the_title` |
 | 10 The day a link ends comes from the server | `test_10_the_day_a_link_ends_comes_from_the_server` |
+| Old versions written down by accident (pins, upper bounds, fixed image tags) | `test_latest` (all) |
