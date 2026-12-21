@@ -142,6 +142,11 @@ class Member(Base):
     bic: Mapped[str] = mapped_column(default="")
     mandate_ref: Mapped[str | None] = mapped_column(unique=True, default=None)
     mandate_signed_on: Mapped[str | None] = mapped_column(default=None)
+    # the mandate before the last change of reference or IBAN (for the SEPA amendment details, decisions 2026-12-21)
+    prev_mandate_ref: Mapped[str | None] = mapped_column(default=None)
+    prev_iban_enc: Mapped[str] = mapped_column(default="")  # encrypted like the IBAN
+    prev_iban_hint: Mapped[str] = mapped_column(default="")
+    mandate_changed_on: Mapped[str | None] = mapped_column(default=None)
     # account details that are no IBAN (a US account with routing number …), encrypted like the IBAN; for lists only
     # the masked hint ("•••• 6789")
     account_enc: Mapped[str] = mapped_column(default="")
@@ -262,6 +267,9 @@ class MemberFee(Base):
     # how the member pays: "" the club's default (SEPA direct debit where the club collects, else transfer) |
     # sepa | transfer | cash (feeruns.payment_method)
     payment_method: Mapped[str] = mapped_column(default="")
+    # the signed mandate says bank fees of a return the payer caused are passed on (set from a sign-up whose mandate
+    # had the clause; by hand otherwise): only then a return fee is charged (payments, decisions 2026-12-21)
+    fee_clause: Mapped[bool] = mapped_column(default=False)
 
 
 class FeeRun(Base):
@@ -440,6 +448,8 @@ class Message(Base):
     fee_run_id: Mapped[int | None] = mapped_column(ForeignKey("fee_run.id", ondelete="SET NULL"), default=None)
     # payment reminders (payments): 1 or 2; each recipient gets the reminder of their claim (fee_item_id)
     reminder_level: Mapped[int] = mapped_column(default=0)
+    # "prenotice": each recipient gets the pre-notification of their changed debit (fee_item_id; payments/papers.py)
+    purpose: Mapped[str] = mapped_column(default="")
 
 
 class MessageRecipient(Base):

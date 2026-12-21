@@ -41,7 +41,9 @@ export interface Entry {
   carried_to_run: number | null;
   imported: boolean;
   assumed: boolean;
-  deletable: boolean;
+  reverses_id: number | null;
+  reversed: boolean;
+  reversible: boolean;
 }
 
 export interface ClaimDetail extends Claim {
@@ -50,6 +52,7 @@ export interface ClaimDetail extends Claim {
   reminders: { level: number; due_on: string; open_cents: number; way: string; created_at: string }[];
   payer_stopped: boolean;
   fee_suggestion_cents: number;
+  fee_clause: boolean;
 }
 
 // SEPA reason codes of returned debits offered when recording a return (the server knows them all)

@@ -341,7 +341,8 @@
     "groupHistory": "Frühere Gruppen ({0})",
     "export": "Exportieren",
     "bankNoSepa": "Bankverbindung",
-    "showAccount": "Kontoangaben zeigen"
+    "showAccount": "Kontoangaben zeigen",
+    "feeClause": "Das unterschriebene Mandat enthält den Satz zu Rücklastschriftgebühren"
   },
   "families": {
     "family": "Familie",
@@ -590,7 +591,11 @@
       },
       "extraLabel": "Weitere Forderungen vom {0}",
       "carryLine": "offener Betrag {0} – {1}",
-      "carryNotice": "{n} Lastschrift nimmt offene Beträge früherer Läufe mit: dem Zahler den Betrag vor dem Einzugsdatum mitteilen. | {n} Lastschriften nehmen offene Beträge früherer Läufe mit: den Zahlern den Betrag vor dem Einzugsdatum mitteilen."
+      "carryNotice": "{n} Lastschrift nimmt offene Beträge früherer Läufe mit: dem Zahler den Betrag vor dem Einzugsdatum mitteilen. | {n} Lastschriften nehmen offene Beträge früherer Läufe mit: den Zahlern den Betrag vor dem Einzugsdatum mitteilen.",
+      "creditLine": "Guthaben aus {0} – {1}",
+      "cancelCollected": "{n} Lastschrift dieses Laufs gilt schon als eingezogen. Trotzdem stornieren? Ihr Einzug wird storniert. | {n} Lastschriften dieses Laufs gelten schon als eingezogen. Trotzdem stornieren? Ihr Einzug wird storniert.",
+      "prenoticed": "{n} Lastschrift weicht von den Beiträgen allein ab: Der Zahler bekam, wo möglich, eine Vorabankündigung per E-Mail. | {n} Lastschriften weichen von den Beiträgen allein ab: Die Zahler bekamen, wo möglich, eine Vorabankündigung per E-Mail.",
+      "prenoticePdf": "Vorabankündigungen als PDF"
     }
   },
   "site": {
@@ -2303,7 +2308,7 @@
     }
   },
   "payments": {
-    "confirmUndo": "Diesen Eintrag rückgängig machen?",
+    "confirmUndo": "Diesen Eintrag stornieren? Es wird ein Storno gebucht; der Verlauf behält beide.",
     "claim": "Forderung",
     "state": {
       "expected": "erwartet",
@@ -2379,7 +2384,7 @@
     "imported": "aus dem Kontoauszug",
     "carriedTo": "(in Beitragslauf {0})",
     "receipt": "Quittung {0}",
-    "undo": "Rückgängig",
+    "undo": "Stornieren",
     "noEntries": "Noch keine Zahlungen.",
     "reminderOn": "Erinnerung {0} am {1} ({2})",
     "remindWay": {
@@ -2489,7 +2494,8 @@
         "mandate": "über Mandat und Betrag (prüfen)",
         "file": "über die SEPA-Datei",
         "file_amount": "über die Summe des Laufs nahe seinem Datum (prüfen)",
-        "name_amount": "über Name und Betrag (prüfen)"
+        "name_amount": "über Name und Betrag (prüfen)",
+        "file_differs": "über die SEPA-Datei, Betrag weicht ab"
       },
       "bookChosen": "{n} Buchung buchen | {n} Buchungen buchen",
       "list": "Eingelesene Auszüge",
@@ -2501,7 +2507,12 @@
         "failed": "nicht lesbar"
       },
       "counts": "{0} von {1} gebucht",
-      "confirmDelete": "Diesen Auszug entfernen? Was daraus gebucht wurde, bleibt."
+      "confirmDelete": "Diesen Auszug entfernen? Was daraus gebucht wurde, bleibt.",
+      "searchClaim": "Zahler suchen …",
+      "split": "Auf mehrere Forderungen aufteilen",
+      "splitSum": "{0} von {1}",
+      "difference": "Weicht um {0} von den noch erwarteten Lastschriften ab: bitte einzeln buchen.",
+      "chargesHigh": "Die Gebühr der Bank liegt über der in den Einstellungen: vor dem Buchen prüfen."
     },
     "settings": {
       "title": "Zahlungen und Rücklastschriften",
@@ -2518,12 +2529,20 @@
       "passOnHint": "Das Mandat der Anmeldung sagt das zu (Portal-Einstellung). Nur echte Kosten weiterberechnen; ältere Mandate prüfen.",
       "noClause": "Das Mandat der Anmeldung erwähnt keine Weiterberechnung (Portal-Einstellungen): Es wird nichts weiterberechnet, außer bei einer Rücklastschrift ausdrücklich gewählt.",
       "carryOver": "Offene Beträge früherer Läufe in den nächsten Beitragslauf übernehmen",
-      "carryOverHint": "Der nächste Lauf fordert sie dann mit (per Lastschrift oder Zahlungsaufforderung); Zahlern per Lastschrift den höheren Betrag vor dem Einzugsdatum mitteilen."
+      "carryOverHint": "Der nächste Lauf fordert sie dann mit (per Lastschrift oder Zahlungsaufforderung); Zahlern per Lastschrift den höheren Betrag vor dem Einzugsdatum mitteilen.",
+      "faultCodes": "Rückgaben, die der Zahler verursacht (Gebühr kann weiterberechnet werden)"
     },
     "account": {
       "title": "Beitragskonto",
       "owed": "Offen",
       "covered": "Zahlt der Zahler der Familie"
-    }
+    },
+    "reversal": "Storno",
+    "reversedMark": "storniert",
+    "undoYes": "Ja, stornieren",
+    "noFeeClause": "Das unterschriebene Mandat dieses Zahlers enthält keinen Satz zu Rücklastschriftgebühren: Es wird keine Gebühr weiterberechnet, außer ausdrücklich gewählt.",
+    "exportMaking": "Datei wird erstellt …",
+    "shown": "{0} von {1} angezeigt",
+    "more": "Mehr zeigen"
   }
 }

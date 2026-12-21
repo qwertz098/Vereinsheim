@@ -130,6 +130,80 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "last debit came back (new mandate needed)",
         "de": "letzte Lastschrift zurückgegangen (neues Mandat nötig)",
     },
+    "payment_more_than_received": {
+        "en": "More than was received on this claim cannot be paid back or corrected away.",
+        "de": "Mehr als auf diese Forderung eingegangen ist, lässt sich nicht erstatten oder wegkorrigieren.",
+    },
+    "payment_is_reversal": {
+        "en": "A reversal is not reversed; book the entry again instead.",
+        "de": "Ein Storno wird nicht storniert; den Eintrag stattdessen neu buchen.",
+    },
+    "payment_reversed_already": {
+        "en": "This entry has been reversed already.", "de": "Dieser Eintrag ist schon storniert.",
+    },
+    "run_cancel_collected": {
+        "en": "{0} direct debits of this run count as collected. Cancel anyway (their collection is reversed)?",
+        "de": "{0} Lastschriften dieses Laufs gelten als eingezogen. Trotzdem stornieren (ihr Einzug wird storniert)?",
+    },
+    "delete_debit_unconfirmed": {
+        "en": "A direct debit of this person is not confirmed yet; it counts as collected from {0}. Delete afterwards.",
+        "de": "Eine Lastschrift dieser Person ist noch nicht bestätigt; sie gilt ab dem {0} als eingezogen. Danach "
+              "löschen.",
+    },
+    "reminder_needs_first": {
+        "en": "{0} has had no first reminder yet; send level 1 first.",
+        "de": "{0} hat noch keine erste Erinnerung bekommen; bitte zuerst Stufe 1.",
+    },
+    "reminder_periods": {"en": "{0} periods", "de": "{0} Zeiträume"},
+    "statement_too_big": {
+        "en": "The file holds too many or too deeply nested elements for a bank statement.",
+        "de": "Die Datei enthält zu viele oder zu tief verschachtelte Elemente für einen Kontoauszug.",
+    },
+    "statement_bad_amount": {
+        "en": "An amount cannot be read: {0}", "de": "Ein Betrag ist nicht lesbar: {0}",
+    },
+    "statement_bad_zip": {"en": "The ZIP file cannot be read.", "de": "Die ZIP-Datei ist nicht lesbar."},
+    "statement_zip_members": {
+        "en": "A ZIP may hold 1 to {0} statements.", "de": "Eine ZIP-Datei darf 1 bis {0} Auszüge enthalten.",
+    },
+    "statement_zip_contents": {
+        "en": "A ZIP may hold only CAMT files (.xml), no folders of archives.",
+        "de": "Eine ZIP-Datei darf nur CAMT-Dateien (.xml) enthalten, keine weiteren Archive.",
+    },
+    "statement_zip_too_big": {
+        "en": "Unpacked, the ZIP is larger than {0}.", "de": "Entpackt ist die ZIP-Datei größer als {0}.",
+    },
+    "statement_run_differs": {
+        "en": "The amount differs from the run's debits still expected by {0} (minor units); book the debits "
+              "one by one.",
+        "de": "Der Betrag weicht um {0} (kleinste Einheit) von den noch erwarteten Lastschriften des Laufs ab; "
+              "bitte einzeln buchen.",
+    },
+    "statement_parts_sum": {
+        "en": "The parts must add up to the booking's amount.",
+        "de": "Die Teile müssen zusammen den Betrag der Buchung ergeben.",
+    },
+    "pr_credit": {"en": "credit from the fees {0}", "de": "Guthaben aus den Beiträgen {0}"},
+    "receipt_cancelled": {"en": "cancelled", "de": "storniert"},
+    "receipt_cancelled_text": {
+        "en": "This payment was reversed; the receipt is void. Its number is not used again.",
+        "de": "Diese Zahlung wurde storniert; die Quittung ist ungültig. Ihre Nummer wird nicht wieder vergeben.",
+    },
+    "prenotice_subject": {
+        "en": "Direct debit on {1}: {0}", "de": "Lastschrift am {1}: {0}",
+    },
+    "prenotice_head": {"en": "Notice of the direct debit", "de": "Ankündigung der Lastschrift"},
+    "prenotice_text": {
+        "en": "On {0} we collect {1} by SEPA direct debit (mandate {2}, account {3}). Creditor: {4}. The amount "
+              "differs from the fees alone; it holds:",
+        "de": "Am {0} ziehen wir {1} per SEPA-Lastschrift ein (Mandat {2}, Konto {3}). Gläubiger: {4}. Der Betrag "
+              "weicht von den Beiträgen allein ab; er enthält:",
+    },
+    "prenotice_body": {
+        "en": "Pre-notification of {0} direct debits whose amount differs from the fees alone.",
+        "de": "Vorabankündigung von {0} Lastschriften, deren Betrag von den Beiträgen allein abweicht.",
+    },
+    "prenotice_file": {"en": "pre-notification", "de": "vorabankuendigung"},
     # --- payment requests and reminders ---
     "pr_carry": {"en": "open amount of the fees {0}", "de": "offener Betrag der Beiträge {0}"},
     "pr_return_fee": {"en": "return debit fee", "de": "Gebühr für Rücklastschrift"},

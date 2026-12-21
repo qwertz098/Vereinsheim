@@ -14,8 +14,10 @@ debits the reason code and the bank's charges.
 """
 
 import hashlib
+import io
 import re
 import xml.parsers.expat
+import zipfile
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -27,6 +29,11 @@ from .. import money
 _NAMESPACE = re.compile(r"^urn:iso:std:iso:20022:tech:xsd:camt\.(05[234])\.001\.(\d\d)$")
 MIN_VERSION, MAX_VERSION = 2, 13
 MAX_ENTRIES = 20_000
+MAX_ELEMENTS = 400_000  # a statement of 20 000 bookings has far fewer; stops a file of empty elements early
+MAX_DEPTH = 64  # camt nests about 12 deep
+ZIP_MEMBERS = 400  # a ZIP of statements (one per day of a year and more)
+ZIP_UNPACKED = 50 * 1024 * 1024
+_AMOUNT = re.compile(r"^\d{1,15}(\.\d+)?$")
 
 
 class StatementError(Exception):
@@ -83,15 +90,26 @@ def parse_xml(data: bytes) -> tuple[str, Element]:
     parser.ExternalEntityRefHandler = _refuse  # type: ignore[assignment]
     parser.SetParamEntityParsing(xml.parsers.expat.XML_PARAM_ENTITY_PARSING_NEVER)
 
+    count = depth = 0
+
     def start(tag: str, attrs: dict[str, str]) -> None:
-        nonlocal namespace
+        nonlocal namespace, count, depth
+        count += 1
+        depth += 1
+        if count > MAX_ELEMENTS or depth > MAX_DEPTH:
+            raise StatementError("statement_too_big")  # before the tree grows (memory of a small server)
         uri, _, local = tag.rpartition(" ")
         if not namespace:
             namespace = uri
         builder.start(local, {k.rpartition(" ")[2]: v for k, v in attrs.items()})
 
     parser.StartElementHandler = start
-    parser.EndElementHandler = lambda tag: builder.end(tag.rpartition(" ")[2])
+    def end(tag: str) -> None:
+        nonlocal depth
+        depth -= 1
+        builder.end(tag.rpartition(" ")[2])
+
+    parser.EndElementHandler = end
     parser.CharacterDataHandler = builder.data
     try:
         parser.Parse(data, True)
@@ -128,16 +146,20 @@ def _first(el: Element | None, *paths: str) -> str:
 
 
 def _amount(el: Element | None) -> tuple[int, str] | None:
+    """An amount in minor units with its currency: digits, at most the currency's decimals (never rounded); anything
+    else makes the file unreadable rather than a wrong booking."""
     if el is None or not (el.text or "").strip():
         return None
+    text = (el.text or "").strip()
     currency = (el.get("Ccy") or "").upper()
+    if not money.valid(currency):
+        raise StatementError("statement_bad_amount", f"{text} {currency}")
+    if not _AMOUNT.match(text) or len(text.partition(".")[2]) > money.minor_units(currency):
+        raise StatementError("statement_bad_amount", f"{text} {currency}")
     try:
-        value = Decimal(el.text.strip())  # type: ignore[union-attr]
-    except InvalidOperation:
-        return None
-    if not money.valid(currency) or value < 0:
-        return None
-    return money.from_decimal(value, currency), currency
+        return money.from_decimal(Decimal(text), currency), currency
+    except InvalidOperation as exc:
+        raise StatementError("statement_bad_amount", text) from exc
 
 
 def _day(el: Element | None, tz: str) -> date | None:
@@ -181,7 +203,10 @@ def _charges(el: Element | None) -> int:
 # --- reading ---------------------------------------------------------------------------------------------------------
 
 def read(data: bytes, tz: str = "Europe/Berlin") -> Statement:
-    """A camt.052/053/054 file (versions 02 to 13) as a statement; MT940 if the text looks like one."""
+    """A camt.052/053/054 file (versions 02 to 13) as a statement; MT940 if the text looks like one; a ZIP of camt
+    files (as banks give a period's statements) as one statement."""
+    if data[:4] == b"PK\x03\x04":
+        return _read_zip(data, tz)
     head = data.lstrip()[:64]
     if head.startswith(b":20:") or head.startswith(b"{1:") or b"\n:20:" in data[:400]:
         from .mt940 import read as read_mt940
@@ -211,6 +236,40 @@ def read(data: bytes, tz: str = "Europe/Berlin") -> Statement:
     return out
 
 
+def _read_zip(data: bytes, tz: str) -> Statement:
+    """The camt files of a ZIP: at most ZIP_MEMBERS, unpacked at most ZIP_UNPACKED (counted while reading, not
+    trusted from the directory), only .xml files, no folders of archives in it."""
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+        infos = [i for i in archive.infolist() if not i.is_dir()]
+    except (zipfile.BadZipFile, ValueError) as exc:
+        raise StatementError("statement_bad_zip") from exc
+    if not infos or len(infos) > ZIP_MEMBERS:
+        raise StatementError("statement_zip_members", ZIP_MEMBERS)
+    if any(not i.filename.lower().endswith(".xml") for i in infos):
+        raise StatementError("statement_zip_contents")
+    out = Statement(format="", account="", currency="")
+    unpacked = 0
+    formats = []
+    for info in sorted(infos, key=lambda i: i.filename):
+        with archive.open(info) as f:
+            part = f.read(ZIP_UNPACKED - unpacked + 1)
+        unpacked += len(part)
+        if unpacked > ZIP_UNPACKED:
+            raise StatementError("statement_zip_too_big", "50 MB")
+        if part[:4] == b"PK\x03\x04":
+            raise StatementError("statement_zip_contents")
+        one = read(part, tz)
+        formats.append(one.format)
+        out.account = out.account or one.account
+        out.currency = out.currency or one.currency
+        out.entries += one.entries
+        if len(out.entries) > MAX_ENTRIES:
+            raise StatementError("statement_too_many", MAX_ENTRIES)
+    out.format = "zip: " + ", ".join(sorted(set(formats)))
+    return out
+
+
 def _status(ntry: Element) -> str:
     return _first(ntry, "Sts/Cd", "Sts").upper()
 
@@ -219,14 +278,16 @@ def _entries(ntry: Element, account: str, tz: str) -> list[BankEntry]:
     amount = _amount(_find(ntry, "Amt"))
     if amount is None:
         return []
-    credit = _text(ntry, "CdtDbtInd").upper() == "CRDT"
     reversal = _text(ntry, "RvslInd").lower() == "true"
+    # a reversal turns the direction: a reversed debit is money in, a reversed credit money out
+    credit = (_text(ntry, "CdtDbtInd").upper() == "CRDT") != reversal
     day = _day(_find(ntry, "ValDt"), tz) or _day(_find(ntry, "BookgDt"), tz)
     if day is None:
         return []
     family = _text(ntry, "BkTxCd/Domn/Fmly/Cd").upper()
     sub = _text(ntry, "BkTxCd/Domn/Fmly/SubFmlyCd").upper()
-    entry_ref = _first(ntry, "AcctSvcrRef", "NtryRef")
+    # the bank's reference of the booking; NtryRef is only unique within one statement, NONREF/NOTPROVIDED none
+    entry_ref = _no_ref(_text(ntry, "AcctSvcrRef"))
     details = [tx for d in ntry.findall("NtryDtls") for tx in d.findall("TxDtls")]
     nb = _first(ntry, "NtryDtls/Btch/NbOfTxs")
     booked = _status(ntry) in ("BOOK", "")
@@ -238,8 +299,14 @@ def _entries(ntry: Element, account: str, tz: str) -> list[BankEntry]:
         batch = int(nb) if nb.isdigit() else (len(details) or 1)
         return [_entry(ntry, tx, entry_ref, amount, credit, reversal, family, sub, day, booked, account, extra,
                        batch, 0)]
-    return [_entry(ntry, tx, entry_ref, a, credit, reversal, family, sub, day, booked, account, extra, 1, i + 1)
-            for i, (tx, a) in enumerate(zip(details, tx_amounts, strict=True)) if a is not None]
+    out = [_entry(ntry, tx, entry_ref, a, credit, reversal, family, sub, day, booked, account, extra, 1, i + 1)
+           for i, (tx, a) in enumerate(zip(details, tx_amounts, strict=True)) if a is not None]
+    seen: dict[str, int] = {}
+    for e in out:  # transaction references repeated within one booking: numbered
+        seen[e.ref] = seen.get(e.ref, 0) + 1
+        if seen[e.ref] > 1:
+            e.ref = f"{e.ref}#{seen[e.ref]}"
+    return out
 
 
 def _tx_amount(tx: Element) -> tuple[int, str] | None:
@@ -249,11 +316,13 @@ def _tx_amount(tx: Element) -> tuple[int, str] | None:
 def _entry(ntry: Element, tx: Element | None, entry_ref: str, amount: tuple[int, str], credit: bool, reversal: bool,
            family: str, sub: str, day: date, booked: bool, account: str, extra: str, batch: int,
            index: int) -> BankEntry:
-    tx_ref = _text(tx, "Refs/AcctSvcrRef") if tx is not None else ""
+    tx_ref = _no_ref(_text(tx, "Refs/AcctSvcrRef")) if tx is not None else ""
     e2e = _no_ref(_text(tx, "Refs/EndToEndId")) if tx is not None else ""
     reason = _first(tx, "RtrInf/Rsn/Cd", "RtrInf/Rsn/Prtry") if tx is not None else ""
-    returned = bool(reason) or reversal or (not credit and family == "RDDT") or (
-        tx is not None and _find(tx, "RtrInf") is not None)
+    # a returned debit: return information, or the bank's code for an unpaid or returned collection (IDDT), or a
+    # reversed credit. RDDT is the club's own collection (money in), never a return by itself.
+    returned = (tx is not None and _find(tx, "RtrInf") is not None) or bool(reason) or (
+        family == "IDDT" and sub in ("UPDD", "RCDD", "RPCR")) or (reversal and not credit)
     if returned and not credit and tx is not None:
         original = _amount(_find(tx, "AmtDtls/InstdAmt/Amt"))
         if original is not None and original[1] == amount[1] and original[0] <= amount[0]:
@@ -271,15 +340,15 @@ def _entry(ntry: Element, tx: Element | None, entry_ref: str, amount: tuple[int,
         reference = _first(tx, "RmtInf/Strd/CdtrRefInf/Ref")
     charges = (_charges(tx) if tx is not None else 0) or _charges(ntry)
     ref = tx_ref or (f"{entry_ref}/{index}" if index and entry_ref else entry_ref)
-    if not ref:  # no reference from the bank: made from what identifies the booking
-        blob = "|".join([day.isoformat(), str(amount[0]), amount[1], str(credit), e2e, reference, remittance, who,
-                         str(index)])
+    if not ref:  # no reference from the bank: made from what the booking says (the same booking, the same hash)
+        blob = "|".join([account, day.isoformat(), str(amount[0]), amount[1], str(credit), e2e, reference,
+                         remittance, who, str(index)])
         ref = "H" + hashlib.sha256(blob.encode()).hexdigest()[:24]
     message_id = ""
     if tx is not None:
         message_id = _first(tx, "Refs/PmtInfId", "Refs/MsgId")
     return BankEntry(ref=f"{account}:{ref}" if account else ref, booked_on=day, amount_minor=amount[0],
-                     currency=amount[1], credit=credit and not reversal, returned=returned, reason=reason.upper(),
+                     currency=amount[1], credit=credit and not returned, returned=returned, reason=reason.upper(),
                      charges_minor=charges, counterparty=who[:140], remittance=remittance[:500],
                      reference=reference.replace(" ", "").upper(), end_to_end_id=e2e,
                      mandate_ref=_text(tx, "Refs/MndtId") if tx is not None else "",

@@ -11,9 +11,9 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import { demo } from "../../demo";
-import { money } from "../../money";
+import { money, toMinor } from "../../money";
+import ClaimSearch from "./ClaimSearch.vue";
 import type { Claim } from "./payments";
-import { periodLabel } from "./payments";
 
 interface Import {
   id: number;
@@ -35,6 +35,7 @@ interface Row {
   kind: "credit" | "return" | "collection" | "debit";
   reason: string;
   charges_cents: number;
+  charges_high: boolean;
   counterparty: string;
   remittance: string;
   reference: string;
@@ -43,6 +44,8 @@ interface Row {
   match_how: string;
   match_label: string;
   match_open_cents: number | null;
+  match_payer_id: number | null;
+  difference_cents: number;
   suggested: boolean;
   problem: string;
   payment_id: number | null;
@@ -55,12 +58,16 @@ interface Detail extends Import {
 const { t, locale } = useI18n();
 const imports = ref<Import[]>([]);
 const open = ref<Detail | null>(null);
-const pick = ref<Record<number, { book: boolean; item: number | null }>>({});
-const claims = ref<Claim[]>([]);
+interface Pick {
+  book: boolean;
+  item: number | null;
+  payer: number | null;
+  split: { item: number | null; amount: string }[] | null; // a credit over several claims of one payer
+}
+const pick = ref<Record<number, Pick>>({});
 const job = ref<{ status: string; done: number; total: number } | null>(null);
 const { error, busy, run } = useAction();
 const fileInput = ref<HTMLInputElement | null>(null);
-const day = (iso: string) => formatDay(iso, locale.value);
 
 async function loadList(): Promise<void> {
   imports.value = (await api.get<{ items: Import[] }>("/payments/imports")).items;
@@ -69,22 +76,36 @@ onMounted(() => run(loadList));
 
 function adopt(d: Detail): void {
   open.value = d;
-  const next: Record<number, { book: boolean; item: number | null }> = {};
-  for (const r of d.rows) next[r.id] = { book: r.suggested, item: r.match_item_id };
+  const next: Record<number, Pick> = {};
+  for (const r of d.rows) next[r.id] = { book: r.suggested, item: r.match_item_id, payer: r.match_payer_id, split: null };
   pick.value = next;
 }
 
-async function show(id: number): Promise<void> {
-  await run(async () => {
-    const [d, all] = await Promise.all([api.get<Detail>(`/payments/imports/${id}`), api.get<{ items: Claim[] }>("/payments/claims", { state: "all", limit: 5000 })]);
-    claims.value = all.items;
-    adopt(d);
-  });
-}
+const show = (id: number) => run(async () => adopt(await api.get<Detail>(`/payments/imports/${id}`)));
 
-// claims a booking may go to: owed ones for money in, collected debits for a return
-const choices = (r: Row) =>
-  claims.value.filter((c) => (r.kind === "return" ? c.method === "sepa" && ["paid", "expected", "credit"].includes(c.state) : ["open", "part", "returned", "expected"].includes(c.state) || c.item_id === r.match_item_id));
+// a row is booked only with somewhere to go: a claim, the parts of a split, or a run's collection
+function chooseClaim(r: Row, c: Claim | null): void {
+  const p = pick.value[r.id];
+  if (!p) return;
+  p.payer = c?.payer_member_id ?? null;
+  p.book = !!c;
+}
+function startSplit(r: Row): void {
+  const p = pick.value[r.id];
+  if (!p) return;
+  p.split = [
+    { item: p.item, amount: "" },
+    { item: null, amount: "" },
+  ];
+}
+const ready = (r: Row) => {
+  const p = pick.value[r.id];
+  if (!p?.book || r.payment_id) return false;
+  if (r.kind === "collection") return true;
+  if (p.split) return p.split.every((x) => x.item && toMinor(x.amount) !== null) && splitSum(r) === r.amount_cents;
+  return !!p.item;
+};
+const splitSum = (r: Row) => (pick.value[r.id]?.split ?? []).reduce((sum, x) => sum + (toMinor(x.amount) ?? 0), 0);
 
 function base64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -125,12 +146,16 @@ async function upload(): Promise<void> {
   });
 }
 
-const chosen = computed(() => open.value?.rows.filter((r) => pick.value[r.id]?.book && !r.payment_id) ?? []);
+const chosen = computed(() => open.value?.rows.filter(ready) ?? []);
 const book = () =>
   run(async () => {
     const d = open.value;
     if (!d || !chosen.value.length) return;
-    const rows = chosen.value.map((r) => ({ id: r.id, item_id: pick.value[r.id]?.item ?? null, run_id: r.kind === "collection" ? r.match_run_id : null }));
+    const rows = chosen.value.map((r) => {
+      const p = pick.value[r.id];
+      if (p?.split) return { id: r.id, parts: p.split.map((x) => ({ item_id: x.item, amount_cents: toMinor(x.amount) })) };
+      return { id: r.id, item_id: p?.item ?? null, run_id: r.kind === "collection" ? r.match_run_id : null };
+    });
     adopt(await api.post<Detail>(`/payments/imports/${d.id}/book`, { rows }));
     await loadList();
   });
@@ -154,7 +179,7 @@ const sample = () => run(() => download("/payments/imports/sample"));
       <form class="actions bottom" @submit.prevent="upload">
         <label class="field">
           <span>{{ t("payments.import.file") }}</span>
-          <input ref="fileInput" type="file" accept=".xml,.sta,.mt940,.txt,application/xml,text/xml,text/plain" required />
+          <input ref="fileInput" type="file" accept=".xml,.zip,.sta,.mt940,.txt,application/xml,text/xml,text/plain,application/zip" required />
         </label>
         <button type="submit" class="primary" :disabled="busy || !!job">{{ t("payments.import.read") }}</button>
         <button v-if="demo.demo" type="button" :disabled="busy" @click="sample">{{ t("payments.import.sample") }}</button>
@@ -195,25 +220,41 @@ const sample = () => run(() => download("/payments/imports/sample"));
             <td :data-label="t('payments.amount')" class="num" :class="{ out: r.kind === 'return' || r.kind === 'debit' }">
               {{ r.kind === "return" || r.kind === "debit" ? "−" : "" }}{{ money(r.amount_cents, locale, r.currency) }}
             </td>
-            <td :data-label="t('payments.import.from')">
+            <td :data-label="t('payments.import.from')" class="text">
               {{ r.counterparty }}
-              <div class="muted small">{{ r.remittance }}</div>
+              <div class="muted small text">{{ r.remittance }}</div>
               <div v-if="r.kind === 'return'" class="small warn">{{ t("payments.import.return", [r.reason, r.charges_cents ? money(r.charges_cents, locale) : "–"]) }}</div>
             </td>
-            <td :data-label="t('payments.import.claim')">
+            <td :data-label="t('payments.import.claim')" class="claim-cell">
               <span v-if="r.problem" class="warn small">{{ t(`payments.import.problem.${r.problem}`) }}</span>
               <span v-else-if="r.kind === 'debit'" class="muted small">{{ t("payments.import.notOurs") }}</span>
-              <span v-else-if="r.kind === 'collection'" class="small">{{ t("payments.import.collection", [r.match_label]) }}</span>
-              <template v-else-if="!r.payment_id">
-                <select v-model.number="pick[r.id]!.item" :aria-label="t('payments.import.claim')" @change="pick[r.id]!.book = !!pick[r.id]!.item">
-                  <option :value="null">{{ t("payments.import.noClaim") }}</option>
-                  <option v-for="c in choices(r)" :key="c.item_id" :value="c.item_id">
-                    {{ c.payer_name }} · {{ periodLabel(c, day) }} · {{ money(c.open_cents, locale) }}
-                  </option>
-                </select>
-                <div v-if="r.match_how" class="muted small">{{ t(`payments.import.how.${r.match_how}`) }}</div>
+              <template v-else-if="r.kind === 'collection'">
+                <span class="small">{{ t("payments.import.collection", [r.match_label]) }}</span>
+                <div v-if="r.difference_cents" class="warn small">{{ t("payments.import.difference", [money(r.difference_cents, locale)]) }}</div>
               </template>
-              <span v-else class="small">{{ r.match_label }}</span>
+              <template v-else-if="!r.payment_id && pick[r.id]">
+                <template v-if="!pick[r.id]!.split">
+                  <ClaimSearch
+                    v-model="pick[r.id]!.item"
+                    :label="t('payments.import.claim')"
+                    :initial="r.match_label"
+                    :returns="r.kind === 'return'"
+                    @picked="(c) => chooseClaim(r, c)"
+                  />
+                  <div v-if="r.match_how" class="muted small">{{ t(`payments.import.how.${r.match_how}`) }}</div>
+                  <button v-if="r.kind === 'credit' && pick[r.id]!.item" type="button" class="link small" @click="startSplit(r)">{{ t("payments.import.split") }}</button>
+                </template>
+                <div v-else class="split stack">
+                  <div v-for="(part, i) in pick[r.id]!.split!" :key="i" class="part">
+                    <ClaimSearch v-model="part.item" :label="t('payments.import.claim')" :payer="pick[r.id]!.payer" />
+                    <input v-model="part.amount" inputmode="decimal" :aria-label="t('payments.amount')" />
+                  </div>
+                  <div class="small" :class="{ warn: splitSum(r) !== r.amount_cents }">{{ t("payments.import.splitSum", [money(splitSum(r), locale), money(r.amount_cents, locale)]) }}</div>
+                  <button type="button" class="link small" @click="pick[r.id]!.split = null">{{ t("common.cancel") }}</button>
+                </div>
+              </template>
+              <span v-else class="small text">{{ r.match_label }}</span>
+              <div v-if="r.kind === 'return' && r.charges_high" class="warn small">{{ t("payments.import.chargesHigh") }}</div>
               <div v-if="failed(r.id)" class="warn small">{{ failed(r.id) }}</div>
             </td>
           </tr>
@@ -270,7 +311,26 @@ const sample = () => run(() => download("/payments/imports/sample"));
 tr.booked td {
   opacity: 0.75;
 }
-.rows select {
+.rows select,
+.rows input {
   max-width: 100%;
+  min-width: 0;
+}
+.text,
+.claim-cell {
+  overflow-wrap: anywhere;
+}
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem;
+  gap: 6px;
+}
+button.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 0;
+  color: var(--accent-text);
+  text-decoration: underline;
 }
 </style>

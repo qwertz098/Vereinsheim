@@ -406,6 +406,7 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
         m.member_no = p.member_no
     if (p.mandate_ref or p.mandate_signed_on) and not uses_sepa(s):
         raise CommandError("sepa_off", 409)  # a mandate only where the club collects by direct debit
+    old_mandate = (m.mandate_ref, m.iban_enc, m.iban_hint)
     if "mandate_ref" in given:
         _unique(s, Member.mandate_ref, p.mandate_ref, m.id, "mandate_ref_taken")
         m.mandate_ref = p.mandate_ref
@@ -432,6 +433,10 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
         m.iban_hint = iban.masked(value)
         if value:
             m.account_enc, m.account_hint = "", ""
+    if old_mandate[0] and (m.mandate_ref != old_mandate[0] or m.iban_enc != old_mandate[1]):
+        # the mandate before the change, for the SEPA amendment details (decisions 2026-12-21; used later)
+        m.prev_mandate_ref, m.prev_iban_enc, m.prev_iban_hint = old_mandate
+        m.mandate_changed_on = today().isoformat()
     if "account_details" in given:
         text = account_text(p.account_details or "")
         if text and demoguard.active():
@@ -925,12 +930,14 @@ def _charged_in(s: Session, m: Member) -> int | None:
         AdmissionFee.member_id == m.id, AdmissionFee.due_on >= m.joined_on, AdmissionFee.run_id.is_not(None)))
     if charged is not None:
         return charged
+    # extra runs (further claims asked for at once) charge no fees of a period (payments, review finding 23)
     query = select(FeeRun.id, FeeItem.lines).join(FeeItem).where(
-        FeeRun.status == "final", FeeRun.period_end >= m.joined_on).order_by(FeeRun.id)
+        FeeRun.status == "final", FeeRun.kind != "extra", FeeRun.period_end >= m.joined_on).order_by(FeeRun.id)
     if m.left_on:
         query = query.where(FeeRun.period_start <= m.left_on)
     for run_id, lines in s.execute(query):
-        if any(x.get("member_id") == m.id for x in json.loads(lines)):
+        if any(x.get("member_id") == m.id and x.get("kind") in ("person", "family", "admission")
+               for x in json.loads(lines)):
             return int(run_id)
     return None
 

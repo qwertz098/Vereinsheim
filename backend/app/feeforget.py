@@ -43,7 +43,7 @@ def forget_member(s: Session, member_id: int) -> None:
     from .payments.models import FeeClaim  # further claims hold the payer's name twice; the item keeps it
 
     for claim in s.scalars(select(FeeClaim).where(FeeClaim.member_id == member_id)):
-        claim.payer_name = ""
+        claim.payer_name, claim.note = "", ""  # a charge's note may name them; the item's line keeps it for now
 
 
 def run_retention_until(run: FeeRun, years: int) -> date:
@@ -72,6 +72,8 @@ def anonymise_due(s: Session, years: int, day: date) -> int:
             for x in lines:
                 if x.get("member_id") in members:
                     x["name"] = ""
+                    if x.get("kind") == "claim":  # the note of a further claim may name them ("jersey for …")
+                        x["note"] = str(x.get("note", "")).split("|", 1)[0] + "|"
             item.lines = json.dumps(lines, ensure_ascii=False)
             if note.get("payer"):
                 item.payer_name, item.iban_hint, item.mandate_ref = "", "", ""

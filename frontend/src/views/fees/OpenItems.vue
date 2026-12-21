@@ -6,7 +6,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
-import { api, download, fetchFile, saveFile } from "../../api";
+import { api, fetchFile, saveFile } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction, useLatest } from "../../composables";
@@ -20,6 +20,7 @@ import { periodLabel } from "./payments";
 
 interface Page {
   items: Claim[];
+  total: number;
   totals: { count: number; amount_cents: number; paid_cents: number; open_cents: number; credit_cents: number; overdue: number };
   pending: number;
 }
@@ -55,9 +56,10 @@ const exportFormat = ref<"xlsx" | "csv">("xlsx");
 const newClaim = ref<{ member: MemberHit | null; amount: string; note: string } | null>(null);
 const day = (iso: string) => formatDay(iso, locale.value);
 
+const limit = ref(200); // a page; "Show more" asks for the next ones
 const query = () => ({ ...filter.value, period_from: filter.value.period_from || undefined, period_to: filter.value.period_to || undefined });
 const search = useLatest(
-  () => api.get<Page>("/payments/claims", query()),
+  () => api.get<Page>("/payments/claims", { ...query(), limit: limit.value }),
   (p) => {
     page.value = p;
     chosen.value = new Set([...chosen.value].filter((id) => p.items.some((c) => c.item_id === id)));
@@ -136,7 +138,36 @@ const savePrint = () =>
     printJob.value = null;
   });
 
-const exportList = () => run(() => download("/payments/claims/export", { ...query(), format: exportFormat.value }));
+// the export is made in the background (many claims take a while), then fetched once
+const exportJob = ref<Job | null>(null);
+let exportTimer: ReturnType<typeof setTimeout> | undefined;
+function followExport(id: number): void {
+  clearTimeout(exportTimer);
+  exportTimer = setTimeout(async () => {
+    try {
+      exportJob.value = await api.get<Job>(`/jobs/${id}`);
+    } catch (err) {
+      error.value = err;
+      return;
+    }
+    if (["queued", "running"].includes(exportJob.value.status)) followExport(id);
+  }, 500);
+}
+const exportList = () =>
+  run(async () => {
+    exportJob.value = await api.post<Job>("/payments/claims/export", { ...query(), format: exportFormat.value });
+    followExport(exportJob.value.id);
+  });
+const saveExport = () =>
+  run(async () => {
+    if (!exportJob.value) return;
+    saveFile(await fetchFile(`/payments/files/${exportJob.value.target_id}`));
+    exportJob.value = null;
+  });
+function more(): void {
+  limit.value += 200;
+  void search.now();
+}
 
 const amountWrong = ref(false);
 const createClaim = () =>
@@ -220,8 +251,8 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
           <tr v-for="c in page.items" :key="c.item_id" :class="{ chosen: openId === c.item_id }">
             <td><input v-if="owed(c)" type="checkbox" :checked="chosen.has(c.item_id)" :aria-label="t('payments.choose', [c.payer_name])" @change="toggle(c.item_id)" /></td>
             <td>
-              <a href="#" @click.prevent="openId = c.item_id">{{ c.payer_name || t("fees.runs.deletedPerson") }}</a>
-              <div class="muted small">{{ c.names }}</div>
+              <a href="#" class="text" @click.prevent="openId = c.item_id">{{ c.payer_name || t("fees.runs.deletedPerson") }}</a>
+              <div class="muted small text">{{ c.names }}</div>
             </td>
             <td :data-label="t('payments.period')">
               {{ periodLabel(c, day) }}
@@ -238,6 +269,10 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
           </tr>
         </tbody>
       </table>
+      <div v-if="page && page.total > page.items.length" class="actions">
+        <span class="muted small">{{ t("payments.shown", [page.items.length, page.total]) }}</span>
+        <button type="button" @click="more">{{ t("payments.more") }}</button>
+      </div>
     </section>
 
     <section v-if="remindable.length" class="card stack">
@@ -281,7 +316,9 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
           <option value="csv">CSV</option>
         </select>
       </label>
-      <button type="button" :disabled="busy" @click="exportList">{{ t("payments.exportDownload") }}</button>
+      <button v-if="!exportJob" type="button" :disabled="busy" @click="exportList">{{ t("payments.exportDownload") }}</button>
+      <span v-else-if="['queued', 'running'].includes(exportJob.status)" class="muted" role="status">{{ t("payments.exportMaking") }}</span>
+      <button v-else-if="exportJob.status === 'done'" type="button" class="primary" :disabled="busy" @click="saveExport">{{ t("fees.runs.requests.save") }}</button>
     </section>
 
     <section class="card stack">
@@ -349,6 +386,13 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
 }
 .bottom {
   align-items: flex-end;
+}
+.text {
+  overflow-wrap: anywhere;
+}
+select {
+  max-width: 100%;
+  min-width: 0;
 }
 tr.chosen td {
   background: var(--accent-soft);

@@ -99,11 +99,16 @@ def test_days_in_the_clubs_time_zone_across_summer_time():
     assert camt.read(statement(entry(dt="2026-12-31T23:59:59Z")), "UTC").entries[0].booked_on == date(2026, 12, 31)
 
 
-def test_amounts_in_minor_units_and_rounding():
-    assert camt.read(statement(entry(amount="12.505"))).entries[0].amount_minor == 1251  # half up
+def test_amounts_in_minor_units_never_rounded():
+    assert camt.read(statement(entry(amount="12.5"))).entries[0].amount_minor == 1250
     assert camt.read(statement(entry(amount="1250", ccy="JPY"))).entries[0].amount_minor == 1250
     assert camt.read(statement(entry(amount="1.250", ccy="KWD"))).entries[0].amount_minor == 1250
-    assert camt.read(statement(entry(amount="-5.00"))).entries == []  # never negative amounts
+    # more digits than the currency has, signs, exponents, other forms: the file is refused (review finding 7)
+    for bad, ccy in (("12.505", "EUR"), ("12.5", "JPY"), ("-5.00", "EUR"), ("1e3", "EUR"), ("+5", "EUR"),
+                     ("1 000.00", "EUR"), ("12,50", "EUR"), ("1234567890123456", "EUR"), ("5.00", "XXQ")):
+        with pytest.raises(StatementError) as caught:
+            camt.read(statement(entry(amount=bad, ccy=ccy)))
+        assert caught.value.code == "statement_bad_amount", bad
 
 
 def test_batch_split_into_its_transactions_and_returns():
@@ -166,7 +171,7 @@ def test_import_matches_books_once_and_refuses_other_currencies(admin):
         message_id = s.get(FeeRun, run["id"]).message_id
     data = statement(
         entry(amount="25.00", ref="R1", creditor_ref=ida_c["reference"]),  # part payment by reference
-        entry(amount="90.00", ref="R2", name="Eva Muster", pmtinf=f"{message_id}-RCUR", text="SEPA collection"),
+        entry(amount="150.00", ref="R2", name="Eva Muster", pmtinf=f"{message_id}-RCUR", text="SEPA collection"),
         entry(cd="DBIT", amount="60.00", ref="R3", e2e=f"VH{run['id']}-{jo_c['item_id']}", reason="AM04",
               charges="3.00", name="Jo Muster"),
         entry(amount="35.00", ref="R4", name="Muster, Ida", text=f"Rest {ida_c['reference']}"),  # ref in text
@@ -175,8 +180,14 @@ def test_import_matches_books_once_and_refuses_other_currencies(admin):
         entry(cd="DBIT", amount="100.00", ref="R7", name="Hallenverwaltung", text="Miete"),
         entry(amount="25.00", ref="R1", creditor_ref=ida_c["reference"]),  # the same booking again
     )
+    admin.patch(f"{API}/payments/settings", json={"return_bank_fee_cents": 250})
+    admin.patch(f"{API}/members/{single['id']}/fee", json={"fee_clause": True})
     got = upload(admin, data)
     assert got["status"] == "ready" and got["format"] == "camt.053.001.08" and got["entries"] == 8
+    # the bank's charge (3.00) is above the fee of the settings (2.50): shown, not ticked (review finding 5)
+    assert got["rows"][2]["charges_high"] and not got["rows"][2]["suggested"]
+    admin.patch(f"{API}/payments/settings", json={"return_bank_fee_cents": 300})
+    got = admin.get(f"{API}/payments/imports/{got['id']}").json()
     rows = got["rows"]
     assert rows[0]["match_item_id"] == ida_c["item_id"] and rows[0]["match_how"] == "reference"
     assert rows[0]["suggested"]
@@ -190,7 +201,6 @@ def test_import_matches_books_once_and_refuses_other_currencies(admin):
     assert rows[7]["problem"] == "twice"
     # nothing booked before the confirmation
     assert by_payer(admin)["Ida Muster"]["state"] == "open"
-    admin.patch(f"{API}/payments/settings", json={"return_bank_fee_cents": 250})
     want = [{"id": r["id"], "item_id": r["match_item_id"], "run_id": r["match_run_id"]} for r in rows if r["suggested"]]
     want.append({"id": rows[5]["id"], "item_id": ida_c["item_id"]})  # the francs: refused
     booked = admin.post(f"{API}/payments/imports/{got['id']}/book", json={"rows": want}).json()

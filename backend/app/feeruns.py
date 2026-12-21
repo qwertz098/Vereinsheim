@@ -462,6 +462,7 @@ class MemberFeeOut(Out):
     payment_method: PaymentMethod  # in effect: as set, else the club's way (direct debit if it collects, else transfer)
     payment_method_set: bool  # set for this member (else the club's way)
     category_now: int | None  # in effect today (by hand or by age)
+    fee_clause: bool  # the signed mandate allows passing on the fee of a return the payer caused
 
 
 class MemberFeeUpdate(In):
@@ -470,6 +471,7 @@ class MemberFeeUpdate(In):
     exempt: bool | None = None
     # sepa (direct debit; only where the club collects by direct debit), transfer or cash; null: the club's way
     payment_method: PaymentMethod | None = None
+    fee_clause: bool | None = None  # the mandate signed holds the clause on return fees (set by the sign-up)
 
 
 def _categories(s: Session) -> list[fees.Category]:
@@ -484,7 +486,8 @@ def _member_fee_out(s: Session, m: Member) -> MemberFeeOut:
     stored = row.payment_method if row else ""
     return MemberFeeOut(id=m.id, category_id=row.category_id if row else None, exempt=bool(row and row.exempt),
                         payment_method=payment_method(stored, uses_sepa(s)), payment_method_set=bool(stored),
-                        category_now=fees.category_of(facts, _categories(s), today()))
+                        category_now=fees.category_of(facts, _categories(s), today()),
+                        fee_clause=bool(row and row.fee_clause))
 
 
 @command("member_fee_get", "Fee category and exemption of a member.", input=ById, output=MemberFeeOut, method="GET",
@@ -514,6 +517,8 @@ def member_fee_update(ctx: Context, p: MemberFeeUpdate) -> MemberFeeOut:
         row.category_id = p.category_id
     if p.exempt is not None:
         row.exempt = p.exempt
+    if p.fee_clause is not None:
+        row.fee_clause = p.fee_clause
     if "payment_method" in p.model_fields_set:
         if p.payment_method == "sepa" and not uses_sepa(s):
             raise CommandError("sepa_off", 409)
@@ -769,13 +774,14 @@ MANDATE_MONTHS = 36  # a mandate not used for 36 months lapses (SEPA rulebook)
 class Line(BaseModel):
     # what is charged: p:<member>:<department or 0>, f:<family>:<department or 0>,
     # a:<member>:<department or 0>:<due day> (admission fee), o:<item> (the open amount of an earlier claim, carried
-    # over), x:<further claim> (a return debit fee …; payments/claims.py)
+    # over), x:<further claim> (a return debit fee …), c:<item> (a credit of an earlier claim used; negative)
+    # (payments/claims.py)
     key: str
     member_id: int
     name: str
     department_id: int | None
     department: str  # "" = base fee
-    kind: Literal["person", "family", "admission", "carry", "claim"]
+    kind: Literal["person", "family", "admission", "carry", "claim", "credit"]
     months: int
     amount_cents: int  # a family fee is shown on its first line, the others have 0
     due_on: date | None = None  # admission fees: the joining day that made it due
@@ -814,6 +820,7 @@ class RunOut(Out):
     currency: str  # of the amounts (the club's currency when the run was made)
     due_on: date | None  # final: by when payment requests ask to pay
     requests: int  # final: payers who get a payment request (not in the SEPA file, with a payer)
+    changed_debits: int  # debits that differ from the fees alone (carried amounts, credits, further claims)
     auto: bool  # made by Vereinsheim itself after the period ended (automatic draft)
     has_file: bool
     file_cents: int
@@ -846,6 +853,9 @@ def _run_out(s: Session, r: FeeRun) -> RunOut:
                   transfer_cents=sum(i.amount_cents for i in items if i.problem == "transfer"),
                   currency=r.currency, due_on=parse(r.due_on),
                   requests=sum(1 for i in items if needs_request(i)) if r.status != "draft" else 0, auto=r.auto,
+                  changed_debits=sum(1 for i in items if (i.end_to_end_id or (r.status == "draft" and not i.problem))
+                                     and any(x.get("kind") in ("carry", "credit", "claim")
+                                             for x in json.loads(i.lines))),
                   has_file=r.file_id is not None,
                   file_cents=r.file_cents, file_count=r.file_count, created_at=r.created_at,
                   finalized_at=r.finalized_at, downloaded_at=r.downloaded_at, cancelled_at=r.cancelled_at,
@@ -1031,7 +1041,12 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
             for i, mid in enumerate(c.member_ids))
     from .payments import claims as further  # imports this module
 
-    for payer_id, line in further.run_lines(s, run):  # pending further claims, open amounts carried over
+    totals: dict[int, int] = {}
+    for (pid, _), group_lines in grouped.items():
+        if pid is not None:
+            totals[pid] = totals.get(pid, 0) + sum(x.amount_cents for x in group_lines)
+    # pending further claims, open amounts carried over, credits used
+    for payer_id, line in further.run_lines(s, run, totals):
         grouped.setdefault((payer_id, None), []).append(line)
     # the payers in one go: a family payer need not be a member in the period himself
     payer_ids = sorted({pid for pid, _ in grouped if pid is not None})
@@ -1044,6 +1059,8 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> list[_Item]:
     stopped = further.stopped_payers(s, [members[pid] for pid in payer_ids if pid in members])
     out = []
     for (payer_id, family_id), lines in grouped.items():
+        if sum(x.amount_cents for x in lines) <= 0:
+            continue  # a credit covered everything (it stays, lowered, with the earlier claim)
         payer = members.get(payer_id) if payer_id else None
         name = (payer.account_holder or f"{payer.first_name} {payer.last_name}") if payer else lines[0].name
         fam = family_id if payer is None else payer.family_id
@@ -1244,6 +1261,9 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
 
     further.on_finalize(s, run)  # carried open amounts are settled by this run, further claims charged by it
     s.flush()
+    from .payments import papers
+
+    papers.prenotify(ctx, run)  # debits whose amount differs from the fees alone: told by e-mail before collection
     from . import archive
 
     archive.mark_due(s)  # a final run can move the retention of archived members it charged
@@ -1297,6 +1317,8 @@ def fee_run_file(ctx: Context, p: ById) -> FileResult:
 class CancelIn(In):
     id: int
     reason: Annotated[str, StringConstraints(min_length=1, max_length=500)]
+    # debits the daily job took as collected are reversed too (asked again with "run_cancel_collected" without it)
+    confirm: bool = False
 
 
 @command("fee_run_cancel", "Cancel a final run whose file the bank did not take (or that must not be collected). "
@@ -1309,7 +1331,7 @@ def fee_run_cancel(ctx: Context, p: CancelIn) -> RunDetail:
         raise CommandError("run_not_final", 409)
     from .payments import claims as further
 
-    further.on_cancel(ctx.session, run)  # refused once money was booked on it; carried amounts open again
+    further.on_cancel(ctx.session, run, p.confirm)  # refused once money was booked on it; carried amounts open again
     run.status, run.cancelled_at, run.cancel_reason = "cancelled", utcnow(), p.reason
     from .payrequests import cancel_pending  # imports this module
 

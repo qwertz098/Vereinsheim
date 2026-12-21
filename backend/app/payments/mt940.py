@@ -26,7 +26,10 @@ def _decode(data: bytes) -> str:
 
 def _day(text: str) -> date:
     year = 2000 + int(text[:2]) if int(text[:2]) < 80 else 1900 + int(text[:2])
-    return date(year, int(text[2:4]), int(text[4:6]))
+    try:
+        return date(year, int(text[2:4]), int(text[4:6]))
+    except ValueError as exc:
+        raise StatementError("statement_bad_mt940", text) from exc
 
 
 def _fields(text: str) -> list[tuple[str, str]]:
@@ -74,23 +77,31 @@ def read(data: bytes, tz: str = "Europe/Berlin") -> Statement:
                 raise StatementError("statement_bad_mt940", value[:40])
             day_text, _book, sign, _funds, amount_text, _kind, customer, bank = found.groups()
             currency = out.currency if money.valid(out.currency) else "EUR"
+            whole, _, cents = amount_text.partition(",")
+            if len(whole) > 15 or len(cents) > money.minor_units(currency):
+                raise StatementError("statement_bad_amount", f"{amount_text} {currency}")
             try:
-                amount = money.from_decimal(Decimal(amount_text.replace(",", ".")), currency)
+                amount = money.from_decimal(Decimal(f"{whole}.{cents or 0}"), currency)
             except InvalidOperation as exc:
                 raise StatementError("statement_bad_mt940", value[:40]) from exc
             credit = sign in ("C", "RD")  # RD: reversal of a debit is money in
             index += 1
             if index > MAX_ENTRIES:
                 raise StatementError("statement_too_many", MAX_ENTRIES)
-            ref = (bank or "").strip()
-            if not ref:
-                ref = "H" + hashlib.sha256(f"{out.account}|{value}|{index}".encode()).hexdigest()[:24]
-            pending = BankEntry(ref=f"{out.account}:{ref}" if out.account else ref, booked_on=_day(day_text),
+            bank_ref = (bank or "").strip()
+            if bank_ref.upper() in ("NONREF", "NOTPROVIDED"):
+                bank_ref = ""
+            pending = BankEntry(ref=bank_ref, booked_on=_day(day_text),
                                 amount_minor=amount, currency=currency, credit=credit, returned=sign == "RC",
                                 end_to_end_id="" if customer.strip().upper() == "NONREF" else customer.strip())
             out.entries.append(pending)
         elif tag == "86" and pending is not None:
             code, keys, name = _purpose(value)
+            if not pending.ref:  # no bank reference: made from the booking's content only, so the same booking
+                # read again (or twice on one day, which the treasurer then sees as "twice") has the same reference
+                blob = "|".join([out.account, pending.booked_on.isoformat(), str(pending.amount_minor),
+                                 "C" if pending.credit else "D", " ".join(value.split())])
+                pending.ref = "H" + hashlib.sha256(blob.encode()).hexdigest()[:24]
             pending.counterparty = name[:140]
             pending.remittance = keys.get("SVWZ", "")[:500]
             if keys.get("EREF") and keys["EREF"].upper() != "NOTPROVIDED":
@@ -101,4 +112,10 @@ def read(data: bytes, tz: str = "Europe/Berlin") -> Statement:
             if pending.returned and (reason := _REASON.search(value.replace("\n", ""))):
                 pending.reason = reason.group(1)
             pending = None
+    for e in out.entries:
+        if not e.ref:  # a booking without purpose line
+            blob = "|".join([out.account, e.booked_on.isoformat(), str(e.amount_minor), "C" if e.credit else "D"])
+            e.ref = "H" + hashlib.sha256(blob.encode()).hexdigest()[:24]
+        if out.account:
+            e.ref = f"{out.account}:{e.ref}"
     return out

@@ -64,6 +64,7 @@ interface FeeInfo {
   exempt: boolean;
   payment_method: PaymentMethod;
   payment_method_set: boolean;
+  fee_clause: boolean;
   category_now: number | null;
 }
 type PaymentMethod = "sepa" | "transfer" | "cash";
@@ -147,7 +148,7 @@ async function load(): Promise<void> {
   adopt(isNew.value ? null : await api.get<Member>(`/members/${route.params.id}`));
   if (modules.fees && can("fees")) {
     feeCategories.value = (await api.get<{ items: { id: number; name: string }[] }>("/fees/categories")).items;
-    fee.value = isNew.value ? { category_id: null, exempt: false, payment_method: look.sepa ? "sepa" : "transfer", payment_method_set: false, category_now: null } : await api.get<FeeInfo>(`/members/${route.params.id}/fee`);
+    fee.value = isNew.value ? { category_id: null, exempt: false, payment_method: look.sepa ? "sepa" : "transfer", payment_method_set: false, category_now: null, fee_clause: false } : await api.get<FeeInfo>(`/members/${route.params.id}/fee`);
     feeLoaded.value = JSON.stringify(fee.value);
   }
   await loadAround();
@@ -301,7 +302,7 @@ async function save(): Promise<void> {
         );
   if (!saved) return;
   if (fee.value && JSON.stringify(fee.value) !== feeLoaded.value) {
-    const feeBody = { category_id: fee.value.category_id, exempt: fee.value.exempt, payment_method: fee.value.payment_method };
+    const feeBody = { category_id: fee.value.category_id, exempt: fee.value.exempt, payment_method: fee.value.payment_method, fee_clause: fee.value.fee_clause };
     const updated = await run(() => api.patch<FeeInfo>(`/members/${saved.id}/fee`, feeBody));
     if (updated) {
       fee.value = updated;
@@ -806,6 +807,7 @@ watch(
         </label>
       </div>
       <label class="check"><input v-model="fee.exempt" type="checkbox" /> {{ t("members.feeExempt") }}</label>
+      <label v-if="look.sepa" class="check"><input v-model="fee.fee_clause" type="checkbox" /> {{ t("members.feeClause") }}</label>
       <label class="field narrow">
         <span>{{ t("members.paymentMethod") }}</span>
         <select v-model="fee.payment_method" :disabled="cashByPayer">

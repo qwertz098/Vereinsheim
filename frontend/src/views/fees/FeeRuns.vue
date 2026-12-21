@@ -19,7 +19,7 @@ interface Line {
   member_id: number;
   name: string;
   department: string;
-  kind: "person" | "family" | "admission" | "carry" | "claim";
+  kind: "person" | "family" | "admission" | "carry" | "claim" | "credit";
   months: number;
   amount_cents: number;
   due_on?: string;
@@ -54,6 +54,7 @@ interface Run {
   currency: string;
   due_on: string | null;
   requests: number;
+  changed_debits: number;
   auto: boolean;
   has_file: boolean;
   file_cents: number;
@@ -117,6 +118,10 @@ const label = (r: Run) =>
   r.kind === "extra" ? t("fees.runs.extraLabel", [formatDay(r.period_start, locale.value)]) : `${formatDay(r.period_start, locale.value)} – ${formatDay(r.period_end, locale.value)}`;
 // carried amounts and further claims (payments): what they are for
 function lineText(line: Line): string {
+  if (line.kind === "credit") {
+    const [from, to] = (line.note ?? "/").split("/");
+    return t("fees.runs.creditLine", [formatDay(from, locale.value), formatDay(to, locale.value)]);
+  }
   if (line.kind === "carry") {
     const [from, to] = (line.note ?? "/").split("/");
     return t("fees.runs.carryLine", [formatDay(from, locale.value), formatDay(to, locale.value)]);
@@ -125,7 +130,7 @@ function lineText(line: Line): string {
   return kind === "return_fee" ? t("payments.further.returnFee", [note]) : note || t("payments.further.short");
 }
 // direct debits that take open amounts of earlier runs along: the payers must be told the amount in time
-const carried = computed(() => open.value?.items.filter((i) => !i.problem && i.lines.some((x) => x.kind === "carry")).length ?? 0);
+const carried = computed(() => open.value?.changed_debits ?? 0);
 // The run list tells the board which runs still matter: a final run with a file not yet downloaded is the next step.
 // drafts Vereinsheim made itself after a period ended: shown on top until the board finalizes or deletes them, or puts
 // the notice off until tomorrow ("Later")
@@ -145,7 +150,8 @@ const debitPayers = (r: Run) => (r.status === "draft" ? r.payers - r.problems - 
 const noDebit = computed(() => !!open.value && open.value.status === "draft" && debitPayers(open.value) === 0 && open.value.payers > 0);
 // who is asked with a payment request after finalizing: everyone not collected by direct debit
 const requested = (r: Run) => r.cash + r.transfer + r.problems;
-const cancelling = ref<{ reason: string } | null>(null);
+// cancelling asks for the reason; when debits already count as collected, it asks once more in the page
+const cancelling = ref<{ reason: string; collected: number } | null>(null);
 const nextStep = (r: Run) =>
   r.status === "draft" ? t("fees.runs.next.check") : r.status === "final" && r.has_file && !r.downloaded_at ? t("fees.runs.next.download") : "";
 // "of which direct debit … · transfer … · cash …": only the ways that occur
@@ -237,7 +243,15 @@ const cancel = () =>
     const r = open.value;
     const reason = cancelling.value?.reason.trim();
     if (!r || !reason) return;
-    open.value = await api.post(`/fees/runs/${r.id}/cancel`, { reason });
+    try {
+      open.value = await api.post(`/fees/runs/${r.id}/cancel`, { reason, confirm: !!cancelling.value?.collected });
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "run_cancel_collected" && cancelling.value) {
+        cancelling.value.collected = Number(err.args[0] ?? 1);
+        return;
+      }
+      throw err;
+    }
     cancelling.value = null;
     await load();
   });
@@ -389,7 +403,7 @@ onMounted(async () => {
               <div v-for="(line, i) in item.lines" :key="i" class="small line">
                 <span>
                   <template v-if="line.kind === 'admission'">{{ line.name || t("fees.runs.deletedPerson") }} · {{ t("fees.rates.kinds.admission") }} {{ line.department || t("fees.runs.club") }}</template>
-                  <template v-else-if="line.kind === 'carry' || line.kind === 'claim'">{{ line.name || t("fees.runs.deletedPerson") }} · {{ lineText(line) }}</template>
+                  <template v-else-if="line.kind === 'carry' || line.kind === 'claim' || line.kind === 'credit'">{{ line.name || t("fees.runs.deletedPerson") }} · {{ lineText(line) }}</template>
                   <template v-else>{{ line.name || t("fees.runs.deletedPerson") }} · {{ line.department || t("fees.rates.base") }}</template>
                   <span v-if="line.kind === 'family'" class="muted">({{ t("fees.rates.kinds.family") }})</span>
                   <span v-if="line.months" class="muted"> · {{ t("fees.runs.months", [line.months]) }}</span>
@@ -419,6 +433,10 @@ onMounted(async () => {
         <span v-if="open.downloaded_at" class="muted">{{ t("fees.runs.downloadedAt", [formatDay(open.downloaded_at.slice(0, 10), locale)]) }}</span>
       </div>
       <p v-if="open.status === 'final' && open.has_file" class="muted">{{ t("fees.runs.uploadHint") }}</p>
+      <p v-if="open.status === 'final' && open.changed_debits" class="note">
+        {{ t("fees.runs.prenoticed", { n: open.changed_debits }, open.changed_debits) }}
+        <button type="button" class="link" :disabled="busy" @click="getFile(`/fees/runs/${open.id}/prenotices`)">{{ t("fees.runs.prenoticePdf") }}</button>
+      </p>
       <div class="actions claims">
         <label class="field">
           <span>{{ t("fees.runs.claims") }}</span>
@@ -472,7 +490,7 @@ onMounted(async () => {
       </section>
       <div class="actions">
         <button v-if="open.status === 'draft'" type="button" class="danger" :disabled="busy" @click="remove">{{ t("fees.runs.delete") }}</button>
-        <button v-if="open.status === 'final' && !cancelling" type="button" class="danger" :disabled="busy" @click="cancelling = { reason: '' }">{{ t("fees.runs.cancel") }}</button>
+        <button v-if="open.status === 'final' && !cancelling" type="button" class="danger" :disabled="busy" @click="cancelling = { reason: '', collected: 0 }">{{ t("fees.runs.cancel") }}</button>
       </div>
       <form v-if="open.status === 'final' && cancelling" class="inline-box stack" @submit.prevent="cancel">
         <label class="field">
@@ -480,6 +498,7 @@ onMounted(async () => {
           <input v-model="cancelling.reason" maxlength="500" required />
         </label>
         <p class="muted small">{{ t("fees.runs.cancelHint") }}</p>
+        <p v-if="cancelling.collected" class="note warn">{{ t("fees.runs.cancelCollected", { n: cancelling.collected }, cancelling.collected) }}</p>
         <div class="actions">
           <button type="submit" class="danger" :disabled="busy || !cancelling.reason.trim()">{{ t("fees.runs.cancelConfirm") }}</button>
           <button type="button" @click="cancelling = null">{{ t("common.cancel") }}</button>

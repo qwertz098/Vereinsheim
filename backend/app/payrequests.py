@@ -132,7 +132,7 @@ def _method(item: FeeItem) -> str:
     return "cash" if item.problem == "cash" else "transfer"
 
 
-def _positions(item: FeeItem, lang: str) -> list[tuple[str, int]]:
+def positions(item: FeeItem, lang: str) -> list[tuple[str, int]]:
     """What the amount is for, one row per fee (a family fee names everyone it covers)."""
     grouped: dict[str, tuple[list[str], Line]] = {}
     amounts: dict[str, int] = {}
@@ -150,6 +150,9 @@ def _positions(item: FeeItem, lang: str) -> list[tuple[str, int]]:
         elif line.kind == "carry":
             start, _, end = line.note.partition("/")
             what = text_of("pr_carry", lang, f"{shown(start, lang)} – {shown(end, lang)}")
+        elif line.kind == "credit":
+            start, _, end = line.note.partition("/")
+            what = text_of("pr_credit", lang, f"{shown(start, lang)} – {shown(end, lang)}")
         elif line.kind == "claim":
             kind, _, note = line.note.partition("|")
             what = text_of("pr_return_fee", lang) if kind == "return_fee" else text_of("pr_charge", lang)
@@ -229,7 +232,7 @@ def build(s: Session, run: FeeRun, item: FeeItem, lang: str, f: FeeSettings | No
                    due_on if due_on is not None else (run.due_on or ""))
 
 
-def _address(m: Member) -> list[str]:
+def postal_address(m: Member) -> list[str]:
     return [x for x in (f"{m.first_name} {m.last_name}", m.street, f"{m.postcode} {m.city}".strip()) if x]
 
 
@@ -242,8 +245,8 @@ def document(r: Request, sepa_on: bool = True) -> pdfs.Document:
                         footer=text_of("doc_footer", lang, r.head.name,
                                        shown((run.finalized_at or run.created_at)[:10], lang)),
                         transliteration_note=text_of("doc_transliterated", lang))
-    doc.sections.append(pdfs.Section(text_of("pr_to", lang), [("", "\n".join(_address(r.payer)))]))
-    rows = [(what, money.format_amount(cents, run.currency, lang)) for what, cents in _positions(item, lang)]
+    doc.sections.append(pdfs.Section(text_of("pr_to", lang), [("", "\n".join(postal_address(r.payer)))]))
+    rows = [(what, money.format_amount(cents, run.currency, lang)) for what, cents in positions(item, lang)]
     rows.append((text_of("pr_total", lang), money.format_amount(item.amount_cents, run.currency, lang)))
     if r.open_cents != item.amount_cents:
         rows.append((text_of("pr_paid_already", lang),

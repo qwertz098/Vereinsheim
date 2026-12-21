@@ -48,6 +48,17 @@ def collected(day=date(2099, 1, 1)):
         return core.book_assumed(s, day)
 
 
+def undo(admin, entry_id):
+    """Undo an entry: a reversal entry (payments are never deleted)."""
+    return admin.post(f"{API}/payments/entries/{entry_id}/reverse", json={})
+
+
+def clause(admin, member_id, on=True):
+    """The member's signed mandate holds the clause on return fees (set by the sign-up, here by hand)."""
+    r = admin.patch(f"{API}/members/{member_id}/fee", json={"fee_clause": on})
+    assert r.status_code == 200, r.text
+
+
 def club_with_run(admin):
     mum, kid, single, ida = setup_club(admin)
     run = final_run(admin)
@@ -74,8 +85,8 @@ def test_states_after_finalizing_and_assumed_collection(admin):
     assert c["Eva Muster"]["state"] == "paid" and c["Eva Muster"]["paid_cents"] == 9000
     detail = admin.get(f"{API}/payments/claims/{c['Eva Muster']['item_id']}").json()
     entry = detail["entries"][0]
-    assert entry["way"] == "sepa" and entry["assumed"] and not entry["deletable"] and entry["booked_on"] == WHEN
-    assert admin.delete(f"{API}/payments/entries/{entry['id']}").json()["code"] == "payment_entry_assumed"
+    assert entry["way"] == "sepa" and entry["assumed"] and not entry["reversible"] and entry["booked_on"] == WHEN
+    assert undo(admin, entry["id"]).json()["code"] == "payment_entry_assumed"
     # the setting: zero days means collected on the collection date itself
     admin.patch(f"{API}/payments/settings", json={"assume_paid_days": 0})
     assert admin.get(f"{API}/payments/settings").json()["assume_paid_days"] == 0
@@ -132,7 +143,7 @@ def test_credit_moves_to_another_claim_of_the_same_payer(admin):
     assert after["state"] == "part" and after["open_cents"] == 1500
     # undoing one half undoes both
     half = next(e for e in after["entries"] if e["way"] == "credit")
-    admin.delete(f"{API}/payments/entries/{half['id']}")
+    undo(admin, half['id'])
     assert admin.get(f"{API}/payments/claims/{first['item_id']}").json()["open_cents"] == -1000
 
 
@@ -165,10 +176,13 @@ def test_cash_payment_with_numbered_receipt(admin):
         text = " ".join(t for _, t in pdfs.render(papers.receipt(s, s.get(Payment, entry["id"]), "de")).lines)
         assert s.scalar(select(AuditLog).where(AuditLog.command == "payment_receipt")) is not None
     assert "Nr. 1" in text and "60,00" in text and "Ida Muster" in text and "at training" in text
-    # undone and paid again: a new number, never the old one again
-    admin.delete(f"{API}/payments/entries/{entry['id']}")
+    # undone and paid again: a new number, never the old one again; the old receipt stays, marked cancelled
+    undo(admin, entry['id'])
     again = admin.post(f"{API}/payments/claims/{c['item_id']}/payments", json={"amount_cents": 6000, "way": "cash"})
-    assert again.json()["entries"][0]["receipt_no"] == 2
+    assert [e["receipt_no"] for e in again.json()["entries"] if e["reverses_id"] is None] == [1, 2]
+    with db.session() as s:
+        text = " ".join(t for _, t in pdfs.render(papers.receipt(s, s.get(Payment, entry["id"]), "en")).lines)
+    assert "cancelled" in text
     # a transfer has no receipt
     transfer = admin.post(f"{API}/payments/claims/{c['item_id']}/payments", json={"amount_cents": 1}).json()
     assert admin.get(f"{API}/payments/entries/{transfer['entries'][-1]['id']}/receipt").status_code == 404
@@ -179,7 +193,8 @@ def test_cash_payment_with_numbered_receipt(admin):
 
 def test_return_after_assumed_collection_with_fee_on_next_run(admin):
     admin.patch(f"{API}/payments/settings", json={"return_bank_fee_cents": 350})
-    run, *_ = club_with_run(admin)
+    run, mum, kid, single, ida = club_with_run(admin)
+    clause(admin, single["id"])
     collected()
     jo = by_payer(admin)["Jo Muster"]
     assert jo["state"] == "paid"
@@ -203,8 +218,8 @@ def test_return_after_assumed_collection_with_fee_on_next_run(admin):
     # the return whose fee a run charged stays
     ret = next(e for e in admin.get(f"{API}/payments/claims/{jo['item_id']}").json()["entries"]
                if e["way"] == "return")
-    assert not ret["deletable"]
-    assert admin.delete(f"{API}/payments/entries/{ret['id']}").json()["code"] == "payment_fee_charged"
+    assert not ret["reversible"]
+    assert undo(admin, ret['id']).json()["code"] == "payment_fee_charged"
 
 
 def test_return_before_assumed_stops_the_payer_until_a_new_mandate(admin):
@@ -230,7 +245,8 @@ def test_return_before_assumed_stops_the_payer_until_a_new_mandate(admin):
 def test_return_fee_asked_for_at_once_and_the_settings(admin):
     admin.patch(f"{API}/payments/settings", json={"return_bank_fee_cents": 300, "return_extra_cents": 200,
                                                   "return_claim_by": "request"})
-    run, *_ = club_with_run(admin)
+    run, mum, kid, single, ida = club_with_run(admin)
+    clause(admin, mum["id"])
     eva = by_payer(admin)["Eva Muster"]
     back = admin.post(f"{API}/payments/claims/{eva['item_id']}/return", json={"reason": "AC04"}).json()
     assert back["fee_cents"] == 500 and back["fee_run_id"]
@@ -268,11 +284,16 @@ def test_cancelling_a_run_with_money_booked_is_refused(admin):
     paid = admin.post(f"{API}/payments/claims/{ida['item_id']}/payments", json={"amount_cents": 6000}).json()
     r = admin.post(f"{API}/fees/runs/{run['id']}/cancel", json={"reason": "Bank refused"})
     assert r.json()["code"] == "run_has_payments"
-    admin.delete(f"{API}/payments/entries/{paid['entries'][0]['id']}")
-    assert admin.post(f"{API}/fees/runs/{run['id']}/cancel", json={"reason": "Bank refused"}).status_code == 200
+    undo(admin, paid['entries'][0]['id'])
+    # the debits taken as collected: only when confirmed (review finding 15)
+    r = admin.post(f"{API}/fees/runs/{run['id']}/cancel", json={"reason": "Bank refused"})
+    assert r.json()["code"] == "run_cancel_collected" and r.json()["args"] == ["2"]
+    assert admin.post(f"{API}/fees/runs/{run['id']}/cancel", json={"reason": "Bank refused", "confirm": True}) \
+        .status_code == 200
     assert claims(admin)["items"] == []
-    with db.session() as s:
-        assert s.scalar(select(Payment.id)) is None
+    with db.session() as s:  # nothing deleted: every entry has its reversal
+        rows = list(s.scalars(select(Payment)))
+        assert len(rows) == 6 and sum(p.amount_cents for p in rows) == 0
 
 
 # --- write-off, carry-over -------------------------------------------------------------------------------------------
@@ -285,7 +306,7 @@ def test_write_off_and_undo(admin):
     off = admin.post(url, json={"note": "moved abroad"}).json()
     assert off["state"] == "written_off" and off["open_cents"] == 0 and off["paid_cents"] == 0
     assert admin.post(url, json={"note": "again"}).json()["code"] == "payment_nothing_open"
-    admin.delete(f"{API}/payments/entries/{off['entries'][0]['id']}")
+    undo(admin, off['entries'][0]['id'])
     assert admin.get(f"{API}/payments/claims/{ida['item_id']}").json()["state"] == "open"
     eva = by_payer(admin)["Eva Muster"]  # an expected debit is not written off
     assert admin.post(f"{API}/payments/claims/{eva['item_id']}/write-off",
@@ -311,7 +332,7 @@ def test_carry_over_into_the_next_run_and_back_when_cancelled(admin):
     pay = admin.post(f"{API}/payments/claims/{ida_claim['item_id']}/payments", json={"amount_cents": 100}).json()
     assert admin.post(f"{API}/fees/runs/{nxt['id']}/finalize", json={"collection_date": WHEN}).json()["code"] \
         == "run_changed"
-    admin.delete(f"{API}/payments/entries/{pay['entries'][-1]['id']}")
+    undo(admin, pay['entries'][-1]['id'])
     final = admin.post(f"{API}/fees/runs/{nxt['id']}/finalize", json={"collection_date": WHEN}).json()
     assert final["status"] == "final"
     old = admin.get(f"{API}/payments/claims/{ida_claim['item_id']}").json()
@@ -367,7 +388,7 @@ def test_reminders_by_email_and_print(admin):
     assert {x["status"] for x in recipients} <= {"skipped", "sent"}
     # print: in the background, fetched once
     last = admin.get(f"{API}/payments/claims/{ida_claim['item_id']}").json()["entries"][-1]
-    admin.delete(f"{API}/payments/entries/{last['id']}")
+    undo(admin, last['id'])
     pdf = admin.get(f"{API}/payments/claims/{ida_claim['item_id']}/reminder", params={"level": 2})
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
     job = admin.post(f"{API}/payments/reminders", json={"item_ids": [ida_claim["item_id"]], "way": "print",
@@ -403,18 +424,31 @@ def test_reminder_due_after_the_settings_days(admin):
 
 # --- account, export, deleting, audit --------------------------------------------------------------------------------
 
+def export(admin, **params):
+    """The open items export: a background job, then the file fetched once."""
+    job = admin.post(f"{API}/payments/claims/export", json=params)
+    assert job.status_code == 200, job.text
+    assert worker.wait(10)
+    done = admin.get(f"{API}/jobs/{job.json()['id']}").json()
+    assert done["status"] == "done", done
+    r = admin.get(f"{API}/payments/files/{done['target_id']}")
+    assert r.status_code == 200
+    assert admin.get(f"{API}/payments/files/{done['target_id']}").status_code == 404  # once
+    return r
+
+
 def test_export_with_states_and_totals(admin):
     run, *_ = club_with_run(admin)
-    r = admin.get(f"{API}/payments/claims/export", params={"state": "all", "format": "csv"})
-    assert r.status_code == 200
+    r = export(admin, state="all", format="csv")
     text = r.content.decode("utf-8-sig")
     lines = text.strip().splitlines()
     assert lines[0].startswith("Run;Period;Member no.;Payer")
     assert any("Ida Muster" in x and "open" in x for x in lines) and lines[-1].split(";")[5] == "210.00"
-    xlsx = admin.get(f"{API}/payments/claims/export", params={"state": "owed"})
+    xlsx = export(admin, state="owed")
     assert xlsx.content[:2] == b"PK"
     with db.session() as s:
         assert s.scalar(select(AuditLog).where(AuditLog.command == "payment_claims_export")) is not None
+        assert s.scalar(select(AuditLog).where(AuditLog.command == "payment_file_get")) is not None
 
 
 def test_member_with_unsettled_claims_cannot_be_deleted(admin):

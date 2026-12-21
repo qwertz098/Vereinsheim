@@ -1,9 +1,11 @@
-"""Papers of the payment status: the cash receipt, and reminders (dunning levels 1 and 2) as PDF or by e-mail.
+"""Papers of the payment status: the cash receipt, reminders (dunning levels 1 and 2) as PDF or by e-mail, the
+pre-notification of debits whose amount changed, and the background files (reminders to print, the open items).
 
 A reminder is the payment request of the claim (payrequests.py) titled "Reminder" or "Second reminder", asking for
 what is still open by a new day; by e-mail it goes through the messages' outbox as kind "duty" (obligatory: opting
-out of information does not stop it), each recipient with their own amount, reference and PDF. Printing many
-reminders runs in the background; the PDF is fetched once by who asked, at the latest within an hour.
+out of information does not stop it), each recipient with their own amount, reference and PDF. A reminder counts
+(level, date) only once it went out: the e-mail was sent, or the PDF to print was fetched. Level 2 follows a level 1
+that went out. Files made in the background are fetched once by who asked, at the latest within an hour.
 """
 
 import json
@@ -12,7 +14,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
 from pydantic import Field
-from sqlalchemy import Select, select
+from sqlalchemy import Select, select, update
 from sqlalchemy.orm import Session
 
 from .. import archive, db, filestore, messages, modules, money, pdfs, worker
@@ -21,16 +23,19 @@ from ..dates import shown, today
 from ..feeruns import MODULE, fee_settings
 from ..i18n import LANGUAGES
 from ..i18n import message as text_of
-from ..models import AdminUser, FeeItem, Job, Member, Message, MessageRecipient, StoredFile
-from ..payrequests import _address, _positions, build, document, letterhead
+from ..models import AdminUser, FeeItem, FeeRun, Job, Member, Message, MessageRecipient, StoredFile, utcnow
+from ..payrequests import build, document, letterhead, positions, postal_address
 from ..schemas import In, Out
 from . import core
+from .claims import changed_debits
 from .models import Payment, PaymentFile, PaymentReminder
 
 TAG = "payments"
 worker.MODULE_OF["payment_reminders"] = MODULE
+worker.MODULE_OF["payment_open_items"] = MODULE
 BATCH = 25
 KEEP_MINUTES = 60
+JOB_KINDS = ("payment_reminders", "payment_open_items")
 
 
 # --- the cash receipt ------------------------------------------------------------------------------------------------
@@ -44,6 +49,8 @@ def _actor_name(s: Session, actor: str) -> str:
 
 
 def receipt(s: Session, pay: Payment, lang: str) -> pdfs.Document:
+    """The receipt of a cash payment; once the payment is reversed, the same receipt marked cancelled (its number is
+    never used again)."""
     item = s.get(FeeItem, pay.item_id)
     if item is None:
         raise NotFound()
@@ -52,12 +59,20 @@ def receipt(s: Session, pay: Payment, lang: str) -> pdfs.Document:
     lang = payer.language if payer is not None and payer.language in LANGUAGES else lang
     head = letterhead(s)
     amount = money.format_amount(pay.amount_cents, run.currency, lang)
-    doc = pdfs.Document(title=text_of("receipt_title", lang, pay.receipt_no or ""), club=head.name, logo=head.logo,
+    cancelled = core.is_reversed(s, pay)
+    title = text_of("receipt_title", lang, pay.receipt_no or "")
+    if cancelled:
+        title += " – " + text_of("receipt_cancelled", lang)
+    doc = pdfs.Document(title=title, club=head.name, logo=head.logo,
                         footer=text_of("doc_footer", lang, head.name, shown(pay.created_at[:10], lang)),
                         transliteration_note=text_of("doc_transliterated", lang))
-    who = "\n".join(_address(payer)) if payer is not None else (item.payer_name or text_of("deleted_person", lang))
+    if cancelled:
+        doc.sections.append(pdfs.Section(text_of("receipt_cancelled", lang),
+                                         [("", text_of("receipt_cancelled_text", lang))]))
+    who = "\n".join(postal_address(payer)) if payer is not None else (
+        item.payer_name or text_of("deleted_person", lang))
     doc.sections.append(pdfs.Section(text_of("receipt_from", lang), [("", who)]))
-    rows = [(what, money.format_amount(cents, run.currency, lang)) for what, cents in _positions(item, lang)]
+    rows = [(what, money.format_amount(cents, run.currency, lang)) for what, cents in positions(item, lang)]
     doc.sections.append(pdfs.Section(text_of("receipt_for", lang), rows))
     received = [(text_of("receipt_amount", lang), amount), (text_of("receipt_way", lang), text_of("method_cash", lang)),
                 (text_of("receipt_date", lang), shown(pay.booked_on, lang))]
@@ -74,9 +89,9 @@ class EntryRef(In):
     id: int
 
 
-@command("payment_receipt", "The receipt of a cash payment as PDF (numbered, in the payer's language). Written to the "
-         "audit log.", input=EntryRef, output=None, method="GET", path="/payments/entries/{id}/receipt", tag=TAG,
-         audit=True, write=True)
+@command("payment_receipt", "The receipt of a cash payment as PDF (numbered, in the payer's language; marked cancelled "
+         "once the payment is reversed). Written to the audit log.", input=EntryRef, output=None, method="GET",
+         path="/payments/entries/{id}/receipt", tag=TAG, audit=True, write=True)
 def payment_receipt(ctx: Context, p: EntryRef) -> FileResult:
     modules.require(ctx, MODULE)
     s = ctx.session
@@ -91,6 +106,12 @@ def payment_receipt(ctx: Context, p: EntryRef) -> FileResult:
 # --- reminders -------------------------------------------------------------------------------------------------------
 
 Level = Annotated[int, Field(ge=1, le=2)]  # dunning level
+
+
+def period_text(run: FeeRun, lang: str) -> str:
+    if run.kind == "extra":
+        return shown(run.period_start, lang)
+    return f"{shown(run.period_start, lang)} – {shown(run.period_end, lang)}"
 
 
 def _reminder_doc(s: Session, item: FeeItem, level: int, due_on: str, lang: str, f=None, head=None) -> pdfs.Document:
@@ -133,7 +154,7 @@ class RemindIn(In):
 
 
 class RemindOut(Out):
-    reminded: int
+    reminded: int  # claims a reminder is on its way for
     without_email: int  # e-mail: payers nobody can be reached for (print theirs)
     message_id: int | None  # e-mail: follow it under Messages › Sent
     job_id: int | None  # print: follow the job, then fetch the file (payment_file_get with its target_id)
@@ -145,10 +166,11 @@ def _may_send(ctx: Context) -> bool:
     return ctx.rights is None or roles.allows(ctx.rights, "messages")
 
 
-@command("payment_remind", "Remind payers of owed claims (dunning level 1 or 2): by e-mail in the background (kind "
-         "\"duty\", the PDF attached; needs the module Messages with a mail server and the right to send messages), "
-         "or as one PDF to print (in the background). Each reminder is recorded at its claim.", input=RemindIn,
-         output=RemindOut, method="POST", path="/payments/reminders", tag=TAG)
+@command("payment_remind", "Remind payers of owed claims (dunning level 1 or 2; level 2 only after a level 1 went "
+         "out): by e-mail in the background (kind \"duty\", the PDF attached; needs the module Messages with a mail "
+         "server and the right to send messages), or as one PDF to print (in the background). A reminder counts once "
+         "it went out: the e-mail sent, the PDF fetched.", input=RemindIn, output=RemindOut, method="POST",
+         path="/payments/reminders", tag=TAG)
 def payment_remind(ctx: Context, p: RemindIn) -> RemindOut:
     modules.require(ctx, MODULE)
     s = ctx.session
@@ -161,6 +183,8 @@ def payment_remind(ctx: Context, p: RemindIn) -> RemindOut:
         raise NotFound()
     for st in states:
         _check_owed(st)
+        if p.level == 2 and st.reminder_level < 1:
+            raise CommandError("reminder_needs_first", 409, st.item.payer_name)
     due = p.due_on or today() + timedelta(days=core.payment_settings(s).reminder_days)
     if due < today():
         raise CommandError("due_date_past", 400, today().isoformat())
@@ -173,9 +197,12 @@ def payment_remind(ctx: Context, p: RemindIn) -> RemindOut:
         if not modules.enabled(s).get("messages") or not messages.email_ready(cfg):
             raise CommandError("requests_need_messages", 409)
         head = letterhead(s)
+        periods = sorted({period_text(st.run, ctx.lang) for st in states})
+        period = periods[0] if len(periods) == 1 else text_of("reminder_periods", ctx.lang, len(periods))
         m = Message(created_by=ctx.actor, audience_kind="members",
                     audience_names=json.dumps([st.item.payer_name for st in states], ensure_ascii=False),
-                    channels="email", subject=text_of(f"pr_mail_subject_reminder{p.level}", ctx.lang, head.short, ""),
+                    channels="email", subject=text_of(f"pr_mail_subject_reminder{p.level}", ctx.lang, head.short,
+                                                      period),
                     body=text_of("reminder_mail_body", ctx.lang, p.level, len(states)), reply_to=cfg.reply_to,
                     lang=ctx.lang, kind="duty", route="email", reminder_level=p.level)
         s.add(m)
@@ -206,15 +233,22 @@ def payment_remind(ctx: Context, p: RemindIn) -> RemindOut:
         messages.start_job(ctx, m)
         message_id = m.id
     else:
-        for st in states:
-            s.add(PaymentReminder(item_id=st.item.id, level=p.level, due_on=due.isoformat(),
-                                  open_cents=st.open_cents, way="print", actor=ctx.actor))
         row = PaymentFile(actor=ctx.actor, kind="reminders", lang=ctx.lang,
                           params=json.dumps({"items": ids, "level": p.level, "due_on": due.isoformat()}))
         s.add(row)
         s.flush()
+        for st in states:
+            s.add(PaymentReminder(item_id=st.item.id, level=p.level, due_on=due.isoformat(),
+                                  open_cents=st.open_cents, way="print", file_id=row.id, actor=ctx.actor))
         job_id = worker.create(ctx, "payment_reminders", row.id, len(ids)).id
     return RemindOut(reminded=len(states) - without, without_email=without, message_id=message_id, job_id=job_id)
+
+
+def reminder_sent(s: Session, message_id: int, item_id: int) -> None:
+    """An e-mail of a reminder went out (messages.py): the reminder counts from now."""
+    s.execute(update(PaymentReminder).where(PaymentReminder.message_id == message_id,
+                                            PaymentReminder.item_id == item_id, PaymentReminder.sent_at.is_(None))
+              .values(sent_at=utcnow()))
 
 
 def _progress(job_id: int, done: int) -> None:
@@ -222,6 +256,18 @@ def _progress(job_id: int, done: int) -> None:
         job = s.get(Job, job_id)
         if job is not None:
             job.done = done
+
+    worker.write(save)
+
+
+def _store(target_id: int | None, name: str, media: str, content: bytes) -> None:
+    def save(s: Session) -> None:
+        row = s.get(PaymentFile, target_id)
+        if row is None:
+            return
+        stored = filestore.store().save(s, name, media, content, encrypt=True, owner=f"payment_file:{row.id}",
+                                        temporary=True)
+        row.file_id = stored.id
 
     worker.write(save)
 
@@ -254,18 +300,22 @@ def reminders_job(run_: worker.Run) -> Iterator[worker.Step]:
     yield worker.Step("payment_reminders", 0.0)
     if out.writer is None:
         return
-    content = out.finish().data
-    name = f"{text_of('reminder_file', lang)}-{level}-{today().isoformat()}.pdf"
+    _store(run_.target_id, f"{text_of('reminder_file', lang)}-{level}-{today().isoformat()}.pdf", "application/pdf",
+           out.finish().data)
 
-    def save(s: Session) -> None:
+
+@worker.handler("payment_open_items")
+def open_items_job(run_: worker.Run) -> Iterator[worker.Step]:
+    from .admin import ExportIn, export_file
+
+    yield worker.Step("payment_open_items", 0.0)
+    with db.session() as s:
         row = s.get(PaymentFile, run_.target_id)
         if row is None:
             return
-        stored = filestore.store().save(s, name, "application/pdf", content, encrypt=True,
-                                        owner=f"payment_file:{row.id}", temporary=True)
-        row.file_id = stored.id
-
-    worker.write(save)
+        name, media, content = export_file(s, ExportIn.model_validate_json(row.params), row.lang)
+    _store(run_.target_id, name, media, content)
+    _progress(run_.job_id, 1)
 
 
 def _expired(row: PaymentFile) -> bool:
@@ -278,15 +328,14 @@ def _drop(s: Session, row: PaymentFile) -> None:
     s.delete(row)
 
 
-def _busy() -> Select[int | None]:  # the files of jobs still running
-    query: Select[int | None] = select(Job.target_id).where(Job.kind == "payment_reminders",
-                                                                   Job.finished_at.is_(None))
-    return query
+def _busy() -> Select[int | None]:
+    """The files of jobs still running."""
+    return select(Job.target_id).where(Job.kind.in_(JOB_KINDS), Job.finished_at.is_(None))
 
 
 def forget_member(s: Session, member_id: int) -> None:
-    """A member is deleted for good: unfetched files of reminders may hold them, so they go (one being made is left;
-    it goes unfetched within the hour)."""
+    """A member is deleted for good: unfetched files may hold them, so they go (one being made is left; it goes
+    unfetched within the hour)."""
     for row in s.scalars(select(PaymentFile).where(PaymentFile.id.not_in(_busy()))):
         _drop(s, row)
 
@@ -307,9 +356,10 @@ class FileRef(In):
     id: int  # the job's target_id
 
 
-@command("payment_file_get", "Fetch a file the payments made in the background (the reminders to print) once, only "
-         "who asked for it; it is deleted then. Written to the audit log.", input=FileRef, output=None, method="GET",
-         path="/payments/files/{id}", tag=TAG, write=True, audit=False)
+@command("payment_file_get", "Fetch a file the payments made in the background (reminders to print, the open items) "
+         "once, only who asked for it; it is deleted then (fetched reminders count as sent). Written to the audit "
+         "log.", input=FileRef, output=None, method="GET", path="/payments/files/{id}", tag=TAG, write=True,
+         audit=False)
 def payment_file_get(ctx: Context, p: FileRef) -> FileResult:
     modules.require(ctx, MODULE)
     s = ctx.session
@@ -319,7 +369,7 @@ def payment_file_get(ctx: Context, p: FileRef) -> FileResult:
     if _expired(row):
         raise CommandError("requests_file_gone", 410)
     if row.file_id is None:
-        running = s.scalar(select(Job.id).where(Job.kind == "payment_reminders", Job.target_id == row.id,
+        running = s.scalar(select(Job.id).where(Job.kind.in_(JOB_KINDS), Job.target_id == row.id,
                                                 Job.finished_at.is_(None)))
         if running:
             raise CommandError("requests_file_not_ready", 409)
@@ -329,7 +379,101 @@ def payment_file_get(ctx: Context, p: FileRef) -> FileResult:
         raise NotFound()
     content = filestore.read(stored)
     name, media = stored.name, stored.media_type
+    if row.kind == "reminders":
+        s.execute(update(PaymentReminder).where(PaymentReminder.file_id == row.id, PaymentReminder.sent_at.is_(None))
+                  .values(sent_at=utcnow()))
     _drop(s, row)
     audit(ctx, "payment_file_get", str(p.id))
     return FileResult(content, media, "", filename=name)
 
+
+# --- pre-notification of changed debits ------------------------------------------------------------------------------
+
+def prenotice(s: Session, item: FeeItem, lang: str) -> tuple[str, list[str]]:
+    """Subject and lines of the pre-notification of one debit (decisions 2026-12-21, "zu bestätigen"): day,
+    amount, mandate, account, and what the amount holds."""
+    run = s.get(FeeRun, item.run_id)
+    if run is None:
+        raise NotFound()
+    head = letterhead(s)
+    amount = money.format_amount(item.amount_cents, run.currency, lang)
+    lines = [text_of("prenotice_text", lang, shown(run.collection_date, lang), amount, item.mandate_ref,
+                     item.iban_hint, head.name), ""]
+    lines += [f"– {what}: {money.format_amount(cents, run.currency, lang)}" for what, cents in positions(item, lang)]
+    return text_of("prenotice_subject", lang, head.short, shown(run.collection_date, lang)), lines
+
+
+class PrenoticeOut(Out):
+    message_id: int | None
+    emails: int
+    without_email: int
+
+
+def prenotify(ctx: Context, run: FeeRun) -> PrenoticeOut:
+    """Send the pre-notifications of a run's changed debits by e-mail (kind duty) when the messages module can; who
+    cannot be reached is on the PDF of fee_run_prenotices to print."""
+    s = ctx.session
+    items = changed_debits(s, run)
+    cfg = messages.sending_settings(s)
+    if not items or not (modules.enabled(s).get("messages") and messages.email_ready(cfg)):
+        return PrenoticeOut(message_id=None, emails=0, without_email=len(items))
+    m = Message(created_by=ctx.actor, audience_kind="members",
+                audience_names=json.dumps([i.payer_name for i in items], ensure_ascii=False), channels="email",
+                subject=text_of("prenotice_subject", ctx.lang, letterhead(s).short,
+                                shown(run.collection_date, ctx.lang)),
+                body=text_of("prenotice_body", ctx.lang, len(items)), reply_to=cfg.reply_to, lang=ctx.lang,
+                kind="duty", route="email", fee_run_id=run.id, purpose="prenotice")
+    s.add(m)
+    s.flush()
+    emails = without = 0
+    for item in items:
+        people, _ = messages.resolve(s, messages.Audience(kind="members", ids=[item.payer_member_id or 0]), "email",
+                                     "duty", ctx.lang)
+        people = [x for x in people if x.email and x.contact_id is None]
+        if not people:
+            without += 1
+        for x in people[:1]:
+            s.add(MessageRecipient(message_id=m.id, member_id=x.member_id, contact_id=None, name=x.name,
+                                   channel="email", address=x.email, lang=x.lang, status="pending",
+                                   people=json.dumps([x.key]), as_member=True, fee_item_id=item.id))
+            emails += 1
+    if not emails:
+        s.delete(m)
+        return PrenoticeOut(message_id=None, emails=0, without_email=without)
+    s.flush()
+    messages.start_job(ctx, m)
+    return PrenoticeOut(message_id=m.id, emails=emails, without_email=without)
+
+
+class RunRef(In):
+    id: int
+
+
+@command("fee_run_prenotices", "The pre-notifications of a final run's debits whose amount differs from the fees "
+         "alone (carried amounts, credits, further claims) as one PDF, one page each, to print for payers without "
+         "e-mail. Written to the audit log.", input=RunRef, output=None, method="GET",
+         path="/fees/runs/{id}/prenotices", tag=TAG, audit=True, write=True)
+def fee_run_prenotices(ctx: Context, p: RunRef) -> FileResult:
+    modules.require(ctx, MODULE)
+    s = ctx.session
+    run = s.get(FeeRun, p.id)
+    if run is None or run.status != "final":
+        raise NotFound()
+    items = changed_debits(s, run)
+    if not items:
+        raise CommandError("payment_file_empty", 404)
+    head = letterhead(s)
+    out = pdfs.Renderer()
+    for item in items:
+        payer = s.get(Member, item.payer_member_id) if item.payer_member_id else None
+        lang = payer.language if payer is not None and payer.language in LANGUAGES else ctx.lang
+        subject, lines = prenotice(s, item, lang)
+        doc = pdfs.Document(title=subject, club=head.name, logo=head.logo,
+                            footer=text_of("doc_footer", lang, head.name, shown(today(), lang)),
+                            transliteration_note=text_of("doc_transliterated", lang))
+        if payer is not None:
+            doc.sections.append(pdfs.Section(text_of("pr_to", lang), [("", "\n".join(postal_address(payer)))]))
+        doc.sections.append(pdfs.Section(text_of("prenotice_head", lang), [("", x) for x in lines if x]))
+        out.add(doc)
+    return FileResult(out.finish().data, "application/pdf", "",
+                      filename=f"{text_of('prenotice_file', ctx.lang)}-{run.id}.pdf")

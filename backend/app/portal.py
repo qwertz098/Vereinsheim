@@ -35,7 +35,7 @@ from .members import (
     account_text,
     member_create,
 )
-from .models import Application, ConsentText, Member, PersonalLink, utcnow
+from .models import Application, ConsentText, Member, MemberFee, PersonalLink, utcnow
 from .schemas import ById, Email, Empty, In, Language, Name, Ok, Out, ShortText
 
 MODULE = "portal"
@@ -176,6 +176,11 @@ RETURN_FEE = {
     "de": " Wird eine Lastschrift aus einem Grund zurückgegeben, den ich zu vertreten habe (zum Beispiel mangels "
           "Deckung), trage ich die dafür anfallenden Bankgebühren.",
 }
+
+
+def _had_fee_clause(mandate_text: str) -> bool:
+    """Whether the mandate wording shown at sign-up held the clause on passing on return fees (any language)."""
+    return any(clause.strip() and clause.strip() in mandate_text for clause in RETURN_FEE.values())
 
 
 def _mandate(s: Session, lang: str) -> Mandate | None:
@@ -560,6 +565,11 @@ def application_accept(ctx: Context, p: AcceptIn) -> Accepted:
         raise input_error(exc) from exc
     member = member_create(ctx, payload)
     audit(ctx, "member_create", str(member.id), sorted(payload.model_fields_set))
+    if data.get("mandate_agreed") and _had_fee_clause(data.get("mandate_text", "")):
+        # the signed mandate held the clause on return fees: only then a return fee is passed on (payments)
+        row = s.get(MemberFee, member.id) or MemberFee(member_id=member.id)
+        row.fee_clause = True
+        s.add(row)
     # The answers were given to the versions shown then, on the day of the sign-up; they are recorded as such.
     answers = {int(k): v for k, v in data.get("answers", {}).items()}
     known = set(s.scalars(select(ConsentText.id).where(ConsentText.id.in_(answers))))

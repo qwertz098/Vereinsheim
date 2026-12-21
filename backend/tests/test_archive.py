@@ -693,7 +693,7 @@ def test_delete_refused_while_fees_are_open_or_in_a_draft(admin, monkeypatch):
     second = admin.post(f"{API}/fees/runs", json={"period_start": "2024-07-01"}).json()
     admin.post(f"{API}/fees/runs/{second['id']}/finalize", json={"collection_date": WHEN})
     # its debit is not confirmed yet: it may still come back (payments, decisions 2026-12-21)
-    assert delete(admin, gone["id"], "Geht Muster").json()["code"] == "delete_open_items"
+    assert delete(admin, gone["id"], "Geht Muster").json()["code"] == "delete_debit_unconfirmed"
     _collected()
     assert delete(admin, gone["id"], "Geht Muster").json() == {"ok": True, "archived": False}
     # a payer deleted after a draft was made: finalising stops instead of leaving them out silently

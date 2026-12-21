@@ -515,16 +515,17 @@ test("petty cash: a keeper sees only their own box (phone)", async ({ admin, api
   await expectNoOverflow(page, "the keeper's cash book");
   expect(problems).toEqual([]);
   await page.close();
+});
 
 /** A bank statement (camt.053.001.08) with one credit that names `reference`. */
-function camt(amount: string, reference: string, name: string): string {
+function camt(amount: string, reference: string, name: string, text = "Beitrag"): string {
   const ns = "urn:iso:std:iso:20022:tech:xsd:camt.053.001.08";
   const day = daysAgo(1);
   return `<?xml version="1.0" encoding="UTF-8"?><Document xmlns="${ns}"><BkToCstmrStmt><GrpHdr><MsgId>E2E</MsgId></GrpHdr>
 <Stmt><Id>S</Id><Acct><Id><IBAN>DE02120300000000202051</IBAN></Id><Ccy>EUR</Ccy></Acct><Ntry><Amt Ccy="EUR">${amount}</Amt>
 <CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><Dt>${day}</Dt></BookgDt><ValDt><Dt>${day}</Dt></ValDt>
 <AcctSvcrRef>E2E-${reference}</AcctSvcrRef><NtryDtls><TxDtls><Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
-<RltdPties><Dbtr><Pty><Nm>${name}</Nm></Pty></Dbtr></RltdPties><RmtInf><Ustrd>Beitrag</Ustrd><Strd><CdtrRefInf>
+<RltdPties><Dbtr><Pty><Nm>${name}</Nm></Pty></Dbtr></RltdPties><RmtInf><Ustrd>${text}</Ustrd><Strd><CdtrRefInf>
 <Ref>${reference}</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`;
 }
 
@@ -560,8 +561,20 @@ test("open items: record a payment, read a bank statement, the member's account 
   await admin.goto("/admin/fees/open");
   await expect(admin.getByRole("link", { name: "Ida Offen" }).first()).toBeVisible();
   await expectNoOverflow(admin, "the open items (phone)");
+  // the claim with its history at phone size, a long note without spaces included (review finding 12)
+  await admin.getByRole("link", { name: "Ida Offen" }).first().click();
+  await admin.getByRole("button", { name: "Record payment" }).click();
+  await admin.getByLabel("Amount", { exact: true }).fill("1");
+  await admin.getByLabel("Note").fill("Bareinzahlung-am-Vereinsheim-nach-dem-Training-ohne-ein-einziges-Leerzeichen-dazwischen");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.locator(".claim .entries tbody tr")).toHaveCount(2);
+  await expectNoOverflow(admin, "the claim with a long note (phone)");
+  await admin.getByRole("button", { name: "Undo" }).last().click();
+  await admin.getByRole("button", { name: "Yes, undo" }).click();
+  await expect(admin.locator(".claim .entries tbody tr")).toHaveCount(3);
   await admin.goto("/admin/fees/import");
-  await admin.getByLabel("File").setInputFiles({ name: "auszug.xml", mimeType: "application/xml", buffer: Buffer.from(camt("40.00", claim.reference, "Ida Offen")) });
+  await admin.getByLabel("File").setInputFiles({ name: "auszug.xml", mimeType: "application/xml", buffer: Buffer.from(camt("40.00", claim.reference, "Ida Offen",
+    "Mitgliedsbeitrag-erstes-Halbjahr-mit-Verwendungszweck-der-sehr-lang-ist-und-keine-Leerzeichen-enthaelt")) });
   await admin.getByRole("button", { name: "Read" }).click();
   await admin.getByRole("button", { name: "Book 1 entry" }).click();
   await expect(admin.getByText("booked", { exact: true }).first()).toBeVisible();

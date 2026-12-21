@@ -8,11 +8,13 @@ from ..models import Base, utcnow
 
 class Payment(Base):
     """One entry in the history of a claim (a fee item): money received (+), a return or refund (-), a write-off or
-    a carry-over into a later run (+, settles the claim without money). `booked_on` is the value day."""
+    a carry-over into a later run (+, settles the claim without money). `booked_on` is the value day. Never deleted
+    or changed in what it booked (triggers in schema.py): a reversal (same way, opposite amount, `reverses_id`)
+    undoes it."""
 
     __tablename__ = "payment"
     id: Mapped[int] = mapped_column(primary_key=True)
-    item_id: Mapped[int] = mapped_column(ForeignKey("fee_item.id", ondelete="CASCADE"))
+    item_id: Mapped[int] = mapped_column(ForeignKey("fee_item.id", ondelete="RESTRICT"))
     booked_on: Mapped[str]
     amount_cents: Mapped[int]
     # sepa (the debit was collected) | transfer | cash | correction (by hand, either sign) | return (the debit came
@@ -23,11 +25,14 @@ class Payment(Base):
     note: Mapped[str] = mapped_column(default="")
     counterparty: Mapped[str] = mapped_column(default="")  # who paid, as the bank statement names them
     actor: Mapped[str] = mapped_column(default="")
-    bank_ref: Mapped[str | None] = mapped_column(unique=True, default=None)  # the bank's entry: booked only once
+    bank_ref: Mapped[str | None] = mapped_column(unique=True, default=None)  # the bank's entry (and claim): once
+    base_ref: Mapped[str | None] = mapped_column(default=None)  # indexed; the bank's entry, for all its parts
     import_id: Mapped[int | None] = mapped_column(ForeignKey("payment_import.id", ondelete="SET NULL"), default=None)
     receipt_no: Mapped[int | None] = mapped_column(unique=True, default=None)  # cash: the receipt's number
-    carried_to: Mapped[int | None] = mapped_column(ForeignKey("fee_item.id", ondelete="SET NULL"), default=None)
-    pair_id: Mapped[int | None] = mapped_column(ForeignKey("payment.id", ondelete="SET NULL"), default=None)
+    carried_to: Mapped[int | None] = mapped_column(ForeignKey("fee_item.id", ondelete="RESTRICT"), default=None)
+    pair_id: Mapped[int | None] = mapped_column(ForeignKey("payment.id", ondelete="RESTRICT"), default=None)
+    reverses_id: Mapped[int | None] = mapped_column(ForeignKey("payment.id", ondelete="RESTRICT"), unique=True,
+                                                    default=None)
     created_at: Mapped[str] = mapped_column(default=utcnow)
 
 
@@ -61,8 +66,10 @@ class PaymentReminder(Base):
     open_cents: Mapped[int]
     way: Mapped[str]  # print | email
     message_id: Mapped[int | None] = mapped_column(ForeignKey("message.id", ondelete="SET NULL"), default=None)
+    file_id: Mapped[int | None] = mapped_column(ForeignKey("payment_file.id", ondelete="SET NULL"), default=None)
     actor: Mapped[str] = mapped_column(default="")
     created_at: Mapped[str] = mapped_column(default=utcnow)
+    sent_at: Mapped[str | None] = mapped_column(default=None)  # the e-mail went out, or the PDF was fetched
 
 
 class PaymentImport(Base):
@@ -101,7 +108,8 @@ class PaymentImportEntry(Base):
     end_to_end_id: Mapped[str] = mapped_column(default="")
     match_item_id: Mapped[int | None] = mapped_column(ForeignKey("fee_item.id", ondelete="SET NULL"), default=None)
     match_run_id: Mapped[int | None] = mapped_column(ForeignKey("fee_run.id", ondelete="SET NULL"), default=None)
-    match_how: Mapped[str] = mapped_column(default="")  # reference | end_to_end | remittance | name_amount | file
+    match_how: Mapped[str] = mapped_column(default="")  # reference | end_to_end | mandate | file | file_amount | …
+    difference_cents: Mapped[int] = mapped_column(default=0)  # a run's collection: entry less the expected debits
     problem: Mapped[str] = mapped_column(default="")  # currency | booked_before | twice | not_booked …
     payment_id: Mapped[int | None] = mapped_column(ForeignKey("payment.id", ondelete="SET NULL"), default=None)
 
@@ -112,7 +120,7 @@ class PaymentFile(Base):
     __tablename__ = "payment_file"
     id: Mapped[int] = mapped_column(primary_key=True)
     actor: Mapped[str]
-    kind: Mapped[str]  # reminders
+    kind: Mapped[str]  # reminders | open_items
     params: Mapped[str] = mapped_column(default="{}")
     lang: Mapped[str] = mapped_column(default="en")
     file_id: Mapped[int | None] = mapped_column(ForeignKey("stored_file.id", ondelete="SET NULL"), default=None)

@@ -151,7 +151,7 @@ def test_member_deleted_after_charge(admin):
     with db.session(write=True) as s:  # the debits went through (an unconfirmed one keeps its payer: payments)
         core.book_assumed(s, date(2099, 1, 1))
     assert delete_member(admin, eva["id"]).status_code == 200
-    r = admin.post(f"/api/v1/fees/runs/{run['id']}/cancel", json={"reason": "refused"})
+    r = admin.post(f"/api/v1/fees/runs/{run['id']}/cancel", json={"reason": "refused", "confirm": True})
     assert r.status_code == 200, r.text
     # the run keeps its lines for the record
     assert any(x["kind"] == "admission" and x["member_id"] == eva["id"]

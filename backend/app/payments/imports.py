@@ -21,6 +21,7 @@ deleted once it is read; the preview's rows go after 30 days (the bookings stay)
 import base64
 import binascii
 import json
+import logging
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
@@ -28,7 +29,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
 from pydantic import Field, StringConstraints
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from .. import archive, db, filestore, modules, money, qrpay, worker
@@ -38,12 +39,13 @@ from ..config import settings as env
 from ..dates import today
 from ..db import fold
 from ..feeruns import MODULE, fee_settings
-from ..models import FeeItem, FeeRun, Job, StoredFile, utcnow
+from ..models import FeeItem, FeeRun, Job, Member, StoredFile, utcnow
 from ..schemas import ById, Empty, In, Ok, Out
 from . import camt, core
 from .admin import record_return
 from .models import Payment, PaymentImport, PaymentImportEntry
 
+log = logging.getLogger("vereinsheim.payments")
 TAG = "payments"
 worker.MODULE_OF["payment_import"] = MODULE
 MAX_BYTES = 10 * 1024 * 1024
@@ -75,16 +77,17 @@ def item_of_reference(ref: str) -> tuple[int, int] | None:
 
 
 def references_in(text: str) -> list[str]:
-    """Valid RF and QR references written in a text (with or without spaces)."""
-    found = []
+    """Valid RF and QR references written in a text (with or without spaces). Every length of an RF match is
+    tried, longest first (the next word may stick to it, and a shorter valid reference may hide in a longer one);
+    only those item_of_reference can read are kept, then any other valid one."""
+    found: list[str] = []
     for m in _RF.finditer(text):
         candidate = m.group(0).replace(" ", "").upper()
-        while len(candidate) > 4 and not qrpay.rf_valid(candidate):
-            candidate = candidate[:-1]  # the next word may stick to it
-        if qrpay.rf_valid(candidate):
-            found.append(candidate)
+        valid = [candidate[:n] for n in range(len(candidate), 4, -1) if qrpay.rf_valid(candidate[:n])]
+        ours = [v for v in valid if item_of_reference(v) is not None]
+        found += ours or valid[:1]
     found += [m.group(0).replace(" ", "") for m in _QRR.finditer(text) if qrpay.qrr_valid(m.group(0))]
-    return found
+    return list(dict.fromkeys(found))
 
 
 # --- matching --------------------------------------------------------------------------------------------------------
@@ -99,49 +102,56 @@ class Matcher:
         self.runs = {r.id: r for r in s.scalars(select(FeeRun).where(FeeRun.status == "final",
                                                                       FeeRun.collection_date.is_not(None)))}
         self.by_message = {r.message_id: r for r in self.runs.values() if r.message_id}
+        # what each run's collection should bring now: its debits not confirmed yet
+        self.expected: dict[int, int] = {}
+        for c in self.claims.values():
+            if c.state == "expected":
+                self.expected[c.run.id] = self.expected.get(c.run.id, 0) + c.item.amount_cents
 
     def item(self, run_id: int, item_id: int) -> core.ClaimState | None:
         c = self.claims.get(item_id)
         return c if c is not None and c.run.id == run_id else None
 
-    def match(self, e: camt.BankEntry) -> tuple[int | None, int | None, str]:
-        """(item, run, how) for a bank entry; (None, None, "") if nothing fits."""
+    def match(self, e: camt.BankEntry) -> tuple[int | None, int | None, str, int]:
+        """(item, run, how, difference) for a bank entry; (None, None, "", 0) if nothing fits. A run's collection
+        is sure only when the amount equals its debits still expected; else the difference is shown."""
         if e.returned:
             c = self.by_e2e.get(e.end_to_end_id)
             if c is not None:
-                return c.item.id, None, "end_to_end"
+                return c.item.id, None, "end_to_end", 0
             if e.mandate_ref:
                 fits = [c for c in self.by_e2e.values() if c.item.mandate_ref == e.mandate_ref
                         and c.item.amount_cents == e.amount_minor]
                 if fits:
                     best = max(fits, key=lambda c: (c.run.collection_date or "", c.item.id))
-                    return best.item.id, None, "mandate"
-            return None, None, ""
+                    return best.item.id, None, "mandate", 0
+            return None, None, "", 0
         if not e.credit:
-            return None, None, ""
+            return None, None, "", 0
         for ref in ([e.reference] if e.reference else []) + references_in(e.remittance):
             found = item_of_reference(ref)
             if found and (c := self.item(*found)) is not None:
-                return c.item.id, None, "reference"
+                return c.item.id, None, "reference", 0
         if (m := _E2E.match(e.end_to_end_id)) and (c := self.item(int(m.group(1)), int(m.group(2)))) is not None:
-            return c.item.id, None, "end_to_end"
-        run = self.by_message.get(e.message_id) or self.by_message.get(e.message_id.rsplit("-", 1)[0]) \
+            return c.item.id, None, "end_to_end", 0
+        run = (self.by_message.get(e.message_id) or self.by_message.get(e.message_id.rsplit("-", 1)[0])) \
             if e.message_id else None  # the file's MsgId, or its PmtInfId ("<MsgId>-RCUR")
         if run is not None:
-            return None, run.id, "file"
+            difference = e.amount_minor - self.expected.get(run.id, 0)
+            return None, run.id, "file" if difference == 0 else "file_differs", difference
         if e.batch > 1 or not e.end_to_end_id:
-            for run in self.runs.values():
-                when = date.fromisoformat(run.collection_date or "")
-                if run.file_cents == e.amount_minor and when - timedelta(days=3) <= e.booked_on <= when + \
-                        timedelta(days=7):
-                    return None, run.id, "file_amount"
+            for r in self.runs.values():
+                when = date.fromisoformat(r.collection_date or "")
+                if self.expected.get(r.id) == e.amount_minor and \
+                        when - timedelta(days=3) <= e.booked_on <= when + timedelta(days=7):
+                    return None, r.id, "file_amount", 0
         words = set(fold(e.counterparty).split())
         if words:
             fits = [c for c in self.claims.values() if c.state in core.OWED and c.open_cents == e.amount_minor
                     and c.item.payer_name and fold(c.item.payer_name).split()[-1] in words]
             if len(fits) == 1:
-                return fits[0].item.id, None, "name_amount"
-        return None, None, ""
+                return fits[0].item.id, None, "name_amount", 0
+        return None, None, "", 0
 
 
 # --- upload and the job ----------------------------------------------------------------------------------------------
@@ -172,8 +182,8 @@ class ImportList(Out):
 def _import_out(s: Session, row: PaymentImport, lang: str) -> ImportOut:
     from ..i18n import message as text_of
 
-    booked = len(list(s.scalars(select(PaymentImportEntry.id).where(
-        PaymentImportEntry.import_id == row.id, PaymentImportEntry.payment_id.is_not(None)))))
+    booked = s.scalar(select(func.count()).select_from(PaymentImportEntry).where(
+        PaymentImportEntry.import_id == row.id, PaymentImportEntry.payment_id.is_not(None))) or 0
     job_id = s.scalar(select(Job.id).where(Job.kind == "payment_import", Job.target_id == row.id)
                       .order_by(Job.id.desc()).limit(1))
     error = ""
@@ -185,10 +195,10 @@ def _import_out(s: Session, row: PaymentImport, lang: str) -> ImportOut:
                      booked_at=row.booked_at, job_id=job_id)
 
 
-@command("payment_import_upload", "Read a bank statement (CAMT.053/054/052 XML, versions 02 to 13, or MT940; at most "
-         "10 MB, base64) in the background; then look at its preview (payment_import_get) and book what fits "
-         "(payment_import_book). Nothing is booked before that.", input=UploadIn, output=ImportOut, method="POST",
-         path="/payments/imports", tag=TAG)
+@command("payment_import_upload", "Read a bank statement (CAMT.053/054/052 XML, versions 02 to 13, a ZIP of them, or "
+         "MT940; at most 10 MB, base64) in the background; then look at its preview (payment_import_get) and book "
+         "what fits (payment_import_book). Nothing is booked before that.", input=UploadIn, output=ImportOut,
+         method="POST", path="/payments/imports", tag=TAG)
 def payment_import_upload(ctx: Context, p: UploadIn) -> ImportOut:
     modules.require(ctx, MODULE)
     s = ctx.session
@@ -229,9 +239,21 @@ def _drop_file(s: Session, row: PaymentImport) -> None:
 
 @worker.handler("payment_import")
 def import_job(run_: worker.Run) -> Iterator[worker.Step]:
+    """Read the statement and write its preview. Whatever goes wrong ends in "failed" with the upload deleted, never
+    in a job that stops with the file left (review finding 7)."""
     import_id = run_.target_id
     if import_id is None:
         return
+    try:
+        yield from _read_statement(run_, import_id)
+    except camt.StatementError as exc:
+        _fail(import_id, exc.code, *exc.args_)
+    except Exception:
+        log.exception("reading bank statement %s failed", import_id)
+        _fail(import_id, "statement_bad_file")
+
+
+def _read_statement(run_: worker.Run, import_id: int) -> Iterator[worker.Step]:
     with db.session() as s:
         row = s.get(PaymentImport, import_id)
         stored = s.get(StoredFile, row.file_id) if row is not None and row.file_id else None
@@ -240,11 +262,7 @@ def import_job(run_: worker.Run) -> Iterator[worker.Step]:
         data = filestore.read(stored)
         currency = club_settings.currency(s)
     yield worker.Step("payment_import", 0.0)
-    try:
-        statement = camt.read(data, env().timezone)
-    except camt.StatementError as exc:
-        _fail(import_id, exc.code, *exc.args_)
-        return
+    statement = camt.read(data, env().timezone)
     del data
     total = len(statement.entries)
 
@@ -256,20 +274,16 @@ def import_job(run_: worker.Run) -> Iterator[worker.Step]:
     worker.write(head)
     with db.session() as s:
         matcher = Matcher(s, today())
-        refs = [e.ref for e in statement.entries]
         booked: dict[str, int] = {}
+        refs = [e.ref for e in statement.entries]
         for start in range(0, len(refs), CHUNK):
-            chunk = refs[start:start + CHUNK]
-            prefixes = [Payment.bank_ref.like(r.replace("%", "").replace("_", "\\_") + "#%", escape="\\")
-                        for r in chunk]
-            rows = s.execute(select(Payment.bank_ref, Payment.item_id).where(
-                or_(Payment.bank_ref.in_(chunk), *prefixes)))
-            for ref, booked_item in rows:
-                booked[(ref or "").split("#", 1)[0]] = booked_item
+            for ref, booked_item in s.execute(select(Payment.base_ref, Payment.item_id).where(
+                    Payment.base_ref.in_(refs[start:start + CHUNK]))):
+                booked[ref or ""] = booked_item
         made: list[PaymentImportEntry] = []
         seen: set[str] = set()
         for e in statement.entries:
-            item_id, run_id, how = matcher.match(e)
+            item_id, run_id, how, difference = matcher.match(e)
             problem = ""
             if not e.booked:
                 problem = "not_booked"
@@ -286,9 +300,9 @@ def import_job(run_: worker.Run) -> Iterator[worker.Step]:
             made.append(PaymentImportEntry(
                 import_id=import_id, bank_ref=e.ref, booked_on=e.booked_on.isoformat(),
                 amount_cents=e.amount_minor, currency=e.currency, kind=kind, reason=e.reason,
-                charges_cents=e.charges_minor,
-                counterparty=e.counterparty, remittance=e.remittance, reference=e.reference,
-                end_to_end_id=e.end_to_end_id, match_item_id=item_id, match_run_id=run_id, match_how=how,
+                charges_cents=min(e.charges_minor, core.MAX_FEE), counterparty=e.counterparty,
+                remittance=e.remittance, reference=e.reference, end_to_end_id=e.end_to_end_id,
+                match_item_id=item_id, match_run_id=run_id, match_how=how, difference_cents=difference,
                 problem=problem))
     for start in range(0, len(made), CHUNK):
         yield worker.Step("payment_import", 0.0)
@@ -303,7 +317,7 @@ def import_job(run_: worker.Run) -> Iterator[worker.Step]:
         worker.write(save)
 
     def finish(s: Session) -> None:
-        row = s.get(PaymentImport, run_.target_id)
+        row = s.get(PaymentImport, import_id)
         if row is None:
             return
         row.status, row.format, row.entries = "ready", statement.format, total
@@ -327,16 +341,19 @@ class EntryOut(Out):
     currency: str
     kind: str  # credit | return | collection | debit
     reason: str
-    charges_cents: int
+    charges_cents: int  # the bank's charge of a return (passed on as the return fee if the settings say so)
+    charges_high: bool  # more than the bank fee of the settings: not ticked, check it
     counterparty: str
     remittance: str
     reference: str
     end_to_end_id: str
     match_item_id: int | None
     match_run_id: int | None
-    match_how: str  # reference | end_to_end | mandate | file | file_amount | name_amount | ""
+    match_how: str  # reference | end_to_end | mandate | file | file_differs | file_amount | name_amount | ""
     match_label: str  # payer and period of the suggested claim, or the run
     match_open_cents: int | None
+    match_payer_id: int | None  # the suggested claim's payer (a split goes to claims of this payer only)
+    difference_cents: int  # a run's collection: the amount less the debits still expected
     suggested: bool  # preselected for booking: a sure match without a problem
     problem: str  # not_booked | currency | booked_before | twice
     payment_id: int | None  # booked
@@ -366,20 +383,25 @@ def payment_import_get(ctx: Context, p: ById) -> ImportDetail:
         raise NotFound()
     entries = list(s.scalars(select(PaymentImportEntry).where(PaymentImportEntry.import_id == row.id)
                              .order_by(PaymentImportEntry.id)))
-    items = [s.get(FeeItem, e.match_item_id) for e in entries if e.match_item_id]
-    states = {c.item.id: c for c in core.claims(s, [i for i in items if i is not None])}
+    ids = {e.match_item_id for e in entries if e.match_item_id}
+    items = list(s.scalars(select(FeeItem).where(FeeItem.id.in_(ids)))) if ids else []
+    states = {c.item.id: c for c in core.claims(s, items)}
+    bank_fee = core.payment_settings(s).return_bank_fee_cents
     rows = []
     for e in entries:
         c = states.get(e.match_item_id or 0)
         run = s.get(FeeRun, e.match_run_id) if e.match_run_id else None
         bookable = e.kind != "debit" and not e.problem and (c is not None or run is not None)
+        high = e.kind == "return" and e.charges_cents > bank_fee
         rows.append(EntryOut(
             id=e.id, booked_on=date.fromisoformat(e.booked_on), amount_cents=e.amount_cents, currency=e.currency,
-            kind=e.kind, reason=e.reason, charges_cents=e.charges_cents, counterparty=e.counterparty,
-            remittance=e.remittance, reference=e.reference, end_to_end_id=e.end_to_end_id,
-            match_item_id=e.match_item_id if c is not None else None, match_run_id=e.match_run_id,
-            match_how=e.match_how, match_label=_label(c, run), match_open_cents=c.open_cents if c else None,
-            suggested=bookable and e.payment_id is None and e.match_how in SURE, problem=e.problem,
+            kind=e.kind, reason=e.reason, charges_cents=e.charges_cents, charges_high=high,
+            counterparty=e.counterparty, remittance=e.remittance, reference=e.reference,
+            end_to_end_id=e.end_to_end_id, match_item_id=e.match_item_id if c is not None else None,
+            match_run_id=e.match_run_id, match_how=e.match_how, match_label=_label(c, run),
+            match_open_cents=c.open_cents if c else None,
+            match_payer_id=c.item.payer_member_id if c else None, difference_cents=e.difference_cents,
+            suggested=bookable and e.payment_id is None and e.match_how in SURE and not high, problem=e.problem,
             payment_id=e.payment_id))
     return ImportDetail(**_import_out(s, row, ctx.lang).model_dump(), rows=rows)
 
@@ -393,9 +415,17 @@ def payment_import_list(ctx: Context, _: Empty) -> ImportList:
     return ImportList(items=[_import_out(s, r, ctx.lang) for r in rows])
 
 
+class Part(In):
+    item_id: int
+    amount_cents: Annotated[int, Field(ge=1, le=100_000_00)]
+
+
 class BookRow(In):
     id: int  # the statement's entry
     item_id: int | None = None  # the claim (credits, returns)
+    # a credit split over several claims of the same payer (one transfer for two half-years); the parts add up to
+    # the entry's amount
+    parts: Annotated[list[Part], Field(max_length=50)] | None = None
     run_id: int | None = None  # a collection booked as one amount: the run whose debits it confirms
     charge_fee: bool | None = None  # returns: the return fee as the settings say (null), or yes/no
 
@@ -417,9 +447,10 @@ class BookOut(ImportDetail):
 
 
 @command("payment_import_book", "Book the chosen entries of a read bank statement to their claims: credits as "
-         "transfers (or SEPA debits when matched by end-to-end id), a collection booked as one amount to the debits "
-         "of its run, returns as returned debits (with the return fee per the settings). Each entry is booked once; "
-         "what cannot be booked is reported and left.", input=BookIn, output=BookOut, method="POST",
+         "transfers (or SEPA debits when matched by end-to-end id), also split over several claims of one payer; a "
+         "collection booked as one amount to the debits of its run (only when the amounts agree); returns as "
+         "returned debits (with the return fee per the settings and the payer's mandate). Each bank booking is "
+         "booked once; what cannot be booked is reported and left.", input=BookIn, output=BookOut, method="POST",
          path="/payments/imports/{id}/book", tag=TAG)
 def payment_import_book(ctx: Context, p: BookIn) -> BookOut:
     modules.require(ctx, MODULE)
@@ -448,7 +479,7 @@ def payment_import_book(ctx: Context, p: BookIn) -> BookOut:
 
 
 def _book(s: Session, ctx: Context, row: PaymentImport, e: PaymentImportEntry, want: BookRow) -> None:
-    if e.payment_id is not None or e.problem == "booked_before":
+    if e.payment_id is not None or e.problem == "booked_before" or core.booked_before(s, e.bank_ref) is not None:
         raise CommandError("payment_booked_before", 409)
     if e.problem:
         raise CommandError(f"statement_{e.problem}", 409)
@@ -457,15 +488,33 @@ def _book(s: Session, ctx: Context, row: PaymentImport, e: PaymentImportEntry, w
         run = s.get(FeeRun, want.run_id) if want.run_id is not None else None
         if run is None or run.status != "final":
             raise NotFound()
-        first = None
-        for c in core.claims(s, run_ids=[run.id]):
-            if c.state == "expected":
-                pay = core.book(s, ctx, c.item, c.item.amount_cents, "sepa", day, bank_ref=f"{e.bank_ref}#{c.item.id}",
-                                import_id=row.id)
-                first = first or pay
-        if first is None:
+        expected = [c for c in core.claims(s, run_ids=[run.id]) if c.state == "expected"]
+        if not expected:
             raise CommandError("payment_nothing_open", 409)
-        e.payment_id = first.id
+        total = sum(c.item.amount_cents for c in expected)
+        if total != e.amount_cents:  # a run's collection confirms its debits only when the amounts agree
+            raise CommandError("statement_run_differs", 409, e.amount_cents - total)
+        first = None
+        for c in expected:
+            pay = core.book(s, ctx, c.item, c.item.amount_cents, "sepa", day, bank_ref=f"{e.bank_ref}#{c.item.id}",
+                            base_ref=e.bank_ref, import_id=row.id)
+            first = first or pay
+        e.payment_id = first.id if first else None
+        return
+    if e.kind == "credit" and want.parts:
+        if sum(x.amount_cents for x in want.parts) != e.amount_cents:
+            raise CommandError("statement_parts_sum", 400)
+        states = [core.claim(s, x.item_id) for x in want.parts]
+        payers = {st.item.payer_member_id for st in states}
+        if len(payers) != 1 or None in payers or len({x.item_id for x in want.parts}) != len(want.parts):
+            raise CommandError("payment_other_payer", 409)
+        first = None
+        for x, st in zip(want.parts, states, strict=True):
+            pay = core.book(s, ctx, st.item, x.amount_cents, "transfer", day, bank_ref=f"{e.bank_ref}#{st.item.id}",
+                            base_ref=e.bank_ref, import_id=row.id, counterparty=e.counterparty,
+                            note=e.remittance[:200])
+            first = first or pay
+        e.payment_id = first.id if first else None
         return
     if want.item_id is None:
         raise CommandError("statement_no_claim", 400)
@@ -501,9 +550,22 @@ def payment_import_delete(ctx: Context, p: ById) -> Ok:
 
 
 def forget_member(s: Session, member_id: int) -> None:
-    """A member is deleted for good: preview rows that name their claims go (booked entries keep the booking)."""
+    """A member is deleted for good: preview rows that belong to their claims go, and rows without a claim that
+    name them (the counterparty or the text); booked entries keep the booking."""
     items = select(FeeItem.id).where(FeeItem.payer_member_id == member_id)
     s.execute(delete(PaymentImportEntry).where(PaymentImportEntry.match_item_id.in_(items)))
+    m = s.get(Member, member_id)
+    if m is None:
+        return
+    name = fold(f"{m.first_name} {m.last_name}")
+    if not name.strip():
+        return
+    hay = func.vh_fold(PaymentImportEntry.counterparty + " " + PaymentImportEntry.remittance)
+    s.execute(delete(PaymentImportEntry).where(PaymentImportEntry.payment_id.is_(None),
+                                                func.instr(hay, name) > 0))
+    reversed_name = fold(f"{m.last_name} {m.first_name}")
+    s.execute(delete(PaymentImportEntry).where(PaymentImportEntry.payment_id.is_(None),
+                                                func.instr(hay, reversed_name) > 0))
 
 
 archive.on_forget(forget_member)

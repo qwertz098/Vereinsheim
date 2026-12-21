@@ -341,7 +341,8 @@
     "groupHistory": "Earlier groups ({0})",
     "export": "Export",
     "bankNoSepa": "Bank account",
-    "showAccount": "Show account details"
+    "showAccount": "Show account details",
+    "feeClause": "The signed mandate holds the clause on return fees"
   },
   "families": {
     "family": "Family",
@@ -590,7 +591,11 @@
       },
       "extraLabel": "Further claims of {0}",
       "carryLine": "open amount {0} – {1}",
-      "carryNotice": "{n} direct debit takes open amounts of earlier runs along: tell that payer the amount before the collection date. | {n} direct debits take open amounts of earlier runs along: tell those payers the amount before the collection date."
+      "carryNotice": "{n} direct debit takes open amounts of earlier runs along: tell that payer the amount before the collection date. | {n} direct debits take open amounts of earlier runs along: tell those payers the amount before the collection date.",
+      "creditLine": "credit from {0} – {1}",
+      "cancelCollected": "{n} direct debit of this run counts as collected already. Cancel anyway? Its collection is reversed. | {n} direct debits of this run count as collected already. Cancel anyway? Their collection is reversed.",
+      "prenoticed": "{n} direct debit differs from the fees alone: its payer was sent a pre-notification by e-mail where possible. | {n} direct debits differ from the fees alone: their payers were sent a pre-notification by e-mail where possible.",
+      "prenoticePdf": "Pre-notifications as PDF"
     }
   },
   "site": {
@@ -2303,7 +2308,7 @@
     }
   },
   "payments": {
-    "confirmUndo": "Undo this entry?",
+    "confirmUndo": "Undo this entry? A reversal is booked; the history keeps both.",
     "claim": "Claim",
     "state": {
       "expected": "expected",
@@ -2489,7 +2494,8 @@
         "mandate": "by mandate and amount (check)",
         "file": "by the SEPA file",
         "file_amount": "by the run's total near its date (check)",
-        "name_amount": "by name and amount (check)"
+        "name_amount": "by name and amount (check)",
+        "file_differs": "by the SEPA file, amount differs"
       },
       "bookChosen": "Book {n} entry | Book {n} entries",
       "list": "Statements read",
@@ -2501,7 +2507,12 @@
         "failed": "not readable"
       },
       "counts": "{0} of {1} booked",
-      "confirmDelete": "Remove this statement? What was booked from it stays."
+      "confirmDelete": "Remove this statement? What was booked from it stays.",
+      "searchClaim": "Search a payer …",
+      "split": "Split over several claims",
+      "splitSum": "{0} of {1}",
+      "difference": "Differs by {0} from the debits still expected: book them one by one.",
+      "chargesHigh": "The bank's charge is above the fee in the settings: check before booking."
     },
     "settings": {
       "title": "Payments and returns",
@@ -2518,12 +2529,20 @@
       "passOnHint": "The mandate of the sign-up says so (portal setting). Pass on only real costs; check older mandates.",
       "noClause": "The sign-up's mandate does not mention passing on fees (portal settings): nothing is passed on unless chosen per return.",
       "carryOver": "Take open amounts of earlier runs into the next fee run",
-      "carryOverHint": "The next run then asks for them too (by direct debit or payment request); tell payers by direct debit the higher amount before the collection date."
+      "carryOverHint": "The next run then asks for them too (by direct debit or payment request); tell payers by direct debit the higher amount before the collection date.",
+      "faultCodes": "Returns the payer causes (a fee may be passed on)"
     },
     "account": {
       "title": "Account",
       "owed": "Owed",
       "covered": "Paid by the family's payer"
-    }
+    },
+    "reversal": "reversal",
+    "reversedMark": "undone",
+    "undoYes": "Yes, undo",
+    "noFeeClause": "This payer's signed mandate has no clause on return fees: no fee is passed on unless chosen.",
+    "exportMaking": "Making the file …",
+    "shown": "{0} of {1} shown",
+    "more": "Show more"
   }
 }

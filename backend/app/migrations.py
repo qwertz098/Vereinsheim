@@ -122,6 +122,10 @@ CREATE TABLE member (
     bic TEXT NOT NULL DEFAULT '',
     mandate_ref TEXT UNIQUE COLLATE NOCASE,
     mandate_signed_on TEXT,
+    prev_mandate_ref TEXT,
+    prev_iban_enc TEXT NOT NULL DEFAULT '',
+    prev_iban_hint TEXT NOT NULL DEFAULT '',
+    mandate_changed_on TEXT,
     account_enc TEXT NOT NULL DEFAULT '',
     account_hint TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT '',
@@ -217,7 +221,8 @@ CREATE TABLE member_fee (
     member_id INTEGER PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
     category_id INTEGER REFERENCES fee_category(id) ON DELETE SET NULL,
     exempt INTEGER NOT NULL DEFAULT 0,
-    payment_method TEXT NOT NULL DEFAULT ''
+    payment_method TEXT NOT NULL DEFAULT '',
+    fee_clause INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE fee_run (
@@ -360,7 +365,8 @@ CREATE TABLE message (
     route TEXT NOT NULL DEFAULT 'both',
     body_cleared_at TEXT,
     fee_run_id INTEGER REFERENCES fee_run(id) ON DELETE SET NULL,
-    reminder_level INTEGER NOT NULL DEFAULT 0
+    reminder_level INTEGER NOT NULL DEFAULT 0,
+    purpose TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX ix_message_created ON message(created_at);
 

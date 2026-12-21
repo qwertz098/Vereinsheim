@@ -19,6 +19,8 @@ interface Settings {
   reminder_after_days: number;
   reminder_days: number;
   return_fee_clause: boolean;
+  fault_codes: string[];
+  reason_codes: string[];
 }
 
 const { t } = useI18n();
@@ -29,7 +31,12 @@ const amountWrong = ref(false);
 
 function adopt(s: Settings): void {
   loaded.value = s;
-  form.value = { ...s, bank: fromMinor(s.return_bank_fee_cents), extra: fromMinor(s.return_extra_cents) };
+  form.value = { ...s, fault_codes: [...s.fault_codes], bank: fromMinor(s.return_bank_fee_cents), extra: fromMinor(s.return_extra_cents) };
+}
+function toggleFault(code: string): void {
+  const f = form.value;
+  if (!f) return;
+  f.fault_codes = f.fault_codes.includes(code) ? f.fault_codes.filter((c) => c !== code) : [...f.fault_codes, code].toSorted();
 }
 onMounted(async () => {
   await run(async () => adopt(await api.get<Settings>("/payments/settings")));
@@ -44,8 +51,8 @@ const save = () =>
     const extra = toMinor(f.extra || "0");
     amountWrong.value = bank === null || extra === null || bank < 0 || extra < 0;
     if (amountWrong.value) return;
-    const { bank: _b, extra: _e, return_fee_clause: _c, ...rest } = f;
-    const { return_fee_clause: _l, ...before } = loaded.value;
+    const { bank: _b, extra: _e, return_fee_clause: _c, reason_codes: _r, ...rest } = f;
+    const { return_fee_clause: _l, reason_codes: _rr, ...before } = loaded.value;
     adopt(await api.patch<Settings>("/payments/settings", changed(before, { ...rest, return_bank_fee_cents: bank ?? 0, return_extra_cents: extra ?? 0 })));
   });
 </script>
@@ -85,8 +92,14 @@ const save = () =>
     <p class="muted">{{ t("payments.settings.assumeHint") }}</p>
     <label class="check"><input v-model="form.return_pass_on" type="checkbox" /> {{ t("payments.settings.passOn") }}</label>
     <p class="muted">{{ t(form.return_fee_clause ? "payments.settings.passOnHint" : "payments.settings.noClause") }}</p>
+    <fieldset class="faults">
+      <legend>{{ t("payments.settings.faultCodes") }}</legend>
+      <label v-for="code in form.reason_codes" :key="code" class="check small">
+        <input type="checkbox" :checked="form.fault_codes.includes(code)" @change="toggleFault(code)" /> {{ code }} – {{ t(`payments.reasons.${code}`) }}
+      </label>
+    </fieldset>
     <label class="check"><input v-model="form.carry_over" type="checkbox" /> {{ t("payments.settings.carryOver") }}</label>
-    <p class="muted">{{ t("payments.settings.carryOverHint") }}</p>
+    <p class="muted" :class="{ 'note warn': form.carry_over }">{{ t("payments.settings.carryOverHint") }}</p>
     <small v-if="amountWrong" class="warn">{{ t("fees.rates.amountWrong") }}</small>
     <ErrorNote :error="error" />
     <p v-if="done" class="note ok">{{ t("common.saved") }}</p>
@@ -96,6 +109,16 @@ const save = () =>
 </template>
 
 <style scoped>
+.faults {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 4px 12px;
+}
+.small {
+  font-size: 0.9rem;
+}
 .warn {
   color: var(--warn);
 }

@@ -227,12 +227,16 @@ def check_deletable(s: Session, m: Member) -> None:
     from .payments import core as payments
     from .payments.models import FeeClaim
 
-    unsettled = [c for c in payments.claims(s, payer_ids=[m.id])
-                 if c.state in (*payments.OWED, "expected", "credit")]
+    mine = payments.claims(s, payer_ids=[m.id])
+    unsettled = [c for c in mine if c.state in (*payments.OWED, "credit")]
     pending = s.scalar(select(func.count()).select_from(FeeClaim).where(FeeClaim.member_id == m.id,
                                                                          FeeClaim.run_id.is_(None)))
     if unsettled or pending:
         raise CommandError("delete_open_items", 409, len(unsettled) + (pending or 0))
+    days = payments.payment_settings(s).assume_paid_days
+    waiting = [d for c in mine if c.state == "expected" and (d := payments.assumed_day(c.run, days)) is not None]
+    if waiting:  # a debit not confirmed yet may still come back (decisions 2026-12-21: names the day)
+        raise CommandError("delete_debit_unconfirmed", 409, max(waiting).isoformat())
     if not archivable(m, today()) and m.archived_on is None:
         return  # a current member deleted by the board: entered by mistake
     fee_row = s.get(MemberFee, m.id)

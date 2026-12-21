@@ -542,3 +542,33 @@ Rules of the step (no review yet); each has its test. Bank statements are built 
 Earlier tests changed with the step: deleting a member whose debit is not confirmed yet is refused now, so
 `test_archive.py` and `test_admission.py` let the daily job take the debits as collected first (`_collected`); the
 query count of a run's computation rose by three (`test_review3c::test_run_computation_query_count`).
+
+### Review of the payment status (Fable, 2026-12-21)
+
+| Finding | Test |
+|---|---|
+| 1. Whole-run match by file id booked whatever the amount | `test_payments_review::test_1_a_collection_by_file_id_with_another_amount_is_no_sure_match` |
+| 2. NtryRef and NOTPROVIDED as bank reference; repeated transaction references | `test_payments_review::test_2_no_ntryref_and_no_notprovided_as_bank_reference` |
+| 3. MT940 reference depended on the position in the file; bad date | `test_payments_review::test_3_mt940_bookings_are_recognised_again_by_their_content` |
+| 4. Only the latest return decided the debit stop | `test_payments_review::test_4_a_later_am04_does_not_lift_an_md06_stop` |
+| 5. Return fee from a statement uncapped, ticked above the configured fee | `test_payments_review::test_5_charges_from_a_statement_are_capped_and_high_ones_not_ticked`; `test_camt::test_import_matches_books_once_and_refuses_other_currencies` |
+| 6. Refunds and corrections below what was received | `test_payments_review::test_6_no_refund_or_correction_below_what_was_received` |
+| 7. Amounts rounded or loosely read; an unexpected error left the job and the upload | `test_camt::test_amounts_in_minor_units_never_rounded`, `test_payments_review::test_7_any_failure_ends_the_import_and_deletes_the_upload` |
+| 8. XML memory (many or deep elements) | `test_payments_review::test_8_too_many_or_too_deep_elements_stop_early` |
+| 9. RDDT and reversed debits taken as returns | `test_payments_review::test_9_returns_are_told_by_return_codes_not_by_rddt` |
+| 10. Ledger rows deleted on undo | `test_payments_review::test_10_undo_is_a_reversal_and_the_database_refuses_deleting`; `test_payments::test_cash_payment_with_numbered_receipt` (cancelled receipt) |
+| 11. A reference with text glued to it was missed | `test_payments_review::test_11_a_reference_with_text_glued_to_it_is_found` |
+| 12. 390 px: long texts, selects, unticked rows without claim, the claim panel | `frontend/e2e/app.spec.ts` ("open items: …", long note and remittance at phone size) |
+| 13. ZIP of CAMT files, zip bomb, nesting, members | `test_payments_review::test_13_zip_of_camt_files_and_its_limits` |
+| 14. A credit was not used in the next run | `test_payments_review::test_14_a_credit_is_used_in_the_next_run` |
+| 15. Cancelling reversed collections without asking | `test_payments_review::test_15_cancel_asks_before_reversing_collections`, `test_payments::test_cancelling_a_run_with_money_booked_is_refused` |
+| 16. Undoing a return left its collection | `test_payments_review::test_16_undoing_a_return_before_assumed_collection_removes_its_collection` |
+| 17. Reminders counted before they went out; level 2 first; subject period | `test_payments_review::test_17_reminders_count_only_when_sent_and_level_two_after_one` |
+| 18. One booking over several claims; claim search limited to 5000 | `test_payments_review::test_18_one_transfer_split_over_two_claims_of_one_payer` |
+| 19. Notes of further claims and preview rows of deleted members | `test_payments_review::test_19_further_claim_notes_and_preview_rows_of_a_deleted_member` |
+| 20. MS02 and AC01 counted as the payer's fault | `test_payments_review::test_20_ms02_and_ac01_are_no_fault_by_default_but_configurable` |
+| 21. All claims loaded per list; LIKE over bank references | `test_payments_review::test_21_the_open_items_need_a_fixed_number_of_queries`; `test_review3c::test_run_computation_query_count` |
+| 22. No CHECK constraints | `test_payments_review::test_22_checks_of_signs_ways_and_amounts` |
+| 23. Extra runs counted as charging a period | `test_payments_review::test_23_an_extra_run_does_not_block_taking_back_a_joining_again` |
+| Currency change converts fee settings and waiting claims | `test_payments_review::test_currency_change_converts_fee_settings_and_waiting_claims` |
+| Decisions 1, 3, 4, 5 (pre-notification, fee clause per member, previous mandate, unconfirmed debits block deleting) | `test_payments_review::test_decision_*` |

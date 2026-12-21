@@ -232,6 +232,6 @@ def test_run_computation_query_count(admin):
             payer(admin, f"P{i}", **kw)
         else:
             member(admin, f"P{i}", **kw)
-    # the same for 6 members; before, one or more per member and payer (lazy loads); +3 since the payment status
-    # (pending further claims, the payments settings, payers whose last debit came back)
-    assert _statements() <= 23
+    # the same for 6 members; before, one or more per member and payer (lazy loads); +5 since the payment status
+    # (pending further claims, the claims with their sums for credits, the payments settings, stopped payers)
+    assert _statements() <= 25

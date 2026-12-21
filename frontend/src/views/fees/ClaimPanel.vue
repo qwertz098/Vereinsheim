@@ -77,10 +77,13 @@ const recordReturn = () =>
 const writeOff = () => run(async () => adopt(await api.post<ClaimDetail>(`/payments/claims/${props.itemId}/write-off`, { note: off.value.note })));
 const moveCredit = () => run(async () => adopt(await api.post<ClaimDetail>(`/payments/claims/${props.itemId}/credit`, { to_item_id: credit.value.to })));
 
-async function undo(id: number): Promise<void> {
-  if (!confirm(t("payments.confirmUndo"))) return;
-  await run(async () => adopt(await api.del<ClaimDetail>(`/payments/entries/${id}`)));
-}
+// undoing books a reversal entry (the history keeps both); asked right in the row, no browser dialog
+const undoing = ref<number | null>(null);
+const undo = (id: number) =>
+  run(async () => {
+    adopt(await api.post<ClaimDetail>(`/payments/entries/${id}/reverse`, {}));
+    undoing.value = null;
+  });
 const receipt = (id: number) => run(() => download(`/payments/entries/${id}/receipt`));
 const reminder = (level: number) => run(() => download(`/payments/claims/${props.itemId}/reminder`, { level }));
 const owed = computed(() => !!claim.value && ["open", "part", "returned"].includes(claim.value.state));
@@ -107,6 +110,7 @@ const owed = computed(() => !!claim.value && ["open", "part", "returned"].includ
     </p>
     <p v-if="claim.state === 'returned'" class="note warn">{{ t("payments.returnedBecause", [claim.return_reason, t(`payments.reasons.${claim.return_reason}`)]) }}</p>
     <p v-if="claim.payer_stopped" class="note warn">{{ t("payments.payerStopped") }}</p>
+    <p v-if="claim.method === 'sepa' && !claim.fee_clause" class="muted small">{{ t("payments.noFeeClause") }}</p>
     <p v-if="claim.state === 'expected'" class="muted small">{{ t("payments.expectedHint") }}</p>
     <ul class="lines small">
       <li v-for="(line, i) in claim.lines" :key="i">
@@ -125,21 +129,30 @@ const owed = computed(() => !!claim.value && ["open", "part", "returned"].includ
         </tr>
       </thead>
       <tbody>
-        <tr v-for="e in claim.entries" :key="e.id">
+        <tr v-for="e in claim.entries" :key="e.id" :class="{ undone: e.reversed || e.reverses_id }">
           <td>{{ formatDay(e.booked_on, locale) }}</td>
           <td :data-label="t('payments.way')">
             {{ t(`payments.ways.${e.way}`) }}<template v-if="e.reason"> · {{ e.reason }}</template>
+            <span v-if="e.reverses_id" class="muted small"> · {{ t("payments.reversal") }}</span>
+            <span v-if="e.reversed" class="muted small"> · {{ t("payments.reversedMark") }}</span>
             <span v-if="e.assumed" class="muted small"> · {{ t("payments.assumed") }}</span>
             <span v-if="e.imported" class="muted small"> · {{ t("payments.imported") }}</span>
           </td>
           <td :data-label="t('payments.amount')" class="num">{{ money(e.amount_cents, locale) }}</td>
-          <td :data-label="t('payments.note')" class="small">
+          <td :data-label="t('payments.note')" class="small text">
             {{ [e.counterparty, e.note].filter(Boolean).join(" · ") }}
             <span v-if="e.carried_to_run" class="muted"> {{ t("payments.carriedTo", [e.carried_to_run]) }}</span>
           </td>
           <td class="acts">
             <button v-if="e.receipt_no" type="button" class="link" @click="receipt(e.id)">{{ t("payments.receipt", [e.receipt_no]) }}</button>
-            <button v-if="e.deletable" type="button" class="link" :disabled="busy" @click="undo(e.id)">{{ t("payments.undo") }}</button>
+            <template v-if="e.reversible">
+              <button v-if="undoing !== e.id" type="button" class="link" :disabled="busy" @click="undoing = e.id">{{ t("payments.undo") }}</button>
+              <span v-else class="confirm">
+                {{ t("payments.confirmUndo") }}
+                <button type="button" class="link" :disabled="busy" @click="undo(e.id)">{{ t("payments.undoYes") }}</button>
+                <button type="button" class="link" @click="undoing = null">{{ t("common.cancel") }}</button>
+              </span>
+            </template>
           </td>
         </tr>
       </tbody>
@@ -153,8 +166,8 @@ const owed = computed(() => !!claim.value && ["open", "part", "returned"].includ
       <button v-if="claim.method === 'sepa' && claim.state !== 'returned'" type="button" :disabled="busy" @click="start('return')">{{ t("payments.recordReturn") }}</button>
       <button v-if="owed" type="button" :disabled="busy" @click="start('write_off')">{{ t("payments.writeOff") }}</button>
       <button v-if="claim.open_cents < 0 && creditTargets.length" type="button" :disabled="busy" @click="start('credit')">{{ t("payments.moveCredit") }}</button>
-      <button v-if="owed && claim.payer_member_id" type="button" :disabled="busy" @click="reminder(Math.min(claim.reminder_level + 1, 2))">
-        {{ t("payments.reminderPdf", [Math.min(claim.reminder_level + 1, 2)]) }}
+      <button v-if="owed && claim.payer_member_id && claim.reminder_level < 2" type="button" :disabled="busy" @click="reminder(claim.reminder_level + 1)">
+        {{ t("payments.reminderPdf", [claim.reminder_level + 1]) }}
       </button>
     </div>
 
@@ -314,6 +327,24 @@ const owed = computed(() => !!claim.value && ["open", "part", "returned"].includ
 }
 .acts {
   white-space: nowrap;
+}
+.text,
+.ref,
+.head h3 {
+  overflow-wrap: anywhere;
+}
+select {
+  max-width: 100%;
+  min-width: 0;
+}
+tr.undone td {
+  color: var(--muted);
+}
+tr.undone td.num {
+  text-decoration: line-through;
+}
+.confirm {
+  white-space: normal;
 }
 button.link {
   border: 0;

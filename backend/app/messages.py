@@ -47,6 +47,7 @@ from .i18n import message as text_of
 from .members import department_current, group_current, member_current
 from .models import (
     Department,
+    FeeItem,
     Job,
     Member,
     MemberContact,
@@ -1027,6 +1028,8 @@ class _Claim:
     cfg: MessageSettings
     fee_item_id: int | None = None  # a payment request: the text and files are made for this claim
     level: int = 0  # a payment reminder (1 or 2)
+    purpose: str = ""  # "prenotice": the pre-notification of a changed debit
+    message_id: int = 0
 
 
 def _request_withdrawn(s: Session, r: MessageRecipient, level: int = 0) -> str:
@@ -1065,7 +1068,8 @@ def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) 
             raise worker.JobFailed("email_not_set_up")
         if r.channel == "whatsapp" and not whatsapp_api_ready(cfg):
             raise worker.JobFailed("whatsapp_not_set_up")  # set up again, or switched to by hand meanwhile
-        level = m.reminder_level if (m := s.get(Message, r.message_id)) is not None else 0
+        msg = s.get(Message, r.message_id)
+        level, purpose = (msg.reminder_level, msg.purpose) if msg is not None else (0, "")
         why = still_reaches(s, r, kind) or _request_withdrawn(s, r, level)
         if why:
             r.status, r.error = "skipped", why
@@ -1076,7 +1080,7 @@ def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) 
             unsubscribe = unsubscribe_line(s, r.lang or fallback_lang, json.loads(r.people or "[]"), r.member_id)
         r.status = "sending"
         return _Claim(rid, r.channel, r.address, r.name, r.lang or fallback_lang, r.about, r.as_member,
-                      unsubscribe, cfg, r.fee_item_id, level)
+                      unsubscribe, cfg, r.fee_item_id, level, purpose, r.message_id)
 
     return worker.write(go)
 
@@ -1137,8 +1141,16 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                         from . import payrequests
 
                         with db.session() as rs:
-                            own_subject, own_body, files = payrequests.mail(rs, claim.fee_item_id, claim.lang,
-                                                                            claim.name, claim.level)
+                            if claim.purpose == "prenotice":
+                                from .payments.papers import prenotice
+
+                                own_subject, prenotice_lines = prenotice(rs, rs.get_one(FeeItem, claim.fee_item_id),
+                                                                         claim.lang)
+                                own_body = "\n".join([text_of("pr_mail_hello", claim.lang, claim.name), "",
+                                                      *prenotice_lines])
+                            else:
+                                own_subject, own_body, files = payrequests.mail(rs, claim.fee_item_id, claim.lang,
+                                                                                claim.name, claim.level)
                     text = f"{own_body}\n\n-- \n{club}\n{footer(claim.lang, club, claim.about, claim.as_member)}\n"
                     if claim.unsubscribe:
                         text += f"{claim.unsubscribe}\n"
@@ -1161,6 +1173,15 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                 elif type(exc).__name__ == "PaidMeanwhile":  # a reminder of a claim settled right now
                     status, error = "skipped", "paid_meanwhile"
             _result(run, rid, status, error, external)
+            if status in ("sent", "demo") and claim.level and claim.fee_item_id is not None:
+                from .payments.papers import reminder_sent
+
+                message_id, item_id = claim.message_id, claim.fee_item_id
+
+                def counted(s: Session, m: int = message_id, i: int = item_id) -> None:
+                    reminder_sent(s, m, i)
+
+                worker.write(counted)
     finally:
         if mailer is not None:
             mailer.close()
