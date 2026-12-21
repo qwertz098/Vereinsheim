@@ -529,8 +529,7 @@ def test_the_demo_club_has_a_website(demo_env, lang, monkeypatch):
 def test_the_demo_website_keeps_its_identity_and_makes_no_links(demo_env):
     c = _client()
     member_id = c.get("/api/v1/homepage/coaches").json()["items"][0]["member_id"]
-    department = c.get("/api/v1/homepage/coaches").json()["items"][0]["departments"][0]["id"]
-    r = c.post("/api/v1/homepage/coaches", json={"member_id": member_id, "department_ids": [department]})
+    r = c.post("/api/v1/coaches", json={"member_id": member_id})
     assert r.status_code == 403 and r.json()["code"] == "demo_blocked"
     for field, value in (("custom_css", "h1 { color: red }"), ("hero_title", "Bank login"),
                          ("hero_text", "x"), ("description", "x")):
@@ -538,3 +537,21 @@ def test_the_demo_website_keeps_its_identity_and_makes_no_links(demo_env):
         assert r.status_code == 403 and r.json()["code"] == "demo_blocked", field
     assert c.patch("/api/v1/homepage/design", json={"layout": "magazine", "heading_font": "lora"}).status_code == 200
     assert c.post("/api/v1/homepage/pages", json={"title": "Trial page"}).status_code == 200
+
+
+def test_the_demo_has_attendance_and_makes_no_coach_links(demo_env):
+    c = _client()
+    plan = c.get("/api/v1/attendance/schedules").json()["items"]
+    assert len({s["group_id"] for s in plan}) == 5
+    stats = c.get("/api/v1/attendance/statistics", params={"year": plan[0]["valid_from"][:4]}).json()
+    links = c.get("/api/v1/coaches").json()["items"]
+    assert any(r["link"] for r in links)  # seeded
+    assert c.get("/api/v1/attendance/settings").json()["contact_ok"]
+    r = c.post("/api/v1/coaches", json={"member_id": links[0]["member_id"]})
+    assert r.status_code == 403 and r.json()["code"] == "demo_blocked"
+    from app.dates import today
+
+    month = c.get("/api/v1/attendance/month", params={"group_id": plan[0]["group_id"],
+                                                     "month": today().strftime("%Y-%m")}).json()
+    held = sum(r["present"] + r["excused"] + r["absent"] for r in month["rows"])
+    assert held > 0 or today().day <= 7 or stats["groups"]

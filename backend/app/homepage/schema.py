@@ -133,7 +133,7 @@ CREATE TABLE hp_upload_count (
 );
 
 CREATE TABLE hp_coach (
-    link_id INTEGER PRIMARY KEY REFERENCES personal_link(id) ON DELETE CASCADE,
+    member_id INTEGER PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
     department_ids TEXT NOT NULL DEFAULT '[]',
     club_wide INTEGER NOT NULL DEFAULT 0
 );

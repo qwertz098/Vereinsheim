@@ -11,7 +11,6 @@ later, and not who left before.
 """
 
 from dataclasses import dataclass, field
-from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,24 +20,10 @@ from ..models import Member
 from . import topics
 from .models import HpPhoto, HpPhotoTag
 
-State = Literal["yes", "no", "missing"]
+State = consents.State
 
 
-def topic_consent(s: Session, member_ids: set[int], topic: str | None) -> dict[int, State]:
-    """Per member: agreed ("yes"), declined ("no") or no valid answer to the current text of `topic` ("missing",
-    also when the topic is not set or not asked any more)."""
-    if not member_ids:
-        return {}
-    text = next((t for t in consents.current_texts(s) if t.topic == topic), None) if topic else None
-    if text is None or topic is None:
-        return dict.fromkeys(member_ids, "missing")
-    since = consents.valid_from(s).get(topic, text.version)
-    newest = consents._newest_answers(s, sorted(member_ids))  # the one definition of "newest"
-    out: dict[int, State] = {}
-    for mid in member_ids:
-        got = newest.get((mid, topic))
-        out[mid] = "missing" if got is None or got[1] < since else ("yes" if got[0].agreed else "no")
-    return out
+topic_consent = consents.topic_consent
 
 
 def website_consent(s: Session, member_ids: set[int]) -> dict[int, State]:

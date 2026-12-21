@@ -1263,9 +1263,10 @@ MESSAGES.update(PAY_MESSAGES)  # currencies, payment methods and payment request
 
 def _merge_module_texts() -> None:
     """Texts of modules kept beside their code (one place per module, fewer clashes between branches)."""
+    from .attendance.messages import MESSAGES as attendance
     from .homepage.messages import MESSAGES as homepage
 
-    for code, texts in homepage.items():
+    for code, texts in [*homepage.items(), *attendance.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts

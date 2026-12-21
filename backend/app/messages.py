@@ -511,6 +511,11 @@ def _preview(s: Session, p: Compose, lang: str) -> tuple[Preview, list[Person]]:
                    blocking=[w for w in warnings if w in BLOCKING]), people
 
 
+def preview(s: Session, p: Compose, lang: str) -> tuple[Preview, list[Person]]:
+    """Who a message would reach (also for coaches: app/attendance/coach.py)."""
+    return _preview(s, p, lang)
+
+
 @command("message_preview", "Who a message would reach, by which channel, and who cannot be reached (and why). "
          "Sends nothing.", input=Compose, output=Preview, method="POST", path="/messages/preview", write=False,
          tag="messages")
@@ -791,6 +796,11 @@ def _footer_about(names: list[str], first: str) -> list[str]:
          input=Compose, output=MessageDetail, method="POST", path="/messages", tag="messages")
 def message_send(ctx: Context, p: Compose) -> MessageDetail:
     modules.require(ctx, "messages")
+    return _detail(ctx.session, send(ctx, p), ctx.lang)
+
+
+def send(ctx: Context, p: Compose) -> Message:
+    """Make the message and start sending it (also for coaches, through their link: app/attendance/coach.py)."""
     s = ctx.session
     cfg = sending_settings(s)
     preview, people = _preview(s, p, ctx.lang)
@@ -832,7 +842,7 @@ def message_send(ctx: Context, p: Compose) -> MessageDetail:
     s.flush()
     _start(ctx, m)
     s.flush()
-    return _detail(s, m, ctx.lang)
+    return m
 
 
 class ResumeIn(In):

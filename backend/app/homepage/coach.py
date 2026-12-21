@@ -1,17 +1,15 @@
-"""Coaches write for the website through a personal link (kind "homepage", /editor#<token>): blog posts (match
-reports) and dates for their own departments, with photos and the people on them. Everything goes to the editors'
-review queue; the coach sees the status and the editors' notes. While a contribution waits for review or is
+"""Coaches write for the website through their personal coach link (app/coachlinks.py, /coach#<token>): blog posts
+(match reports) and dates for their own departments, with photos and the people on them. Everything goes to the
+editors' review queue; the coach sees the status and the editors' notes. While a contribution waits for review or is
 published, only the editors change it; the coach can take a waiting one back.
 
-Which departments: the editor names them when making the link, and each must still be one where the member is main
-contact or deputy, or coach or helper of one of its groups, whenever the link is used. A link of a member who left
-the club, or who holds none of these roles any more, stops working. `club_wide` (contributions without a department)
-also needs a coach or helper role somewhere.
+Which departments: the editors choose them per member (`HpCoach`, `homepage_coach_set`), and each must still be one
+where the member is main contact or deputy, or coach or helper of one of its groups, whenever the link is used.
+`club_wide` (contributions without a department) also needs a coach or helper role somewhere. The link itself (make,
+renew, block, PIN) is the general coach link; one link serves the attendance lists and the website.
 
 Limits per link keep a lost link harmless: open contributions, photos per post, bytes uploaded per day (photos and
 attachments, counted as they arrive).
-
-The step "general coach link" (step 5) can take this over: everything here hangs on `resolve` and `Scope`.
 """
 
 import json
@@ -22,7 +20,8 @@ from pydantic import Field, StringConstraints
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from .. import links, modules
+from .. import coachlinks, modules
+from ..coachlinks import CoachIn
 from ..commands import CommandError, Context, FileResult, NotFound, command
 from ..dates import today
 from ..members import group_current, member_current
@@ -34,8 +33,7 @@ from .content import EventFields, EventOut, PhotoOut, PhotoUpload, PostFields, P
 from .markdown import photo_ids, render
 from .models import HpCoach, HpEvent, HpPage, HpPhoto, HpPost, HpUploadCount
 
-KIND = "homepage"
-COACH_ROLES = ("coach", "helper")
+COACH_ROLES = coachlinks.COACH_ROLES
 MAX_OPEN = 30  # drafts and contributions waiting for review per coach
 MAX_BYTES_PER_DAY = 200 * 1024 * 1024
 
@@ -70,6 +68,17 @@ def coaches_somewhere(s: Session, member_id: int) -> bool:
                                                         group_current(today().isoformat())).limit(1)) is not None
 
 
+def website_scope(s: Session, member_id: int) -> tuple[set[int], bool] | None:
+    """The departments a member may write about today and whether also without a department; None: nothing."""
+    row = s.get(HpCoach, member_id)
+    if row is None:
+        return None
+    held = roles_by_department(s, [member_id]).get(member_id, set())
+    departments = set(json.loads(row.department_ids)) & held
+    club_wide = row.club_wide and coaches_somewhere(s, member_id)
+    return (departments, club_wide) if departments or club_wide else None
+
+
 @dataclass
 class Scope:
     link: PersonalLink
@@ -81,24 +90,16 @@ class Scope:
         return department_id in self.departments if department_id is not None else self.club_wide
 
 
-def resolve(ctx: Context, token: str) -> Scope:
+def resolve(ctx: Context, p: CoachIn) -> Scope:
     modules.require(ctx, "homepage")
-    s = ctx.session
-    link = links.resolve(s, KIND, token, ctx.client_ip)
-    row = s.get(HpCoach, link.id)
-    member = s.scalar(select(Member).where(Member.id == link.member_id, member_current(today().isoformat()))) \
-        if link.member_id else None
-    if member is None or row is None:
-        raise CommandError("link_invalid", 404)
-    held = roles_by_department(s, [member.id]).get(member.id, set())
-    coaching = coaches_somewhere(s, member.id)
-    if not held and not coaching:
-        raise CommandError("link_invalid", 404)
-    ctx.actor = links.actor(link)
-    return Scope(link, member, set(json.loads(row.department_ids)) & held, row.club_wide and coaching)
+    coach = coachlinks.resolve(ctx, p.token, p.pin)
+    scope = website_scope(ctx.session, coach.member.id)
+    if scope is None:
+        raise CommandError("coach_no_website", 403)
+    return Scope(coach.link, coach.member, scope[0], scope[1])
 
 
-# --- the editors make and stop the links -----------------------------------------------------------------------------
+# --- the editors choose who writes about what ------------------------------------------------------------------------
 
 class Candidate(Out):
     member_id: int
@@ -110,9 +111,9 @@ class Candidates(Out):
     items: list[Candidate]
 
 
-@command("homepage_coach_candidates", "Today's members who may get a coach link for the website: contact persons "
-         "and deputies of departments, coaches and helpers of their groups, with those departments.", input=Empty,
-         output=Candidates, method="GET", path="/homepage/coaches/candidates", tag=TAG)
+@command("homepage_coach_candidates", "Today's members who may write for the website through their coach link: "
+         "contact persons and deputies of departments, coaches and helpers of their groups, with those departments.",
+         input=Empty, output=Candidates, method="GET", path="/homepage/coaches/candidates", tag=TAG)
 def homepage_coach_candidates(ctx: Context, _: Empty) -> Candidates:
     modules.require(ctx, "homepage")
     s = ctx.session
@@ -126,56 +127,47 @@ def homepage_coach_candidates(ctx: Context, _: Empty) -> Candidates:
                              for m in members])
 
 
-class CoachLinkOut(Out):
-    id: int
-    member_id: int | None
+class WebsiteCoach(Out):
+    member_id: int
     name: str
     departments: list[content.DepartmentRef]
     club_wide: bool
-    created_at: str
-    expires_at: str | None
+    active: bool  # the roles still hold (else the website part of the link is closed until they do again)
 
 
-class CoachLinks(Out):
-    items: list[CoachLinkOut]
+class WebsiteCoaches(Out):
+    items: list[WebsiteCoach]
 
 
-def _link_out(s: Session, link: PersonalLink, row: HpCoach | None, names: dict[int, str]) -> CoachLinkOut:
-    m = s.get(Member, link.member_id) if link.member_id else None
-    ids = json.loads(row.department_ids) if row else []
-    return CoachLinkOut(id=link.id, member_id=link.member_id, name=f"{m.first_name} {m.last_name}" if m else "",
+def _coach_out(s: Session, row: HpCoach, names: dict[int, str]) -> WebsiteCoach:
+    m = s.get(Member, row.member_id)
+    ids = json.loads(row.department_ids)
+    return WebsiteCoach(member_id=row.member_id, name=f"{m.first_name} {m.last_name}" if m else "",
                         departments=[content.DepartmentRef(id=d, name=names[d]) for d in ids if d in names],
-                        club_wide=bool(row and row.club_wide), created_at=link.created_at,
-                        expires_at=link.expires_at)
+                        club_wide=row.club_wide, active=website_scope(s, row.member_id) is not None)
 
 
-@command("homepage_coach_links", "The coaches' links for the website that still work.", input=Empty,
-         output=CoachLinks, method="GET", path="/homepage/coaches", tag=TAG)
-def homepage_coach_links(ctx: Context, _: Empty) -> CoachLinks:
+@command("homepage_coaches", "Members who may write for the website through their coach link, with their "
+         "departments.", input=Empty, output=WebsiteCoaches, method="GET", path="/homepage/coaches", tag=TAG)
+def homepage_coaches(ctx: Context, _: Empty) -> WebsiteCoaches:
     modules.require(ctx, "homepage")
     s = ctx.session
     names = content.department_names(s)
-    rows = s.scalars(select(PersonalLink).where(PersonalLink.kind == KIND, PersonalLink.revoked_at.is_(None))
-                     .order_by(PersonalLink.id.desc()))
-    return CoachLinks(items=[_link_out(s, link, s.get(HpCoach, link.id), names) for link in rows
-                             if links.usable(link, KIND)])
+    rows = s.scalars(select(HpCoach).join(Member, Member.id == HpCoach.member_id)
+                     .order_by(Member.last_name.collate("vh_fold"), Member.first_name.collate("vh_fold")))
+    return WebsiteCoaches(items=[_coach_out(s, r, names) for r in rows])
 
 
-class CoachLinkIn(In):
+class CoachSetIn(In):
     member_id: int
     department_ids: list[int] = Field(default_factory=list, max_length=100)
     club_wide: bool = False  # also contributions without a department
-    days: int = Field(default=365, ge=1, le=3 * 365)
 
 
-class CoachLinkMade(CoachLinkOut):
-    path: str  # /editor#<token>: shown once
-
-
-@command("homepage_coach_link_create", "Make a coach's personal link for writing on the website about the given "
-         "departments. An earlier link of this member stops working.", input=CoachLinkIn, output=CoachLinkMade,
-         method="POST", path="/homepage/coaches", tag=TAG)
-def homepage_coach_link_create(ctx: Context, p: CoachLinkIn) -> CoachLinkMade:
+@command("homepage_coach_set", "Let a member write for the website about the given departments through their coach "
+         "link (the link itself: coach_link_create).", input=CoachSetIn, output=WebsiteCoach, method="PUT",
+         path="/homepage/coaches/{member_id}", tag=TAG)
+def homepage_coach_set(ctx: Context, p: CoachSetIn) -> WebsiteCoach:
     modules.require(ctx, "homepage")
     s = ctx.session
     if s.scalar(select(Member.id).where(Member.id == p.member_id, member_current(today().isoformat()))) is None:
@@ -185,28 +177,29 @@ def homepage_coach_link_create(ctx: Context, p: CoachLinkIn) -> CoachLinkMade:
     held = roles_by_department(s, [p.member_id]).get(p.member_id, set())
     if set(p.department_ids) - held or not (p.department_ids or (p.club_wide and coaches_somewhere(s, p.member_id))):
         raise CommandError("hp_no_department_roles", 400)
-    links.revoke_open(s, KIND, [p.member_id])
-    made = links.make(s, KIND, member_id=p.member_id, days=p.days, single_use=False)
-    row = HpCoach(link_id=made.link.id, department_ids=json.dumps(sorted(set(p.department_ids))),
-                  club_wide=p.club_wide)
-    s.add(row)
+    row = s.get(HpCoach, p.member_id)
+    if row is None:
+        row = HpCoach(member_id=p.member_id)
+        s.add(row)
+    row.department_ids = json.dumps(sorted(set(p.department_ids)))
+    row.club_wide = p.club_wide
     s.flush()
-    out = _link_out(s, made.link, row, content.department_names(s))
-    return CoachLinkMade(**out.model_dump(), path=f"/editor#{made.token}")
+    return _coach_out(s, row, content.department_names(s))
 
 
-class LinkId(In):
-    id: int
+class MemberRef(In):
+    member_id: int
 
 
-@command("homepage_coach_link_revoke", "Stop a coach's link at once. Their contributions stay.", input=LinkId,
-         output=Ok, method="DELETE", path="/homepage/coaches/{id}", tag=TAG)
-def homepage_coach_link_revoke(ctx: Context, p: LinkId) -> Ok:
+@command("homepage_coach_remove", "A member no longer writes for the website (their contributions stay; their coach "
+         "link still opens the attendance lists).", input=MemberRef, output=Ok, method="DELETE",
+         path="/homepage/coaches/{member_id}", tag=TAG)
+def homepage_coach_remove(ctx: Context, p: MemberRef) -> Ok:
     modules.require(ctx, "homepage")
-    link = ctx.session.get(PersonalLink, p.id)
-    if link is None or link.kind != KIND:
+    row = ctx.session.get(HpCoach, p.member_id)
+    if row is None:
         raise NotFound()
-    links.revoke(link)
+    ctx.session.delete(row)
     return Ok()
 
 
@@ -295,11 +288,11 @@ def pages_in_scope(s: Session, scope: Scope) -> set[int]:
 
 
 @command("homepage_coach_start", "A coach's link: their departments and own contributions with status and notes.",
-         input=links.TokenIn, output=CoachStart, method="POST", path="/public/homepage/coach/start", access="link",
+         input=CoachIn, output=CoachStart, method="POST", path="/public/homepage/coach/start", access="link",
          tag=TAG, write=False, audit=True)
-def homepage_coach_start(ctx: Context, p: links.TokenIn) -> CoachStart:
+def homepage_coach_start(ctx: Context, p: CoachIn) -> CoachStart:
     s = ctx.session
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     names = content.department_names(s)
     posts = list(s.scalars(select(HpPost).where(HpPost.author_member_id == scope.member.id)
                            .order_by(HpPost.post_date.desc(), HpPost.id.desc()).limit(100)))
@@ -317,7 +310,7 @@ def homepage_coach_start(ctx: Context, p: links.TokenIn) -> CoachStart:
         expires_at=scope.link.expires_at)
 
 
-class CoachItemIn(links.TokenIn):
+class CoachItemIn(CoachIn):
     id: int
 
 
@@ -325,12 +318,12 @@ class CoachItemIn(links.TokenIn):
          output=PostDetail, method="POST", path="/public/homepage/coach/post", access="link", tag=TAG, write=False,
          audit=True)
 def homepage_coach_post_get(ctx: Context, p: CoachItemIn) -> PostDetail:
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     post = _own(ctx.session, scope, HpPost, p.id, editable=False)
     return post_detail(ctx.session, post, scope.member.id, admin=False)  # type: ignore[arg-type]
 
 
-class CoachPostIn(links.TokenIn, PostFields):
+class CoachPostIn(CoachIn, PostFields):
     id: int | None = None
     submit: bool = False  # send to the editors for review
 
@@ -340,7 +333,7 @@ class CoachPostIn(links.TokenIn, PostFields):
          access="link", tag=TAG)
 def homepage_coach_post_save(ctx: Context, p: CoachPostIn) -> PostDetail:
     s = ctx.session
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     if not scope.allows(p.department_id):
         raise CommandError("hp_not_department", 403)
     allowed_pages = pages_in_scope(s, scope)
@@ -367,12 +360,12 @@ def homepage_coach_post_save(ctx: Context, p: CoachPostIn) -> PostDetail:
 @command("homepage_coach_post_delete", "Delete an own draft post with its photos.", input=CoachItemIn, output=Ok,
          method="POST", path="/public/homepage/coach/post/delete", access="link", tag=TAG)
 def homepage_coach_post_delete(ctx: Context, p: CoachItemIn) -> Ok:
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     content.delete_post(ctx.session, _own(ctx.session, scope, HpPost, p.id))  # type: ignore[arg-type]
     return Ok()
 
 
-class TakeBackIn(links.TokenIn):
+class TakeBackIn(CoachIn):
     kind: Literal["post", "event"]
     id: int
 
@@ -381,7 +374,7 @@ class TakeBackIn(links.TokenIn):
          "draft again).", input=TakeBackIn, output=Ok, method="POST", path="/public/homepage/coach/take-back",
          access="link", tag=TAG)
 def homepage_coach_take_back(ctx: Context, p: TakeBackIn) -> Ok:
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     row = _own(ctx.session, scope, HpPost if p.kind == "post" else HpEvent, p.id, editable=False)
     if row.status != "review":
         raise CommandError("hp_locked", 409)
@@ -389,7 +382,7 @@ def homepage_coach_take_back(ctx: Context, p: TakeBackIn) -> Ok:
     return Ok()
 
 
-class CoachEventIn(links.TokenIn, EventFields):
+class CoachEventIn(CoachIn, EventFields):
     id: int | None = None
     submit: bool = False
 
@@ -399,7 +392,7 @@ class CoachEventIn(links.TokenIn, EventFields):
          access="link", tag=TAG)
 def homepage_coach_event_save(ctx: Context, p: CoachEventIn) -> EventOut:
     s = ctx.session
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     if not scope.allows(p.department_id):
         raise CommandError("hp_not_department", 403)
     if p.contact_member_id not in (None, scope.member.id) and p.contact_member_id not in _scope_people(s, scope)[1]:
@@ -425,14 +418,14 @@ def homepage_coach_event_save(ctx: Context, p: CoachEventIn) -> EventOut:
 @command("homepage_coach_event_delete", "Delete an own draft date with its attachment.", input=CoachItemIn,
          output=Ok, method="POST", path="/public/homepage/coach/event/delete", access="link", tag=TAG)
 def homepage_coach_event_delete(ctx: Context, p: CoachItemIn) -> Ok:
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     found = _own(ctx.session, scope, HpEvent, p.id)
     assert isinstance(found, HpEvent)  # noqa: S101
     content.delete_event(ctx.session, found)
     return Ok()
 
 
-class CoachPhotoIn(links.TokenIn, PhotoUpload):
+class CoachPhotoIn(CoachIn, PhotoUpload):
     pass
 
 
@@ -441,7 +434,7 @@ class CoachPhotoIn(links.TokenIn, PhotoUpload):
          path="/public/homepage/coach/photo/upload", access="link", tag=TAG)
 def homepage_coach_photo_upload(ctx: Context, p: CoachPhotoIn) -> PhotoOut:
     s = ctx.session
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     if p.post_id is None:
         raise NotFound()
     _own(s, scope, HpPost, p.post_id)
@@ -455,7 +448,7 @@ def homepage_coach_photo_upload(ctx: Context, p: CoachPhotoIn) -> PhotoOut:
     return content.photo_outs(s, [photo], None)[0]
 
 
-class CoachPhotoUpdate(links.TokenIn):
+class CoachPhotoUpdate(CoachIn):
     id: int
     caption: content.Caption | None = None
     alt: content.Caption | None = None
@@ -478,7 +471,7 @@ def _own_photo(s: Session, scope: Scope, photo_id: int, editable: bool = True) -
          path="/public/homepage/coach/photo/update", access="link", tag=TAG)
 def homepage_coach_photo_update(ctx: Context, p: CoachPhotoUpdate) -> PhotoOut:
     s = ctx.session
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     photo = _own_photo(s, scope, p.id)
     for name in ("caption", "alt", "no_people"):
         if (value := getattr(p, name)) is not None:
@@ -498,7 +491,7 @@ def homepage_coach_photo_update(ctx: Context, p: CoachPhotoUpdate) -> PhotoOut:
 @command("homepage_coach_photo_delete", "Delete a photo of an own draft post.", input=CoachItemIn, output=Ok,
          method="POST", path="/public/homepage/coach/photo/delete", access="link", tag=TAG)
 def homepage_coach_photo_delete(ctx: Context, p: CoachItemIn) -> Ok:
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     content.delete_photo(ctx.session, _own_photo(ctx.session, scope, p.id))
     return Ok()
 
@@ -511,12 +504,12 @@ class CoachPhotoFileIn(CoachItemIn):
          input=CoachPhotoFileIn, output=None, method="POST", path="/public/homepage/coach/photo/file",
          access="link", tag=TAG, write=False, audit=True)
 def homepage_coach_photo_file(ctx: Context, p: CoachPhotoFileIn) -> FileResult:
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     f = content.photo_file(ctx.session, _own_photo(ctx.session, scope, p.id, editable=False), p.size)
     return FileResult(b"", f.media_type, f.sha256[:16], load=content.file_loader(f))
 
 
-class CoachPeopleIn(links.TokenIn):
+class CoachPeopleIn(CoachIn):
     q: Annotated[str, StringConstraints(max_length=100)] = ""
 
 
@@ -525,19 +518,19 @@ class CoachPeopleIn(links.TokenIn):
          output=people.People, method="POST", path="/public/homepage/coach/people", access="link", tag=TAG,
          write=False, audit=True)
 def homepage_coach_people(ctx: Context, p: CoachPeopleIn) -> people.People:
-    scope = resolve(ctx, p.token)
+    scope = resolve(ctx, p)
     groups, _ = _scope_people(ctx.session, scope)
     return people.search(ctx.session, p.q, 10, groups)
 
 
-class CoachPreviewIn(links.TokenIn):
+class CoachPreviewIn(CoachIn):
     text: content.Body
 
 
 @command("homepage_coach_preview", "Markdown as the website shows it (photos as their text).", input=CoachPreviewIn,
          output=Html, method="POST", path="/public/homepage/coach/preview", access="link", tag=TAG, write=False)
 def homepage_coach_preview(ctx: Context, p: CoachPreviewIn) -> Html:
-    resolve(ctx, p.token)
+    resolve(ctx, p)
     return Html(html=render(p.text))
 
 

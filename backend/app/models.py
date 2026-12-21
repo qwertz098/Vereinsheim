@@ -315,7 +315,7 @@ class PersonalLink(Base):
 
     __tablename__ = "personal_link"
     id: Mapped[int] = mapped_column(primary_key=True)
-    kind: Mapped[str]  # join | consent | cancel | (later) attendance
+    kind: Mapped[str]  # join | consent | cancel | unsubscribe | coach | …
     token_hash: Mapped[str] = mapped_column(unique=True)
     member_id: Mapped[int | None] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"), default=None)
     group_id: Mapped[int | None] = mapped_column(ForeignKey("sport_group.id", ondelete="CASCADE"), default=None)
@@ -325,6 +325,8 @@ class PersonalLink(Base):
     expires_at: Mapped[str | None] = mapped_column(default=None)
     used_at: Mapped[str | None] = mapped_column(default=None)
     revoked_at: Mapped[str | None] = mapped_column(default=None)
+    # optional short PIN asked on every use (coach links): salted SHA-256 "salt$hash", "" = none (coachlinks.py)
+    pin_hash: Mapped[str] = mapped_column(default="")
 
 
 class ConsentText(Base):

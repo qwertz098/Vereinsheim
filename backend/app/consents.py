@@ -499,3 +499,23 @@ def portal_settings_update(ctx: Context, p: PortalSettingsUpdate) -> PortalSetti
     updated = portal_settings(s).model_copy(update=p.model_dump(exclude_none=True))
     club_settings.store(s, "portal", updated)
     return _settings_out(s)
+
+
+State = Literal["yes", "no", "missing"]
+
+
+def topic_consent(s: Session, member_ids: set[int], topic: str | None) -> dict[int, State]:
+    """Per member: agreed ("yes"), declined ("no") or no valid answer to the current text of `topic` ("missing",
+    also when the topic is not set or not asked any more)."""
+    if not member_ids:
+        return {}
+    text = next((t for t in current_texts(s) if t.topic == topic), None) if topic else None
+    if text is None or topic is None:
+        return dict.fromkeys(member_ids, "missing")
+    since = valid_from(s).get(topic, text.version)
+    newest = _newest_answers(s, sorted(member_ids))  # the one definition of "newest"
+    out: dict[int, State] = {}
+    for mid in member_ids:
+        got = newest.get((mid, topic))
+        out[mid] = "missing" if got is None or got[1] < since else ("yes" if got[0].agreed else "no")
+    return out

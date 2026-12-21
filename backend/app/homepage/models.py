@@ -173,10 +173,11 @@ class HpUploadCount(Base):
 
 
 class HpCoach(Base):
-    """What a coach's personal link (kind "homepage") may write about: departments (JSON list of ids) and, with
-    `club_wide`, posts and dates without a department."""
+    """What a member may write about on the website through their coach link (app/coachlinks.py): departments (JSON
+    list of ids) and, with `club_wide`, posts and dates without a department. Kept per member, so renewing the link
+    keeps it."""
 
     __tablename__ = "hp_coach"
-    link_id: Mapped[int] = mapped_column(ForeignKey("personal_link.id", ondelete="CASCADE"), primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"), primary_key=True)
     department_ids: Mapped[str] = mapped_column(default="[]")
     club_wide: Mapped[bool] = mapped_column(default=False)

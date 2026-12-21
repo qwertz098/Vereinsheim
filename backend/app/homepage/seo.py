@@ -28,13 +28,17 @@ from . import design, paths
 from .models import HpPhoto
 
 log = logging.getLogger("vereinsheim")
-APP_PAGES = {"admin", "join", "consent", "cancel", "editor", "mail-password", "unsubscribe", "help", "index.html"}
+APP_PAGES = {"admin", "join", "consent", "cancel", "coach", "mail-password", "unsubscribe", "help", "index.html"}
 NO_CACHE = {"Cache-Control": "no-cache"}
 
 
 def respond(request: Request, path: str, page: Callable[[], str]) -> Response:
     path = path.strip("/")
     first = path.split("/", 1)[0]
+    if first == "coach":  # the coach's page installs as an app (pwa.py)
+        from .. import pwa
+
+        return HTMLResponse(pwa.with_manifest(page()), headers=NO_CACHE)
     if first in APP_PAGES:
         return HTMLResponse(page(), headers=NO_CACHE)
     try:

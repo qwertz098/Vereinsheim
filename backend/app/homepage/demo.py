@@ -146,8 +146,12 @@ def seed(ctx: Context, lang: str) -> None:
                                                "post_id": post.id, "no_people": True, "caption": c["photo"]})
         current = run(ctx, "homepage_post_get", {"id": post.id})
         publish("post", current)
-    # a coach's link, so the list is not empty (the demo makes no new public links: demoguard.REFUSED)
+    # a coach who writes for the website, with a link, so the lists are not empty (the demo makes no new
+    # public links: demoguard.REFUSED)
     coach = s.scalar(select(Member.id).where(Member.id.in_(
         select(Department.contact_member_id).where(Department.id == department("ball")))))
     if coach is not None:
-        run(ctx, "homepage_coach_link_create", {"member_id": coach, "department_ids": [department("ball")]})
+        # the website part of their coach link (the attendance part makes the link itself, if it is on)
+        run(ctx, "homepage_coach_set", {"member_id": coach, "department_ids": [department("ball")]})
+        if not any(r.link for r in run(ctx, "coach_links", {}).items if r.member_id == coach):
+            run(ctx, "coach_link_create", {"member_id": coach})

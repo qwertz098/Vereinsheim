@@ -76,7 +76,10 @@ def test_decisions_about_roles_hold():
     # the website (decisions 2026-12-21, Rolle „Homepage“): board and the homepage role; that role sees member names
     # only through the module's own search, no other member data, no fees, messages, exports or backups
     assert {role for role in roles.ROLES if "homepage" in may[role]} == {"board", "homepage"}
-    assert may["homepage"] == {roles.ANY, "homepage"}
+    # the list of coach links too (making links only without the attendance module: coachlinks._may_manage)
+    assert may["homepage"] == {roles.ANY, "homepage", "coaches"}
+    # attendance lists (decisions 2026-12-21): board and membership role, no new role
+    assert {role for role in roles.ROLES if "attendance" in may[role]} == {"board", "members"}
     # exports (decisions 2026-12-21): lists for board, treasurer and membership; bank columns and full IBANs only for
     # board and treasurer ("Ja, ohne Bankdaten"); statistics read by the same three
     assert {role for role in roles.ROLES if "exports" in may[role]} == {"board", "treasurer", "members"}
@@ -250,6 +253,7 @@ NOT_AUDITED = {
     "demo_reset": "only with VH_DEMO=1; replaces the whole demo database, its audit log included",
     "homepage_preview": "renders the Markdown being typed, stores nothing",
     "homepage_coach_preview": "renders the Markdown a coach is typing, stores nothing",
+    "coach_message_preview": "lists the recipients, changes nothing",
 }
 
 
@@ -324,10 +328,14 @@ def test_openapi_builds_and_names_every_route(client):
 
 # tag -> module whose commands carry it; tags not here belong to the core (never switched off).
 MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "portal", "messages": "messages",
-                 "mail": "mail", "exports": "exports", "statistics": "exports", "homepage": "homepage"}
+                 "mail": "mail", "exports": "exports", "statistics": "exports", "homepage": "homepage",
+                 "attendance": "attendance",
+                 # the coach link serves the attendance lists and the website: refused only when both are off
+                 # (coachlinks.py), so the attendance run below switches the website off too
+                 "coaches": "attendance"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
              "system", "jobs", "backup"}
-NOT_BUILT_YET = {"attendance"}  # modules without commands so far
+NOT_BUILT_YET: set[str] = set()  # modules without commands so far
 # While its module is off, a public command answers 404 (strangers learn nothing about the module), a link command
 # module_off or "invalid link", an administration command 409 module_off. Exceptions, with the reason:
 OPEN_WHEN_OFF = {
@@ -354,7 +362,9 @@ def test_every_tag_is_core_or_a_module():
 def test_module_commands_refuse_when_switched_off(admin, module):
     """With the module off, each of its commands stops at modules.require before it looks at its input (the input
     here is empty and unvalidated, so anything that runs before the check fails the test)."""
-    admin.patch("/api/v1/club/modules", json={m: m != module for m in modules.MODULES})
+    # the coach link (tag "coaches") also opens the website: it is off only with both modules off
+    admin.patch("/api/v1/club/modules", json={
+        m: m != module and not (module == "attendance" and m == "homepage") for m in modules.MODULES})
     wrong = []
     for cmd in REGISTRY.values():
         if MODULE_OF_TAG.get(cmd.tags[0]) != module:

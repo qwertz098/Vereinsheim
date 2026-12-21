@@ -352,11 +352,15 @@ def group_update(ctx: Context, p: GroupUpdate) -> GroupOut:
     return _group_result(s, g)
 
 
-@command("group_delete", "Delete a training group; its participants and coaches stay members of the club, only the "
-         "assignment to it ends.", input=ById, output=Ok, method="DELETE", path="/groups/{id}", tag="structure")
+@command("group_delete", "Delete a training group (refused while attendance is entered for it); its participants "
+         "and coaches stay members of the club, only the assignment to it ends.", input=ById, output=Ok,
+         method="DELETE", path="/groups/{id}", tag="structure")
 def group_delete(ctx: Context, p: ById) -> Ok:
+    from .attendance.core import before_group_delete
+
     g = ctx.session.get(SportGroup, p.id)
     if g is None:
         raise NotFound()
+    before_group_delete(ctx.session, g.id)  # refused with attendance entered (decisions 2026-12-21)
     ctx.session.delete(g)
     return Ok()

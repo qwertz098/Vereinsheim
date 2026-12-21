@@ -12,6 +12,7 @@ import sqlite3
 
 from sqlalchemy import Engine
 
+from .attendance import schema as attendance_schema
 from .homepage import schema as homepage_schema
 
 V1 = """
@@ -283,7 +284,8 @@ CREATE TABLE personal_link (
     created_at TEXT NOT NULL,
     expires_at TEXT,
     used_at TEXT,
-    revoked_at TEXT
+    revoked_at TEXT,
+    pin_hash TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX ix_personal_link_member ON personal_link(member_id);
 
@@ -410,8 +412,9 @@ CREATE TABLE fee_request_file (
 );
 """
 
-# The website's tables live with the module (app/homepage/schema.py).
-MIGRATIONS: list[str] = [V1 + homepage_schema.SQL]
+# The website's and the attendance lists' tables live with their modules (app/homepage/schema.py,
+# app/attendance/schema.py).
+MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:

@@ -40,6 +40,7 @@ def load_commands() -> None:
     from . import auth as _auth  # noqa: F401
     from . import backup as _backup  # noqa: F401
     from . import cancellation as _cancellation  # noqa: F401
+    from . import coachlinks as _coachlinks  # noqa: F401
     from . import consent_templates as _consent_templates  # noqa: F401
     from . import consents as _consents  # noqa: F401
     from . import demo as _demo  # noqa: F401
@@ -59,6 +60,9 @@ def load_commands() -> None:
     from . import structure as _structure  # noqa: F401
     from . import system as _system  # noqa: F401
     from . import worker as _worker  # noqa: F401
+    from .attendance import admin as _att_admin  # noqa: F401
+    from .attendance import coach as _att_coach  # noqa: F401
+    from .attendance import settings as _att_settings  # noqa: F401
     from .homepage import admin as _hp_admin  # noqa: F401
     from .homepage import coach as _hp_coach  # noqa: F401
     from .homepage import design as _hp_design  # noqa: F401
@@ -154,6 +158,9 @@ def create_app() -> FastAPI:
     from .homepage import seo
 
     seo.install(app)  # /calendar.ics of the club's website
+    from . import pwa
+
+    pwa.install(app)  # /coach.webmanifest
     if cfg.web_dir and cfg.web_dir.is_dir():
         mount_web(app, cfg.web_dir)
     return app

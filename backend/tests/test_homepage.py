@@ -162,7 +162,7 @@ def test_addresses_come_from_the_structure(site):
     # reserved names and siblings
     r = site.post("/api/v1/homepage/pages", json={"title": "Admin", "slug": "admin"})
     assert r.status_code == 400 and r.json()["code"] == "hp_slug_reserved"
-    assert page(site, "Editor")["slug"] == "editor-2"  # a made-up slug avoids reserved names by itself
+    assert page(site, "Coach")["slug"] == "coach-2"  # a made-up slug avoids reserved names by itself
     r = site.post("/api/v1/homepage/pages", json={"title": "Other", "slug": "u12", "parent_id": top["id"]})
     assert r.status_code == 409 and r.json()["code"] == "hp_slug_taken"
     # a post may not take the address of a page below its page
@@ -241,7 +241,7 @@ def test_page_head_redirect_and_not_found(site, tmp_path, monkeypatch):
     assert r.headers["cache-control"] == "max-age=3600"  # review 2, finding 8
     assert c.get("/nothing-here", headers=PUBLIC).status_code == 404
     assert c.get("/admin/members", headers=PUBLIC).status_code == 200  # the app's own pages are left alone
-    assert c.get("/editor", headers=PUBLIC).status_code == 200
+    assert c.get("/coach", headers=PUBLIC).status_code == 200
 
 
 # --- only published content is public -------------------------------------------------------------------------------
@@ -387,6 +387,15 @@ def coach_setup(site):
     return football, chess, u12, masters, coach, kid, other
 
 
+def website_link(site, member_id, department_ids, club_wide=False):
+    """The member writes for the website about these departments; their coach link's token."""
+    ok(site.put(f"/api/v1/homepage/coaches/{member_id}", json={"department_ids": department_ids,
+                                                               "club_wide": club_wide}))
+    made = ok(site.post("/api/v1/coaches", json={"member_id": member_id}))
+    assert made["path"].startswith("/coach#")
+    return made["path"].split("#", 1)[1]
+
+
 def coach_client(token):
     c = make_client()
 
@@ -399,11 +408,9 @@ def test_coach_link_only_own_department(site, monkeypatch):
     football, chess, u12, masters, coach, kid, other = coach_setup(site)
     candidates = site.get("/api/v1/homepage/coaches/candidates").json()["items"]
     assert [(c["member_id"], [d["id"] for d in c["departments"]]) for c in candidates] == [(coach, [football])]
-    refused = site.post("/api/v1/homepage/coaches", json={"member_id": coach, "department_ids": [chess]})
+    refused = site.put(f"/api/v1/homepage/coaches/{coach}", json={"department_ids": [chess]})
     assert refused.status_code == 400 and refused.json()["code"] == "hp_no_department_roles"
-    made = ok(site.post("/api/v1/homepage/coaches", json={"member_id": coach, "department_ids": [football]}))
-    assert made["path"].startswith("/editor#")
-    call = coach_client(made["path"].split("#", 1)[1])
+    call = coach_client(website_link(site, coach, [football]))
     start = ok(call("start"))
     assert [d["id"] for d in start["departments"]] == [football] and [g["id"] for g in start["groups"]] == [u12]
     assert call("post/save", title="Chess news", department_id=chess).status_code == 403
@@ -452,8 +459,10 @@ def test_coach_link_only_own_department(site, monkeypatch):
     site.patch(f"/api/v1/members/{coach}", json={"left_on": "2021-01-01"})
     assert call("start").status_code == 404
     site.patch(f"/api/v1/members/{coach}", json={"left_on": None})
-    site.delete(f"/api/v1/homepage/coaches/{made['id']}")
-    assert call("start").status_code == 404
+    ok(site.delete(f"/api/v1/homepage/coaches/{coach}"))
+    # the link still opens the attendance part, not the website any more
+    r = call("start")
+    assert r.status_code == 403 and r.json()["code"] == "coach_no_website"
 
 
 def test_photo_quota_per_post(site, monkeypatch):
@@ -685,8 +694,7 @@ def test_homepage_role_cannot_choose_consents(site):
 def test_coach_shows_only_own_photos_and_counts_bytes(site, monkeypatch):
     football, chess, u12, masters, coach, kid, other = coach_setup(site)
     loose = upload(site, no_people=True)
-    made = ok(site.post("/api/v1/homepage/coaches", json={"member_id": coach, "department_ids": [football]}))
-    call = coach_client(made["path"].split("#", 1)[1])
+    call = coach_client(website_link(site, coach, [football]))
     r = call("post/save", title="x", department_id=football, body=f"![a](photo:{loose['id']})")
     assert r.json()["code"] == "hp_photo_elsewhere"
     assert call("post/save", title="x", department_id=football, cover_photo_id=loose["id"]).json()["code"] \
@@ -719,11 +727,10 @@ def test_club_wide_needs_a_coach_role(site):
     g = ok(site.post("/api/v1/groups", json={"name": "Free"}))["id"]
     contact = member(site, "Contact")
     site.patch(f"/api/v1/departments/{football}", json={"contact_member_id": contact})
-    r = site.post("/api/v1/homepage/coaches", json={"member_id": contact, "club_wide": True})
+    r = site.put(f"/api/v1/homepage/coaches/{contact}", json={"club_wide": True})
     assert r.json()["code"] == "hp_no_department_roles"
     coach = member(site, "Coach", groups=[{"group_id": g, "role": "coach"}])
-    made = ok(site.post("/api/v1/homepage/coaches", json={"member_id": coach, "club_wide": True}))
-    call = coach_client(made["path"].split("#", 1)[1])
+    call = coach_client(website_link(site, coach, [], club_wide=True))
     assert ok(call("start"))["club_wide"]
     ok(call("post/save", title="Club news"))
     site.patch(f"/api/v1/members/{coach}", json={"groups": []})
@@ -752,8 +759,7 @@ def test_photo_list_pages(site):
 def test_coach_can_drop_unknown_tags(site):
     """Review 1, finding 14: a coach removes the tag of a deleted member."""
     football, chess, u12, masters, coach, kid, other = coach_setup(site)
-    made = ok(site.post("/api/v1/homepage/coaches", json={"member_id": coach, "department_ids": [football]}))
-    call = coach_client(made["path"].split("#", 1)[1])
+    call = coach_client(website_link(site, coach, [football]))
     p = ok(call("post/save", title="Mine", department_id=football))
     photo = ok(call("photo/upload", post_id=p["id"], large=data_url(jpeg()), member_ids=[kid]))
     delete_member(site, kid)
@@ -824,8 +830,7 @@ def test_pictures_pixel_limit_and_colour_profile():
 def test_coach_attachments_count_towards_the_allowance(site, monkeypatch):
     """Review 2, finding 10: attachments count too."""
     football, chess, u12, masters, coach, kid, other = coach_setup(site)
-    made = ok(site.post("/api/v1/homepage/coaches", json={"member_id": coach, "department_ids": [football]}))
-    call = coach_client(made["path"].split("#", 1)[1])
+    call = coach_client(website_link(site, coach, [football]))
     monkeypatch.setattr("app.homepage.coach.MAX_BYTES_PER_DAY", 100)
     pdf = b"%PDF-1.7\n" + b"0" * 200
     r = call("event/save", title="Fest", start_date="2099-01-01", department_id=football,
@@ -872,8 +877,7 @@ def test_group_tag_leaves_out_who_left_the_group(site):
     sizes = {x["id"]: x["members"] for x in site.get("/api/v1/homepage/structure").json()["groups"]}
     assert sizes[g] == 1
     coach = member(site, "Coach", groups=[{"group_id": g, "role": "coach"}])
-    made = ok(site.post("/api/v1/homepage/coaches", json={"member_id": coach, "department_ids": [football]}))
-    call = coach_client(made["path"].split("#", 1)[1])
+    call = coach_client(website_link(site, coach, [football]))
     assert {x["id"] for x in ok(call("people", q="muster"))["items"]} == {stays, coach}
     p = ok(call("post/save", title="Match", department_id=football))
     refused = call("photo/upload", post_id=p["id"], large=data_url(jpeg()), member_ids=[moved])
@@ -884,8 +888,7 @@ def test_group_tag_leaves_out_who_left_the_group(site):
 
 def test_ended_coach_role_makes_the_link_invalid(site):
     football, chess, u12, masters, coach, kid, other = coach_setup(site)
-    made = ok(site.post("/api/v1/homepage/coaches", json={"member_id": coach, "department_ids": [football]}))
-    call = coach_client(made["path"].split("#", 1)[1])
+    call = coach_client(website_link(site, coach, [football]))
     assert ok(call("start"))["departments"]
     rows = site.get(f"/api/v1/members/{coach}").json()["groups"]
     row = next(r for r in rows if r["group_id"] == u12)
@@ -895,8 +898,10 @@ def test_ended_coach_role_makes_the_link_invalid(site):
     assert call("start").status_code == 404
     candidates = site.get("/api/v1/homepage/coaches/candidates").json()["items"]
     assert coach not in [c["member_id"] for c in candidates]
-    refused = site.post("/api/v1/homepage/coaches", json={"member_id": coach, "department_ids": [football]})
+    refused = site.put(f"/api/v1/homepage/coaches/{coach}", json={"department_ids": [football]})
     assert refused.status_code == 400
+    refused = site.post("/api/v1/coaches", json={"member_id": coach})
+    assert refused.status_code == 400 and refused.json()["code"] == "coach_not_candidate"
     # a coach role that starts later does not count yet either
     site.patch(f"/api/v1/members/{coach}", json={"groups": [{"group_id": u12, "role": "coach",
                                                               "since": "2099-01-01"}]})

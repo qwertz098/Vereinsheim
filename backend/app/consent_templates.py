@@ -77,12 +77,25 @@ TEMPLATES: list[tuple[str, dict[str, tuple[str, str]]]] = [
                "I agree that photos of me or of my child are used in the club magazine, in flyers and on the club's "
                "notice boards (for example in the clubhouse).\n\n" + _REVOKE_EN),
     }),
+    ("coach_contact", {
+        "de": ("Kontaktdaten für Übungsleiter",
+               "Ich bin einverstanden, dass die Übungsleiter und Helfer meiner Gruppen bzw. der Gruppen meines Kindes "
+               "meine Telefonnummer und E-Mail-Adresse sehen und in ihr Telefon übernehmen dürfen, ebenso die der "
+               "angegebenen Erziehungsberechtigten und Notfallkontakte, um zum Beispiel bei Trainingsausfall oder "
+               "einem Unfall Bescheid zu geben. Ohne diese Einwilligung sehen sie nur den Namen.\n\n" + _REVOKE_DE),
+        "en": ("Contact details for coaches",
+               "I agree that the coaches and helpers of my groups, or of my child's groups, see my phone number and "
+               "e-mail address and may keep them on their phone, and those of the guardians and emergency contacts "
+               "given, for example to let us know when training is cancelled or after an accident. Without this "
+               "consent they see the name only.\n\n" + _REVOKE_EN),
+    }),
 ]
 
 
 @command("consent_templates", "Ready-made consent texts the board can adapt and publish: photos and videos in the "
-         "club, and their publication one place at a time (website, social media, press, print). Suggestions, not "
-         "legal advice.", input=Empty, output=TextList, method="GET", path="/consents/templates", tag="consents")
+         "club, and their publication one place at a time (website, social media, press, print); contact details for "
+         "coaches. Suggestions, not legal advice.", input=Empty, output=TextList, method="GET",
+         path="/consents/templates", tag="consents")
 def consent_templates(ctx: Context, _: Empty) -> TextList:
     return TextList(items=[
         TextOut(id=0, topic=topic, version=0, required=False, editorial=False, retired=False,
