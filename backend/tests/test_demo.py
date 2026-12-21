@@ -598,3 +598,25 @@ def test_the_demo_has_competitions_with_personal_bests(demo_env):
     assert any(x["pb"] for x in later["items"]) and not all(x["pb"] for x in later["items"])
     assert c.get("/api/v1/competitions/records").json()["items"]
     assert c.get("/api/v1/competitions/settings").json()["results_ok"]
+
+
+def test_the_demo_has_a_training_plan_with_feedback(demo_env):
+    from datetime import timedelta
+
+    from app.dates import today
+
+    c = _client()
+    assert c.get("/api/v1/public/club/modules").json()["training"]
+    exercises = c.get("/api/v1/training/exercises").json()["items"]
+    assert len(exercises) >= 15 and len({e["department_name"] for e in exercises}) >= 3
+    t = today()
+    rows = c.get("/api/v1/training/sessions", params={"first": (t - timedelta(days=13)).isoformat(),
+                                                      "last": (t + timedelta(days=7)).isoformat()}).json()["items"]
+    planned = [r for r in rows if r["plan"]]
+    assert planned and any(r["plan"]["reported"] for r in planned) and any(r["day"] > t.isoformat() for r in planned)
+    assert c.get("/api/v1/training/templates").json()["items"]
+    assert any(x["kind"] == "meso" for x in c.get("/api/v1/training/cycles").json()["items"])
+    stats = c.get("/api/v1/training/statistics").json()
+    assert stats["reported"] and stats["categories"] and any(m["answers"] for m in stats["months"])
+    answered = [c.get(f"/api/v1/training/plans/{r['plan']['id']}").json()["answers"] for r in planned]
+    assert any(a["shown"] and a["comments"] for a in answered)

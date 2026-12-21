@@ -111,7 +111,7 @@ def web_photo(raw: bytes) -> tuple[Picture, Picture]:
         return large, _jpeg(img)
 
 
-def picture(raw: bytes) -> Picture:
-    """One picture (an attachment), made anew like a photo."""
+def picture(raw: bytes, side: int = MAX_SIDE) -> Picture:
+    """One picture (an attachment, an exercise's drawing), made anew like a photo, at most `side` pixels."""
     with _DECODING:
-        return _jpeg(_open(raw, MAX_SIDE))
+        return _jpeg(_open(raw, side))
