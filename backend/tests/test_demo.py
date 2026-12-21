@@ -318,10 +318,12 @@ def test_bodies_are_counted_as_they_arrive(demo_env):
     assert c.get("/api/v1/public/demo").headers["x-vereinsheim-demo-reset"]
 
 
-def test_writes_are_throttled_per_address(demo_env):
+def test_writes_are_throttled_per_address(demo_env, monkeypatch):
+    # The clock stands still, so a slow machine cannot refill tokens between the requests (this test was flaky).
+    monkeypatch.setattr(demogate.time, "monotonic", lambda: 1000.0)
     c = _client()
     codes = [c.patch("/api/v1/me", json={"language": "de"}).status_code for _ in range(demogate.BURST + 5)]
-    assert codes.count(429) >= 4 and codes[0] == 200
+    assert codes.count(429) == 5 and codes[0] == 200
 
 
 def test_nothing_leaves_the_server(demo_env, monkeypatch, tmp_path):

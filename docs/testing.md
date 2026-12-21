@@ -471,6 +471,7 @@ Tests in `test_pettycash_review.py` unless named otherwise.
 | The public cancellation page asked in a browser dialog (the last one); now in the page like the administration | `frontend/e2e/app.spec.ts` ("cancel through a personal link"; any dialog fails a test) |
 | A stop while a job was in the middle of a step left the worker's stop marker in the queue: the next start of the worker ended at once and left queued jobs undone | `test_scenarios::test_worker_starts_again_after_a_stop_in_the_middle_of_a_step` |
 | The first GitHub run (Python 3.14) parsed a 100 000-level JSON in the set-up preview without a RecursionError; the recursive walk then answered 500. Depth is now checked (at most 32 levels) | `test_setup::test_moderately_deep_json_is_refused_before_the_walk`, `test_setup::test_deep_or_odd_json_is_no_500` |
+| The demo write-throttle test was flaky under load (tokens refilled between slow requests) | `test_demo::test_writes_are_throttled_per_address` (clock held still, exactly 5 refusals) |
 
 ### Currencies and payment requests (2026-12-21)
 
