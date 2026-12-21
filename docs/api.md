@@ -8,7 +8,12 @@ Every function of Vereinsheim is a command with its own HTTP route; the web app 
 - **Administration commands** answer only through the administration site (port 8443, reached over WireGuard or the LAN) and from the networks in `VH_ADMIN_NETS`; anywhere else the route does not exist (404).
 - **Scripts and AI agents** use an API token (*Settings › API tokens*): `Authorization: Bearer vh_…`. A token acts with the rights of the administrator who made it.
 - **The web app** signs in with a session cookie; with it, every changing request needs the header `X-Vereinsheim: 1`.
+- **Rights:** every administration command needs one right; an administrator holds roles, and each role grants a set of rights. An API token carries roles of its own, never more than its owner's. Each command below names its right. Without it the answer is 403.
 - **Public and link commands** (`/api/v1/public/…`) are what the public site passes: the club's look, the sign-up portal, confirmation and unsubscribe links. Link commands check the personal token in their body.
+
+### Rights and roles
+
+<!-- API_RIGHTS -->
 
 ## Requests and answers
 

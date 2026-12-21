@@ -1,7 +1,21 @@
 # Mailserver
 
-Vereinsheim versendet E-Mails (Nachrichten, Anmelde- und Bestätigungslinks, Tests) über einen SMTP-Server, das Postfach des Vereins bei seinem Anbieter. Eingestellt wird das in der App, nicht in der `.env`: *Nachrichten › Einstellungen › E-Mail (SMTP)* mit Server, Port, Verschlüsselung (STARTTLS auf 587 oder TLS auf 465), Benutzername, Passwort, Absender und einer Grenze je Minute. Das Passwort wird mit `VH_DATA_KEY` verschlüsselt gespeichert. Siehe das Kapitel *Nachrichten* im [Handbuch](../guide/messages.md).
+Vereinsheim versendet E-Mails (Nachrichten, Anmelde- und Bestätigungslinks, Tests) auf einem von zwei Wegen:
 
-Der Server muss den Mailserver erreichen können (ausgehend Port 587 oder 465). Eine Anmeldung ohne Verschlüsselung wird verweigert, außer der Mailserver läuft auf demselben Rechner.
+- **Über ein SMTP-Konto** des Vereins bei seinem Anbieter (Vorgabe). Eingestellt in der App, nicht in der `.env`: *Nachrichten › Einstellungen › E-Mail (SMTP)*. Das Passwort wird mit `VH_DATA_KEY` verschlüsselt gespeichert. Der Server muss den Mailserver des Anbieters erreichen (ausgehend Port 587 oder 465); eine Anmeldung ohne Verschlüsselung wird verweigert, außer der Mailserver läuft auf demselben Rechner.
+- **Über den eigenen Mailserver des Vereins** (Modul *Mail*, optional): ein Stalwart-Container neben Vereinsheim, mit Funktionsadressen, Postfächern und Verteilern, die Vereinsheim verwaltet. Das Kapitel [Mailserver](../guide/mail-server.md) im Handbuch beschreibt die Einrichtung Schritt für Schritt; hier steht, was den Server betrifft.
 
-Ein optionaler eigener Mailserver, der mit Vereinsheim startet, entsteht gerade; seine Einrichtung wird hier beschrieben.
+## Der eigene Mailserver auf dem Server
+
+| | |
+|---|---|
+| Compose-Datei | `compose.mail.yaml`, eingeschaltet mit `COMPOSE_FILE=compose.yaml:compose.mail.yaml` in der `.env` (Windows: `;` statt `:`), dann `docker compose up -d` |
+| Image | `stalwartlabs/stalwart:v1` (AGPL-3.0, eigener Container; Hauptversion wegen des Datenformats festgelegt) |
+| Einstellungen | `VH_MAIL_DOMAIN`, `VH_MAIL_HOST`, `VH_MAIL_ADMIN_PASSWORD` (nur für den ersten Zugang), `VH_MAIL_BIND`, `VH_MAIL_NET`, `VH_MAIL_CPUS`, `VH_MAIL_MEM` ([Einstellungen](environment.md)) |
+| Ports | 25 (SMTP von anderen Servern), 465 (Senden mit TLS: Handys und Vereinsheim), 993 (IMAP mit TLS), aus dem Internet erreichbar; Port 80 bleibt bei Caddy, das die Zertifikatsprüfung weiterreicht |
+| Verwaltung | Die Verwaltungs-API von Stalwart (Port 8080) nur im Netz `mail`, nie veröffentlicht; der Mail-Container erreicht die Verwaltung nicht |
+| Daten | Volumes `mail-data` und `mail-etc`: **nicht** in der Sicherung von Vereinsheim, getrennt sichern ([Daten, Schlüssel und Sicherungen](data.md)) |
+
+**DNS:** Der MX-Eintrag der Domain schickt all ihre Post an diesen Server; die App nennt jeden Eintrag (A, MX, SPF, DKIM, DMARC, Autoconfig, SRV und PTR für direkte Zustellung). An einem Heimanschluss oder ohne feste Adresse über das Relay des Anbieters senden (*Mail › Einstellungen › Ausgehende Post*).
+
+**Aktualisieren:** `docker compose pull && docker compose up -d`; nach einem Update innerhalb von v1 den Mail-Container einmal mit `STALWART_UPDATE_ROLE_PERMISSIONS=1` starten, dann ohne.

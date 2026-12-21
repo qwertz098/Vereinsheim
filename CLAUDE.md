@@ -16,7 +16,8 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
 - **Dependencies:** newest versions, no pins in manifests (`uv.lock` and `package-lock.json` are committed); resolve
   incompatibilities instead of pinning old versions. Licences MIT, Apache-2.0, BSD, ISC, Zlib only (fonts OFL),
   checked by `scripts/check_licenses.py` (image build) and `frontend/scripts/check-licenses.mjs` (web build).
-  Exceptions: cffi (MIT-0, via cryptography); TypeScript comes as `@typescript/typescript6` because vue-tsc needs the
+  Exceptions: cffi (MIT-0, via cryptography); certifi and pathspec (MPL-2.0) only as build tools of the documentation
+  (`check_licenses.py --docs`, never shipped); TypeScript comes as `@typescript/typescript6` because vue-tsc needs the
   JavaScript API that TypeScript 7 does not have (decisions 2026-12-20).
 - **Containers:** `compose.yaml` runs everything; built image `${REGISTRY:-local}/vereinsheim-app:${TAG:-latest}`
   (API and web app in one), plus Caddy. `start.bat` starts locally, `deploy.bat <host> <port>` pushes to the
@@ -54,6 +55,7 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   (`.readthedocs.yaml`), GitHub Pages (`.github/workflows/pages.yml`, by hand) and the app's help (`/help`, built in
   the Dockerfile, admin site only). A new guide chapter needs the same chapter in both languages; nothing generated
   is committed (`build/`). The help must ask no other server (checked by the script; no web fonts, no repo box).
+  In the app the help starts at `docs/help.md`. Material for MkDocs ends 2027-05-05: move to Zensical once it is stable.
 - **Decisions:** `docs/decisions.md` (date, decision, reason; Kristian's words quoted).
 - **Before pushing:** `./ci.sh` (ruff, mypy, pytest; docs build --strict; oxlint, vitest, i18n and licence checks, vue-tsc, vite build);
   `./ci.sh image` also builds and starts the image. Check UI changes in the browser (Playwright), also at phone size.

@@ -33,7 +33,8 @@ ACCEPTED = {
     # Vereinsheim on 2026-12-20 as for MiniERP on 2026-12-02.
     "MIT-CMU",
 }
-# Build-only tools of the documentation site, accepted with --docs (docs/decisions.md, 2026-12-20): MPL-2.0 is a
+# Build-only tools of the documentation site, accepted with --docs (checked; accepted by the owner, docs/decisions.md
+# 2026-12-20, "Nur beim Bauen zulassen"): MPL-2.0 is a
 # file-level copyleft that binds changes to these files only; they are used unchanged and never shipped.
 BUILD_ONLY = {
     "certifi": "MPL-2.0",  # CA certificates for requests, via mkdocs-material

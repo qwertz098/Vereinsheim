@@ -115,6 +115,19 @@ def fix_links(lines: list[str], anchors: dict[str, str], source: str) -> list[st
     return out
 
 
+def write_help_home(chapters: list[str]) -> None:
+    """In the app the start page is the help (docs/help.md) with the guide's chapters, not the product home page with
+    its demo button."""
+    for lang in LANGS:
+        guide_index = (SRC / lang / "guide" / "index.md").read_text(encoding="utf-8").splitlines()
+        listing = [line.replace("](", "](guide/", 1) for line in guide_index if line.startswith("- [")]
+        text = (lang_dir(lang) / "help.md").read_text(encoding="utf-8")
+        if "<!-- GUIDE_CHAPTERS -->" not in text:
+            raise SystemExit(f"{lang_dir(lang) / 'help.md'}: the marker <!-- GUIDE_CHAPTERS --> is missing")
+        (SRC / lang / "index.md").write_text(text.replace("<!-- GUIDE_CHAPTERS -->", "\n".join(listing)),
+                                             encoding="utf-8")
+
+
 def write_guide() -> list[str]:
     """Split both guides into guide/<chapter>.md. Chapters are paired by position, named after the English one, so
     the language switch finds the same page. Returns the page names in order."""
@@ -330,6 +343,23 @@ ACCESS = {
 }
 
 
+def _roles_of(right: str) -> str:
+    from app import roles
+
+    granted = roles.RIGHTS.get(right, frozenset())
+    if right == roles.ANY:
+        return "every administrator"
+    return "roles " + ", ".join(f"`{r}`" for r in roles.ROLES if r in granted)
+
+
+def _rights_table() -> list[str]:
+    from app import roles
+
+    out = ["| Right | Roles that grant it |", "|---|---|"]
+    out += [f"| `{right}` | {_roles_of(right)} |" for right in roles.RIGHTS]
+    return out
+
+
 def write_api(commands) -> list[str]:
     """api/index.md and one page per tag (English only: reference docs are English, conventions section 1)."""
     from app.api import PREFIX
@@ -353,6 +383,8 @@ def write_api(commands) -> list[str]:
             where = "query" if cmd.method == "GET" else "body"
             lines += [f"## `{cmd.name}`", "", f"`{cmd.method} {PREFIX}{cmd.path}`", "", cmd.summary, ""]
             facts = [f"**Who:** {ACCESS[cmd.access]}"]
+            if cmd.access == "admin":
+                facts.append(f"**Right:** `{cmd.right}` ({_roles_of(cmd.right)})")
             facts.append("**Changes data:** " + ("yes" if cmd.write else "no"))
             if cmd.audit:
                 facts.append("**Audit log:** yes (names of the given fields, never values)")
@@ -376,6 +408,7 @@ def write_api(commands) -> list[str]:
         (out / f"{tag}.md").write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
     intro = (DOCS / "api.md").read_text(encoding="utf-8")
     listing = [f"- [{t.capitalize()}]({t}.md): {len(by_tag[t])} commands" for t in tags]
+    intro = intro.replace("<!-- API_RIGHTS -->", "\n".join(_rights_table()))
     (out / "index.md").write_text(intro.replace("<!-- API_TAGS -->", "\n".join(listing)), encoding="utf-8")
     return tags
 
@@ -466,6 +499,49 @@ def externalise_scripts(site: Path) -> None:
             page.write_text(new, encoding="utf-8")
 
 
+CONFIG = re.compile(r'(<script id="__config" type="application/json">)(.*?)(</script>)', re.S)
+
+
+def split_search(site: Path) -> None:
+    """One search index per language: mkdocs-static-i18n builds one index for all languages, so a German search would
+    also list the English pages. The German pages get de/search/search_index.json (their own entries, plus the
+    English-only pages such as the API reference, which exist under de/ as fallback copies), and their search base
+    moves to de/."""
+    index_file = site / "search" / "search_index.json"
+    if not index_file.is_file() or not (site / "de").is_dir():
+        return
+    index = json.loads(index_file.read_text(encoding="utf-8"))
+    en, de = [], []
+    de_pages = {p.relative_to(site / "de").parent.as_posix() + "/" for p in (site / "de").rglob("index.html")}
+    for doc in index["docs"]:
+        loc = doc["location"]
+        if loc.startswith("de/"):
+            de.append({**doc, "location": loc[3:]})
+        else:
+            en.append(doc)
+    have = {d["location"].split("#")[0] for d in de}
+    # English-only pages (no German text): searchable in German too, at their fallback copy under de/
+    for doc in en:
+        page = doc["location"].split("#")[0]
+        if page not in have and page in de_pages and not page.startswith(("guide/", "ops/")) and page:
+            de.append(doc)
+    index_file.write_text(json.dumps({**index, "config": {**index["config"], "lang": ["en"]}, "docs": en},
+                                      ensure_ascii=False), encoding="utf-8")
+    (site / "de" / "search").mkdir(exist_ok=True)
+    (site / "de" / "search" / "search_index.json").write_text(
+        json.dumps({**index, "config": {**index["config"], "lang": ["de", "en"]}, "docs": de}, ensure_ascii=False),
+        encoding="utf-8")
+    for page in (site / "de").rglob("*.html"):
+        text = page.read_text(encoding="utf-8")
+
+        def repl(m: re.Match[str], page: Path = page) -> str:
+            config = json.loads(m.group(2))
+            config["base"] = os.path.relpath(site / "de", page.parent).replace(os.sep, "/")
+            return m.group(1) + json.dumps(config, ensure_ascii=False) + m.group(3)
+
+        page.write_text(CONFIG.sub(repl, text, count=1), encoding="utf-8")
+
+
 def check_offline(site: Path) -> None:
     """The help works without the internet and asks no other server: no fonts, scripts or styles from elsewhere."""
     problems = []
@@ -484,7 +560,7 @@ def check_offline(site: Path) -> None:
 
 # --- main ------------------------------------------------------------------------------------------------------------
 
-def prepare() -> None:
+def prepare(in_app: bool = False) -> None:
     if SRC.exists():
         shutil.rmtree(SRC)
     for lang in LANGS:
@@ -496,6 +572,8 @@ def prepare() -> None:
     tags = write_api(commands)
     write_files(commands)
     fill_download_names()
+    if in_app:
+        write_help_home(chapters)
     write_nav(chapters, tags)
 
 
@@ -507,6 +585,7 @@ def build(site_dir: Path, in_app: bool) -> None:
            "--config-file", str(ROOT / "mkdocs.yml"), "--site-dir", str(site_dir)]
     subprocess.run(cmd, check=True, env=env, cwd=ROOT)  # noqa: S603 - our own interpreter and arguments
     externalise_scripts(site_dir)
+    split_search(site_dir)
     check_offline(site_dir)
 
 
@@ -516,7 +595,7 @@ def main() -> int:
     parser.add_argument("--site-dir", type=Path, default=BUILD / "site")
     parser.add_argument("--in-app", type=Path, metavar="DIR", help="build the help of the app into DIR")
     args = parser.parse_args()
-    prepare()
+    prepare(in_app=bool(args.in_app))
     if args.prepare:
         return 0
     if args.in_app:

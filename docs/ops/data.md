@@ -6,6 +6,8 @@
 |---|---|---|
 | The database and stored files | Docker volume `data` (`vereinsheim.sqlite3`, `files/`) | everything the club entered |
 | `.env`, above all `VH_DATA_KEY` | next to `compose.yaml` | without the key the IBANs, sign-ups and stored passwords cannot be read, also not from a backup |
+| The backup key | set in the app (*Settings › Backup*), kept by you | backups cannot be read without it |
+| Mail server (module *Mail*) | volumes `mail-data`, `mail-etc` | all mail; not in Vereinsheim's backup |
 | Caddy's certificates | volumes `caddy-data`, `caddy-config` | made again by themselves if lost |
 
 ## The data key
@@ -25,9 +27,24 @@
 
 ## Backups
 
-Vereinsheim gets its own encrypted backups (daily and monthly, with download and restore in the app); see the chapter *Backups* in the user guide as soon as it is there.
+Vereinsheim makes encrypted backups itself: every night into the backup folder (`/data/backups` in the volume `data`, or `VH_BACKUP_DIR`, e.g. a NAS mounted into the container), each one tested, 14 daily and 12 monthly kept, optionally pushed to a private Git repository, with download and restore in the app (role *backup* only). How to set it up and how to restore, also on a new server, is in the guide: [Settings › Backups](../guide/settings.md#backups).
 
-Until then, or in addition, copy the volume while the app is stopped:
+What the backup does **not** hold, and what you keep yourself:
+
+- `VH_DATA_KEY` and the **backup key** (set in the app): both outside the server, together. Restoring needs both.
+- The mail server's volumes `mail-data` and `mail-etc`, if you use the module *Mail*: stop the mail container or take a snapshot, then copy them like below.
+
+From the command line (stop the app before a restore):
+
+```sh
+docker compose exec app python -m app.cli backup                 # make, test and clean up now
+docker compose exec app python -m app.cli test-restore <file>    # only check a backup
+docker compose stop app
+docker compose run --rm -v "$PWD/name.vhbak:/restore.vhbak:ro" app python -m app.cli restore /restore.vhbak [--replace]
+docker compose up -d
+```
+
+A volume can always be copied by hand while its container is stopped:
 
 ```sh
 docker compose stop app
@@ -35,4 +52,4 @@ docker run --rm -v vereinsheim_data:/data:ro -v "$PWD":/backup alpine tar czf /b
 docker compose start app
 ```
 
-The archive holds the database with encrypted IBANs, but names and addresses in plain form: keep it as carefully as the server. Restore by stopping the app, emptying the volume, unpacking the archive into it and starting again, with the same `VH_DATA_KEY`.
+Such an archive holds names and addresses in plain form: keep it as carefully as the server.

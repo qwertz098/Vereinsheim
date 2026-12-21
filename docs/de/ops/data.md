@@ -6,6 +6,8 @@
 |---|---|---|
 | Datenbank und gespeicherte Dateien | Docker-Volume `data` (`vereinsheim.sqlite3`, `files/`) | alles, was der Verein eingegeben hat |
 | `.env`, vor allem `VH_DATA_KEY` | neben `compose.yaml` | ohne den Schlüssel sind IBANs, Anmeldungen und gespeicherte Passwörter nicht lesbar, auch nicht aus einer Sicherung |
+| Der Sicherungsschlüssel | in der App gesetzt (*Einstellungen › Sicherung*), beim Verein aufbewahrt | ohne ihn sind Sicherungen nicht lesbar |
+| Mailserver (Modul *Mail*) | Volumes `mail-data`, `mail-etc` | alle E-Mails; nicht in der Sicherung von Vereinsheim |
 | Caddys Zertifikate | Volumes `caddy-data`, `caddy-config` | entstehen bei Verlust von selbst neu |
 
 ## Der Datenschlüssel
@@ -25,9 +27,24 @@
 
 ## Sicherungen
 
-Vereinsheim bekommt eigene verschlüsselte Sicherungen (täglich und monatlich, mit Herunterladen und Wiederherstellen in der App); siehe das Kapitel *Sicherungen* im Handbuch, sobald es da ist.
+Vereinsheim macht selbst verschlüsselte Sicherungen: jede Nacht in den Sicherungsordner (`/data/backups` im Volume `data` oder `VH_BACKUP_DIR`, z. B. ein in den Container eingebundenes NAS), jede geprüft, 14 tägliche und 12 monatliche bleiben, auf Wunsch zusätzlich in ein privates Git-Repository, mit Herunterladen und Wiederherstellen in der App (nur Rolle *Sicherung*). Einrichten und Wiederherstellen, auch auf einem neuen Server, beschreibt das Handbuch: [Einstellungen › Sicherungen](../guide/settings.md#sicherungen).
 
-Bis dahin, oder zusätzlich, das Volume bei angehaltener App kopieren:
+Was die Sicherung **nicht** enthält und selbst aufbewahrt wird:
+
+- `VH_DATA_KEY` und der **Sicherungsschlüssel** (in der App gesetzt): beide außerhalb des Servers, zusammen. Wiederherstellen braucht beide.
+- Die Volumes `mail-data` und `mail-etc` des Mailservers, wenn das Modul *Mail* genutzt wird: Mail-Container anhalten oder Snapshot, dann wie unten kopieren.
+
+Auf der Kommandozeile (vor dem Wiederherstellen die App anhalten):
+
+```sh
+docker compose exec app python -m app.cli backup                 # jetzt sichern, prüfen, aufräumen
+docker compose exec app python -m app.cli test-restore <datei>   # eine Sicherung nur prüfen
+docker compose stop app
+docker compose run --rm -v "$PWD/name.vhbak:/restore.vhbak:ro" app python -m app.cli restore /restore.vhbak [--replace]
+docker compose up -d
+```
+
+Ein Volume lässt sich immer von Hand kopieren, solange sein Container angehalten ist:
 
 ```sh
 docker compose stop app
@@ -35,4 +52,4 @@ docker run --rm -v vereinsheim_data:/data:ro -v "$PWD":/backup alpine tar czf /b
 docker compose start app
 ```
 
-Das Archiv enthält die Datenbank mit verschlüsselten IBANs, aber Namen und Anschriften im Klartext: so sorgfältig aufbewahren wie den Server. Zurückspielen: App anhalten, Volume leeren, Archiv hineinpacken, wieder starten, mit demselben `VH_DATA_KEY`.
+So ein Archiv enthält Namen und Anschriften im Klartext: so sorgfältig aufbewahren wie den Server.
