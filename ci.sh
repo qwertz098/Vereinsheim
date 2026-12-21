@@ -28,7 +28,7 @@ echo "== backend"
   uv sync --frozen --quiet
   uv run ruff check app tests
   uv run mypy
-  uv run pytest -q
+  uv run pytest -q -n auto   # pytest-xdist: one worker per core
   # licences of what the server ships (without the dev tools): a throwaway environment, like the image build
   UV_PROJECT_ENVIRONMENT="$tmp/server" uv sync --frozen --no-dev --quiet
   "$tmp/server/bin/python" ../scripts/check_licenses.py
