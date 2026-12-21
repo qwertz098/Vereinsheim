@@ -147,7 +147,7 @@ Unmittelbar bevor eine Nachricht hinausgeht, prüft Vereinsheim noch einmal, ob 
 
 Übungsleiter und Vorstand senden aus dem eigenen WhatsApp; Vereinsheim schickt nichts an Meta. Nach *Senden* listet die Nachricht alle, die per WhatsApp zu erreichen sind, mit **WhatsApp öffnen**: Auf dem Handy öffnet sich WhatsApp mit dem fertigen Text, nur noch senden. Beim Zurückkommen fragt die Seite *An … gesendet?*: *Ja, abhaken* hakt ab. *Nur noch offene* blendet die erledigten aus. Ein sehr langer Text passt nicht in den Link: dann erst kopieren (*Text kopieren*) und in jeden Chat einfügen. Für die eigene WhatsApp-Gruppe *Text kopieren* und dort einfügen.
 
-**Übungsleiter** kommen nicht in die Verwaltung (sie ist nur über VPN erreichbar). Sie senden künftig über ihren persönlichen Übungsleiter-Link an ihre eigenen Gruppen (mit den Anwesenheitslisten, Schritt 5), nur an Mitglieder und Eltern, die WhatsApp-Nachrichten zugestimmt haben.
+**Übungsleiter** kommen nicht in die Verwaltung (sie ist nur über VPN erreichbar). Sie senden über ihren persönlichen Übungsleiter-Link an ihre eigenen Gruppen (siehe *Anwesenheit*), nach denselben Regeln: WhatsApp nur an Mitglieder und Eltern, die WhatsApp-Nachrichten zugestimmt haben, Informationen nicht an Abbestellte.
 
 ### WhatsApp über die eigene Vereinsnummer
 
@@ -256,11 +256,11 @@ Texte entstehen in Markdown oder im visuellen Editor; *Text*, *Visuell* und *Vor
 
 Ansprechpartner von Bereichen und Übungsleiter oder Helfer von Gruppen können am Handy Neuigkeiten und Termine für ihre eigenen Bereiche schreiben:
 
-1. *Homepage › Übungsleiter*: Person wählen, Bereiche ankreuzen (nur die, in denen sie Ansprechpartner oder Übungsleiter ist), *Link erzeugen*. Den Link schicken oder den QR-Code zeigen; er ist nur einmal sichtbar.
-2. Der Übungsleiter öffnet den Link (`/editor`), schreibt einen Beitrag oder Termin, fügt Fotos hinzu, markiert die Personen seiner Gruppen und tippt *Zur Prüfung senden*.
+1. *Homepage › Übungsleiter*: Person wählen, Bereiche ankreuzen (nur die, in denen sie Ansprechpartner oder Übungsleiter ist), *Speichern*. Geschrieben wird über den persönlichen **Übungsleiter-Link** (derselbe Link wie für die Anwesenheitslisten, siehe *Anwesenheit*): Gibt es noch keinen, darunter *Link erzeugen*; schicken oder den QR-Code zeigen, er ist nur einmal sichtbar.
+2. Der Übungsleiter öffnet den Link (`/coach`), tippt auf *Website*, schreibt einen Beitrag oder Termin, fügt Fotos hinzu, markiert die Personen seiner Gruppen und tippt *Zur Prüfung senden*.
 3. *Homepage › Übersicht* zeigt, was wartet: *Veröffentlichen* oder *Zurückgeben* mit einem Hinweis, den der Übungsleiter sieht. Eine Entscheidung gilt für den Stand, den ihr gesehen habt: Hat der Übungsleiter inzwischen etwas geändert, neu laden und noch einmal entscheiden.
 
-Solange ein Beitrag wartet, kann der Übungsleiter ihn nicht ändern; *Zum Ändern zurückholen* macht ihn wieder zum Entwurf. Nach dem Veröffentlichen ändert nur noch die Redaktion. Ein Link hört auf zu funktionieren, wenn die Person austritt oder nirgends mehr Ansprechpartner oder Übungsleiter ist; *Link sperren* beendet ihn sofort. Ein Link hat Grenzen (offene Beiträge, Fotos je Beitrag, Fotos je Tag), damit ein verlorener Link wenig anrichten kann.
+Solange ein Beitrag wartet, kann der Übungsleiter ihn nicht ändern; *Zum Ändern zurückholen* macht ihn wieder zum Entwurf. Nach dem Veröffentlichen ändert nur noch die Redaktion. Der Website-Teil schließt sich, wenn die Person austritt oder in diesen Bereichen nicht mehr Ansprechpartner oder Übungsleiter ist; *Schreibt nicht mehr* beendet ihn sofort (der Link selbst öffnet weiter die Anwesenheitslisten; *Sperren* beendet ihn ganz). Ein Link hat Grenzen (offene Beiträge, Fotos je Beitrag, Fotos je Tag), damit ein verlorener Link wenig anrichten kann.
 
 ### Eigenes CSS
 
@@ -290,7 +290,7 @@ Wer in der Verwaltung arbeitet, hat ein eigenes Login und eine oder mehrere **Ro
 |---|---|
 | Vorstand | alles außer Sicherungen: Mitglieder (endgültig löschen nur der Vorstand), Beiträge, Vereinseinstellungen, Module, Verwaltungskonten |
 | Kasse | Beiträge, Beitragsläufe und SEPA-Dateien; ändert Bankdaten (IBAN, Kontoinhaber, Mandat); liest Mitglieder, Familien und Struktur |
-| Mitgliederverwaltung | Mitglieder (archivieren, nicht endgültig löschen), Familien, Struktur, Aufnahmeportal, Zustimmungen (später Dokumente) |
+| Mitgliederverwaltung | Mitglieder (archivieren, nicht endgültig löschen), Familien, Struktur, Aufnahmeportal, Zustimmungen (später Dokumente), Anwesenheitslisten und Übungsleiter-Links |
 | Nachrichten | E-Mails und WhatsApp (später); liest die Mitgliederliste, keine Bankdaten |
 | Homepage | die Homepage des Vereins: Seiten, Kalender, Neuigkeiten mit Fotos, Links für Übungsleiter; Namen von Mitgliedern nur zum Markieren und für Kontakte |
 | Sicherung | Sicherungen, Download aller Daten, Zurückspielen, Sicherungsschlüssel und Repository |
@@ -568,3 +568,42 @@ Die Tabelle, die die meisten Verbände einmal im Jahr abfragen (Bestandserhebung
 - Steuerzeichen (aus alten Daten) werden in Excel-Dateien weggelassen; neue Eingaben in Adress- und Kontofeldern lehnen sie ab.
 - Jeder Export steht im Prüfprotokoll mit den Namen der Filter und Spalten (und ob vollständige IBANs angefordert wurden), nie mit Werten oder Namen von Mitgliedern.
 - Eine Datei mit vollständigen IBANs enthält Bankdaten: auf einem verschlüsselten Laufwerk aufbewahren und löschen, wenn sie nicht mehr gebraucht wird.
+
+## Anwesenheit
+
+Unter **Anwesenheit** (Modul *Anwesenheitslisten*, standardmäßig an) hält der Verein fest, wer bei welchem Training war. Übungsleiter tragen am Handy über ihren persönlichen **Übungsleiter-Link** ein; Vorstand und Mitgliederverwaltung legen den Plan an, korrigieren Einträge und sehen Monat und Statistik.
+
+### Trainingsplan
+
+*Anwesenheit › Trainingsplan*: je Gruppe *Wöchentliche Einheit hinzufügen* mit Wochentag, Uhrzeit von–bis, Ort und erstem Tag (wahlweise dem letzten). Jede Woche hat dann eine geplante Einheit; von Hand muss nichts angelegt werden. **Pausen** (Ferien, gesperrte Halle) nehmen die geplanten Einheiten dieser Tage heraus, für eine Gruppe oder alle. Zeiten sind Uhrzeiten des Vereins: Eine Einheit um 18:00 bleibt um 18:00, wenn die Sommerzeit beginnt oder endet.
+
+### Wer auf einer Liste steht
+
+Auf der Liste einer Einheit stehen die Mitglieder der Gruppe **an diesem Tag**: zuerst Übungsleiter und Helfer, dann die Teilnehmer. Wer am 10. in die Gruppe kommt, steht ab dem 10. auf den Listen; wessen Gruppenzugehörigkeit endete, steht auf späteren Listen nicht mehr, bleibt aber auf den Listen der Tage, an denen er da war. Ausgetretene stehen nur bis zu ihrem letzten Tag auf Listen.
+
+### Der Übungsleiter-Link
+
+*Anwesenheit › Übungsleiter-Links* zeigt die Übungsleiter und Helfer von heute (und wer für die Website schreibt). *Link erzeugen* macht den persönlichen Link, wahlweise mit einer **PIN** aus 4 bis 8 Ziffern, die das Handy bei jedem neuen Start abfragt; QR-Code zeigen oder Link schicken, er ist nur einmal sichtbar. Ein Link gilt für alle Gruppen, die die Person **heute** leitet: Endet ihre Rolle als Übungsleiter oder Helfer, gilt der Link nicht mehr, und er gilt wieder, wenn sie wieder eine Rolle bekommt. *Neuer Link* ersetzt den Link (der alte gilt nicht mehr), *Sperren* beendet ihn sofort, *PIN* setzt, ändert oder entfernt die PIN. Nach fünf falschen PINs wartet der Link 15 Minuten.
+
+Am Handy öffnet der Übungsleiter den Link einmal und legt die Seite auf den Startbildschirm: Sie öffnet dann wie eine App (*Von diesem Gerät entfernen* vergisst den Link). Die Teile:
+
+- **Anwesenheit:** die Einheiten von heute und den letzten Tagen, dazu die kommende Woche. Einheit antippen, dann je Person *A* (anwesend), *E* (entschuldigt) oder *F* (gefehlt); *Alle übrigen anwesend* füllt den Rest; *Speichern*. Übungsleiter tragen für **heute und 3 Tage zurück** ein (Einstellung); Älteres korrigiert nur der Vorstand. *Einheit absagen* markiert eine Einheit als ausgefallen. *Einheit hinzufügen* legt ein Spiel oder Zusatztraining für heute an, wenn der Verein es erlaubt (Einstellung).
+- **Kein Netz** in der Halle: *Speichern* behält den Eintrag auf dem Handy und sendet ihn, sobald es Verbindung gibt (die Seite zeigt, wie viele Einträge warten). Auf dem Handy liegen nur Gruppe, Tag, Mitgliedsnummern und die Häkchen, nie Namen; doppelt gesendet schadet nicht.
+- **Kontakte:** das Adressbuch der eigenen Gruppen. Namen sehen Übungsleiter immer; **Telefon und E-Mail** (auch von Eltern und Notfallkontakten) nur von Mitgliedern, die der Zustimmung *Kontaktdaten für Übungsleiter* zugestimmt haben (unter *Anwesenheit › Einstellungen* wählen oder veröffentlichen; ohne sie: nur Namen). *Aufs Handy* speichert eine Person, *Alle aufs Handy* die Gruppe als Kontaktdatei (vCard). Adressen, Geburtstage und Bankdaten werden nie gezeigt.
+- **Nachricht:** an die eigenen Gruppen (und deren Eltern), als *Information* oder *Vereinspflicht*, per E-Mail und/oder WhatsApp. Es gelten dieselben Regeln wie für den Vorstand: WhatsApp nur an die, die zugestimmt haben, Informationen nicht an Abbestellte. Der Übungsleiter sieht Namen und wer nicht erreicht wird, nicht die Adressen. Ohne WhatsApp-Nummer des Vereins sendet er vom eigenen Handy, ein Tippen je Person. Höchstens 10 Nachrichten am Tag je Link; jede Nachricht steht im Nachrichtenprotokoll des Vorstands.
+- **Statistik:** die eigenen Einheiten und Stunden je Monat und je Gruppe, wie oft jedes Mitglied da war.
+- **Website:** wenn die Person für die Website schreibt (siehe *Homepage › Übungsleiter schreiben mit*).
+
+### Monat, Korrekturen und Export
+
+*Anwesenheit › Monat*: Gruppe und Monat wählen. Die Tabelle zeigt Personen mal Einheiten (✓ anwesend, e entschuldigt, ✗ gefehlt, · an dem Tag nicht in der Gruppe) mit Summen; *Excel* und *CSV* laden sie herunter. Eine Einheit antippen, um sie an jedem Tag zu korrigieren, Zeiten oder Ort zu ändern, sie abzusagen oder doch stattfinden zu lassen; *Einheit hinzufügen* legt eine einzelne an. Wird eine erfasste Einheit gelöscht, erscheint eine geplante wieder als geplant.
+
+### Statistik
+
+*Anwesenheit › Statistik*: je Jahr die Stunden jedes Übungsleiters und Helfers je Monat (Einheiten, in denen er als anwesend eingetragen ist; Grundlage der späteren Übungsleiter-Abrechnung) und je Gruppe die gehaltenen und ausgefallenen Einheiten, die durchschnittlich Anwesenden und die Anwesenheit jedes Mitglieds.
+
+### Gut zu wissen
+
+- **Wird ein Mitglied gelöscht**, bleibt seine Anwesenheit ohne Namen („(gelöschte Person)“), damit Zählungen und Stunden vergangener Einheiten stimmen. **Eine Gruppe mit Anwesenheit** lässt sich nicht löschen; beendet stattdessen die Gruppenzugehörigkeiten ihrer Mitglieder.
+- Jeder Eintrag steht im Prüfprotokoll mit dem, der ihn gemacht hat (Verwaltung oder Übungsleiter-Link), nie mit Namen.
+- Das Modul lässt sich unter *Einstellungen › Module* ausschalten; seine Daten bleiben. Ist es aus, öffnen Übungsleiter-Links nur den Website-Teil.

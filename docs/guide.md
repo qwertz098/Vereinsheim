@@ -147,7 +147,7 @@ Right before each message goes out, Vereinsheim checks again whether the person 
 
 Coaches and the board send from their own WhatsApp; Vereinsheim sends nothing to Meta. After *Send*, the message lists everyone to reach by WhatsApp with **Open WhatsApp**: on the phone it opens WhatsApp with the text filled in, you only press send. When you come back, the page asks *Sent to …?*: *Yes, tick off* ticks them off. *Only those still open* hides the ones done. A very long text does not fit into the link: then copy it first (*Copy text*) and paste it in each chat. For your own WhatsApp group, *Copy text* and paste it there.
 
-**Coaches** do not reach the administration (it is only open over VPN). They will send to their own groups through their personal coach link (with the attendance lists, step 5), only to members and parents who agreed to WhatsApp messages.
+**Coaches** do not reach the administration (it is only open over VPN). They send to their own groups through their personal coach link (see *Attendance*), by the same rules: WhatsApp only to members and parents who agreed to WhatsApp messages, information not to who unsubscribed.
 
 ### WhatsApp over the club's own number
 
@@ -256,11 +256,11 @@ Texts are written in Markdown or in the visual editor; *Text*, *Visual* and *Pre
 
 Contact persons of departments and coaches or helpers of groups can write news and dates for their own departments on their phone:
 
-1. *Website › Coaches*: choose the person, tick the departments (only those where they are contact person or coach), *Make link*. Send the link or show the QR code; it is shown only once.
-2. The coach opens the link (`/editor`), writes a post or a date, adds photos and tags the people of their groups, and taps *Send for review*.
+1. *Website › Coaches*: choose the person, tick the departments (only those where they are contact person or coach), *Save*. They write through their personal **coach link** (the same link as for the attendance lists, see *Attendance*): if they have none yet, *Make link* below; send it or show the QR code, it is shown only once.
+2. The coach opens the link (`/coach`), taps *Website*, writes a post or a date, adds photos and tags the people of their groups, and taps *Send for review*.
 3. *Website › Overview* shows what waits: *Publish*, or *Send back* with a note the coach sees. A decision applies to the version you saw: if the coach changed something meanwhile, reload and decide again.
 
-While a contribution waits, the coach cannot change it; *Take back to change* makes it a draft again. Once published, only the editors change it. A link stops working when the person leaves the club or is no longer contact person or coach anywhere; *Stop link* ends it at once. A link has limits (open contributions, photos per post, photos per day), so a lost link cannot do much.
+While a contribution waits, the coach cannot change it; *Take back to change* makes it a draft again. Once published, only the editors change it. The website part closes when the person leaves the club or is no longer contact person or coach in those departments; *No longer writes* ends it at once (the link itself still opens the attendance lists; *Block* stops it entirely). A link has limits (open contributions, photos per post, photos per day), so a lost link cannot do much.
 
 ### Own CSS
 
@@ -290,7 +290,7 @@ Everyone who works in the administration has their own login and one or more **r
 |---|---|
 | Board | everything except backups: members (deleting members for good only the board), fees, settings of the club, modules, administrator accounts |
 | Treasurer | fees, fee runs and SEPA files; changes bank data (IBAN, account holder, mandate); reads members, families and structure |
-| Membership | members (archive, not delete for good), families, structure, sign-up portal, consents (and documents later) |
+| Membership | members (archive, not delete for good), families, structure, sign-up portal, consents (and documents later), attendance lists and coaches' links |
 | Messages | e-mails and WhatsApp (later); reads the member list, no bank data |
 | Website | the club's website: pages, calendar, news with photos, coaches' links; members' names only to tag photos and choose contacts |
 | Backup | backups, downloads of all data, restore, backup key and repository |
@@ -563,3 +563,42 @@ The table most federations ask for once a year (Bestandserhebung of the Landessp
 - Control characters (from old data) are left out of Excel files; new entries refuse them in address and account fields.
 - Every export is in the audit log with the names of the filters and columns (and whether full IBANs were asked for), never with the values or names of members.
 - A file with full IBANs holds bank data: keep it on an encrypted drive and delete it when it is no longer needed.
+
+## Attendance
+
+Under **Attendance** (module *Attendance lists*, on by default) the club keeps who was at which training. Coaches enter it on their phone through their personal **coach link**; the board and the membership role set up the plan, correct entries and see the month and the statistics.
+
+### Training plan
+
+*Attendance › Training plan*: per group, *Add weekly session* with weekday, time from–to, place and the first day (optionally the last). Every week then has a planned session; nothing has to be created by hand. **Breaks** (holidays, the hall closed) take the planned sessions of those days out, for one group or all. Times are the club's clock times: a session at 18:00 stays at 18:00 when summer time begins or ends.
+
+### Who is on a list
+
+The list of a session holds the members of the group **on that day**: coaches and helpers first, then the participants. Someone who joins the group on the 10th is on the lists from the 10th; someone whose group membership ended is no longer on later lists, but stays on the lists of the days they were there. Members who left the club are on lists only until their last day.
+
+### The coach link
+
+*Attendance › Coach links* lists today's coaches and helpers (and who writes for the website). *Make link* makes the personal link, optionally with a **PIN** of 4 to 8 digits that the phone asks for on every new start; show the QR code or send the link, it is shown only once. One link covers every group the person leads **today**: when their coach or helper role ends, the link stops working, and it works again when they get a role back. *New link* replaces the link (the old one stops), *Block* stops it at once, *PIN* sets, changes or removes the PIN. After five wrong PINs the link waits 15 minutes.
+
+On the phone the coach opens the link once and adds the page to the home screen: it then opens like an app (*Remove from this device* forgets the link). The parts:
+
+- **Attendance:** today's and the last days' sessions, and the coming week. Tap a session, then per person *P* (present), *E* (excused) or *A* (absent); *Everybody else present* fills the rest; *Save*. Coaches enter for **today and 3 days back** (setting); older entries only the board corrects. *Cancel session* marks a session as cancelled. *Add a session* adds a match or extra training for today, if the club allows it (setting).
+- **No network** in the gym: *Save* keeps the entry on the phone and sends it as soon as there is a connection (the page says how many entries wait). The phone keeps only group, day, member numbers and the ticks, never names; sending twice does no harm.
+- **Contacts:** the address book of the own groups. Coaches always see the names; **phone and e-mail** (also of parents and emergency contacts) only of members who agreed to the consent *Contact details for coaches* (choose or publish it under *Attendance › Settings*; without it: names only). *To the phone* saves a person, *All to the phone* the group as a contact file (vCard). Addresses, birthdays and bank data are never shown.
+- **Message:** to the own groups (and their parents), as *Information* or *Club duty*, by e-mail and/or WhatsApp. The same rules as for the board: WhatsApp only to who agreed, information not to who unsubscribed. The coach sees names and who is not reached, not the addresses. Without a club WhatsApp number the coach sends from their own phone, one tap per person. At most 10 messages a day per link; every message is in the board's message log.
+- **Statistics:** the own sessions and hours per month, and per group how often each member was there.
+- **Website:** if the person writes for the website (see *Website › Coaches write along*).
+
+### Month, corrections and export
+
+*Attendance › Month*: choose the group and the month. The table shows people by sessions (✓ present, e excused, ✗ absent, · not in the group on that day) with sums; *Excel* and *CSV* download it. Tap a session to correct it on any day, change its times or place, cancel it or hold it after all; *Add a session* adds a single one. Deleting a recorded session brings a planned one back as planned.
+
+### Statistics
+
+*Attendance › Statistics*: per year the hours of each coach and helper by month (sessions they were entered as present in; the base of the coach payments later) and per group the sessions held and cancelled, the average present and each member's attendance.
+
+### Good to know
+
+- **Deleting a member** keeps their attendance without the name ("(deleted person)"), so counts and hours of past sessions stay right. **A group with attendance** cannot be deleted; end its members' group memberships instead.
+- Every entry is in the audit log with who made it (an administrator or a coach link), never with names.
+- The module can be switched off under *Settings › Modules*; its data stays. With it off, coach links open only the website part.

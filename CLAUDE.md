@@ -44,6 +44,11 @@ where it deviates (with the reason). The plan (German) is `docs/PLAN.md`, decisi
   job, final deletion (right `members.delete`, board, typed name) through the forget hooks; a module from another
   branch registers its own with `archive.on_forget`. Fee runs keep deleted people until their own retention ends
   (`app/feeforget.py`).
+- **Attendance:** module "attendance" in `backend/app/attendance/` (tables in `schema.py`, appended to migration 1;
+  pure plan rules in `plan.py`; texts in `messages.py`; right "attendance"). The coach's personal link is general
+  (`app/coachlinks.py`, kind "coach", `/coach#<token>`, tag/right "coaches") and also opens the website part
+  (`homepage/coach.py`); the coach page is `frontend/src/views/coach/` and installs as an app (`app/pwa.py`,
+  `frontend/public/coach-sw.js`, offline queue `src/coachQueue.ts`).
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in

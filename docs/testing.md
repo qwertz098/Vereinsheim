@@ -360,6 +360,28 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Review 11/12: archive list with mailbox and one department query; duplicates of archived members marked | `test_archive::test_archive_list_shows_the_mailbox_and_one_query_for_departments`, `test_duplicates_of_archived_members_are_marked` |
 | Review 8: header one row from 1000 px; archive page on the phone | `frontend/e2e/app.spec.ts` ("no sideways scrolling …", archive page) |
 
+### Attendance lists (step 5)
+
+No review yet; what the step's task asked for, each with its test.
+
+| Requirement | Test |
+|---|---|
+| Plan rules: weekdays, end date, breaks per group or all, wall-clock times over summer time, sessions past midnight | `test_attendance::test_plan_days_breaks_and_lengths`, `test_summer_time_keeps_the_clock`, `test_breaks_cancel_planned_sessions` |
+| A session's list is the group of that day (first day in, day after leaving out, left the club), entered people stay | `test_attendance::test_list_follows_group_membership_of_the_day` |
+| Board corrects any day, times and notes; month table; ad-hoc sessions; no attendance ahead | `test_attendance::test_board_corrects_any_day_and_month_table`, `test_list_follows_group_membership_of_the_day` |
+| Export defused (CSV apostrophe, XLSX text cells) | `test_attendance::test_export_is_defused` |
+| Coach link: own groups only, today and `back_days` back, names only, no times changed, own sessions per setting | `test_attendance::test_coach_link_window_and_own_groups` |
+| Ended coach role, left club, blocked or renewed link: invalid; hashes only | `test_attendance::test_link_ends_with_the_role_and_is_blocked_and_renewed` |
+| PIN asked, 5 wrong then 429 (also for the right one), stored salted | `test_attendance::test_pin_and_its_throttle` |
+| Offline queue: sent twice without doubles; a phone's key reused for another day refused; one item per session | `test_attendance::test_offline_queue_sends_twice_without_doubles`, `frontend/src/coachQueue.test.ts` |
+| Address book by consent (also guardians), vCard escaped, topic unset: names only | `test_attendance::test_address_book_follows_consent`, `test_vcard_escapes` |
+| Messages to own groups only, opt-out and WhatsApp consent respected, no addresses, limit per day, module off | `test_attendance::test_coach_messages_reach_own_groups_by_consent` |
+| Hours per month and attendance rates | `test_attendance::test_statistics_hours_and_rates` |
+| Deleting a member keeps attendance nameless; a group with attendance is not deleted | `test_attendance::test_deleting_keeps_attendance_without_the_name` |
+| Module off; the coach link then opens only the website part; rights of roles (homepage role makes links only without attendance) | `test_attendance::test_module_off`, `test_rights`, `test_registry` (tags `attendance`, `coaches`) |
+| Coach page installable (manifest only on /coach) | `test_attendance::test_coach_page_installs_as_an_app` |
+| Coach page at 390 px: enter, contacts, message, statistics; the token leaves the address and stays on the device | `frontend/e2e/app.spec.ts` ("the coach's link on the phone") |
+
 ### Documentation site
 
 | Finding | Test |

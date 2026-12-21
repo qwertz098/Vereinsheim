@@ -26,7 +26,7 @@ Demo zeigt diesen Hinweis auf jeder Seite.
   zeigen zuerst den Hinweis „Das ist eine Demo, bitte nichts Echtes eingeben“, der bestätigt werden muss. Angenommen
   werden nur die erfundenen IBANs der Demo (Mitglieder, Anmeldungen, Mitgliederimport, Gläubigerkonto des Vereins).
   Name, Kurzname und Logo des Vereins bleiben; die Farben lassen sich ändern. Neue persönliche Links (Anmeldung,
-  Zustimmung, Kündigung, Postfach-Passwort, Übungsleiter-Links der Website) werden abgelehnt; die angelegten
+  Zustimmung, Kündigung, Postfach-Passwort, Übungsleiter-Links) werden abgelehnt; die angelegten
   funktionieren. Auf der Website lassen sich Layout und Schriften ändern, nicht aber eigenes CSS, die Texte des
   Titelbilds und die Beschreibung. Suchmaschinen bleiben
   draußen (`robots.txt`, `X-Robots-Tag: noindex`).
@@ -53,7 +53,9 @@ Anmeldungen, die auf den Vorstand warten, und ein offener Anmeldelink, Zustimmun
 Kündigung, ein ehemaliges Mitglied, zwei Nachrichten und für das Mail-Modul Funktionsadressen (Vorstand, Kasse, je
 Bereich eine) und ein Verteiler (keine Postfächer: Die Demo hat keinen Mailserver) sowie eine Website im Layout
 „klassisch“: Startseite, Verein und Vorstand, je Bereich eine Seite, ein Kalender mit drei Terminen und ein Blog mit
-zwei Beiträgen (Fotos zeigen nur Landschaften, keine Menschen) und ein Übungsleiter-Link. Die Farben sind die des
+zwei Beiträgen (Fotos zeigen nur Landschaften, keine Menschen) und ein Übungsleiter-Link, dazu Anwesenheitslisten:
+ein Wochenplan für jede Gruppe, eine Pause, etwa ein Monat Anwesenheit und die Zustimmung für das Adressbuch der
+Übungsleiter. Die Farben sind die des
 Demo-Vereins, das Logo ist das Vereinsheim-Zeichen in diesen Farben.
 
 Alles ist erfunden: Adressen in erfundenen Orten, E-Mail-Adressen unter `example.org`, Handynummern aus Ofcoms Bereich
