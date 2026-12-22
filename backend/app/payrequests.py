@@ -324,40 +324,44 @@ class RunNotFinal(Exception):
 
 
 class PaidMeanwhile(Exception):
-    """A queued reminder's claim has been paid (or settled) meanwhile: the e-mail must not go out."""
+    """A queued request's or reminder's claim has been paid (or settled) meanwhile: it must not go out."""
 
 
-def reminder_args(s: Session, item: FeeItem, level: int) -> tuple[int, str]:
-    """What a reminder of `level` asks for now (the open amount) and by when (as recorded with the reminder).
-    Raises PaidMeanwhile when nothing is owed any more."""
+def open_of(s: Session, item_id: int) -> int:
+    """What is owed on a claim now; 0 when nothing is (paid, settled, or not owed yet)."""
     from .payments import core
+
+    state = core.claim(s, item_id)
+    return max(state.open_cents, 0) if state.state in core.OWED else 0
+
+
+def _reminder_due(s: Session, item: FeeItem, level: int, message_id: int) -> str:
+    """The day to pay by of the reminder sent with this message (a later one may name another day)."""
     from .payments.models import PaymentReminder
 
-    state = core.claim(s, item.id)
-    if state.state not in core.OWED or state.open_cents <= 0:
-        raise PaidMeanwhile()
-    due = s.scalar(select(PaymentReminder.due_on).where(PaymentReminder.item_id == item.id,
-                                                        PaymentReminder.level == level)
-                   .order_by(PaymentReminder.id.desc()).limit(1))
-    return state.open_cents, due or ""
+    return s.scalar(select(PaymentReminder.due_on).where(
+        PaymentReminder.item_id == item.id, PaymentReminder.level == level,
+        PaymentReminder.message_id == message_id).order_by(PaymentReminder.id.desc()).limit(1)) or ""
 
 
-def _request(s: Session, item_id: int, lang: str, level: int, f: FeeSettings | None = None,
+def _request(s: Session, item_id: int, lang: str, level: int, message_id: int, f: FeeSettings | None = None,
              head: Letterhead | None = None) -> Request:
     """One payment request (or reminder, `level` 1 or 2) for a message in the recipient's language. Raises RunNotFinal
-    if the run was cancelled meanwhile, PaidMeanwhile if a reminded claim is settled."""
+    if the run was cancelled meanwhile, PaidMeanwhile if the claim is settled; asks for what is still open."""
     item = s.get(FeeItem, item_id)
     run = s.get(FeeRun, item.run_id) if item else None
     if item is None or run is None:
         raise NotFound()
     if run.status != "final":
         raise RunNotFinal()
+    owed = open_of(s, item.id)
+    if not owed:
+        raise PaidMeanwhile()
     lang = lang if lang in LANGUAGES else "en"
     if level:
-        open_cents, due_on = reminder_args(s, item, level)
-        return build(s, run, item, lang, f, head, payer_language=False, level=level, open_cents=open_cents,
-                     due_on=due_on)
-    return build(s, run, item, lang, f, head, payer_language=False)
+        due_on = _reminder_due(s, item, level, message_id)
+        return build(s, run, item, lang, f, head, payer_language=False, level=level, open_cents=owed, due_on=due_on)
+    return build(s, run, item, lang, f, head, payer_language=False, open_cents=owed)
 
 
 def _subject(r: Request) -> str:
@@ -370,10 +374,15 @@ def _lines(r: Request, name: str) -> list[str]:
     lang, own = r.lang, r.head.own
     amount = money.format_amount(r.open_cents, r.run.currency, lang)
     due = shown(r.due, lang) if r.due else ""
+    # a request names the whole claim and what was paid already, a reminder what is still open
+    whole = amount if r.level else money.format_amount(r.item.amount_cents, r.run.currency, lang)
     lines = [own("pr_mail_hello", lang, name=name), "",
              own(f"pr_mail_reminder{r.level}" if r.level else "pr_mail_fees", lang, period=_period(r.run, lang),
-                 names=_names(r.item), amount=amount, due=due), "",
+                 names=_names(r.item), amount=whole, due=due), "",
              text_of("pr_cash_intro" if r.method == "cash" else "pr_transfer_intro", lang, amount, due), ""]
+    if not r.level and r.open_cents != r.item.amount_cents:
+        paid = money.format_amount(r.item.amount_cents - r.open_cents, r.run.currency, lang)
+        lines[3:3] = [f"{text_of('pr_paid_already', lang)}: {paid}"]
     if r.method == "transfer":
         if not r.account.usable:
             lines.append(text_of("pr_no_account", lang))
@@ -391,11 +400,11 @@ def _lines(r: Request, name: str) -> list[str]:
     return lines
 
 
-def mail(s: Session, item_id: int, lang: str, name: str, level: int = 0) -> tuple[str, str, list[tuple[str, str,
-                                                                                                     bytes]]]:
+def mail(s: Session, item_id: int, lang: str, name: str, level: int = 0,
+         message_id: int = 0) -> tuple[str, str, list[tuple[str, str, bytes]]]:
     """The e-mail of one payment request or reminder: subject, text and attachments (PDF, and the QR code as PNG).
     Raises what `_request` raises."""
-    r = _request(s, item_id, lang, level)
+    r = _request(s, item_id, lang, level, message_id)
     lang = r.lang
     lines = [*_lines(r, name), "", text_of("pr_mail_attached", lang)]
     files: list[tuple[str, str, bytes]] = []
@@ -407,11 +416,11 @@ def mail(s: Session, item_id: int, lang: str, name: str, level: int = 0) -> tupl
     return _subject(r), "\n".join(lines), files
 
 
-def whatsapp(s: Session, item_id: int, lang: str, name: str, level: int = 0, f: FeeSettings | None = None,
-             head: Letterhead | None = None) -> str:
+def whatsapp(s: Session, item_id: int, lang: str, name: str, level: int = 0, message_id: int = 0,
+             f: FeeSettings | None = None, head: Letterhead | None = None) -> str:
     """The WhatsApp text of one payment request or reminder (the subject in bold above it). Raises what `_request`
     raises."""
-    r = _request(s, item_id, lang, level, f, head)
+    r = _request(s, item_id, lang, level, message_id, f, head)
     return messages.whatsapp_text(_subject(r), "\n".join(_lines(r, name)))
 
 
@@ -669,6 +678,7 @@ class RecipientRow(Out):
     whatsapp: list[str]  # the numbers WhatsApp reaches (who agreed to it: the payer, those contacts)
     sent: int  # e-mails and WhatsApp messages of this request sent, being sent or waiting to be sent
     by_hand: int  # of these, still to be sent from one's own WhatsApp
+    settled: bool  # paid (or settled) already: not asked any more
 
 
 class RequestsOverview(Out):
@@ -676,10 +686,13 @@ class RequestsOverview(Out):
     qr: QrKind  # the QR code transfer requests get
     email_ready: bool  # module "messages" on and a mail server set up
     may_send: bool  # the caller may send messages (right "messages")
+    # all counts are of payers who still owe something
+    by_email: int  # payers somebody can be reached for by e-mail
     without_email: int  # payers nobody can be reached for by e-mail: print their request
     not_sent: int  # payers with an address who have not been sent one yet
     whatsapp_mode: messages.WhatsAppMode  # links: from one's own phone; api: over the club's number
     whatsapp_ready: bool  # module "messages" on, and the club's number set up if it is used
+    by_whatsapp: int  # payers somebody can be reached for by WhatsApp
     without_whatsapp: int  # payers nobody can be reached for by WhatsApp
     whatsapp_not_sent: int  # payers WhatsApp reaches who have not been sent one yet (by either way)
 
@@ -687,9 +700,23 @@ class RequestsOverview(Out):
 SendWay = Literal["email", "whatsapp"]
 
 
-def _reachable(s: Session, payer_id: int, lang: str, way: SendWay = "email") -> list[messages.Person]:
-    people, _ = messages.resolve(s, messages.Audience(kind="members", ids=[payer_id]), way, "duty", lang)
-    return [x for x in people if (x.email if way == "email" else x.whatsapp)]
+def _people(s: Session, payer_id: int | None, lang: str) -> list[messages.Person]:
+    """The payer and the contacts who receive club messages, with the addresses of both ways; nobody for an archived
+    payer (archived members get no messages: print theirs)."""
+    payer = s.get(Member, payer_id) if payer_id else None
+    if payer is None or payer.archived_on is not None:
+        return []
+    return messages.resolve(s, messages.Audience(kind="members", ids=[payer.id]), "both", "duty", lang)[0]
+
+
+def _addresses(people: list[messages.Person], way: SendWay) -> dict[str, tuple[str, messages.Person]]:
+    """Each address once, with the first person behind it."""
+    out: dict[str, tuple[str, messages.Person]] = {}
+    for x in people:
+        address = x.email if way == "email" else x.whatsapp
+        if address:
+            out.setdefault(address.lower(), (address, x))
+    return out
 
 
 SENT_STATES = ("sent", "sending", "pending", "demo", "done")
@@ -697,11 +724,12 @@ BY_HAND_STATES = ("open", "opened")  # listed to be sent from one's own WhatsApp
 
 
 def _sent(s: Session, item_ids: list[int]) -> dict[int, tuple[int, int]]:
-    """Per item: messages sent or on their way, and how many of them wait to be sent by hand (as long as the person
-    may still get them)."""
+    """Per item: requests (no reminders) sent or on their way, and how many of them wait to be sent by hand (as long
+    as the person may still get them)."""
     out: dict[int, tuple[int, int]] = {}
-    for r in s.scalars(select(MessageRecipient).where(MessageRecipient.fee_item_id.in_(item_ids),
-                                                      MessageRecipient.status.in_(SENT_STATES + BY_HAND_STATES))):
+    for r in s.scalars(select(MessageRecipient).join(Message).where(
+            MessageRecipient.fee_item_id.in_(item_ids), Message.reminder_level == 0, Message.purpose == "",
+            MessageRecipient.status.in_(SENT_STATES + BY_HAND_STATES))):
         by_hand = r.status in BY_HAND_STATES
         if r.fee_item_id is None or (by_hand and messages.still_reaches(s, r, "duty")):
             continue
@@ -728,18 +756,21 @@ def check_way(s: Session, ctx: Context, way: SendWay) -> messages.MessageSetting
 def add_recipients(s: Session, m: Message, item: FeeItem, way: SendWay, lang: str) -> int:
     """Everyone who gets the message of one claim (the payer, contacts who receive club messages), each address once;
     returns how many. WhatsApp without a club number is listed to be sent by hand."""
-    seen: set[str] = set()
-    for x in _reachable(s, item.payer_member_id or 0, lang, way):
-        address = x.email if way == "email" else x.whatsapp
-        if address.lower() in seen:
-            continue
-        seen.add(address.lower())
+    found = _addresses(_people(s, item.payer_member_id, lang), way)
+    for address, x in found.values():
         s.add(MessageRecipient(message_id=m.id, member_id=x.member_id, contact_id=x.contact_id, name=x.name,
                                channel=way, address=address, lang=x.lang,
                                status="open" if way == "whatsapp" and m.whatsapp_mode == "links" else "pending",
                                people=json.dumps([x.key]), as_member=x.contact_id is None,
                                about=", ".join(x.about) if x.contact_id else "", fee_item_id=item.id))
-    return len(seen)
+    return len(found)
+
+
+def owing(s: Session, items: list[FeeItem]) -> set[int]:
+    """The items something is still owed on."""
+    from .payments import core
+
+    return {c.item.id for c in core.claims(s, items) if c.state in core.OWED and c.open_cents > 0}
 
 
 def _may_send(ctx: Context) -> bool:
@@ -756,22 +787,31 @@ def fee_run_requests_overview(ctx: Context, p: RunRef) -> RequestsOverview:
     run = _final(s, p.id)
     items = _request_items(s, run)
     sent = _sent(s, [i.id for i in items])
-    rows = [RecipientRow(item_id=i.id, payer_name=i.payer_name, amount_cents=i.amount_cents, method=_method(i),
-                         emails=[x.email for x in _reachable(s, i.payer_member_id or 0, ctx.lang)],
-                         whatsapp=[f"+{x.whatsapp}" for x in _reachable(s, i.payer_member_id or 0, ctx.lang,
-                                                                        "whatsapp")],
-                         sent=sent.get(i.id, (0, 0))[0], by_hand=sent.get(i.id, (0, 0))[1]) for i in items]
+    owed = owing(s, items)
+    rows = []
+    for i in items:
+        people = _people(s, i.payer_member_id, ctx.lang)
+        n, by_hand = sent.get(i.id, (0, 0))
+        settled = i.id not in owed
+        rows.append(RecipientRow(
+            item_id=i.id, payer_name=i.payer_name, amount_cents=i.amount_cents, method=_method(i),
+            emails=[a for a, _ in _addresses(people, "email").values()],
+            whatsapp=[f"+{a}" for a, _ in _addresses(people, "whatsapp").values()],
+            sent=n - by_hand if settled else n, by_hand=0 if settled else by_hand, settled=settled))
+    due = [r for r in rows if not r.settled]
     on = modules.enabled(s).get("messages", False)
     cfg = messages.sending_settings(s)
     return RequestsOverview(items=rows, qr=qr_kind(run.currency, club_account(s, fee_settings(s))),
                             email_ready=bool(on and messages.email_ready(cfg)),
-                            may_send=_may_send(ctx), without_email=sum(1 for r in rows if not r.emails),
-                            not_sent=sum(1 for r in rows if r.emails and not r.sent),
+                            may_send=_may_send(ctx), by_email=sum(1 for r in due if r.emails),
+                            without_email=sum(1 for r in due if not r.emails),
+                            not_sent=sum(1 for r in due if r.emails and not r.sent),
                             whatsapp_mode=cfg.whatsapp_mode,
                             whatsapp_ready=bool(on and (cfg.whatsapp_mode == "links"
                                                         or messages.whatsapp_api_ready(cfg))),
-                            without_whatsapp=sum(1 for r in rows if not r.whatsapp),
-                            whatsapp_not_sent=sum(1 for r in rows if r.whatsapp and not r.sent))
+                            by_whatsapp=sum(1 for r in due if r.whatsapp),
+                            without_whatsapp=sum(1 for r in due if not r.whatsapp),
+                            whatsapp_not_sent=sum(1 for r in due if r.whatsapp and not r.sent))
 
 
 class SendIn(In):
@@ -794,7 +834,8 @@ class SendOut(Out):
          "opted out of information). By e-mail in the background: each recipient gets their own amount, reference and "
          "PDF, and the QR code as a picture. By WhatsApp as a text with amount, day to pay by, account and reference, "
          "to those who agreed to it: over the club's number in the background, else listed in the message to send from "
-         "one's own phone. Payers already sent one by either way are left out unless again is true. Needs the module "
+         "one's own phone. Payers who owe nothing any more are left out, and those already sent one (or listed for it) "
+         "by either way unless again is true. Needs the module "
          "\"Messages\" (for e-mail with a mail server), and the right to send messages too.", input=SendIn,
          output=SendOut, method="POST", path="/fees/runs/{id}/requests/send", tag="fees")
 def fee_run_requests_send(ctx: Context, p: SendIn) -> SendOut:
@@ -803,6 +844,10 @@ def fee_run_requests_send(ctx: Context, p: SendIn) -> SendOut:
     run = _final(s, p.id)
     items = _request_items(s, run, p.item_ids)
     cfg = check_way(s, ctx, p.way)
+    owed = owing(s, items)
+    items = [i for i in items if i.id in owed]
+    if not items:
+        raise CommandError("payment_nothing_open", 409)
     skipped = 0
     if not p.again:
         sent = _sent(s, [i.id for i in items])

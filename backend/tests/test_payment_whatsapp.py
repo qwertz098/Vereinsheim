@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from app import db, messages, worker
-from app.models import MessageRecipient
+from app import db, demoguard, messages, worker
+from app.models import Message, MessageRecipient
 
 from .test_currency import CH_CLUB, chf_club, final_run
 from .test_messages import WA_TOKEN, FakeSmtp, fakes, setup_mail  # noqa: F401
@@ -151,7 +151,7 @@ def test_not_offered_any_more_once_settled_withdrawn_or_cancelled(admin, run):
     assert r.status_code == 200, r.text
     anna = rows(detail(admin, mid))["Anna Muster"]
     assert (anna["status"], anna["error"], anna["text"]) == ("skipped", "paid_meanwhile", "")
-    assert tick(admin, mid, got["Anna Muster"]).json()["code"] == "recipient_gone"
+    assert tick(admin, mid, got["Anna Muster"]).json()["code"] == "request_settled"
     cleo = got["Cleo Muster"]
     r = admin.patch(f"{API}/members/{cleo['member_id']}", json={"whatsapp_on": None})
     assert r.status_code == 200, r.text
@@ -234,3 +234,182 @@ def test_a_deleted_member_leaves_no_text(admin, run):
         messages.forget_member(s, row.member_id)
     d = detail(admin, sent["message_id"])
     assert "Anna" not in json.dumps(d) and sum(1 for r in d["recipients"] if r["text"]) == 1
+
+
+# --- findings of the review (Fable, 2026-12-22) -----------------------------------------------------------------------
+
+def pay(admin, item_id, cents):
+    r = admin.post(f"{API}/payments/claims/{item_id}/payments", json={"amount_cents": cents})
+    assert r.status_code == 200, r.text
+
+
+def held(monkeypatch):
+    """Jobs made now wait until the returned function is called."""
+    items: list[int] = []
+    real = worker._put
+    monkeypatch.setattr(worker, "_put", items.append)
+
+    def go():
+        monkeypatch.setattr(worker, "_put", real)
+        for i in items:
+            worker._put(i)
+        assert worker.wait(10)
+
+    return go
+
+
+def test_2_switched_to_by_hand_the_rest_is_listed(admin, run, monkeypatch, fakes):  # noqa: F811
+    setup_api(admin)
+    go = held(monkeypatch)
+    sent = send(admin, run).json()
+    admin.patch(f"{API}/messages/settings", json={"whatsapp_mode": "links"})
+    go()
+    r = admin.post(f"{API}/messages/{sent['message_id']}/resume", json={})
+    assert r.status_code == 200, r.text
+    assert r.json()["whatsapp_mode"] == "links" and r.json()["counts"] == {"open": 2}
+    assert all(x["text"] for x in r.json()["recipients"]) and not fakes
+
+
+def test_3_an_archived_payer_blocks_nobody(admin, run):
+    mid = send(admin, run).json()["message_id"]
+    anna = rows(detail(admin, mid))["Anna Muster"]
+    with db.session(write=True) as s:
+        from app.models import Member
+
+        s.get_one(Member, anna["member_id"]).archived_on = "2026-12-01"
+    assert rows(detail(admin, mid))["Anna Muster"]["error"] == "archived"
+    seen = overview(admin, run)
+    assert seen["without_whatsapp"] == 2 and seen["by_whatsapp"] == 1
+    assert send(admin, run, again=True).json()["whatsapp"] == 1
+    item = by_payer(admin)["Anna Muster"]["item_id"]
+    assert remind(admin, item).json()["code"] == "no_recipients"
+
+
+def test_4_who_cannot_read_the_text_cannot_tick_it_off(admin, run):
+    item = by_payer(admin)["Anna Muster"]["item_id"]
+    mid = remind(admin, item).json()["message_id"]
+    _, messenger = _account(admin, "post", ["messages"])
+    assert tick(messenger, mid, rows(detail(messenger, mid))["Anna Muster"]).status_code == 403
+    assert level_of(admin, item) == 0
+
+
+def test_5_a_tick_stays_once_something_followed(admin, run):
+    item = by_payer(admin)["Anna Muster"]["item_id"]
+    first = remind(admin, item).json()["message_id"]
+    one = rows(detail(admin, first))["Anna Muster"]
+    tick(admin, first, one)
+    second = remind(admin, item, 2).json()["message_id"]
+    two = rows(detail(admin, second))["Anna Muster"]
+    tick(admin, second, two)
+    assert tick(admin, first, one, "open").json()["code"] == "tick_stays"
+    pay(admin, item, 12000)
+    assert tick(admin, second, two, "open").json()["code"] == "tick_stays"
+    assert len(admin.get(f"{API}/payments/claims/{item}").json()["reminders"]) == 2
+
+
+def test_6_one_reminder_of_a_level_waits_at_a_time(admin, run):
+    claims = by_payer(admin)
+    anna, cleo = claims["Anna Muster"]["item_id"], claims["Cleo Muster"]["item_id"]
+    mid = remind(admin, anna).json()["message_id"]
+    assert remind(admin, anna).json()["code"] == "reminder_waiting"
+    setup_mail(admin)
+    r = admin.post(f"{API}/payments/reminders", json={"item_ids": [anna], "way": "email"})
+    assert r.json()["code"] == "reminder_waiting"
+    both = admin.post(f"{API}/payments/reminders", json={"item_ids": [anna, cleo], "way": "whatsapp"}).json()
+    assert both["reminded"] == 1 and both["skipped_waiting"] == 1
+    admin.delete(f"{API}/messages/{mid}")
+    assert remind(admin, anna).status_code == 200
+
+
+def test_7_a_part_payment_is_taken_off(admin, run):
+    mid = send(admin, run).json()["message_id"]
+    pay(admin, by_payer(admin)["Anna Muster"]["item_id"], 5000)
+    text = rows(detail(admin, mid))["Anna Muster"]["text"]
+    assert "Bisher bezahlt: CHF\u00a050.00" in text and "Betrag: CHF\u00a070.00" in text
+    assert "überweisen Sie CHF\u00a070.00" in text and "betragen CHF\u00a0120.00" in text
+
+
+def test_9_each_reminder_names_its_own_day(admin, run):
+    item = by_payer(admin)["Anna Muster"]["item_id"]
+    made = []
+    for day in ("2099-01-10", "2099-03-01"):
+        body = {"item_ids": [item], "way": "whatsapp", "due_on": day}
+        out = admin.post(f"{API}/payments/reminders", json=body).json()
+        row = rows(detail(admin, out["message_id"]))["Anna Muster"]
+        made.append((out["message_id"], row))
+        tick(admin, out["message_id"], row)
+    mid, row = made[0]
+    assert "10.01.2099" in tick(admin, mid, row, "open").json()["text"]
+
+
+def test_10_who_has_paid_is_left_out(admin, run):
+    pay(admin, by_payer(admin)["Anna Muster"]["item_id"], 12000)
+    seen = overview(admin, run)
+    assert (seen["whatsapp_not_sent"], seen["not_sent"]) == (1, 1)
+    assert {x["payer_name"] for x in seen["items"] if x["settled"]} == {"Anna Muster"}
+    assert send(admin, run).json()["whatsapp"] == 1
+    pay(admin, by_payer(admin)["Cleo Muster"]["item_id"], 12000)
+    pay(admin, by_payer(admin)["Ben Muster"]["item_id"], 12000)
+    assert send(admin, run).json()["code"] == "payment_nothing_open"
+
+
+def test_11_a_reminder_is_no_request(admin, run):
+    remind(admin, by_payer(admin)["Anna Muster"]["item_id"])
+    assert overview(admin, run)["whatsapp_not_sent"] == 2
+
+
+def test_15_skipped_as_sent_counts_the_reminder(admin, run, monkeypatch):
+    setup_api(admin)
+    item = by_payer(admin)["Anna Muster"]["item_id"]
+    go = held(monkeypatch)
+    mid = remind(admin, item).json()["message_id"]
+    with db.session(write=True) as s:  # the server stopped while sending
+        s.query(MessageRecipient).filter_by(message_id=mid).update({"status": "sending"})
+    go()
+    assert level_of(admin, item) == 0
+    assert admin.post(f"{API}/messages/{mid}/resume", json={"unsure": "skip"}).status_code == 200
+    assert level_of(admin, item) == 1
+
+
+def test_16_a_shared_number_is_named_once(admin, run):
+    anna = rows(detail(admin, send(admin, run).json()["message_id"]))["Anna Muster"]["member_id"]
+    r = admin.patch(f"{API}/members/{anna}", json={"contacts": [
+        {"name": "Mia Muster", "kind": "guardian", "phone": "+41 79 111 11 11", "whatsapp_on": CONSENT,
+         "receives_messages": True},
+        {"name": "Udo Muster", "kind": "guardian", "phone": "+41 79 444 44 44", "whatsapp_on": CONSENT,
+         "receives_messages": True}]})
+    assert r.status_code == 200, r.text
+    row = next(x for x in overview(admin, run)["items"] if x["payer_name"] == "Anna Muster")
+    assert row["whatsapp"] == ["+41791111111", "+41794444444"]
+    got = rows(detail(admin, send(admin, run, again=True).json()["message_id"]))
+    assert set(got) == {"Anna Muster", "Udo Muster", "Cleo Muster"}
+    assert "Guten Tag Udo Muster," in got["Udo Muster"]["text"]
+
+
+def test_17_nothing_stays_open_after_the_retention(admin, run):
+    mid = send(admin, run).json()["message_id"]
+    with db.session(write=True) as s:
+        s.get_one(Message, mid).created_at = "2020-01-01T00:00:00+00:00"
+    messages.clear_old_texts()
+    d = detail(admin, mid)
+    assert d["counts"] == {"skipped": 2} and {r["error"] for r in d["recipients"]} == {"text_gone"}
+
+
+def test_18_a_reminder_of_the_demo_counts(admin, run, monkeypatch, fakes):  # noqa: F811
+    setup_api(admin)
+    monkeypatch.setattr(demoguard, "active", lambda: True)
+    item = by_payer(admin)["Anna Muster"]["item_id"]
+    remind(admin, item)
+    assert level_of(admin, item) == 1 and not fakes
+
+
+def test_the_informal_address_and_the_flat_template(admin, run, fakes):  # noqa: F811
+    admin.patch(f"{API}/club/texts", json={"address": "du"})
+    text = rows(detail(admin, send(admin, run).json()["message_id"]))["Anna Muster"]["text"]
+    assert "Hallo Anna Muster," in text and "überweise CHF" in text
+    setup_api(admin, whatsapp_template="club_news", whatsapp_template_language="de")
+    send(admin, run, again=True)
+    assert worker.wait(10)
+    template = next(p for _, _, p in fakes if p["to"] == "41791111111")["template"]
+    param = template["components"][0]["parameters"][0]["text"]
+    assert "\n" not in param and "überweise CHF" in param and " · IBAN: CH93" in param

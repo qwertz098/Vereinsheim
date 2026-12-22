@@ -761,10 +761,10 @@
           "swiss": "With a Swiss QR-bill.",
           "none": "Without QR code: there is none for this currency, or the club account is missing in the fee settings."
         },
-        "noEmail": "E-mail is not set up: switch on the module Messages and enter the mail server (Messages › Settings). Print the PDF instead.",
+        "noEmail": "E-mail is not set up: switch on the module Messages and enter the mail server (Messages › Settings).",
         "withoutEmail": "no e-mail address, not reachable by WhatsApp: print the PDF",
         "alreadySent": "sent before",
-        "send": "E-mail {n} not sent one yet | E-mail {n} not sent one yet",
+        "send": "E-mail the {n} payer who has none yet | E-mail the {n} payers who have none yet",
         "confirmSend": "Send the payment request to {n} payer by e-mail? | Send the payment requests to {n} payers by e-mail?",
         "sent": "{n} e-mail is being sent. | {n} e-mails are being sent.",
         "follow": "Follow under Messages",
@@ -776,21 +776,22 @@
         "hintNoSepa": "Every payer of the run: by transfer or in cash. Pay by {0}.",
         "onlyWhatsapp": "no e-mail address",
         "byHand": "listed to send by WhatsApp",
-        "noWhatsapp": "The club's WhatsApp number is not set up (Messages › Settings).",
+        "noWhatsapp": "WhatsApp is not ready: switch on the module Messages and set up the club's number, or choose sending from your own phone (Messages › Settings).",
         "whatsappHand": {
-          "send": "Prepare WhatsApp for {n} not sent one yet | Prepare WhatsApp for {n} not sent one yet",
+          "send": "Prepare WhatsApp for the {n} payer who has none yet | Prepare WhatsApp for the {n} payers who have none yet",
           "confirm": "Prepare the payment request for {n} payer as a WhatsApp text? You then send it from your own phone. | Prepare the payment requests for {n} payers as WhatsApp texts? You then send them from your own phone.",
           "again": "Prepare WhatsApp for all again …",
           "confirmAgain": "Prepare it again for {n} payer, also for those who have it? | Prepare them again for all {n} payers, also for those who have them?",
           "sent": "{n} WhatsApp message is ready to send from your phone. | {n} WhatsApp messages are ready to send from your phone."
         },
         "whatsappApi": {
-          "send": "WhatsApp to {n} not sent one yet | WhatsApp to {n} not sent one yet",
+          "send": "WhatsApp to the {n} payer who has none yet | WhatsApp to the {n} payers who have none yet",
           "confirm": "Send the payment request to {n} payer by WhatsApp over the club's number? | Send the payment requests to {n} payers by WhatsApp over the club's number?",
           "again": "WhatsApp to all again …",
           "confirmAgain": "Send the payment request again by WhatsApp to {n} payer, also to those who have it? | Send the payment requests again by WhatsApp to all {n} payers, also to those who have them?",
           "sent": "{n} WhatsApp message is being sent. | {n} WhatsApp messages are being sent."
-        }
+        },
+        "settled": "paid or settled: not asked"
       },
       "listOf": "of which {0}",
       "listPart": {
@@ -1335,7 +1336,9 @@
       "asm_by_letter": "invited by letter instead",
       "run_cancelled": "fee run cancelled",
       "paid_meanwhile": "paid or settled meanwhile",
-      "template_text_long": "the text is too long for the WhatsApp template"
+      "template_text_long": "the text is too long for the WhatsApp template",
+      "archived": "archived member",
+      "text_gone": "text deleted after the retention time"
     },
     "warnings": {
       "subject_missing": "E-mails need a subject.",
@@ -1408,7 +1411,7 @@
       "askNo": "Not yet",
       "noLinkText": "The text is too long for a link: copy it first (button below), then paste it in each chat.",
       "goOn": "Go on sending",
-      "ownTextsNoRight": "Everyone gets their own amount here. Only who may see the fees (board, treasurer) can open and send the texts.",
+      "ownTextsNoRight": "Everyone gets their own amount here. Only those who may see the fees and send messages (the board, or treasurer and messages role together) can open, send and tick off the texts.",
       "noLinkOwnText": "Some texts are too long for a link: copy the text first, then paste it in the chat.",
       "showText": "Show text"
     },
@@ -2816,7 +2819,8 @@
     "shown": "{0} of {1} shown",
     "more": "Show more",
     "confirmRemindWhatsapp": "Send a level {level} reminder by WhatsApp to {n} payer? Without a club number you send it from your own phone, and it counts once ticked off. | Send level {level} reminders by WhatsApp to {n} payers? Without a club number you send them from your own phone, and each counts once ticked off.",
-    "remindSentWhatsapp": "WhatsApp reminder made for {n} payer ({without} not reachable by WhatsApp). | WhatsApp reminders made for {n} payers ({without} not reachable by WhatsApp)."
+    "remindSentWhatsapp": "WhatsApp reminder made for {n} payer ({without} not reachable by WhatsApp). | WhatsApp reminders made for {n} payers ({without} not reachable by WhatsApp).",
+    "remindWaiting": "{n} left out: a reminder of this level is still waiting to be sent. | {n} left out: a reminder of this level is still waiting to be sent."
   },
   "coachpay": {
     "tabs": {

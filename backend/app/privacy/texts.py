@@ -136,8 +136,8 @@ def _messages(f: Facts, a: Answers, lang: str) -> str:
     way = whatsapp(f, a)
     wa = ""
     fees = f.modules.get("fees")
-    pay_de = " (auch von Zahlungsaufforderungen mit Betrag und Referenz)" if fees else ""
-    pay_en = " (also of payment requests with amount and reference)" if fees else ""
+    pay_de = " (auch von Zahlungsaufforderungen mit Namen, Zeitraum, Betrag und Referenz)" if fees else ""
+    pay_en = " (also of payment requests with names, period, amount and reference)" if fees else ""
     if way == "api":
         wa = _l(lang,
                 " WhatsApp-Nachrichten senden wir nur an Personen, die eingewilligt haben (Art. 6 Abs. 1 lit. a "

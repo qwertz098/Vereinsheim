@@ -121,11 +121,12 @@ async function sendReminders(): Promise<void> {
   if (!ids.length) return;
   await run(async () => {
     const body = { item_ids: ids, level: remind.value.level, way: remind.value.way, due_on: remind.value.due_on || undefined };
-    const out = await api.post<{ reminded: number; without_email: number; without_whatsapp: number; message_id: number | null; job_id: number | null }>("/payments/reminders", body);
+    const out = await api.post<{ reminded: number; without_email: number; without_whatsapp: number; skipped_waiting: number; message_id: number | null; job_id: number | null }>("/payments/reminders", body);
     const byWhatsapp = body.way === "whatsapp";
     const without = byWhatsapp ? out.without_whatsapp : out.without_email;
+    const waiting = out.skipped_waiting ? ` ${t("payments.remindWaiting", { n: out.skipped_waiting }, out.skipped_waiting)}` : "";
     remindNote.value = out.message_id
-      ? { text: t(byWhatsapp ? "payments.remindSentWhatsapp" : "payments.remindSent", { n: out.reminded, without }, out.reminded), id: out.message_id }
+      ? { text: t(byWhatsapp ? "payments.remindSentWhatsapp" : "payments.remindSent", { n: out.reminded, without }, out.reminded) + waiting, id: out.message_id }
       : null;
     if (out.job_id) {
       printJob.value = { id: out.job_id, target_id: 0, status: "queued", done: 0, total: ids.length };

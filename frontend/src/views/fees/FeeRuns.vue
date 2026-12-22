@@ -93,7 +93,7 @@ const openAdmissions = ref<Admission[]>([]);
 const open = ref<(Run & { items: Item[] }) | null>(null);
 const period = ref({ period_months: 6, year_start_month: 1, payment_days: 14, sepa: true, family_cap: false });
 interface Overview {
-  items: { item_id: number; payer_name: string; amount_cents: number; method: string; emails: string[]; whatsapp: string[]; sent: number; by_hand: number }[];
+  items: { item_id: number; payer_name: string; amount_cents: number; method: string; emails: string[]; whatsapp: string[]; sent: number; by_hand: number; settled: boolean }[];
   qr: "epc" | "swiss" | "";
   email_ready: boolean;
   may_send: boolean;
@@ -101,6 +101,8 @@ interface Overview {
   not_sent: number;
   whatsapp_mode: "links" | "api";
   whatsapp_ready: boolean;
+  by_email: number;
+  by_whatsapp: number;
   without_whatsapp: number;
   whatsapp_not_sent: number;
 }
@@ -314,8 +316,8 @@ const loadOverview = () =>
   });
 
 // by default only to those not sent one yet; "again" sends to everyone with an address
-const reachable = computed(() => (overview.value ? overview.value.items.length - overview.value.without_email : 0));
-const reachableWhatsapp = computed(() => (overview.value ? overview.value.items.length - overview.value.without_whatsapp : 0));
+const reachable = computed(() => (overview.value?.by_email ?? 0));
+const reachableWhatsapp = computed(() => (overview.value?.by_whatsapp ?? 0));
 // how WhatsApp messages go out: prepared to send from one's own phone, or sent over the club's number
 const waKey = computed(() => (overview.value?.whatsapp_mode === "api" ? "whatsappApi" : "whatsappHand"));
 async function sendRequests(way: SendWay, again = false): Promise<void> {
@@ -532,9 +534,10 @@ onMounted(async () => {
           <ul class="small recipients">
             <li v-for="x in overview.items" :key="x.item_id">
               {{ x.payer_name }} · {{ money(x.amount_cents, locale) }} ·
-              <span v-if="x.emails.length">{{ x.emails.join(", ") }}</span>
+              <span v-if="x.settled" class="muted">{{ t("fees.runs.requests.settled") }}</span>
+              <span v-else-if="x.emails.length">{{ x.emails.join(", ") }}</span>
               <span v-else class="warn">{{ t(x.whatsapp.length ? "fees.runs.requests.onlyWhatsapp" : "fees.runs.requests.withoutEmail") }}</span>
-              <span v-if="x.whatsapp.length" class="num"> · WhatsApp {{ x.whatsapp.join(", ") }}</span>
+              <span v-if="x.whatsapp.length && !x.settled" class="num"> · WhatsApp {{ x.whatsapp.join(", ") }}</span>
               <span v-if="x.sent" class="muted"> · {{ t(x.by_hand === x.sent ? "fees.runs.requests.byHand" : "fees.runs.requests.alreadySent") }}</span>
             </li>
           </ul>

@@ -26,6 +26,8 @@ let leftFor: Recipient | null = null; // opened in WhatsApp, not back yet
 const { error, busy, run } = useAction();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let polls = 0;
+let loadedAt = 0;
+const STALE = 60_000; // coming back later than this, the list is loaded again (paid meanwhile, consent withdrawn)
 let failures = 0;
 const id = computed(() => Number(route.params.id));
 
@@ -50,7 +52,11 @@ const etaMinutes = computed(() => {
 
 async function load(): Promise<void> {
   message.value = await api.get<MessageDetail>(`/messages/${id.value}`);
+  loadedAt = Date.now();
   follow();
+}
+async function refresh(): Promise<void> {
+  if (byHand.value && !busy.value && Date.now() - loadedAt > STALE) await run(load);
 }
 
 // Poll the job while it runs (only this page, only then); every third time the recipients too. A failed request is
@@ -78,7 +84,11 @@ function follow(delay = 1500): void {
 
 function back(): void {
   // returning from WhatsApp (the tab or the app was left): ask whether the message went out
-  if (document.visibilityState !== "visible" || !leftFor) return;
+  if (document.visibilityState !== "visible") return;
+  if (!leftFor) {
+    if (!asking.value) void refresh();
+    return;
+  }
   const r = leftFor;
   leftFor = null;
   if (r.status !== "done") asking.value = r;
@@ -100,6 +110,12 @@ const percent = computed(() => {
   return j && j.total ? Math.round(((j.done + j.failed) / j.total) * 100) : 0;
 });
 
+// who cannot read the texts of payment requests cannot have sent them (the server refuses the tick too)
+const mayTick = computed(() => !message.value?.own_texts || can("fees"));
+async function tick(r: Recipient, box: HTMLInputElement): Promise<void> {
+  await mark(r, box.checked ? "done" : "open");
+  box.checked = r.status === "done"; // refused: the box shows what holds
+}
 const mark = (r: Recipient, status: "open" | "opened" | "done") =>
   run(async () => {
     const fresh = await api.post<Recipient>(`/messages/${id.value}/recipients/${r.id}`, { status });
@@ -122,6 +138,7 @@ async function answer(sent: boolean): Promise<void> {
   const r = asking.value;
   asking.value = null;
   if (r && sent) await mark(r, "done");
+  if (!error.value) await refresh();
 }
 
 // payment requests and reminders: each recipient has their own text (only for who may see the fees)
@@ -131,19 +148,21 @@ const tooLong = computed(() => (message.value?.own_texts ? whatsapp.value.some((
 const reason = (r: Recipient) => (r.error && te(`messages.missing.${r.error}`) ? t(`messages.missing.${r.error}`) : r.error);
 
 async function copy(text: string, who = -1): Promise<void> {
+  let ok = true;
   try {
     await navigator.clipboard.writeText(text);
   } catch {
-    // no clipboard access (plain http): select the text so the reader can copy it
+    // no clipboard access (plain http): the older way, from a hidden field
     const area = document.createElement("textarea");
     area.value = text;
     area.readOnly = true;
     area.className = "sr-only";
     document.body.append(area);
     area.select();
-    document.execCommand("copy");
+    ok = document.execCommand("copy");
     area.remove();
   }
+  if (!ok) return;
   copied.value = who;
   setTimeout(() => (copied.value = 0), 2000);
 }
@@ -227,9 +246,9 @@ const remove = () =>
               <input
                 type="checkbox"
                 :checked="r.status === 'done'"
-                :disabled="r.status === 'skipped'"
-                :aria-label="t('messages.detail.ticked')"
-                @change="mark(r, ($event.target as HTMLInputElement).checked ? 'done' : 'open')"
+                :disabled="r.status === 'skipped' || !mayTick"
+                :aria-label="`${r.name}: ${t('messages.detail.ticked')}`"
+                @change="tick(r, $event.target as HTMLInputElement)"
               />
               <span>
                 {{ r.name }}
@@ -239,12 +258,12 @@ const remove = () =>
               </span>
             </label>
             <div v-if="textOf(r) && r.address && (r.status === 'open' || r.status === 'opened')" class="actions">
-              <span v-if="copied === r.id" class="muted" role="status">{{ t("messages.detail.copied") }}</span>
-              <button v-if="message.own_texts && !r.link_text" type="button" @click="copy(r.text, r.id)">{{ t("messages.detail.copy") }}</button>
-              <a class="button primary" :href="linkOf(r)" target="_blank" rel="noopener noreferrer" @click="opened(r)">{{ t("messages.detail.openWhatsapp") }}</a>
+              <span class="muted" role="status">{{ copied === r.id ? t("messages.detail.copied") : "" }}</span>
+              <button v-if="message.own_texts && !r.link_text" type="button" :aria-label="`${t('messages.detail.copy')}: ${r.name}`" @click="copy(r.text, r.id)">{{ t("messages.detail.copy") }}</button>
+              <a class="button primary" :href="linkOf(r)" target="_blank" rel="noopener noreferrer" :aria-label="`${t('messages.detail.openWhatsapp')}: ${r.name}`" @click="opened(r)">{{ t("messages.detail.openWhatsapp") }}</a>
             </div>
             <details v-if="message.own_texts && r.text" class="own">
-              <summary>{{ t("messages.detail.showText") }}</summary>
+              <summary :aria-label="`${t('messages.detail.showText')}: ${r.name}`">{{ t("messages.detail.showText") }}</summary>
               <pre class="body wrap">{{ r.text }}</pre>
             </details>
           </li>
@@ -253,7 +272,7 @@ const remove = () =>
           <p class="muted">{{ t("messages.detail.copyHint") }}</p>
           <div class="actions">
             <button type="button" @click="copy(message.whatsapp_text)">{{ t("messages.detail.copy") }}</button>
-            <span v-if="copied === -1" class="muted" role="status">{{ t("messages.detail.copied") }}</span>
+            <span class="muted" role="status">{{ copied === -1 ? t("messages.detail.copied") : "" }}</span>
           </div>
         </template>
       </template>

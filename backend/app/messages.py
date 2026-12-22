@@ -539,6 +539,8 @@ def _still(s: Session, key: str, channel: str, address: str, kind: str) -> str:
         member = s.get(Member, int(key[1:]))
     if member is None:
         return "removed"
+    if member.archived_on is not None:  # archived members get no messages, nor do their contacts for them
+        return "archived"
     if contact is not None and not contact.receives_messages:
         return "not_receiving"
     opted_out = contact.info_opt_out if contact is not None else member.info_opt_out
@@ -700,7 +702,7 @@ def _recipient_out(s: Session, m: Message, r: MessageRecipient, job_active: bool
     status, error = r.status, r.error
     if status in ("open", "opened") and r.address:
         # by hand: consent or number may be gone since the message was made; such a one is not offered any more
-        why = still_reaches(s, r, m.kind) or _request_withdrawn(s, r, m.reminder_level)
+        why = still_reaches(s, r, m.kind) or _request_withdrawn(s, r, m.purpose)
         if why:
             status, error = "skipped", why
     if status == "sending" and not job_active:
@@ -725,7 +727,7 @@ def _own_texts(ctx: Context, m: Message, rows: Iterable[MessageRecipient], recip
     for r in recipients:
         if r.id in items and r.status in ("open", "opened") and r.address:
             item_id, lang = items[r.id]
-            r.text = payrequests.whatsapp(s, item_id, lang, r.name, m.reminder_level, f, head)
+            r.text = payrequests.whatsapp(s, item_id, lang, r.name, m.reminder_level, m.id, f, head)
             r.link_text = len(r.text) <= LINK_TEXT_LIMIT
 
 
@@ -806,6 +808,12 @@ def _start(ctx: Context, m: Message) -> None:
         ctx.session.execute(update(MessageRecipient).where(
             MessageRecipient.message_id == m.id, MessageRecipient.status == "pending").values(
             status="demo", sent_at=utcnow()))
+        if m.reminder_level:  # it counts as in a real club
+            from .payments import papers
+
+            for item_id in ctx.session.scalars(select(MessageRecipient.fee_item_id).where(
+                    MessageRecipient.message_id == m.id, MessageRecipient.status == "demo").distinct()):
+                papers.reminder_sent(ctx.session, m.id, item_id or 0)
         return
     pending = ctx.session.scalar(select(func.count()).select_from(MessageRecipient).where(
         MessageRecipient.message_id == m.id, MessageRecipient.status == "pending")) or 0
@@ -905,6 +913,25 @@ def message_resume(ctx: Context, p: ResumeIn) -> MessageDetail:
     if unsure:
         s.execute(update(MessageRecipient).where(*sending).values(
             status="pending" if p.unsure == "resend" else "sent", error="" if p.unsure == "resend" else "unsure"))
+        if p.unsure == "skip" and m.reminder_level:  # counted as sent, so the reminders count too
+            from .payments import papers
+
+            for item_id in s.scalars(select(MessageRecipient.fee_item_id).where(
+                    MessageRecipient.message_id == m.id, MessageRecipient.error == "unsure").distinct()):
+                papers.reminder_sent(s, m.id, item_id or 0)
+    if m.whatsapp_mode == "api" and load_settings(s).whatsapp_mode == "links":
+        # switched to sending from one's own phone meanwhile: who has not got it is listed to send by hand
+        listed = s.scalars(select(MessageRecipient).where(
+            MessageRecipient.message_id == m.id, MessageRecipient.channel == "whatsapp",
+            MessageRecipient.status.in_(("pending", "failed")))).all()
+        for r in listed:
+            r.status, r.error = "open", ""
+        if listed:
+            m.whatsapp_mode = "links"
+            s.flush()
+            if not s.scalar(select(func.count()).select_from(MessageRecipient).where(
+                    MessageRecipient.message_id == m.id, MessageRecipient.status.in_(("pending", "failed")))):
+                return _detail(ctx, m)
     s.execute(update(MessageRecipient).where(MessageRecipient.message_id == m.id, MessageRecipient.status == "failed")
               .values(status="pending", error=""))
     channels = set(s.scalars(select(MessageRecipient.channel).where(
@@ -952,9 +979,18 @@ def message_recipient_mark(ctx: Context, p: MarkIn) -> RecipientOut:
         raise NotFound()
     if r.channel != "whatsapp" or r.status not in ("open", "opened", "done"):
         raise CommandError("not_by_hand", 409)
-    if p.status in ("opened", "done") and r.status != "done" and (
-            why := still_reaches(s, r, m.kind) or _request_withdrawn(s, r, m.reminder_level)):
-        raise CommandError("recipient_gone", 409, why)
+    if r.fee_item_id is not None and not (ctx.rights is None or roles.allows(ctx.rights, "fees")):
+        raise CommandError("forbidden", 403)  # who cannot read the text cannot have sent it
+    if p.status in ("opened", "done") and r.status != "done":
+        if why := still_reaches(s, r, m.kind) or _request_withdrawn(s, r, m.purpose):
+            raise CommandError({"run_cancelled": "request_run_cancelled", "paid_meanwhile": "request_settled"}.get(
+                why, "recipient_gone"), 409, why)
+    if r.status == "done" and p.status != "done" and r.fee_item_id is not None:
+        # a tick set by mistake may be taken back, but not once something was built on it
+        from .payments import papers
+
+        if _request_withdrawn(s, r) or (m.reminder_level and papers.reminded_again(s, m.id, r.fee_item_id)):
+            raise CommandError("tick_stays", 409)
     if p.status == "done":
         r.sent_at = r.sent_at or utcnow()
     elif r.status == "done":
@@ -1092,10 +1128,10 @@ def _ref(mail_ref: str) -> tuple[tuple[MailBuilder, Withdrawn], int] | None:
     return (found, int(ident)) if found and ident.isdigit() else None
 
 
-def _request_withdrawn(s: Session, r: MessageRecipient, level: int = 0) -> str:
+def _request_withdrawn(s: Session, r: MessageRecipient, purpose: str = "") -> str:
     """A payment request whose fee run is no longer final (cancelled after it was queued) does not go out, nor a
-    reminder of a claim settled meanwhile (nor a request by WhatsApp: the list to send by hand may wait for days), nor
-    a module's e-mail its builder withdraws."""
+    request or reminder of a claim settled meanwhile (a list to send by hand may wait for days), nor a module's e-mail
+    its builder withdraws."""
     if r.mail_ref:
         found = _ref(r.mail_ref)
         return found[0][1](s, found[1]) if found else "run_cancelled"
@@ -1107,11 +1143,10 @@ def _request_withdrawn(s: Session, r: MessageRecipient, level: int = 0) -> str:
     run = s.get(FeeRun, item.run_id) if item else None
     if run is None or run.status != "final":
         return "run_cancelled"
-    if level or r.channel == "whatsapp":
-        from .payments import core
+    if purpose == "":
+        from . import payrequests
 
-        state = core.claim(s, r.fee_item_id)
-        if state.state not in core.OWED or state.open_cents <= 0:
+        if not payrequests.open_of(s, r.fee_item_id):
             return "paid_meanwhile"
     return ""
 
@@ -1134,7 +1169,7 @@ def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) 
             raise worker.JobFailed("whatsapp_not_set_up")  # set up again, or switched to by hand meanwhile
         msg = s.get(Message, r.message_id)
         level, purpose = (msg.reminder_level, msg.purpose) if msg is not None else (0, "")
-        why = still_reaches(s, r, kind) or _request_withdrawn(s, r, level)
+        why = still_reaches(s, r, kind) or _request_withdrawn(s, r, purpose)
         if why:
             r.status, r.error = "skipped", why
             job.failed += 1
@@ -1216,7 +1251,8 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                                                       *prenotice_lines])
                             else:
                                 own_subject, own_body, files = payrequests.mail(rs, claim.fee_item_id, claim.lang,
-                                                                                claim.name, claim.level)
+                                                                                claim.name, claim.level,
+                                                                                claim.message_id)
                     elif claim.mail_ref and (found := _ref(claim.mail_ref)) is not None:
                         with db.session() as rs:
                             own_subject, own_body, files = found[0][0](rs, found[1], claim.lang, claim.name)
@@ -1238,7 +1274,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
 
                         with db.session() as rs:
                             own_text = payrequests.whatsapp(rs, claim.fee_item_id, claim.lang, claim.name,
-                                                            claim.level)
+                                                            claim.level, claim.message_id)
                         if cfg.whatsapp_template and len(outbox.template_parameter(own_text)) > TEMPLATE_TEXT_LIMIT:
                             raise outbox.SendError("template_text_long")
                     external = cloud.send(claim.address, own_text, claim.lang)
@@ -1284,4 +1320,7 @@ def clear_old_texts() -> None:
             return
         s.execute(update(Message).where(Message.id.in_(old)).values(body="", body_cleared_at=now))
         s.execute(update(MessageRecipient).where(MessageRecipient.message_id.in_(old)).values(address="", error=""))
+        s.execute(update(MessageRecipient).where(  # nothing left to send by hand
+            MessageRecipient.message_id.in_(old), MessageRecipient.status.in_(("open", "opened"))).values(
+            status="skipped", error="text_gone"))
         s.execute(update(Job).where(Job.kind == "message", Job.target_id.in_(old)).values(error=""))

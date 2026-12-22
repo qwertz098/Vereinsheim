@@ -21,15 +21,15 @@ test("payment requests by WhatsApp: prepare, open each person's own text, tick o
   await admin.goto(`/admin/fees/runs?run=${run.run_id}`);
   await admin.getByRole("button", { name: "Send by e-mail or WhatsApp …" }).click();
   await expect(admin.getByText("WhatsApp +447700900123")).toBeVisible();
-  await admin.getByRole("button", { name: "Prepare WhatsApp for 1 not sent one yet" }).click();
-  await admin.getByRole("alertdialog").getByRole("button", { name: "Prepare WhatsApp for 1 not sent one yet" }).click();
+  await admin.getByRole("button", { name: "Prepare WhatsApp for the 1 payer who has none yet" }).click();
+  await admin.getByRole("alertdialog").getByRole("button", { name: "Prepare WhatsApp for the 1 payer who has none yet" }).click();
   await expect(admin.getByText("1 WhatsApp message is ready to send from your phone.")).toBeVisible();
   await admin.setViewportSize(PHONE);
   await expect.poll(() => admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width); // laid out anew
   await expectNoOverflow(admin, "the payment requests (phone)");
   await admin.getByRole("link", { name: "Follow under Messages" }).click();
   const row = admin.locator(".hand > li", { hasText: last });
-  const href = (await row.getByRole("link", { name: "Open WhatsApp" }).getAttribute("href")) ?? "";
+  const href = (await row.getByRole("link", { name: /^Open WhatsApp/ }).getAttribute("href")) ?? "";
   const link = new URL(href);
   expect(link.origin + link.pathname).toBe("https://wa.me/447700900123");
   const text = link.searchParams.get("text") ?? "";
@@ -38,7 +38,7 @@ test("payment requests by WhatsApp: prepare, open each person's own text, tick o
   expect(text).toMatch(/Reference: RF\d\d/);
   await row.getByText("Show text").click();
   await expect(row.getByText(/Reference: RF/)).toBeVisible();
-  await expect(admin.getByRole("button", { name: "Copy text" })).toHaveCount(0); // no text for everyone
+  await expect(admin.getByRole("button", { name: /^Copy text/ })).toHaveCount(0); // no text for everyone
   await expectNoOverflow(admin, "the list to send by hand (phone)");
   await row.getByRole("checkbox").check();
   await expect(row).toContainText("sent by hand");
@@ -51,5 +51,5 @@ test("payment requests by WhatsApp: prepare, open each person's own text, tick o
   await admin.getByRole("button", { name: "Remind 1 payer" }).click();
   await admin.getByRole("alertdialog").getByRole("button", { name: "Remind 1 payer" }).click();
   await admin.getByRole("link", { name: "Follow under Messages" }).click();
-  await expect(admin.locator(".hand > li", { hasText: last }).getByRole("link", { name: "Open WhatsApp" })).toHaveAttribute("href", /Payment%20reminder/);
+  await expect(admin.locator(".hand > li", { hasText: last }).getByRole("link", { name: /^Open WhatsApp/ })).toHaveAttribute("href", /Payment%20reminder/);
 });

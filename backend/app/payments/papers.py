@@ -158,6 +158,7 @@ class RemindIn(In):
 class RemindOut(Out):
     reminded: int  # claims a reminder is on its way for
     without_email: int  # e-mail: payers nobody can be reached for (print theirs)
+    skipped_waiting: int  # left out: a reminder of this level waits to go out already, or is listed to send by hand
     without_whatsapp: int  # WhatsApp: payers nobody can be reached for
     message_id: int | None  # e-mail and WhatsApp: follow it under Messages › Sent
     job_id: int | None  # print: follow the job, then fetch the file (payment_file_get with its target_id)
@@ -187,6 +188,10 @@ def payment_remind(ctx: Context, p: RemindIn) -> RemindOut:
     due = p.due_on or today() + timedelta(days=core.payment_settings(s).reminder_days)
     if due < today():
         raise CommandError("due_date_past", 400, today().isoformat())
+    waiting = _on_its_way(s, ids, p.level) if p.way != "print" else set()
+    states = [st for st in states if st.item.id not in waiting]
+    if not states:
+        raise CommandError("reminder_waiting", 409)
     message_id = job_id = None
     without = 0
     if p.way != "print":
@@ -225,6 +230,7 @@ def payment_remind(ctx: Context, p: RemindIn) -> RemindOut:
                                   open_cents=st.open_cents, way="print", file_id=row.id, actor=ctx.actor))
         job_id = worker.create(ctx, "payment_reminders", row.id, len(ids)).id
     return RemindOut(reminded=len(states) - without, without_email=without if p.way == "email" else 0,
+                     skipped_waiting=len(waiting),
                      without_whatsapp=without if p.way == "whatsapp" else 0, message_id=message_id, job_id=job_id)
 
 
@@ -233,6 +239,23 @@ def reminder_sent(s: Session, message_id: int, item_id: int) -> None:
     s.execute(update(PaymentReminder).where(PaymentReminder.message_id == message_id,
                                             PaymentReminder.item_id == item_id, PaymentReminder.sent_at.is_(None))
               .values(sent_at=utcnow()))
+
+
+def reminded_again(s: Session, message_id: int, item_id: int) -> bool:
+    """Whether a higher reminder was made after the one of this message."""
+    mine = select(PaymentReminder.level).where(PaymentReminder.message_id == message_id,
+                                               PaymentReminder.item_id == item_id).scalar_subquery()
+    return s.scalar(select(PaymentReminder.id).where(PaymentReminder.item_id == item_id,
+                                                     PaymentReminder.level > mine).limit(1)) is not None
+
+
+def _on_its_way(s: Session, ids: list[int], level: int) -> set[int]:
+    """The claims with a reminder of this level waiting to go out, or listed to send by hand, as long as the person
+    may still get it."""
+    rows = s.scalars(select(MessageRecipient).join(Message).where(
+        MessageRecipient.fee_item_id.in_(ids), Message.reminder_level == level,
+        MessageRecipient.status.in_(("pending", "sending", "open", "opened"))))
+    return {r.fee_item_id for r in rows if r.fee_item_id is not None and not messages.still_reaches(s, r, "duty")}
 
 
 def reminder_unsent(s: Session, message_id: int, item_id: int) -> None:
