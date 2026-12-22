@@ -10,9 +10,9 @@ use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// Longer than the server needs: the current recipient of a mailing, then a running backup or restore, then the backup
-/// of what changed today (backend/app/backup.py, CLOSING_SECONDS, twice).
-const STOP_LIMIT: Duration = Duration::from_secs(540);
+/// Longer than the server needs: the current recipient of a mailing, then a running backup or restore, then the last
+/// state for the other computers, then the backup of what changed today (backend/app/backup.py, CLOSING_SECONDS).
+const STOP_LIMIT: Duration = Duration::from_secs(900);
 
 #[derive(Deserialize, Debug, PartialEq)]
 #[serde(tag = "state", rename_all = "snake_case")]
@@ -34,6 +34,8 @@ pub struct Spec {
     pub data: PathBuf,
     pub cache: PathBuf,
     pub backups: Option<PathBuf>,
+    /// the folder shared with other computers
+    pub shared: Option<PathBuf>,
 }
 
 pub fn python(root: &Path) -> PathBuf {
@@ -46,6 +48,9 @@ pub fn command(spec: &Spec) -> Command {
     c.arg("--web").arg(spec.root.join("web"));
     if let Some(folder) = &spec.backups {
         c.arg("--backups").arg(folder);
+    }
+    if let Some(folder) = &spec.shared {
+        c.arg("--shared").arg(folder);
     }
     for (name, _) in std::env::vars_os() {
         if name.to_string_lossy().starts_with("PYTHON") {
@@ -127,7 +132,7 @@ mod tests {
         let script = "#!/bin/sh\necho noise\necho '{\"state\": \"ready\", \"url\": \"u\"}'\ncat > /dev/null\n";
         fs::write(bin.join("python3"), script).unwrap();
         fs::set_permissions(bin.join("python3"), fs::Permissions::from_mode(0o755)).unwrap();
-        let spec = Spec { root: root.clone(), data: root.join("data"), cache: root.join("cache"), backups: None };
+        let spec = Spec { root: root.clone(), data: root.join("data"), cache: root.join("cache"), backups: None, shared: None };
         let (tx, rx) = mpsc::channel();
         let server = Server::start(&spec, move |e| tx.send(e).unwrap()).unwrap();
         let wait = Duration::from_secs(10);

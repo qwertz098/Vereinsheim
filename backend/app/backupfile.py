@@ -283,11 +283,12 @@ Progress = Callable[[int], None]  # bytes done so far
 
 
 def write_archive(out: BinaryIO, db_file: Path, files_root: Path, manifest: Manifest,
-                  progress: Progress | None = None) -> Manifest:
-    """Write the tar.gz with the database snapshot `db_file`, every file under `files_root` and the manifest."""
+                  progress: Progress | None = None, extra: dict[str, Path] | None = None) -> Manifest:
+    """Write the tar.gz with the database snapshot `db_file`, every file under `files_root`, the files of `extra` (name
+    in the archive, under db/) and the manifest."""
     done = 0
     with tarfile.open(fileobj=out, mode="w|gz", compresslevel=6) as tar:
-        entries = [(DB_NAME, db_file)]
+        entries = [(DB_NAME, db_file), *(extra or {}).items()]
         if files_root.is_dir():
             for dirpath, dirnames, filenames in os.walk(files_root):
                 dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))

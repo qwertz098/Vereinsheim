@@ -59,6 +59,8 @@ class Settings:
     # VH_LOCAL: the desktop app (app/desktop.py, app/local.py): one computer, one person with every
     # right, no Caddy, no public site
     local: bool = False
+    # VH_SHARED_DIR: the desktop app's folder for several computers, as picked in its menu (app/shared)
+    shared_dir: Path | None = None
     demo_max_data_mb: int = 200  # VH_DEMO_MAX_DATA_MB: above this the demo takes no more changes until its reset
 
     @property
@@ -195,6 +197,7 @@ def load() -> Settings:
         if os.environ.get("VH_BACKUP_DIR", "").strip() and not demo else None,
         demo=demo,
         local=local,
+        shared_dir=Path(os.environ["VH_SHARED_DIR"]) if local and os.environ.get("VH_SHARED_DIR") else None,
         demo_lang=_demo_lang(os.environ.get("VH_DEMO_LANG", "").strip() or "de"),
         demo_reset_at=_reset_at(os.environ.get("VH_DEMO_RESET_AT", "").strip() or "03:30"),
         demo_reset_hours=_int("VH_DEMO_RESET_HOURS", 0, 0, 168),

@@ -8,6 +8,7 @@ import AdminMenu from "../components/AdminMenu.vue";
 import BrandMark from "../components/BrandMark.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
 import MadeWith from "../components/MadeWith.vue";
+import SharedNote from "../components/SharedNote.vue";
 import WbIcon from "../components/WbIcon.vue";
 import { demo } from "../demo";
 import { loadFeeNotices } from "../notices";
@@ -64,6 +65,7 @@ async function logout(): Promise<void> {
       </AdminMenu>
     </header>
     <main class="content">
+      <SharedNote v-if="look.local" />
       <p v-if="backupOverdue" class="note warn overdue" role="status">
         {{ backupOverdue.last ? t("backup.overdue.since", [d(new Date(backupOverdue.last), "date")]) : t("backup.overdue.never") }}
         <RouterLink v-if="can('backup')" :to="{ name: 'settings', params: { tab: 'backup' } }">{{ t("backup.overdue.open") }}</RouterLink>

@@ -83,6 +83,13 @@ class FolderStore:
         content = self._path(row).read_bytes()
         return crypto.decrypt_bytes(content) if row.encrypted else content
 
+    def put(self, location: str, content: bytes) -> None:
+        """Lay a file of another computer down where its row says (app/shared); `content` as it is stored."""
+        path = (self.root / location).resolve()
+        if not path.is_relative_to(self.root.resolve()):
+            raise ValueError("file outside the store")
+        self._write(path, content)
+
     def rewrite(self, row: StoredFile, data: bytes) -> None:
         """Write the same content again (with the current data key)."""
         self._write(self._path(row), crypto.encrypt_bytes(data) if row.encrypted else data)

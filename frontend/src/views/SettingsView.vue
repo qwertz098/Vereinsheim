@@ -16,6 +16,7 @@ import LocalSettings from "./settings/LocalSettings.vue";
 import LetterheadSettings from "./settings/LetterheadSettings.vue";
 import LookSettings from "./settings/LookSettings.vue";
 import ModuleSettings from "./settings/ModuleSettings.vue";
+import SharedSettings from "./settings/SharedSettings.vue";
 import PrivacySettings from "./settings/PrivacySettings.vue";
 import SetupView from "./settings/SetupView.vue";
 import TermsSettings from "./settings/TermsSettings.vue";
@@ -36,6 +37,7 @@ const tabs = {
   tokens: ApiTokens,
   api: ApiReference,
   account: AccountSettings,
+  shared: SharedSettings,
   local: LocalSettings,
 } as const;
 type Tab = keyof typeof tabs;
@@ -50,11 +52,13 @@ const needs: Partial<Record<Tab, string>> = {
   privacy: "club",
   admins: "club",
   backup: "backup",
+  shared: "backup",
 };
 // the desktop app has one account with every right: its page takes the place of accounts, passwords and tokens
 const SERVER_TABS: Tab[] = ["admins", "tokens", "api", "account"];
+const LOCAL_TABS: Tab[] = ["shared", "local"];
 const shown = computed(() =>
-  (Object.keys(tabs) as Tab[]).filter((name) => can(needs[name] ?? "any") && (look.local ? !SERVER_TABS.includes(name) : name !== "local")),
+  (Object.keys(tabs) as Tab[]).filter((name) => can(needs[name] ?? "any") && !(look.local ? SERVER_TABS : LOCAL_TABS).includes(name)),
 );
 const tab = computed<Tab>(() => {
   const value = route.params.tab;

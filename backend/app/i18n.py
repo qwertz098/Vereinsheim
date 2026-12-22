@@ -1332,13 +1332,15 @@ def _merge_module_texts() -> None:
     from .pettycash.messages import MESSAGES as pettycash
     from .privacy.messages import MESSAGES as privacy
     from .qualifications.messages import MESSAGES as qualifications
+    from .shared.messages import MESSAGES as shared
     from .training.messages import MESSAGES as training
     from .workhours.messages import MESSAGES as workhours
 
     for code, texts in [*homepage.items(), *attendance.items(), *pettycash.items(), *payments.items(),
                         *coachpay.items(), *competitions.items(), *training.items(), *privacy.items(),
                         *donations.items(), *workhours.items(), *honours.items(),
-                        *assembly.items(), *facilities.items(), *qualifications.items()]:
+                        *assembly.items(), *facilities.items(), *qualifications.items(),
+                        *shared.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts

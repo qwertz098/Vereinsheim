@@ -88,7 +88,8 @@
       "letterhead": "Letterhead",
       "terms": "Terms",
       "privacy": "Privacy notice",
-      "local": "Password and data"
+      "local": "Password and data",
+      "shared": "Several computers"
     },
     "look": {
       "intro": "Name, colours and logo appear on the sign-up portal, the attendance lists, in e-mails and on the website.",
@@ -4616,7 +4617,10 @@
       "state": "Federal state of the club's seat",
       "authority_other": "Supervisory authority (name, address, website)",
       "authority_extra": "Addition to the authority (e.g. postal address)",
-      "extra": "Further notes at the end (Markdown)"
+      "extra": "Further notes at the end (Markdown)",
+      "shared_hosting": "Where the shared folder lies",
+      "shared_provider": "Provider of the shared folder (name, seat)",
+      "shared_third_country": "The shared folder lies outside the EU/EEA"
     },
     "states": {
       "BW": "Baden-Württemberg",
@@ -4678,7 +4682,9 @@
     "checked": "A professional has checked the notice: publish it without the note \"Template – not legal advice\"",
     "publishedBy": "published on {day} by {name}",
     "linesAdded": "{n} line added | {n} lines added",
-    "linesRemoved": "{n} line removed | {n} lines removed"
+    "linesRemoved": "{n} line removed | {n} lines removed",
+    "sharedProvider": "With a provider (OneDrive, Nextcloud …)",
+    "sharedOwn": "In the club's own network"
   },
   "donations": {
     "tabs": {
@@ -4861,6 +4867,102 @@
       "clearSignature": "Remove signature",
       "confirmClearSignature": "Remove the signature? Receipts are then no longer made by machine.",
       "clearNow": "Yes, remove"
+    }
+  },
+  "shared": {
+    "intro": "Several computers can work with the same club: through a folder they all reach, in OneDrive or Nextcloud or on a network drive. One works, the others read meanwhile.",
+    "computer": "Name of this computer",
+    "computerHint": "The others see it while you work.",
+    "key": "Backup key",
+    "readable": "Documents readable in the folder",
+    "readableOn": "Receipts, minutes, letters, applications and certificates lie in folders by year as normal files. Whoever can open the folder can read them. The member data, SEPA files and bank statements are always encrypted.",
+    "readableOff": "Everything in the folder is encrypted. Documents can only be opened in Vereinsheim.",
+    "take": "Work here now",
+    "takeAnyway": "Work here anyway",
+    "release": "Let others work",
+    "reload": "Load again",
+    "setUp": "Set up",
+    "enterKey": "Enter the key",
+    "pick": {
+      "title": "Choose a folder",
+      "how": "Choose the folder in the menu at the top of the window: Vereinsheim › Shared folder. After that it is set up here.",
+      "where": "On every computer choose the same folder. With OneDrive or Nextcloud set it to be kept on the computer always."
+    },
+    "start": {
+      "title": "Share this club",
+      "text": "The folder holds no club yet. The data of this computer goes into it; the other computers take part afterwards.",
+      "newKey": "New backup key (at least 12 characters)",
+      "repeat": "Repeat the key",
+      "keyHint": "It encrypts the data in the folder and your backups. Write it down: without it nobody can open them.",
+      "hasKey": "The data is encrypted with your backup key. You need it on the other computers.",
+      "differ": "The two keys differ.",
+      "do": "Share"
+    },
+    "join": {
+      "title": "Take part in this club",
+      "text": "The club's data lies in the folder. {0} wrote it last on {1}.",
+      "keyHint": "The backup key of the computer that shares the club.",
+      "do": "Take part",
+      "sure": "The data on this computer is replaced by the data in the folder. If you have entered anything here, it is backed up first."
+    },
+    "now": {
+      "title": "Shared folder",
+      "working": "This computer works. Changes reach the folder after a few minutes and when Vereinsheim is closed.",
+      "reading": "This computer only reads at the moment.",
+      "state": "The data in the folder was written by {0} on {1}.",
+      "waiting": "{n} document has not arrived in the folder yet. | {n} documents have not arrived in the folder yet."
+    },
+    "newKey": {
+      "title": "The backup key was changed",
+      "text": "Another computer has a new backup key since. Enter it here.",
+      "do": "Open the data"
+    },
+    "change": {
+      "title": "Settings"
+    },
+    "leave": {
+      "title": "Stop sharing",
+      "text": "This computer keeps its data and goes on alone. The folder stays as it is for the others.",
+      "do": "Stop sharing",
+      "sure": "What you change here afterwards no longer reaches the others."
+    },
+    "note": {
+      "setUp": "A shared folder is chosen but not set up yet.",
+      "busy": "Only reading here: {0} has been working since {1}.",
+      "stale": "Only reading here: {0} began to work on {1} and was last heard of on {2}. Perhaps it was switched off without closing Vereinsheim.",
+      "free": "Only reading here. Nobody else is working at the moment.",
+      "offline": "Only reading here: the shared folder cannot be reached. Is the network drive connected?",
+      "arriving": "Only reading here: newer data is still on its way into the folder. It continues by itself once it is there.",
+      "conflict": "Two computers worked at the same time, so there are two versions of the data. Choose which one counts. The other is kept as a backup on the computer where it was made.",
+      "key": "Only reading here: the backup key was changed on another computer.",
+      "too_new": "Only reading here: another computer has a newer version of Vereinsheim. Install it here too.",
+      "empty": "Only reading here: the club's data is no longer in the shared folder.",
+      "unreachable": "The shared folder cannot be reached. You can go on working; the changes go there once it is back.",
+      "replaced": "Newer data from {0} was taken over."
+    },
+    "ask": {
+      "busy": "If somebody is entering something on {0} right now, there will be two versions of the data, and only one of them can count.",
+      "offline": "If somebody works on another computer meanwhile, there will be two versions of the data, and only one of them can count.",
+      "arriving": "What is still on its way is missing here then. There will be two versions of the data, and only one of them can count.",
+      "empty": "The data of this computer is written into the folder again. Check first that it is the right folder."
+    },
+    "choice": {
+      "own": "This computer ({0})",
+      "changed": "Last changed on {0}",
+      "written": "Written on {0}",
+      "use": "Use this one",
+      "yes": "Yes, this one counts",
+      "sureOwn": "What was entered on the other computer after they parted no longer counts.",
+      "sureOther": "What was entered here since then no longer counts; the data of {0} takes its place."
+    },
+    "running": {
+      "start": "The data goes into the folder. This may take a while …",
+      "join": "The club's data is being taken over. This may take a while …",
+      "take": "Getting the newest data …",
+      "release": "The last changes go into the folder …",
+      "choose": "The chosen data is being taken over …",
+      "documents": "The documents in the folder are being written anew …",
+      "leave": "The last changes go into the folder …"
     }
   }
 }

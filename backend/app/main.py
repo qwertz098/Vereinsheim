@@ -104,6 +104,7 @@ def load_commands() -> None:
     from .qualifications import admin as _qual_admin  # noqa: F401
     from .qualifications import certificates as _qual_certificates  # noqa: F401
     from .qualifications import coach as _qual_coach  # noqa: F401
+    from .shared import admin as _shared_admin  # noqa: F401
     from .training import admin as _tr_admin  # noqa: F401
     from .training import coach as _tr_coach  # noqa: F401
     from .training import public as _tr_public  # noqa: F401
@@ -143,6 +144,7 @@ def create_app() -> FastAPI:
             log.warning("VH_ADMIN_PASSWORD is still set; remove it from .env, it is only used for the first start.")
     load_commands()
     from . import demo, worker
+    from .shared import core as shared
 
     if cfg.demo:
         try:
@@ -151,14 +153,17 @@ def create_app() -> FastAPI:
             log.error("%s", exc)
             raise SystemExit(2) from exc
 
-    if interrupted := worker.recover():
-        log.warning("%d background jobs were cut off by the last stop; continue them in the app", interrupted)
-    worker.start()  # housekeeping (retention) now and hourly, even if nothing is sent
+    shared.open_folder()  # may replace the data, and starts the worker itself when this computer works
+    if shared.view.mode == "off":
+        if interrupted := worker.recover():
+            log.warning("%d background jobs were cut off by the last stop; continue them in the app", interrupted)
+        worker.start()  # housekeeping (retention) now and hourly, even if nothing is sent
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         # the daily jobs (automatic draft fee run, nightly backup) and, in the demo, its resets run beside the web app
         tasks = [asyncio.create_task(jobs.loop())]
+        shared.follow()
         if cfg.demo:
             tasks.append(asyncio.create_task(demo.loop()))
         try:
@@ -169,7 +174,10 @@ def create_app() -> FastAPI:
             # stop sending at the next recipient and wait, so nothing is sent twice by a second process starting
             await asyncio.to_thread(worker.shutdown)
             if cfg.local:
-                await asyncio.to_thread(backup.on_closing)
+                may_write = shared.may_write()
+                await asyncio.to_thread(shared.on_closing)
+                if may_write:
+                    await asyncio.to_thread(backup.on_closing)
 
     if not (cfg.demo or cfg.local):  # they have no mail server to keep in step
         from .mailserver import start_background

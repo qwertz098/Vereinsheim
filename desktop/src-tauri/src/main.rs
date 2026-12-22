@@ -28,6 +28,8 @@ const PAGE: &str = "page";
 #[derive(Serialize, Deserialize, Default)]
 struct Config {
     backup_folder: Option<PathBuf>,
+    /// for several computers with one club (backend/app/shared)
+    shared_folder: Option<PathBuf>,
 }
 
 #[derive(Default)]
@@ -201,11 +203,13 @@ fn start(app: &AppHandle) {
         state.run
     };
     let started = (|| -> Result<Server, Box<dyn std::error::Error>> {
+        let config = read_config(app);
         let spec = Spec {
             root: plain(app.path().resource_dir()?.join("server")),
             data: data_folder(app)?,
             cache: app.path().app_cache_dir()?,
-            backups: read_config(app).backup_folder,
+            backups: config.backup_folder,
+            shared: config.shared_folder,
         };
         let handle = app.clone();
         Ok(Server::start(&spec, move |event| heard(&handle, run, event))?)
@@ -283,10 +287,32 @@ fn close(app: &AppHandle) {
     });
 }
 
-fn choose_backup_folder(app: &AppHandle) {
+#[derive(Clone, Copy)]
+enum Folder {
+    Backups,
+    Shared,
+}
+
+fn choose_folder(app: &AppHandle, which: Folder) {
     let handle = app.clone();
-    let mut dialog = app.dialog().file().set_title(say("Folder for the backups", "Ordner für die Sicherungen"));
-    if let Some(folder) = read_config(app).backup_folder {
+    let config = read_config(app);
+    let (title, current, consequence) = match which {
+        Folder::Backups => (
+            say("Folder for the backups", "Ordner für die Sicherungen"),
+            config.backup_folder,
+            say("Backups go to this folder from now on.", "Sicherungen kommen ab jetzt in diesen Ordner."),
+        ),
+        Folder::Shared => (
+            say("Folder shared with other computers", "Gemeinsamer Ordner mit anderen Rechnern"),
+            config.shared_folder,
+            say(
+                "This folder is for several computers with the same club. You set it up in the program afterwards.",
+                "Dieser Ordner ist für mehrere Rechner mit demselben Verein. Du richtest ihn danach im Programm ein.",
+            ),
+        ),
+    };
+    let mut dialog = app.dialog().file().set_title(title);
+    if let Some(folder) = current {
         dialog = dialog.set_directory(folder);
     }
     dialog.pick_folder(move |picked| {
@@ -296,11 +322,12 @@ fn choose_backup_folder(app: &AppHandle) {
         handle
             .dialog()
             .message(format!(
-                "{}\n\n{}",
+                "{}\n\n{} {}",
                 folder.display(),
+                consequence,
                 say(
-                    "Backups go to this folder from now on. Vereinsheim restarts for it: input that is not saved is lost.",
-                    "Sicherungen kommen ab jetzt in diesen Ordner. Vereinsheim startet dafür neu: Nicht gespeicherte Eingaben gehen verloren."
+                    "Vereinsheim restarts for it: input that is not saved is lost.",
+                    "Vereinsheim startet dafür neu: Nicht gespeicherte Eingaben gehen verloren."
                 )
             ))
             .title("Vereinsheim")
@@ -312,9 +339,16 @@ fn choose_backup_folder(app: &AppHandle) {
                 if !yes {
                     return;
                 }
-                // the folder in the data folder is what counts without a choice
-                let default = data_folder(&app).is_ok_and(|d| d.join("backups") == folder);
-                if let Err(e) = write_config(&app, &Config { backup_folder: (!default).then_some(folder) }) {
+                let mut config = read_config(&app);
+                match which {
+                    Folder::Backups => {
+                        // the folder in the data folder is what counts without a choice
+                        let default = data_folder(&app).is_ok_and(|d| d.join("backups") == folder);
+                        config.backup_folder = (!default).then_some(folder);
+                    }
+                    Folder::Shared => config.shared_folder = Some(folder),
+                }
+                if let Err(e) = write_config(&app, &config) {
                     app.dialog().message(e.to_string()).title("Vereinsheim").show(|_| {});
                     return;
                 }
@@ -340,6 +374,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         true,
         &[
             &item("backups", say("Backup folder …", "Sicherungsordner …"))?,
+            &item("shared", say("Shared folder …", "Gemeinsamer Ordner …"))?,
             &item("data", say("Show the data folder", "Datenordner zeigen"))?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "quit", say("Quit", "Beenden"), true, Some("CmdOrCtrl+Q"))?,
@@ -379,7 +414,8 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .manage(Shared::default())
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "backups" => choose_backup_folder(app),
+            "backups" => choose_folder(app, Folder::Backups),
+            "shared" => choose_folder(app, Folder::Shared),
             "data" => {
                 if let Ok(folder) = data_folder(app) {
                     let _ = app.opener().open_path(folder.to_string_lossy(), None::<&str>);
@@ -447,6 +483,12 @@ mod tests {
         let page = own_page("failed", "C:\\Daten & mehr #1");
         assert!(page.starts_with("index.html#lang="));
         assert!(page.contains("state=failed") && page.contains("%26") && page.contains("%231"));
+    }
+
+    #[test]
+    fn a_configuration_of_before_is_read() {
+        let config: Config = serde_json::from_str(r#"{"backup_folder": "/usb"}"#).unwrap();
+        assert_eq!((config.backup_folder, config.shared_folder), (Some(PathBuf::from("/usb")), None));
     }
 
     #[test]

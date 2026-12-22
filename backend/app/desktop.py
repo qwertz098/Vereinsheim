@@ -1,7 +1,7 @@
 """Vereinsheim as a desktop app: one computer, one person, no server and no Docker (Kristian, 2026-12-22: „Desktop App
 für kleine Vereine mit nur einem rechner“). The window (desktop/, Tauri) starts this module with its own Python:
 
-    python -m app.desktop --data <folder> [--web <folder>] [--backups <folder>] [--port 8766]
+    python -m app.desktop --data <folder> [--web <folder>] [--backups <folder>] [--shared <folder>] [--port 8766]
 
 - It listens on 127.0.0.1 only. The port is fixed where possible, because the window keeps its settings per address.
 - It says what happens on standard output, one JSON object per line: {"state": "ready", "url": …} with the address the
@@ -122,6 +122,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--web", type=Path)
     parser.add_argument("--backups", type=Path)
+    parser.add_argument("--shared", type=Path, help="folder shared with other computers (app/shared)")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     a = parser.parse_args(argv)
     for name in [n for n in os.environ if n.startswith("VH_")]:  # nothing of the computer's environment counts
@@ -138,6 +139,8 @@ def main(argv: list[str]) -> int:
             os.environ["VH_WEB_DIR"] = str(a.web.resolve())
         if a.backups:
             os.environ["VH_BACKUP_DIR"] = str(a.backups)
+        if a.shared:
+            os.environ["VH_SHARED_DIR"] = str(a.shared)
         with data_lock(data) as mine:
             if not mine:
                 say(state="error", code="in_use", text=str(data))

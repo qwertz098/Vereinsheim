@@ -1,6 +1,6 @@
 # On one computer without a server
 
-For a small club with one computer there is Vereinsheim as an ordinary program: an installer with everything inside, no Docker, no server, no web address. One person works with it and may do everything.
+For a small club there is Vereinsheim as an ordinary program: an installer with everything inside, no Docker, no server, no web address. One person works with it and may do everything. Several computers can take turns through a [shared folder](#several-computers).
 
 ## Installing and starting
 
@@ -37,7 +37,42 @@ The program opens without a password: whoever uses the computer under your accou
 
 Whatever others would open from outside needs a server: the sign-up portal, the website, the club's own mail server, and the personal links for coaches, helpers, consents, cancellations and hall calendars. E-mails go out through the club's mailbox as usual (*Messages › Settings*). A mailing goes on only while the program is open and continues at the next start. The same is true of the daily work, such as counting direct debits as collected or reminders. Nothing else goes to the internet by itself.
 
-Several computers with the same data: not yet. Do not put the data folder into OneDrive or a similar service; the database can break there.
+Do not put the data folder itself into OneDrive or a similar service; the database can break there. For that there is the shared folder.
+
+## Several computers
+
+Several computers can work with the same club through a folder they all reach: in OneDrive, Nextcloud or a similar service, or on a network drive. **One works, the others read meanwhile.** It is like checking a file out, by itself and for the whole club: opening Vereinsheim takes it, closing gives it back. If people need to work at the same time, use a server.
+
+**Setting it up**
+
+1. On the first computer choose the folder in the menu *Vereinsheim › Shared folder …*. If other things lie in it, Vereinsheim makes a folder of its own there. With a cloud service, set the folder to be kept on the computer always.
+2. Under *Settings › Several computers* give the computer a name and choose *Share*. The data is encrypted with the **backup key**; if there is none yet, you set it here.
+3. On every other computer install Vereinsheim, choose the same folder, enter the backup key under *Settings › Several computers* and choose *Take part*. What was on that computer is replaced; if anything had been entered there, it is backed up first.
+
+**Every day**
+
+- Whoever opens Vereinsheim first works. The others see who is working and can look at everything, but change nothing. They get new data within a few minutes.
+- Close Vereinsheim when you are done, or choose *Let others work* under *Settings › Several computers* and go on reading. Then wait until the cloud service has finished before you switch the computer off.
+- If somebody forgot to close, choose *Work here anyway*. What the other computer had written so far is there.
+- Changes reach the folder two minutes after the last one, at the latest after 15 minutes, and on closing.
+
+**Two versions of the data.** If two computers worked at the same time, for example because the cloud service was slow or one was offline, Vereinsheim never mixes the data. It shows both versions with computer and time and asks which one counts. The other one stays as a backup on the computer where it was made, under *Settings › Backup*, marked *keep*.
+
+**What lies in the folder**
+
+| Where | What it is |
+|---|---|
+| `2026/Petty cash`, `2026/Assemblies`, `2026/Members` … | receipts, minutes, letters, applications and certificates as normal files, named by day and content |
+| `Vereinsheim-Stand` | the encrypted data; do not change anything here |
+
+The documents are for reading. Vereinsheim keeps its own copy of each: a file changed or deleted in the folder is put back, and a document deleted in Vereinsheim also goes from the folder. **Whoever can open the folder can read them**, so share it only with those who may see them. *Documents readable in the folder* switches that off; then everything is encrypted. The member data, SEPA files, bank statements and the pictures of the website always are.
+
+- **Privacy:** a cloud service becomes a processor of the club. Conclude its data processing agreement and enter it under *Settings › Privacy notice*.
+- **The folder is no backup.** It follows every mistake. Keep the backups of every computer on.
+- **A new backup key** has to be entered once on the other computers.
+- **Updates:** install a new version on all computers. An older one only reads once a newer one has written.
+- **Moved the folder?** Choose it again in the menu; Vereinsheim recognises it.
+- *Stop sharing* leaves the data on this computer and the folder for the others.
 
 ## Moving to a server later
 
@@ -51,6 +86,7 @@ Set up Vereinsheim on the server, sign in there and set a backup key under *Sett
 | `files/` | stored files |
 | `data.key` | the key of the bank data. Without it they cannot be read; it is in every encrypted backup |
 | `password.json` | only with a password switched on |
+| `shared.json`, `shared-documents.json`, `shared-checked.json` | only with a shared folder: where this computer's data comes from |
 | `backups/` | backups, as long as no other folder is chosen |
 | `logs/` | what the program noted; look here first if it does not start |
 

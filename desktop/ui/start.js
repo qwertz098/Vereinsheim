@@ -3,14 +3,14 @@
 const TEXTS = {
   en: {
     starting: "Vereinsheim is starting …",
-    closing: "Vereinsheim is closing. If something changed, it makes a backup first. This may take a moment …",
+    closing: "Vereinsheim is closing. If something changed, it stores that in a backup and in the shared folder first. This may take a moment …",
     in_use: "Vereinsheim is already running with this data. Close the other window first, or restart the computer.",
     failed: "Vereinsheim could not start.",
     stopped: "Vereinsheim has stopped unexpectedly. Your data is stored. Please close the window and open it again.",
   },
   de: {
     starting: "Vereinsheim wird gestartet …",
-    closing: "Vereinsheim wird beendet. Wenn sich etwas geändert hat, macht es vorher eine Sicherung. Das kann kurz dauern …",
+    closing: "Vereinsheim wird beendet. Wenn sich etwas geändert hat, kommt das vorher in eine Sicherung und in den gemeinsamen Ordner. Das kann kurz dauern …",
     in_use: "Vereinsheim läuft mit diesen Daten schon. Schließe zuerst das andere Fenster oder starte den Rechner neu.",
     failed: "Vereinsheim konnte nicht starten.",
     stopped: "Vereinsheim wurde unerwartet beendet. Deine Daten sind gespeichert. Bitte schließe das Fenster und öffne es neu.",

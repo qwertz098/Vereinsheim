@@ -14,7 +14,7 @@ Version 1 is being built. Done so far: sign-in for administrators with a first-r
 
 ## One computer, no server
 
-For a small club with one computer there is a desktop app: an installer for Windows, macOS (Apple silicon) and Linux with everything inside, no Docker. One person uses it with every right; what others would open from outside (sign-up portal, website, personal links) is left out. See [docs/ops/desktop.md](docs/ops/desktop.md).
+For a small club with one computer there is a desktop app: an installer for Windows, macOS (Apple silicon) and Linux with everything inside, no Docker. One person uses it with every right, and several computers can take turns through a shared folder (OneDrive, Nextcloud, a network drive); what others would open from outside (sign-up portal, website, personal links) is left out. See [docs/ops/desktop.md](docs/ops/desktop.md).
 
 ## Quick start (Windows)
 

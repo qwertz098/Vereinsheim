@@ -106,6 +106,9 @@ class Command:
 
 REGISTRY: dict[str, Command] = {}
 
+# Refuses a change while this computer may only read (app/shared/core.py sets it).
+write_guard: Callable[[Command], None] | None = None
+
 
 def command(
     name: str,
@@ -198,6 +201,8 @@ def _run(ctx: Context, name: str, payload: BaseModel | dict[str, Any],
     cmd = REGISTRY[name]
     if cmd.access == "admin" and ctx.rights is not None and not roles.allows(ctx.rights, cmd.right):
         raise CommandError("forbidden", 403)
+    if cmd.write and write_guard is not None:
+        write_guard(cmd)
     if isinstance(payload, cmd.input):
         data = payload
     else:

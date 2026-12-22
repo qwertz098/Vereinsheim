@@ -97,12 +97,33 @@ def test_the_german_text_keeps_one_address_form():
     for more in ({}, {"whatsapp": "links", "photos_consent": False, "results_consent": False,
                       "training_feedback": False, "sepa": False, "email": "own", "backup_host": "",
                       "backups_nightly": False, "mail_relay_host": "",
-                      "mail_lock_when_left": False}):
+                      "mail_lock_when_left": False},
+                 {"local": True, "shared": "readable"}, {"local": True, "shared": "sealed"}):
         formal, informal = _facts(**on).model_copy(update=more), _facts("du", **on).model_copy(update=more)
         sie, du = texts.generate(formal, a, "de", day), texts.generate(informal, a, "de", day)
         assert SIE.search(sie) and not DU.search(sie), DU.search(sie)
         assert DU.search(du) and not SIE.search(du), SIE.search(du)
         assert texts.generate(formal, a, "en", day) == texts.generate(informal, a, "en", day)
+
+
+def test_the_shared_folder_is_told():
+    """app/shared: where the folder lies, that documents may be readable there, and nothing about it without one."""
+    a = answers.Answers(**FULL, shared_provider="Wolke GmbH", shared_third_country=True)
+    on, day = dict.fromkeys(modules.MODULES, True), date(2026, 12, 21)
+    for lang, marks in (("de", ("Ordner", "verschlüsselt abgelegten Scan", "lesbare Dateien", "von anderen Rechnern")),
+                        ("en", ("folder", "a scan stored encrypted", "readable files", "from other computers"))):
+        text = {way: texts.generate(_facts(**on).model_copy(update={"local": True, "shared": way}), a, lang, day)
+                for way in ("none", "sealed", "readable")}
+        assert "Wolke" not in text["none"] and marks[3] in text["none"]
+        for way in ("sealed", "readable"):
+            assert text[way].count("Wolke GmbH") == 2 and marks[0] in text[way] and marks[3] not in text[way]
+        assert marks[1] in text["sealed"] and marks[2] not in text["sealed"]
+        assert marks[1] not in text["readable"] and marks[2] in text["readable"]
+        own = a.model_copy(update={"shared_hosting": "own"})
+        assert "Wolke" not in texts.generate(
+            _facts(**on).model_copy(update={"local": True, "shared": "readable"}), own, lang, day)
+    assert "shared_provider" in answers.missing(answers.Answers(**FULL), {"shared": "sealed"})
+    assert "shared_provider" not in answers.missing(answers.Answers(**FULL), {"shared": "none"})
 
 
 def test_authorities_match_the_questionnaire():

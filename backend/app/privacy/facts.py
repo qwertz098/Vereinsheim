@@ -14,11 +14,14 @@ from ..competitions import settings as comp_settings
 from ..config import settings
 from ..homepage import topics as hp_topics
 from ..qualifications import core as qual_core
+from ..shared import core as shared
 from ..training import settings as training_settings
 
 
 class Facts(BaseModel):
     local: bool  # the desktop app: one computer of the club, no server, nothing on the internet
+    # the desktop app's folder for several computers (app/shared): none, all encrypted, or documents readable
+    shared: Literal["none", "sealed", "readable"] = "none"
     modules: dict[str, bool]
     club_name: str
     address_form: Literal["sie", "du"]  # how German texts address the reader (setting "address")
@@ -57,6 +60,7 @@ def collect(s: Session) -> Facts:
     cfg = backup.load_config(s)
     return Facts(
         local=settings().local,
+        shared="none" if shared.view.mode == "off" else "readable" if shared.documents().readable else "sealed",
         modules=on,
         club_name=club_settings.load(s, "look", club_settings.ClubLook).name,
         address_form="du" if address_form(s) == "du" else "sie",

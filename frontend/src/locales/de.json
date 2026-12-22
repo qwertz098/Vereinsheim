@@ -88,7 +88,8 @@
       "letterhead": "Briefkopf",
       "terms": "Bedingungen",
       "privacy": "Datenschutzerklärung",
-      "local": "Passwort und Daten"
+      "local": "Passwort und Daten",
+      "shared": "Mehrere Rechner"
     },
     "look": {
       "intro": "Name, Farben und Logo erscheinen im Aufnahmeportal, in den Anwesenheitslisten, in E-Mails und auf der Homepage.",
@@ -4616,7 +4617,10 @@
       "state": "Bundesland des Vereinssitzes",
       "authority_other": "Aufsichtsbehörde (Name, Anschrift, Website)",
       "authority_extra": "Ergänzung zur Behörde (z. B. Postanschrift)",
-      "extra": "Weitere Hinweise am Ende (Markdown)"
+      "extra": "Weitere Hinweise am Ende (Markdown)",
+      "shared_hosting": "Wo der gemeinsame Ordner liegt",
+      "shared_provider": "Anbieter des gemeinsamen Ordners (Name, Sitz)",
+      "shared_third_country": "Der gemeinsame Ordner liegt außerhalb der EU bzw. des EWR"
     },
     "states": {
       "BW": "Baden-Württemberg",
@@ -4678,7 +4682,9 @@
     "checked": "Eine fachkundige Person hat die Erklärung geprüft: ohne den Hinweis „Vorlage – keine Rechtsberatung“ veröffentlichen",
     "publishedBy": "veröffentlicht am {day} von {name}",
     "linesAdded": "{n} Zeile hinzugekommen | {n} Zeilen hinzugekommen",
-    "linesRemoved": "{n} Zeile entfernt | {n} Zeilen entfernt"
+    "linesRemoved": "{n} Zeile entfernt | {n} Zeilen entfernt",
+    "sharedProvider": "Bei einem Anbieter (OneDrive, Nextcloud …)",
+    "sharedOwn": "Im eigenen Netz des Vereins"
   },
   "donations": {
     "tabs": {
@@ -4861,6 +4867,102 @@
       "clearSignature": "Unterschrift entfernen",
       "confirmClearSignature": "Unterschrift entfernen? Bestätigungen werden dann nicht mehr maschinell erstellt.",
       "clearNow": "Ja, entfernen"
+    }
+  },
+  "shared": {
+    "intro": "Mehrere Rechner können mit demselben Verein arbeiten: über einen Ordner, den alle erreichen, in OneDrive oder Nextcloud oder auf einem Netzlaufwerk. Einer arbeitet, die anderen lesen so lange.",
+    "computer": "Name dieses Rechners",
+    "computerHint": "Die anderen sehen ihn, während du arbeitest.",
+    "key": "Sicherungsschlüssel",
+    "readable": "Dokumente lesbar im Ordner ablegen",
+    "readableOn": "Belege, Protokolle, Schreiben, Anträge und Nachweise liegen nach Jahren sortiert als normale Dateien im Ordner. Wer den Ordner öffnen kann, kann sie lesen. Mitgliederdaten, SEPA-Dateien und Kontoauszüge sind immer verschlüsselt.",
+    "readableOff": "Alles im Ordner ist verschlüsselt. Dokumente lassen sich nur in Vereinsheim öffnen.",
+    "take": "Jetzt hier arbeiten",
+    "takeAnyway": "Trotzdem hier arbeiten",
+    "release": "Bearbeitung abgeben",
+    "reload": "Neu laden",
+    "setUp": "Einrichten",
+    "enterKey": "Schlüssel eingeben",
+    "pick": {
+      "title": "Ordner wählen",
+      "how": "Den Ordner wählst du oben im Menü des Fensters: Vereinsheim › Gemeinsamer Ordner. Danach wird er hier eingerichtet.",
+      "where": "Wähle auf jedem Rechner denselben Ordner. Bei OneDrive oder Nextcloud stelle ein, dass er immer auf dem Rechner bleibt."
+    },
+    "start": {
+      "title": "Diesen Verein teilen",
+      "text": "In dem Ordner liegt noch kein Verein. Die Daten dieses Rechners kommen hinein, die anderen Rechner nehmen danach daran teil.",
+      "newKey": "Neuer Sicherungsschlüssel (mindestens 12 Zeichen)",
+      "repeat": "Schlüssel wiederholen",
+      "keyHint": "Er verschlüsselt die Daten im Ordner und deine Sicherungen. Schreib ihn auf: Ohne ihn kann sie niemand öffnen.",
+      "hasKey": "Die Daten werden mit deinem Sicherungsschlüssel verschlüsselt. Du brauchst ihn auf den anderen Rechnern.",
+      "differ": "Die beiden Schlüssel sind verschieden.",
+      "do": "Teilen"
+    },
+    "join": {
+      "title": "An diesem Verein teilnehmen",
+      "text": "In dem Ordner liegen die Daten des Vereins. Zuletzt hat {0} sie am {1} geschrieben.",
+      "keyHint": "Der Sicherungsschlüssel des Rechners, der den Verein teilt.",
+      "do": "Teilnehmen",
+      "sure": "Die Daten auf diesem Rechner werden durch die Daten im Ordner ersetzt. Hast du hier schon etwas eingegeben, wird es vorher gesichert."
+    },
+    "now": {
+      "title": "Gemeinsamer Ordner",
+      "working": "Dieser Rechner arbeitet. Änderungen kommen nach wenigen Minuten in den Ordner und wenn du Vereinsheim schließt.",
+      "reading": "Dieser Rechner liest im Moment nur.",
+      "state": "Den Stand im Ordner hat {0} am {1} geschrieben.",
+      "waiting": "{n} Dokument ist noch nicht im Ordner angekommen. | {n} Dokumente sind noch nicht im Ordner angekommen."
+    },
+    "newKey": {
+      "title": "Der Sicherungsschlüssel wurde geändert",
+      "text": "Ein anderer Rechner hat seitdem einen neuen Sicherungsschlüssel. Gib ihn hier ein.",
+      "do": "Daten öffnen"
+    },
+    "change": {
+      "title": "Einstellungen"
+    },
+    "leave": {
+      "title": "Nicht mehr teilen",
+      "text": "Dieser Rechner behält seine Daten und arbeitet allein weiter. Der Ordner bleibt für die anderen, wie er ist.",
+      "do": "Nicht mehr teilen",
+      "sure": "Was du hier danach änderst, bekommen die anderen nicht mehr."
+    },
+    "note": {
+      "setUp": "Ein gemeinsamer Ordner ist gewählt, aber noch nicht eingerichtet.",
+      "busy": "Hier nur lesen: {0} arbeitet seit {1}.",
+      "stale": "Hier nur lesen: {0} hat am {1} angefangen zu arbeiten und sich zuletzt am {2} gemeldet. Vielleicht wurde der Rechner ausgeschaltet, ohne Vereinsheim zu schließen.",
+      "free": "Hier nur lesen. Im Moment arbeitet sonst niemand.",
+      "offline": "Hier nur lesen: Der gemeinsame Ordner ist nicht erreichbar. Ist das Netzlaufwerk verbunden?",
+      "arriving": "Hier nur lesen: Neuere Daten sind noch auf dem Weg in den Ordner. Es geht von selbst weiter, sobald sie da sind.",
+      "conflict": "Zwei Rechner haben gleichzeitig gearbeitet, deshalb gibt es zwei Stände der Daten. Wähle, welcher gilt. Der andere bleibt als Sicherung auf dem Rechner, auf dem er entstanden ist.",
+      "key": "Hier nur lesen: Der Sicherungsschlüssel wurde auf einem anderen Rechner geändert.",
+      "too_new": "Hier nur lesen: Ein anderer Rechner hat eine neuere Version von Vereinsheim. Installiere sie auch hier.",
+      "empty": "Hier nur lesen: Die Daten des Vereins liegen nicht mehr im gemeinsamen Ordner.",
+      "unreachable": "Der gemeinsame Ordner ist nicht erreichbar. Du kannst weiterarbeiten; die Änderungen kommen hinein, sobald er wieder da ist.",
+      "replaced": "Neuere Daten von {0} wurden übernommen."
+    },
+    "ask": {
+      "busy": "Wenn an {0} gerade jemand etwas eingibt, entstehen zwei Stände der Daten, und nur einer davon kann gelten.",
+      "offline": "Wenn inzwischen jemand an einem anderen Rechner arbeitet, entstehen zwei Stände der Daten, und nur einer davon kann gelten.",
+      "arriving": "Was noch unterwegs ist, fehlt dann hier. Es entstehen zwei Stände der Daten, und nur einer davon kann gelten.",
+      "empty": "Die Daten dieses Rechners werden wieder in den Ordner geschrieben. Prüfe vorher, ob es der richtige Ordner ist."
+    },
+    "choice": {
+      "own": "Dieser Rechner ({0})",
+      "changed": "Zuletzt geändert am {0}",
+      "written": "Geschrieben am {0}",
+      "use": "Diesen verwenden",
+      "yes": "Ja, dieser gilt",
+      "sureOwn": "Was am anderen Rechner seit der Trennung eingegeben wurde, gilt dann nicht mehr.",
+      "sureOther": "Was hier seitdem eingegeben wurde, gilt dann nicht mehr; an seine Stelle treten die Daten von {0}."
+    },
+    "running": {
+      "start": "Die Daten kommen in den Ordner. Das kann etwas dauern …",
+      "join": "Die Daten des Vereins werden übernommen. Das kann etwas dauern …",
+      "take": "Der neueste Stand wird geholt …",
+      "release": "Die letzten Änderungen kommen in den Ordner …",
+      "choose": "Der gewählte Stand wird übernommen …",
+      "documents": "Die Dokumente im Ordner werden neu abgelegt …",
+      "leave": "Die letzten Änderungen kommen in den Ordner …"
     }
   }
 }

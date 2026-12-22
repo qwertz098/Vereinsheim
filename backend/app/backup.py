@@ -125,6 +125,14 @@ def _secret(token: str) -> str:
         raise CommandError("data_key_wrong", 500) from exc
 
 
+def passphrase() -> str:
+    """The backup key in clear text."""
+    cfg = _read_config()
+    if not cfg.key_enc:
+        raise CommandError("backup_no_key", 409)
+    return _secret(cfg.key_enc)
+
+
 def _target(cfg: BackupConfig) -> backupgit.Target:
     kind = backupgit.url_kind(cfg.repo_url, settings().dev)
     if not cfg.repo_url or kind is None:
@@ -152,7 +160,7 @@ def ensure_folder() -> Path:
     return path
 
 
-def _scratch() -> Path:
+def scratch_folder() -> Path:
     path = settings().data_dir / ".tmp"
     path.mkdir(parents=True, exist_ok=True, mode=0o700)
     return path
@@ -357,8 +365,23 @@ def _lock_path() -> Path:
     return settings().data_dir / ".backup.lock"
 
 
+_IN_PROCESS = threading.Lock()
+
+
 @contextlib.contextmanager
 def _folder_lock() -> Iterator[None]:
+    """One at a time, also of what is no job (app/shared), and also where the system has no file locks."""
+    if not _IN_PROCESS.acquire(blocking=False):
+        raise CommandError("backup_busy", 409)
+    try:
+        with _file_lock():
+            yield
+    finally:
+        _IN_PROCESS.release()
+
+
+@contextlib.contextmanager
+def _file_lock() -> Iterator[None]:
     """Keeps a command-line run and the app (or two app processes) from working at once. The lock file lives in the
     data folder (an unmounted NAS must not stop the lock). Only "would block" means busy."""
     path = _lock_path()
@@ -453,7 +476,7 @@ def wait_for_job(timeout: float = 120.0) -> Job:
 
 # --- making a backup --------------------------------------------------------------------------------------------------
 
-def _probe() -> str:
+def probe() -> str:
     return crypto.encrypt(PROBE)
 
 
@@ -473,16 +496,16 @@ def write_backup(out_path: Path, passphrase: str | None, progress: Callable[[str
     """Write a backup of the live data to `out_path` (encrypted with `passphrase`, or a plain tar.gz with None);
     the file is readable by the app only."""
     cfg = settings()
-    snap = _scratch() / f"snapshot-{uuid.uuid4().hex}.sqlite3"
+    snap = scratch_folder() / f"snapshot-{uuid.uuid4().hex}.sqlite3"
     try:
         if progress:
             progress("snapshot", 0)
         backupfile.snapshot(cfg.db_path, snap)
-        _drop_temporary(snap)
+        drop_temporary(snap)
         version, _ = backupfile.check_database(snap)
         files_root = cfg.data_dir / "files"
         manifest = backupfile.Manifest(app_version=__version__, schema_version=version, created_at=utcnow(),
-                                       data_key_probe=_probe(), missing_files=_missing_files(snap, files_root),
+                                       data_key_probe=probe(), missing_files=_missing_files(snap, files_root),
                                        data_key=",".join(cfg.data_keys) if cfg.local and passphrase else "")
         total = snap.stat().st_size + _tree_size(files_root)
         report = progress("files", total) if progress else None
@@ -501,7 +524,7 @@ def write_backup(out_path: Path, passphrase: str | None, progress: Callable[[str
         snap.unlink(missing_ok=True)
 
 
-def _drop_temporary(snap: Path) -> None:
+def drop_temporary(snap: Path) -> None:
     """Prepared downloads (member exports and payment requests, fetched once, deleted within the hour) are not part
     of a backup: their rows go from the snapshot; their files lie in the hidden folder the archive skips."""
     conn = sqlite3.connect(snap)
@@ -551,7 +574,7 @@ def make_backup(kind: str, passphrase: str, key_set_at: str = "", keep: bool = F
     finished file is moved in (across disks when the folder is a NAS) and renamed in one step."""
     root = ensure_folder()
     name = _new_name(root)
-    partial = _scratch() / (name + ".partial")
+    partial = scratch_folder() / (name + ".partial")
     try:
         manifest = write_backup(partial, passphrase, _progress)
         final = root / name
@@ -569,7 +592,7 @@ def make_backup(kind: str, passphrase: str, key_set_at: str = "", keep: bool = F
 
 def test_restore(path: Path, passphrase: str | None, require_encrypted: bool = True) -> dict[str, Any]:
     """Decrypt and unpack a backup into a scratch folder, check every part, open the database and check it."""
-    scratch = _scratch() / f"restore-test-{uuid.uuid4().hex[:8]}"
+    scratch = scratch_folder() / f"restore-test-{uuid.uuid4().hex[:8]}"
     try:
         manifest = backupfile.extract(path, passphrase, scratch, _progress("test", path.stat().st_size),
                                       require_encrypted=require_encrypted)
@@ -718,6 +741,26 @@ def _carry_over(live: Path, new: Path, since: str, keep_session: str | None) -> 
     return kept
 
 
+def unpack(path: Path, passphrase: str | None, scratch: Path, *, require_encrypted: bool = True
+           ) -> backupfile.Manifest:
+    """A backup unpacked into `scratch`, checked, and its database brought to this version."""
+    manifest = backupfile.extract(path, passphrase, scratch, _progress("restore", path.stat().st_size),
+                                  require_encrypted=require_encrypted)
+    new_db = scratch / backupfile.DB_NAME
+    version, integrity = backupfile.check_database(new_db)
+    if integrity != "ok":
+        raise BackupFileError("backup_damaged", integrity)
+    if version > len(migrations.MIGRATIONS):
+        raise CommandError("backup_too_new", 409)
+    if migrations.gaps(new_db):  # made before 0.1.0 by a state without today's tables
+        raise CommandError("backup_too_old", 409)
+    db.make_engine(new_db).dispose()  # migrated like the app would at its next start
+    _, integrity = backupfile.check_database(new_db)
+    if integrity != "ok":
+        raise BackupFileError("backup_damaged", integrity)
+    return manifest
+
+
 def restore(path: Path, passphrase: str | None, before_passphrase: str | None, *, key_set_at: str = "",
             require_encrypted: bool = True, keep_session: str | None = None) -> Restored:
     """Replace the data with the backup at `path`:
@@ -730,20 +773,8 @@ def restore(path: Path, passphrase: str | None, before_passphrase: str | None, *
     cfg = settings()
     scratch = cfg.data_dir / f".restore-{uuid.uuid4().hex[:8]}"  # same disk as data/files: the swap is a rename
     try:
-        manifest = backupfile.extract(path, passphrase, scratch, _progress("restore", path.stat().st_size),
-                                      require_encrypted=require_encrypted)
+        manifest = unpack(path, passphrase, scratch, require_encrypted=require_encrypted)
         new_db = scratch / backupfile.DB_NAME
-        version, integrity = backupfile.check_database(new_db)
-        if integrity != "ok":
-            raise BackupFileError("backup_damaged", integrity)
-        if version > len(migrations.MIGRATIONS):
-            raise CommandError("backup_too_new", 409)
-        if migrations.gaps(new_db):  # made before 0.1.0 by a state without today's tables
-            raise CommandError("backup_too_old", 409)
-        db.make_engine(new_db).dispose()  # migrated like the app would at its next start
-        _, integrity = backupfile.check_database(new_db)
-        if integrity != "ok":
-            raise BackupFileError("backup_damaged", integrity)
         fits = _adopt_key(manifest, new_db, scratch / "files")  # before the swap: never data here without its key
         kept = _carry_over(cfg.db_path, new_db, manifest.created_at, keep_session)
         before = ""
@@ -763,7 +794,7 @@ def restore(path: Path, passphrase: str | None, before_passphrase: str | None, *
                 files.rename(old)
                 moved_old = True
             new_files.rename(files)
-            _copy_db(new_db, cfg.db_path)
+            copy_db(new_db, cfg.db_path)
         except Exception as exc:
             log.exception("restore failed half-way; putting the file folder back")
             if moved_old:
@@ -823,7 +854,7 @@ def _adopt_key(manifest: backupfile.Manifest, new_db: Path, new_files: Path) -> 
     return True
 
 
-def _copy_db(source: Path, target: Path) -> None:
+def copy_db(source: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     src = sqlite3.connect(sqlitefile.uri(source, "mode=ro"), uri=True)
     dst = sqlite3.connect(target, timeout=60)
@@ -846,7 +877,7 @@ def write_export(out_path: Path, lang: str, progress: Callable[[int], None] | No
     """A zip with one CSV per table (UTF-8 with BOM for Excel; ';' as separator in German, ',' else): encrypted
     columns (IBAN, applications) in plain text, without passwords and tokens, without the backup secrets. The files
     of the file folder (SEPA files, documents) are not in it."""
-    snap = _scratch() / f"export-{uuid.uuid4().hex}.sqlite3"
+    snap = scratch_folder() / f"export-{uuid.uuid4().hex}.sqlite3"
     delimiter = ";" if lang == "de" else ","
     try:
         backupfile.snapshot(settings().db_path, snap)
@@ -1355,7 +1386,7 @@ def backup_download_prepare(ctx: Context, p: DownloadIn) -> JobOut:
 
     def work() -> dict[str, Any]:
         name = f"download-{secrets.token_hex(12)}{_EXT[p.kind]}"
-        out = _scratch() / name
+        out = scratch_folder() / name
         if p.kind == "export":
             write_export(out, lang, _progress("export", 1), note)
         else:
@@ -1369,7 +1400,7 @@ def backup_download_prepare(ctx: Context, p: DownloadIn) -> JobOut:
          input=NameIn, output=None, method="GET", path="/backup/downloads/{name}", tag=TAG, audit=False, write=True)
 def backup_download_get(ctx: Context, p: NameIn) -> FileResult:
     m = _DOWNLOAD.match(p.name)
-    path = _scratch() / p.name
+    path = scratch_folder() / p.name
     if m is None or not path.is_file():
         raise NotFound()
     audit(ctx, "backup_download_get", p.name)

@@ -1,6 +1,6 @@
 # Auf einem Rechner ohne Server
 
-Für kleine Vereine mit nur einem Rechner gibt es Vereinsheim als gewöhnliches Programm: ein Installer, in dem alles steckt, ohne Docker, ohne Server, ohne Internetadresse. Eine Person arbeitet damit und darf alles.
+Für kleine Vereine gibt es Vereinsheim als gewöhnliches Programm: ein Installer, in dem alles steckt, ohne Docker, ohne Server, ohne Internetadresse. Eine Person arbeitet damit und darf alles. Mehrere Rechner können sich über einen [gemeinsamen Ordner](#mehrere-rechner) abwechseln.
 
 ## Installieren und starten
 
@@ -37,7 +37,42 @@ Das Programm öffnet ohne Passwort: Wer den Rechner unter deinem Konto benutzt, 
 
 Was andere von außen öffnen würden, braucht einen Server: das Anmeldeportal, die Homepage, der eigene Mailserver und die persönlichen Links für Übungsleiter, Helfer, Zustimmungen, Kündigungen und Hallenkalender. E-Mails gehen wie gewohnt über das Postfach des Vereins hinaus (*Nachrichten › Einstellungen*). Ein Versand läuft nur, solange das Programm offen ist, und geht beim nächsten Start weiter. Dasselbe gilt für die täglichen Arbeiten, etwa Lastschriften als eingezogen zu buchen oder zu erinnern. Sonst geht von selbst nichts ins Internet.
 
-Mehrere Rechner mit denselben Daten: noch nicht. Den Datenordner nicht in OneDrive oder einen ähnlichen Dienst legen, dort kann die Datenbank kaputtgehen.
+Den Datenordner selbst nicht in OneDrive oder einen ähnlichen Dienst legen, dort kann die Datenbank kaputtgehen. Dafür gibt es den gemeinsamen Ordner.
+
+## Mehrere Rechner
+
+Mehrere Rechner können mit demselben Verein arbeiten, über einen Ordner, den alle erreichen: in OneDrive, Nextcloud oder einem ähnlichen Dienst oder auf einem Netzlaufwerk. **Einer arbeitet, die anderen lesen so lange.** Das ist wie Auschecken, nur von selbst und für den ganzen Verein: Öffnen nimmt ihn, Schließen gibt ihn zurück. Wer wirklich gleichzeitig arbeiten will, nimmt einen Server.
+
+**Einrichten**
+
+1. Auf dem ersten Rechner den Ordner im Menü *Vereinsheim › Gemeinsamer Ordner …* wählen. Liegt schon anderes darin, legt Vereinsheim dort einen eigenen Ordner an. Bei einem Cloud-Dienst einstellen, dass der Ordner immer auf dem Rechner bleibt.
+2. Unter *Einstellungen › Mehrere Rechner* dem Rechner einen Namen geben und *Teilen* wählen. Die Daten werden mit dem **Sicherungsschlüssel** verschlüsselt; gibt es noch keinen, legst du ihn hier fest.
+3. Auf jedem weiteren Rechner Vereinsheim installieren, denselben Ordner wählen, unter *Einstellungen › Mehrere Rechner* den Sicherungsschlüssel eingeben und *Teilnehmen* wählen. Was auf diesem Rechner war, wird ersetzt; war dort schon etwas eingegeben, wird es vorher gesichert.
+
+**Im Alltag**
+
+- Wer Vereinsheim zuerst öffnet, arbeitet. Die anderen sehen, wer arbeitet, und können alles ansehen, aber nichts ändern. Neue Daten bekommen sie nach wenigen Minuten.
+- Schließe Vereinsheim, wenn du fertig bist, oder wähle unter *Einstellungen › Mehrere Rechner* *Bearbeitung abgeben* und lies weiter. Warte dann, bis der Cloud-Dienst fertig ist, bevor du den Rechner ausschaltest.
+- Hat jemand vergessen zu schließen, wähle *Trotzdem hier arbeiten*. Was der andere Rechner bis dahin geschrieben hatte, ist da.
+- Änderungen kommen zwei Minuten nach der letzten in den Ordner, spätestens nach 15 Minuten, und beim Schließen.
+
+**Zwei Stände der Daten.** Haben zwei Rechner gleichzeitig gearbeitet, etwa weil der Cloud-Dienst langsam war oder einer offline, mischt Vereinsheim die Daten nie. Es zeigt beide Stände mit Rechner und Zeit und fragt, welcher gilt. Der andere bleibt als Sicherung auf dem Rechner, auf dem er entstanden ist, unter *Einstellungen › Sicherung*, zum Aufbewahren markiert.
+
+**Was in dem Ordner liegt**
+
+| Wo | Was es ist |
+|---|---|
+| `2026/Barkasse`, `2026/Versammlungen`, `2026/Mitglieder` … | Belege, Protokolle, Schreiben, Anträge und Nachweise als normale Dateien, benannt nach Tag und Inhalt |
+| `Vereinsheim-Stand` | die verschlüsselten Daten; hier bitte nichts ändern |
+
+Die Dokumente sind zum Lesen da. Vereinsheim behält von jedem eine eigene Kopie: Eine im Ordner geänderte oder gelöschte Datei wird wiederhergestellt, und ein in Vereinsheim gelöschtes Dokument verschwindet auch aus dem Ordner. **Wer den Ordner öffnen kann, kann sie lesen**, also gib ihn nur denen frei, die sie sehen dürfen. *Dokumente lesbar im Ordner ablegen* schaltet das aus; dann ist alles verschlüsselt. Mitgliederdaten, SEPA-Dateien, Kontoauszüge und die Bilder der Homepage sind es immer.
+
+- **Datenschutz:** Ein Cloud-Dienst wird Auftragsverarbeiter des Vereins. Schließe seinen Vertrag zur Auftragsverarbeitung ab und trage ihn unter *Einstellungen › Datenschutzerklärung* ein.
+- **Der Ordner ist keine Sicherung.** Er macht jeden Fehler mit. Lass die Sicherungen auf jedem Rechner an.
+- **Ein neuer Sicherungsschlüssel** ist auf den anderen Rechnern einmal einzugeben.
+- **Updates:** Eine neue Version auf allen Rechnern installieren. Eine ältere liest nur noch, sobald eine neuere geschrieben hat.
+- **Ordner verschoben?** Im Menü neu wählen; Vereinsheim erkennt ihn wieder.
+- *Nicht mehr teilen* lässt die Daten auf diesem Rechner und den Ordner für die anderen.
 
 ## Später auf einen Server umziehen
 
@@ -51,6 +86,7 @@ Vereinsheim auf dem Server einrichten, dort anmelden und unter *Einstellungen �
 | `files/` | gespeicherte Dateien |
 | `data.key` | der Schlüssel der Bankdaten. Ohne ihn sind sie nicht lesbar; er steckt in jeder verschlüsselten Sicherung |
 | `password.json` | nur bei eingeschaltetem Passwort |
+| `shared.json`, `shared-documents.json`, `shared-checked.json` | nur mit gemeinsamem Ordner: woher die Daten dieses Rechners kommen |
 | `backups/` | Sicherungen, solange kein anderer Ordner gewählt ist |
 | `logs/` | was das Programm notiert hat; hier zuerst nachsehen, wenn es nicht startet |
 

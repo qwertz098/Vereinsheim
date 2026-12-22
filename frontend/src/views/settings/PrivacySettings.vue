@@ -31,6 +31,9 @@ interface Answers {
   whatsapp: boolean;
   backup_provider: string;
   backup_third_country: boolean;
+  shared_hosting: "own" | "provider";
+  shared_provider: string;
+  shared_third_country: boolean;
   federations: string;
   insurance: string;
   other_recipients: string;
@@ -52,6 +55,7 @@ interface Facts {
   mail_relay_host: string;
   whatsapp: string;
   backup_host: string;
+  shared: "none" | "sealed" | "readable";
   retention_years: number;
 }
 interface Draft {
@@ -132,7 +136,8 @@ const thirdCountry = computed(() => {
   const a = form.value;
   const f = draft.value?.facts;
   return !!a && !!f && ((!look.local && a.hosting === "provider" && a.hosting_third_country) || (f.email === "smtp" && a.email_third_country)
-    || (!!f.mail_relay_host && a.mail_relay_third_country) || a.other_third_country);
+    || (!!f.mail_relay_host && a.mail_relay_third_country)
+    || (f.shared !== "none" && a.shared_hosting === "provider" && a.shared_third_country) || a.other_third_country);
 });
 /** The label of an answer; those about a server name it. */
 function label(key: string): string {
@@ -311,7 +316,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
         <span>{{ t("privacy.f.dpo_contact") }}</span>
         <textarea v-model="form.dpo_contact" rows="2" maxlength="500" />
       </label>
-      <h3 v-if="!look.local || draft.facts.email === 'smtp' || draft.facts.backup_host">{{ t("privacy.hostingHead") }}</h3>
+      <h3 v-if="!look.local || draft.facts.email === 'smtp' || draft.facts.backup_host || draft.facts.shared !== 'none'">{{ t("privacy.hostingHead") }}</h3>
       <div class="fields">
         <label v-if="!look.local" class="field">
           <span>{{ t("privacy.f.hosting") }}</span>
@@ -333,6 +338,16 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
         <label v-if="draft.facts.backup_host" class="field">
           <span>{{ label("backup_provider") }}</span>
           <input v-model="form.backup_provider" maxlength="200" /></label>
+        <label v-if="draft.facts.shared !== 'none'" class="field">
+          <span>{{ t("privacy.f.shared_hosting") }}</span>
+          <select v-model="form.shared_hosting">
+            <option value="provider">{{ t("privacy.sharedProvider") }}</option>
+            <option value="own">{{ t("privacy.sharedOwn") }}</option>
+          </select>
+        </label>
+        <label v-if="draft.facts.shared !== 'none' && form.shared_hosting === 'provider'" class="field">
+          <span>{{ t("privacy.f.shared_provider") }}</span>
+          <input v-model="form.shared_provider" maxlength="200" /></label>
       </div>
       <label v-if="!look.local && form.hosting === 'provider'" class="check">
         <input v-model="form.hosting_third_country" type="checkbox" /> {{ t("privacy.f.hosting_third_country") }}
@@ -345,6 +360,9 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
       </label>
       <label v-if="draft.facts.backup_host" class="check">
         <input v-model="form.backup_third_country" type="checkbox" /> {{ t("privacy.f.backup_third_country") }}
+      </label>
+      <label v-if="draft.facts.shared !== 'none' && form.shared_hosting === 'provider'" class="check">
+        <input v-model="form.shared_third_country" type="checkbox" /> {{ t("privacy.f.shared_third_country") }}
       </label>
       <label v-if="draft.facts.whatsapp === 'links'" class="check">
         <input v-model="form.whatsapp" type="checkbox" /> {{ t("privacy.f.whatsapp") }}
