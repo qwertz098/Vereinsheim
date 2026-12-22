@@ -10,18 +10,14 @@ Für die nächste Sitzung: Diese Datei zuerst lesen, dann `CLAUDE.md`, `docs/tes
 
 ## Stand
 
-`claude/v1` (PR #2) ist vollständig: Alles darin ist gebaut, von Fable geprüft, die Befunde sind behoben. Letzter ganzer
-Lauf von `./ci.sh` am 22.12.2026 mit allen Modulen: 1385 Backend-, 112 Frontend- und 65 Browser-Tests grün. Die Korrekturen aus
-der Durchsicht des individuellen Touch hat Fable nicht noch einmal angesehen (so wie bei den anderen Modulen auch).
-
-Seitdem dazugekommen, jeweils von Fable geprüft und mit behobenen Befunden: SEPA-Änderungsangaben, Trainingsplan,
-Datenschutzerklärung (Generator), Spenden, Arbeitsstunden und Ehrungen, Versammlungen und Gremien,
-Hallen und Inventar, Qualifikationen und Führungszeugnis. Damit sind alle Modulzweige zusammengeführt (Zweig `int/v1`,
-bis er in `claude/v1` steht); was beim Zusammenführen selbst geändert wurde, hat Fable noch nicht angesehen.
+`claude/v1` (PR #2) ist vollständig: Alle acht Modulzweige und die Korrekturen aus dem ersten echten Start der Container
+sind zusammengeführt. Alles ist von Fable geprüft, auch die Korrekturen und das Zusammenführen selbst; alle Befunde sind
+behoben. Stand der Tests am 22.12.2026: 1435 Backend-, 131 Frontend- und 78 Browser-Tests. Das Image startet, Haupt-Stack,
+Demo und Mailserver liefen mit echten Containern.
 
 ## Fragen an Kristian aus den zusammengeführten Modulen
 
-Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md` („von Kristian zu bestätigen“, 21.12.2026).
+Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md` („von Kristian zu bestätigen“, 21. und 22.12.2026).
 
 - **SEPA-Änderungsangaben:** (a) Mandate, die eine frühere Software schon eingezogen hat, bekommen keine Angaben, bis
   Vereinsheim einmal eingezogen hat; immer mitsenden? (b) Mehrere Änderungen in einer Lastschrift? (c) Neue IBAN bei
@@ -65,6 +61,11 @@ Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md`
   Link sagt nur „zu klären“, sechs Monate erst, wenn jemand gar keine Gruppe mehr leitet, Namen in den
   Erinnerungs-E-Mails; (f) gelöschte Vermerke bleiben in Sicherungen, bis diese ablaufen. Nicht gebaut: Nachweis je Gruppe
   von Hand, Fortbildungen als eigene Einträge, Scans über Docs.
+
+- **Gesamtstand und Container:** (a) Menü in fünf Gruppen (Mitglieder, Geld, Sport, Verein, Kommunikation), bis sechs
+  Seiten ohne Gruppen; (b) das Relay eines Mailanbieters braucht ein gültiges Zertifikat, sonst bleibt die Post liegen;
+  (c) jedes Update legt alle Container neu an (einige Sekunden ohne Seite); (d) Datenbanken aus Ständen vor 0.1.0 werden
+  mit klarer Meldung verweigert, nicht umgewandelt; (e) Urteile A–E der Abschlussdurchsicht.
 
 ## Danach
 

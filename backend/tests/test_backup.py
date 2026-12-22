@@ -599,7 +599,7 @@ def test_final_d1_a_database_without_a_guard_is_refused(keyed, kind):
     assert migrations.gaps(path) == []
     with sqlite3.connect(path) as conn:
         found = conn.execute("SELECT name FROM sqlite_master WHERE type = ? AND sql IS NOT NULL ORDER BY name", (kind,))
-        name = found.fetchone()[0]
+        name = found.fetchall()[0][0]  # read to the end: an open cursor would lock the table
         conn.execute(f"DROP {kind} {name}")
     conn.close()
     assert migrations.gaps(path) == [f"{kind} {name}"]
