@@ -2,10 +2,12 @@
 (`2026/Barkasse/2026-03-12 Beleg 0012 Bälle.pdf`). In the store itself the names say nothing.
 
 Used by the export of all documents (`docexport.py`) and by the shared folder of the desktop app
-(`shared/documents.py`), so a document is called the same everywhere. Works on a plain connection to a copy of the
+(`shared/documents.py`), so a document is called the same everywhere. A changed name moves every such file in the
+clubs' shared folders. Works on a plain connection to a copy of the
 database, not on a session.
 """
 
+import hashlib
 import re
 import sqlite3
 import unicodedata
@@ -18,7 +20,7 @@ from . import filestore
 # Folder per kind of file (StoredFile.owner before the colon). A test asks that every kind stored has one.
 FOLDERS = {
     "member": {"de": "Mitglieder", "en": "Members"},
-    "cp_declaration": {"de": "Erklärungen", "en": "Declarations"},
+    "cp_declaration": {"de": "Übungsleiter", "en": "Coaches"},
     "cp_run": {"de": "SEPA-Dateien", "en": "SEPA files"},
     "fee_run": {"de": "SEPA-Dateien", "en": "SEPA files"},
     "qual_record": {"de": "Qualifikationen", "en": "Qualifications"},
@@ -35,23 +37,23 @@ _WORDS = {
     "receipt": {"de": "Beleg", "en": "Receipt"},
     "application": {"de": "Aufnahmeantrag", "en": "Application"},
     "cancellation": {"de": "Kündigung", "en": "Cancellation"},
-    "withdrawal": {"de": "Widerruf", "en": "Withdrawal"},
-    "declaration": {"de": "Erklärung Freibetrag", "en": "Allowance declaration"},
+    "withdrawal": {"de": "Rücktritt", "en": "Withdrawal"},
+    "declaration": {"de": "Erklärung", "en": "Declaration"},
     "debits": {"de": "Lastschriften", "en": "Direct debits"},
     "transfers": {"de": "Überweisungen Übungsleiter", "en": "Coach transfers"},
 }
 # the day and the words of a name, per kind; the first word may be a key of _WORDS. `:id` is what the file belongs
 # to, `:file` the row of stored_file, `:stem` its own name without the ending
 _QUERIES = {
-    "member": "SELECT substr(d.created_at, 1, 10), d.kind, m.last_name, m.first_name, m.member_no "
+    "member": "SELECT substr(d.created_at, 1, 10), d.kind, m.first_name, m.last_name "
               "FROM member_document d JOIN member m ON m.id = d.member_id WHERE d.file_id = :file",
-    "cp_declaration": "SELECT d.declared_on, 'declaration', d.year, m.last_name, m.first_name "
+    "cp_declaration": "SELECT d.declared_on, 'declaration', d.year, m.first_name, m.last_name "
                       "FROM cp_declaration d LEFT JOIN member m ON m.id = d.member_id WHERE d.id = :id",
     "cp_run": "SELECT coalesce(pay_on, substr(created_at, 1, 10)), 'transfers', period_start, period_end "
               "FROM cp_run WHERE id = :id",
     "fee_run": "SELECT coalesce(collection_date, substr(created_at, 1, 10)), 'debits', period_start, period_end "
                "FROM fee_run WHERE id = :id",
-    "qual_record": "SELECT r.obtained_on, t.name, m.last_name, m.first_name FROM qual_record r "
+    "qual_record": "SELECT r.obtained_on, t.name, m.first_name, m.last_name FROM qual_record r "
                    "JOIN qual_type t ON t.id = r.type_id JOIN member m ON m.id = r.member_id WHERE r.id = :id",
     "pc_entry": "SELECT day, 'receipt', label, text FROM pc_entry WHERE id = :id",
     "asm_meeting": "SELECT day, title, :stem FROM asm_meeting WHERE id = :id",
@@ -109,10 +111,16 @@ def readable(conn: sqlite3.Connection, row: Row, lang: str) -> str:
     return f"{day[:4]}/{FOLDERS.get(row.kind, OTHER)[lang]}/{clean(' '.join([day, *named]))}{ending}"
 
 
-def unique(path: str, mark: str, taken: Collection[str]) -> str:
-    """`path`, or with `mark` in brackets when another file has it (`taken`: casefolded paths; Windows and Macs do
-    not tell upper from lower case)."""
+def mark(location: str) -> str:
+    """Tells a file apart without saying anything about it."""
+    return hashlib.sha256(location.encode()).hexdigest()
+
+
+def unique(path: str, location: str, taken: Collection[str]) -> str:
+    """`path`, or with a mark in brackets when another file has it (`taken`: casefolded paths; Windows and Macs do not
+    tell upper from lower case)."""
     if path.casefold() not in taken:
         return path
     stem, dot, ending = path.rpartition(".")
-    return f"{stem} ({mark}){dot}{ending}" if dot and "/" not in ending else f"{path} ({mark})"
+    note = mark(location)[:6]
+    return f"{stem} ({note}){dot}{ending}" if dot and "/" not in ending else f"{path} ({note})"

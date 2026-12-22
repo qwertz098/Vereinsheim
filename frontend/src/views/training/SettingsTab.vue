@@ -7,26 +7,26 @@ import { useI18n } from "vue-i18n";
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
+import { useNameList } from "../../nameList";
 import { categoryLabel, phaseLabel } from "./labels";
-import type { Settings } from "./types";
+import { CATEGORIES, PHASES, type Settings } from "./types";
 import { look } from "../../theme";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { error, busy, done, run } = useAction();
 const s = ref<Settings | null>(null);
-const categories = ref("");
-const phases = ref("");
+const categories = useNameList(CATEGORIES, (v) => categoryLabel(t, v), locale);
+const phases = useNameList(PHASES, (v) => phaseLabel(t, v), locale);
 function fill(v: Settings): void {
   s.value = v;
-  categories.value = v.categories.join("\n");
-  phases.value = v.phases.join("\n");
+  categories.show(v.categories);
+  phases.show(v.phases);
 }
-const lines = (text: string) => text.split("\n").map((x) => x.trim()).filter(Boolean);
 onMounted(() => run(async () => fill(await api.get<Settings>("/training/settings"))).then(() => (done.value = false)));
 const save = () =>
   run(async () => {
     if (!s.value) return;
-    fill(await api.patch<Settings>("/training/settings", { ...s.value, categories: lines(categories.value), phases: lines(phases.value) }));
+    fill(await api.patch<Settings>("/training/settings", { ...s.value, categories: categories.values(), phases: phases.values() }));
   });
 </script>
 
@@ -38,13 +38,11 @@ const save = () =>
       <div class="fields">
         <label class="field">
           <span>{{ t("training.categoriesLabel") }}</span>
-          <textarea v-model="categories" rows="7" />
-          <small class="muted">{{ t("common.shownAs", [s.categories.map((k) => categoryLabel(t, k)).join(", ")]) }}</small>
+          <textarea v-model="categories.text.value" rows="7" />
         </label>
         <label class="field">
           <span>{{ t("training.phasesLabel") }}</span>
-          <textarea v-model="phases" rows="7" />
-          <small class="muted">{{ t("common.shownAs", [s.phases.map((k) => phaseLabel(t, k)).join(", ")]) }}</small>
+          <textarea v-model="phases.text.value" rows="7" />
         </label>
       </div>
       <p class="muted small">{{ t("training.listsHint") }}</p>

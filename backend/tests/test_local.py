@@ -257,7 +257,7 @@ def test_a_restore_cut_off_between_files_and_database_is_put_right(window, copie
         (files / "2020").mkdir(parents=True)
     (data / ".restore-1").mkdir()
     assert backup.finish_restore() is not copied
-    assert (files / row.location).read_bytes() == b"x"
+    assert filestore.read(row) == b"x"
     assert not list(data.glob(".files-before-restore-*")) and not list(data.glob(".restore-*"))
 
 

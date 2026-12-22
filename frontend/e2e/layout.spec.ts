@@ -1,11 +1,11 @@
-// The layout of every administration page and all its tabs, at phone, tablet and desktop size: nothing is wider than
+// The layout of every administration page and all its tabs, at phone, tablet and desktop size (1100 px: the narrowest with the whole menu): nothing is wider than
 // the window, no text or control lies over another, the open tab is in sight, icons stand on whole pixels. The pages
 // come from the menu, so a new page or tab is covered by itself.
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
-const SIZES = [{ width: 360, height: 780 }, { width: 768, height: 1024 }, { width: 1280, height: 900 }];
+const SIZES = [{ width: 360, height: 780 }, { width: 768, height: 1024 }, { width: 1100, height: 800 }, { width: 1280, height: 900 }];
 
 /** What is wrong with the layout of the page as it stands, in words. */
 function faults(page: Page): Promise<string[]> {
@@ -22,9 +22,9 @@ function faults(page: Page): Promise<string[]> {
     const shown = (e: Element) => e.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true }) && !floats(e) && !clipped(e);
     // what is left of a box after the scrolling and cutting elements around it
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page
-    const cut = (r: DOMRect, e: Element): Box => {
+    const cut = (r: DOMRect, from: Element | null): Box => {
       const box = { l: r.left, t: r.top, r: r.right, b: r.bottom };
-      for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+      for (let p = from; p && p !== document.body; p = p.parentElement) {
         if (getComputedStyle(p).overflow === "visible") continue;
         const q = p.getBoundingClientRect();
         box.l = Math.max(box.l, q.left);
@@ -39,7 +39,7 @@ function faults(page: Page): Promise<string[]> {
       if (!shown(e)) continue;
       const inline = getComputedStyle(e).display === "inline";
       for (const r of inline ? e.getClientRects() : [e.getBoundingClientRect()]) {
-        items.push({ e, box: cut(r, e), text: `<${e.localName}> ${(e.textContent || e.getAttribute("aria-label") || "").trim().slice(0, 40)}` });
+        items.push({ e, box: cut(r, e.parentElement), text: `<${e.localName}> ${(e.textContent || e.getAttribute("aria-label") || "").trim().slice(0, 40)}` });
       }
     }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -74,10 +74,21 @@ function faults(page: Page): Promise<string[]> {
 }
 
 test("every page and tab: nothing too wide, nothing over another, the open tab in sight, icons sharp", async ({ admin, api }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
+  // names without a place to break, in the lists, tables, headings and statistics
+  const long = `Wolfeschlegelsteinhausenbergerdorffvoralternwarengewissenhaft${Date.now()}`;
+  const day = new Date().toISOString().slice(0, 10);
   const before = await api<Record<string, boolean>>("GET", "/public/club/modules");
   await api("PATCH", "/club/modules", Object.fromEntries(Object.keys(before).map((key) => [key, true])));
   try {
+    const department = await api<{ id: number }>("POST", "/departments", { name: `Bereich${long}` });
+    const group = await api<{ id: number }>("POST", "/groups", { name: `Gruppe${long}`, department_id: department.id });
+    const roles = ["coach", "participant"].map((role) => ({ group_id: group.id, role, since: "2020-01-01" }));
+    for (const [n, role] of roles.entries()) {
+      await api("POST", "/members", { first_name: `Vorname${n}`, last_name: `Name${long}`, city: `Ort${long}`, email: `${long}@example.org`,
+        birth_date: "2012-02-02", joined_on: "2020-01-01", groups: [role] });
+    }
+    await api("POST", "/attendance/session", { group_id: group.id, day, start_time: "10:00", end_time: "11:00" });
     await admin.setViewportSize({ width: 360, height: 780 });
     await admin.goto("/admin/members");
     await admin.locator("button.opener").click();

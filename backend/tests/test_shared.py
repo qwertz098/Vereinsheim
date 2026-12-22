@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 
-from app import backup, commands, config, db, filestore, localdata, worker
+from app import backup, commands, config, db, filenames, filestore, localdata, worker
 from app.models import AuditLog, Job, StoredFile
 from app.shared import core, documents, folder
 from tests.conftest import make_client
@@ -461,12 +461,12 @@ def test_every_kind_of_file_has_a_place():
     owners = stored_kinds()
     assert {"pc_entry", "member", "fee_run", "hp_photo"} <= owners
     assert owners <= documents.READABLE | documents.SEALED | temporary
-    assert not documents.READABLE & documents.SEALED and set(documents._WORDS) == documents.READABLE
+    assert not documents.READABLE & documents.SEALED and documents.READABLE <= set(filenames.FOLDERS)
 
 
 def test_names_every_system_takes():
-    assert documents._clean('a/b\\c:d*e?f"g<h>i|j\nk. ') == "a b c d e f g h i j k"
-    assert len(documents._clean("x" * 500)) == 100 and len(documents._clean("防" * 100).encode()) <= 200
+    assert filenames.clean('a/b\\c:d*e?f"g<h>i|j\nk. ') == "a b c d e f g h i j k"
+    assert len(filenames.clean("x" * 500)) == 100 and len(filenames.clean("防" * 100).encode()) <= 200
 
 
 def test_nothing_outside_the_folder(tmp_path):

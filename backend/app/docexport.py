@@ -48,7 +48,7 @@ def write(out_path: Path, db_file: Path, files: Path, lang: str,
             for n, row in enumerate(found, 1):
                 if row.kind == "hp_photo" and row.name == "thumb.jpg":
                     continue  # the small copy of a picture that is in the zip already
-                path = filenames.unique(filenames.readable(conn, row, lang), str(row.id), taken)
+                path = filenames.unique(filenames.readable(conn, row, lang), row.location, taken)
                 taken.add(path.casefold())
                 try:
                     content = store.content(row.location, row.encrypted)

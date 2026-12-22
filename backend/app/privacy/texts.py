@@ -395,13 +395,14 @@ def _qualifications(f: Facts, a: Answers, lang: str) -> str:
               "Zuständigen.",
               " When something runs out, where set up, we remind the person and those responsible by e-mail.") \
         if f.modules.get("messages") else ""
+    scan_de, scan_en = ("", "") if f.shared == "readable" else ("verschlüsselt abgelegten ", " stored encrypted")
     pay = _l(lang,
              " Gültige Trainerlizenzen erscheinen auch bei der Übungsleiter-Abrechnung.",
              " Valid coaching licences also appear with the coach payments.") if f.modules.get("coachpay") else ""
     return _l(lang,
               "**Qualifikationen und Führungszeugnisse.** Von Übungsleitern und Helfern speichern wir Lizenzen, "
               "Ausweise und Kurse (etwa Trainerlizenz, Juleica, Erste Hilfe) mit Erwerb, Gültigkeit, Nummer, "
-              "Aussteller, Fortbildungsstunden, Notizen und gegebenenfalls einem verschlüsselt abgelegten Scan. Zweck "
+              f"Aussteller, Fortbildungsstunden, Notizen und gegebenenfalls einem {scan_de}Scan. Zweck "
               "ist ein fachlich geeigneter und sicherer Trainingsbetrieb (Art. 6 Abs. 1 lit. b und f DSGVO; das ist "
               "auch unser berechtigtes Interesse)." + pay + link + mail + "\n\nWer Gruppen mit Minderjährigen leitet "
               "oder dort hilft, legt je nach Aufgabe ein erweitertes Führungszeugnis vor (§ 72a SGB VIII, § 30a BZRG) "
@@ -415,7 +416,7 @@ def _qualifications(f: Facts, a: Answers, lang: str) -> str:
               "SGB VIII; das ist auch unser berechtigtes Interesse).",
               "**Qualifications and police certificates.** Of coaches and helpers we store licences, cards and courses "
               "(such as a coaching licence, youth leader card, first aid) with the day obtained, validity, number, "
-              "issuer, hours of further training, notes and, where given, a scan stored encrypted. The purpose is "
+              f"issuer, hours of further training, notes and, where given, a scan{scan_en}. The purpose is "
               "qualified and safe training (Art. 6(1)(b) and (f) GDPR; this is also our legitimate interest)." + pay
               + link + mail + "\n\nWhoever leads groups with minors or helps there shows, depending on the task, an "
               "extended police certificate (§ 72a SGB VIII, § 30a BZRG, German law) or signs a self-declaration. This "
@@ -560,10 +561,13 @@ def _shared_folder(f: Facts, a: Answers, lang: str) -> str:
                          "ist",
                    f"in a folder kept by {host}, acting as our processor under Art. 28 GDPR")
     readable = _l(lang,
-                  " Belege der Barkasse, Protokolle und Spendenbestätigungen liegen dort als lesbare Dateien; öffnen "
-                  "kann sie, wer Zugang zu dem Ordner hat. Alle anderen Dokumente sind auch dort verschlüsselt.",
-                  " Petty cash receipts, minutes and donation receipts lie there as readable files; whoever has access "
-                  "to the folder can open them. All other documents are encrypted there too.") \
+                  " Belege der Barkasse, Protokolle, Spendenbestätigungen, Anträge, Kündigungen, Erklärungen und "
+                  "Nachweise von Qualifikationen liegen dort als lesbare Dateien; öffnen kann sie, wer Zugang zu dem "
+                  "Ordner hat. "
+                  "Alle anderen Dokumente sind auch dort verschlüsselt.",
+                  " Petty cash receipts, minutes, donation receipts, applications, cancellations, declarations and "
+                  "proofs of qualifications lie there as readable files; whoever has access to the folder can open "
+                  "them. All other documents are encrypted there too.") \
         if f.shared == "readable" else ""
     return _l(lang, f" Die Rechner tauschen die Daten {where} aus; die Datenbank mit den Mitgliederdaten ist dort "
                     f"verschlüsselt.{readable}",

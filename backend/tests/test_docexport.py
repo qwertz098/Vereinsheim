@@ -77,7 +77,7 @@ def test_documents_come_out_readable(keyed):  # noqa: F811
     files = export(keyed, "de")
     year = filenames_year()
     application = next(n for n in files if n.startswith(f"{year}/Mitglieder/"))
-    assert re.fullmatch(r"\d{4}/Mitglieder/\d{4}-\d\d-\d\d Aufnahmeantrag Neu Mia 1\.pdf", application)
+    assert re.fullmatch(r"\d{4}/Mitglieder/\d{4}-\d\d-\d\d Aufnahmeantrag Mia Neu\.pdf", application)
     assert files[application].startswith(b"%PDF")
     sepa = [n for n in names(files) if "/SEPA-Dateien/" in n]  # the same name twice: both are there
     assert sorted(files[n] for n in sepa) == [b"<a/>", b"<b/>"] and first != second
@@ -156,8 +156,8 @@ def test_names_fit_every_system(text, name):
 
 
 def test_names_that_differ_only_in_case_stay_apart():
-    assert filenames.unique("2026/A/b.pdf", "7", {"2026/a/b.pdf"}) == "2026/A/b (7).pdf"
-    assert filenames.unique("2026/v1.0/b", "7", {"2026/v1.0/b"}) == "2026/v1.0/b (7)"
+    assert filenames.unique("2026/A/b.pdf", "x", {"2026/a/b.pdf"}) == "2026/A/b (2d7116).pdf"
+    assert filenames.unique("2026/v1.0/b", "x", {"2026/v1.0/b"}) == "2026/v1.0/b (2d7116)"
 
 
 def test_a_failed_export_leaves_nothing(admin, tmp_path, monkeypatch):

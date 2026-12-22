@@ -1340,6 +1340,9 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | 17 copies of the tab bar, table cells turned into flex boxes, characters instead of icons, boxes without a frame | `frontend/src/layout.test.ts` |
 | An icon moves by at most half a device pixel | `frontend/src/layout.test.ts` "icons on whole pixels" |
 | Six buttons per office at once in the assemblies | browser "assemblies: a cancelled meeting's letters, holders corrected …" (they come with *Edit*) |
+| After the merge: long names over the statistics' bars, wide headings, the menu's page 1 px too wide at 1100 px (found only by the full run, whose other tests leave long names behind) | `frontend/e2e/layout.spec.ts` "every page and tab …" makes such names itself and looks at 1100 px too |
+| A choice field did not open again on a second click; an error above a long form was out of sight on the phone (training plan) | `frontend/src/components/fields.test.ts` |
+| The settings of training and competitions listed internal names (warmup, league) | `frontend/src/nameList.test.ts` |
 
 ### Desktop app (2026-12-22)
 
@@ -1395,7 +1398,7 @@ and random steps, Fable read and measured it.
 | F14 Two that began in the same second | `test_two_that_began_in_the_same_second` |
 | F15 A state that arrived while somebody chose was thrown away unseen | `test_a_state_that_came_later_is_not_thrown_away_unseen` |
 | F16 A later format looked like one that is still coming | `test_a_state_in_a_later_format_asks_for_the_update` |
-| F17 Applications with bank details lay readable in the folder | `test_what_members_handed_in_is_never_readable`, `test_privacy.py` |
+| F17 Applications with bank details lay readable in the folder (kept so by Kristian's choice; the app and the privacy notice say it) | `test_what_members_handed_in_is_readable_unless_switched_off`, `test_privacy.py` |
 | F18 A lost list flipped the switch; a start that failed left files | `test_a_lost_list_changes_nothing_of_the_choice`, `test_a_start_that_failed_leaves_nothing` |
 | F19, S2 Documents of the version that does not count, renamed and doubled ones stayed readable | `test_documents_of_the_version_that_does_not_count_leave_the_folder`, `test_copies_of_documents_go_and_other_files_stay`, `test_a_copy_goes_when_everything_is_encrypted` |
 | F20 Two computers pushed to one backup repository | `test_only_the_computer_that_works_pushes_backups` |

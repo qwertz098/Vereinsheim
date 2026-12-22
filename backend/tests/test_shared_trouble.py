@@ -14,7 +14,9 @@ import pytest
 from sqlalchemy import select, update
 
 from app import backup, config, db, filestore, worker
-from app.models import AuditLog, Job, StoredFile
+from app.coachpay.models import CpDeclaration
+from app.models import AuditLog, Job, MemberDocument, StoredFile
+from app.qualifications.models import QualRecord, QualType
 from app.shared import core, documents, folder
 from tests.sharing import KEY, PDF, Computer, both_changed, cash_entry, files, state, store
 
@@ -643,11 +645,28 @@ def test_names_are_compared_like_every_system_writes_them(tmp_path):
     assert documents.sweep(tmp_path, docs, {hashlib.sha256(b"x").hexdigest()}) == 0 and path.exists()
 
 
-def test_what_members_handed_in_is_never_readable(two, shared):
-    """Applications hold bank details and signatures."""
+def test_what_members_handed_in_is_readable_unless_switched_off(two, shared):
+    """Applications, declarations and proofs of qualifications: the club's choice, named by day, kind and person."""
     a, _ = two
-    for owner in ("member:1", "cp_declaration:1", "qual_record:1"):
-        store(owner, "scan.pdf", PDF)
+    now = "2026-03-12T09:00:00Z"
+    member = a.add("Anna")
+    locations = {}
+    for owner in ("member", "cp_declaration", "qual_record"):
+        locations[owner] = store(f"{owner}:{member if owner == 'member' else 1}", "scan.pdf", PDF + owner.encode())
+    with db.session(write=True) as s:
+        file = s.scalar(select(StoredFile.id).where(StoredFile.location == locations["member"]))
+        s.add(MemberDocument(member_id=member, kind="application", file_id=file, created_at=now))
+        s.add(CpDeclaration(id=1, member_id=member, year=2026, declared_on="2026-01-07", recorded_by="x",
+                            recorded_at=now))
+        s.add(QualType(id=901, name="Rettungsschein", created_at=now))
+        s.flush()
+        s.add(QualRecord(id=1, member_id=member, type_id=901, obtained_on="2025-06-01", created_at=now,
+                         updated_at=now))
+    a.look(later=5)
+    assert files(shared) == ["2025/Qualifications/2025-06-01 Rettungsschein Anna Kern.pdf",
+                             "2026/Coaches/2026-01-07 Declaration 2026 Anna Kern.pdf",
+                             "2026/Members/2026-03-12 Application Anna Kern.pdf"]
+    a.ask("", computer="Kasse", readable=False)
     a.look(later=5)
     assert files(shared) == [] and len(list((shared / folder.STATES / "documents").iterdir())) == 3
 

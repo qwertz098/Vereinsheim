@@ -1,6 +1,5 @@
 {
   "common": {
-    "shownAs": "Angezeigt als: {0}",
     "language": "Sprache",
     "save": "Speichern",
     "saved": "Gespeichert.",
@@ -3181,7 +3180,7 @@
     "deleteDiscipline": "Disziplin löschen",
     "settingsTitle": "Wettkämpfe",
     "levelsLabel": "Ebenen (eine je Zeile)",
-    "listsHint": "Die mitgelieferten Einträge (league, tournament …) erscheinen in der Sprache der Lesenden; eigene Namen so, wie sie geschrieben sind.",
+    "listsHint": "Die mitgelieferten Einträge erscheinen in der Sprache der Lesenden; eigene Namen so, wie sie geschrieben sind.",
     "seasonStart": "Eine Saison beginnt im",
     "ageClasses": "Altersklassen",
     "ageBasis": "Alter gezählt als",
@@ -4880,7 +4879,7 @@
     "computerHint": "Die anderen sehen ihn, während du arbeitest.",
     "key": "Sicherungsschlüssel",
     "readable": "Dokumente lesbar im Ordner ablegen",
-    "readableOn": "Belege, Protokolle und Spendenbestätigungen liegen nach Jahren sortiert als normale Dateien im Ordner. Wer den Ordner öffnen kann, kann sie lesen. Mitgliederdaten, Anträge, Nachweise, SEPA-Dateien und Kontoauszüge sind immer verschlüsselt.",
+    "readableOn": "Belege, Protokolle, Spendenbestätigungen, Anträge, Kündigungen, Erklärungen und Nachweise liegen nach Jahren sortiert als normale Dateien im Ordner. Wer den Ordner öffnen kann, kann sie lesen, auch Bankverbindungen und Unterschriften darin. Die Mitgliederdaten selbst, SEPA-Dateien und Kontoauszüge sind immer verschlüsselt.",
     "readableOff": "Alles im Ordner ist verschlüsselt. Dokumente lassen sich nur in Vereinsheim öffnen.",
     "take": "Jetzt hier arbeiten",
     "takeAnyway": "Trotzdem hier arbeiten",

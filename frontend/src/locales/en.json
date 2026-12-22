@@ -1,6 +1,5 @@
 {
   "common": {
-    "shownAs": "Shown as: {0}",
     "language": "Language",
     "save": "Save",
     "saved": "Saved.",
@@ -3181,7 +3180,7 @@
     "deleteDiscipline": "Delete discipline",
     "settingsTitle": "Competitions",
     "levelsLabel": "Levels (one per line)",
-    "listsHint": "The shipped entries (league, tournament …) are shown in each reader's language; your own names as written.",
+    "listsHint": "The shipped entries are shown in each reader's language; your own names as written.",
     "seasonStart": "A season begins in",
     "ageClasses": "Age classes",
     "ageBasis": "Age counted as",
@@ -4880,7 +4879,7 @@
     "computerHint": "The others see it while you work.",
     "key": "Backup key",
     "readable": "Documents readable in the folder",
-    "readableOn": "Receipts, minutes and donation receipts lie in folders by year as normal files. Whoever can open the folder can read them. The member data, applications, proofs, SEPA files and bank statements are always encrypted.",
+    "readableOn": "Receipts, minutes, donation receipts, applications, cancellations, declarations and proofs lie in folders by year as normal files. Whoever can open the folder can read them, including the bank details and signatures in them. The member data itself, SEPA files and bank statements are always encrypted.",
     "readableOff": "Everything in the folder is encrypted. Documents can only be opened in Vereinsheim.",
     "take": "Work here now",
     "takeAnyway": "Work here anyway",

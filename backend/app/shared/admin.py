@@ -140,7 +140,7 @@ def shared_state(ctx: Context, _: Empty) -> SharedOut:
 class StartIn(In):
     computer: Name
     readable: bool = True
-    """Receipts, minutes and donation receipts lie in the folder as normal files anybody who reaches it can open."""
+    """Receipts, minutes, applications and proofs lie in the folder as normal files anybody who reaches it can open."""
     passphrase: Password | None = None
     """The backup key, when none is set yet: it encrypts the data in the folder and opens it on other computers."""
 

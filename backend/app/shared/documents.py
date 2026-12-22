@@ -19,36 +19,23 @@ import re
 import sqlite3
 import time
 import unicodedata
-from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 from functools import partial
 from pathlib import Path
 
-from .. import crypto, filestore
+from .. import crypto, filenames, filestore
+from ..filenames import Row, rows
 from . import folder
 
 log = logging.getLogger("vereinsheim.shared")
 
 SEALED_FOLDER = f"{folder.STATES}/documents"
 # What a file belongs to (StoredFile.owner before the colon). Every kind is in one of the two sets (a test asks).
-READABLE = {"pc_entry", "asm_meeting", "don_receipt"}
-SEALED = {"member", "cp_declaration", "qual_record", "fee_run", "cp_run", "payment_import", "hp_photo", "hp_event",
-          "tr_exercise"}
+# What members and coaches handed in is readable too: the club chose that (decisions 2026-12-22).
+READABLE = {"pc_entry", "asm_meeting", "don_receipt", "member", "cp_declaration", "qual_record"}
+SEALED = {"fee_run", "cp_run", "payment_import", "hp_photo", "hp_event", "tr_exercise"}
 GIVE_UP = 10  # so many files that cannot be written in one go: the rest waits for the next look
 KEEP_SUMS = 5000  # checksums of deleted documents that are remembered
-
-_NAMES = {
-    "pc_entry": {"de": "Barkasse", "en": "Petty cash"},
-    "asm_meeting": {"de": "Versammlungen", "en": "Assemblies"},
-    "don_receipt": {"de": "Spenden", "en": "Donations"},
-    "receipt": {"de": "Beleg", "en": "Receipt"},
-}
-# day and words of a file's name, per kind; `f` is the row of stored_file, `:id` what it belongs to
-_WORDS = {
-    "pc_entry": "SELECT day, 'receipt', label, text FROM pc_entry WHERE id = :id",
-    "asm_meeting": "SELECT day, title, :stem FROM asm_meeting WHERE id = :id",
-    "don_receipt": "SELECT issued_on, :stem, donor_name FROM don_receipt WHERE id = :id",
-}
 
 
 @dataclass
@@ -78,59 +65,17 @@ class Documents:
         return json.dumps(asdict(self), ensure_ascii=False)
 
 
-@dataclass(frozen=True)
-class Row:
-    id: int
-    location: str
-    owner: str
-    name: str
-    size: int
-    sha256: str
-    encrypted: bool
-    created_at: str
-
-
-def rows(conn: sqlite3.Connection) -> Iterator[Row]:
-    for r in conn.execute("SELECT id, location, owner, name, size, sha256, encrypted, created_at FROM stored_file "
-                          "WHERE store = 'folder' ORDER BY id"):
-        if not r[1].startswith(f"{filestore.TEMPORARY}/"):
-            yield Row(r[0], r[1], r[2], r[3], r[4], r[5], bool(r[6]), r[7])
-
-
 # --- where a file lies ------------------------------------------------------------------------------------------------
-
-def _clean(text: str) -> str:
-    """A name every system takes: Windows allows the fewest characters, and no dot or space at the end."""
-    text = unicodedata.normalize("NFC", re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]+', " ", text))
-    text = " ".join(text.split())[:100]
-    while len(text.encode()) > 200:  # most systems count a name's bytes, and take 255
-        text = text[:-1]
-    return text.rstrip(". ")
-
-
-def _readable_path(conn: sqlite3.Connection, row: Row, lang: str) -> str:
-    kind, _, number = row.owner.partition(":")
-    ending = Path(row.name).suffix.lower()
-    words = conn.execute(_WORDS[kind], {"id": number, "file": row.id, "stem": Path(row.name).stem}).fetchone()
-    day, *rest = words or (row.created_at[:10], Path(row.name).stem)
-    day = day or row.created_at[:10]
-    named = [_NAMES[w][lang] if n == 0 and w in _NAMES else str(w) for n, w in enumerate(rest) if w]
-    return f"{day[:4]}/{_NAMES[kind][lang]}/{_clean(' '.join([day, *named]))}{ending}"
-
 
 def plan(conn: sqlite3.Connection, before: Documents) -> Documents:
     """Where every file of this database belongs in the folder."""
     after = Documents(before.readable, before.lang if before.lang in ("de", "en") else "en")
     taken: set[str] = set()
     for row in rows(conn):
-        mark = hashlib.sha256(row.location.encode()).hexdigest()
-        if after.readable and row.owner.partition(":")[0] in READABLE:
-            path = _readable_path(conn, row, after.lang)
-            if path.casefold() in taken:
-                stem, dot, ending = path.rpartition(".")
-                path = f"{stem} ({mark[:6]}){dot}{ending}" if dot else f"{path} ({mark[:6]})"
+        if after.readable and row.kind in READABLE:
+            path = filenames.unique(filenames.readable(conn, row, after.lang), row.location, taken)
         else:
-            path = f"{SEALED_FOLDER}/{mark[:32]}"
+            path = f"{SEALED_FOLDER}/{filenames.mark(row.location)[:32]}"
         taken.add(path.casefold())
         after.paths[row.location] = path
         after.sums[row.location] = row.sha256
@@ -297,7 +242,7 @@ def sweep(root: Path, docs: Documents, sums: set[str]) -> int:
     left by a version of the data that does not count. `sums`: the checksums that make a file one of the club's; any
     other file somebody put there stays. Encrypted files nobody knows go after a while."""
     known = {_same(p) for p in docs.paths.values()}
-    names = {_same(n) for words in _NAMES.values() for n in words.values()}
+    names = {_same(n) for words in filenames.FOLDERS.values() for n in words.values()}
     removed = 0
     for year in root.iterdir() if root.is_dir() else ():
         if not re.fullmatch(r"\d{4}", year.name) or year.is_symlink() or not year.is_dir():
