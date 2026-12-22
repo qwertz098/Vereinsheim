@@ -20,3 +20,10 @@ export function formatDay(iso: string | null | undefined, locale: string): strin
     new Date(Date.UTC(y, m - 1, d)),
   );
 }
+
+/** The day itself, or the Monday after when it is a Saturday or Sunday (banks do not collect then). */
+export function nextWeekday(iso: string): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}

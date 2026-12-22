@@ -575,6 +575,8 @@ watch(
     </section>
     <!-- an archived record is read only: everything below is shown, nothing can be changed -->
     <fieldset class="plain stack" :disabled="readOnly">
+    <!-- without the right "members" (the treasurer) only bank and fee data are saved: the rest is read -->
+    <fieldset class="plain stack" :disabled="!can('members')">
     <section class="card stack">
       <h2>{{ t("members.person") }}</h2>
       <div class="fields">
@@ -834,6 +836,7 @@ watch(
         <button type="button" @click="addContact('other')">{{ t("members.addOther") }}</button>
       </div>
     </section>
+    </fieldset>
 
     <section class="card stack">
       <h2>{{ t(look.sepa ? "members.bank" : "members.bankNoSepa") }}</h2>
@@ -984,10 +987,12 @@ watch(
       </div>
     </section>
 
+    <fieldset class="plain stack" :disabled="!can('members')">
     <section class="card stack">
       <h2>{{ t("members.notes") }}</h2>
       <textarea v-model="form.notes" rows="3" maxlength="4000" />
     </section>
+    </fieldset>
 
     </fieldset>
 

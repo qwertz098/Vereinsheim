@@ -651,7 +651,8 @@
       "accountIntro": "Steht auf den Zahlungsaufforderungen. Mit Schweizer IBAN und vollständiger Anschrift tragen Zahlungsaufforderungen in Franken eine Schweizer QR-Rechnung (eine QR-IBAN gibt QR-Referenzen).",
       "accountDetails": "Konto ohne IBAN (z. B. Konto- und Routing-Nummer)",
       "accountAddressHint": "Die Anschrift steht auf den Zahlungsaufforderungen (und der Schweizer QR-Rechnung) und als Empfänger von Kündigungen.",
-      "qrPrefix": "Kunden-ID für QR-Referenzen (nur QR-IBAN, von der Bank)"
+      "qrPrefix": "Kunden-ID für QR-Referenzen (nur QR-IBAN, von der Bank)",
+      "addressMissing": "Die Anschrift des Zahlungsempfängers fehlt. Sie gehört auf das SEPA-Mandat, das neue Mitglieder unterschreiben."
     },
     "rates": {
       "title": "Beitragssätze je Zeitraum",
@@ -1175,7 +1176,8 @@
     "paymentAgreeGuardian": "Ich bin mit dieser Zahlungsweise für das Kind einverstanden.",
     "accountOptional": "Wenn Sie möchten, geben Sie Ihr Konto an (eine IBAN aus jedem Land oder andere Kontoangaben): Das hilft dem Verein, Ihre Zahlungen zuzuordnen. Sie können es leer lassen.",
     "signHintNoMandate": "Mit der Unterschrift beantragen Sie die Mitgliedschaft und stimmen der Zahlungsweise der Beiträge zu. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
-    "signHintChildNoMandate": "Als Erziehungsberechtigte/r beantragen Sie mit der Unterschrift die Mitgliedschaft von {0} und stimmen der Zahlungsweise der Beiträge zu. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier."
+    "signHintChildNoMandate": "Als Erziehungsberechtigte/r beantragen Sie mit der Unterschrift die Mitgliedschaft von {0} und stimmen der Zahlungsweise der Beiträge zu. Der Verein bewahrt den Antrag als PDF auf. Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier.",
+    "creditorNoAddress": "Zahlungsempfänger: {0}. Gläubiger-Identifikationsnummer: {1}. Wiederkehrende Zahlung."
   },
   "consents": {
     "required": "Pflicht",
@@ -1336,7 +1338,7 @@
       "address_changed": "Adresse oder Nummer inzwischen geändert",
       "unsure": "nach einem Serverhalt als gesendet gezählt",
       "bad_address": "die Adresse ist nicht verwendbar",
-      "smtputf8_unsupported": "der Mailserver nimmt keine Sonderzeichen vor dem @ an",
+      "smtputf8_unsupported": "der Mailserver nimmt keine Sonderzeichen vor dem {'@'} an",
       "connection_failed": "keine Verbindung zum Server",
       "tls_failed": "die verschlüsselte Verbindung kam nicht zustande",
       "coach_contact": "nicht für Übungsleiter freigegeben (keine Zustimmung fürs Adressbuch der Übungsleiter)",
@@ -1532,7 +1534,9 @@
       "problems": "Nicht verstanden (ausgelassen)",
       "contactsLater": "{0} Ansprechpartner sind noch nicht unter den Mitgliedern; nach dem Einlesen der Mitgliederliste die Datei noch einmal übernehmen.",
       "guessed": "vermutet",
-      "guess": "Vom Assistenten vermutet: {0}"
+      "guess": "Vom Assistenten vermutet: {0}",
+      "yes": "ja",
+      "no": "nein"
     },
     "after": {
       "title": "Nach der Einrichtungsdatei",
@@ -1594,7 +1598,7 @@
       "withDuplicates": "Mögliche Doppelte auch einlesen",
       "import": "{0} Mitglieder einlesen",
       "progress": "{0} von {1} Zeilen",
-      "done": "{0} Mitglieder eingelesen; {1} Zeilen mit Problemen und {2} Doppelte übersprungen.",
+      "done": "Eingelesene Mitglieder: {0}. Übersprungene Zeilen mit Problemen: {1}, Doppelte: {2}.",
       "familiesDone": "Familien: {0} neu, {1} schon vorhanden.",
       "toMembers": "Eingelesene Mitglieder zeigen",
       "samples": "Erste Zeilen, so wie sie eingelesen werden",
@@ -1692,7 +1696,8 @@
       "bic": "BIC",
       "mandate_ref": "Mandatsreferenz",
       "mandate_signed_on": "Mandatsdatum",
-      "notes": "Bemerkungen"
+      "notes": "Bemerkungen",
+      "account_details": "Bankverbindung"
     }
   },
   "signature": {
@@ -2066,7 +2071,7 @@
       "force": "Zweig ersetzen",
       "forceConfirm": "Den Zweig im Repository durch die Sicherungen dieses Servers ersetzen? Was jetzt dort liegt, wird daraus entfernt.",
       "hostKey": "Der Host-Schlüssel des Servers, gemerkt bei der ersten Verbindung (mit dem Fingerabdruck vergleichen, den dein Git-Anbieter veröffentlicht):",
-      "urlHint": "Die Adresse beginnt mit https:// oder ssh:// oder sieht so aus: git@host:verein/sicherung.git. Kein Passwort darin."
+      "urlHint": "Die Adresse beginnt mit https:// oder ssh:// oder sieht so aus: git{'@'}host:verein/sicherung.git. Kein Passwort darin."
     },
     "help": {
       "title": "Zurückspielen",
@@ -2289,12 +2294,12 @@
     "install": "Tipp: Legen Sie diese Seite auf den Startbildschirm; sie öffnet dann wie eine App. Der Link bleibt auf diesem Gerät.",
     "confirmForget": "Den Link von diesem Gerät entfernen? Zum Wiederkommen brauchen Sie den Link erneut.",
     "forget": "Von diesem Gerät entfernen",
-    "queueSent": "{0} gespeicherte Einträge gesendet.",
+    "queueSent": "{0} gespeicherter Eintrag gesendet. | {0} gespeicherte Einträge gesendet.",
     "queueRefused": "{0} gespeicherte Einträge wurden nicht mehr angenommen (zu alt oder nicht mehr Ihre Gruppe).",
     "saved": "Gespeichert.",
     "queued": "Kein Netz: auf diesem Handy gespeichert, wird gesendet, sobald es Verbindung gibt.",
     "today": "Heute",
-    "waiting": "{0} Einträge warten auf diesem Handy darauf, gesendet zu werden.",
+    "waiting": "{0} Eintrag wartet auf diesem Handy darauf, gesendet zu werden. | {0} Einträge warten auf diesem Handy darauf, gesendet zu werden.",
     "inBreak": "Kein Training: {0}",
     "cancelled": "Fällt aus",
     "ahead": "Anwesenheit lässt sich am Tag selbst eintragen.",
@@ -2772,7 +2777,8 @@
         "currency": "andere Währung",
         "booked_before": "schon gebucht",
         "twice": "zweimal in der Datei",
-        "donation": "als Spende gebucht"
+        "donation": "als Spende gebucht",
+        "collected_before": "schon gebucht: die Lastschriften gelten als eingezogen"
       },
       "notOurs": "vom Verein ausgezahlt",
       "collection": "Einzug des Beitragslaufs {0}",
@@ -4296,7 +4302,9 @@
       "feeExempt": "Ab jetzt beitragsfrei",
       "feeExemptOther": "Die Beitragsfreiheit setzt, wer die Beiträge verwaltet.",
       "save": "Ehrung speichern",
-      "change": "Ehrung ändern"
+      "change": "Ehrung ändern",
+      "noTypes": "Es gibt noch keine Art der Ehrung.",
+      "createTypes": "Arten anlegen"
     },
     "occasions": {
       "anniversary": "Jubiläum",
