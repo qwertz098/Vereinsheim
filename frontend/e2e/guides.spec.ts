@@ -263,6 +263,7 @@ test("every step of every procedure at three sizes", async ({ admin, api }) => {
   const long = "Donaudampfschifffahrtsverein";
   const [old, next] = [await person(api, "Olga", `${long}${id}`), await person(api, "Nils", `${long}${id}`)];
   await groupLedBy(api, `Eltern-Kind-${long} ${id}`, old.id);
+  await api("POST", "/admin-users", { login: `kassenwartin-${id}`, name: "Annegret Kassenwartin", email: `kassenwartin-${id}@example.org`, password: ADMIN.password, roles: ["treasurer", "members"] });
   const found: string[] = [];
   for (const [kind, leaving, joining] of [["setup", [], []], ["coach_new", [], [next.id]], ["coach_change", [old.id], [next.id]], ["board_change", [old.id], [next.id]]] as const) {
     const guide = await api<Guide>("POST", "/guides", { kind, leaving, joining });
