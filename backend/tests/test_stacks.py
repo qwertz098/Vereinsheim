@@ -108,6 +108,17 @@ def test_the_vpn_reaches_caddy_only():
     assert "--uid 10001" in (ROOT / "Dockerfile").read_text()
 
 
+def test_the_vpns_name_server_keeps_no_log():
+    """Walk through the whole app (Fable, 2026-12-22): every name a phone asks for passes it while the VPN is on, and
+    the guide says it keeps no log. CoreDNS' "errors" wrote the name of each failed question into the log."""
+    text = (ROOT / "vpn/run.sh").read_text()
+    corefile = text[text.index("cat > /run/Corefile"):text.index("\nDNS\n")]
+    plugins = {line.split()[0] for line in corefile.splitlines()[1:] if line.startswith("  ") and line[2] not in " }"}
+    assert plugins == {"bind", "template", "cache", "forward"}
+    for doc in ("docs/ops/vpn.md", "docs/de/ops/vpn.md"):
+        assert any(word in (ROOT / doc).read_text() for word in ("keeps no log", "kein Protokoll")), doc
+
+
 def test_the_demos_caddy_does_not_get_the_key():
     """Both containers read `.env.demo`, which holds the key of the data."""
     assert compose("compose.demo.yaml")["services"]["caddy"]["environment"]["VH_DATA_KEY"] == ""
