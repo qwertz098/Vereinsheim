@@ -38,13 +38,13 @@
 
 **Ruhende Mitgliedschaft:** für ein Auslandsjahr, eine Elternzeit oder eine lange Pause auf der Seite des Mitglieds *Mitgliedschaft ruhen lassen*, *Ruht ab* und *Ruht bis* eintragen und speichern (leer: bis auf Weiteres; beide Tage zählen mit). Das Mitglied bleibt Mitglied, trägt in der Liste das Zeichen *ruht* und lässt sich dort über den Status *Ruhend* finden. In dieser Zeit gilt:
 
-- **Beitrag:** Monate, in denen die Mitgliedschaft durchgehend ruht, sind beitragsfrei; angebrochene kosten den vollen Beitrag (Anteil einstellbar, siehe *Beiträge und SEPA*). Ein Beitragslauf zahlt nichts zurück: Zeiten also eintragen, bevor der Zeitraum eingezogen wird.
-- **Stimmrecht:** ruht mit, je Gremium einstellbar. Wer ein Amt hat, behält dessen Stimme.
+- **Beitrag:** Monate, in denen die Mitgliedschaft durchgehend ruht, sind beitragsfrei; angebrochene kosten den vollen Beitrag (Anteil einstellbar, siehe *Beiträge und SEPA*). Das gilt für den Grundbeitrag wie für die Bereichsbeiträge; die Zahlungsaufforderung nennt die ruhenden Monate. Ein Beitragslauf zahlt nichts zurück: Zeiten also eintragen, bevor der Zeitraum eingezogen wird. Endet das Ruhen früher als eingetragen, berechnet ein Nachlauf den Rest.
+- **Stimmrecht:** ruht mit, je Gremium einstellbar; ohne Stimmrecht kommt auch keine Einladung zur Versammlung. Wer ein Amt hat, behält dessen Stimme im Vorstand.
 - **Arbeitsstunden:** für solche Monate keine (Einstellung). **Jubiläen:** Die Zeit zählt mit (Einstellung).
 - **Statistik und Bestandserhebung:** Ruhende zählen als Mitglieder; die Statistik nennt ihre Zahl, die Bestandserhebung kann sie weglassen (Einstellung).
-- **Anwesenheit:** Teilnehmer stehen an diesen Tagen nicht auf der Liste; Übungsleiter und Helfer schon. Nachrichten bekommen weiter alle.
+- **Anwesenheit:** Wer ruht, steht am Ende der Liste mit dem Zeichen *ruht*; *Alle übrigen anwesend* lässt ihn aus. Nachrichten bekommen weiter alle.
 
-Ein Grund wird nicht gespeichert. Wer austritt und wieder eintritt, beginnt ohne Ruhezeit: Eine offene endet mit der alten Mitgliedschaft.
+Ein Grund wird nicht gespeichert. Wer austritt und wieder eintritt, beginnt ohne Ruhezeit: Eine offene endet mit der alten Mitgliedschaft (den Wiedereintritt zurückzunehmen öffnet sie nicht wieder). An eine Ruhezeit bis auf Weiteres erinnert niemand: die Liste *Ruhend* ab und zu durchsehen.
 
 ### Das Archiv
 
@@ -73,7 +73,7 @@ Bereiche und Gruppen sind optional: beides, nur Gruppen, nur Bereiche oder keine
 - **Zeiträume:** Monat, Quartal, Halbjahr oder Jahr, und der Monat, in dem das Beitragsjahr beginnt. Eingezogen wird nach einem Zeitraum, wenn Ein- und Austritte feststehen.
 - **Kündigungsfrist:** Wochen vor dem Ende eines Zeitraums. Am Mitglied füllt *Austrittsdatum aus der Kündigung berechnen* das Feld *Mitglied bis*: das Ende des Zeitraums, wenn die Kündigung rechtzeitig kam, sonst das Ende des nächsten.
 - **Eintritt oder Austritt im Zeitraum:** je Monat zahlen (angefangener Monat voll) oder den ganzen Zeitraum.
-- **Beitrag bei ruhender Mitgliedschaft:** wie viel Prozent ein Monat kostet, in dem die Mitgliedschaft durchgehend ruht (Vorgabe 0, also nichts). Wird der ganze Zeitraum berechnet, muss sie den ganzen Zeitraum ruhen. In einer Familie ruht ein Monat nur, wenn er für alle ruht. Aufnahmegebühren ändern sich nicht.
+- **Beitrag bei ruhender Mitgliedschaft:** wie viel Prozent ein Monat kostet, in dem die Mitgliedschaft durchgehend ruht (Vorgabe 0, also nichts). Wird der ganze Zeitraum berechnet, muss sie den ganzen Zeitraum ruhen. In einer Familie ruht ein Monat nur, wenn er für alle ruht. Aufnahmegebühren ändern sich nicht. Ein geänderter Anteil gilt wie geänderte Beitragssätze auch für Nachläufe früherer Zeiträume.
 - **Familienbeitrag höchstens so hoch wie die Einzelbeiträge:** standardmäßig aus; siehe *Familienbeiträge* unten.
 - **Währung und Zahlung:** die Währung des Vereins (Euro, Schweizer Franken, Pfund, US-Dollar oder jeder andere ISO-4217-Code), ob Beiträge per **SEPA-Lastschrift** eingezogen werden (nur in Euro; abschaltbar) und wie viele Tage Zahlungsaufforderungen bis zur Zahlung geben. Siehe *Währungen und Zahlungsaufforderungen* unten.
 - **Gläubiger** (mit Lastschrift) oder **Konto des Vereins** (ohne): Name, IBAN, BIC und Anschrift des Vereins, mit Lastschrift auch die Gläubiger-ID (von der Deutschen Bundesbank) und der Verwendungszweck. Ohne IBAN (etwa ein US-Konto) das Konto als Text eintragen; es steht auf den Zahlungsaufforderungen.
@@ -702,7 +702,7 @@ Unter **Anwesenheit** (Modul *Anwesenheitslisten*, standardmäßig an) hält der
 
 ### Wer auf einer Liste steht
 
-Auf der Liste einer Einheit stehen die Mitglieder der Gruppe **an diesem Tag**: zuerst Übungsleiter und Helfer, dann die Teilnehmer. Wer am 10. in die Gruppe kommt, steht ab dem 10. auf den Listen; wessen Gruppenzugehörigkeit endete, steht auf späteren Listen nicht mehr, bleibt aber auf den Listen der Tage, an denen er da war. Ausgetretene stehen nur bis zu ihrem letzten Tag auf Listen. Teilnehmer, deren Mitgliedschaft an dem Tag ruht, stehen nur darauf, wenn schon etwas für sie eingetragen ist.
+Auf der Liste einer Einheit stehen die Mitglieder der Gruppe **an diesem Tag**: zuerst Übungsleiter und Helfer, dann die Teilnehmer. Wer am 10. in die Gruppe kommt, steht ab dem 10. auf den Listen; wessen Gruppenzugehörigkeit endete, steht auf späteren Listen nicht mehr, bleibt aber auf den Listen der Tage, an denen er da war. Ausgetretene stehen nur bis zu ihrem letzten Tag auf Listen. Wessen Mitgliedschaft an dem Tag ruht, steht am Ende seiner Rolle mit dem Zeichen *ruht*: *Alle übrigen anwesend* lässt ihn aus, wer trotzdem kommt, wird von Hand eingetragen.
 
 ### Der Übungsleiter-Link
 
@@ -1055,7 +1055,7 @@ Das Modul *Ehrungen* (Einstellungen › Module, anfangs aus) zeigt die **Vereins
 
 ### Jubiläen und Geburtstage
 
-*Ehrungen › Jubiläen* zeigt je Jahr die Mitglieder, die eines der Jubiläen der Einstellungen erreichen (Vorgabe 10, 25, 40, 50, 60, 70). **Alle Mitgliedschaften zählen zusammen**, wie in der Statistik: Wer ein Jahr ausgetreten war und wieder eingetreten ist, feiert ein Jahr später (das Jubiläum verschiebt sich um die Tage der Pause); an dem Tag muss die Mitgliedschaft noch laufen. Eingetreten am 29. Februar: In anderen Jahren ist das Jubiläum am 28. Februar. Jede Zeile sagt, ob das Mitglied öffentlichen Glückwünschen zugestimmt hat (das Einwilligungsthema der Einstellungen). *Ehren* öffnet das Formular mit dem Jubiläum und der vorgeschlagenen Art; ein Jubiläum gleicher Jahre wird nur einmal geehrt. Zeiten einer ruhenden Mitgliedschaft zählen mit; ist das in den Einstellungen abgewählt, verschieben sie das Jubiläum wie eine Unterbrechung.
+*Ehrungen › Jubiläen* zeigt je Jahr die Mitglieder, die eines der Jubiläen der Einstellungen erreichen (Vorgabe 10, 25, 40, 50, 60, 70). **Alle Mitgliedschaften zählen zusammen**, wie in der Statistik: Wer ein Jahr ausgetreten war und wieder eingetreten ist, feiert ein Jahr später (das Jubiläum verschiebt sich um die Tage der Pause); an dem Tag muss die Mitgliedschaft noch laufen. Eingetreten am 29. Februar: In anderen Jahren ist das Jubiläum am 28. Februar. Jede Zeile sagt, ob das Mitglied öffentlichen Glückwünschen zugestimmt hat (das Einwilligungsthema der Einstellungen). *Ehren* öffnet das Formular mit dem Jubiläum und der vorgeschlagenen Art; ein Jubiläum gleicher Jahre wird nur einmal geehrt. Zeiten einer ruhenden Mitgliedschaft zählen mit; ist das in den Einstellungen abgewählt, verschieben sie das Jubiläum wie eine Unterbrechung. Die Statistik zählt die Zeit in jedem Fall mit.
 
 Der **Vorstand** sieht außerdem die **runden Geburtstage** des Jahres (die Alter der Einstellungen, mit *Jeder Geburtstag ab Alter* jeder danach; geboren am 29. Februar: in anderen Jahren am 28. Februar) der heutigen Mitglieder, mit der vergebenen Ehrung; auch ein Geburtstag wird nur einmal geehrt.
 

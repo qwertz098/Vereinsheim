@@ -805,11 +805,15 @@ class Line(BaseModel):
     # the family fee differs from the previous period's because of the family cap (first capped run of the family, or
     # capped then and another amount now): the debit changes, so its payer gets a pre-notification
     cap_changed: bool = False
-    resting: int | None = None  # how many of the months the membership rested (charged at the lower rate)
+    # how many of the months the membership rested (charged at the lower rate), and how many more it rested and cost
+    # nothing (a family fee says so on its first line)
+    resting: int | None = None
+    rest_free: int | None = None
 
 
 # Line fields stored only when set (older lines keep the same text, so a draft does not count as changed)
-_OPTIONAL = ("due_on", "note", "family_cents", "individual_cents", "capped", "cap_changed", "resting")
+_OPTIONAL = ("due_on", "note", "family_cents", "individual_cents", "capped", "cap_changed", "resting",
+             "rest_free")
 # line kinds that make a debit differ from the fees alone (payments/claims.py); a cap_changed line does too
 CHANGES_DEBIT = ("carry", "credit", "claim")
 
@@ -1157,7 +1161,8 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> tuple[list[_Item], list
                  kind=c.kind, months=c.months, amount_cents=amount if i == 0 else 0,
                  **({"family_cents": c.family_cents, "individual_cents": c.individual_cents, "capped": c.capped}
                     if i == 0 and c.over_individual else {}),
-                 cap_changed=i == 0 and cap_changed, resting=c.resting or None)
+                 cap_changed=i == 0 and cap_changed, resting=(c.resting or None) if i == 0 else None,
+                 rest_free=(c.free or None) if i == 0 else None)
             for i, mid in enumerate(c.member_ids))
     from .payments import claims as further  # imports this module
 

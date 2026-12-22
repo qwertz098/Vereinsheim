@@ -173,7 +173,8 @@ class Charge:
     capped: bool = False  # amount_cents is the individual sum (may be 0: a family capped to nothing)
     # the family fee is higher than the individual fees together, decided before rounding (capped or not)
     over_individual: bool = False
-    resting: int = 0  # how many of `months` rest (charged at the lower rate)
+    resting: int = 0  # how many of `months` rest and are charged at the lower rate
+    free: int = 0  # how many more months rest and cost nothing (not in `months`)
 
 
 @dataclass
@@ -229,14 +230,21 @@ def category_of(m: MemberFacts, categories: list[Category], day: date) -> int | 
 
 @dataclass(frozen=True)
 class _Months:
-    """The months somebody pays for: in full, and those that rest (charged at `percent`; left out when that is 0)."""
+    """The months somebody pays for: in full, and those that rest (charged at `percent`; when that is 0 they are
+    `free` and only counted)."""
 
     full: frozenset[int] = frozenset()
     resting: frozenset[int] = frozenset()
+    free: frozenset[int] = frozenset()
 
     def __or__(self, other: "_Months") -> "_Months":
         full = self.full | other.full
-        return _Months(full, (self.resting | other.resting) - full)
+        return _Months(full, (self.resting | other.resting) - full, (self.free | other.free) - full)
+
+    def rested(self, proration: Proration) -> tuple[int, int]:
+        """What a charge says of its months: how many rest at the lower rate and how many for nothing. None of them
+        when one month awake makes the whole period cost in full."""
+        return (0, 0) if proration == "period" and self.full else (len(self.resting), len(self.free))
 
     def __len__(self) -> int:
         return len(self.full) + len(self.resting)
@@ -280,10 +288,12 @@ def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Cate
             stint = month_set(period, start, end) & club
             scopes[department] = scopes.get(department, frozenset()) | stint
         for dep, belongs in scopes.items():
-            months = _Months(belongs - rests, belongs & rests if paused_percent else frozenset())
+            asleep = belongs & rests
+            months = _Months(belongs - rests, asleep) if paused_percent else _Months(belongs - rests, free=asleep)
             if not len(months):
                 continue
             weight = months.weight(proration, paused_percent)
+            resting, free = months.rested(proration)
             if m.family_id is not None and dep in table.family:
                 held, ids = family_months.get((m.family_id, dep), (_Months(), []))
                 family_months[(m.family_id, dep)] = (held | months, [*ids, m.id])
@@ -294,11 +304,12 @@ def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Cate
                 continue
             payer: int | None = payers.get(m.family_id) if m.family_id is not None else m.id
             out.append(Charge(payer, m.family_id, (m.id,), dep, "person", category, len(months),
-                              _prorated(rate, weight, period, proration), resting=len(months.resting)))
+                              _prorated(rate, weight, period, proration), resting=resting, free=free))
 
     for (family_id, scope), (months, ids) in sorted(family_months.items(), key=lambda kv: (kv[0][0], kv[0][1] or 0)):
         rate = table.family[scope]
         weight = months.weight(proration, paused_percent)
+        resting, free = months.rested(proration)
         full = _prorated(rate, weight, period, proration)
         each = alone.get((family_id, scope), [])
         individual: int | None = None
@@ -311,6 +322,6 @@ def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Cate
         capped = family_cap and over
         out.append(Charge(payers.get(family_id), family_id, tuple(ids), scope, "family", None, len(months),
                           individual if capped and individual is not None else full, full, individual, capped, over,
-                          len(months.resting)))
+                          resting, free))
     # a family capped to nothing stays in the list (amount 0), so the run can say so
     return [c for c in out if c.amount_cents > 0 or c.capped]

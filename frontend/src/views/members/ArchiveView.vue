@@ -167,14 +167,14 @@ onMounted(() =>
             <td :data-label="t('members.no')" class="num">{{ r.member_no }}</td>
             <td>
               <RouterLink :to="{ name: 'member', params: { id: r.id } }">{{ r.last_name }}, {{ r.first_name }}</RouterLink>
-              <span v-if="r.withdrawn_on" class="tag">{{ t("members.badge.withdrawn") }}</span>
+              <span v-if="r.withdrawn_on" class="pill">{{ t("members.badge.withdrawn") }}</span>
               <span v-if="r.departments.length" class="muted"> · {{ r.departments.join(", ") }}</span>
             </td>
             <td :data-label="t('archive.ended')" class="num">{{ formatDay(ended(r), locale) }}</td>
             <td :data-label="t('archive.archivedOn')" class="num">{{ formatDay(r.archived_on, locale) }}</td>
             <td :data-label="t('archive.retentionUntil')" class="num">
               {{ formatDay(r.retention_until, locale) }}
-              <span v-if="r.due" class="tag due-tag">{{ t("archive.dueTag") }}</span>
+              <span v-if="r.due" class="pill due-tag">{{ t("archive.dueTag") }}</span>
             </td>
             <td>
               <div class="row-actions">
@@ -225,6 +225,9 @@ onMounted(() =>
 </template>
 
 <style scoped>
+.pill {
+  margin-left: 6px;
+}
 .head {
   display: flex;
   justify-content: space-between;
@@ -261,14 +264,6 @@ onMounted(() =>
 .count {
   margin: 10px 2px;
   font-size: 0.85rem;
-}
-.tag {
-  margin-left: 6px;
-  white-space: nowrap;
-  font-size: 0.75rem;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--panel2);
 }
 .due-tag {
   background: color-mix(in srgb, var(--warn, #a86400) 20%, transparent);

@@ -283,14 +283,6 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
   overflow-wrap: anywhere;
   min-width: 0;
 }
-.pill {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  background: var(--accent-soft);
-  white-space: nowrap;
-}
 .pill.warn {
   background: rgba(214, 140, 0, 0.18);
 }

@@ -553,7 +553,7 @@ watch(
     <h1>
       <template v-if="isNew">{{ t("members.new") }}</template>
       <template v-else-if="loaded">{{ loaded.first_name }} {{ loaded.last_name }}</template>
-      <span v-if="loaded?.paused" class="tag">{{ t("members.badge.paused") }}</span>
+      <span v-if="loaded?.paused" class="pill">{{ t("members.badge.paused") }}</span>
     </h1>
     <RouterLink :to="{ name: 'members' }">{{ t("members.back") }}</RouterLink>
   </div>
@@ -1043,6 +1043,9 @@ watch(
 </template>
 
 <style scoped>
+.pill {
+  margin-left: 6px;
+}
 .head h1 {
   overflow-wrap: anywhere; /* a long name without spaces wraps at 390 px */
 }
@@ -1061,15 +1064,6 @@ watch(
 }
 .rejoin {
   align-items: flex-end;
-}
-.tag {
-  margin-left: 6px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  font-size: 0.85rem;
-  font-weight: normal;
-  vertical-align: middle;
 }
 .earlier {
   display: flex;

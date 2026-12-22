@@ -508,6 +508,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "The membership cannot rest before the member joined the club.",
         "de": "Die Mitgliedschaft kann nicht vor dem Vereinseintritt ruhen.",
     },
+    "pause_outside_member": {
+        "en": "The membership cannot rest at a time when the person is not a member.",
+        "de": "Die Mitgliedschaft kann nicht in einer Zeit ruhen, in der die Person kein Mitglied ist.",
+    },
     "pause_overlap": {
         "en": "Two times in which the membership rests overlap; end the first before the second starts.",
         "de": "Zwei Zeiten, in denen die Mitgliedschaft ruht, überschneiden sich; die erste vor Beginn der zweiten "

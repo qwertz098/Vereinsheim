@@ -648,6 +648,20 @@ def _set_pauses(m: Member, rows: list[PauseIn]) -> None:
     m.pauses = sorted(kept, key=lambda x: x.first_day)
 
 
+def _spans(m: Member) -> set[tuple[str, str | None]]:
+    return {(x.first_day, x.last_day) for x in m.pauses}
+
+
+def _check_new_pauses(m: Member, before: set[tuple[str, str | None]]) -> None:
+    """A pause entered now covers at least one day of a membership. One entered before is left alone: a planned pause
+    may fall behind a later leaving day, and that is no reason to refuse other changes."""
+    memberships = [(m.joined_on, m.left_on), *((e.joined_on, e.left_on) for e in m.earlier)]
+    for first, last in _spans(m) - before:
+        if not any((last is None or last >= began) and (ended is None or first <= ended)
+                   for began, ended in memberships):
+            raise CommandError("pause_outside_member", 400)
+
+
 def _check(m: Member) -> None:
     if m.left_on and m.left_on < m.joined_on:
         raise CommandError("left_before_joined", 400)
@@ -880,6 +894,7 @@ def member_create(ctx: Context, p: MemberCreate) -> MemberOut:
     s.flush()
     _default_mandate_ref(s, m)
     _check(m)
+    _check_new_pauses(m, set())
     s.flush()
     return member_out(s, m)
 
@@ -899,6 +914,7 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
     departments = {d.id: (d.department_id, d.joined_on) for d in m.departments}
     before = (m.notice_on, m.left_on)
     had_mandate = bool(m.mandate_ref)
+    rests = _spans(m)
     _apply(s, m, p)
     if (m.notice_on, m.left_on) != before:
         if cancellation_on_file(s, m, before[1]) is not None:  # one way only: take the cancellation back first
@@ -911,6 +927,7 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
     if m.mandate_ref and not had_mandate and p.mandate_change is None:
         amendments.mandate_entered(s, m, "mandate_signed_on" in p.model_fields_set)
     _check(m)
+    _check_new_pauses(m, rests)
     _follow_admissions(s, m, joined, departments)
     s.flush()
     if m.birth_date != birth:
@@ -1028,10 +1045,13 @@ def member_rejoin(ctx: Context, p: RejoinIn) -> MemberOut:
     if p.joined_on.isoformat() <= m.left_on:
         raise CommandError("joined_before_left", 400, m.left_on)
     m.earlier.append(MemberPeriod(joined_on=m.joined_on, notice_on=m.notice_on, left_on=m.left_on))
-    # a pause belongs to the membership it began in: one still running ended with it
-    m.pauses = [x for x in m.pauses if x.first_day <= m.left_on]
+    # a pause belongs to the membership it began in: one still running ended with it, one planned for after the new
+    # start stays, one that would have begun in between goes
+    left, again = m.left_on, p.joined_on.isoformat()
+    m.pauses = [x for x in m.pauses if x.first_day <= left or x.first_day >= again]
     for pause in m.pauses:
-        pause.last_day = min(pause.last_day or m.left_on, m.left_on)
+        if pause.first_day <= left:
+            pause.last_day = min(pause.last_day or left, left)
     m.joined_on, m.notice_on, m.left_on = p.joined_on.isoformat(), None, None
     m.archived_on, m.retention_due_on = None, None  # joining again brings an archived member back
     _check(m)

@@ -812,7 +812,8 @@
       "amendment": "Amendment details: {what}",
       "amendedDraft": "{n} direct debit will tell the bank about a changed mandate (SEPA amendment details). | {n} direct debits will tell the bank about a changed mandate (SEPA amendment details).",
       "amended": "{n} direct debit told the bank about a changed mandate (SEPA amendment details). | {n} direct debits told the bank about a changed mandate (SEPA amendment details).",
-      "resting": "{0} of them resting"
+      "resting": "{0} of them resting",
+      "restFree": "{0} more resting, free of charge"
     },
     "amendment": {
       "mandate_ref": "earlier mandate reference",
@@ -2354,7 +2355,8 @@
     "offlineStart": "Without a connection the page cannot show your groups. Entries saved on this phone stay and are sent once there is a connection again.",
     "boardCancelled": "Cancelled by the board: only the board can hold it after all.",
     "addedByCoach": "added by a coach",
-    "notReachedByHand": "Not sent by WhatsApp from your phone (no consent to show their number to coaches): {0}."
+    "notReachedByHand": "Not sent by WhatsApp from your phone (no consent to show their number to coaches): {0}.",
+    "resting": "resting"
   },
   "attendance": {
     "tabs": {
@@ -2374,7 +2376,7 @@
     "exportXlsx": "Excel",
     "exportCsv": "CSV",
     "noSessions": "No sessions this month: set up the weekly times.",
-    "legend": "✓ present, e excused, ✗ absent, – not in the group on that day. Tap a session to correct it.",
+    "legend": "✓ present, e excused, ✗ absent, – not in the group on that day, or resting. Tap a session to correct it.",
     "allGroups": "All groups",
     "planIntro": "Weekly sessions per group. Coaches see them on their link and enter attendance for today and a few days back.",
     "weekday": "Weekday",
@@ -4151,7 +4153,8 @@
       "category": "fee category without hours",
       "prorated": "for the months of membership",
       "full": "the whole year",
-      "paused": "membership rests"
+      "paused": "membership rests",
+      "paused_part": "for the months in which the membership did not rest"
     },
     "exemptions": {
       "title": "Exemptions",

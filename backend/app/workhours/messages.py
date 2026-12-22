@@ -72,6 +72,8 @@ MESSAGES: dict[str, dict[str, str]] = {
     "wh_why_set": {"en": "set by the board", "de": "vom Vorstand festgelegt"},
     "wh_why_none": {"en": "not a member this year", "de": "in diesem Jahr kein Mitglied"},
     "wh_why_paused": {"en": "membership rests", "de": "Mitgliedschaft ruht"},
+    "wh_why_paused_part": {"en": "for the months in which the membership did not rest",
+                           "de": "für die Monate, in denen die Mitgliedschaft nicht ruhte"},
     "wh_why_fee_exempt": {"en": "exempt from fees", "de": "beitragsfrei"},
     "wh_why_age": {"en": "outside the age", "de": "außerhalb des Alters"},
     "wh_why_category": {"en": "fee category without hours", "de": "Beitragsgruppe ohne Stunden"},

@@ -241,7 +241,7 @@ class Circle:
 def rules_of(b: AsmBody) -> rules.Rules:
     minors = b.minors if b.minors in ("none", "guardians_invited", "guardians_vote") else "none"
     return rules.Rules(min_age=b.min_age, max_age=b.max_age, min_months=b.min_months, active_only=b.active_only,
-                       paused_vote=bool(b.paused_vote),                       minors=minors)  # type: ignore[arg-type]
+                       paused_vote=bool(b.paused_vote), minors=minors)  # type: ignore[arg-type]
 
 
 def guardians_of(m: Member) -> list[Guardian]:

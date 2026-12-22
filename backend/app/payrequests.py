@@ -180,6 +180,8 @@ def positions(item: FeeItem, lang: str) -> list[tuple[str, int]]:
                                                                                             line.months))
             if line.resting:  # charged at the lower rate (setting paused_percent)
                 what += ", " + text_of("pr_resting", lang, line.resting)
+            if line.rest_free:
+                what += ", " + text_of("pr_rest_free", lang, line.rest_free)
             if line.capped:  # the family fee lowered to the members' fees alone (setting family_cap)
                 what += ", " + text_of("pr_capped", lang)
         place = f" · {line.department}" if line.department else ""

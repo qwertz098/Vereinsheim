@@ -239,7 +239,8 @@ class MonthRow(Out):
     member_id: int | None
     name: str
     role: str
-    cells: list[str]  # per session: present | excused | absent | "" (nothing entered) | "-" (not in the group)
+    cells: list[str]  # per session: present | excused | absent | "" (nothing entered) | "-" (not in the
+    # group, or the membership rested and nothing was entered)
     present: int
     excused: int
     absent: int
@@ -272,7 +273,7 @@ def month_table(s: Session, group_id: int, month: str, lang: str) -> MonthTable:
                 rows[key] = row
             if core.ROLE_ORDER[person.role] < core.ROLE_ORDER[row.role]:
                 row.role = person.role
-            row.cells[i] = person.status or ""
+            row.cells[i] = person.status or ("-" if person.resting else "")
             if person.status:
                 setattr(row, person.status, getattr(row, person.status) + 1)
     ordered = sorted(rows.values(), key=lambda r: (core.ROLE_ORDER[r.role], r.member_id is None,

@@ -121,12 +121,14 @@ def _portal(f: Facts, a: Answers, lang: str) -> str:
 def _attendance(f: Facts, a: Answers, lang: str) -> str:
     return _l(lang,
               "**Anwesenheitslisten.** Übungsleiter führen über einen persönlichen Link (mit PIN, auch als App auf dem "
-              "Telefon) die Anwesenheit ihrer Gruppen; sie sehen dabei die Namen der Teilnehmer und, soweit diese "
-              "eingewilligt haben, deren Kontaktdaten. Zweck sind die Aufsicht im Training, Nachweise gegenüber "
+              "Telefon) die Anwesenheit ihrer Gruppen; sie sehen dabei die Namen der Teilnehmer, ob deren "
+              "Mitgliedschaft gerade ruht (ohne Grund), und, soweit diese eingewilligt haben, deren Kontaktdaten. "
+              "Zweck sind die Aufsicht im Training, Nachweise gegenüber "
               "Versicherung und Zuschussgebern und gegebenenfalls die Abrechnung der Übungsleiter (Art. 6 Abs. 1 "
               "lit. b und f DSGVO; unser berechtigtes Interesse ist ein geordneter und sicherer Trainingsbetrieb).",
               "**Attendance lists.** Coaches keep the attendance of their groups through a personal link (with a PIN, "
-              "also as an app on their phone); they see the participants' names and, where these agreed, their "
+              "also as an app on their phone); they see the participants' names, whether their "
+              "membership rests at the time (without a reason) and, where these agreed, their "
               "contact details. The purposes are supervision in training, evidence for insurance and funding bodies "
               "and, where applicable, paying the coaches (Art. 6(1)(b) and (f) GDPR; our legitimate interest is "
               "safe and orderly training).")

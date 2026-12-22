@@ -812,7 +812,8 @@
       "amendment": "Änderungsangaben: {what}",
       "amendedDraft": "{n} Lastschrift teilt der Bank ein geändertes Mandat mit (SEPA-Änderungsangaben). | {n} Lastschriften teilen der Bank ein geändertes Mandat mit (SEPA-Änderungsangaben).",
       "amended": "{n} Lastschrift hat der Bank ein geändertes Mandat mitgeteilt (SEPA-Änderungsangaben). | {n} Lastschriften haben der Bank ein geändertes Mandat mitgeteilt (SEPA-Änderungsangaben).",
-      "resting": "davon {0} ruhend"
+      "resting": "davon {0} ruhend",
+      "restFree": "weitere {0} ruhend, beitragsfrei"
     },
     "amendment": {
       "mandate_ref": "frühere Mandatsreferenz",
@@ -2354,7 +2355,8 @@
     "offlineStart": "Ohne Verbindung kann die Seite Ihre Gruppen nicht zeigen. Auf dem Handy gespeicherte Einträge bleiben und werden gesendet, sobald wieder eine Verbindung besteht.",
     "boardCancelled": "Vom Vorstand abgesagt: nur der Vorstand kann sie doch stattfinden lassen.",
     "addedByCoach": "von Übungsleiter angelegt",
-    "notReachedByHand": "Nicht per WhatsApp von Ihrem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}."
+    "notReachedByHand": "Nicht per WhatsApp von Ihrem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}.",
+    "resting": "ruht"
   },
   "attendance": {
     "tabs": {
@@ -2374,7 +2376,7 @@
     "exportXlsx": "Excel",
     "exportCsv": "CSV",
     "noSessions": "Keine Einheiten in diesem Monat: Trainingszeiten anlegen.",
-    "legend": "✓ anwesend, e entschuldigt, ✗ gefehlt, – an dem Tag nicht in der Gruppe. Eine Einheit antippen, um sie zu korrigieren.",
+    "legend": "✓ anwesend, e entschuldigt, ✗ gefehlt, – an dem Tag nicht in der Gruppe oder ruhend. Eine Einheit antippen, um sie zu korrigieren.",
     "allGroups": "Alle Gruppen",
     "planIntro": "Wöchentliche Einheiten je Gruppe. Übungsleiter sehen sie über ihren Link und tragen die Anwesenheit für heute und wenige Tage zurück ein.",
     "weekday": "Wochentag",
@@ -4151,7 +4153,8 @@
       "category": "Beitragsgruppe ohne Stunden",
       "prorated": "für die Monate der Mitgliedschaft",
       "full": "das ganze Jahr",
-      "paused": "Mitgliedschaft ruht"
+      "paused": "Mitgliedschaft ruht",
+      "paused_part": "für die Monate, in denen die Mitgliedschaft nicht ruhte"
     },
     "exemptions": {
       "title": "Befreiungen",

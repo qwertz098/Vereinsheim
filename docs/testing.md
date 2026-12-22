@@ -1361,3 +1361,19 @@ Server tests in `test_pauses.py`, browser tests in `frontend/e2e/pauses.spec.ts`
 | The vote rests on the meeting's day, a setting of the body; an office keeps its vote | `test_pauses::test_votes` |
 | Work hours, anniversaries, statistics, federation report, export, attendance lists | `test_pauses::test_work_hours` and the tests after it |
 | Joining again starts awake | `test_pauses::test_joining_again_starts_awake` |
+
+Findings of the review (Fable, 21; those without a test are texts, guide sentences, layout rules or judgements in
+`docs/decisions.md`):
+
+| Finding | Test |
+|---|---|
+| 1 A period charged in full spoke of a lower rate | `test_pauses::test_review_1_a_whole_period_names_no_lower_rate` |
+| 2, 3, 4 Who rests was missing on attendance lists; now marked, last, not expected | `test_pauses::test_attendance_list`, `pauses.spec.ts` "a resting member on the coach's list" |
+| 5, 6 Joining again dropped or reopened planned times | `test_pauses::test_review_5_6_joining_again_keeps_what_belongs_to_the_new_membership` |
+| 7 A time outside every membership was taken | `test_pauses::test_review_7_a_time_outside_every_membership_is_refused` |
+| 8, 10 Supplementary runs after a change of the times or the share | `test_pauses::test_review_8_10_supplementary_runs_follow_the_times_and_the_share` |
+| 9, 19 Free months were not named; a family says it once | `test_pauses::test_review_9_the_free_months_are_named` |
+| 12 The work hours did not say why they are lower | `test_pauses::test_review_12_work_hours_say_that_the_membership_rested` |
+| 15 The treasurer reads the times, cannot change them | `test_pauses::test_treasurer_may_not`, `pauses.spec.ts` "the treasurer reads the times" |
+| 16 One query more per session | `test_pauses::test_review_16_the_list_needs_no_query_more` |
+| 21 Cases without a test | `test_pauses::test_review_21_*`, `pauses.spec.ts` "the settings of resting memberships" |

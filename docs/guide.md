@@ -38,13 +38,13 @@
 
 **Resting membership:** for a year abroad, parental leave or a long break, press *Let the membership rest* on the member's page, enter *Resting from* and *Resting until* and save (empty: until further notice; both days count). The person stays a member, is marked *resting* in the list and can be found there with the status *Resting*. During that time:
 
-- **Fee:** months in which the membership rests throughout are free; begun ones cost the full fee (the share is a setting, see *Fees and SEPA*). A fee run pays nothing back, so enter the time before the period is collected.
-- **Vote:** rests too, a setting of each body. Who holds an office keeps its vote.
+- **Fee:** months in which the membership rests throughout are free; begun ones cost the full fee (the share is a setting, see *Fees and SEPA*). It applies to the base fee and the department fees alike, and the payment request names the months that rested. A fee run pays nothing back, so enter the time before the period is collected; a rest that ends earlier than entered is charged by a supplementary run.
+- **Vote:** rests too, a setting of each body; without a vote there is no invitation to the assembly either. Who holds an office keeps its vote in the board.
 - **Work hours:** none for such months (setting). **Anniversaries:** the time counts (setting).
 - **Statistics and federation report:** resting members count as members; the statistics say how many they are, the federation report can leave them out (setting).
-- **Attendance:** participants are not on the lists of these days; coaches and helpers are. Everybody still gets messages.
+- **Attendance:** who rests stands at the end of the list, marked *resting*; *Everybody else present* leaves them out. Everybody still gets messages.
 
-No reason is stored. Who leaves and joins again starts without a rest: an open one ends with the old membership.
+No reason is stored. Who leaves and joins again starts without a rest: an open one ends with the old membership (taking back the joining again does not reopen it). A rest until further notice reminds nobody: look through the list *Resting* from time to time.
 
 ### The archive
 
@@ -73,7 +73,7 @@ Departments and groups are optional: a club can use both, only groups, only depa
 - **Periods:** month, quarter, half year or year, and the month the fee year starts. Fees are collected after a period, when joinings and leavings are known.
 - **Notice:** weeks before the end of a period. On a member, *Work out the leaving date from the notice* fills in *Member until*: the end of the period if the notice came in time, else the end of the next one.
 - **Joining or leaving during a period:** pay per month (a started month in full) or the whole period.
-- **Fee while a membership rests:** the percentage a month costs in which the membership rests throughout (0 by default: nothing). Where whole periods are charged, it must rest for the whole period. In a family a month rests only when it does for everybody. Admission fees do not change.
+- **Fee while a membership rests:** the percentage a month costs in which the membership rests throughout (0 by default: nothing). Where whole periods are charged, it must rest for the whole period. In a family a month rests only when it does for everybody. Admission fees do not change. A changed percentage applies, like changed rates, to supplementary runs of earlier periods too.
 - **Family fee at most the members' fees alone:** off by default; see *Family fees* below.
 - **Currency and payment:** the club's currency (euro, Swiss franc, pound, US dollar or any other ISO 4217 code), whether fees are collected by **SEPA direct debit** (euro only; can be switched off), and how many days payment requests give to pay. See *Currencies and payment requests* below.
 - **Creditor** (with direct debit) or **the club's account** (without): the club's name, IBAN, BIC, address, and with direct debit the creditor identifier (from the Deutsche Bundesbank) and the purpose on the statement. Without an IBAN (a US account, say) enter the account as text; it is printed on the payment requests.
@@ -696,7 +696,7 @@ Under **Attendance** (module *Attendance lists*, on by default) the club keeps w
 
 ### Who is on a list
 
-The list of a session holds the members of the group **on that day**: coaches and helpers first, then the participants. Someone who joins the group on the 10th is on the lists from the 10th; someone whose group membership ended is no longer on later lists, but stays on the lists of the days they were there. Members who left the club are on lists only until their last day. Participants whose membership rests that day are on it only when something was entered for them.
+The list of a session holds the members of the group **on that day**: coaches and helpers first, then the participants. Someone who joins the group on the 10th is on the lists from the 10th; someone whose group membership ended is no longer on later lists, but stays on the lists of the days they were there. Members who left the club are on lists only until their last day. Members whose membership rests that day stand at the end of their role, marked *resting*: *Everybody else present* does not mark them, but who comes all the same is marked by hand.
 
 ### The coach link
 
@@ -1049,7 +1049,7 @@ The module *Honours* (Settings › Modules, off by default) lists the year's **a
 
 ### Anniversaries and birthdays
 
-*Honours › Anniversaries* lists, per year, the members who reach one of the settings' anniversaries (10, 25, 40, 50, 60, 70 by default). **All memberships count together**, like the statistics: a member who left for a year and joined again celebrates a year later (the anniversary moves on by the days away); the membership must still run on that day. Joined on 29 February: the anniversary is on 28 February in other years. Each row says whether the member agreed to congratulations in public (the consent topic of the settings). *Honour* opens the form with the anniversary and the suggested kind; an anniversary of the same years is honoured once. Times in which a membership rests count; with that setting off they move the anniversary on like a break.
+*Honours › Anniversaries* lists, per year, the members who reach one of the settings' anniversaries (10, 25, 40, 50, 60, 70 by default). **All memberships count together**, like the statistics: a member who left for a year and joined again celebrates a year later (the anniversary moves on by the days away); the membership must still run on that day. Joined on 29 February: the anniversary is on 28 February in other years. Each row says whether the member agreed to congratulations in public (the consent topic of the settings). *Honour* opens the form with the anniversary and the suggested kind; an anniversary of the same years is honoured once. Times in which a membership rests count; with that setting off they move the anniversary on like a break. The statistics count that time in any case.
 
 The **board** also sees the year's **round birthdays** (the settings' ages, and with *Every birthday from age* each one after; born on 29 February: on 28 February in other years) of today's members, with the honour given; a birthday, too, is honoured once.
 

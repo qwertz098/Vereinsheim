@@ -227,7 +227,7 @@ def assembly_body_save(ctx: Context, p: BodyIn) -> BodyOut:
         raise CommandError("asm_body_exists", 409, p.name)
     for key in ("name", "kind", "department_id", "invite_days", "motion_days", "voters", "min_age", "max_age",
                 "min_months", "active_only", "paused_vote", "minors", "proxies", "proxy_limit", "quorum_kind",
-                "quorum_value",                 "abstentions_count", "active", "sort"):
+                "quorum_value", "abstentions_count", "active", "sort"):
         setattr(b, key, getattr(p, key))
     b.invite_forms = json.dumps([f for f in core.FORMS if f in p.invite_forms])
     if p.calendar is not None:

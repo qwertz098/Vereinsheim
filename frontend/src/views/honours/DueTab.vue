@@ -131,12 +131,6 @@ const certificate = (id: number) => run(() => download(`/honours/${id}/certifica
   gap: 8px;
   align-items: center;
 }
-.pill {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  font-size: 0.85rem;
-}
 .wrap {
   overflow-wrap: anywhere;
 }

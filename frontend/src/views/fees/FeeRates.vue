@@ -160,7 +160,7 @@ onMounted(() => run(load));
             <td :data-label="t('fees.rates.amount')" class="num">{{ money(r.amount_cents, locale) }}</td>
             <td :data-label="t('fees.rates.from')" class="num">
               {{ formatDay(r.valid_from, locale) }}
-              <span v-if="current.has(r.id)" class="tag">{{ t("fees.rates.inForce") }}</span>
+              <span v-if="current.has(r.id)" class="pill">{{ t("fees.rates.inForce") }}</span>
             </td>
             <td>
               <div class="row-actions">
@@ -244,17 +244,12 @@ onMounted(() => run(load));
 </template>
 
 <style scoped>
+.pill {
+  margin-left: 6px;
+}
 h3 {
   font-size: 1rem;
   margin: 16px 0 8px;
-}
-.tag {
-  margin-left: 6px;
-  white-space: nowrap;
-  font-size: 0.75rem;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--accent-soft);
 }
 .categories {
   list-style: none;
