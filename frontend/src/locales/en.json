@@ -1309,7 +1309,7 @@
       "address_changed": "address or number changed meanwhile",
       "unsure": "counted as sent after a server stop",
       "bad_address": "the address cannot be used",
-      "smtputf8_unsupported": "the mail server does not take special characters before the @",
+      "smtputf8_unsupported": "the mail server does not take special characters before the {'@'}",
       "connection_failed": "no connection to the server",
       "tls_failed": "the encrypted connection failed",
       "coach_contact": "not shown to coaches (no consent for the coaches' address book)",
@@ -2024,7 +2024,7 @@
       "force": "Replace the branch",
       "forceConfirm": "Replace the branch in the repository with the backups of this server? What is there now is removed from it.",
       "hostKey": "The server's host key, remembered at the first connection (compare it with the fingerprint your Git host publishes):",
-      "urlHint": "The address starts with https:// or ssh://, or looks like git@host:club/backup.git. No password in it."
+      "urlHint": "The address starts with https:// or ssh://, or looks like git{'@'}host:club/backup.git. No password in it."
     },
     "help": {
       "title": "Restoring",

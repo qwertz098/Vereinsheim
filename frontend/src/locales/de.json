@@ -1309,7 +1309,7 @@
       "address_changed": "Adresse oder Nummer inzwischen geändert",
       "unsure": "nach einem Serverhalt als gesendet gezählt",
       "bad_address": "die Adresse ist nicht verwendbar",
-      "smtputf8_unsupported": "der Mailserver nimmt keine Sonderzeichen vor dem @ an",
+      "smtputf8_unsupported": "der Mailserver nimmt keine Sonderzeichen vor dem {'@'} an",
       "connection_failed": "keine Verbindung zum Server",
       "tls_failed": "die verschlüsselte Verbindung kam nicht zustande",
       "coach_contact": "nicht für Übungsleiter freigegeben (keine Zustimmung fürs Adressbuch der Übungsleiter)",
@@ -2024,7 +2024,7 @@
       "force": "Zweig ersetzen",
       "forceConfirm": "Den Zweig im Repository durch die Sicherungen dieses Servers ersetzen? Was jetzt dort liegt, wird daraus entfernt.",
       "hostKey": "Der Host-Schlüssel des Servers, gemerkt bei der ersten Verbindung (mit dem Fingerabdruck vergleichen, den dein Git-Anbieter veröffentlicht):",
-      "urlHint": "Die Adresse beginnt mit https:// oder ssh:// oder sieht so aus: git@host:verein/sicherung.git. Kein Passwort darin."
+      "urlHint": "Die Adresse beginnt mit https:// oder ssh:// oder sieht so aus: git{'@'}host:verein/sicherung.git. Kein Passwort darin."
     },
     "help": {
       "title": "Zurückspielen",
