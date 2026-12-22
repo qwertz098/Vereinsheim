@@ -1008,12 +1008,17 @@ def unsubscribe_confirm(ctx: Context, p: TokenIn) -> Ok:
 def footer(lang: str, club: str, about: str, as_member: bool, own: "owntexts.Texts | None" = None) -> str:
     """Why the recipient gets the e-mail (the club's own text if it has one)."""
     own = own or owntexts.Texts()
+
+    def said(key: str, **values: str) -> str:
+        text = own(key, lang, club=club, **values)
+        return text.replace(f"{club}.", club) if club.endswith(".") else text  # "… e.V.", not "… e.V.."
+
     if as_member:
-        text = own("mail_footer_member", lang, club=club)
+        text = said("mail_footer_member")
         return f"{text}\n{text_of('mail_footer_also', lang, about)}" if about else text
     if about:
-        return own("mail_footer_contact", lang, about=about, club=club)
-    return own("mail_footer_member", lang, club=club)
+        return said("mail_footer_contact", about=about)
+    return said("mail_footer_member")
 
 
 def unsubscribe_line(s: Session, lang: str, people: list[str], member_id: int | None) -> str:

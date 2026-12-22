@@ -1329,3 +1329,8 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | A bare "@" in a text crashed the page showing it: a sent message with an address the mail server cannot take stayed empty, and the backup page's address hint | `frontend/src/locales.test.ts` "has no message that fails to compile" |
 | The treasurer could type into name, address and membership of a member, and saving dropped it without a word | `frontend/e2e/app.spec.ts` "the treasurer changes bank data and only reads the rest of a member" |
 | While `set-password` waited at its prompt, the running app could not write anything (every sign-in answered 500) | `test_review_gaps::test_set_password_does_not_lock_the_database_while_asking` |
+| A collection arriving after its debits counted as collected was offered as a donation | `test_camt::test_a_collection_arriving_after_the_debits_count_as_collected` |
+| Periods in a bank statement's suggestions were ISO days in German | `test_camt::test_heuristic_suggestion_by_name_and_amount_is_not_preselected` |
+| "… e.V.." in the footer of e-mails | `test_messages_review::test_footer_of_a_club_whose_name_ends_in_a_stop_has_one_stop` |
+| "1 Einträge" on the coach page; the import column "account_details" without a name; a Saturday proposed as collection day; e-mails announced for an invitation that become letters without a mail server | `frontend/src/findings.test.ts` |
+| Seen, fixed without a test of their own: coach statistics with a decimal point in German; setup preview showed `true`, `month` and module keys; the honour form gave no way to kinds when there are none; a missing creditor address was not said and showed as "–" on the mandate | |

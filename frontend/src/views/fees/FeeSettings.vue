@@ -182,6 +182,7 @@ const save = () =>
         <label class="field"><span>{{ t("members.city") }}</span><input v-model="form.creditor_city" maxlength="200" /></label>
         <label class="field"><span>{{ t("members.country") }}</span><input v-model="form.creditor_country" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" /></label>
       </div>
+      <p v-if="form.sepa && form.creditor_id && !(form.creditor_street && form.creditor_city)" class="note warn">{{ t("fees.settings.addressMissing") }}</p>
       <p class="muted">{{ t(form.sepa ? "fees.settings.creditorAddressHint" : "fees.settings.accountAddressHint") }}</p>
       <p v-for="w in loaded?.warnings ?? []" :key="w" class="note">{{ w }}</p>
       <template v-if="form.sepa">

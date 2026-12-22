@@ -8,6 +8,7 @@ import { ApiError, api, download } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
+import { reachOf } from "./reach";
 import type { InvitePreview, Invitation, Meeting } from "./types";
 
 const props = defineProps<{ meeting: Meeting }>();
@@ -51,6 +52,7 @@ async function invite(again: boolean): Promise<void> {
   }
 }
 const letters = (all: boolean) => run(() => download(`/assembly/meetings/${props.meeting.id}/letters`, { all })).then((x) => (error.value ? x : load()));
+const reach = computed(() => reachOf(preview.value));
 const now = computed(() => invitations.value.filter((i) => i.replaced_day === null));
 const printed = computed(() => now.value.filter((i) => i.status === "printed").length);
 const unprinted = computed(() => now.value.filter((i) => i.status === "to_print").length);
@@ -67,7 +69,7 @@ const day = (d: string | null | undefined) => formatDay(d ?? "", locale.value);
         <li v-for="f in preview.forms" :key="f">{{ t(`assembly.forms.${f}`) }}: {{ t("assembly.latestDay", [day(preview.deadlines[f])]) }}</li>
       </ul>
       <p v-if="preview.late && !meeting.invited_on" class="note warn" role="status">{{ t("assembly.lateNow", [day(preview.latest)]) }}</p>
-      <p>{{ t("assembly.reach", [preview.voters, preview.emails, preview.letters]) }}</p>
+      <p>{{ t("assembly.reach", [preview.voters, reach.emails, reach.letters]) }}</p>
       <p v-if="preview.letters_without_address" class="note warn">{{ t("assembly.noAddress", [preview.letters_without_address]) }}</p>
       <p v-if="preview.through_guardian" class="muted">{{ t("assembly.throughGuardian", [preview.through_guardian]) }}</p>
       <p v-if="preview.copies" class="muted">{{ t("assembly.copies", [preview.copies]) }}</p>
