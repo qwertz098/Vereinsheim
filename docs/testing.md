@@ -1324,6 +1324,14 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | d 2 The demo's seed test failed when it was the first of its process | `test_demo::test_seed_works_on_any_day`, also alone (`-n 0 -k any_day`) |
 | Found by the full run: a new key opened before the page had its settings started without the usual deposit | browser "halls: what is there can be changed …" (slow answer) |
 | Kristian, 2026-12-22: a new general assembly votes from 18 | `test_assembly::test_a_new_general_assembly_votes_from_18`, `review.test.ts` ("a new body") |
+| Kristian, 2026-12-21: payment requests by WhatsApp as a text | `test_payment_whatsapp`, browser "payment requests by WhatsApp …" |
+| WhatsApp 2 Switched to by hand, queued requests were stuck | `test_payment_whatsapp::test_2_…` |
+| WhatsApp 3 An archived payer blocked the whole run | `test_payment_whatsapp::test_3_…` |
+| WhatsApp 4, 5 Ticks: who may set them, when they stay | `test_payment_whatsapp::test_4_…`, `test_5_…`, browser |
+| WhatsApp 6, 9 Two reminders of one level, the day of another | `test_payment_whatsapp::test_6_…`, `test_9_…` |
+| WhatsApp 7, 10 Part payments and paid claims | `test_payment_whatsapp::test_7_…`, `test_10_…` |
+| WhatsApp 8, 19 An old page, a refused tick, names of the buttons | `MessageDetail.test.ts` |
+| WhatsApp 11, 15 to 18 Counts, shared number, retention, demo | `test_payment_whatsapp::test_11_…` to `test_18_…` |
 
 ### Layout and usability of every page (Fable, 2026-12-22)
 
@@ -1336,6 +1344,16 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | 17 copies of the tab bar, table cells turned into flex boxes, characters instead of icons, boxes without a frame | `frontend/src/layout.test.ts` |
 | An icon moves by at most half a device pixel | `frontend/src/layout.test.ts` "icons on whole pixels" |
 | Six buttons per office at once in the assemblies | browser "assemblies: a cancelled meeting's letters, holders corrected …" (they come with *Edit*) |
+| Lifecycle run (2026-12-22): through a coach link with a PIN, nothing could be saved in training, competitions, halls, shifts or the website ("database is locked") | `test_coach_pin::test_pin_check_after_the_command_has_read`, `test_coach_pin::test_a_coach_with_a_pin_saves_a_training_plan` |
+| A message could not be sent at all: confirming "Send" did nothing, because the check asked for a button that was not busy while the page was already marked busy | `frontend/e2e/confirm.spec.ts` "a message is sent after the question in the page" |
+| A bare "@" in a text crashed the page showing it: a sent message with an address the mail server cannot take stayed empty, and the backup page's address hint | `frontend/src/locales.test.ts` "has no message that fails to compile" |
+| The treasurer could type into name, address and membership of a member, and saving dropped it without a word | `frontend/e2e/app.spec.ts` "the treasurer changes bank data and only reads the rest of a member" |
+| While `set-password` waited at its prompt, the running app could not write anything (every sign-in answered 500) | `test_review_gaps::test_set_password_does_not_lock_the_database_while_asking` |
+| A collection arriving after its debits counted as collected was offered as a donation | `test_camt::test_a_collection_arriving_after_the_debits_count_as_collected` |
+| Periods in a bank statement's suggestions were ISO days in German | `test_camt::test_heuristic_suggestion_by_name_and_amount_is_not_preselected` |
+| "… e.V.." in the footer of e-mails | `test_messages_review::test_footer_of_a_club_whose_name_ends_in_a_stop_has_one_stop` |
+| "1 Einträge" on the coach page; the import column "account_details" without a name; a Saturday proposed as collection day; e-mails announced for an invitation that become letters without a mail server | `frontend/src/findings.test.ts` |
+| Seen, fixed without a test of their own: coach statistics with a decimal point in German; setup preview showed `true`, `month` and module keys; the honour form gave no way to kinds when there are none; a missing creditor address was not said and showed as "–" on the mandate | |
 | After the merge: long names over the statistics' bars, wide headings, the menu's page 1 px too wide at 1100 px (found only by the full run, whose other tests leave long names behind) | `frontend/e2e/layout.spec.ts` "every page and tab …" makes such names itself and looks at 1100 px too |
 | A choice field did not open again on a second click; an error above a long form was out of sight on the phone (training plan) | `frontend/src/components/fields.test.ts` |
 | The settings of training and competitions listed internal names (warmup, league) | `frontend/src/nameList.test.ts` |
