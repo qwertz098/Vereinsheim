@@ -11,7 +11,7 @@ hide:
 
 # Vereinsheim
 
-**Vereinsverwaltung für Sportvereine: Mitglieder, Beiträge mit SEPA-Lastschrift, Anmeldungen und Nachrichten, auf dem eigenen Server.**
+**Vereinsverwaltung für Sportvereine: Mitglieder, Beiträge mit SEPA-Lastschrift, Anmeldungen und Nachrichten, auf dem eigenen Server oder auf einem Rechner.**
 
 Für Vorstand und Kasse eines Vereins mit einigen Dutzend bis einigen Tausend Mitgliedern, die ihre Daten in der eigenen Hand haben wollen, ohne Monatsgebühr und ohne herumgereichte Tabellen.
 
@@ -65,7 +65,9 @@ Die Demo zeigt den erfundenen Verein *Die Vereinsheimer*, auf Deutsch und Englis
 
 </div>
 
-Außerdem als Module: die Vereins-Homepage mit eigener Rolle, Anwesenheitslisten für Übungsleiter, Übungsleiter-Abrechnung, Handkasse, Exporte und Statistik.
+Außerdem als Module: Mitgliederbereich, Vereins-Homepage, Anwesenheitslisten für Übungsleiter, Trainingsplan, Wettkämpfe, Sportabzeichen, Übungsleiter-Abrechnung, Qualifikationen, Handkasse, Spenden mit Zuwendungsbestätigung, Hallen und Inventar, Arbeitsstunden, Ehrungen, Versammlungen, Exporte und Statistik. Geführte Abläufe leiten durch Ersteinrichtung, neue Übungsleitung, Übungsleiterwechsel und Vorstandswechsel.
+
+**Zwei Wege, es zu betreiben:** auf einem Server, wo mehrere gleichzeitig arbeiten und Mitglieder und Übungsleiter ihr Handy nutzen, oder als [Desktop-App](ops/desktop.md) für einen Rechner, auch mit gemeinsamem Ordner für mehrere Rechner, die sich abwechseln.
 
 ## Ein Blick hinein
 
@@ -75,22 +77,30 @@ Außerdem als Module: die Vereins-Homepage mit eigener Rolle, Anwesenheitslisten
 
 ![Ein Beitragslauf mit SEPA-Datei](assets/screenshots/fees-de.webp){ loading=lazy width=1360 height=760 }
 
+![Der geführte Übungsleiterwechsel](assets/screenshots/procedures-de.webp){ loading=lazy width=1360 height=760 }
+
+![Die Woche aller Hallen](assets/screenshots/facilities-de.webp){ loading=lazy width=1360 height=760 }
+
 ![Eine Nachricht schreiben](assets/screenshots/messages-de.webp){ loading=lazy width=1360 height=760 }
 
 ![Das Aufnahmeportal auf dem Handy](assets/screenshots/join-de.webp){ loading=lazy .vh-phone width=780 height=1300 }
+
+![Anwesenheit auf dem Handy der Übungsleitung](assets/screenshots/coach-de.webp){ loading=lazy .vh-phone width=780 height=1300 }
+
+![Der Mitgliederbereich auf dem Handy](assets/screenshots/my-de.webp){ loading=lazy .vh-phone width=780 height=1300 }
 
 </div>
 
 ## Auf Sicherheit gebaut
 
-- **Zwei Türen:** Ins Internet zeigen nur die öffentlichen Seiten (Aufnahmeportal, Bestätigungslinks, später die Homepage). Die Verwaltung mit Bankdaten antwortet nur über ein VPN (WireGuard) oder das LAN des Vereins.
+- **Zwei Türen:** Ins Internet zeigen nur die öffentlichen Seiten (Homepage, Aufnahmeportal, Mitgliederbereich, persönliche Links). Die Verwaltung mit Bankdaten antwortet nur über ein VPN (WireGuard) oder das LAN des Vereins.
 - **Verschlüsselt:** IBANs, wartende Anmeldungen und gespeicherte Passwörter sind mit einem Schlüssel verschlüsselt, der beim Verein bleibt.
 - **Eigener Server:** Ein kleiner Server reicht; ein `docker compose up` startet alles. Keine Daten gehen an die Macher von Vereinsheim.
 - **Offen:** Jede Funktion ist eine HTTP-Route ([API-Referenz](api/index.md)), nutzbar von Skripten und KI-Agenten mit einem Token.
 
 ## Loslegen
 
-1. Vereinsheim mit Docker auf einem Server [installieren](ops/installation.md), oder unter Windows mit `start.bat` ausprobieren.
+1. Vereinsheim mit Docker auf einem Server [installieren](ops/installation.md), oder unter Windows mit `start.bat` ausprobieren. Für einen Rechner ohne Server gibt es die [Desktop-App](ops/desktop.md).
 2. **Umsteigen** mit Hilfe eines KI-Assistenten: Der [KI-Prompt](downloads.md) macht aus Vereinsseite, Flyern und Beitragsordnung eine Einrichtungsdatei; die Mitgliederliste kommt aus Excel oder CSV ([Vorlage](downloads.md)).
 3. Das [Handbuch](guide/index.md) lesen; in der App öffnet *Hilfe* es.
 
