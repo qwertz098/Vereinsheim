@@ -660,10 +660,34 @@ class Restored:
     session_kept: bool = False
 
 
+def _pause_docs(live: Path, new: Path) -> None:
+    from .docslink import core as docslink
+
+    def stored(path: Path) -> str | None:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=30)
+        try:
+            row = conn.execute("SELECT value FROM setting WHERE key = ?", (docslink.KEY,)).fetchone()
+            return row[0] if row else None
+        finally:
+            conn.close()
+
+    value = docslink.after_restore(stored(new), stored(live) if live.exists() else None, live.exists())
+    dst = sqlite3.connect(new)
+    try:
+        with dst:
+            dst.execute("DELETE FROM setting WHERE key IN (?, ?)", (docslink.KEY, docslink.STATE_KEY))
+            if value is not None:
+                dst.execute("INSERT INTO setting (key, value) VALUES (?, ?)", (docslink.KEY, value))
+    finally:
+        dst.close()
+
+
 def _carry_over(live: Path, new: Path, since: str, keep_session: str | None) -> bool:
     """Into the restored (and already migrated) database: this server's backup settings, the audit entries written
     after the backup was made, and the acting administrator's sign-in when the account exists in the backup too.
+    The link to Docs is this server's own too, and paused (docslink.core.after_restore).
     Returns whether the sign-in was kept."""
+    _pause_docs(live, new)
     if not live.exists():
         return False
     src = sqlite3.connect(f"file:{live}?mode=ro", uri=True, timeout=30)

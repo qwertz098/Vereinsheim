@@ -129,6 +129,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "jobs": (ANY, "club"),  # progress of a background job (messages, fee runs): whoever started it reads it
     "settings": ("club", "club"),
     "setup": ("club", "club"),
+    "docs": ("club", "club"),  # the link to Docs: which documents leave for another program; board only
     "privacy": ("club", "club"),  # the privacy notice generator: board only (what the club tells its members)
     "admins": ("club", "club"),
     "auth": ("club", "club"),

@@ -1,0 +1,14 @@
+"""Docs (qwertz098/Docs) as a second place for the club's documents (decisions 2026-12-20 and 2026-12-22). Optional:
+without a link nothing here does anything, and Vereinsheim works in full.
+
+The encrypted file in the data folder (`filestore.py`) always stays the original. Docs gets a readable copy of the kinds
+the board switched on, so they can be found and read there; it keeps copies unencrypted, which is why each kind is
+chosen. SEPA files, bank statements, pictures and prepared downloads are never sent.
+
+- `schema.py`, `models.py`: the table `docs_copy` (one row per copy; part of migration 1 until the first release)
+- `kinds.py`: the kinds of documents, where they are referenced, what they are called and who may read them
+- `client.py`: the calls to Docs with this app's service token
+- `sync.py`: the thread that sends new documents and removes copies whose document is gone or whose kind is off now
+- `ask.py`: Docs asks whether a person may read a document (`POST /api/v1/docs/can-read`)
+- `admin.py`: connecting, choosing the kinds, disconnecting (Settings › Docs)
+"""

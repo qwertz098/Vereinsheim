@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import demoguard
+from .plainhttp import OPENER
 
 log = logging.getLogger("vereinsheim.mail")
 
@@ -120,14 +121,6 @@ def _problem(obj: dict[str, Any] | None) -> str:
 
 # --- transport -------------------------------------------------------------------------------------------------------
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
-        return None  # a redirect would carry the credentials elsewhere: answer as it is (an error)
-
-
-# No proxy from the environment (the API is on the internal network) and no redirects.
-_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
-
 Transport = Callable[[str, bytes | None, dict[str, str], float], tuple[int, bytes]]
 
 
@@ -138,7 +131,7 @@ def http_transport(url: str, body: bytes | None, headers: dict[str, str], timeou
     req = urllib.request.Request(url, data=body, headers=headers,  # noqa: S310 (scheme checked above)
                                  method="POST" if body is not None else "GET")
     try:
-        with _OPENER.open(req, timeout=timeout) as resp:
+        with OPENER.open(req, timeout=timeout) as resp:
             return resp.status, resp.read()
     except urllib.error.HTTPError as exc:
         return exc.code, b""

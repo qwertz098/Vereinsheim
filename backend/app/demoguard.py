@@ -49,6 +49,7 @@ REFUSED = frozenset({
     "training_feedback_link", "coach_training_feedback_link",
     "mail_mailbox_link", "mail_mailbox_create",
     "mail_mailbox_password", "mail_server_setup", "mail_connect",
+    "docs_link_connect", "docs_link_update", "docs_link_run", "docs_link_disconnect",
     "backup_restore", "backup_download_prepare", "backup_download_get", "backup_key_set", "backup_ssh_key_create",
     "backup_settings_update", "backup_push", "backup_repo_test", "backup_run", "backup_test",
 })

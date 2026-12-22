@@ -78,12 +78,14 @@ def check_not_archived(m: Member | None) -> None:
         raise CommandError("member_archived", 409, m.archived_on)
 
 
-def check_may_read(ctx: Context, m: Member | None) -> None:
+def may_read_archived(ctx: Context) -> bool:
     """An archived record is read by those who look after members or fees (Kristian: the treasurer, "Ja, nur
     lesen"), not by the messages role, who has nothing to send them."""
-    if m is None or m.archived_on is None or ctx.rights is None:
-        return
-    if "members" not in ctx.rights and "fees" not in ctx.rights:
+    return ctx.rights is None or "members" in ctx.rights or "fees" in ctx.rights
+
+
+def check_may_read(ctx: Context, m: Member | None) -> None:
+    if m is not None and m.archived_on is not None and not may_read_archived(ctx):
         raise CommandError("forbidden", 403)
 
 

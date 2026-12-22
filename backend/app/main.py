@@ -79,6 +79,7 @@ def load_commands() -> None:
     from .competitions import evaluations as _comp_evaluations  # noqa: F401
     from .competitions import public as _comp_public  # noqa: F401
     from .competitions import settings as _comp_settings  # noqa: F401
+    from .docslink import admin as _docs_admin  # noqa: F401
     from .donations import admin as _don_admin  # noqa: F401
     from .donations import bank as _don_bank  # noqa: F401
     from .donations import receipts as _don_receipts  # noqa: F401
@@ -141,6 +142,8 @@ def create_app() -> FastAPI:
             log.warning("VH_ADMIN_PASSWORD is still set; remove it from .env, it is only used for the first start.")
     load_commands()
     from . import demo, worker
+    from .docslink import ask as docs_ask
+    from .docslink import sync as docs_sync
 
     if cfg.demo:
         try:
@@ -159,6 +162,8 @@ def create_app() -> FastAPI:
         tasks = [asyncio.create_task(jobs.loop())]
         if cfg.demo:
             tasks.append(asyncio.create_task(demo.loop()))
+        else:
+            docs_sync.start()  # copies of documents in Docs; does nothing until the club is connected to one
         try:
             yield
         finally:
@@ -166,6 +171,7 @@ def create_app() -> FastAPI:
                 task.cancel()
             # stop sending at the next recipient and wait, so nothing is sent twice by a second process starting
             await asyncio.to_thread(worker.shutdown)
+            await asyncio.to_thread(docs_sync.shutdown)
 
     if not cfg.demo:  # the demo has no mail server to keep in step
         from .mailserver import start_background
@@ -186,6 +192,7 @@ def create_app() -> FastAPI:
     api.install_error_handlers(app)
     app.include_router(api.auth_router())
     app.include_router(api.command_router())
+    app.include_router(docs_ask.router())
 
     @app.get("/health", include_in_schema=False)
     def health() -> JSONResponse:

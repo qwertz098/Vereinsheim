@@ -83,6 +83,9 @@ def rotate_key() -> int:
         from . import backup
 
         count += backup.reencrypt_settings(s)
+        from .docslink import core as docslink
+
+        count += docslink.reencrypt_settings(s)
     print(f"{count} IBANs, applications, passwords and backup secrets and {files} files encrypted with the first "
           "key of VH_DATA_KEY. The other keys can be removed now.")
     return 0
