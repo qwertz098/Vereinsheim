@@ -118,6 +118,8 @@ const signOut = () =>
     await router.replace({ name: "my" });
   });
 
+watch(tab, () => (problem.value = null)); // the note was read
+
 let here = true;
 whenMemberSignedOut(() => {
   // expired, blocked or nothing to see meanwhile: asking again for the start tells which

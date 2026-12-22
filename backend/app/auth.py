@@ -152,7 +152,9 @@ LOGIN_LIMIT, ADDRESS_LIMIT = 5, 30
 # On the public site anybody can type a member's sign-in name: there a login is counted per network, so a stranger does
 # not lock the member out, and over all networks with a wider limit, so many of them cannot go on guessing.
 PUBLIC_LOGIN_LIMIT = 100
-WIDE_LOGIN_LIMIT = 20  # per login from one IPv6 /48: one customer may have thousands of /64
+# Per login from one IPv6 /48 as well: one customer may have thousands of /64. Neighbours in one /48 (mobile phones)
+# share it; the sign-in link by e-mail still works for them.
+WIDE_LOGIN_LIMIT = 20
 
 
 def network(client_ip: str) -> str:
