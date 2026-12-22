@@ -17,6 +17,7 @@ interface Device {
   user_name: string;
   blocked: boolean;
   account_disabled: boolean;
+  account_without_role: boolean;
   last_seen_at: string | null;
   created_at: string;
 }
@@ -92,11 +93,20 @@ const change = (x: Device, work: () => Promise<unknown>) =>
     await load();
   });
 const block = (x: Device, blocked: boolean) => change(x, () => api.patch(`/vpn/devices/${x.id}`, { blocked }));
+function assign(x: Device, event: Event): Promise<unknown> {
+  const select = event.target as HTMLSelectElement;
+  const user_id = Number(select.value);
+  select.value = ""; // the answer shows the account; refused, there is still none
+  return run(async () => {
+    await api.patch(`/vpn/devices/${x.id}`, { user_id });
+    await load();
+  });
+}
 const remove = (x: Device) => change(x, () => api.del(`/vpn/devices/${x.id}`));
 function save(): void {
   if (invitation.value) saveFile({ blob: new Blob([invitation.value.config], { type: "application/octet-stream" }), name: invitation.value.filename });
 }
-const stateOf = (x: Device) => (x.blocked ? "blocked" : x.account_disabled ? "accountOff" : "allowed");
+const stateOf = (x: Device) => (x.blocked ? "blocked" : x.account_disabled ? "accountOff" : x.account_without_role ? "noRole" : "allowed");
 </script>
 
 <template>
@@ -156,7 +166,8 @@ const stateOf = (x: Device) => (x.blocked ? "blocked" : x.account_disabled ? "ac
     <section v-if="view?.set_up" class="card stack">
       <h2>{{ t("settings.vpn.listTitle") }}</h2>
       <p v-if="!view.devices.length" class="muted">{{ t("settings.vpn.none") }}</p>
-      <table v-else class="list">
+      <p v-if="view.devices.some((x) => x.user_id === null)" class="note warn">{{ t("settings.vpn.assignHint") }}</p>
+      <table v-if="view.devices.length" class="list">
         <thead>
           <tr>
             <th>{{ t("settings.vpn.account") }}</th>
@@ -168,7 +179,13 @@ const stateOf = (x: Device) => (x.blocked ? "blocked" : x.account_disabled ? "ac
         </thead>
         <tbody>
           <tr v-for="x in view.devices" :key="x.id">
-            <td :data-label="t('settings.vpn.account')">{{ x.user_name || t("settings.vpn.commandLine") }}</td>
+            <td :data-label="t('settings.vpn.account')">
+              <template v-if="x.user_id !== null">{{ x.user_name }}</template>
+              <select v-else :aria-label="t('settings.vpn.assign', { name: x.name })" :disabled="busy" @change="assign(x, $event)">
+                <option value="" selected disabled>{{ t("settings.vpn.commandLine") }}</option>
+                <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name || u.login }}</option>
+              </select>
+            </td>
             <td :data-label="t('settings.vpn.device')" class="name">{{ x.name }}</td>
             <td :data-label="t('settings.vpn.lastSeen')" class="num">{{ x.last_seen_at ? d(new Date(x.last_seen_at), "datetime") : t("settings.vpn.never") }}</td>
             <td :data-label="t('settings.vpn.state')">{{ t(`settings.vpn.${stateOf(x)}`) }}</td>

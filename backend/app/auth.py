@@ -328,9 +328,10 @@ class UserList(Out):
 
 
 def _me_out(ctx: Context, user: AdminUser) -> MeOut:
-    from .docslink import search
+    from .docslink import reading, search
 
-    rights = sorted([*(ctx.rights if ctx.rights is not None else roles.RIGHTS), *search.rights(ctx)])
+    rights = sorted([*(ctx.rights if ctx.rights is not None else roles.RIGHTS), *search.rights(ctx),
+                     *reading.rights(ctx)])
     return MeOut(**user_out(user).model_dump(), rights=rights)
 
 

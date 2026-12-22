@@ -329,6 +329,9 @@
       "blocked": "blocked",
       "accountOff": "rests: account disabled",
       "commandLine": "without account (made on the server)",
+      "noRole": "rests: account without a role",
+      "assign": "Account for “{name}”",
+      "assignHint": "An access has no account yet. Please choose it in the list: only then does it end when the account is disabled or deleted.",
       "block": "Block",
       "unblock": "Let in again",
       "blockAsk": "Block “{name}”? The device is cut off within seconds. If you are connected through it right now, you lose the connection yourself. You can let it in again later.",
@@ -2748,6 +2751,10 @@
       "otherReceipt": "Other receipt …",
       "addReceipt": "Add receipt …",
       "receiptHint": "Photo or PDF of the receipt",
+      "reading": "Reading the receipt …",
+      "readFound": "Filled in from the receipt: {0}. Please check.",
+      "readNothing": "Nothing to fill in was found on the receipt.",
+      "readFailed": "The receipt could not be read just now. Please fill in the fields yourself.",
       "bookIncome": "Book income",
       "bookExpense": "Book expense",
       "transfer": "To another box",
@@ -5535,7 +5542,7 @@
         "accounts": {
           "title": "Accounts and roles",
           "text": "Create accounts for the new board, then take roles away from those who leave or switch their accounts off.",
-          "points": "First the new accounts, then the old ones: somebody must always have the role “Board”.\nCheck API tokens and shared passwords too."
+          "points": "First the new accounts, then the old ones: somebody must always have the role “Board”.\nCheck API tokens and shared passwords too.\nAccesses to the VPN (Settings › VPN) rest as soon as an account is disabled or has no role left. If somebody keeps a role, block theirs there yourself."
         },
         "backup_access": {
           "title": "Backups",

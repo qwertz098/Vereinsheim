@@ -284,6 +284,7 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Unencrypted downloads need "understood" on the server too | `test_backup::test_downloads_plain_encrypted_and_export` |
 | Every stored file is encrypted, pictures of the website too | `test_docexport::test_every_file_is_encrypted_pictures_too` |
 | All documents out readable: names, doubles, unreadable ones named, deleted meanwhile, no room, only the backup role, command line | `test_docexport`, `e2e/documents.spec.ts` |
+| The day in a document's name and in the list is the club's, also shortly after midnight (found by a run at that hour) | `test_docexport::test_the_day_is_the_clubs_not_the_servers` |
 | Files stored open before are encrypted by the background run | `test_docexport::test_files_that_lie_open_are_encrypted_later` |
 | Encryption of the files switched off and on: files turned over both ways, downloads stay encrypted, restore keeps this server's choice, not in the desktop app, privacy notice follows; stopped half-way no copy stays, a backup gets its turn, full disk, busy database, files read while they move, a worker that is stopping | `test_fileencryption`, `e2e/documents.spec.ts` |
 | A photo's note wraps on a phone | `e2e/layout.spec.ts` with the photos of `e2e/documents.spec.ts` before it |
@@ -1392,6 +1393,13 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Docs search 2 A slow Docs could hold many connections for minutes | `test_docslink::test_a_slow_docs_does_not_block_the_server` |
 | Docs search 3 Hits behind the best 500 were missing without a word | `test_docslink::test_more_hits_than_are_looked_through_are_named` |
 | Docs search 4 Signs alone listed everything one may open | `test_docslink::test_signs_alone_are_no_search` |
+| Docs receipts 1 A late answer of Docs must not reach the next entry, and what somebody typed stays | page: `frontend/e2e/docs.spec.ts` ("a receipt fills in amount and day") |
+| Docs receipts 2 Only what the box can book is suggested (its days, the club's currency, a sensible amount) | `test_docslink::test_only_what_can_be_booked_is_suggested` |
+| Docs receipts 3 Receipts are read only where the board lets them go to Docs, and only for one's own box | `test_docslink::test_receipts_are_read_only_where_they_may_go_to_docs`, `…::test_a_keeper_reads_for_their_own_box_only` |
+| Docs receipts review 1, 2, 3, 6, 7, 8, 9 Errors and suggestions that stayed beside the wrong receipt, a day somebody chose, switched off meanwhile | page: `frontend/e2e/docs.spec.ts` ("a receipt fills in amount and day"); two photos overtaking each other and the change of the box: by reading, no test |
+| Docs receipts review 4, 5 The privacy notice said receipts are read although that was switched off | `test_docslink::test_the_privacy_notice_names_what_goes_to_docs` |
+| Docs receipts review 10, 12 Which box is in the audit log, a slow or busy Docs, the demo | `test_docslink::test_a_slow_reading_blocks_nobody`, `…::test_the_demo_reads_no_receipts` |
+| Docs receipts review 13 A date Docs is unsure of was suggested | `test_docslink::test_what_docs_is_unsure_of_is_not_suggested` |
 
 ### Desktop app (2026-12-22)
 
@@ -1763,6 +1771,15 @@ published. Not tried: the WireGuard apps on real phones, a router's port forward
 | Blocking, a new code, a disabled or deleted account cut off | `test_vpn::test_blocking_and_letting_in_again`, `test_a_new_code_ends_the_one_before`, `test_an_access_goes_with_its_account`; real: `smoke-vpn.sh` |
 | An older backup shuts nobody out and lets nobody back in | `test_vpn::test_a_restore_keeps_this_servers_accesses`, `test_a_new_server_takes_the_backups_accesses` |
 | The club's name never leads past the VPN (also not by IPv6); other containers and networks stay closed | `smoke-vpn.sh` |
+
+Review of the VPN over the whole cycle (Opus): dead ends, and accesses that stayed after somebody left.
+
+| Finding | Test |
+|---|---|
+| The first access, made on the server, belonged to nobody and stayed when the person left | `test_vpn::test_the_first_access_gets_its_account_and_ends_with_it`, `vpn.spec.ts` "the first access gets its account" |
+| Roles taken away (as the change of the board says), the access stayed | `test_vpn::test_an_account_without_a_role_keeps_no_access` |
+| A new code for a blocked access never connected | `test_vpn::test_a_new_code_for_a_blocked_access_works` |
+| Restoring a backup from before let somebody in whose account was disabled since | `test_vpn::test_a_restore_does_not_let_in_who_left_since` |
 
 ## The walk through the whole app (Fable, 2026-12-22)
 

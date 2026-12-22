@@ -21,6 +21,7 @@ Role = Literal["board", "treasurer", "members", "messages", "homepage", "pettyca
 ROLES: tuple[str, ...] = get_args(Role)
 
 DOCUMENT_SEARCH = "documents.search"  # only in /me, for the menu: docslink/search.py, which checks each document
+RECEIPT_READ = "receipts.read"  # only in /me: whether Docs reads a receipt while it is booked (docslink/reading.py)
 ANY = "any"  # every signed-in administrator (their own account, version facts)
 
 # right -> roles that grant it

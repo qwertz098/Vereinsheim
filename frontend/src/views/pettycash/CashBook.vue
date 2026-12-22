@@ -6,12 +6,13 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
-import { api } from "../../api";
+import { api, ApiError } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction, vReveal } from "../../composables";
+import { can } from "../../session";
 import { look } from "../../theme";
 import { formatDay, todayIso } from "../../dates";
-import { money as shownMoney, toMinor } from "../../money";
+import { fromMinor, money as shownMoney, toMinor } from "../../money";
 import { photoForUpload, readDataUrl } from "../../site/resize";
 import FileButton from "./FileButton.vue";
 import type { Box, BoxList, Category, Direction, Entry, EntryList, PettyCashSettings } from "./types";
@@ -90,19 +91,77 @@ watch(direction, () => {
 const amountMinor = computed(() => toMinor(amount.value));
 const canBook = computed(() => !!current.value && !current.value.closed_on && !!amountMinor.value && !!text.value.trim());
 
+let picks = 0; // a large photo takes a moment; one chosen after it wins
 async function pickReceipt(event: Event): Promise<void> {
   const file = (event.target as HTMLInputElement).files?.[0];
-  receiptProblem.value = "";
   if (!file) return;
+  const pick = ++picks;
+  receiptProblem.value = "";
   if (file.size > maxMb.value * 1024 * 1024 && !file.type.startsWith("image/")) {
     receiptProblem.value = t("pettycash.book.receiptTooLarge", [maxMb.value]);
     return;
   }
   // photos are made smaller before upload (the server makes them anew anyway); PDFs go as they are
   const data = file.type.startsWith("image/") ? await photoForUpload(file) : await readDataUrl(file);
-  receipt.value = { data, name: file.name };
+  if (pick !== picks) return;
+  forgetReading();
+  const picked = { data, name: file.name };
+  receipt.value = picked;
+  if (can("receipts.read") && !readingOff.value) await readReceipt(picked);
+}
+
+// Where the club uses Docs, it reads the receipt: day and amount are filled in as suggestions, only into fields nobody
+// touched, and only while they still belong to this receipt. Booking never waits for it.
+let readings = 0;
+const readingOff = ref(false); // switched off since this page was loaded
+const dayTouched = ref(false);
+const reading = ref(false);
+const readNote = ref("");
+const suggested = ref<{ amount?: string; day?: string; dayBefore?: string }>({});
+async function readReceipt(picked: { data: string; name: string }): Promise<void> {
+  if (!current.value) return;
+  const box = current.value.id;
+  const asked = ++readings;
+  const mine = () => asked === readings;
+  reading.value = true;
+  try {
+    const found = await api.post<{ day: string | null; amount: number | null }>("/pettycash/receipts/read", { box_id: box, receipt: picked.data, receipt_name: picked.name });
+    if (!mine()) return;
+    const names: string[] = [];
+    if (found.amount !== null && !amount.value.trim()) {
+      amount.value = suggested.value.amount = fromMinor(found.amount);
+      names.push(t("pettycash.amount"));
+    }
+    if (found.day && !dayTouched.value) {
+      suggested.value.dayBefore = day.value;
+      day.value = suggested.value.day = found.day;
+      names.push(t("pettycash.day"));
+    }
+    if (names.length) readNote.value = t("pettycash.book.readFound", [names.join(", ")]);
+    else if (found.amount === null && !found.day) readNote.value = t("pettycash.book.readNothing");
+  } catch (err) {
+    if (!mine()) return;
+    const code = err instanceof ApiError ? err.code : "";
+    if (code === "docs_read_off") readingOff.value = true;
+    else if (code === "pc_bad_receipt" || code.startsWith("pc_receipt_")) receiptProblem.value = (err as ApiError).message; // booking would say the same
+    else readNote.value = t("pettycash.book.readFailed");
+  } finally {
+    if (mine()) reading.value = false;
+  }
+}
+/** The receipt goes: what was read from it goes too, unless somebody changed it. */
+function forgetReading(): void {
+  readings++; // an answer still on its way is dropped
+  if (suggested.value.amount !== undefined && amount.value === suggested.value.amount) amount.value = "";
+  if (suggested.value.day !== undefined && day.value === suggested.value.day) day.value = suggested.value.dayBefore ?? todayIso();
+  suggested.value = {};
+  readNote.value = "";
+  reading.value = false;
 }
 function dropReceipt(): void {
+  picks++;
+  receiptProblem.value = "";
+  forgetReading();
   receipt.value = null;
   if (fileInput.value) fileInput.value.value = "";
 }
@@ -122,6 +181,7 @@ const bookEntry = () =>
     amount.value = "";
     text.value = "";
     dropReceipt();
+    dayTouched.value = false; // the next receipt may have another day
     await loadBook();
   });
 
@@ -249,7 +309,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
         </label>
         <label class="field">
           <span>{{ t("pettycash.day") }}</span>
-          <input v-model="day" type="date" :max="now" required />
+          <input v-model="day" type="date" :max="now" required @input="dayTouched = true" />
         </label>
       </div>
       <div class="receipt">
@@ -260,6 +320,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
         <span v-if="receipt" class="muted small">{{ receipt.name }} <button type="button" class="link" @click="dropReceipt">{{ t("common.remove") }}</button></span>
         <span v-else class="muted small">{{ t("pettycash.book.receiptHint") }}</span>
       </div>
+      <p v-if="reading || readNote" class="muted small" role="status" data-testid="reading">{{ reading ? t("pettycash.book.reading") : readNote }}</p>
       <p v-if="receiptProblem" class="note error">{{ receiptProblem }}</p>
       <div class="actions">
         <button type="submit" class="primary" :disabled="busy || !canBook">{{ t(direction === "in" ? "pettycash.book.bookIncome" : "pettycash.book.bookExpense") }}</button>

@@ -107,7 +107,7 @@ def clean(text: str) -> str:
     return text.rstrip(". ")
 
 
-def _day(value: str) -> str:
+def day_of(value: str) -> str:
     """The club's day of a time that is kept in UTC; a day stays as it is."""
     if len(value) <= 10:
         return value
@@ -122,7 +122,7 @@ def readable(conn: sqlite3.Connection, row: Row, lang: str) -> str:
     found = conn.execute(query, {"id": row.owner.partition(":")[2], "file": row.id, "stem": stem}).fetchone() \
         if query else None
     day, *words = found or (None, stem)
-    day = _day(day or row.created_at)
+    day = day_of(day or row.created_at)
     ours = found is not None and row.kind in _OURS  # a word the club typed stays as it is
     named = [_WORDS[w][lang] if n == 0 and ours and w in _WORDS else str(w) for n, w in enumerate(words) if w]
     return f"{day[:4]}/{FOLDERS.get(row.kind, OTHER)[lang]}/{clean(' '.join([day, *named]))}{clean(ending)}"

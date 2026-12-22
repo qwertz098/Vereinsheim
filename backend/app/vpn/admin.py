@@ -4,8 +4,8 @@ import base64
 
 from sqlalchemy import select
 
-from .. import qrpay
-from ..commands import Context, NotFound, command
+from .. import qrpay, roles
+from ..commands import CommandError, Context, NotFound, command
 from ..config import settings
 from ..models import AdminUser
 from ..schemas import ById, Empty, In, Name, Ok, Out
@@ -22,6 +22,7 @@ class DeviceOut(Out):
     user_name: str
     blocked: bool
     account_disabled: bool  # the account may not sign in: its accesses rest too
+    account_without_role: bool  # it may do nothing: its accesses rest too
     last_seen_at: str | None
     created_at: str
 
@@ -46,6 +47,7 @@ class InvitationOut(Out):
 def _device(d: VpnDevice, user: AdminUser | None, seen: dict[str, str]) -> DeviceOut:
     return DeviceOut(id=d.id, name=d.name, user_id=d.user_id, user_name=(user.name or user.login) if user else "",
                      blocked=d.blocked, account_disabled=bool(user and user.disabled),
+                     account_without_role=bool(user and not roles.parse(user.roles)),
                      last_seen_at=seen.get(d.public_key) or d.last_seen_at, created_at=d.created_at)
 
 
@@ -97,25 +99,37 @@ def _get(ctx: Context, device_id: int) -> VpnDevice:
     return device
 
 
-@command("vpn_renew", "A new QR code for an access (new phone, code lost). The one before stops working at once.",
-         input=ById, output=InvitationOut, method="POST", path="/vpn/devices/{id}/renew", tag=TAG)
+@command("vpn_renew", "A new QR code for an access (new phone, code lost). The one before stops working at once; "
+         "a blocked access is let in again with the new code.", input=ById,
+         output=InvitationOut, method="POST", path="/vpn/devices/{id}/renew", tag=TAG)
 def vpn_renew(ctx: Context, p: ById) -> InvitationOut:
-    return _out(core.give_key(ctx.session, _get(ctx, p.id)))
+    device = _get(ctx, p.id)
+    device.blocked = False  # it was the lost phone that was blocked, and its key is gone now
+    return _out(core.give_key(ctx.session, device))
 
 
 class DeviceUpdate(In):
     id: int
-    blocked: bool
+    blocked: bool | None = None
+    user_id: int | None = None  # whose it is, for one made on the command line; afterwards it stays
 
 
-@command("vpn_update", "Block an access or let it in again. A blocked one is cut off within seconds, also "
+@command("vpn_update", "Block an access or let it in again, or give one made on the command line its account, so "
+         "that it rests and goes with it. A blocked one is cut off within seconds, also "
          "in the middle of a connection; its QR code works again once it is let in.", input=DeviceUpdate, output=Ok,
          method="PATCH", path="/vpn/devices/{id}", tag=TAG)
 def vpn_update(ctx: Context, p: DeviceUpdate) -> Ok:
     device = _get(ctx, p.id)
     if p.blocked and not device.blocked:
         device.last_seen_at = core.state().seen.get(device.public_key) or device.last_seen_at
-    device.blocked = p.blocked
+    if p.blocked is not None:
+        device.blocked = p.blocked
+    if p.user_id is not None and p.user_id != device.user_id:
+        if device.user_id is not None:
+            raise CommandError("vpn_has_account", 409)
+        if ctx.session.get(AdminUser, p.user_id) is None:
+            raise NotFound()
+        device.user_id = p.user_id
     return Ok()
 
 

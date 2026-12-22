@@ -329,6 +329,9 @@
       "blocked": "gesperrt",
       "accountOff": "ruht: Konto deaktiviert",
       "commandLine": "ohne Konto (auf dem Server erstellt)",
+      "noRole": "ruht: Konto ohne Rolle",
+      "assign": "Konto für „{name}“",
+      "assignHint": "Ein Zugang hat noch kein Konto. Bitte in der Liste zuordnen: Erst dann endet er mit, wenn das Konto deaktiviert oder gelöscht wird.",
       "block": "Sperren",
       "unblock": "Wieder zulassen",
       "blockAsk": "„{name}“ sperren? Das Gerät ist nach wenigen Sekunden getrennt. Bist du gerade selbst darüber verbunden, verlierst du die Verbindung. Du kannst es später wieder zulassen.",
@@ -2748,6 +2751,10 @@
       "otherReceipt": "Anderer Beleg …",
       "addReceipt": "Beleg hinzufügen …",
       "receiptHint": "Foto oder PDF des Belegs",
+      "reading": "Der Beleg wird gelesen …",
+      "readFound": "Aus dem Beleg eingetragen: {0}. Bitte prüfen.",
+      "readNothing": "Auf dem Beleg wurde nichts zum Eintragen gefunden.",
+      "readFailed": "Der Beleg ließ sich gerade nicht lesen. Bitte die Felder selbst ausfüllen.",
       "bookIncome": "Einnahme buchen",
       "bookExpense": "Ausgabe buchen",
       "transfer": "In andere Kasse",
@@ -5535,7 +5542,7 @@
         "accounts": {
           "title": "Konten und Rollen",
           "text": "Konten für den neuen Vorstand anlegen, danach den Ausgeschiedenen Rollen entziehen oder ihre Konten abschalten.",
-          "points": "Erst die neuen Konten, dann die alten: Jemand muss immer die Rolle „Vorstand“ haben.\nAuch API-Tokens und gemeinsam genutzte Passwörter prüfen."
+          "points": "Erst die neuen Konten, dann die alten: Jemand muss immer die Rolle „Vorstand“ haben.\nAuch API-Tokens und gemeinsam genutzte Passwörter prüfen.\nZugänge zum VPN (Einstellungen › VPN) ruhen, sobald ein Konto deaktiviert ist oder keine Rolle mehr hat. Behält jemand eine Rolle, dort selbst sperren."
         },
         "backup_access": {
           "title": "Sicherung",
