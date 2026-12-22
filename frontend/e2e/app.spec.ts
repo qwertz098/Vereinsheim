@@ -2212,6 +2212,8 @@ test("qualifications: an archived person's scan opens, nothing else", async ({ a
   await expect(admin.getByRole("button", { name: "Change", exact: true })).toHaveCount(0);
   await expect(admin.getByRole("button", { name: "Renew" })).toHaveCount(0);
   await expectNoOverflow(admin, "an archived person's qualifications");
+});
+
 test("the mailbox password page names a password that is too long instead of cutting it (phone)", async ({ page, problems }) => {
   // no mail server here: only the page's own answer is given
   await page.route("**/api/v1/public/mail/password/page", (route) =>
