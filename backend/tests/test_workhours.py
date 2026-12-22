@@ -7,7 +7,7 @@ further claims for the payers, nothing booked into a closed year, opening again 
 archiving and deleting a member, statements and files. Rights, module switch, CSRF and "no 500" for every command
 come from test_registry.py."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from io import BytesIO
 
 import pytest
@@ -214,7 +214,15 @@ def test_helper_link_signs_up_the_family_and_cancels_in_time(admin, client):
     assert code(client.post(f"{API}/public/helper/page", json={"token": token})) == "link_invalid"
 
 
-def test_shifts_that_began_take_no_sign_ups(admin, client):
+@pytest.fixture
+def noon(monkeypatch):
+    """The club's clock at noon: at 23:59 no shift of today could begin later (the tests failed in that minute)."""
+    moment = datetime.combine(today(), time(12))
+    monkeypatch.setattr("app.dates.wall_clock", lambda: moment)
+    monkeypatch.setattr("app.workhours.core.wall_clock", lambda: moment)
+
+
+def test_shifts_that_began_take_no_sign_ups(admin, client, noon):
     mum = member(admin, "Mama")
     token = link(admin, mum)
     now = ok(admin.post(f"{API}/workhours/tasks", json={"name": "Jetzt", "day": iso(today()),
@@ -229,7 +237,7 @@ def test_shifts_that_began_take_no_sign_ups(admin, client):
     assert [s["id"] for t in page["tasks"] for s in t["slots"]] == [later["id"]]
 
 
-def test_a_shift_later_today_is_not_confirmed_yet(admin, client):
+def test_a_shift_later_today_is_not_confirmed_yet(admin, client, noon):
     lead = member(admin, "Leitung")
     token = link(admin, lead)
     task = ok(admin.post(f"{API}/workhours/tasks", json={
