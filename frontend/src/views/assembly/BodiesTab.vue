@@ -46,8 +46,16 @@ async function reload(office: number): Promise<void> {
   await load();
   if (history.value[office]) await readHistory(office);
 }
+// who may vote in a new body: a general assembly from 18 (decisions 2026-12-22), the others from 16
+const presetAge = (kind: string) => (kind === "general" ? 18 : 16);
+/** Another kind in a new body's form brings its own age, unless one was typed. */
+function setKind(kind: BodyForm["kind"]): void {
+  const f = bodyForm.value!;
+  if (f.id === undefined && f.min_age === presetAge(f.kind)) f.min_age = presetAge(kind);
+  f.kind = kind;
+}
 const freshBody = (): BodyForm => ({
-  name: "", kind: "general", department_id: null, invite_days: 14, invite_forms: ["email", "post"], motion_days: 7, voters: "members", min_age: 16,
+  name: "", kind: "general", department_id: null, invite_days: 14, invite_forms: ["email", "post"], motion_days: 7, voters: "members", min_age: presetAge("general"),
   max_age: null, min_months: 0, active_only: false, minors: "none", proxies: false, proxy_limit: 1, quorum_kind: "none", quorum_value: 0,
   abstentions_count: false, calendar: true, active: true, sort: 0,
 });
@@ -162,7 +170,7 @@ const rules = (b: Body) =>
         <label class="field"><span>{{ t("assembly.bodyName") }}</span><input v-model="bodyForm.name" required maxlength="200" /></label>
         <label class="field">
           <span>{{ t("assembly.kind") }}</span>
-          <select v-model="bodyForm.kind"><option v-for="k in BODY_KINDS" :key="k" :value="k">{{ t(`assembly.bodyKinds.${k}`) }}</option></select>
+          <select :value="bodyForm.kind" @change="setKind(($event.target as HTMLSelectElement).value as BodyForm['kind'])"><option v-for="k in BODY_KINDS" :key="k" :value="k">{{ t(`assembly.bodyKinds.${k}`) }}</option></select>
         </label>
         <label class="field">
           <span>{{ t("assembly.department") }}</span>

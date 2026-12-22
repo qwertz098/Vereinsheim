@@ -1323,3 +1323,4 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | d 1 A database without a trigger, an index or a CHECK of this version passed as complete | `test_backup::test_final_d1_a_database_without_a_guard_is_refused` |
 | d 2 The demo's seed test failed when it was the first of its process | `test_demo::test_seed_works_on_any_day`, also alone (`-n 0 -k any_day`) |
 | Found by the full run: a new key opened before the page had its settings started without the usual deposit | browser "halls: what is there can be changed …" (slow answer) |
+| Kristian, 2026-12-22: a new general assembly votes from 18 | `test_assembly::test_a_new_general_assembly_votes_from_18`, `review.test.ts` ("a new body") |

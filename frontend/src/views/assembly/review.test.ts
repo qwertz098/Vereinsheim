@@ -7,6 +7,7 @@ import { i18n } from "../../i18n";
 import { modules } from "../../modules";
 import { me, type Me } from "../../session";
 import AgendaPanel from "./AgendaPanel.vue";
+import BodiesTab from "./BodiesTab.vue";
 import CheckinPanel from "./CheckinPanel.vue";
 import InvitePanel from "./InvitePanel.vue";
 import MeetingForm from "./MeetingForm.vue";
@@ -252,4 +253,22 @@ it("takes the state's holidays and own days as dates (30)", async () => {
   await w.findAll('input[type="date"]')[1]!.setValue("2027-02-08");
   await w.get("form").trigger("submit");
   expect(patch.mock.calls[0]?.[1]).toMatchObject({ state: "NW", extra_holidays: ["2027-06-03", "2027-02-08"] });
+});
+
+describe("a new body", () => {
+  it("starts with 18 years for a general assembly, 16 for others, and keeps a typed age", async () => {
+    me.value = { rights: ["assembly"] } as unknown as Me;
+    vi.spyOn(api, "get").mockResolvedValue({ items: [], expiring: [], departments: [], groups: [] });
+    const tab = mount(BodiesTab, { global });
+    await flushPromises();
+    await tab.get("button.primary").trigger("click");
+    const age = () => (tab.findAll("label.field").find((l) => l.text().startsWith("From age"))!.get("input").element as HTMLInputElement);
+    const kind = tab.get("select");
+    expect(age().value).toBe("18");
+    await kind.setValue("youth");
+    expect(age().value).toBe("16");
+    await tab.findAll("label.field").find((l) => l.text().startsWith("From age"))!.get("input").setValue("12");
+    await kind.setValue("general");
+    expect(age().value).toBe("12");
+  });
 });
