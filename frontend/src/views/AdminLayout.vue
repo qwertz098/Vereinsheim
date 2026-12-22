@@ -8,12 +8,13 @@ import AdminMenu from "../components/AdminMenu.vue";
 import BrandMark from "../components/BrandMark.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
 import MadeWith from "../components/MadeWith.vue";
+import SharedNote from "../components/SharedNote.vue";
 import WbIcon from "../components/WbIcon.vue";
 import { demo } from "../demo";
 import { loadFeeNotices } from "../notices";
 import { loadFacilityNotices } from "./facilities/notices";
 import { can, me, signOut } from "../session";
-import { shownName } from "../theme";
+import { look, shownName } from "../theme";
 
 const { t, d, locale } = useI18n();
 // The documentation site built into the image (scripts/build_docs.py): English at /help/, German at /help/de/.
@@ -59,11 +60,12 @@ async function logout(): Promise<void> {
           <WbIcon name="help" /> <span class="help-text">{{ t("nav.help") }}</span>
         </a>
         <LanguageSwitch />
-        <span class="who muted" :title="me?.name || me?.login">{{ me?.name || me?.login }}</span>
-        <button v-if="!demo.demo" type="button" class="logout" :title="t('nav.logout')" @click="logout">{{ t("nav.logout") }}</button>
+        <span v-if="!look.local" class="who muted" :title="me?.name || me?.login">{{ me?.name || me?.login }}</span>
+        <button v-if="!demo.demo && !look.local" type="button" class="logout" :title="t('nav.logout')" @click="logout">{{ t("nav.logout") }}</button>
       </AdminMenu>
     </header>
     <main class="content">
+      <SharedNote v-if="look.local" />
       <p v-if="backupOverdue" class="note warn overdue" role="status">
         {{ backupOverdue.last ? t("backup.overdue.since", [d(new Date(backupOverdue.last), "date")]) : t("backup.overdue.never") }}
         <RouterLink v-if="can('backup')" :to="{ name: 'settings', params: { tab: 'backup' } }">{{ t("backup.overdue.open") }}</RouterLink>

@@ -233,7 +233,7 @@ def payment_import_upload(ctx: Context, p: UploadIn) -> ImportOut:
     row = PaymentImport(actor=ctx.actor, file_name=p.file_name[:200])
     s.add(row)
     s.flush()
-    stored = filestore.store().save(s, f"statement-{row.id}", "application/octet-stream", raw, encrypt=True,
+    stored = filestore.store().save(s, f"statement-{row.id}", "application/octet-stream", raw,
                                     owner=f"payment_import:{row.id}", temporary=True)
     row.file_id = stored.id
     worker.create(ctx, "payment_import", row.id, 0)

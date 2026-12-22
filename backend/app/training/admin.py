@@ -87,7 +87,7 @@ def set_picture(s: Session, e: TrExercise, data_url: str | None, remove: bool) -
     if data_url:
         pic = images.picture(images.raw_from_data_url(data_url), PICTURE_SIDE)
         s.flush()
-        row = filestore.store().save(s, f"exercise-{e.id}.jpg", pic.media_type, pic.data, False,
+        row = filestore.store().save(s, f"exercise-{e.id}.jpg", pic.media_type, pic.data,
                                      f"tr_exercise:{e.id}")
         e.picture_file_id = row.id
 

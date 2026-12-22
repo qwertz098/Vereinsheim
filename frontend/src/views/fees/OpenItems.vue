@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Open items: every claim of the final fee runs with its payment state (filtered by state, name and period), the
-// totals, reminders (level 1 or 2, by e-mail or to print) for the chosen claims, the export, and further claims
+// totals, reminders (level 1 or 2, by e-mail, WhatsApp or to print) for the chosen claims, the export, and further claims
 // (return fees, charges by hand) waiting for the next run or asked for at once.
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -50,8 +50,8 @@ const chosen = ref<Set<number>>(new Set());
 const openId = ref<number | null>(null);
 const further = ref<Further[]>([]);
 const { error, busy, run } = useAction();
-const remind = ref({ level: 1, way: "email" as "email" | "print", due_on: "" });
-const remindNote = ref("");
+const remind = ref({ level: 1, way: "email" as "email" | "whatsapp" | "print", due_on: "" });
+const remindNote = ref<{ text: string; id: number } | null>(null);
 const printJob = ref<Job | null>(null);
 const exportFormat = ref<"xlsx" | "csv">("xlsx");
 const newClaim = ref<{ member: MemberHit | null; amount: string; note: string } | null>(null);
@@ -114,17 +114,20 @@ function follow(id: number): void {
   }, 600);
 }
 const remindQuestion = computed(() =>
-  t(remind.value.way === "email" ? "payments.confirmRemindEmail" : "payments.confirmRemindPrint", { n: chosen.value.size, level: remind.value.level }, chosen.value.size),
+  t({ email: "payments.confirmRemindEmail", whatsapp: "payments.confirmRemindWhatsapp", print: "payments.confirmRemindPrint" }[remind.value.way], { n: chosen.value.size, level: remind.value.level }, chosen.value.size),
 );
 async function sendReminders(): Promise<void> {
   const ids = [...chosen.value];
   if (!ids.length) return;
   await run(async () => {
     const body = { item_ids: ids, level: remind.value.level, way: remind.value.way, due_on: remind.value.due_on || undefined };
-    const out = await api.post<{ reminded: number; without_email: number; message_id: number | null; job_id: number | null }>("/payments/reminders", body);
+    const out = await api.post<{ reminded: number; without_email: number; without_whatsapp: number; skipped_waiting: number; message_id: number | null; job_id: number | null }>("/payments/reminders", body);
+    const byWhatsapp = body.way === "whatsapp";
+    const without = byWhatsapp ? out.without_whatsapp : out.without_email;
+    const waiting = out.skipped_waiting ? ` ${t("payments.remindWaiting", { n: out.skipped_waiting }, out.skipped_waiting)}` : "";
     remindNote.value = out.message_id
-      ? t("payments.remindSent", { n: out.reminded, without: out.without_email }, out.reminded)
-      : "";
+      ? { text: t(byWhatsapp ? "payments.remindSentWhatsapp" : "payments.remindSent", { n: out.reminded, without }, out.reminded) + waiting, id: out.message_id }
+      : null;
     if (out.job_id) {
       printJob.value = { id: out.job_id, target_id: 0, status: "queued", done: 0, total: ids.length };
       follow(out.job_id);
@@ -292,6 +295,7 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
           <span>{{ t("payments.remindBy") }}</span>
           <select v-model="remind.way">
             <option value="email">{{ t("payments.remindWay.email") }}</option>
+            <option value="whatsapp">{{ t("payments.remindWay.whatsapp") }}</option>
             <option value="print">{{ t("payments.remindWay.print") }}</option>
           </select>
         </label>
@@ -303,14 +307,14 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
           :label="t('payments.remindChosen', { n: chosen.size }, chosen.size)"
           :question="remindQuestion"
           tone="primary"
-          :busy="busy || !chosen.size || (remind.way === 'email' && !can('messages'))"
+          :busy="busy || !chosen.size || (remind.way !== 'print' && !can('messages'))"
           @confirm="sendReminders"
         />
       </div>
-      <p v-if="remind.way === 'email' && !can('messages')" class="muted small">{{ t("fees.runs.requests.noRight") }}</p>
+      <p v-if="remind.way !== 'print' && !can('messages')" class="muted small">{{ t("fees.runs.requests.noRight") }}</p>
       <p v-if="printJob && ['queued', 'running'].includes(printJob.status)" class="muted" role="status">{{ t("fees.runs.requests.making", [printJob.done, printJob.total]) }}</p>
       <button v-if="printJob?.status === 'done'" type="button" class="primary" :disabled="busy" @click="savePrint">{{ t("fees.runs.requests.save") }}</button>
-      <p v-if="remindNote" class="note ok">{{ remindNote }} <RouterLink :to="{ name: 'messages' }">{{ t("fees.runs.requests.follow") }}</RouterLink></p>
+      <p v-if="remindNote" class="note ok">{{ remindNote.text }} <RouterLink :to="{ name: 'message', params: { id: remindNote.id } }">{{ t("fees.runs.requests.follow") }}</RouterLink></p>
     </section>
 
     <section class="card actions bottom">

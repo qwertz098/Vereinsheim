@@ -10,6 +10,7 @@ import { useAction } from "../../composables";
 import { useNameList } from "../../nameList";
 import { categoryLabel, phaseLabel } from "./labels";
 import { CATEGORIES, PHASES, type Settings } from "./types";
+import { look } from "../../theme";
 
 const { t, locale } = useI18n();
 const { error, busy, done, run } = useAction();
@@ -57,7 +58,7 @@ const save = () =>
     <section class="card stack">
       <h2>{{ t("training.participantsTitle") }}</h2>
       <p class="muted">{{ t("training.participantsIntro") }}</p>
-      <label class="check"><input v-model="s.participant_feedback" type="checkbox" /> {{ t("training.participantFeedback") }}</label>
+      <label v-if="!look.local" class="check"><input v-model="s.participant_feedback" type="checkbox" /> {{ t("training.participantFeedback") }}</label>
       <div class="fields">
         <label class="field">
           <span>{{ t("training.who") }}</span>

@@ -146,6 +146,23 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   after the activity ends (`archive.on_daily`); the lead check hooks into `members.LEAD_HOOKS`; reminders through
   `messages.MAIL_BUILDERS` (and `MAIL_FOOTERS`) once per item (`qual_reminder`); licences beside the coach payments via
   `coachpay.core.PERSON_LABELS`; coaches see their own on the link (`coach.py`).
+- **Desktop app:** one computer, no Docker (`VH_LOCAL`, set only by the app itself). `desktop/` is the Tauri window
+  (`src-tauri/src/main.rs` window, menu, links, downloads; `server.rs` the child process), `backend/app/desktop.py`
+  the process it starts (JSON lines on stdout, ends when stdin closes), `local.py` who gets in (one-time ticket,
+  optional password, the one account "local" with every right), `localdata.py` the files `data.key` and
+  `password.json`. `modules.SERVER_ONLY` are always off and `links.make` refuses (`needs_server`); the web app hides
+  them with `look.local`: a new feature that hands out a link or needs a public address does the same. Its encrypted
+  backups hold the data key (`Manifest.data_key`, `backup._adopt_key`). `desktop/scripts/build_server.py` bundles
+  Python, app and web app; installers with every published release or by hand
+  (`.github/workflows/desktop.yml`). Rust licences: `scripts/check_crates.py`.
+- **Shared folder** (desktop app, several computers): `backend/app/shared/` (`folder.py` states and who works,
+  `documents.py` the files, `core.py` working/reading, publish and adopt, `admin.py` commands, tag "shared"). `core.decide`
+  is the only place that judges the folder. A computer that reads refuses every `write` command (`commands.write_guard`) and
+  runs no worker and no daily jobs (`shared.may_write`): a new background task must ask it too. A new kind of stored file goes
+  into `documents.READABLE` (its name comes from `app/filenames.py`) or `SEALED` (a test asks). What the data came from lies in
+  `shared.json`, never in the database.
+- **Key rotation:** `app/keyrotation.py` finds encrypted values by the name `*_enc` (columns and stored settings): name
+  new ones so.
 - **Layout:** the tabs of a page only through `frontend/src/components/SectionTabs.vue`; buttons of a table row in
   `<div class="row-actions">` inside the cell; a form opened from a list gets `v-reveal="key"` (`composables.ts`; a key
   that survives saving; `.edit` for a form that is always there); lists in a `.card`; shared rules in `styles.css`, not
@@ -158,7 +175,9 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   unsaved input asks with the browser's dialog, as the browser does itself on a reload.
 - **Files:** what people upload is checked once in `app/filecheck.py` (PDF kept, picture made anew; pettycash,
   assembly, coachpay, qualifications); generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
-  `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
+  `data/files`, encrypted unless the server's club switched that off (`filestore.encrypts`, `app/fileencryption.py`;
+  never off in the desktop app, for prepared downloads or for `*_enc` values). A new kind of file needs a folder and a query in `app/filenames.py` (names for people, a
+  test asks); `app/docexport.py` writes all documents decrypted into a zip; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
   `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests). A changed mandate or creditor: `app/amendments.py`
   (`member.prev_*`: what the bank last saw; carried by the next final run; a new mandate is the member's explicit choice).
@@ -169,13 +188,14 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   open amounts into runs in `claims.py` (hooks in `feeruns` finalize/cancel and `_compute`; extra runs of kind
   "extra" ask for claims at once); bank statements `camt.py`/`mt940.py` (expat, DTD refused) and `imports.py`
   (job, matching, booked once by bank reference, `payment.base_ref`); receipts, reminders, pre-notifications and
-  background files `papers.py` (reminders reuse `payrequests.build` with a level). Web app:
+  background files `papers.py` (reminders reuse `payrequests.build` with a level). Requests and reminders go by e-mail or as a WhatsApp text
+  (`payrequests.whatsapp`; `message_get` answers each recipient's own text for the right "fees" only). Web app:
   `frontend/src/views/fees/` (OpenItems, ClaimPanel, ClaimSearch, BankImport, PaymentSettings, MemberAccount).
 - **Roles:** each command needs a right (`app/roles.py`), defaulted from its tag (`TAG_RIGHTS`, read and change
   apart) or set with `@command(right=…)`; checked in `commands.run` for sessions and API tokens. A new tag needs an
   entry there, else only the board may use it. The web app asks `can(right)` (`session.ts`) to hide what is refused.
 - **Backups:** `app/backup.py` (commands, nightly run asked by `jobs.py`, retention, restore, CSV export), `app/backupfile.py`
-  (format and encryption), `app/backupgit.py` (push with dulwich); backup role only; CLI `backup`, `restore`,
+  (format and encryption), `app/backupgit.py` (push with dulwich); backup role only; CLI `backup`, `restore`, `export-documents`,
   `test-restore`.
 - **Audit log:** command, actor, target id and the names of the given fields, never values (`commands.audit`).
 - **Questions in the page:** before a step that is confirmed or cannot be taken back use the shared
@@ -205,6 +225,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Before pushing:** `./ci.sh` (ruff, mypy, pytest; docs build --strict; oxlint, vitest, i18n and licence checks, vue-tsc, vite build;
   browser tests); `./ci.sh image` also builds and starts the image. Check UI changes in the browser (Playwright), also
   at phone size. Every review finding gets a regression test that fails without the fix; `docs/testing.md` maps
-  findings to tests. CI runs by hand only, with one exception (Kristian, 2026-12-21): `.github/workflows/image.yml`
+  findings to tests. CI runs by hand only, with two exceptions: published releases
+  build the desktop installers (`desktop.yml`, Kristian, 2026-12-22), and (Kristian, 2026-12-21) `.github/workflows/image.yml`
   runs `./ci.sh` on every push to `claude/v1` and `main` and then publishes `ghcr.io/qwertz098/vereinsheim-app`
   (amd64 and arm64, after a smoke start of the amd64 image; tags `v1`, `latest`, `branch-<name>`, `sha-<commit>`).

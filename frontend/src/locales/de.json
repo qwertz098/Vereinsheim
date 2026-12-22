@@ -69,7 +69,9 @@
     "unreachable": "Die Verwaltung ist nur über das VPN des Vereins (WireGuard) oder das lokale Netz erreichbar, unter ihrer eigenen Adresse.",
     "adminAt": "Die Verwaltung ist erreichbar unter:",
     "setupIntro": "Willkommen! Lege den ersten Verwaltungsnutzer an. Weitere kommen später unter Einstellungen › Verwaltungsnutzer dazu.",
-    "setupSubmit": "Anlegen und anmelden"
+    "setupSubmit": "Anlegen und anmelden",
+    "reopen": "Schließe Vereinsheim und öffne es neu. Es gibt kein Passwort: Nur das Programm selbst kommt beim Start hinein.",
+    "localForgot": "Passwort vergessen?"
   },
   "settings": {
     "tabs": {
@@ -84,7 +86,9 @@
       "texts": "Texte",
       "letterhead": "Briefkopf",
       "terms": "Bedingungen",
-      "privacy": "Datenschutzerklärung"
+      "privacy": "Datenschutzerklärung",
+      "local": "Passwort und Daten",
+      "shared": "Mehrere Rechner"
     },
     "look": {
       "intro": "Name, Farben und Logo erscheinen im Aufnahmeportal, in den Anwesenheitslisten, in E-Mails und auf der Homepage.",
@@ -141,7 +145,8 @@
       "otherDevices": "Ein neues Passwort beendet deine Anmeldungen auf anderen Geräten."
     },
     "modules": {
-      "intro": "Schalte aus, was dein Verein nicht nutzt. Die Daten bleiben und sind beim Einschalten wieder da."
+      "intro": "Schalte aus, was dein Verein nicht nutzt. Die Daten bleiben und sind beim Einschalten wieder da.",
+      "serverOnly": "Anmeldeportal, Homepage und eigener Mailserver brauchen Vereinsheim auf einem Server, den andere erreichen. Eine Sicherung dieser App lässt sich dort später wiederherstellen."
     },
     "api": {
       "intro": "Jede Funktion von Vereinsheim ist ein Befehl mit eigener Adresse. Skripte und KI-Agenten lesen die vollständige Beschreibung aus",
@@ -269,6 +274,21 @@
       "askNew": "Nur neue Anmeldungen",
       "askAll": "Auch bestehende Mitglieder fragen",
       "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Das Veröffentlichen verschickt nichts. Sonst ist niemand offen, frühere Zustimmungen gelten weiter."
+    },
+    "local": {
+      "intro": "Diese App läuft nur auf diesem Rechner. Ins Internet geht nichts, außer du verschickst es, zum Beispiel eine E-Mail.",
+      "password": "Passwort",
+      "isOff": "Die App öffnet ohne Passwort. Wer diesen Rechner unter deinem Konto benutzt, sieht alle Mitgliederdaten.",
+      "isOn": "Die App fragt beim Öffnen nach dem Passwort.",
+      "current": "Aktuelles Passwort",
+      "new": "Neues Passwort",
+      "turnOn": "Passwort einschalten",
+      "change": "Passwort ändern",
+      "turnOff": "Passwort ausschalten",
+      "folder": "Wo die Daten liegen",
+      "folderText": "Alles liegt in diesem Ordner. Die Datei data.key darin wird gebraucht, um die Bankdaten zu lesen.",
+      "backupText": "Geht der Rechner kaputt, hilft nur eine Sicherung. Wähle im Menü Vereinsheim › Sicherungsordner einen Ordner auf einem USB-Stick oder Netzlaufwerk und lege einen Sicherungsschlüssel fest.",
+      "openBackup": "Zu den Sicherungen"
     }
   },
   "errors": {
@@ -767,25 +787,43 @@
         "hint": "Alle, die nicht in der SEPA-Datei stehen: Überweiser, Barzahler und alle, die die Lastschrift nicht erreicht. Zahlbar bis {0}.",
         "pdf": "Alle als PDF (zum Drucken)",
         "one": "Zahlungsaufforderung (PDF)",
-        "byEmail": "Per E-Mail senden …",
+        "byEmail": "Per E-Mail oder WhatsApp senden …",
         "qr": {
           "epc": "Mit EPC-QR-Code (GiroCode), den Banking-Apps lesen.",
           "swiss": "Mit Schweizer QR-Rechnung.",
           "none": "Ohne QR-Code: Für diese Währung gibt es keinen, oder das Vereinskonto fehlt in den Beitragseinstellungen."
         },
-        "noEmail": "E-Mail ist nicht eingerichtet: Modul Nachrichten einschalten und den Mailserver eintragen (Nachrichten › Einstellungen). Sonst das PDF drucken.",
-        "withoutEmail": "keine E-Mail-Adresse: PDF drucken",
+        "noEmail": "E-Mail ist nicht eingerichtet: Modul Nachrichten einschalten und den Mailserver eintragen (Nachrichten › Einstellungen).",
+        "withoutEmail": "keine E-Mail-Adresse, nicht per WhatsApp erreichbar: PDF drucken",
         "alreadySent": "schon gesendet",
-        "send": "An {n} senden, die noch keine bekommen haben | An {n} senden, die noch keine bekommen haben",
+        "send": "E-Mail an {n} Zahler, der noch keine hat | E-Mail an {n} Zahler, die noch keine haben",
         "confirmSend": "Die Zahlungsaufforderung an {n} Zahler per E-Mail senden? | Die Zahlungsaufforderungen an {n} Zahler per E-Mail senden?",
         "sent": "{n} E-Mail wird gesendet. | {n} E-Mails werden gesendet.",
         "follow": "Unter Nachrichten verfolgen",
-        "sendAgain": "Erneut an alle senden …",
-        "confirmSendAgain": "Die Zahlungsaufforderung erneut an {n} Zahler senden, auch an die, die sie schon haben? | Die Zahlungsaufforderungen erneut an alle {n} Zahler senden, auch an die, die sie schon haben?",
+        "sendAgain": "Erneut an alle per E-Mail …",
+        "confirmSendAgain": "Die Zahlungsaufforderung erneut per E-Mail an {n} Zahler senden, auch an die, die sie schon haben? | Die Zahlungsaufforderungen erneut per E-Mail an alle {n} Zahler senden, auch an die, die sie schon haben?",
         "noRight": "Zum Senden braucht es das Recht, Nachrichten zu senden (Vorstand oder Rolle Nachrichten).",
         "making": "PDF wird erstellt: {0} von {1} …",
         "save": "PDF speichern",
-        "hintNoSepa": "Alle Zahler des Laufs: per Überweisung oder bar. Zahlbar bis {0}."
+        "hintNoSepa": "Alle Zahler des Laufs: per Überweisung oder bar. Zahlbar bis {0}.",
+        "onlyWhatsapp": "keine E-Mail-Adresse",
+        "byHand": "zum Senden per WhatsApp vorbereitet",
+        "noWhatsapp": "WhatsApp ist nicht bereit: Modul Nachrichten einschalten und die Vereinsnummer einrichten oder das Senden vom eigenen Handy wählen (Nachrichten › Einstellungen).",
+        "whatsappHand": {
+          "send": "WhatsApp für {n} Zahler vorbereiten, der noch keine hat | WhatsApp für {n} Zahler vorbereiten, die noch keine haben",
+          "confirm": "Die Zahlungsaufforderung für {n} Zahler als WhatsApp-Text vorbereiten? Du sendest sie dann vom eigenen Handy. | Die Zahlungsaufforderungen für {n} Zahler als WhatsApp-Texte vorbereiten? Du sendest sie dann vom eigenen Handy.",
+          "again": "Erneut für alle per WhatsApp …",
+          "confirmAgain": "Erneut für {n} Zahler vorbereiten, auch für die, die sie schon haben? | Erneut für alle {n} Zahler vorbereiten, auch für die, die sie schon haben?",
+          "sent": "{n} WhatsApp-Nachricht ist bereit zum Senden vom eigenen Handy. | {n} WhatsApp-Nachrichten sind bereit zum Senden vom eigenen Handy."
+        },
+        "whatsappApi": {
+          "send": "WhatsApp an {n} Zahler, der noch keine hat | WhatsApp an {n} Zahler, die noch keine haben",
+          "confirm": "Die Zahlungsaufforderung an {n} Zahler per WhatsApp über die Vereinsnummer senden? | Die Zahlungsaufforderungen an {n} Zahler per WhatsApp über die Vereinsnummer senden?",
+          "again": "Erneut an alle per WhatsApp …",
+          "confirmAgain": "Die Zahlungsaufforderung erneut per WhatsApp an {n} Zahler senden, auch an die, die sie schon haben? | Die Zahlungsaufforderungen erneut per WhatsApp an alle {n} Zahler senden, auch an die, die sie schon haben?",
+          "sent": "{n} WhatsApp-Nachricht wird gesendet. | {n} WhatsApp-Nachrichten werden gesendet."
+        },
+        "settled": "bezahlt oder erledigt: keine Aufforderung"
       },
       "listOf": "davon {0}",
       "listPart": {
@@ -1332,7 +1370,12 @@
       "coach_contact": "nicht für Übungsleiter freigegeben (keine Zustimmung fürs Adressbuch der Übungsleiter)",
       "asm_withdrawn": "Sitzung abgesagt oder Protokoll nicht mehr da",
       "asm_moved": "die Sitzung wurde verlegt: neu eingeladen",
-      "asm_by_letter": "stattdessen per Brief eingeladen"
+      "asm_by_letter": "stattdessen per Brief eingeladen",
+      "run_cancelled": "Beitragslauf storniert",
+      "paid_meanwhile": "inzwischen bezahlt oder erledigt",
+      "template_text_long": "der Text ist zu lang für die WhatsApp-Vorlage",
+      "archived": "archiviertes Mitglied",
+      "text_gone": "Text nach der Aufbewahrungszeit gelöscht"
     },
     "warnings": {
       "subject_missing": "E-Mails brauchen einen Betreff.",
@@ -1404,7 +1447,11 @@
       "askYes": "Ja, abhaken",
       "askNo": "Noch nicht",
       "noLinkText": "Der Text ist zu lang für einen Link: erst kopieren (Knopf unten), dann in jeden Chat einfügen.",
-      "goOn": "Weiter senden"
+      "goOn": "Weiter senden",
+      "elsewhere": "Das Senden wurde auf einem anderen Rechner unterbrochen. Wer die Nachricht dort zuletzt noch bekommen hat, bekommt sie beim Weitersenden vielleicht ein zweites Mal.",
+      "ownTextsNoRight": "Hier bekommt jede Person ihren eigenen Betrag. Öffnen, senden und abhaken kann nur, wer die Beiträge sehen und Nachrichten senden darf (Vorstand, oder Kasse und Rolle Nachrichten zusammen).",
+      "noLinkOwnText": "Manche Texte sind zu lang für einen Link: erst den Text kopieren, dann in den Chat einfügen.",
+      "showText": "Text zeigen"
     },
     "settings": {
       "email": "E-Mail (SMTP)",
@@ -1945,6 +1992,16 @@
     "secretary": "Schriftführung"
   },
   "backup": {
+    "local": {
+      "plainHint": "Unverschlüsselte Sicherung: zum Zurückspielen. Die Unterlagen darin bleiben mit dem Datenschlüssel dieses Programms (Datei data.key) verschlüsselt.",
+      "where": "Der Sicherungsschlüssel verschlüsselt jede Sicherung. Schreib ihn auf und bewahre ihn woanders als auf diesem Rechner auf (Passwortmanager, versiegelter Umschlag beim Vorstand): Ohne ihn ist keine Sicherung lesbar.",
+      "make": "Erstellt eine Sicherung im Sicherungsordner und prüft sie. Der Download ist eine frische verschlüsselte Sicherung, im Hintergrund vorbereitet und nicht im Ordner behalten.",
+      "list": "Sicherungen im Sicherungsordner",
+      "daily": "An jedem Tag sichern, an dem das Programm läuft, und beim Schließen",
+      "hint": "Behalten werden die neueste bestandene Sicherung jedes der letzten Tage und jedes der letzten Monate, von Hand erstellte 30 Tage lang und jede mit „behalten“ markierte. Nach einer Sicherung mit gescheiterter Prüfung wird nichts gelöscht. Den Ordner wählst du im Menü Vereinsheim › Sicherungsordner, am besten auf einem USB-Stick, einer zweiten Festplatte oder einem Netzlaufwerk.",
+      "keys": "Eine verschlüsselte Sicherung dieses Programms enthält auch den Schlüssel der Bankdaten, deshalb ist auf einem anderen Rechner alles lesbar. Gebraucht werden nur die Sicherungsdatei und der Sicherungsschlüssel.",
+      "newComputer": "Auf einem neuen Rechner: Vereinsheim installieren, im Menü Vereinsheim › Sicherungsordner den Ordner mit den Sicherungen wählen, hier einen Sicherungsschlüssel festlegen und dann die neueste Sicherung zurückspielen."
+    },
     "key": {
       "title": "Sicherungsschlüssel",
       "missing": "Noch kein Sicherungsschlüssel: Ohne ihn entstehen keine Sicherungen.",
@@ -1964,11 +2021,15 @@
       "run": "Jetzt sichern",
       "downloadEncrypted": "Verschlüsselte Sicherung herunterladen",
       "plainTitle": "Unverschlüsselte Downloads",
-      "plainWarning": "Diese Dateien sind NICHT verschlüsselt: Sie enthalten Anschrift und IBAN jedes Mitglieds und die Dateien des Vereins. Wer sie bekommt, kann alles lesen. Jeder Download wird im Prüfprotokoll vermerkt.",
+      "plainWarning": "Diese Dateien sind NICHT verschlüsselt: Sie enthalten Anschrift und IBAN jedes Mitglieds oder die Unterlagen des Vereins. Wer sie bekommt, kann das lesen. Jeder Download wird im Prüfprotokoll vermerkt.",
       "understood": "Verstanden, ich bewahre die Datei sicher auf",
+      "documents": "Unterlagen (ZIP)",
       "export": "Lesbarer Export (CSV)",
       "plain": "Unverschlüsselte Sicherung (tar.gz)",
-      "exportHint": "Der lesbare Export enthält eine CSV-Datei je Tabelle für Tabellenprogramme, ohne die Dateien (SEPA-Dateien, Unterlagen); er ist zum Weiterverwenden der Daten ohne Vereinsheim gedacht, nicht zum Zurückspielen.",
+      "documentsHint": "Unterlagen: alle Anträge, Belege, Protokolle, SEPA-Dateien und Bilder, entschlüsselt und mit lesbaren Namen in einem Ordner je Jahr und Art.",
+      "exportHint": "Lesbarer Export: eine CSV-Datei je Tabelle für Tabellenprogramme, ohne die Unterlagen.",
+      "plainHint": "Unverschlüsselte Sicherung: zum Zurückspielen. Die Unterlagen darin bleiben mit dem Datenschlüssel des Servers (VH_DATA_KEY) verschlüsselt.",
+      "plainHintOpen": "Unverschlüsselte Sicherung: zum Zurückspielen. Die Unterlagen darin sind für alle lesbar, die Bankdaten bleiben mit dem Datenschlüssel des Servers (VH_DATA_KEY) verschlüsselt.",
       "ready": "Dein Download ist bereit; falls er nicht startet:"
     },
     "phase": {
@@ -1979,7 +2040,8 @@
       "prune": "Aufräumen",
       "push": "Übertragung ins Repository",
       "restore": "Zurückspielen",
-      "export": "Export wird geschrieben"
+      "export": "Export wird geschrieben",
+      "documents": "Unterlagen werden entschlüsselt und gepackt"
     },
     "kind": {
       "nightly": "nächtlich",
@@ -2015,6 +2077,13 @@
       "confirm": "Zur Bestätigung den Tag der Sicherung eingeben ({0})",
       "oldKey": "Sicherungsschlüssel, falls sie mit einem früheren erstellt wurde",
       "go": "Zurückspielen"
+    },
+    "files": {
+      "title": "Unterlagen auf dem Server",
+      "keep": "Unterlagen verschlüsselt ablegen",
+      "hint": "Anträge, Belege, Protokolle, SEPA-Dateien und Bilder liegen mit dem Datenschlüssel (VH_DATA_KEY) verschlüsselt auf dem Server. Bankdaten und Passwörter in der Datenbank sowie die Sicherungen selbst sind in jedem Fall verschlüsselt.",
+      "warning": "Ohne Verschlüsselung kann jeder, der an die Festplatte des Servers, eine Kopie davon oder eine unverschlüsselte Sicherung kommt, diese Unterlagen lesen, auch Bankdaten und Unterschriften darin. Sie sind dann ohne Vereinsheim und ohne Datenschlüssel lesbar.",
+      "waiting": "Noch umzustellende Dateien: {0}. Das läuft im Hintergrund; was sich jetzt nicht umstellen lässt, wird jede Stunde wieder versucht."
     },
     "schedule": {
       "title": "Zeitplan und Aufbewahrung",
@@ -2658,7 +2727,8 @@
     "reminderOn": "Erinnerung {0} am {1} ({2})",
     "remindWay": {
       "email": "per E-Mail",
-      "print": "zum Drucken"
+      "print": "zum Drucken",
+      "whatsapp": "per WhatsApp"
     },
     "record": "Zahlung erfassen",
     "recordReturn": "Rücklastschrift erfassen",
@@ -2710,7 +2780,7 @@
     "level": "Stufe {0}",
     "reminderDue": "Erinnerung fällig",
     "reminders": "Zahlungserinnerungen",
-    "remindHint": "Oben Forderungen wählen (oder die mit fälliger Erinnerung), dann per E-Mail erinnern oder als ein PDF zum Drucken. Jede Erinnerung verlangt, was noch offen ist, und wird an der Forderung vermerkt.",
+    "remindHint": "Oben Forderungen wählen (oder die mit fälliger Erinnerung), dann per E-Mail oder WhatsApp erinnern oder als ein PDF zum Drucken. Jede Erinnerung verlangt, was noch offen ist, und wird an der Forderung vermerkt.",
     "chooseDue": "Fällige wählen",
     "levelLabel": "Stufe",
     "remindBy": "Weg",
@@ -2815,7 +2885,10 @@
     "noFeeClause": "Das unterschriebene Mandat dieses Zahlers enthält keinen Satz zu Rücklastschriftgebühren: Es wird keine Gebühr weiterberechnet, außer ausdrücklich gewählt.",
     "exportMaking": "Datei wird erstellt …",
     "shown": "{0} von {1} angezeigt",
-    "more": "Mehr zeigen"
+    "more": "Mehr zeigen",
+    "confirmRemindWhatsapp": "Eine Erinnerung der Stufe {level} per WhatsApp an {n} Zahler? Ohne Vereinsnummer sendest du sie vom eigenen Handy, und sie zählt, sobald sie abgehakt ist. | Erinnerungen der Stufe {level} per WhatsApp an {n} Zahler? Ohne Vereinsnummer sendest du sie vom eigenen Handy, und jede zählt, sobald sie abgehakt ist.",
+    "remindSentWhatsapp": "WhatsApp-Erinnerung für {n} Zahler erstellt ({without} nicht per WhatsApp erreichbar). | WhatsApp-Erinnerungen für {n} Zahler erstellt ({without} nicht per WhatsApp erreichbar).",
+    "remindWaiting": "{n} ausgelassen: Eine Erinnerung dieser Stufe wartet noch auf den Versand. | {n} ausgelassen: Eine Erinnerung dieser Stufe wartet noch auf den Versand."
   },
   "coachpay": {
     "tabs": {
@@ -4616,7 +4689,10 @@
       "state": "Bundesland des Vereinssitzes",
       "authority_other": "Aufsichtsbehörde (Name, Anschrift, Website)",
       "authority_extra": "Ergänzung zur Behörde (z. B. Postanschrift)",
-      "extra": "Weitere Hinweise am Ende (Markdown)"
+      "extra": "Weitere Hinweise am Ende (Markdown)",
+      "shared_hosting": "Wo der gemeinsame Ordner liegt",
+      "shared_provider": "Anbieter des gemeinsamen Ordners (Name, Sitz)",
+      "shared_third_country": "Der gemeinsame Ordner liegt außerhalb der EU bzw. des EWR"
     },
     "states": {
       "BW": "Baden-Württemberg",
@@ -4678,7 +4754,9 @@
     "checked": "Eine fachkundige Person hat die Erklärung geprüft: ohne den Hinweis „Vorlage – keine Rechtsberatung“ veröffentlichen",
     "publishedBy": "veröffentlicht am {day} von {name}",
     "linesAdded": "{n} Zeile hinzugekommen | {n} Zeilen hinzugekommen",
-    "linesRemoved": "{n} Zeile entfernt | {n} Zeilen entfernt"
+    "linesRemoved": "{n} Zeile entfernt | {n} Zeilen entfernt",
+    "sharedProvider": "Bei einem Anbieter (OneDrive, Nextcloud …)",
+    "sharedOwn": "Im eigenen Netz des Vereins"
   },
   "donations": {
     "tabs": {
@@ -4861,6 +4939,116 @@
       "clearSignature": "Unterschrift entfernen",
       "confirmClearSignature": "Unterschrift entfernen? Bestätigungen werden dann nicht mehr maschinell erstellt.",
       "clearNow": "Ja, entfernen"
+    }
+  },
+  "shared": {
+    "intro": "Mehrere Rechner können mit demselben Verein arbeiten: über einen Ordner, den alle erreichen, in OneDrive oder Nextcloud oder auf einem Netzlaufwerk. Einer arbeitet, die anderen lesen so lange.",
+    "computer": "Name dieses Rechners",
+    "computerHint": "Die anderen sehen ihn, während du arbeitest.",
+    "key": "Sicherungsschlüssel",
+    "readable": "Dokumente lesbar im Ordner ablegen",
+    "readableOn": "Belege, Protokolle, Spendenbestätigungen, Anträge, Kündigungen, Erklärungen und Nachweise liegen nach Jahren sortiert als normale Dateien im Ordner. Wer den Ordner öffnen kann, kann sie lesen, auch Bankverbindungen und Unterschriften darin. Die Mitgliederdaten selbst, SEPA-Dateien und Kontoauszüge sind immer verschlüsselt.",
+    "readableOff": "Alles im Ordner ist verschlüsselt. Dokumente lassen sich nur in Vereinsheim öffnen.",
+    "take": "Jetzt hier arbeiten",
+    "takeAnyway": "Trotzdem hier arbeiten",
+    "release": "Bearbeitung abgeben",
+    "reload": "Neu laden",
+    "setUp": "Einrichten",
+    "enterKey": "Schlüssel eingeben",
+    "pick": {
+      "title": "Ordner wählen",
+      "how": "Den Ordner wählst du oben im Menü des Fensters: Vereinsheim › Gemeinsamer Ordner. Danach wird er hier eingerichtet.",
+      "where": "Wähle auf jedem Rechner denselben Ordner. Bei OneDrive oder Nextcloud stelle ein, dass er immer auf dem Rechner bleibt."
+    },
+    "start": {
+      "title": "Diesen Verein teilen",
+      "text": "In dem Ordner liegt noch kein Verein. Die Daten dieses Rechners kommen hinein, die anderen Rechner nehmen danach daran teil.",
+      "newKey": "Neuer Sicherungsschlüssel (mindestens {0} Zeichen)",
+      "repeat": "Schlüssel wiederholen",
+      "keyHint": "Er verschlüsselt die Daten im Ordner und deine Sicherungen. Schreib ihn auf: Ohne ihn kann sie niemand öffnen.",
+      "hasKey": "Die Daten werden mit deinem Sicherungsschlüssel verschlüsselt. Du brauchst ihn auf den anderen Rechnern.",
+      "differ": "Die beiden Schlüssel sind verschieden.",
+      "do": "Teilen"
+    },
+    "join": {
+      "title": "An diesem Verein teilnehmen",
+      "text": "In dem Ordner liegen die Daten des Vereins. Zuletzt hat {0} sie am {1} geschrieben.",
+      "keyHint": "Der Sicherungsschlüssel des Rechners, der den Verein teilt.",
+      "do": "Teilnehmen",
+      "sure": "Die Daten auf diesem Rechner werden durch die Daten im Ordner ersetzt. Hast du hier schon etwas eingegeben, wird es vorher gesichert."
+    },
+    "now": {
+      "title": "Gemeinsamer Ordner",
+      "working": "Dieser Rechner arbeitet. Änderungen kommen nach wenigen Minuten in den Ordner und wenn du Vereinsheim schließt.",
+      "reading": "Dieser Rechner liest im Moment nur.",
+      "state": "Den Stand im Ordner hat {0} am {1} geschrieben.",
+      "waiting": "{n} Dokument ist noch nicht im Ordner angekommen. | {n} Dokumente sind noch nicht im Ordner angekommen."
+    },
+    "newKey": {
+      "title": "Der Sicherungsschlüssel passt nicht",
+      "text": "Die Daten im Ordner wurden mit einem anderen Sicherungsschlüssel geschrieben als dem dieses Rechners, zum Beispiel weil er auf einem anderen Rechner geändert wurde. Gib ihn hier ein.",
+      "do": "Daten öffnen"
+    },
+    "change": {
+      "title": "Einstellungen"
+    },
+    "leave": {
+      "title": "Nicht mehr teilen",
+      "text": "Dieser Rechner behält seine Daten und arbeitet allein weiter. Der Ordner bleibt für die anderen, wie er ist.",
+      "do": "Nicht mehr teilen",
+      "sure": "Was du hier danach änderst, bekommen die anderen nicht mehr.",
+      "sureUnwritten": "Die letzten Änderungen sind nicht im Ordner. Die anderen bekommen sie nicht und sehen weiter, dass dieser Rechner arbeitet, bis einer von ihnen übernimmt."
+    },
+    "note": {
+      "setUp": "Ein gemeinsamer Ordner ist gewählt, aber noch nicht eingerichtet.",
+      "busy": "Hier nur lesen: {0} arbeitet seit {1}.",
+      "stale": "Hier nur lesen: {0} hat am {1} angefangen zu arbeiten und sich zuletzt am {2} gemeldet. Vielleicht wurde der Rechner ausgeschaltet, ohne Vereinsheim zu schließen.",
+      "free": "Hier nur lesen. Im Moment arbeitet sonst niemand.",
+      "offline": "Hier nur lesen: Der gemeinsame Ordner ist nicht erreichbar. Ist das Netzlaufwerk verbunden?",
+      "arriving": "Hier nur lesen: Neuere Daten sind noch auf dem Weg in den Ordner. Es geht von selbst weiter, sobald sie da sind. Kommt eine halbe Stunde lang nichts, wartet Vereinsheim nicht länger.",
+      "conflict": "Es gibt zwei Stände der Daten, weil zwei Rechner etwas geändert haben, ohne voneinander zu wissen. Wähle, welcher gilt. Der andere wird auf dem Rechner gesichert, auf dem er entstanden ist, sobald dieser den gewählten Stand übernimmt.",
+      "key": "Hier nur lesen: Die neuesten Daten im Ordner lassen sich mit dem Sicherungsschlüssel dieses Rechners nicht öffnen.",
+      "too_new": "Hier nur lesen: Die neuesten Daten im Ordner stammen von einer neueren Version von Vereinsheim. Installiere sie auch hier.",
+      "empty": "Hier nur lesen: Die Daten des Vereins liegen nicht mehr im gemeinsamen Ordner.",
+      "unreachable": "Der gemeinsame Ordner ist nicht erreichbar. Du kannst weiterarbeiten; die Änderungen kommen hinein, sobald er wieder da ist.",
+      "replaced": "Neuere Daten von {0} wurden übernommen.",
+      "clock": "Die Uhren der beiden Rechner gehen verschieden, deshalb stimmen die Zeiten nicht genau.",
+      "damaged": "Hier nur lesen: Die neuesten Daten im Ordner sind beschädigt. Öffne Vereinsheim auf dem Rechner, der sie geschrieben hat: Nach der nächsten Änderung schreibt er sie neu. Oder nimm die Daten dieses Rechners.",
+      "unsent": "{n} Dokument lässt sich nicht in den Ordner schreiben. Den anderen Rechnern fehlt es: | {n} Dokumente lassen sich nicht in den Ordner schreiben. Den anderen Rechnern fehlen sie:"
+    },
+    "ask": {
+      "busy": "Wenn an {0} gerade jemand etwas eingibt, entstehen zwei Stände der Daten, und nur einer davon kann gelten.",
+      "offline": "Wenn inzwischen jemand an einem anderen Rechner arbeitet, entstehen zwei Stände der Daten, und nur einer davon kann gelten.",
+      "arriving": "Was noch unterwegs ist, fehlt dann hier. Es entstehen zwei Stände der Daten, und nur einer davon kann gelten.",
+      "empty": "Die Daten dieses Rechners werden wieder in den Ordner geschrieben. Prüfe vorher, ob es der richtige Ordner ist."
+    },
+    "choice": {
+      "own": "Dieser Rechner ({0})",
+      "changed": "Zuletzt geändert am {0}",
+      "written": "Geschrieben am {0}",
+      "use": "Diesen verwenden",
+      "yes": "Ja, dieser gilt",
+      "sureOwn": "Was im anderen Stand seit der Trennung eingegeben wurde, gilt dann nicht mehr.",
+      "sureOther": "Was hier seitdem eingegeben wurde, gilt dann nicht mehr; an seine Stelle treten die Daten von {0}.",
+      "changes": "{n} Änderung seit dem letzten gemeinsamen Stand, am {at} | {n} Änderungen seit dem letzten gemeinsamen Stand, die letzte am {at}",
+      "useOwn": "Daten dieses Rechners verwenden",
+      "key": "Sicherungsschlüssel des anderen Stands",
+      "sureUnread": "Was {0} am {1} geschrieben hat und hier nicht lesbar ist, gilt dann nicht mehr. Auf jenem Rechner wird es gesichert, sobald er die Daten von hier übernimmt."
+    },
+    "running": {
+      "start": "Die Daten kommen in den Ordner. Das kann etwas dauern …",
+      "join": "Die Daten des Vereins werden übernommen. Das kann etwas dauern …",
+      "take": "Der neueste Stand wird geholt …",
+      "release": "Die letzten Änderungen kommen in den Ordner …",
+      "choose": "Der gewählte Stand wird übernommen …",
+      "documents": "Die Dokumente im Ordner werden neu abgelegt …",
+      "leave": "Die letzten Änderungen kommen in den Ordner …"
+    },
+    "held": {
+      "arriving": "Im gemeinsamen Ordner kommt gerade etwas Neues an. Deine Änderungen kommen hinein, sobald es vollständig ist.",
+      "key": "Die neuesten Daten im gemeinsamen Ordner ({0}) lassen sich mit dem Sicherungsschlüssel dieses Rechners nicht öffnen. Du kannst weiterarbeiten, aber deine Änderungen bleiben vorerst auf diesem Rechner.",
+      "too_new": "Die neuesten Daten im gemeinsamen Ordner ({0}) stammen von einer neueren Version von Vereinsheim. Installiere sie auch hier. Bis dahin bleiben deine Änderungen auf diesem Rechner.",
+      "damaged": "Die neuesten Daten im gemeinsamen Ordner ({0}) sind beschädigt. Du kannst weiterarbeiten, aber deine Änderungen bleiben vorerst auf diesem Rechner."
     }
   }
 }

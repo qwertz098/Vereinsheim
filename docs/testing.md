@@ -20,7 +20,8 @@ browser, else `/usr/bin/google-chrome` (Linux, GitHub's runners), else Playwrigh
 macOS). They start the server themselves (`frontend/e2e/global-setup.ts`: uvicorn on a free port, a throwaway data
 folder, the built web app from `frontend/dist`).
 
-On GitHub, `.github/workflows/image.yml` runs `./ci.sh` on every push to `claude/v1` and `main` before it builds the
+`./ci.sh` also checks the desktop window (`desktop/src-tauri`, `cargo test` and `clippy`) where cargo and WebKitGTK are
+installed; the server side of the desktop app is in `test_local.py`. On GitHub, `.github/workflows/image.yml` runs `./ci.sh` on every push to `claude/v1` and `main` before it builds the
 image; nothing else runs by itself.
 
 ## How they are organised
@@ -280,6 +281,13 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | The last board member keeps the role; the board may change its own roles | `test_roles::test_last_board_role_stays` |
 | Downloads as a background job in `<data>/.tmp`, fetched once | `test_backup::test_download_builds_without_holding_the_write_lock`, `test_downloads_plain_encrypted_and_export` |
 | Unencrypted downloads need "understood" on the server too | `test_backup::test_downloads_plain_encrypted_and_export` |
+| Every stored file is encrypted, pictures of the website too | `test_docexport::test_every_file_is_encrypted_pictures_too` |
+| All documents out readable: names, doubles, unreadable ones named, deleted meanwhile, no room, only the backup role, command line | `test_docexport`, `e2e/documents.spec.ts` |
+| Files stored open before are encrypted by the background run | `test_docexport::test_files_that_lie_open_are_encrypted_later` |
+| Encryption of the files switched off and on: files turned over both ways, downloads stay encrypted, restore keeps this server's choice, not in the desktop app, privacy notice follows | `test_fileencryption`, `e2e/documents.spec.ts` |
+| A photo's note wraps on a phone | `e2e/layout.spec.ts` with the photos of `e2e/documents.spec.ts` before it |
+| The shared folder is swept only where readable documents lie | `test_shared::test_what_is_never_readable_there_is_not_swept` |
+| The guide's script reads documents without Vereinsheim | `test_docexport::test_the_guides_script_reads_the_documents_without_vereinsheim` |
 | Restore and test in the app only for encrypted files | `test_backup::test_unencrypted_files_are_restored_by_the_command_line_only` |
 | Manifest at most 1 MB; scrypt parameters bounded | `test_backup::test_scrypt_parameters_from_a_file_are_bounded`, `test_wrong_key_cut_off_and_tampered_files_are_refused` |
 | Restore keeps backup settings, newer audit entries and the own sign-in; puts files back on failure | `test_backup::test_restore_replaces_data_and_keeps_the_state_before`, `test_restore_failing_half_way_puts_the_files_back` |
@@ -911,7 +919,7 @@ All in `test_privacy.py`; browser: `frontend/e2e/app.spec.ts` ("privacy notice: 
 | 2 Own mail server assumed while mail goes through the SMTP provider | `test_2_own_mail_server_only_when_it_really_sends` |
 | 3 The relay of the own mail server was no recipient | `test_3_the_relay_of_the_own_mail_server_is_a_recipient` |
 | 4 No third countries claimed without asking | `test_4_third_countries_are_asked_for_every_recipient` |
-| 5 All bank details called encrypted | `test_5_only_ibans_and_account_numbers_are_called_encrypted` |
+| 5 All bank details called encrypted | `test_5_only_what_is_encrypted_is_called_so` |
 | 6, 7 Backups without a key, wrong counts, Git server hidden when pushed by hand | `test_6_7_backups_as_they_are_made` |
 | 8 WhatsApp always asserted, e-mail without an account | `test_8_channels_named_are_those_in_use` |
 | 9 Unsubscribe link and locked mailboxes are conditional | `test_9_unsubscribing_and_locked_mailboxes` |
@@ -1324,6 +1332,14 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | d 2 The demo's seed test failed when it was the first of its process | `test_demo::test_seed_works_on_any_day`, also alone (`-n 0 -k any_day`) |
 | Found by the full run: a new key opened before the page had its settings started without the usual deposit | browser "halls: what is there can be changed …" (slow answer) |
 | Kristian, 2026-12-22: a new general assembly votes from 18 | `test_assembly::test_a_new_general_assembly_votes_from_18`, `review.test.ts` ("a new body") |
+| Kristian, 2026-12-21: payment requests by WhatsApp as a text | `test_payment_whatsapp`, browser "payment requests by WhatsApp …" |
+| WhatsApp 2 Switched to by hand, queued requests were stuck | `test_payment_whatsapp::test_2_…` |
+| WhatsApp 3 An archived payer blocked the whole run | `test_payment_whatsapp::test_3_…` |
+| WhatsApp 4, 5 Ticks: who may set them, when they stay | `test_payment_whatsapp::test_4_…`, `test_5_…`, browser |
+| WhatsApp 6, 9 Two reminders of one level, the day of another | `test_payment_whatsapp::test_6_…`, `test_9_…` |
+| WhatsApp 7, 10 Part payments and paid claims | `test_payment_whatsapp::test_7_…`, `test_10_…` |
+| WhatsApp 8, 19 An old page, a refused tick, names of the buttons | `MessageDetail.test.ts` |
+| WhatsApp 11, 15 to 18 Counts, shared number, retention, demo | `test_payment_whatsapp::test_11_…` to `test_18_…` |
 
 ### Layout and usability of every page (Fable, 2026-12-22)
 
@@ -1349,6 +1365,79 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | After the merge: long names over the statistics' bars, wide headings, the menu's page 1 px too wide at 1100 px (found only by the full run, whose other tests leave long names behind) | `frontend/e2e/layout.spec.ts` "every page and tab …" makes such names itself and looks at 1100 px too |
 | A choice field did not open again on a second click; an error above a long form was out of sight on the phone (training plan) | `frontend/src/components/fields.test.ts` |
 | The settings of training and competitions listed internal names (warmup, league) | `frontend/src/nameList.test.ts` |
+
+### Desktop app (2026-12-22)
+
+| What | Test |
+|---|---|
+| One-time ticket, every right, CSRF header, another host name, password on/changed/off/forgotten, no links and no server modules | `test_local.py` |
+| The data key: made once, never replaced, only in encrypted desktop backups; new computer; server with its own key | `test_local.py` |
+| The process: says where it listens, one per data folder, ends with its input, says why it cannot start | `test_local.py` ("the process") |
+| Which pages open inside, downloads never replace a file, the child process ends | `cargo test` in `desktop/src-tauri` |
+| In the browser: opens without signing in, nothing of a server shown, settings at phone size, the password asked at the next start | `e2e/desktop.spec.ts` |
+| Folder names with #, ? or % in the path; stored paths without backslashes, so a Windows backup fits a server | `test_local::test_folder_names_of_any_kind_work`, `test_stored_paths_are_the_same_on_every_system` |
+| `rotate-key` missed the coach payments' accounts and the mail server's secrets | `test_local::test_rotation_reaches_every_encrypted_column` |
+
+Findings of the review of the desktop app (Fable, 2026-12-22):
+
+| Finding | Test |
+|---|---|
+| 1 One unreadable value stopped the server's rotation after a restore; the bank data was lost. The key is taken before anything is replaced | `test_local::test_a_value_no_key_can_read_does_not_cost_the_others`, `test_a_restore_that_cannot_take_the_key_changes_nothing` |
+| 2 The privacy notice spoke of a server, a VPN and personal links | `test_local::test_the_privacy_notice_speaks_of_a_computer_not_of_a_server` |
+| 3, 6, 7, 14, 15 The workflow: one failed system kept back all installers, tags without a version, Debian and Ubuntu versions, the signed app never started, a new Python without wheels | the workflow itself, at its first run |
+| 4 Closing cut off a backup or restore; the work of the day was in no backup | `test_local::test_closing_backs_up_what_changed_since_the_last_backup`, `test_a_restore_cut_off_between_files_and_database_is_put_right` |
+| 5, 22, 23 Downloads on a Mac without a sign, one window for every page, no way back to the default backup folder | by hand (`desktop/src-tauri/src/main.rs`) |
+| 8 API tokens got past the password | `test_local::test_an_api_token_does_not_get_past_the_password` |
+| 9, 13, 17, 18 The guide: waiting after wrong passwords, WebView2, work only while open, the keys when moving to a server | `docs/ops/desktop.md` |
+| 10 The window made the data folder readable for everybody | `test_local::test_other_users_cannot_look_into_the_data_folder` |
+| 11 The backup's hour counted | `test_local::test_the_hour_of_the_backup_does_not_count_on_a_desktop` |
+| 12 After 30 days a sign-in page without a password to give | `test_local::test_the_session_lasts_as_long_as_the_program`, `test_the_sign_in_page_knows_whether_there_is_a_password` |
+| 16 Three copies of Python | `build_server.py`, the size it prints |
+| 19 The hall calendar gave out a link | `test_local::test_a_hall_gets_no_calendar_link` |
+| 21 Network paths | `cargo test` ("python_gets_a_path_it_understands"), `test_local::test_folder_names_of_any_kind_work` |
+
+### Shared folder for several computers (`app/shared`)
+
+The ways it goes when nothing is wrong are in `test_shared.py` and `e2e/shared.spec.ts` (two programs, one folder). What
+the reviews of 2026-12-22 found is in `test_shared_trouble.py`; Sonnet played it through with real programs, a slow cloud
+and random steps, Fable read and measured it.
+
+| Finding | Test (`test_shared_trouble.py` unless named) |
+|---|---|
+| F1 A change made while another state was taken over disappeared | `test_a_change_while_another_state_is_taken_over_is_not_lost`, `test_nobody_writes_while_the_data_is_replaced` |
+| F2, S1 Half a state stopped everybody for good, without a word | `test_a_state_whose_description_cannot_be_written_leaves_no_half`, `test_its_own_half_state_is_removed`, `test_a_half_state_is_waited_for_only_a_while`, `test_old_halves_are_removed` |
+| F3 The description beside a state could be forged: an old state came back | `test_an_old_state_under_a_new_number_is_refused` |
+| F4 One document that cannot be written held every state up; names over 255 bytes | `test_one_document_that_cannot_be_written_holds_nothing_up`, `test_shared::test_names_every_system_takes` |
+| F5 A state nobody can read stopped the computer that worked, and only its writer could help | `test_an_unreadable_state_stops_nobody_who_works`, `test_a_computer_that_reads_gets_out_of_an_unreadable_state_too`, `test_a_damaged_state_is_read_only_once`, `test_a_task_names_what_is_missing` |
+| F6 The background work went on after the computer was told to read | `test_the_worker_stops_also_when_a_change_takes_long` |
+| F7 The progress of a mailing was dropped, so members got it twice | `test_the_progress_of_a_mailing_counts_as_a_change` (and the note at *Continue*) |
+| F8 Missing documents were forgotten by a restart | `test_missing_documents_are_counted_again_after_a_start` |
+| F9 Leaving while the folder is away left the others in the dark | `test_leaving_while_the_folder_is_away_is_asked_twice` |
+| F10 A fault while opening the folder kept the app from starting | `test_whatever_is_wrong_with_the_folder_the_app_starts` |
+| F11 A damaged note of a computer | `test_a_damaged_note_of_a_computer_blocks_nobody` |
+| F12 Times of two clocks compared | `test_clocks_do_not_make_two_states` |
+| F13 A sign-in alone made a second state | `test_a_sign_in_alone_makes_no_second_state` |
+| F14 Two that began in the same second | `test_two_that_began_in_the_same_second` |
+| F15 A state that arrived while somebody chose was thrown away unseen | `test_a_state_that_came_later_is_not_thrown_away_unseen` |
+| F16 A later format looked like one that is still coming | `test_a_state_in_a_later_format_asks_for_the_update` |
+| F17 Applications with bank details lay readable in the folder (kept so by Kristian's choice; the app and the privacy notice say it) | `test_what_members_handed_in_is_readable_unless_switched_off`, `test_privacy.py` |
+| F18 A lost list flipped the switch; a start that failed left files | `test_a_lost_list_changes_nothing_of_the_choice`, `test_a_start_that_failed_leaves_nothing` |
+| F19, S2 Documents of the version that does not count, renamed and doubled ones stayed readable | `test_documents_of_the_version_that_does_not_count_leave_the_folder`, `test_copies_of_documents_go_and_other_files_stay`, `test_a_copy_goes_when_everything_is_encrypted` |
+| F20 Two computers pushed to one backup repository | `test_only_the_computer_that_works_pushes_backups` |
+| F23–F25 Work for nothing | `test_only_a_look_costs_little`; the rest measured by hand |
+| F26–F30 Windows and Macs: files that are open, letters with accents, a drive that hangs | `test_after_a_failure_the_next_attempt_waits`, `test_an_own_file_that_is_open_is_deleted_later`, `test_names_are_compared_like_every_system_writes_them`, `test_a_chosen_folder_that_cannot_be_read`, `test_closing_says_when_the_last_changes_stay_here` |
+| F21, F22, F31–F35 Guide, wording, the page while somebody reads | `docs/ops/desktop.md`, `e2e/shared.spec.ts` |
+| S3 A version under another key could not be chosen | `test_choosing_a_version_under_another_key` |
+| S4 Taking part began to work at once | `test_taking_part_does_not_begin_to_work` |
+| S5 An empty folder ended sharing without a word | `test_a_folder_set_up_anew_that_is_still_empty` |
+| S6 Switched off while taking part | `test_switched_off_while_taking_part_for_the_first_time` |
+| S7 Opened just before the other one's note went | `test_opened_just_before_the_other_ones_note_goes` |
+| S8 No word when closing without the folder | `test_closing_says_when_the_last_changes_stay_here`, `cargo test` ("the_server_ends_when_its_input_closes") |
+| S9 An old failure stayed on the page | `test_a_failure_is_said_until_something_else_is_the_case` |
+| S10 Clocks that differ | `test_a_clock_that_is_ahead_is_named` |
+| S11 The choice showed no difference; "a backup is running" | `test_the_choice_says_how_much_was_changed`, `test_a_task_waits_for_a_backup_that_runs` |
+| Found when it was played through again: a note that somebody works, which had arrived only half was taken for none | `test_half_a_note_that_somebody_works_is_waited_for` |
+| Found while fixing: a computer told to stop lost the chance to hand its changes over | `test_an_overruled_computer_tries_again_to_hand_its_changes_over` |
 
 ## Resting memberships (2026-12-22)
 

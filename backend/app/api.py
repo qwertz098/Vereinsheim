@@ -20,12 +20,12 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Depends, FastAPI, Path, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, create_model
 from starlette.background import BackgroundTask
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import auth, db, demoguard, roles
+from . import auth, db, demoguard, local, localdata, roles
 from .commands import REGISTRY, Command, CommandError, FileResult, audit, run_new
 from .commands import Context as CmdContext
 from .config import settings
@@ -44,7 +44,7 @@ LAST_USED_EVERY = timedelta(hours=1)
 def cookie_name() -> str:
     # __Host-: the browser takes this cookie only from this exact host over https, so the public site on the same
     # host name cannot plant or overwrite it. Plain http in development cannot use the prefix.
-    return "vh_session" if settings().dev else "__Host-vh_session"
+    return "__Host-vh_session" if settings().secure_cookies else "vh_session"
 
 
 def client_ip(request: Request) -> str:
@@ -65,9 +65,10 @@ def in_admin_nets(ip: str) -> bool:
 def admin_reachable(request: Request) -> bool:
     """The administration answers only on Caddy's administration site (VPN/LAN port) and only to clients from the
     administration networks. Caddy sets X-Vereinsheim-Site on every request it passes on (a client's own value is
-    replaced). A request without it did not come through Caddy: refused, except in development (VH_DEV=1)."""
+    replaced). A request without it did not come through Caddy: refused, except in development (VH_DEV=1) and in the
+    desktop app (VH_LOCAL=1), which listens on 127.0.0.1 only."""
     site = request.headers.get(SITE_HEADER)
-    if site is None and settings().dev:
+    if site is None and (settings().dev or settings().local):
         site = "admin"
     return site == "admin" and in_admin_nets(client_ip(request))
 
@@ -98,6 +99,8 @@ def _caller(request: Request, cmd_access: str, write: bool) -> Caller:
         raise CommandError("not_found", 404)
     if settings().demo:
         return _demo_caller(request, write, lang, ip)
+    if settings().local:  # no API tokens here: they would get past the password
+        return _local_caller(request, write, lang, ip)
     token = _bearer(request)
     touch: int | None = None
     with db.session() as s:
@@ -141,6 +144,16 @@ def _demo_caller(request: Request, write: bool, lang: str, ip: str) -> Caller:
         if user is None:
             raise CommandError("unauthenticated", 401)
         return Caller(actor=f"admin:{user.login}", via="ui", user_id=user.id, lang=lang, client_ip=ip, rights=None)
+
+
+def _local_caller(request: Request, write: bool, lang: str, ip: str) -> Caller:
+    """The desktop app: one person with every right (Kristian, 2026-12-22: „Nutzer darf alles“), once its window has
+    been let in (app/local.py)."""
+    if not local.signed_in(request.cookies.get(cookie_name(), "")):
+        raise CommandError("unauthenticated", 401)
+    if write and request.headers.get(CSRF_HEADER) != "1":
+        raise CommandError("csrf", 403)
+    return Caller(actor=f"admin:{local.LOGIN}", via="ui", user_id=local.account(), lang=lang, client_ip=ip, rights=None)
 
 
 def _path_params(path: str) -> list[str]:
@@ -257,10 +270,13 @@ class SetupIn(In):
 
 class SetupState(BaseModel):
     needs_setup: bool
+    reopen: bool = False  # the desktop app without a password: only its window gets in, when it is opened
 
 
 def _set_cookie(response: Response, token: str) -> None:
-    response.set_cookie(cookie_name(), token, max_age=auth.SESSION_DAYS * 86400, httponly=True,
+    # the desktop app's sessions end with the program, however long it is open
+    max_age = None if settings().local else auth.SESSION_DAYS * 86400
+    response.set_cookie(cookie_name(), token, max_age=max_age, httponly=True,
                         secure=settings().secure_cookies, samesite="strict", path="/")
 
 
@@ -272,12 +288,30 @@ def _gate(request: Request) -> str:
     return client_ip(request)
 
 
+def local_router() -> APIRouter:
+    router = APIRouter(include_in_schema=False)
+
+    @router.get(local.OPEN_PATH)
+    def open_window(request: Request, ticket: str = "") -> Response:
+        """The app's window comes here with its one-time ticket. With a password switched on it still has to sign in."""
+        if not admin_reachable(request):
+            raise CommandError("not_found", 404)
+        response = RedirectResponse("/admin", status_code=303)
+        if token := local.redeem(ticket):
+            _set_cookie(response, token)
+        return response
+
+    return router
+
+
 def auth_router() -> APIRouter:
     router = APIRouter(prefix=PREFIX + "/auth", tags=["admins"])
 
     @router.post("/login", response_model=auth.UserOut, summary="Sign in; sets the session cookie.")
     async def login(response: Response, body: LoginIn, ip: Annotated[str, Depends(_gate)]) -> auth.UserOut:
         def work() -> tuple[auth.UserOut, str]:
+            if settings().local:
+                return local.sign_in(body.password, ip)
             try:
                 with db.session(write=True) as s:
                     user, token = auth.sign_in(s, body.login, body.password, ip)
@@ -298,6 +332,9 @@ def auth_router() -> APIRouter:
         token = request.cookies.get(cookie_name(), "")
         if token:
             def work() -> None:
+                if settings().local:
+                    local.sign_out(token)
+                    return
                 with db.session(write=True) as s:
                     auth.sign_out(s, token)
 
@@ -306,13 +343,16 @@ def auth_router() -> APIRouter:
                                samesite="strict")
         return Ok()
 
-    @router.get("/setup", response_model=SetupState, summary="Whether the first administrator still has to be made.")
+    @router.get("/setup", response_model=SetupState, response_model_exclude_unset=True,
+                summary="Whether the first administrator still has to be made.")
     async def setup_state(_: Annotated[str, Depends(_gate)]) -> SetupState:
-        def work() -> bool:
+        def work() -> SetupState:
+            if settings().local:
+                return SetupState(needs_setup=False, reopen=not localdata.password_hash(settings().data_dir))
             with db.session() as s:
-                return not auth.has_admin(s)
+                return SetupState(needs_setup=not auth.has_admin(s))
 
-        return SetupState(needs_setup=await run_in_threadpool(work))
+        return await run_in_threadpool(work)
 
     @router.post("/setup", response_model=auth.UserOut,
                  summary="Create the first administrator and sign in. Only while there is none.")

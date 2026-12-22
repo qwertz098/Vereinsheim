@@ -447,7 +447,7 @@ def coachpay_declaration_save(ctx: Context, p: DeclarationIn) -> DeclarationOut:
     name = ""
     if paper is not None:
         old = s.get(StoredFile, row.file_id) if row.file_id else None
-        stored = filestore.store().save(s, paper.name, paper.media_type, paper.data, True, f"cp_declaration:{row.id}")
+        stored = filestore.store().save(s, paper.name, paper.media_type, paper.data, f"cp_declaration:{row.id}")
         row.file_id = stored.id
         s.flush()
         if old is not None:

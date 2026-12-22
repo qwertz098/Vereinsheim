@@ -3,7 +3,9 @@ BSD, ISC, Zlib). Run with the interpreter of the environment to check: `python s
 The Dockerfile runs it against the image's environment; a failure stops the build.
 
 `--docs` checks an environment that also has the documentation tools (dependency group `docs`). They only build the
-help pages; the image holds the built HTML, styles and scripts of Material for MkDocs (MIT), never these packages."""
+help pages; the image holds the built HTML, styles and scripts of Material for MkDocs (MIT), never these packages.
+
+`--path DIR` checks the packages in DIR instead of this interpreter's (the desktop app's, desktop/scripts/)."""
 
 import re
 import sys
@@ -67,7 +69,9 @@ def main() -> int:
     known = KNOWN | (BUILD_ONLY if "--docs" in sys.argv[1:] else {})
     problems = []
     count = 0
-    for dist in distributions():
+    args = sys.argv[1:]
+    where = {"path": [args[args.index("--path") + 1]]} if "--path" in args else {}
+    for dist in distributions(**where):
         name = (dist.metadata.get("Name") or "").lower()
         if not name or name in SKIP:
             continue
@@ -79,6 +83,8 @@ def main() -> int:
         ok = bool(found) and (found <= allowed or (choice and bool(found & allowed)))
         if not ok:
             problems.append(f"{name} {dist.version}: {', '.join(sorted(found)) or 'no licence found'}")
+    if not count:
+        problems.append("no packages found")
     if problems:
         print("licence check failed:\n  " + "\n  ".join(problems), file=sys.stderr)
         return 1

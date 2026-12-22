@@ -24,9 +24,17 @@ def test_python_manifest_has_lower_bounds_only():
 
 
 def test_npm_manifest_has_open_ranges_only():
-    data = json.loads((ROOT / "frontend/package.json").read_text())
-    for name, spec in {**data["dependencies"], **data["devDependencies"]}.items():
-        assert re.fullmatch(r"(npm:.+@)?\^\d+\.\d+\.\d+", spec), f"pinned: {name} {spec}"
+    for folder in ("frontend", "desktop"):
+        data = json.loads((ROOT / folder / "package.json").read_text())
+        for name, spec in {**data.get("dependencies", {}), **data["devDependencies"]}.items():
+            assert re.fullmatch(r"(npm:.+@)?\^\d+\.\d+\.\d+", spec), f"pinned: {name} {spec}"
+
+
+def test_cargo_manifest_has_open_ranges_only():
+    data = tomllib.loads((ROOT / "desktop/src-tauri/Cargo.toml").read_text())
+    for name, spec in {**data["dependencies"], **data["build-dependencies"]}.items():
+        version = spec if isinstance(spec, str) else spec["version"]
+        assert re.fullmatch(r"\d+(\.\d+)*", version), f"pinned: {name} {version}"
 
 
 def test_images_follow_moving_tags():

@@ -201,7 +201,7 @@ class RecordIn(In):
 
 
 def _save_scan(s: Session, r: QualRecord, scan: filecheck.Upload) -> int:
-    return filestore.store().save(s, scan.name, scan.media_type, scan.data, True, f"qual_record:{r.id}").id
+    return filestore.store().save(s, scan.name, scan.media_type, scan.data, f"qual_record:{r.id}").id
 
 
 def _check_days(obtained: date, until: date | None) -> None:

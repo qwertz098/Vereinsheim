@@ -69,7 +69,9 @@
     "unreachable": "The administration can only be reached through the club's VPN (WireGuard) or the local network, at its own address.",
     "adminAt": "The administration is at:",
     "setupIntro": "Welcome! Create the first administrator. More can be added later under Settings › Administrators.",
-    "setupSubmit": "Create and sign in"
+    "setupSubmit": "Create and sign in",
+    "reopen": "Close Vereinsheim and open it again. There is no password: only the program itself gets in when it starts.",
+    "localForgot": "Forgotten the password?"
   },
   "settings": {
     "tabs": {
@@ -84,7 +86,9 @@
       "texts": "Texts",
       "letterhead": "Letterhead",
       "terms": "Terms",
-      "privacy": "Privacy notice"
+      "privacy": "Privacy notice",
+      "local": "Password and data",
+      "shared": "Several computers"
     },
     "look": {
       "intro": "Name, colours and logo appear on the sign-up portal, the attendance lists, in e-mails and on the website.",
@@ -141,7 +145,8 @@
       "otherDevices": "A new password ends your sign-ins on other devices."
     },
     "modules": {
-      "intro": "Switch off what your club does not use. Its data stays and is back when you switch it on again."
+      "intro": "Switch off what your club does not use. Its data stays and is back when you switch it on again.",
+      "serverOnly": "The sign-up portal, the website and the club's own mail server need Vereinsheim on a server that others reach. A backup of this app can be restored there later."
     },
     "api": {
       "intro": "Every function of Vereinsheim is a command with its own address. Scripts and AI agents read the full description from",
@@ -269,6 +274,21 @@
       "askNew": "Only new sign-ups",
       "askAll": "Also ask existing members",
       "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. Publishing sends nothing. Otherwise nobody is open and earlier agreements stay valid."
+    },
+    "local": {
+      "intro": "This app runs on this computer only. Nothing goes to the internet unless you send it, for example an e-mail.",
+      "password": "Password",
+      "isOff": "The app opens without a password. Everybody who uses this computer under your account sees all member data.",
+      "isOn": "The app asks for the password when it opens.",
+      "current": "Current password",
+      "new": "New password",
+      "turnOn": "Switch password on",
+      "change": "Change password",
+      "turnOff": "Switch password off",
+      "folder": "Where the data is",
+      "folderText": "Everything is stored in this folder. The file data.key in it is needed to read the bank data.",
+      "backupText": "If the computer breaks, only a backup helps. Choose a folder on a USB stick or network drive in the menu Vereinsheim › Backup folder, and set a backup key.",
+      "openBackup": "To the backups"
     }
   },
   "errors": {
@@ -767,25 +787,43 @@
         "hint": "Everyone not in the SEPA file: transfer and cash payers, and those direct debit could not reach. Pay by {0}.",
         "pdf": "All as PDF (for printing)",
         "one": "Payment request (PDF)",
-        "byEmail": "Send by e-mail …",
+        "byEmail": "Send by e-mail or WhatsApp …",
         "qr": {
           "epc": "With an EPC QR code (GiroCode) that banking apps read.",
           "swiss": "With a Swiss QR-bill.",
           "none": "Without QR code: there is none for this currency, or the club account is missing in the fee settings."
         },
-        "noEmail": "E-mail is not set up: switch on the module Messages and enter the mail server (Messages › Settings). Print the PDF instead.",
-        "withoutEmail": "no e-mail address: print the PDF",
+        "noEmail": "E-mail is not set up: switch on the module Messages and enter the mail server (Messages › Settings).",
+        "withoutEmail": "no e-mail address, not reachable by WhatsApp: print the PDF",
         "alreadySent": "sent before",
-        "send": "Send to {n} not sent one yet | Send to {n} not sent one yet",
+        "send": "E-mail the {n} payer who has none yet | E-mail the {n} payers who have none yet",
         "confirmSend": "Send the payment request to {n} payer by e-mail? | Send the payment requests to {n} payers by e-mail?",
         "sent": "{n} e-mail is being sent. | {n} e-mails are being sent.",
         "follow": "Follow under Messages",
-        "sendAgain": "Send again to all …",
-        "confirmSendAgain": "Send the payment request again to {n} payer, also to those who have it? | Send the payment requests again to all {n} payers, also to those who have them?",
+        "sendAgain": "E-mail all again …",
+        "confirmSendAgain": "Send the payment request again by e-mail to {n} payer, also to those who have it? | Send the payment requests again by e-mail to all {n} payers, also to those who have them?",
         "noRight": "Sending needs the right to send messages (board or messages role).",
         "making": "Making the PDF: {0} of {1} …",
         "save": "Save PDF",
-        "hintNoSepa": "Every payer of the run: by transfer or in cash. Pay by {0}."
+        "hintNoSepa": "Every payer of the run: by transfer or in cash. Pay by {0}.",
+        "onlyWhatsapp": "no e-mail address",
+        "byHand": "listed to send by WhatsApp",
+        "noWhatsapp": "WhatsApp is not ready: switch on the module Messages and set up the club's number, or choose sending from your own phone (Messages › Settings).",
+        "whatsappHand": {
+          "send": "Prepare WhatsApp for the {n} payer who has none yet | Prepare WhatsApp for the {n} payers who have none yet",
+          "confirm": "Prepare the payment request for {n} payer as a WhatsApp text? You then send it from your own phone. | Prepare the payment requests for {n} payers as WhatsApp texts? You then send them from your own phone.",
+          "again": "Prepare WhatsApp for all again …",
+          "confirmAgain": "Prepare it again for {n} payer, also for those who have it? | Prepare them again for all {n} payers, also for those who have them?",
+          "sent": "{n} WhatsApp message is ready to send from your phone. | {n} WhatsApp messages are ready to send from your phone."
+        },
+        "whatsappApi": {
+          "send": "WhatsApp to the {n} payer who has none yet | WhatsApp to the {n} payers who have none yet",
+          "confirm": "Send the payment request to {n} payer by WhatsApp over the club's number? | Send the payment requests to {n} payers by WhatsApp over the club's number?",
+          "again": "WhatsApp to all again …",
+          "confirmAgain": "Send the payment request again by WhatsApp to {n} payer, also to those who have it? | Send the payment requests again by WhatsApp to all {n} payers, also to those who have them?",
+          "sent": "{n} WhatsApp message is being sent. | {n} WhatsApp messages are being sent."
+        },
+        "settled": "paid or settled: not asked"
       },
       "listOf": "of which {0}",
       "listPart": {
@@ -1332,7 +1370,12 @@
       "coach_contact": "not shown to coaches (no consent for the coaches' address book)",
       "asm_withdrawn": "meeting cancelled or minutes gone",
       "asm_moved": "the meeting moved: invited again",
-      "asm_by_letter": "invited by letter instead"
+      "asm_by_letter": "invited by letter instead",
+      "run_cancelled": "fee run cancelled",
+      "paid_meanwhile": "paid or settled meanwhile",
+      "template_text_long": "the text is too long for the WhatsApp template",
+      "archived": "archived member",
+      "text_gone": "text deleted after the retention time"
     },
     "warnings": {
       "subject_missing": "E-mails need a subject.",
@@ -1404,7 +1447,11 @@
       "askYes": "Yes, tick off",
       "askNo": "Not yet",
       "noLinkText": "The text is too long for a link: copy it first (button below), then paste it in each chat.",
-      "goOn": "Go on sending"
+      "goOn": "Go on sending",
+      "elsewhere": "This was cut off on another computer. Whoever got the message there after its last note to the others gets it a second time.",
+      "ownTextsNoRight": "Everyone gets their own amount here. Only those who may see the fees and send messages (the board, or treasurer and messages role together) can open, send and tick off the texts.",
+      "noLinkOwnText": "Some texts are too long for a link: copy the text first, then paste it in the chat.",
+      "showText": "Show text"
     },
     "settings": {
       "email": "E-mail (SMTP)",
@@ -1945,6 +1992,16 @@
     "secretary": "Secretary"
   },
   "backup": {
+    "local": {
+      "plainHint": "Unencrypted backup: for restoring. The documents in it stay encrypted with this program's data key (file data.key).",
+      "where": "The backup key encrypts every backup. Write it down and keep it somewhere else than on this computer (password manager, sealed envelope with the board): without it no backup can be read.",
+      "make": "Makes a backup in the backup folder and tests it. The download is a fresh encrypted backup, prepared in the background and not kept in the folder.",
+      "list": "Backups in the backup folder",
+      "daily": "Back up every day the program runs, and when it closes",
+      "hint": "Kept are the newest passed backup of each of the last days and of each of the last months, those made by hand for 30 days, and every one marked “keep”. After a backup that failed its test nothing is deleted. You choose the folder in the menu Vereinsheim › Backup folder, best on a USB stick, a second disk or a network drive.",
+      "keys": "An encrypted backup of this program also holds the key of the bank data, so everything can be read on another computer. All you need is the backup file and the backup key.",
+      "newComputer": "On a new computer: install Vereinsheim, choose the folder with the backups in the menu Vereinsheim › Backup folder, set a backup key here, then restore the newest backup."
+    },
     "key": {
       "title": "Backup key",
       "missing": "No backup key yet: there are no backups until one is set.",
@@ -1964,11 +2021,15 @@
       "run": "Back up now",
       "downloadEncrypted": "Download encrypted backup",
       "plainTitle": "Unencrypted downloads",
-      "plainWarning": "These files are NOT encrypted: they contain every member's address, IBAN and the club's files. Anybody who gets them can read everything. Every download is written to the audit log.",
+      "plainWarning": "These files are NOT encrypted: they contain every member's address and IBAN or the club's documents. Anybody who gets them can read that. Every download is written to the audit log.",
       "understood": "I understand and will keep the file safe",
+      "documents": "Documents (zip)",
       "export": "Readable export (CSV)",
       "plain": "Unencrypted backup (tar.gz)",
-      "exportHint": "The readable export has one CSV per table for spreadsheet programs, without the files (SEPA files, documents); it is meant for using the data without Vereinsheim, not for restoring.",
+      "documentsHint": "Documents: every application, receipt, set of minutes, SEPA file and picture, decrypted, with readable names in a folder per year and kind.",
+      "exportHint": "Readable export: one CSV per table for spreadsheet programs, without the documents.",
+      "plainHint": "Unencrypted backup: for restoring. The documents in it stay encrypted with the server's data key (VH_DATA_KEY).",
+      "plainHintOpen": "Unencrypted backup: for restoring. The documents in it are readable by anybody, the bank details stay encrypted with the server's data key (VH_DATA_KEY).",
       "ready": "Your download is ready; if it did not start:"
     },
     "phase": {
@@ -1979,7 +2040,8 @@
       "prune": "Cleaning up",
       "push": "Pushing to the repository",
       "restore": "Restoring",
-      "export": "Writing the export"
+      "export": "Writing the export",
+      "documents": "Decrypting and packing the documents"
     },
     "kind": {
       "nightly": "nightly",
@@ -2015,6 +2077,13 @@
       "confirm": "To confirm, enter the day it was made ({0})",
       "oldKey": "Backup key, if it was made with an earlier one",
       "go": "Restore"
+    },
+    "files": {
+      "title": "Documents on the server",
+      "keep": "Keep documents encrypted",
+      "hint": "Applications, receipts, minutes, SEPA files and pictures lie on the server encrypted with the data key (VH_DATA_KEY). Bank details and passwords in the database and the backups themselves are encrypted in any case.",
+      "warning": "Without encryption, anybody who gets at the server's disk, a copy of it or an unencrypted backup can read these documents, bank details and signatures in them included. They are then readable without Vereinsheim and without the data key.",
+      "waiting": "Files still to be converted: {0}. This runs in the background; what cannot be converted now is tried again every hour."
     },
     "schedule": {
       "title": "Schedule and retention",
@@ -2658,7 +2727,8 @@
     "reminderOn": "Reminder {0} on {1} ({2})",
     "remindWay": {
       "email": "by e-mail",
-      "print": "to print"
+      "print": "to print",
+      "whatsapp": "by WhatsApp"
     },
     "record": "Record payment",
     "recordReturn": "Record return debit",
@@ -2710,7 +2780,7 @@
     "level": "Level {0}",
     "reminderDue": "reminder due",
     "reminders": "Reminders",
-    "remindHint": "Choose claims above (or those due for a reminder), then remind by e-mail or as one PDF to print. Each reminder asks for what is still open and is noted at the claim.",
+    "remindHint": "Choose claims above (or those due for a reminder), then remind by e-mail, by WhatsApp or as one PDF to print. Each reminder asks for what is still open and is noted at the claim.",
     "chooseDue": "Choose those due",
     "levelLabel": "Level",
     "remindBy": "Way",
@@ -2815,7 +2885,10 @@
     "noFeeClause": "This payer's signed mandate has no clause on return fees: no fee is passed on unless chosen.",
     "exportMaking": "Making the file …",
     "shown": "{0} of {1} shown",
-    "more": "Show more"
+    "more": "Show more",
+    "confirmRemindWhatsapp": "Send a level {level} reminder by WhatsApp to {n} payer? Without a club number you send it from your own phone, and it counts once ticked off. | Send level {level} reminders by WhatsApp to {n} payers? Without a club number you send them from your own phone, and each counts once ticked off.",
+    "remindSentWhatsapp": "WhatsApp reminder made for {n} payer ({without} not reachable by WhatsApp). | WhatsApp reminders made for {n} payers ({without} not reachable by WhatsApp).",
+    "remindWaiting": "{n} left out: a reminder of this level is still waiting to be sent. | {n} left out: a reminder of this level is still waiting to be sent."
   },
   "coachpay": {
     "tabs": {
@@ -4616,7 +4689,10 @@
       "state": "Federal state of the club's seat",
       "authority_other": "Supervisory authority (name, address, website)",
       "authority_extra": "Addition to the authority (e.g. postal address)",
-      "extra": "Further notes at the end (Markdown)"
+      "extra": "Further notes at the end (Markdown)",
+      "shared_hosting": "Where the shared folder lies",
+      "shared_provider": "Provider of the shared folder (name, seat)",
+      "shared_third_country": "The shared folder lies outside the EU/EEA"
     },
     "states": {
       "BW": "Baden-Württemberg",
@@ -4678,7 +4754,9 @@
     "checked": "A professional has checked the notice: publish it without the note \"Template – not legal advice\"",
     "publishedBy": "published on {day} by {name}",
     "linesAdded": "{n} line added | {n} lines added",
-    "linesRemoved": "{n} line removed | {n} lines removed"
+    "linesRemoved": "{n} line removed | {n} lines removed",
+    "sharedProvider": "With a provider (OneDrive, Nextcloud …)",
+    "sharedOwn": "In the club's own network"
   },
   "donations": {
     "tabs": {
@@ -4861,6 +4939,116 @@
       "clearSignature": "Remove signature",
       "confirmClearSignature": "Remove the signature? Receipts are then no longer made by machine.",
       "clearNow": "Yes, remove"
+    }
+  },
+  "shared": {
+    "intro": "Several computers can work with the same club: through a folder they all reach, in OneDrive or Nextcloud or on a network drive. One works, the others read meanwhile.",
+    "computer": "Name of this computer",
+    "computerHint": "The others see it while you work.",
+    "key": "Backup key",
+    "readable": "Documents readable in the folder",
+    "readableOn": "Receipts, minutes, donation receipts, applications, cancellations, declarations and proofs lie in folders by year as normal files. Whoever can open the folder can read them, including the bank details and signatures in them. The member data itself, SEPA files and bank statements are always encrypted.",
+    "readableOff": "Everything in the folder is encrypted. Documents can only be opened in Vereinsheim.",
+    "take": "Work here now",
+    "takeAnyway": "Work here anyway",
+    "release": "Let others work",
+    "reload": "Load again",
+    "setUp": "Set up",
+    "enterKey": "Enter the key",
+    "pick": {
+      "title": "Choose a folder",
+      "how": "Choose the folder in the menu at the top of the window: Vereinsheim › Shared folder. After that it is set up here.",
+      "where": "On every computer choose the same folder. With OneDrive or Nextcloud set it to be kept on the computer always."
+    },
+    "start": {
+      "title": "Share this club",
+      "text": "The folder holds no club yet. The data of this computer goes into it; the other computers take part afterwards.",
+      "newKey": "New backup key (at least {0} characters)",
+      "repeat": "Repeat the key",
+      "keyHint": "It encrypts the data in the folder and your backups. Write it down: without it nobody can open them.",
+      "hasKey": "The data is encrypted with your backup key. You need it on the other computers.",
+      "differ": "The two keys differ.",
+      "do": "Share"
+    },
+    "join": {
+      "title": "Take part in this club",
+      "text": "The club's data lies in the folder. {0} wrote it last on {1}.",
+      "keyHint": "The backup key of the computer that shares the club.",
+      "do": "Take part",
+      "sure": "The data on this computer is replaced by the data in the folder. If you have entered anything here, it is backed up first."
+    },
+    "now": {
+      "title": "Shared folder",
+      "working": "This computer works. Changes reach the folder after a few minutes and when Vereinsheim is closed.",
+      "reading": "This computer only reads at the moment.",
+      "state": "The data in the folder was written by {0} on {1}.",
+      "waiting": "{n} document has not arrived in the folder yet. | {n} documents have not arrived in the folder yet."
+    },
+    "newKey": {
+      "title": "The backup key does not fit",
+      "text": "The data in the folder was written with another backup key than the one on this computer, for example because it was changed on another computer. Enter that key here.",
+      "do": "Open the data"
+    },
+    "change": {
+      "title": "Settings"
+    },
+    "leave": {
+      "title": "Stop sharing",
+      "text": "This computer keeps its data and goes on alone. The folder stays as it is for the others.",
+      "do": "Stop sharing",
+      "sure": "What you change here afterwards no longer reaches the others.",
+      "sureUnwritten": "The last changes are not in the folder. The others will not get them, and they go on seeing this computer at work until one of them takes over."
+    },
+    "note": {
+      "setUp": "A shared folder is chosen but not set up yet.",
+      "busy": "Only reading here: {0} has been working since {1}.",
+      "stale": "Only reading here: {0} began to work on {1} and was last heard of on {2}. Perhaps it was switched off without closing Vereinsheim.",
+      "free": "Only reading here. Nobody else is working at the moment.",
+      "offline": "Only reading here: the shared folder cannot be reached. Is the network drive connected?",
+      "arriving": "Only reading here: newer data is still on its way into the folder. It continues by itself once it is there. If nothing arrives for half an hour, Vereinsheim stops waiting.",
+      "conflict": "There are two versions of the data, because two computers changed something without knowing of each other. Choose which one counts. The other is backed up on the computer where it was made, as soon as that one takes over the chosen version.",
+      "key": "Only reading here: the newest data in the folder does not open with the backup key of this computer.",
+      "too_new": "Only reading here: the newest data in the folder comes from a newer version of Vereinsheim. Install it here too.",
+      "empty": "Only reading here: the club's data is no longer in the shared folder.",
+      "unreachable": "The shared folder cannot be reached. You can go on working; the changes go there once it is back.",
+      "replaced": "Newer data from {0} was taken over.",
+      "clock": "The clocks of the two computers differ, so the times are not exact.",
+      "damaged": "Only reading here: the newest data in the folder is damaged. Open Vereinsheim on the computer that wrote it: it writes the data again after the next change. Or use the data of this computer.",
+      "unsent": "{n} document cannot be written into the folder. The other computers do not have it: | {n} documents cannot be written into the folder. The other computers do not have them:"
+    },
+    "ask": {
+      "busy": "If somebody is entering something on {0} right now, there will be two versions of the data, and only one of them can count.",
+      "offline": "If somebody works on another computer meanwhile, there will be two versions of the data, and only one of them can count.",
+      "arriving": "What is still on its way is missing here then. There will be two versions of the data, and only one of them can count.",
+      "empty": "The data of this computer is written into the folder again. Check first that it is the right folder."
+    },
+    "choice": {
+      "own": "This computer ({0})",
+      "changed": "Last changed on {0}",
+      "written": "Written on {0}",
+      "use": "Use this one",
+      "yes": "Yes, this one counts",
+      "sureOwn": "What was entered in the other version since they parted no longer counts.",
+      "sureOther": "What was entered here since then no longer counts; the data of {0} takes its place.",
+      "changes": "{n} change since the last common version, on {at} | {n} changes since the last common version, the newest on {at}",
+      "useOwn": "Use the data of this computer",
+      "key": "Backup key of the other version",
+      "sureUnread": "What {0} wrote on {1} and cannot be read here no longer counts. It is backed up on that computer as soon as it takes over this one's data."
+    },
+    "running": {
+      "start": "The data goes into the folder. This may take a while …",
+      "join": "The club's data is being taken over. This may take a while …",
+      "take": "Getting the newest data …",
+      "release": "The last changes go into the folder …",
+      "choose": "The chosen data is being taken over …",
+      "documents": "The documents in the folder are being written anew …",
+      "leave": "The last changes go into the folder …"
+    },
+    "held": {
+      "arriving": "Something new is arriving in the shared folder. Your changes go there once it is complete.",
+      "key": "The newest data in the shared folder ({0}) does not open with the backup key of this computer. You can go on working, but your changes stay on this computer for now.",
+      "too_new": "The newest data in the shared folder ({0}) comes from a newer version of Vereinsheim. Install it here too. Until then your changes stay on this computer.",
+      "damaged": "The newest data in the shared folder ({0}) is damaged. You can go on working, but your changes stay on this computer for now."
     }
   }
 }

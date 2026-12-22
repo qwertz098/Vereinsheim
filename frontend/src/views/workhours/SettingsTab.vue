@@ -8,6 +8,7 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { fromMinor, toMinor } from "../../money";
+import { look } from "../../theme";
 import { hm, parseHours } from "./hours";
 import type { WorkSettings } from "./types";
 
@@ -78,12 +79,12 @@ const save = () =>
       <input v-model="form.rate" inputmode="decimal" required :aria-invalid="rate === null" />
     </label>
     <p class="muted small">{{ current.fees ? t("workhours.settings.rateHint") : t("workhours.settings.noFees") }}</p>
-    <h2>{{ t("workhours.settings.link") }}</h2>
-    <div class="fields">
+    <h2 v-if="!look.local">{{ t("workhours.settings.link") }}</h2>
+    <div v-if="!look.local" class="fields">
       <label class="field"><span>{{ t("workhours.settings.cancelHours") }}</span><input v-model.number="form.cancel_hours" type="number" min="0" max="720" required /></label>
       <label class="field"><span>{{ t("workhours.settings.linkDays") }}</span><input v-model.number="form.link_days" type="number" min="1" max="1825" required /></label>
     </div>
-    <label class="check"><input v-model="form.report_hours" type="checkbox" /> {{ t("workhours.settings.report") }}</label>
+    <label v-if="!look.local" class="check"><input v-model="form.report_hours" type="checkbox" /> {{ t("workhours.settings.report") }}</label>
     <div class="actions">
       <button type="submit" class="primary" :disabled="busy || bad">{{ t("common.save") }}</button>
       <span v-if="saved" class="muted">{{ t("common.saved") }}</span>

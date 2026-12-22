@@ -13,6 +13,9 @@ restore <file> [--replace]
               existing data only with --replace, which first makes a backup of the current state. Stop the app
               first (docker compose stop app; then docker compose run --rm app python -m app.cli restore …).
               The backup key is asked for (or taken from VH_BACKUP_PASSPHRASE).
+export-documents <file.zip> [de|en]
+              write all documents (applications, receipts, minutes, SEPA files …) decrypted into a zip, with names
+              people can read. The file is NOT encrypted; keep it safe. Works while the app runs.
 test-restore <file>
               check that a backup decrypts, is complete and its database opens; changes nothing.
 """
@@ -29,7 +32,7 @@ from .commands import CommandError
 from .config import ConfigError, settings
 from .i18n import message
 from .migrations import SchemaError
-from .models import AdminUser
+from .models import AdminUser, AuditLog
 
 
 def set_password(login: str) -> int:
@@ -62,35 +65,17 @@ def set_password(login: str) -> int:
 
 
 def rotate_key() -> int:
-    from . import filestore
-    from .models import Application, Member, StoredFile
+    from . import keyrotation
 
     db.open_db(settings().db_path)
-    count = files = 0
-    with db.session(write=True) as s:
-        for m in s.scalars(select(Member).where((Member.iban_enc != "") | (Member.account_enc != "")
-                                                | (Member.prev_iban_enc != "")
-                                                | (Member.amend_before_enc != ""))):
-            m.iban_enc = crypto.reencrypt(m.iban_enc)
-            m.account_enc = crypto.reencrypt(m.account_enc)
-            m.prev_iban_enc = crypto.reencrypt(m.prev_iban_enc)  # the IBAN before a change (amendments.py)
-            m.amend_before_enc = crypto.reencrypt(m.amend_before_enc)
-            count += 1
-        for a in s.scalars(select(Application)):
-            a.data_enc = crypto.reencrypt(a.data_enc)
-            count += 1
-        for row in s.scalars(select(StoredFile).where(StoredFile.encrypted.is_(True))):
-            store = filestore.store_of(row)
-            store.rewrite(row, store.read(row))
-            files += 1
-        from . import messages
-
-        count += messages.reencrypt_settings(s)
-        from . import backup
-
-        count += backup.reencrypt_settings(s)
-    print(f"{count} IBANs, applications, passwords and backup secrets and {files} files encrypted with the first "
-          "key of VH_DATA_KEY. The other keys can be removed now.")
+    done = keyrotation.rotate()
+    print(f"{done.values} IBANs, applications, passwords and backup secrets and {done.files} files encrypted with the "
+          "first key of VH_DATA_KEY.")
+    if done.unreadable:
+        print(f"{done.unreadable} values or files cannot be read with any key in VH_DATA_KEY and stay as they are. "
+              "Keep the other keys, and add the missing one behind them if you still have it.")
+        return 1
+    print("The other keys can be removed now.")
     return 0
 
 
@@ -108,6 +93,24 @@ def make_backup() -> int:
     db.open_db(settings().db_path)
     result = backup.start_job("backup", lambda: backup.run_backup("manual", push=True), wait=True)
     print(message(result.code, "en", *result.args))
+    return 0 if result.ok else 1
+
+
+def export_documents(file: str, lang: str) -> int:
+    from . import backup
+
+    out = Path(file).resolve()
+    if out.exists():
+        print(f"{file} exists already.", file=sys.stderr)
+        return 1
+    if not out.parent.is_dir():
+        print(f"There is no folder {out.parent}.", file=sys.stderr)
+        return 1
+    db.open_db(settings().db_path)
+    with db.session(write=True) as s:  # like the download in the app
+        s.add(AuditLog(actor="cli", command="backup_download_documents", detail='{"fields": []}'))
+    result = backup.start_job("download", lambda: backup.write_documents(out, lang), wait=True)
+    print(message(result.code, lang, *result.args))
     return 0 if result.ok else 1
 
 
@@ -172,6 +175,8 @@ def main(argv: list[str]) -> int:
             return rotate_key()
         if argv == ["backup"]:
             return make_backup()
+        if len(argv) in (2, 3) and argv[0] == "export-documents" and argv[2:] in ([], ["de"], ["en"]):
+            return export_documents(argv[1], "".join(argv[2:]) or "en")
         if len(argv) == 2 and argv[0] == "test-restore":
             return test_restore(argv[1])
         if len(argv) in (2, 3) and argv[0] == "restore" and argv[2:] in ([], ["--replace"]):

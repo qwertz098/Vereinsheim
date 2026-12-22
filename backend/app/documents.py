@@ -111,7 +111,7 @@ def _evidence(lang: str, at: str, link_id: int | None) -> list[pdfs.Row]:
 def store(s: Session, member: Member, kind: DocumentKind, rendered: pdfs.Rendered, *, left_on: str | None = None,
           link_id: int | None = None, submit_hash: str | None = None) -> MemberDocument:
     name = f"{kind}-{member.member_no or member.id}-{today().isoformat()}.pdf"
-    stored = filestore.store().save(s, name, "application/pdf", rendered.data, encrypt=True,
+    stored = filestore.store().save(s, name, "application/pdf", rendered.data,
                                     owner=f"member:{member.id}")
     doc = MemberDocument(member_id=member.id, kind=kind, file_id=stored.id, left_on=left_on, link_id=link_id,
                          submit_hash=submit_hash, transliterated=rendered.transliterated)

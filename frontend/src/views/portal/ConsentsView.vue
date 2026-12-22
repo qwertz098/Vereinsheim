@@ -11,7 +11,7 @@ import { useAction, vReveal } from "../../composables";
 import { formatDay } from "../../dates";
 import { LOCALES } from "../../i18n";
 import { can } from "../../session";
-import { publicBase } from "../../theme";
+import { look, publicBase } from "../../theme";
 
 interface Text {
   id: number;
@@ -216,8 +216,8 @@ onMounted(() => run(load));
             </tr>
           </tbody>
         </table>
-        <div class="actions"><button class="primary" type="button" :disabled="!chosen.size || busy" @click="makeLinks">{{ t("consents.makeLinks", [chosen.size]) }}</button></div>
-        <p class="muted">{{ t("consents.linksHint") }}</p>
+        <div v-if="!look.local" class="actions"><button class="primary" type="button" :disabled="!chosen.size || busy" @click="makeLinks">{{ t("consents.makeLinks", [chosen.size]) }}</button></div>
+        <p v-if="!look.local" class="muted">{{ t("consents.linksHint") }}</p>
       </template>
       <div v-if="made.length" class="note ok stack">
         <p>{{ t("consents.linksMade") }}</p>

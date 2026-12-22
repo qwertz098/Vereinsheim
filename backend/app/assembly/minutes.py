@@ -104,7 +104,7 @@ def assembly_minutes_sign(ctx: Context, p: SignIn) -> MeetingFull:
         lang = ctx.lang
         data = pdfs.render(papers.minutes(s, m, lang, final=True)).data
         name = f"{message('asm_file_minutes', lang)}-{m.day}.pdf"
-        stored = filestore.store().save(s, name, "application/pdf", data, True, f"asm_meeting:{m.id}")
+        stored = filestore.store().save(s, name, "application/pdf", data, f"asm_meeting:{m.id}")
         m.file_id, m.locked_at = stored.id, utcnow()
     s.flush()
     return full(s, m)

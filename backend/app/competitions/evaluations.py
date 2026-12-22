@@ -470,7 +470,7 @@ def download_job(run_: worker.Run) -> Iterator[worker.Step]:
         row = s.get(CompDownload, run_.target_id)
         if row is None:  # cleaned up meanwhile
             return
-        stored = filestore.store().save(s, name, media, content, encrypt=True, owner=f"comp_download:{row.id}",
+        stored = filestore.store().save(s, name, media, content, owner=f"comp_download:{row.id}",
                                         temporary=True)
         row.file_id = stored.id
 

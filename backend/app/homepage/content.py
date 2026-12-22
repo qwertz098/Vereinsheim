@@ -200,10 +200,9 @@ def add_photo(s: Session, p: PhotoUpload, uploaded_by: str, uploader_member_id: 
             raise CommandError("hp_quota_photos", 409, MAX_PHOTOS_PER_POST)
     large, thumb = images.web_photo(images.raw_from_data_url(p.large))
     store = filestore.store()
-    # Photos are made for the public website: stored as they are (not encrypted); what is served is decided by
-    # consent and use (paths.shown_ids).
-    f_large = store.save(s, "photo.jpg", large.media_type, large.data, False, "hp_photo")
-    f_thumb = store.save(s, "thumb.jpg", thumb.media_type, thumb.data, False, "hp_photo")
+    # what is served is decided by consent and use (paths.shown_ids)
+    f_large = store.save(s, "photo.jpg", large.media_type, large.data, "hp_photo")
+    f_thumb = store.save(s, "thumb.jpg", thumb.media_type, thumb.data, "hp_photo")
     sort = (s.scalar(select(func.max(HpPhoto.sort)).where(HpPhoto.post_id == p.post_id)) or 0) + 1 \
         if p.post_id else 0
     photo = HpPhoto(post_id=p.post_id, file_id=f_large.id, thumb_file_id=f_thumb.id, width=large.width,
@@ -439,7 +438,7 @@ def set_attachment(s: Session, e: HpEvent, data_url: str, name: str) -> None:
         else:
             raise CommandError("hp_bad_attachment", 400)
         stem = slugify(re.sub(r"\.[A-Za-z0-9]{1,5}$", "", name)) if name else "attachment"
-        f = filestore.store().save(s, f"{stem}.{ext}", media_type, data, False, f"hp_event:{e.id}")
+        f = filestore.store().save(s, f"{stem}.{ext}", media_type, data, f"hp_event:{e.id}")
         e.attachment_file_id = f.id
     else:
         e.attachment_file_id = None

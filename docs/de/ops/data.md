@@ -12,7 +12,7 @@
 
 ## Der Datenschlüssel
 
-`VH_DATA_KEY` verschlüsselt IBANs, wartende Anmeldungen, gespeicherte Passwörter (Mailserver, WhatsApp-Token) und Dateien mit persönlichen Daten (Fernet). Ohne ihn startet die App nicht, außer im Entwicklungsmodus. Eine Kopie außerhalb des Servers aufbewahren, z. B. im Passwortmanager des Vereins, getrennt von den Sicherungen.
+`VH_DATA_KEY` verschlüsselt IBANs, wartende Anmeldungen, gespeicherte Passwörter (Mailserver, WhatsApp-Token) und jede gespeicherte Datei: Anträge, Belege, Protokolle, SEPA-Dateien, Bilder (Fernet). *Einstellungen › Sicherung › Unterlagen auf dem Server* schaltet die Verschlüsselung der Dateien aus; alles andere bleibt verschlüsselt. Namen, Anschriften und die übrigen Eingaben liegen unverschlüsselt in der Datenbank, und der Schlüssel liegt auf demselben Server. Die Verschlüsselung der Dateien schützt ein kopiertes Volume oder eine Sicherung, nicht einen übernommenen Server: Zusätzlich die Festplatte des Servers verschlüsseln (LUKS). Ohne ihn startet die App nicht, außer im Entwicklungsmodus. Eine Kopie außerhalb des Servers aufbewahren, z. B. im Passwortmanager des Vereins, getrennt von den Sicherungen.
 
 **Schlüssel wechseln:**
 
@@ -39,6 +39,14 @@ Jetzt sichern und eine Sicherung prüfen (die App läuft weiter; Sicherungen lie
 ```sh
 docker compose exec app python -m app.cli backup
 docker compose exec app python -m app.cli test-restore /data/backups/<name>.vhbak
+```
+
+Alle Unterlagen entschlüsselt und mit lesbaren Namen herausholen (nicht verschlüsselt: die ZIP-Datei sicher aufbewahren):
+
+```sh
+docker compose exec app python -m app.cli export-documents /data/unterlagen.zip de
+docker compose cp app:/data/unterlagen.zip .
+docker compose exec app rm /data/unterlagen.zip
 ```
 
 Eine Sicherungsdatei aus dem aktuellen Ordner des Servers zurückspielen. Vorher die App anhalten:
