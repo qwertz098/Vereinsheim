@@ -2,7 +2,8 @@
 without a link nothing here does anything, and Vereinsheim works in full.
 
 The file in the data folder (`filestore.py`) always stays the original. Docs gets a readable copy of the kinds the board
-switched on, so they can be found by their text; it keeps copies unencrypted, which is why each kind is chosen. SEPA files, bank statements, pictures and prepared downloads are never sent.
+switched on, so they can be found by their text; it keeps copies unencrypted, which is why each kind is chosen. SEPA
+files, bank statements, pictures and prepared downloads are never sent.
 
 - `schema.py`, `models.py`: the table `docs_copy` (one row per copy; part of migration 1 until the first release)
 - `kinds.py`: the kinds of documents, where they are referenced, what they are called, who may open them and where
