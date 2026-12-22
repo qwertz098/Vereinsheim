@@ -216,11 +216,11 @@ onMounted(() => run(load));
       <h2>{{ t("consents.missingTitle") }}</h2>
       <p>{{ t("consents.summary", [overview.complete, overview.members]) }}</p>
       <template v-if="overview.missing.length">
-        <label class="check"><input type="checkbox" :checked="chosen.size === overview.missing.length" @change="toggleAll(($event.target as HTMLInputElement).checked)" /> {{ t("consents.all") }}</label>
+        <label v-if="!look.local" class="check"><input type="checkbox" :checked="chosen.size === overview.missing.length" @change="toggleAll(($event.target as HTMLInputElement).checked)" /> {{ t("consents.all") }}</label>
         <table class="list">
           <tbody>
             <tr v-for="m in overview.missing" :key="m.member_id">
-              <td><input type="checkbox" :checked="chosen.has(m.member_id)" :aria-label="`${m.first_name} ${m.last_name}`" @change="chosen.has(m.member_id) ? chosen.delete(m.member_id) : chosen.add(m.member_id)" /></td>
+              <td v-if="!look.local"><input type="checkbox" :checked="chosen.has(m.member_id)" :aria-label="`${m.first_name} ${m.last_name}`" @change="chosen.has(m.member_id) ? chosen.delete(m.member_id) : chosen.add(m.member_id)" /></td>
               <td class="name"><RouterLink :to="{ name: 'member', params: { id: m.member_id } }">{{ m.last_name }}, {{ m.first_name }}</RouterLink></td>
               <td>
                 <span v-if="m.topics.length">{{ t("consents.open") }}: {{ named(m.topics) }}</span>

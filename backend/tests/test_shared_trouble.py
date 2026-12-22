@@ -646,9 +646,10 @@ def test_names_are_compared_like_every_system_writes_them(tmp_path):
 
 
 def test_what_members_handed_in_is_readable_unless_switched_off(two, shared):
-    """Applications, declarations and proofs of qualifications: the club's choice, named by day, kind and person."""
+    """Applications, declarations and proofs of qualifications: the club's choice, named by day, kind and person.
+    What the club typed (a qualification called like one of our own words) stays as it is."""
     a, _ = two
-    now = "2026-03-12T09:00:00Z"
+    now = "2026-03-11T23:30:00Z"  # already the 12th where the club is
     member = a.add("Anna")
     locations = {}
     for owner in ("member", "cp_declaration", "qual_record"):
@@ -658,12 +659,12 @@ def test_what_members_handed_in_is_readable_unless_switched_off(two, shared):
         s.add(MemberDocument(member_id=member, kind="application", file_id=file, created_at=now))
         s.add(CpDeclaration(id=1, member_id=member, year=2026, declared_on="2026-01-07", recorded_by="x",
                             recorded_at=now))
-        s.add(QualType(id=901, name="Rettungsschein", created_at=now))
+        s.add(QualType(id=901, name="declaration", created_at=now))
         s.flush()
         s.add(QualRecord(id=1, member_id=member, type_id=901, obtained_on="2025-06-01", created_at=now,
                          updated_at=now))
     a.look(later=5)
-    assert files(shared) == ["2025/Qualifications/2025-06-01 Rettungsschein Anna Kern.pdf",
+    assert files(shared) == ["2025/Qualifications/2025-06-01 declaration Anna Kern.pdf",
                              "2026/Coaches/2026-01-07 Declaration 2026 Anna Kern.pdf",
                              "2026/Members/2026-03-12 Application Anna Kern.pdf"]
     a.ask("", computer="Kasse", readable=False)

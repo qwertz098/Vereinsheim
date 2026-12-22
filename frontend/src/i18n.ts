@@ -95,12 +95,13 @@ async function loadDesktop(locale: Locale): Promise<void> {
 }
 
 /** The desktop app: where a text speaks of a server, of links or of accounts, <language>-desktop.json says it
- * otherwise. */
+ * otherwise. What did not load is asked for again the next time. */
 export async function setDesktop(on: boolean): Promise<void> {
-  if (on === desktop) return;
-  desktop = on;
   const loaded = Object.keys(parts) as Locale[];
-  loaded.forEach(put);
+  if (on !== desktop) {
+    desktop = on;
+    loaded.forEach(put);
+  }
   await Promise.all(loaded.map(loadDesktop));
 }
 

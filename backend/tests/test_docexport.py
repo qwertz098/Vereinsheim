@@ -281,3 +281,17 @@ def test_the_preview_of_a_picture_stays_out(admin, tmp_path):
 
 def test_names_show_no_other_order():
     assert filenames.clean("rechnung\u202egpj.exe") == "rechnunggpj.exe"
+
+
+def test_the_zip_uses_the_clubs_day_and_leaves_the_clubs_words_alone(admin, tmp_path):
+    admin.patch("/api/v1/club/modules", json={"homepage": True})
+    ok(admin.post("/api/v1/homepage/events", json={
+        "title": "receipt", "start_date": "2026-07-01", "attachment": data_url(PDF, "application/pdf"),
+        "attachment_name": "Plan.pdf"}))
+    late = stored("fee_run:99", "sepa.xml", b"<a/>")
+    with db.session(write=True) as s:
+        s.get(StoredFile, late).created_at = "2026-12-31T23:30:00+00:00"  # already the new year in the club
+    docexport.write(tmp_path / "x.zip", settings().db_path, settings().data_dir / "files", "de")
+    found = names(unpacked((tmp_path / "x.zip").read_bytes()))
+    assert "2027/SEPA-Dateien/2027-01-01 sepa.xml" in found
+    assert any(n.startswith("2026/Termine/2026-07-01 receipt") for n in found), found

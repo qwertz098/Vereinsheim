@@ -39,7 +39,7 @@ def follow_setting() -> None:
     tries = 0
     try:
         while True:
-            with backup._folder_lock(patience=0):
+            with backup._folder_lock(patience=1.0):  # the hourly clean-up has it only for a moment
                 with db.session() as s:
                     filestore.store().tidy(s)  # what an earlier run, stopped half-way, left
                     if todo is None:

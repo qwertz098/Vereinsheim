@@ -179,7 +179,7 @@ onMounted(load);
           </div>
         </fieldset>
         <label class="check"><input v-model="form.holiday_closed" type="checkbox" /> {{ t("facilities.holidayClosed", [state || "–"]) }}</label>
-        <label class="check"><input v-model="form.public" type="checkbox" /> {{ t("facilities.publicOccupancy") }}</label>
+        <label v-if="!look.local" class="check"><input v-model="form.public" type="checkbox" /> {{ t("facilities.publicOccupancy") }}</label>
       </template>
       <label class="check"><input v-model="form.active" type="checkbox" /> {{ t("facilities.active") }}</label>
       <label class="field"><span>{{ t("facilities.note") }}</span><textarea v-model="form.note" rows="2" maxlength="2000" /></label>
@@ -195,7 +195,7 @@ onMounted(load);
       </div>
       <p class="muted">
         {{ t(`facilities.facilityKinds.${m.kind}`) }} · {{ t(`facilities.owners.${m.owner}`) }}<template v-if="m.capacity !== null"> · {{ t("facilities.capacityN", [m.capacity]) }}</template><template v-if="m.address"> · {{ m.address }}</template>
-        <template v-if="m.holiday_closed"> · {{ t("facilities.closedInHolidays") }}</template><template v-if="m.public"> · {{ t("facilities.onWebsite") }}</template><template v-if="!m.active"> · {{ t("facilities.inactive") }}</template>
+        <template v-if="m.holiday_closed"> · {{ t("facilities.closedInHolidays") }}</template><template v-if="m.public && !look.local"> · {{ t("facilities.onWebsite") }}</template><template v-if="!m.active"> · {{ t("facilities.inactive") }}</template>
       </p>
       <p v-if="Object.keys(m.hours).length" class="muted small">
         <span v-for="d in 7" :key="d">{{ weekday(d - 1) }} {{ (m.hours[String(d - 1)] ?? []).map((w) => `${w[0]}–${w[1]}`).join(", ") || t("facilities.closed") }}<template v-if="d < 7"> · </template></span>

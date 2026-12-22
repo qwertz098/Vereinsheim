@@ -13,9 +13,12 @@ import sqlite3
 import unicodedata
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from . import filestore
+from .config import settings
 
 # Folder per kind of file (StoredFile.owner before the colon). A test asks that every kind stored has one.
 FOLDERS = {
@@ -42,27 +45,28 @@ _WORDS = {
     "debits": {"de": "Lastschriften", "en": "Direct debits"},
     "transfers": {"de": "Überweisungen Übungsleiter", "en": "Coach transfers"},
 }
-# the day and the words of a name, per kind; the first word may be a key of _WORDS. `:id` is what the file belongs
+_OURS = ("pc_entry", "member", "cp_declaration", "cp_run", "fee_run")  # their first word is one of ours, not the club's
+# the day (or time) and the words of a name, per kind. `:id` is what the file belongs
 # to, `:file` the row of stored_file, `:stem` its own name without the ending
 _QUERIES = {
-    "member": "SELECT substr(d.created_at, 1, 10), d.kind, m.first_name, m.last_name "
+    "member": "SELECT d.created_at, d.kind, m.first_name, m.last_name "
               "FROM member_document d JOIN member m ON m.id = d.member_id WHERE d.file_id = :file",
     "cp_declaration": "SELECT d.declared_on, 'declaration', d.year, m.first_name, m.last_name "
                       "FROM cp_declaration d LEFT JOIN member m ON m.id = d.member_id WHERE d.id = :id",
-    "cp_run": "SELECT coalesce(pay_on, substr(created_at, 1, 10)), 'transfers', period_start, period_end "
+    "cp_run": "SELECT coalesce(pay_on, created_at), 'transfers', period_start, period_end "
               "FROM cp_run WHERE id = :id",
-    "fee_run": "SELECT coalesce(collection_date, substr(created_at, 1, 10)), 'debits', period_start, period_end "
+    "fee_run": "SELECT coalesce(collection_date, created_at), 'debits', period_start, period_end "
                "FROM fee_run WHERE id = :id",
     "qual_record": "SELECT r.obtained_on, t.name, m.first_name, m.last_name FROM qual_record r "
                    "JOIN qual_type t ON t.id = r.type_id JOIN member m ON m.id = r.member_id WHERE r.id = :id",
     "pc_entry": "SELECT day, 'receipt', label, text FROM pc_entry WHERE id = :id",
     "asm_meeting": "SELECT day, title, :stem FROM asm_meeting WHERE id = :id",
     "don_receipt": "SELECT issued_on, :stem, donor_name FROM don_receipt WHERE id = :id",
-    "hp_photo": "SELECT coalesce(b.post_date, substr(p.created_at, 1, 10)), b.title, p.caption, "
+    "hp_photo": "SELECT coalesce(b.post_date, p.created_at), b.title, p.caption, "
                 "CASE WHEN b.title IS NULL AND p.caption = '' THEN p.id END FROM hp_photo p "
                 "LEFT JOIN hp_post b ON b.id = p.post_id WHERE p.id = :id",
     "hp_event": "SELECT start_date, title, :stem FROM hp_event WHERE id = :id",
-    "tr_exercise": "SELECT substr(created_at, 1, 10), title FROM tr_exercise WHERE id = :id",
+    "tr_exercise": "SELECT created_at, title FROM tr_exercise WHERE id = :id",
 }
 
 
@@ -103,6 +107,14 @@ def clean(text: str) -> str:
     return text.rstrip(". ")
 
 
+def _day(value: str) -> str:
+    """The club's day of a time that is kept in UTC; a day stays as it is."""
+    if len(value) <= 10:
+        return value
+    at = datetime.fromisoformat(value)
+    return (at if at.tzinfo else at.replace(tzinfo=UTC)).astimezone(ZoneInfo(settings().timezone)).date().isoformat()
+
+
 def readable(conn: sqlite3.Connection, row: Row, lang: str) -> str:
     """The path of a file for people, with `/` between the folders."""
     stem, ending = Path(row.name).stem, Path(row.name).suffix.lower()
@@ -110,8 +122,9 @@ def readable(conn: sqlite3.Connection, row: Row, lang: str) -> str:
     found = conn.execute(query, {"id": row.owner.partition(":")[2], "file": row.id, "stem": stem}).fetchone() \
         if query else None
     day, *words = found or (None, stem)
-    day = day or row.created_at[:10]
-    named = [_WORDS[w][lang] if n == 0 and w in _WORDS else str(w) for n, w in enumerate(words) if w]
+    day = _day(day or row.created_at)
+    ours = found is not None and row.kind in _OURS  # a word the club typed stays as it is
+    named = [_WORDS[w][lang] if n == 0 and ours and w in _WORDS else str(w) for n, w in enumerate(words) if w]
     return f"{day[:4]}/{FOLDERS.get(row.kind, OTHER)[lang]}/{clean(' '.join([day, *named]))}{clean(ending)}"
 
 

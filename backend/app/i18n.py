@@ -116,6 +116,9 @@ MESSAGES: dict[str, dict[str, str]] = {
     "setup_value_left_out": {"en": "Left out: {0}", "de": "Ausgelassen: {0}"},
     "setup_unknown_module": {
         "en": "Unknown module, left out (known: {0}).", "de": "Unbekanntes Modul, ausgelassen (bekannt: {0})."},
+    "setup_not_here": {
+        "en": "Not in this app: it needs Vereinsheim on a server. Left out.",
+        "de": "Nicht in dieser App: Das braucht Vereinsheim auf einem Server. Ausgelassen."},
     "setup_not_bool": {
         "en": "Expected true or false; left out.",
         "de": "Hier gehört true oder false hin; ausgelassen."},

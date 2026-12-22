@@ -451,15 +451,14 @@ def write_api(commands) -> list[str]:
 
 def write_files(commands) -> None:
     """Downloads per language: the AI prompt, the setup file schema, the member list templates; openapi.json."""
-    from app import setup_prompt
+    from app import setup, setup_prompt
 
     for lang in LANGS:
         files = SRC / lang / "files"
         files.mkdir(parents=True, exist_ok=True)
         (files / f"vereinsheim-setup-prompt-{lang}.txt").write_text(setup_prompt.prompt(lang), encoding="utf-8")
         ctx = commands.Context(session=None, actor="docs", lang=lang)  # type: ignore[arg-type]
-        schema = commands.REGISTRY["setup_schema"]
-        result = schema.handler(ctx, schema.input())
+        result = setup.schema_file()  # not the command: it asks the settings, which need the data key
         (files / result.filename).write_bytes(result.content)
         template = commands.REGISTRY["member_import_template"]
         for fmt in ("xlsx", "csv"):

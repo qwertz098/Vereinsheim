@@ -69,6 +69,11 @@ watch([() => route.params.doc, locale], load, { immediate: true });
   .print {
     display: none;
   }
+  .terms {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
 }
 .terms-text {
   overflow-wrap: anywhere;
