@@ -9,6 +9,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "All 253 accesses are in use. Delete one that is no longer needed.",
         "de": "Alle 253 Zugänge sind vergeben. Bitte einen löschen, der nicht mehr gebraucht wird.",
     },
+    "vpn_has_account": {
+        "en": "This access has an account already. Invite the other person with a code of their own.",
+        "de": "Dieser Zugang hat schon ein Konto. Die andere Person bitte mit einem eigenen Code einladen.",
+    },
     "vpn_key_unreadable": {
         "en": "The VPN's own key cannot be read: VH_DATA_KEY does not fit the data.",
         "de": "Der Schlüssel des VPN lässt sich nicht lesen: VH_DATA_KEY passt nicht zu den Daten.",

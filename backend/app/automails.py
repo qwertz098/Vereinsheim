@@ -20,14 +20,14 @@ from pydantic import BaseModel
 from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from . import messages, modules, owntexts, worker
+from . import demoguard, messages, modules, owntexts, worker
 from . import settings as club_settings
 from .archive import on_daily
 from .commands import CommandError, Context, command
 from .config import settings
 from .dates import age_on, parse, today
 from .i18n import LANGUAGES, message
-from .models import Job, Member, Message, MessageRecipient, utcnow
+from .models import Job, Member, Message, MessageRecipient, MessageSignature, utcnow
 from .schemas import Empty, In, Out
 from .shared import core as shared
 
@@ -166,7 +166,8 @@ def _of(ref: str) -> ColumnElement[bool]:
     return MessageRecipient.mail_ref.between(f"{ref}:", f"{ref}:~")
 
 
-def queue(ctx: Context, ref: str, log: str, people: list[tuple[To, int]]) -> int:
+def queue(ctx: Context, ref: str, log: str, people: list[tuple[To, int]], *,
+          signature: str = "") -> int:
     """One e-mail per person: `ref` names the builder, the number what it is about; `log`: the code of the text the
     message log shows as the subject. Who is still to get the same e-mail from a job at work gets no second one; what
     an ended job left unsent is replaced by this one. Returns how many were queued."""
@@ -182,6 +183,12 @@ def queue(ctx: Context, ref: str, log: str, people: list[tuple[To, int]]) -> int
         for r in waiting.get(f"{ref}:{i}", []):
             if r.status == "pending":
                 r.status, r.error = "skipped", "asked_again"
+    refs = {f"{ref}:{i}" for _, i in people}
+    for r in s.scalars(select(MessageRecipient).join(  # signed on screen and failed or cut off: this one instead
+            MessageSignature, MessageSignature.recipient_id == MessageRecipient.id).where(_of(ref))).all():
+        if r.mail_ref in refs:
+            r.status, r.error = "skipped", "asked_again"
+            messages.drop_signature(s, r.id)
     msg = Message(created_by=ctx.actor, audience_kind="members",
                   **messages.named([(to.member_id, to.name) for to, _ in people]), channels="email",
                   subject=log, body="automail_log_body",  # codes: shown in the reader's language
@@ -189,10 +196,14 @@ def queue(ctx: Context, ref: str, log: str, people: list[tuple[To, int]]) -> int
     s.add(msg)
     s.flush()
     for to, ident in people:
-        s.add(MessageRecipient(
+        r = MessageRecipient(
             message_id=msg.id, member_id=to.member_id, contact_id=to.contact_id, name=to.name, about=to.about,
             channel="email", address=to.email, lang=to.lang if to.lang in LANGUAGES else ctx.lang, status="pending",
-            people=json.dumps([to.key] if to.key else []), as_member=to.key.startswith("m"), mail_ref=f"{ref}:{ident}"))
+            people=json.dumps([to.key] if to.key else []), as_member=to.key.startswith("m"), mail_ref=f"{ref}:{ident}")
+        s.add(r)
+        if signature and not demoguard.active():  # signed on screen, encrypted; the demo sends nothing
+            s.flush()
+            s.add(MessageSignature(recipient_id=r.id, signature_enc=signature))
     s.flush()
     messages.start_job(ctx, msg)
     return len(people)

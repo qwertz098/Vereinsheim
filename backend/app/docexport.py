@@ -77,7 +77,7 @@ def write(out_path: Path, db_file: Path, files: Path, lang: str,
                     how = zipfile.ZIP_STORED if Path(path).suffix in PACKED else zipfile.ZIP_DEFLATED
                     z.writestr(path, content, how)
                     done.files += 1
-                    table.writerow([sheets.defuse(path), row.created_at[:10], len(content), row.sha256])
+                    table.writerow([sheets.defuse(path), filenames.day_of(row.created_at), len(content), row.sha256])
                 if progress:
                     progress(n, len(found))
             z.writestr("index.csv", index.getvalue().encode())

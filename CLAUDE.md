@@ -154,8 +154,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   received, accepted), `consents.py` (requests by hand and by the daily round `ask_about_new_texts`), `cancellation.py`.
   Register a kind with `automails.register` (its switch, builder, reason not to send); `send_left` sends at every start
   and night what a job left. Links are made when the e-mail goes out. What is written to somebody who is no member goes with the sign-up (`forget`).
-- **Confirmation of membership:** `app/membership_letter.py` (no module, no table: made anew each time, never stored):
-  PDF and e-mail on the member (right "members"), `my_proof` in the members' area (setting `proof`).
+- **Confirmation of membership:** `app/membership_letter.py` (no module: made anew each time, never stored):
+  PDF and e-mail on the member (right "members"), signed on screen if wanted (table `message_signature` until sent, a day at most; `messages.RECIPIENT` tells a mail builder whose e-mail it makes), `my_proof` in the members' area (setting `proof`).
 - **Desktop app:** one computer, no Docker (`VH_LOCAL`, set only by the app itself). `desktop/` is the Tauri window
   (`src-tauri/src/main.rs` window, menu, links, downloads; `server.rs` the child process), `backend/app/desktop.py`
   the process it starts (JSON lines on stdout, ends when stdin closes), `local.py` who gets in (one-time ticket,
@@ -218,9 +218,10 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   original always stays in `filestore`. No module knows of it: a thread (`sync.py`) compares the tables named in
   `kinds.py` with `docs_copy`. **A new module that stores documents people look for gets a `Kind` there** (its download
   command decides who finds it, `search.py`, and gives the path; the web app's name for it, `privacy/texts.DOCS_KINDS`).
-  Never SEPA files or statements. Only Vereinsheim calls Docs, never the other way round; people read in Docs itself only
-  through a group that Docs' administrators gave the right (`client.let_groups_read`). After a restore the link is paused
-  (`core.after_restore`). `compose.docs.yaml` is the shared network; the value of `VH_UNTRUSTED_NETS` there and in
+  Never SEPA files or statements. `reading.py` lets Docs read a receipt before it is booked (`/files/inspect`, stores
+  nothing; right "receipts.read" in `/me` only): suggestions, never values taken unseen. Only Vereinsheim calls
+  Docs, never the other way round; people read in Docs itself only through a group that Docs' administrators gave the
+  right (`client.let_groups_read`). After a restore the link is paused (`core.after_restore`). `compose.docs.yaml` is the shared network; the value of `VH_UNTRUSTED_NETS` there and in
   `compose.mail.yaml` stays the same line.
 - **VPN:** `backend/app/vpn/` (optional, no module; tag "vpn", board only; table `vpn_device`, a migration of its own),
   `vpn/` the container (WireGuard, CoreDNS, nftables), `compose.vpn.yaml`. The app writes `/vpn/config/wg0.conf`, the container

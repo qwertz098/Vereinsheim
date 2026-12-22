@@ -122,6 +122,12 @@ const percent = computed(() => {
   return j && j.total ? Math.min(100, Math.round((j.done / j.total) * 100)) : null;
 });
 
+// What the last job said, beside the buttons. "No key yet" of a night before is over once a key is set.
+const jobNote = computed(() => {
+  const r = job.value?.result;
+  return r && !(r.code === "backup_no_key" && view.value?.settings.has_key) ? r : null;
+});
+
 async function load(): Promise<void> {
   const v = await api.get<Overview>("/backup");
   view.value = v;
@@ -349,7 +355,7 @@ onBeforeUnmount(() => {
         <span>{{ t(`backup.phase.${job.phase || "start"}`) }}<template v-if="percent !== null"> · {{ percent }} %</template></span>
         <progress :value="percent ?? undefined" max="100" />
       </div>
-      <p v-else-if="job?.result" class="note" :class="job.result.ok ? 'ok' : 'error'" role="status">{{ job.result.text }}</p>
+      <p v-else-if="jobNote" class="note" :class="jobNote.ok ? 'ok' : 'error'" role="status">{{ jobNote.text }}</p>
       <p v-if="ready" class="note ok">
         {{ t("backup.now.ready") }} <button type="button" class="link" @click="fetchDownload">{{ t("backup.list.download") }}</button>
       </p>

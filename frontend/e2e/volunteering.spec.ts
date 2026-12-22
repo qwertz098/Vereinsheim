@@ -35,6 +35,12 @@ test("a member signs up for a festival shift on the phone, with the family and t
   // Mara cancels: Kim moves up
   await phone.getByLabel("For").first().selectOption({ label: "Mara" });
   await grill.getByRole("button", { name: "Cancel" }).click();
+  // it asks first: a slip of the thumb must not give the place to the next in line
+  await expect(grill.getByRole("alertdialog")).toContainText("Mara: cancel “Sommerfest");
+  await grill.getByRole("button", { name: "Close" }).click();
+  await expect(grill.getByText("Signed up", { exact: true })).toBeVisible();
+  await grill.getByRole("button", { name: "Cancel" }).click();
+  await grill.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
   await phone.getByLabel("For").first().selectOption({ label: "Kim" });
   await expect(grill.getByText("Signed up", { exact: true })).toBeVisible();
   await expectNoOverflow(phone, "the helper page with sign-ups");
@@ -207,6 +213,7 @@ test("the helper page: cancelling when the task is closed, accounts apart, thank
   await expect(phone.getByText("Silvester")).toBeVisible();
   // the task takes no sign-ups any more: the sign-up can still be cancelled
   await phone.getByRole("button", { name: `Cancel for Arno: Ernte ${stamp} · Keller` }).click();
+  await phone.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
   await expect(phone.getByRole("heading", { name: "Your sign-ups" })).toBeHidden();
   // the thanks go with the next report, also a refused one
   const send = async (day: string) => {

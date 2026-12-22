@@ -3,8 +3,9 @@
 // change), and nothing else of the site (only the address /coach, not /coach-sw.js or anything starting with it).
 // Never an API answer: names and attendance stay on the server (decisions 2026-12-21). When a new version of the
 // page arrives, the files of earlier versions are dropped (only those the new page names stay; the rest of the new
-// version is kept as the page loads it). "Remove from this device" unregisters it and deletes its cache
-// (src/coachLink.ts).
+// version is kept as the page loads it). The very first visit is loaded before this worker takes over, so the page
+// then asks it to keep the shell it already has ("keep-shell"); else the page would start offline only from the second
+// visit on. "Remove from this device" unregisters it and deletes its cache (src/coachLink.ts).
 const CACHE = "vh-coach-shell-v1";
 const PAGE = "/coach";
 
@@ -63,4 +64,22 @@ self.addEventListener("fetch", (event) => {
       })),
     );
   }
+});
+
+const KEPT = (path) => path.startsWith("/assets/") || path.startsWith("/icons/") || path === "/favicon.svg";
+
+/** The first visit: the page tells which of its files it has loaded already; they and the page are kept now. */
+self.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type !== "keep-shell") return;
+  const paths = (Array.isArray(data.paths) ? data.paths : []).filter((p) => typeof p === "string" && KEPT(p));
+  event.waitUntil(
+    fetch(PAGE)
+      .then((response) => (response.ok ? keepPage(response) : undefined))
+      .then(() => caches.open(CACHE))
+      .then((cache) => Promise.all(paths.map((path) => cache.match(path).then((hit) => hit || fetch(path).then((response) => {
+        if (response.ok) return cache.put(path, response);
+      })))))
+      .catch(() => undefined), // no network any more: the next visit keeps it
+  );
 });

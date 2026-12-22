@@ -16,6 +16,8 @@ export interface QueuedSave {
   client_key?: string | null;
   start_time?: string;
   end_time?: string;
+  place?: string;
+  note?: string;
   cancelled?: boolean;
   entries: { member_id: number; status: Status | null }[];
 }

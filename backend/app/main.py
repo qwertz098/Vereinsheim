@@ -89,6 +89,7 @@ def load_commands() -> None:
     from .competitions import public as _comp_public  # noqa: F401
     from .competitions import settings as _comp_settings  # noqa: F401
     from .docslink import admin as _docs_admin  # noqa: F401
+    from .docslink import reading as _docs_reading  # noqa: F401
     from .docslink import search as _docs_search  # noqa: F401
     from .donations import admin as _don_admin  # noqa: F401
     from .donations import bank as _don_bank  # noqa: F401

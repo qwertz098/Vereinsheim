@@ -55,6 +55,7 @@ from .models import (
     MemberGroup,
     Message,
     MessageRecipient,
+    MessageSignature,
     PersonalLink,
     SportGroup,
     utcnow,
@@ -616,6 +617,11 @@ def named(people: Iterable[tuple[int | None, str]]) -> dict[str, str]:
             "audience_ids": json.dumps([mid or 0 for mid, _ in rows])}
 
 
+def drop_signature(s: Session, recipient_id: int) -> None:
+    """A signature waiting for this recipient's e-mail (membership_letter.py) is not needed any more."""
+    s.execute(delete(MessageSignature).where(MessageSignature.recipient_id == recipient_id))
+
+
 def forget_member(s: Session, member_id: int) -> None:
     """A member is deleted for good (archive.py): the log forgets them. Recipient rows of the member or of their
     contacts lose name, "for whom" and address (shown as "deleted person"); a name among the chosen members of a
@@ -632,6 +638,7 @@ def forget_member(s: Session, member_id: int) -> None:
     for r in rows:
         if keys & set(json.loads(r.people or "[]")) or r.member_id == member_id or r.contact_id in contact_ids:
             r.name, r.about, r.address = "", "", ""
+            drop_signature(s, r.id)
             touched.add(r.message_id)
     # chosen by id (the name may have changed since): their place in the names goes, whatever it said
     chosen = s.scalars(select(Message).where(Message.audience_kind == "members",
@@ -909,6 +916,9 @@ def message_resume(ctx: Context, p: ResumeIn) -> MessageDetail:
     if unsure and p.unsure == "ask":
         raise CommandError("message_unsure", 409, unsure)
     if unsure:
+        if p.unsure == "skip":  # counted as sent, so no signature waits for it any more
+            s.execute(delete(MessageSignature).where(MessageSignature.recipient_id.in_(
+                select(MessageRecipient.id).where(*sending))))
         s.execute(update(MessageRecipient).where(*sending).values(
             status="pending" if p.unsure == "resend" else "sent", error="" if p.unsure == "resend" else "unsure"))
         if p.unsure == "skip" and m.reminder_level:  # counted as sent, so the reminders count too
@@ -1120,6 +1130,10 @@ class _Claim:
 # more ("" if it may). Registered by the module on import, so this file does not know the modules.
 MailBuilder = Callable[[Session, int, str, str], tuple[str, str, list[tuple[str, str, bytes]]]]
 Withdrawn = Callable[[Session, int], str]
+# `session.info` key: the id of the recipient that builder or `withdrawn` is asked for (what belongs to one e-mail
+# only, like a signature given for it, cannot be found by the number in `mail_ref`)
+RECIPIENT = "message_recipient"
+SIGNATURE_HOURS = 24  # how long a signature given on screen waits for its e-mail
 MAIL_BUILDERS: dict[str, tuple[MailBuilder, Withdrawn]] = {}
 # mail_ref kind -> told once the e-mail was handed over (True) or could not be (False)
 MAIL_DONE: dict[str, Callable[[Session, int, bool], None]] = {}
@@ -1139,6 +1153,7 @@ def _request_withdrawn(s: Session, r: MessageRecipient, purpose: str = "") -> st
     its builder withdraws."""
     if r.mail_ref:
         found = _ref(r.mail_ref)
+        s.info[RECIPIENT] = r.id
         return found[0][1](s, found[1]) if found else "run_cancelled"
     if r.fee_item_id is None:
         return ""
@@ -1177,6 +1192,7 @@ def _claim(run: worker.Run, rid: int, kind: str, fallback_lang: str, club: str) 
         why = still_reaches(s, r, kind) or _request_withdrawn(s, r, purpose)
         if why:
             r.status, r.error = "skipped", why
+            drop_signature(s, rid)
             job.failed += 1
             return None
         unsubscribe = ""
@@ -1197,6 +1213,8 @@ def _result(run: worker.Run, rid: int, status: str, error: str, external: str) -
             r.status, r.error, r.external_id = status, error, external
             if status in ("sent", "demo"):
                 r.sent_at = utcnow()
+            if status != "failed":  # a failed one can be sent again from the log
+                drop_signature(s, rid)
         job = s.get(Job, run.job_id)
         if job is not None:
             if status in ("sent", "demo"):
@@ -1266,6 +1284,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                                                                                 claim.message_id)
                     elif claim.mail_ref and (found := _ref(claim.mail_ref)) is not None:
                         with db.session() as rs:
+                            rs.info[RECIPIENT] = rid
                             own_subject, own_body, files = found[0][0](rs, found[1], claim.lang, claim.name)
                     reason = MAIL_FOOTERS.get(claim.mail_ref.partition(":")[0])
                     why = text_of(reason, claim.lang, club) if reason else \
@@ -1315,6 +1334,26 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
     finally:
         if mailer is not None:
             mailer.close()
+
+
+def signature_too_old(created_at: str) -> bool:
+    """Whether a signature given with a message of that time still counts: what it was given for may have changed."""
+    return created_at < (datetime.now(UTC) - timedelta(hours=SIGNATURE_HOURS)).replace(microsecond=0).isoformat()
+
+
+@worker.housekeeping
+def drop_old_signatures() -> None:
+    """Signatures whose e-mail did not go out in time: gone, and the log says that it has to be signed again."""
+    with db.session(write=True) as s:
+        busy = set(s.scalars(select(Job.target_id).where(Job.kind == "message", Job.finished_at.is_(None))))
+        for r, created_at in s.execute(select(MessageRecipient, Message.created_at).join(
+                MessageSignature, MessageSignature.recipient_id == MessageRecipient.id).join(
+                Message, Message.id == MessageRecipient.message_id)).all():
+            if r.message_id in busy or not signature_too_old(created_at):
+                continue
+            if r.status in ("pending", "failed", "sending"):
+                r.status, r.error = "skipped", "sign_again"
+            drop_signature(s, r.id)
 
 
 @worker.housekeeping

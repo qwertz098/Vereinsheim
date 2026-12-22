@@ -4,6 +4,7 @@ one where it matters (tried against qwertz098/Docs, 2026-12-22)."""
 
 import base64
 import hashlib
+import io
 import itertools
 import json
 import socket
@@ -13,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from cryptography.fernet import Fernet
+from PIL import Image
 from sqlalchemy import select
 
 from app import backup, db, filestore, roles
@@ -45,6 +47,9 @@ class FakeDocs:
         self.readers: bool | None = None
         self.asked: list[dict] = []  # searches
         self.quarantine: list[str] = []
+        self.reads: dict = {"doc_date": "2026-03-12", "amount": 17.96, "currency": "EUR", "correspondent": "REWE"}
+        self.unsure: set[str] = set()
+        self.inspected: list[dict] = []
         self.calls: list[tuple[str, str]] = []
         self.down = False
         self.answers: list = []  # (path part, status, body or None for "stored, but the answer got lost"), used once
@@ -83,6 +88,11 @@ class FakeDocs:
                 items = [{**d, "snippet": f"… {d['data']} …"} for d in items]
             at, limit = int(query["offset"][0]), int(query["limit"][0])
             return 200, {"total": len(items), "items": items[at:at + limit]}
+        if path == "/files/inspect":
+            self.inspected.append(p)
+            read = {"suggestions": {k: {"value": v, "check": "check" if k in self.unsure else "found"}
+                                    for k, v in self.reads.items()}}
+            return 200, {"filename": p["filename"], "check": {"status": "clean", "reasons": []}, "read": read}
         if path == "/documents/upload-base64":
             data = base64.b64decode(p["content_base64"])
             sha = hashlib.sha256(data).hexdigest()
@@ -709,6 +719,161 @@ def test_after_a_restore_the_link_waits_for_the_board(club, docs):
     assert [d["data"] for d in docs.docs.values()] == ["%PDF receipt"]
 
 
+# --- reading a receipt while it is booked -----------------------------------------------------------------------------
+
+def photo() -> str:
+    out = io.BytesIO()
+    Image.new("RGB", (60, 90), "white").save(out, "PNG")
+    return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
+
+
+def read(c, box: int, receipt: str = ""):
+    return c.post(f"{API}/pettycash/receipts/read", json={"box_id": box, "receipt": receipt or photo()})
+
+
+def a_box(**changes) -> int:
+    with db.session(write=True) as s:
+        box = kiosk(s)
+        for k, v in changes.items():
+            setattr(box, k, v)
+        return box.id
+
+
+def reads(c) -> bool:
+    return "receipts.read" in ok(c.get(f"{API}/me"))["rights"]
+
+
+def test_a_receipt_is_read_and_stored_nowhere(club, docs):
+    """Kristian, 2026-12-22 (card): "Belege auslesen"."""
+    box = a_box()
+    ok(connect(club))
+    assert reads(club)
+    assert ok(read(club, box)) == {"day": "2026-03-12", "amount": 1796}
+    sent = docs.inspected[0]
+    assert sent["amounts"] == "gross"  # what was paid
+    assert sent["ops"] == ["read"] and sent["content_type"] == "image/jpeg"  # made anew: no camera data leaves
+    assert docs.docs == {} and copies() == []
+    with db.session() as s:
+        assert s.scalars(select(StoredFile)).all() == [] and s.scalars(select(PcEntry)).all() == []
+
+
+@pytest.mark.parametrize(("found", "answer"), [
+    ({}, (None, None)),
+    ({"doc_date": "2025-12-31", "amount": 5}, (None, 500)),  # before the box opened
+    ({"doc_date": "2999-01-01", "amount": 0}, (None, None)),
+    ({"doc_date": "12.03.2026", "amount": "much"}, (None, None)),
+    ({"doc_date": None, "amount": float("nan")}, (None, None)),
+    ({"doc_date": ["x"], "amount": 1e300}, (None, None)),
+    ({"doc_date": "2026-03-12", "amount": -3.5}, ("2026-03-12", None)),
+    ({"amount": 12.5, "currency": "CHF"}, (None, None)),  # not what it cost the box
+    ({"amount": 0.29}, (None, 29)),
+])
+def test_only_what_can_be_booked_is_suggested(club, docs, found, answer):
+    box = a_box()
+    ok(connect(club))
+    docs.reads = found
+    got = ok(read(club, box))
+    assert (got["day"], got["amount"]) == answer
+
+
+def test_what_docs_is_unsure_of_is_not_suggested(club, docs):
+    box = a_box()
+    ok(connect(club))
+    docs.unsure = {"doc_date"}  # day and month could be swapped
+    assert ok(read(club, box)) == {"day": None, "amount": 1796}
+    docs.unsure, docs.reads["currency"] = {"currency"}, "USD"  # written as "$"
+    assert ok(read(club, box))["amount"] is None
+
+
+def test_a_slow_reading_blocks_nobody(club, docs, monkeypatch):
+    from app.docslink import reading
+
+    box = a_box()
+    ok(connect(club))
+
+    def slow(method, url, body, headers, timeout):
+        with db.session(write=True) as s:  # somebody else books while Docs reads
+            s.get(PcBox, box).note = "written meanwhile"
+        return docs(method, url, body, headers, timeout)
+
+    monkeypatch.setattr(docs_client, "TRANSPORT", [slow])
+    assert ok(read(club, box))["amount"] == 1796
+    with db.session() as s:
+        assert s.get(PcBox, box).note == "written meanwhile"
+        row = s.scalars(select(AuditLog).where(AuditLog.command == "pettycash_receipt_read")).one()
+        assert row.target == str(box)
+
+    class Full:
+        def acquire(self, timeout: float) -> bool:
+            return False
+
+    monkeypatch.setattr(reading, "AT_ONCE", Full())
+    assert read(club, box).json()["code"] == "docs_read_busy"
+
+
+def test_the_demo_reads_no_receipts(club, docs, monkeypatch):
+    from app import demoguard
+
+    ok(connect(club))
+    monkeypatch.setattr(demoguard, "active", lambda: True)
+    assert not reads(club)
+
+
+def test_receipts_are_read_only_where_they_may_go_to_docs(club, docs):
+    box = a_box()
+    assert not reads(club) and read(club, box).json()["code"] == "docs_read_off"
+    ok(connect(club))
+    ok(club.patch(f"{API}/docs/link", json={"kinds": {"receipt": False}}))
+    assert not reads(club) and read(club, box).json()["code"] == "docs_read_off"
+    ok(club.patch(f"{API}/docs/link", json={"kinds": {"receipt": True}}))
+    pause()
+    assert not reads(club) and read(club, box).json()["code"] == "docs_read_off"
+    assert docs.inspected == []
+
+
+def test_a_keeper_reads_for_their_own_box_only(club, docs):
+    ok(connect(club))
+    kim = account(club, "kim", ["pettycash"])
+    with db.session(write=True) as s:
+        box, other = kiosk(s), PcBox(name="Fest", opening_on="2026-01-01")
+        s.add(other)
+        s.flush()
+        who = s.scalars(select(AdminUser.id).where(AdminUser.login == "kim")).one()
+        s.add(PcKeeper(box_id=box.id, admin_user_id=who))
+        mine, others = box.id, other.id
+    assert reads(kim) and ok(read(kim, mine))["amount"] == 1796
+    assert read(kim, others).status_code in (403, 404)
+    assert len(docs.inspected) == 1
+    assert not reads(account(club, "homer", ["homepage"]))
+
+
+def test_reading_fails_without_harm(club, docs, monkeypatch):
+    from app.docslink import reading
+
+    box = a_box()
+    ok(connect(club))
+    assert read(club, box, "data:application/pdf;base64,AAAA").json()["code"] == "pc_bad_receipt"
+    assert docs.inspected == []  # a file that cannot be booked goes nowhere
+    docs.answers += [("/files/inspect", 401, {}), ("/files/inspect", 500, {"detail": "oops"}),
+                     ("/files/inspect", 200, []),
+                     ("/files/inspect", 200, {"check": {"status": "suspicious"}, "read": None, "skipped": ["read"]})]
+    assert [read(club, box).json()["code"] for _ in range(3)] == ["docs_unauthorized", "docs_refused", "docs_not_docs"]
+    assert ok(read(club, box)) == {"day": None, "amount": None}  # held back by Docs' check
+    docs.down = True
+    assert read(club, box).json()["code"] == "docs_unreachable"
+    docs.down = False
+    assert ok(read(club, box))["amount"] == 1796  # the places are given back
+    given: list[float] = []
+
+    def watching(method, url, body, headers, timeout):
+        given.append(timeout)
+        return docs(method, url, body, headers, timeout)
+
+    monkeypatch.setattr(docs_client, "TRANSPORT", [watching])
+    ok(read(club, box))
+    assert given == [reading.WITHIN]
+
+
 # --- the privacy notice -----------------------------------------------------------------------------------------------
 
 def test_the_privacy_notice_names_what_goes_to_docs(club, docs):
@@ -718,6 +883,14 @@ def test_the_privacy_notice_names_what_goes_to_docs(club, docs):
     assert "Dokumentenablage" not in text("de")
     ok(connect(club))
     assert "(Software Docs): Kassenbelege, Protokolle, Zuwendungsbestätigungen." in text("de")
+    assert "um Tag und Betrag vorzuschlagen" in text("de") and "does not store it for that" in text("en")
+    one_receipt()
+    sync.run()
+    ok(club.patch(f"{API}/docs/link", json={"kinds": {"receipt": False}}))
+    with db.session(write=True) as s:  # copies left there although nothing new goes
+        s.add(DocsCopy(kind="receipt", ref="receipt:999", file_id=999))
+    assert "Kassenbelege" in text("de") and "um Tag und Betrag vorzuschlagen" not in text("de")
+    ok(club.patch(f"{API}/docs/link", json={"kinds": {"receipt": True}}))
     everything_on(club)
     assert "membership applications and other papers of the membership" in text("en")
     ok(club.patch(f"{API}/club/modules", json={"donations": False}))

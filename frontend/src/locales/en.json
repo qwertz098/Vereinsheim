@@ -316,6 +316,7 @@
       "step2": "In the app tap “+”, choose to add from a QR code and scan this one. Any name will do.",
       "step3": "Switch the new connection on.",
       "step4": "Open the administration in the browser and sign in:",
+      "step4Plain": "Open the administration in the browser and sign in.",
       "fileHint": "For a computer: save the file, import it in WireGuard (wireguard.com/install) and delete it afterwards.",
       "saveFile": "Save as file",
       "done": "Done",
@@ -328,6 +329,9 @@
       "blocked": "blocked",
       "accountOff": "rests: account disabled",
       "commandLine": "without account (made on the server)",
+      "noRole": "rests: account without a role",
+      "assign": "Account for “{name}”",
+      "assignHint": "An access has no account yet. Please choose it in the list: only then does it end when the account is disabled or deleted.",
       "block": "Block",
       "unblock": "Let in again",
       "blockAsk": "Block “{name}”? The device is cut off within seconds. If you are connected through it right now, you lose the connection yourself. You can let it in again later.",
@@ -586,6 +590,7 @@
     "accountHolder": "Account holder",
     "iban": "IBAN",
     "mandateRef": "Mandate reference",
+    "mandateRefHint": "Only unaccented letters, digits and + ? / : ( ) . , ' -, no spaces",
     "mandateAuto": "set from the member number",
     "mandateSigned": "Mandate signed on",
     "ibanHint": "The IBAN is stored encrypted and shown masked. Type a new one to replace it.",
@@ -699,7 +704,12 @@
     "cancelMail": "Confirmation by e-mail to {0} ({1})",
     "cancelMailNobody": "No confirmation goes out by e-mail: there is no address (for minors, a guardian's).",
     "proof": "Confirmation of membership",
-    "proofHint": "For example for a health insurer or an employer. The PDF has room for the signature, the e-mail is valid without one.",
+    "proofHint": "For example for a health insurer or an employer. Sign it here on the screen, or later on paper; the e-mail is valid without a signature too.",
+    "proofSign": "Sign here",
+    "proofSignature": "Signature for the club",
+    "proofSigner": "Name under the signature",
+    "proofSignNote": "The signature goes into this confirmation only. It is not kept; for an e-mail it waits encrypted until that is sent, for a day at most.",
+    "proofUnsign": "Without a signature",
     "proofDownload": "Download as PDF",
     "proofMail": "Send by e-mail to {0}",
     "proofSent": "The confirmation is now on its way to {0} ({1}).",
@@ -866,7 +876,7 @@
       "problems": "{0} cannot be collected",
       "payer": "Payer",
       "for": "For",
-      "months": "{0} months",
+      "months": "{0} month | {0} months",
       "problem": {
         "no_mandate": "No complete SEPA mandate (IBAN, reference, date): collect otherwise or complete the mandate and compute again.",
         "no_payer": "The family has no payer: choose one under Families and compute again.",
@@ -1532,6 +1542,7 @@
       "cancellation_taken_back": "the cancellation was taken back",
       "consents_answered": "has answered meanwhile",
       "asked_again": "replaced by a newer request",
+      "sign_again": "the signature has expired: please sign and send it again",
       "switched_off": "switched off meanwhile",
       "run_cancelled": "fee run cancelled",
       "paid_meanwhile": "paid or settled meanwhile",
@@ -2746,6 +2757,10 @@
       "otherReceipt": "Other receipt …",
       "addReceipt": "Add receipt …",
       "receiptHint": "Photo or PDF of the receipt",
+      "reading": "Reading the receipt …",
+      "readFound": "Filled in from the receipt: {0}. Please check.",
+      "readNothing": "Nothing to fill in was found on the receipt.",
+      "readFailed": "The receipt could not be read just now. Please fill in the fields yourself.",
       "bookIncome": "Book income",
       "bookExpense": "Book expense",
       "transfer": "To another box",
@@ -4508,6 +4523,9 @@
     "signUp": "Sign up",
     "wait": "Join the waiting list",
     "mine": "Your sign-ups",
+    "cancelWhat": "Cancel for {0}: {1}",
+    "confirmCancel": "{0}: cancel “{1}”? The place becomes free again; whoever waits moves up.",
+    "confirmLeave": "{0}: leave the waiting list for “{1}”?",
     "cancelHint": "Cancelling here works until {0} hours before a shift; later please tell the club. The waiting list can be left until the shift begins.",
     "leads": "Shifts you lead",
     "hours": "Hours {0}",
@@ -4520,8 +4538,7 @@
     "what": "What was done",
     "reported": "Thank you! The hours count once the club confirms them.",
     "send": "Report",
-    "until": "This link works until {0}.",
-    "cancelWhat": "Cancel for {0}: {1}"
+    "until": "This link works until {0}."
   },
   "honours": {
     "tabs": {
@@ -5531,7 +5548,7 @@
         "accounts": {
           "title": "Accounts and roles",
           "text": "Create accounts for the new board, then take roles away from those who leave or switch their accounts off.",
-          "points": "First the new accounts, then the old ones: somebody must always have the role “Board”.\nCheck API tokens and shared passwords too."
+          "points": "First the new accounts, then the old ones: somebody must always have the role “Board”.\nCheck API tokens and shared passwords too.\nAccesses to the VPN (Settings › VPN) rest as soon as an account is disabled or has no role left. If somebody keeps a role, block theirs there yourself."
         },
         "backup_access": {
           "title": "Backups",

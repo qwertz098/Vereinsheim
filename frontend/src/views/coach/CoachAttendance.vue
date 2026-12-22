@@ -3,7 +3,7 @@
 // week to cancel ahead), one tap per person for present / excused / absent. Without network (or while the server is
 // busy or asks for the PIN again) an entry waits on the phone (coachQueue.ts) and is sent as soon as it can be; only
 // what the server refuses for good is dropped, and the coach is told.
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api, ApiError } from "../../api";
@@ -93,10 +93,27 @@ const changedEntries = computed(() => {
     .map((p) => ({ member_id: p.member_id, status: marks.get(p.member_id) ?? null }));
 });
 
+// ticks and the note are sent with "Save": while something waits for it, the page must not still say "Saved."
+const dirty = computed(() => changedEntries.value.length > 0 || (!!open.value && note.value !== open.value.session.note));
+watch(dirty, (now) => {
+  if (now) info.value = "";
+});
+
 function allPresent(): void {
   // whose membership rests is not expected and only marked by hand; who said ahead that they will not come is excused
   for (const p of open.value?.people ?? [])
     if (p.member_id !== null && !p.resting && !marks.get(p.member_id)) marks.set(p.member_id, p.told ? "excused" : "present");
+}
+
+/** What waits on the phone is no longer "not saved": the open session shows it as entered. */
+function kept(item: QueuedSave): void {
+  const d = open.value;
+  if (!d || d.session.group_id !== item.group_id || d.session.day !== item.day || (item.session_id ?? null) !== (d.session.session_id ?? null)) return;
+  for (const p of d.people) {
+    const entry = item.entries.find((e) => e.member_id === p.member_id);
+    if (entry) p.status = entry.status;
+  }
+  if (item.note !== undefined) d.session.note = item.note;
 }
 
 async function send(item: QueuedSave): Promise<void> {
@@ -110,6 +127,7 @@ async function send(item: QueuedSave): Promise<void> {
     const queue = merge(await loadQueue(), item);
     await storeQueue(queue);
     waiting.value = queue.length;
+    kept(item);
     info.value = t("coachApp.queued");
     if (statusOf(err) !== 0) throw err; // kept, and the coach sees why (PIN, busy server)
   }
@@ -200,6 +218,7 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
         </ul>
         <label v-if="open.editable" class="field"><span>{{ t("coachApp.note") }}</span><input v-model="note" maxlength="1000" /></label>
       </template>
+      <p v-if="dirty && open.editable" class="note warn" role="status">{{ t("common.unsaved") }}</p>
       <div class="actions">
         <button v-if="open.editable && !open.session.cancelled" class="primary" type="button" :disabled="busy" @click="save">{{ t("common.save") }}</button>
         <template v-if="open.editable || mayCancel(open.session)">

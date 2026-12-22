@@ -137,6 +137,10 @@ test("no page speaks of what only a server has", async ({ page }) => {
   for (const body of [{ kind: "setup" }, { kind: "coach_new", joining: [ids[1]] }, { kind: "coach_change", ...sides }, { kind: "board_change", ...sides }]) {
     pages.add(`/admin/guides/${(await api<{ id: number }>("POST", "/guides", body)).id}`);
   }
+  // the account is called "Desktop" there: nobody signs with that
+  await page.goto(new URL(`/admin/members/${ids[0]}`, page.url()).href);
+  await page.getByRole("button", { name: "Hier unterschreiben" }).click();
+  await expect(page.getByLabel("Name unter der Unterschrift")).toHaveValue("");
   const links = (selector: string) => page.locator(selector).evaluateAll((all) => all.map((a) => a.getAttribute("href") ?? "").filter((h) => h.startsWith("/admin")));
   await page.goto(new URL("/admin/members", page.url()).href);
   await page.locator("button.opener").click();

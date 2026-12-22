@@ -15,10 +15,10 @@ from pathlib import Path
 from anyascii import anyascii
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 from pydantic import BaseModel
-from sqlalchemy import event, or_, select
+from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
-from .. import crypto, db
+from .. import crypto, db, roles
 from .. import settings as club_settings
 from ..commands import CommandError
 from ..config import settings
@@ -71,16 +71,21 @@ def address(number: int) -> str:
     return f"{settings().vpn_clients}.{number}"
 
 
+def rests(disabled: bool, held_roles: str) -> bool:
+    """An account's accesses rest while it is disabled or has no role: whoever left the board keeps no way in."""
+    return disabled or not roles.parse(held_roles)
+
+
 def _conf(s: Session) -> str:
     """The server's side for `wg syncconf`: everyone who may connect now. An access rests with its account."""
     server = _server_key(s)
     if not server:
         return ""
     rows = s.execute(
-        select(VpnDevice.public_key, VpnDevice.number).outerjoin(AdminUser, AdminUser.id == VpnDevice.user_id)
-        .where(VpnDevice.blocked.is_(False), or_(VpnDevice.user_id.is_(None), AdminUser.disabled.is_(False)))
-        .order_by(VpnDevice.number))
-    peers = [f"\n[Peer]\nPublicKey = {key}\nAllowedIPs = {address(number)}/32\n" for key, number in rows]
+        select(VpnDevice, AdminUser).outerjoin(AdminUser, AdminUser.id == VpnDevice.user_id)
+        .where(VpnDevice.blocked.is_(False)).order_by(VpnDevice.number))
+    peers = [f"\n[Peer]\nPublicKey = {d.public_key}\nAllowedIPs = {address(d.number)}/32\n" for d, user in rows
+             if user is None or not rests(user.disabled, user.roles)]
     return f"[Interface]\nPrivateKey = {server}\nListenPort = 51820\n" + "".join(peers)
 
 
@@ -139,19 +144,24 @@ class State:
 
 def state() -> State:
     folder = _folder()
+    """What the container wrote. Whatever stands in its file, the page opens and an access can be blocked: a line
+    that says nothing readable is left out."""
     try:
-        lines = (folder / "state" / "status").read_text().splitlines() if folder else []
+        lines = (folder / "state" / "status").read_text(errors="replace").splitlines() if folder else []
     except OSError:
         lines = []
     out = State()
     for line in lines:
         match line.split():
-            case ["at", at] if at.isdigit():
+            case ["at", at] if at.isascii() and at.isdigit():
                 out.running = abs(time.time() - int(at)) < ALIVE_SECONDS
             case ["conf", conf]:
                 out.conf = conf
-            case ["peer", key, at] if at.isdigit() and int(at):
-                out.seen[key] = datetime.fromtimestamp(int(at), UTC).isoformat()
+            case ["peer", key, at] if at.isascii() and at.isdigit() and int(at):
+                try:
+                    out.seen[key] = datetime.fromtimestamp(int(at), UTC).isoformat()
+                except (OverflowError, OSError, ValueError):  # no time a computer knows
+                    continue
     return out
 
 
@@ -212,18 +222,25 @@ def invite(s: Session, name: str, user_id: int | None) -> Invitation:
 
 def carry_over(live: sqlite3.Connection, new: sqlite3.Connection) -> None:
     """The VPN is this server's own: a restored database gets the accesses as they are now, so nobody is shut out and
-    who was blocked stays blocked. Accesses of accounts the backup does not have go. A server without any access takes
-    the backup's (a new server after a loss)."""
+    who was blocked stays blocked; so does an access that rests with its account, if the backup's account is still in
+    use (somebody who left the board since). Accesses of accounts the backup does not have go. A server without any
+    access takes the backup's (a new server after a loss)."""
     rows = live.execute("SELECT d.name, d.public_key, d.number, d.blocked, d.last_seen_at, d.created_at, d.user_id, "
-                        "u.login FROM vpn_device d LEFT JOIN admin_user u ON u.id = d.user_id").fetchall()
+                        "u.login, u.disabled, u.roles FROM vpn_device d "
+                        "LEFT JOIN admin_user u ON u.id = d.user_id").fetchall()
     if not rows:
         return
     new.execute("DELETE FROM vpn_device")
     new.execute("DELETE FROM setting WHERE key = ?", (KEY,))
     new.execute("INSERT INTO setting (key, value) VALUES (?, ?)",
                 live.execute("SELECT key, value FROM setting WHERE key = ?", (KEY,)).fetchone())
-    for *values, user_id, login in rows:
-        owner = new.execute("SELECT id FROM admin_user WHERE login = ?", (login,)).fetchone() if user_id else (None,)
-        if owner:
-            new.execute("INSERT INTO vpn_device (name, public_key, number, blocked, last_seen_at, created_at, user_id) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?)", (*values, owner[0]))
+    for name, key, number, blocked, seen, created, user_id, login, disabled, held in rows:
+        owner = None
+        if user_id:
+            owner = new.execute("SELECT id, disabled, roles FROM admin_user WHERE login = ?", (login,)).fetchone()
+            if not owner:
+                continue
+            blocked = blocked or (rests(disabled, held) and not rests(*owner[1:]))
+        new.execute("INSERT INTO vpn_device (name, public_key, number, blocked, last_seen_at, created_at, user_id) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)", (name, key, number, int(blocked), seen, created,
+                                                     owner[0] if owner else None))

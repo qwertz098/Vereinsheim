@@ -109,13 +109,14 @@ export interface FetchedFile {
   name: string;
 }
 
-/** Fetch a file from a command route (in the app's language, unlike a plain link, which would send the browser's
+/** Fetch a file from a command route, with `body` by POST (in the app's language, unlike a plain link, which would send the browser's
  * own Accept-Language). Errors come as ApiError like every other call. */
-export async function fetchFile(path: string, query?: Query): Promise<FetchedFile> {
+export async function fetchFile(path: string, query?: Query, body?: unknown): Promise<FetchedFile> {
   let response: Response;
   try {
     response = await fetch(withQuery(`/api/v1${path}`, query), {
-      headers: { "Accept-Language": currentLocale() },
+      ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }),
+      headers: { "Accept-Language": currentLocale(), ...(body === undefined ? {} : { "Content-Type": "application/json", "X-Vereinsheim": "1" }) },
       credentials: "same-origin",
     });
   } catch {

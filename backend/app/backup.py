@@ -923,7 +923,7 @@ def copy_db(source: Path, target: Path) -> None:
 # --- readable export --------------------------------------------------------------------------------------------------
 
 SKIP_TABLES = {"admin_session", "api_token", "personal_link", "sqlite_sequence", "job", "member_export",
-               "fee_request_file"}
+               "fee_request_file", "message_signature"}
 SKIP_SUFFIX = "_hash"  # columns with the hash of a password or token; no other column is named so (a test asks)
 
 

@@ -197,17 +197,25 @@ def _messages(f: Facts, a: Answers, lang: str) -> str:
     if auto:
         auto += _l(lang, " Bei Minderjährigen gehen diese E-Mails an eine erziehungsberechtigte Person.",
                    " For minors these e-mails go to a guardian.")
+    signed_de = signed_en = ""
+    if f.email != "none":
+        signed_de = (" Unterschreibt jemand im Verein eine Mitgliedschaftsbestätigung am Bildschirm, steht die "
+                     "Unterschrift mit Name und Datum darin; für eine E-Mail bewahren wir sie verschlüsselt auf, bis "
+                     "diese verschickt ist, höchstens etwa einen Tag.")
+        signed_en = (" When somebody in the club signs a confirmation of membership on screen, it carries the "
+                     "signature with name and date; for an e-mail we keep it encrypted until that is sent, for about "
+                     "a day at most.")
     return _l(lang,
               f"**Nachrichten.** Wir informieren Mitglieder und ihre Kontaktpersonen (z. B. Eltern){by}. "
               "Pflichtmitteilungen (Beiträge, Einladungen zur Mitgliederversammlung) beruhen auf Art. 6 "
               "Abs. 1 lit. b DSGVO, allgemeine Vereinsinformationen auf unserem berechtigten Interesse (lit. f); "
               f"ein Widerspruch dagegen ist jederzeit möglich{stop}.{auto} Im Versandprotokoll "
-              f"löschen wir Inhalte und Adressen nach {f.message_keep_days} Tagen." + wa,
+              f"löschen wir Inhalte und Adressen nach {f.message_keep_days} Tagen.{signed_de}" + wa,
               f"**Messages.** We inform members and their contacts (e.g. parents){by}. Obligatory "
               "messages (fees, invitations to the general meeting) rest on Art. 6(1)(b) GDPR, general club news on "
               f"our legitimate interest (point (f)); you can object to these at any time{stop}.{auto} "
               f"In the log of sent messages, contents and addresses are deleted after {f.message_keep_days} "
-              "days." + wa)
+              f"days.{signed_en}" + wa)
 
 
 def _exports(f: Facts, a: Answers, lang: str) -> str:
@@ -667,22 +675,28 @@ def _docs(f: Facts, lang: str) -> str:
     kinds = ", ".join(_l(lang, *DOCS_KINDS[k]) for k in f.docs_kinds)
     bank = _l(lang, " Das gilt auch für Bankverbindungen auf Aufnahmeanträgen.",
               " That includes bank details on membership applications.") if "membership" in f.docs_kinds else ""
+    reading = _l(lang, " Beim Buchen in der Handkasse liest die Ablage den neuen Beleg außerdem sofort, um Tag und "
+                       "Betrag vorzuschlagen; dafür speichert sie ihn nicht.",
+                 " While a petty cash entry is booked, the archive also reads the new receipt at once to suggest "
+                 "the day and amount; it does not store it for that.") if f.docs_reads_receipts else ""
     return _l(lang,
               f"**Dokumentenablage.** Kopien dieser Unterlagen liegen durchsuchbar in unserer Dokumentenablage "
               f"(Software Docs): {kinds}. Zweck ist, sie wiederzufinden (Art. 6 Abs. 1 lit. f DSGVO). Die Kopien sind "
-              f"dort nicht verschlüsselt gespeichert.{bank} Gesucht und geöffnet werden sie in der Vereinssoftware, "
-              "nach den Aufgaben im Verein. In der Ablage selbst liest sie nur, wem dort ausdrücklich das Leserecht "
-              "dafür gegeben wurde; technisch zugänglich sind sie außerdem denen, die die Ablage betreiben. "
+              f"dort nicht verschlüsselt gespeichert.{bank} Gesucht und geöffnet werden sie in der "
+              "Vereinssoftware, nach den Aufgaben im Verein. In der Ablage selbst liest sie nur, wem dort "
+              "ausdrücklich das Leserecht dafür gegeben wurde; technisch zugänglich sind sie außerdem denen, "
+              "die die Ablage betreiben. "
               "Wird eine Unterlage in der Vereinssoftware gelöscht, kommt die Kopie in den Papierkorb der "
               "Ablage und wird nach dessen Frist (üblich sind 30 Tage) gelöscht; in Sicherungen der Ablage bleibt sie, "
-              "bis diese ablaufen.",
+              f"bis diese ablaufen.{reading}",
               f"**Document archive.** Copies of these documents are kept searchable in our document archive (software "
               f"Docs): {kinds}. The purpose is to find them again (Art. 6(1)(f) GDPR). The copies are not stored "
-              f"encrypted there.{bank} They are searched and opened in the club software, according to each person's "
-              "task in the club. In the archive itself only people who were expressly given read access there can read "
-              "them; those who run the archive also have technical access. When a document is deleted in the "
+              f"encrypted there.{bank} They are searched and opened in the club software, according "
+              "to each person's task in the club. In the archive itself only people who were expressly given "
+              "read access there can read them; those who run the archive also have technical access. When "
+              "a document is deleted in the "
               "club software, its copy goes to the archive's trash and is deleted after the trash's period (usually 30 "
-              "days); backups of the archive keep it until they expire.")
+              f"days); backups of the archive keep it until they expire.{reading}")
 
 
 def _shared_folder(f: Facts, a: Answers, lang: str) -> str:

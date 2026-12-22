@@ -175,6 +175,24 @@ class Client:
         return [Found(str((x.get("external_ref") or {}).get("id") or ""), str(x.get("snippet") or "")[:500])
                 for x in items]
 
+    def read(self, name: str, media_type: str, data: bytes, timeout: float) -> dict[str, Any]:
+        """What Docs recognises on a file (its README, `file_inspect`): field → value. Docs stores nothing; a file its
+        check holds back is not read, which finds nothing. What Docs itself is unsure of is left out,
+        but for the currency: it is unsure of every one written as a sign ($)."""
+        answer = self._call("POST", "/files/inspect", {
+            "filename": name, "content_type": media_type, "ops": ["read"],
+            # what was paid; a Docs that does not know the choice yet answers the total as it reads it
+            "amounts": "gross",
+            "content_base64": base64.b64encode(data).decode()}, timeout)
+        if not isinstance(answer, dict) or "check" not in answer:
+            raise DocsError("docs_not_docs")
+        read = answer.get("read")
+        found = read.get("suggestions") if isinstance(read, dict) else None
+        if not isinstance(found, dict):
+            return {}
+        return {k: v.get("value") for k, v in found.items()
+                if isinstance(v, dict) and (v.get("check") == "found" or k == "currency")}
+
     def upload(self, *, name: str, media_type: str, title: str, kind: str, ref: str, data: bytes) -> str:
         """Send a file; returns the document's id. The same file for the same reference is there already when an
         earlier answer got lost: then that document."""

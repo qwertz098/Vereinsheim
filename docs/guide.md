@@ -79,11 +79,11 @@ No reason is stored. Who leaves and joins again starts without a rest: an open o
 
 For a health insurer's bonus programme, an employer or another club: open the member, *Confirmation of membership* in the card *Membership*. It says who is a member since when, earlier memberships and the departments, and also when the membership rests now or ends on a day already known. Fees, groups and notes are not in it. For former members it says from when to when they were one.
 
-- **Download as PDF:** on the club's letterhead, in the member's language, with room for place, date and signature.
-- **Send by e-mail:** the same as an attachment, valid without a signature, to the member or for a minor to a guardian. The button is there with the module *Messages*, a mail server and an address, for today's members. Change the text under *Settings › Texts*; *Sent* lists who got one.
+- **Download as PDF:** on the club's letterhead, in the member's language. *Sign here* signs it on the screen with mouse, finger or pen, with your name and today's date under it; without that there is room to sign on paper.
+- **Send by e-mail:** the same as an attachment, signed on the screen or with the note that it is valid without a signature, to the member or for a minor to a guardian. The button is there with the module *Messages*, a mail server and an address, for today's members. Change the text under *Settings › Texts*; *Sent* lists who got one.
 - **Members themselves:** in the [members' area](#members-area) under *My data*, also for their children under 18. Switch it off under *Members' area › Settings*.
 
-Each one is made anew from today's data and not kept; the audit log says who made one for whom.
+Each one is made anew from today's data and not kept, nor is the signature: for an e-mail it waits encrypted until that is sent, for a day at most, after which it has to be signed again; the audit log says who made one for whom.
 
 ### The archive
 
@@ -589,6 +589,8 @@ Each encrypted file is a [Fernet](https://cryptography.io/en/latest/fernet/) tok
 
 **Searching and opening.** *Club › Documents* looks for words in the documents and in their names. Everybody finds only what they may open here: the treasurer the receipts, a keeper only those of their own box, and so on. *Open* saves the original from Vereinsheim. Nobody needs an account in Docs for this, and an account there with the same login opens nothing. The menu shows the page to those for whom something could be there. Of each kind the first 20 are shown, out of the 500 best hits; more words make it narrower. The log notes that somebody searched, not the words. New documents are found after a few minutes. While Docs is not running, only the search is missing; every document still opens where it belongs.
 
+**Reading receipts.** While *Petty cash receipts* go to Docs, it also reads a receipt chosen for a new entry in the cash book at once and suggests the amount and date ([Petty cash](#petty-cash), *Booking*). It stores nothing for that; the copy goes there only once the entry is booked. If the club publishes the privacy notice made by Vereinsheim, publish it again: its text mentions this.
+
 **Reading in Docs itself.** Docs' administrators can give a group of theirs read access to Vereinsheim's documents (in Docs *Administration › People › Groups*). Nobody has it at first. Its members find and read all copies in Docs, whatever their role here: all kinds together, also papers of archived members and of modules switched off. They change and delete nothing. The log here does not show what they open. Give it only to people who may see all of this.
 
 **If Docs is not running** nothing is lost: Vereinsheim tries again, first after a minute, later every half hour, and the page says so. *Check and send now* tries at once. Documents Docs does not accept (its check finds active content, for example) are listed with the reason and stay here only; they are tried again once a day, ten times at most. A changed text or name reaches the title in Docs within a day.
@@ -613,7 +615,7 @@ For a computer, *Save as file* gives the same as a file for WireGuard on Windows
 
 **One code per device,** shown only once and stored nowhere. Whoever has it gets into the VPN, though not into an account: signing in is still needed. So let the person scan it from your screen and send no photo of it. If it got lost, or there is a new phone, *New QR code* makes another and the old one stops working.
 
-**Blocking.** *Block* cuts the device off within seconds, for example when a phone is lost; *Let in again* takes that back, with the same QR code. *Delete* is for good. An account that is disabled takes its accesses along, a deleted one too. If you block the access you are using at that moment, you lose the connection yourself.
+**Blocking.** *Block* cuts the device off within seconds, for example when a phone is lost; *Let in again* takes that back, with the same QR code. *Delete* is for good. An account that is disabled takes its accesses along, a deleted one too. An account without any role counts as switched off here; who leaves the board but keeps another role keeps the access too, until you block it. The first access, made on the server, belongs to no account: choose its account in the list, or it stays when the person goes. *New QR code* lets a blocked access in again with the new code. If you block the access you are using at that moment, you lose the connection yourself.
 
 **Good to know:** the VPN can stay switched on: only Vereinsheim goes through it, everything else on the phone takes its usual way. The list shows when each device last connected, for the board only; what somebody does is not recorded there.
 
@@ -904,6 +906,7 @@ The module *Petty cash* (Settings › Modules, off by default) keeps simple cash
 
 *Petty cash › Cash book*, made for the phone: choose *Expense* or *Income*, type the amount and what it was for, pick a category, take a photo of the receipt (or choose a PDF) and *Book*. The date is today unless you change it.
 
+- **Date and amount from the receipt:** where the club uses *Docs* and receipts go there, the amount and date are filled in a moment after you choose the photo or PDF, only in fields you have not filled in or changed yet (the date starts as today). **Compare them with the receipt before you book:** a crumpled or tilted receipt can be misread, for example with the net amount instead of the total. You can go on typing and book at any time. If nothing is found or Docs is not running, fill in the fields yourself. A receipt added to an entry later is not read.
 - **Receipts:** a receipt is optional, but every entry without one (income too) is marked and counted in the report. Photos are made anew on the server (smaller, turned the right way, without location or camera data); PDFs are kept as they are, and only taken when they are a plain document: not password-protected, at most 50 pages, without scripts, actions or attached files. At most 10 MB. Receipts are stored encrypted unless that is switched off under *Settings › Backup*. A receipt handed in later: tap the entry, *Add receipt*. A wrong photo can be replaced on the day of booking (*Other receipt …*); after that a receipt stays, and it is never removed.
 - **To another box:** *To another box* books the amount out of this box and into the other one, linked to each other. Keepers move cash only between boxes they keep; the board or the treasurer move it elsewhere.
 - **Bank:** cash paid into the club's account, or taken from it, is booked under *To or from the bank*.

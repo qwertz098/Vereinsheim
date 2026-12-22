@@ -42,7 +42,7 @@ The plan and the decisions (both in German) are in [docs/PLAN.md](docs/PLAN.md) 
 
 **What the desktop app leaves out:** everything others would open from outside, that is the sign-up portal, the members' area, the website, the mail server, the VPN and all personal links. All other modules work there. Installers for Windows, macOS and Linux are built with every published release; until the first one you [build them yourself](docs/ops/desktop.md#building-the-installer). A club can move to a server later with a backup.
 
-**Docs, the document archive (optional, server only):** Vereinsheim can put readable copies of chosen documents, such as receipts and minutes, into [Docs](https://github.com/qwertz098/docs) and search their text. The originals stay in Vereinsheim. See [docs/ops/docs.md](docs/ops/docs.md).
+**Docs, the document archive (optional, server only):** Vereinsheim can put readable copies of chosen documents, such as receipts and minutes, into [Docs](https://github.com/qwertz098/docs) and search their text. It also reads amount and date from petty cash receipts and suggests them; a person checks and books. The originals stay in Vereinsheim. See [docs/ops/docs.md](docs/ops/docs.md).
 
 ## Who uses it, and how they get in
 
@@ -62,7 +62,7 @@ The plan and the decisions (both in German) are in [docs/PLAN.md](docs/PLAN.md) 
 
 - **Members and families:** contacts such as parents and emergency contacts, bank data stored encrypted, departments and groups with contact persons, families with one payer.
 - **The whole membership:** joining, resting for a while (free of fees unless you set a share), giving notice, leaving and joining again; an archive with retention periods, and final deletion only by hand.
-- **Confirmation of membership:** as a PDF to sign or by e-mail, in English or German, for example for a health insurer or an employer.
+- **Confirmation of membership:** as a PDF or by e-mail, signed on the screen if wanted, in English or German, for example for a health insurer or an employer.
 - **Consents:** texts in versions (photos, privacy, club rules), with every answer on record and a personal link to answer.
 - **Guided procedures:** first set-up, new coach, change of coach and change of the board, step by step. Many steps tick themselves once the data shows that they are done.
 - **The club's own look:** name, logo, colours, letterhead for every PDF, own wording, and formal or informal German (Sie or Du).
@@ -89,7 +89,7 @@ Switched on and off under *Settings › Modules*; the data of a module that is o
 | **Website** (server) | Pages, calendar to subscribe to, news with photos; coaches can contribute; a photo appears only when everybody tagged in it agreed |
 | **Mail server** (server) | Function addresses that follow the office, mailboxes and mailing lists on the club's own mail server (Stalwart) |
 | **Coach payments** | Settlement from the attendance lists, rates per session or hour, German tax allowances, SEPA transfer file (pain.001), statements for each coach |
-| **Petty cash** | Several cash boxes with their keepers, receipts as photo or PDF, cash counts, cash book as PDF or Excel; entries are reversed, never deleted |
+| **Petty cash** | Several cash boxes with their keepers, receipts as photo or PDF (with Docs connected, amount and date are suggested from the receipt), cash counts, cash book as PDF or Excel; entries are reversed, never deleted |
 | **Donations** | Donations in money, in kind and as waived expenses; German donation receipts after the official samples, single or for a year |
 | **Training plan** | Exercise library, session plans and templates, season cycles, feedback from coaches and, anonymously, from participants |
 | **Competitions** | Starts, results, teams, personal bests, club records and season evaluation; results on the website only with consent |

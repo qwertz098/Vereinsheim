@@ -92,7 +92,7 @@ def test_documents_come_out_readable(keyed):  # noqa: F811
 
 def filenames_year() -> str:
     with db.session() as s:
-        return s.scalars(select(StoredFile.created_at)).first()[:4]
+        return filenames.day_of(s.scalars(select(StoredFile.created_at)).first())[:4]
 
 
 def test_an_unreadable_file_is_named_and_keeps_nothing_back(keyed):  # noqa: F811
@@ -116,7 +116,19 @@ def test_an_unreadable_file_is_named_and_keeps_nothing_back(keyed):  # noqa: F81
 
 def filenames_day() -> str:
     with db.session() as s:
-        return s.scalars(select(StoredFile.created_at)).first()[:10]
+        return filenames.day_of(s.scalars(select(StoredFile.created_at)).first())
+
+
+def test_the_day_is_the_clubs_not_the_servers(keyed):  # noqa: F811
+    """Shortly after midnight it is still the day before in UTC, which the database keeps."""
+    file = stored("asm_meeting:1", "night.pdf")
+    with db.session(write=True) as s:
+        s.get_one(StoredFile, file).created_at = "2026-12-31T23:30:00+00:00"
+    files = export(keyed)
+    [name] = names(files)
+    assert name.startswith("2027/") and Path(name).name == "2027-01-01 night.pdf"
+    [row] = csv.reader(io.StringIO(files["index.csv"].decode("utf-8-sig")).readlines()[1:])
+    assert row[1] == "2027-01-01"
 
 
 def test_only_the_backup_role_takes_documents_out(admin):
