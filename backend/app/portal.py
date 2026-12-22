@@ -11,6 +11,7 @@ page sends it in the request body; it never appears in an address a server or pr
 
 import hashlib
 import json
+import re
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
@@ -385,31 +386,34 @@ def join_submit(ctx: Context, p: JoinIn) -> Ok:
     ctx.audit_target = str(application.id)
     to = _applicant(data) if automails.on(s, "join") else None
     if to is not None:
-        automails.queue(ctx, RECEIVED, "auto_log_received", [(to, application.id)])
+        automails.queue(ctx, RECEIVED, "automail_log_received", [(to, application.id)])
     return Ok()
 
 
 # --- confirmations by e-mail (automails.py) --------------------------------------------------------------------------
 
+_LINKLIKE = re.compile(r"[/@\\]|\bwww\b|\w\w\.([a-z]{2,}|[A-Z]{2,})\b")
+
+
 def _applicant(data: dict) -> automails.To | None:
     """Whom to tell that a sign-up arrived: the grown-up, or for a minor the guardian who signed, else another
-    guardian with an address, else the address given for the child."""
+    guardian with an address (never the child). Nobody if the name looks like a link: a stranger chooses both the name
+    and the address, and the club's server must not carry their advertisement."""
     person = data["person"]
     lang = person["language"] or data["lang"]
+    name = f"{person['first_name']} {person['last_name']}"
     if data["minor"]:
         guardians = [c for c in person["contacts"] if c["kind"] == "guardian" and c["email"]]
-        guardians.sort(key=lambda c: _fold(c["name"]) != _fold(data["signed_by"]))
-        if guardians:
-            return automails.To(guardians[0]["name"], guardians[0]["email"], lang=lang)
-    if not person["email"]:
-        return None
-    return automails.To(f"{person['first_name']} {person['last_name']}", person["email"], lang=lang)
+        guardians.sort(key=lambda c: not automails.same_name(c["name"], data["signed_by"]))
+        to = automails.To(guardians[0]["name"], guardians[0]["email"], about=name, lang=lang) if guardians else None
+    else:
+        to = automails.To(name, person["email"], lang=lang) if person["email"] else None
+    return None if to is None or _LINKLIKE.search(f"{to.name} {name}") or len(to.name) > 100 else to
 
 
 def _received_mail(s: Session, application_id: int, lang: str, name: str) -> automails.Mail:
-    a = s.get_one(Application, application_id)
-    return automails.text(s, lang, name, "auto_join_received_subject", "auto_join_received",
-                          message("auto_not_you", lang), person=a.display_name)
+    return automails.text(s, f"{RECEIVED}:{application_id}", lang, name, "auto_join_received",
+                          message("auto_not_you", lang))
 
 
 def _received_gone(s: Session, application_id: int) -> str:
@@ -421,17 +425,17 @@ def _accepted_mail(s: Session, member_id: int, lang: str, name: str) -> automail
     m = s.get_one(Member, member_id)
     mandate = message("auto_mandate", lang, m.mandate_ref, fee_settings(s).creditor_id) \
         if m.mandate_ref and m.mandate_signed_on and uses_sepa(s) else ""
-    return automails.text(s, lang, name, "auto_join_accepted_subject", "auto_join_accepted",
+    return automails.text(s, f"{ACCEPTED}:{member_id}", lang, name, "auto_join_accepted",
                           message("auto_member_no", lang, m.member_no) if m.member_no else "", mandate,
-                          person=automails.full_name(m), date=shown(m.joined_on, lang))
+                          date=shown(m.joined_on, lang))
 
 
 def _accepted_gone(s: Session, member_id: int) -> str:
     return "" if s.get(Member, member_id) else "removed"
 
 
-messages.MAIL_BUILDERS[RECEIVED] = (_received_mail, _received_gone)
-messages.MAIL_BUILDERS[ACCEPTED] = (_accepted_mail, _accepted_gone)
+automails.register("join", RECEIVED, _received_mail, _received_gone)
+automails.register("join", ACCEPTED, _accepted_mail, _accepted_gone)
 messages.MAIL_FOOTERS[RECEIVED] = "auto_footer_join"
 
 
@@ -643,9 +647,9 @@ def application_accept(ctx: Context, p: AcceptIn) -> Accepted:
     a.member_id, a.accepted_at = member.id, utcnow()
     a.data_enc = crypto.encrypt(json.dumps(_proof(data), ensure_ascii=False))
     automails.adopt(s, f"{RECEIVED}:{a.id}", member.id)
-    to = automails.recipient(m) if automails.on(s, "join") else None
+    to = automails.recipient(m, data.get("signed_by", "")) if automails.on(s, "join") else None
     if to is not None:  # without a language of their own: the one they signed up in
-        automails.queue(ctx, ACCEPTED, "auto_log_accepted", [(replace(to, lang=to.lang or lang), member.id)])
+        automails.queue(ctx, ACCEPTED, "automail_log_accepted", [(replace(to, lang=to.lang or lang), member.id)])
     return Accepted(id=a.id, member_id=member.id)
 
 

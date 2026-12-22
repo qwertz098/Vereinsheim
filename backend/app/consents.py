@@ -27,7 +27,7 @@ from .archive import check_not_archived, on_daily
 from .commands import CommandError, Context, NotFound, command
 from .config import settings
 from .dates import shown, today
-from .i18n import DEFAULT, LANGUAGES, message
+from .i18n import DEFAULT, LANGUAGES
 from .members import member_current
 from .models import Consent, ConsentText, Member, PersonalLink, utcnow
 from .schemas import ById, Empty, In, Ok, Out
@@ -464,17 +464,23 @@ def consent_links_create(ctx: Context, p: LinksIn) -> LinksMade:
 # --- requests by e-mail (automails.py) -------------------------------------------------------------------------------
 
 MAIL = "consent"  # the kind of `mail_ref`; the number is the member's
+UNSENT = "mail"  # label of a link whose e-mail is on its way
+
+
+class RequestsIn(In):
+    member_ids: list[int] = Field(min_length=1, max_length=20000)
 
 
 class RequestsSent(Out):
     sent: int
-    skipped: list[str]  # names of members without an address: they get their link another way
+    waiting: int  # their earlier request is still on its way: no second one
+    skipped: list[str]  # nobody to write to (no address; a minor without a guardian's): they get their link otherwise
 
 
 @command("consent_requests_send", "Ask today's members by e-mail for their answers: each gets their own confirmation "
-         "link (a minor's guardian gets it), made when the e-mail goes out; older open links stop working then.",
-         input=LinksIn, output=RequestsSent, method="POST", path="/consents/requests", tag="consents")
-def consent_requests_send(ctx: Context, p: LinksIn) -> RequestsSent:
+         "link (a minor's guardian gets it), made when the e-mail goes out; older open links stop working once it "
+         "is sent.", input=RequestsIn, output=RequestsSent, method="POST", path="/consents/requests", tag="consents")
+def consent_requests_send(ctx: Context, p: RequestsIn) -> RequestsSent:
     s = ctx.session
     if not messages.can_mail(s, links=True):
         raise CommandError("consent_mail_off", 409)
@@ -483,26 +489,38 @@ def consent_requests_send(ctx: Context, p: LinksIn) -> RequestsSent:
     people = [(to, m.id) for m, to in found if to is not None]
     if not people:
         raise CommandError("consent_mail_nobody", 400)
-    automails.queue(ctx, MAIL, "auto_log_consent", people)
-    return RequestsSent(sent=len(people), skipped=[automails.full_name(m) for m, to in found if to is None])
+    sent = automails.queue(ctx, MAIL, "automail_log_consent", people)
+    return RequestsSent(sent=sent, waiting=len(people) - sent,
+                        skipped=[automails.full_name(m) for m, to in found if to is None])
 
 
 def _mail(s: Session, member_id: int, lang: str, name: str) -> automails.Mail:
     """The request with a new link, so no token stands in the log or the queue. The link is made in a short
-    transaction of its own: the job only reads here."""
-    m = s.get_one(Member, member_id)
-    to = automails.recipient(m)
+    transaction of its own: the job only reads here. Older links stop once it is sent (`_sent`)."""
     with db.session(write=True) as w:
-        links.revoke_open(w, "consent", [member_id])
-        made = links.make(w, "consent", member_id=member_id, days=LINK_DAYS)
+        made = links.make(w, "consent", member_id=member_id, label=UNSENT, days=LINK_DAYS)
         until = (made.link.expires_at or "")[:10]
     own = owntexts.load(s)
     club = messages.club_name(s)
-    first_name = m.first_name if to is None or to.contact_id is None else name
-    body = own("own_invite_consent", lang, first_name=first_name, club=club,
+    child = automails.about(s, f"{MAIL}:{member_id}")
+    body = own("own_invite_consent", lang, first_name=name, club=club,
                link=f"{settings().public_url}/consent#{made.token}", valid_until=shown(until, lang))
-    about = message("auto_consent_about", lang, automails.full_name(m)) if to and to.contact_id else ""
-    return own("auto_consent_subject", lang, club=club), "\n\n".join(x for x in (body, about) if x), []
+    subject = own("auto_consent_subject", lang, club=club) + (f" ({child})" if child else "")
+    return subject, "\n\n".join(x for x in (body, automails.about_line(child, lang)) if x), []
+
+
+def _sent(s: Session, member_id: int, sent: bool) -> None:
+    """The e-mail is out: its link replaces the older ones. It failed: the older ones stay, nobody has the new one."""
+    open_links = list(s.scalars(select(PersonalLink).where(
+        PersonalLink.kind == "consent", PersonalLink.member_id == member_id, PersonalLink.used_at.is_(None),
+        PersonalLink.revoked_at.is_(None)).order_by(PersonalLink.id)))
+    made = [x for x in open_links if x.label == UNSENT]
+    if not made:
+        return  # stopped meanwhile by a link made by hand
+    for link in open_links if sent else made:
+        if not (sent and link is made[-1]):
+            links.revoke(link)
+    made[-1].label = ""
 
 
 def _needless(s: Session, member_id: int) -> str:
@@ -513,7 +531,8 @@ def _needless(s: Session, member_id: int) -> str:
     return "" if any(_unanswered(s, [member_id], texts)[member_id]) else "consents_answered"
 
 
-messages.MAIL_BUILDERS[MAIL] = (_mail, _needless)
+automails.register("consents", MAIL, _mail, _needless)
+messages.MAIL_DONE[MAIL] = _sent
 
 
 def _asked_since(s: Session) -> dict[str, str]:
@@ -532,10 +551,12 @@ def _asked_since(s: Session) -> dict[str, str]:
 def ask_about_new_texts(s: Session, _retention_years: int, _day: date) -> None:
     """The daily round: whoever has not answered a text published since the last one is asked once, about all of them
     together. Who was handed a link after the newest of them is left alone (a new link would end theirs)."""
-    if not automails.on(s, "consents"):
-        return
     cfg = automails.load(s)
     now = utcnow()
+    if not automails.on(s, "consents"):
+        if cfg.consents:  # no mail server: these texts are asked about by hand, not all at once when there is one
+            club_settings.store(s, "automails", cfg.model_copy(update={"consents_since": now}))
+        return
     new = {topic: at for topic, at in _asked_since(s).items() if cfg.consents_since <= at < now}
     if not new:
         return
@@ -549,7 +570,7 @@ def ask_about_new_texts(s: Session, _retention_years: int, _day: date) -> None:
         PersonalLink.created_at >= max(new.values()))))
     people = [(to, m.id) for m in members if unanswered[m.id][0] and m.id not in linked
               and (to := automails.recipient(m)) is not None]
-    automails.queue(Context(session=s, actor="system", via="system", lang=cfg.language), MAIL, "auto_log_consent",
+    automails.queue(Context(session=s, actor="system", via="system", lang=cfg.language), MAIL, "automail_log_consent",
                     people)
 
 

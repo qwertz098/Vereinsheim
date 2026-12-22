@@ -178,7 +178,7 @@
       "reset": "Back to the default",
       "items": {
         "pr_mail_subject": "Payment request: subject",
-        "pr_mail_hello": "Payment e-mails: greeting",
+        "pr_mail_hello": "Payment and automatic e-mails: greeting",
         "pr_mail_fees": "Payment request: text",
         "pr_mail_subject_reminder1": "Reminder: subject",
         "pr_mail_reminder1": "Reminder: text",
@@ -209,7 +209,9 @@
         "auto_cancelled_subject": "Cancellation confirmed: subject",
         "auto_cancelled": "Cancellation confirmed: text",
         "auto_withdrawn_subject": "Withdrawal confirmed: subject",
-        "auto_withdrawn": "Withdrawal confirmed: text"
+        "auto_withdrawn": "Withdrawal confirmed: text",
+        "auto_uncancelled_subject": "Cancellation taken back: subject",
+        "auto_uncancelled": "Cancellation taken back: text"
       }
     },
     "letterhead": {
@@ -548,7 +550,8 @@
     "mandateChoose": "Choose whether the mandate stays the same or a new one was signed.",
     "mandateAmendmentPending": "The next direct debit tells the bank what changed: {what}.",
     "cancelLinkRevokeAsk": "Stop this link? It no longer works; a new one can be made.",
-    "cancelMail": "Confirmation by e-mail to {0} ({1})"
+    "cancelMail": "Confirmation by e-mail to {0} ({1})",
+    "cancelMailNobody": "No confirmation goes out by e-mail: there is no address (for minors, a guardian's)."
   },
   "families": {
     "family": "Family",
@@ -1239,7 +1242,8 @@
     "sendRequestsYes": "Send",
     "requestsHint": "By e-mail each chosen member gets their personal link (valid 60 days), for minors a guardian. For members without e-mail make links to pass on, or their coach asks them.",
     "requestsSent": "One e-mail is going out now (Messages › Sent). | {n} e-mails are going out now (Messages › Sent).",
-    "requestsSkipped": "Without an e-mail address: {0}."
+    "requestsSkipped": "Nobody to write to (no e-mail address; for minors, no guardian's): {0}.",
+    "requestsWaiting": "One earlier request is still on its way; no second one goes out. | {n} earlier requests are still on their way; no second ones go out."
   },
   "portal": {
     "newLink": "New sign-up link",
@@ -1346,7 +1350,9 @@
       "asm_moved": "the meeting moved: invited again",
       "asm_by_letter": "invited by letter instead",
       "cancellation_taken_back": "the cancellation was taken back",
-      "consents_answered": "has answered meanwhile"
+      "consents_answered": "has answered meanwhile",
+      "asked_again": "replaced by a newer request",
+      "switched_off": "switched off meanwhile"
     },
     "warnings": {
       "subject_missing": "E-mails need a subject.",
@@ -1418,7 +1424,9 @@
       "askYes": "Yes, tick off",
       "askNo": "Not yet",
       "noLinkText": "The text is too long for a link: copy it first (button below), then paste it in each chat.",
-      "goOn": "Go on sending"
+      "goOn": "Go on sending",
+      "byItself": "sent automatically",
+      "byLink": "through a personal link"
     },
     "settings": {
       "email": "E-mail (SMTP)",
@@ -1488,16 +1496,21 @@
     "discardDraft": "Discard draft",
     "auto": {
       "title": "Automatic e-mails",
-      "intro": "What the club sends by itself. For minors the e-mail goes to the first guardian with an address who gets club messages. Whoever has no e-mail address gets nothing; you ask or tell them yourself as before.",
-      "notReady": "No mail server is set up yet. Until then nothing goes out by itself.",
+      "intro": "What the club sends by itself. For minors the e-mail goes to a guardian with an address who gets club messages, never to the child. Whoever has no such address gets nothing; you ask or tell them yourself as before.",
+      "notReady": "No mail server is set up yet. Until then nothing goes out by itself; texts published before that are asked about by hand.",
       "noAddress": "The public address of the site is missing (VH_PUBLIC_URL). Without it no consent requests go out, because they carry a link.",
       "join": "Confirm sign-ups",
       "joinText": "At once when a sign-up arrives, and again when the club accepts it (with member number and mandate reference).",
       "consents": "Ask about new texts",
       "consentsText": "After a new version is published, by the next night at the latest: every member who has not answered yet, once, with a personal link. Only for texts published after switching this on.",
       "cancellation": "Confirm cancellations",
-      "cancellationText": "At once when a member cancels through their link or you enter a cancellation (can be unticked there).",
-      "texts": "Change the texts under Settings › Texts. What went out is listed under Sent."
+      "cancellationText": "At once when a member cancels through their link or you enter a cancellation (can be unticked there), and again if it is taken back.",
+      "texts": "Change the texts under Settings › Texts. What went out is listed under Sent.",
+      "waiting": "One automatic e-mail could not be sent. It is tried again every night. | {n} automatic e-mails could not be sent. They are tried again every night.",
+      "waitingLink": "Show what was sent",
+      "waitingSettings": "Check the mail server",
+      "privacy": "The generated privacy notice names these e-mails. Publish it again so that it stays right.",
+      "privacyLink": "Privacy notice"
     }
   },
   "unsubscribe": {

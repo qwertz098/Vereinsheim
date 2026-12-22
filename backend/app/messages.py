@@ -676,6 +676,11 @@ def _jobs(s: Session, ids: list[int]) -> dict[int, Job]:
     return out
 
 
+def _logged(text: str, lang: str) -> str:
+    """Automatic e-mails keep the code of their log text (automails.queue)."""
+    return text_of(text, lang) if text.startswith("automail_log_") else text
+
+
 def _message_out(m: Message, counts: dict[str, int], job: Job | None, lang: str) -> MessageOut:
     channels = [c for c in m.channels.split(",") if c in ("email", "whatsapp")]
     return MessageOut(id=m.id, created_at=m.created_at, created_by=m.created_by, audience_kind=m.audience_kind,
@@ -683,7 +688,7 @@ def _message_out(m: Message, counts: dict[str, int], job: Job | None, lang: str)
                       channels=channels,
                       route=m.route if m.route in ROUTE_CHANNELS else "both",
                       kind="duty" if m.kind == "duty" else "info", whatsapp_mode=m.whatsapp_mode,
-                      subject=m.subject, body_cleared=m.body_cleared_at is not None, counts=counts,
+                      subject=_logged(m.subject, lang), body_cleared=m.body_cleared_at is not None, counts=counts,
                       total=sum(counts.values()), job=worker.job_out(job, lang) if job else None)
 
 
@@ -724,8 +729,9 @@ def _detail(s: Session, m: Message, lang: str) -> MessageDetail:
     for r in recipients:
         counts[r.status] = counts.get(r.status, 0) + 1
     base = _message_out(m, counts, job, lang)
-    text = whatsapp_text(m.subject, m.body) if m.body else ""
-    return MessageDetail(**base.model_dump(), body=m.body, whatsapp_text=text,
+    body = _logged(m.body, lang)
+    text = whatsapp_text(base.subject, body) if body else ""
+    return MessageDetail(**base.model_dump(), body=body, whatsapp_text=text,
                          link_text=bool(text) and len(text) <= LINK_TEXT_LIMIT, unsure=counts.get("unsure", 0),
                          eta_seconds=_eta(s, m, job), recipients=recipients)
 
@@ -1061,6 +1067,8 @@ class _Claim:
 MailBuilder = Callable[[Session, int, str, str], tuple[str, str, list[tuple[str, str, bytes]]]]
 Withdrawn = Callable[[Session, int], str]
 MAIL_BUILDERS: dict[str, tuple[MailBuilder, Withdrawn]] = {}
+# mail_ref kind -> told once the e-mail was handed over (True) or could not be (False)
+MAIL_DONE: dict[str, Callable[[Session, int, bool], None]] = {}
 # mail_ref kind -> the text saying why the recipient gets it ({0}: the club), where they need not be a member
 MAIL_FOOTERS: dict[str, str] = {}
 
@@ -1145,6 +1153,12 @@ def _result(run: worker.Run, rid: int, status: str, error: str, external: str) -
     worker.write(go)
 
 
+def _told(mail_ref: str, status: str) -> None:
+    kind, _, ident = mail_ref.partition(":")
+    if (tell := MAIL_DONE.get(kind)) is not None and status != "demo":
+        worker.write(lambda s: tell(s, int(ident), status == "sent"))
+
+
 @worker.handler("message")
 def send_job(run: worker.Run) -> Iterator[worker.Step]:
     """Send to every pending recipient of the message, one by one; the worker throttles per channel. A failure of
@@ -1215,6 +1229,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                 status, error = "failed", exc.reason
                 if exc.fatal:
                     _result(run, rid, status, error, "")
+                    _told(claim.mail_ref, status)
                     raise worker.JobFailed("send_failed", exc.reason) from exc
             except Exception as exc:  # one bad recipient (an address or name that cannot be built) must not stop all
                 status, error = "failed", f"internal:{type(exc).__name__}"
@@ -1223,6 +1238,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                 elif type(exc).__name__ == "PaidMeanwhile":  # a reminder of a claim settled right now
                     status, error = "skipped", "paid_meanwhile"
             _result(run, rid, status, error, external)
+            _told(claim.mail_ref, status)
             if status in ("sent", "demo") and claim.level and claim.fee_item_id is not None:
                 from .payments.papers import reminder_sent
 
@@ -1245,6 +1261,9 @@ def clear_old_texts() -> None:
         cfg = load_settings(s)
         now = utcnow()
         s.execute(delete(PersonalLink).where(PersonalLink.kind == "unsubscribe", PersonalLink.expires_at < now))
+        # jobs whose message went while they waited (a sign-up deleted: automails.forget)
+        s.execute(delete(Job).where(Job.kind == "message", Job.finished_at.is_not(None),
+                                    Job.target_id.not_in(select(Message.id))))
         limit = (datetime.now(UTC) - timedelta(days=cfg.keep_days)).replace(microsecond=0).isoformat()
         busy = select(Job.target_id).where(Job.kind == "message", Job.finished_at.is_(None))
         old = list(s.scalars(select(Message.id).where(Message.body_cleared_at.is_(None), Message.created_at < limit,

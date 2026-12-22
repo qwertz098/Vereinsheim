@@ -69,10 +69,12 @@ const more = () =>
 // archived members past their retention period: a notice on this start page (nothing is deleted by itself)
 const archiveDue = ref(0);
 // for the board: parts of the nightly job that failed ("archive" or a module) since a day
+const mailsWaiting = ref(0); // automatic e-mails a failed mail server or a restart left unsent
 const failedJobs = ref<Record<string, string>>({});
+const PARTS: Record<string, string> = { archive: "archive.title", consents: "nav.consents", automails: "messages.auto.title" }; // no modules
 const failedParts = () =>
   Object.entries(failedJobs.value)
-    .map(([part, day]) => t("archive.failedSince", [part === "archive" ? t("archive.title") : part === "consents" ? t("nav.consents") : t(`modules.${part}.name`), formatDay(day, locale.value)]))
+    .map(([part, day]) => t("archive.failedSince", [PARTS[part] ? t(PARTS[part]) : t(`modules.${part}.name`), formatDay(day, locale.value)]))
     .join(", ");
 onMounted(() =>
   run(async () => {
@@ -83,6 +85,7 @@ onMounted(() =>
       archiveDue.value = notices.due;
       failedJobs.value = notices.failed_jobs;
     }
+    if (can("club") && modules.messages) mailsWaiting.value = (await api.get<{ waiting: number }>("/messages/automatic")).waiting;
   }),
 );
 </script>
@@ -101,6 +104,7 @@ onMounted(() =>
     </span>
   </div>
   <p v-if="Object.keys(failedJobs).length" class="note warn failed-jobs" role="status">{{ t("archive.failedJobs", [failedParts()]) }}</p>
+  <p v-if="mailsWaiting" class="note warn" role="status">{{ t("messages.auto.waiting", { n: mailsWaiting }, mailsWaiting) }} <RouterLink :to="{ name: 'messages', params: { tab: 'settings' } }">{{ t("messages.auto.waitingSettings") }}</RouterLink></p>
   <p v-if="archiveDue" class="note warn archive-due" role="status">
     {{ t("archive.dueCount", archiveDue) }}
     <RouterLink :to="{ name: 'member-archive', query: { due: 'true' } }">{{ t("archive.showDue") }}</RouterLink>

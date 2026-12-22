@@ -145,7 +145,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Automatic e-mails:** `app/automails.py` (switches under "messages", board only, all off at first; whom to write to:
   `recipient`, a minor's guardian; `queue`, `text`). Texts and builders stand with their subject: `portal.py` (sign-up
   received, accepted), `consents.py` (requests by hand and by the daily round `ask_about_new_texts`), `cancellation.py`.
-  Links are made when the e-mail goes out. What is written to somebody who is no member goes with the sign-up (`forget`).
+  Register a kind with `automails.register` (its switch, builder, reason not to send); `send_left` sends at every start
+  and night what a job left. Links are made when the e-mail goes out. What is written to somebody who is no member goes with the sign-up (`forget`).
 - **Members' area:** module "memberarea" (off by default) in `backend/app/memberarea/` (tables `ma_*` in `schema.py`,
   appended to migration 1; pure rules in `rules.py`: ages, one parent behind several contacts; texts in `messages.py`;
   right "memberarea": board and membership). Members and guardians sign in at `/my` (`signin.py`: personal link, link

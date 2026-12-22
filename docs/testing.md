@@ -1399,3 +1399,24 @@ All in `test_automails.py`; the pages in `frontend/e2e/automails.spec.ts`.
 | Requests carry a working link that is kept nowhere and ends the older one; who answered meanwhile is not asked | `test_requests_by_hand_carry_a_working_link_that_is_kept_nowhere`, `test_who_answered_meanwhile_is_not_asked` |
 | The daily round asks once about everything new, not about corrections or texts from before; a link handed over stays | `test_the_daily_round_*`, `test_terms_of_use_ask_members_only_where_the_club_says_so` |
 | Only the board switches them | `test_only_the_board_switches_them` |
+
+Findings of the review (Fable, 2026-12-22), same file; 11 (the switch after a refused save) and 21 (no address: said in the form)
+in `frontend/e2e/automails.spec.ts`; 15–18 are wordings, 9 and 14 (one e-mail per family) see decisions.
+
+| Finding | Test |
+|---|---|
+| 1 A refused request leaves the earlier link working | `test_1_*` |
+| 2 Nobody is asked twice at once; a new request replaces one left unsent | `test_2_*` |
+| 3 A restart or a broken mail server: sent later, shown as waiting; a refused address is not tried again | `test_3_*` |
+| 4 A child is never written to itself | `test_4_*` |
+| 5 Switching off stops what waits, not what somebody sent by hand | `test_5_*` |
+| 6 Both confirmations go to the guardian who signed | `test_6_*` |
+| 7 A confirmed cancellation taken back is told | `test_7_*` |
+| 8 More than 2,000 members at once | `test_8_*` |
+| 10 A name that looks like a link gets no confirmation, a name with a dot does | `test_10_*` |
+| 12 Texts published without a mail server are not asked about later | `test_12_*` |
+| 13 The privacy notice names requests by hand | `test_13_*` |
+| 14 The child's name in the subject | `test_14_*` |
+| 19 The log in the reader's language | `test_19_*` |
+| 20 No job stays of a deleted sign-up | `test_20_*` |
+| 23 Whom it is about is as queued | `test_23_*` |

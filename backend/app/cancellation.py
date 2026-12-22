@@ -14,7 +14,7 @@ from pydantic import StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import automails, documents, links, messages, modules
+from . import automails, documents, links, modules
 from . import settings as club_settings
 from .archive import check_not_archived
 from .commands import CommandError, Context, NotFound, command
@@ -22,7 +22,7 @@ from .dates import age_on, parse, shown, today
 from .feeruns import leaving_day
 from .i18n import message
 from .members import Outcome, cancel_membership, outcome_of, take_back_cancellation
-from .models import Member, MemberDocument, PersonalLink, utcnow
+from .models import Member, MemberDocument, MessageRecipient, PersonalLink, utcnow
 from .schemas import ById, In, Name, Out
 
 
@@ -41,14 +41,14 @@ def _kind(outcome: Outcome) -> documents.DocumentKind:
 
 # --- the confirmation by e-mail (automails.py) -----------------------------------------------------------------------
 
-MAIL = "cancelled"  # the kind of `mail_ref`; the number is the filed document's
+MAIL, BACK = "cancelled", "uncancelled"  # the kinds of `mail_ref`; the number is the filed document's
 
 
 def _confirm(ctx: Context, m: Member, doc: MemberDocument) -> None:
     """Tell the member (a minor's guardian) that the cancellation arrived, where the club switched that on."""
     to = automails.recipient(m) if automails.on(ctx.session, "cancellation") else None
     if to is not None:
-        automails.queue(ctx, MAIL, "auto_log_cancelled", [(to, doc.id)])
+        automails.queue(ctx, MAIL, "automail_log_cancelled", [(to, doc.id)])
 
 
 def _mail(s: Session, document_id: int, lang: str, name: str) -> automails.Mail:
@@ -56,8 +56,8 @@ def _mail(s: Session, document_id: int, lang: str, name: str) -> automails.Mail:
     m = s.get_one(Member, doc.member_id)
     kind = "auto_withdrawn" if doc.kind == "withdrawal" else "auto_cancelled"
     received = (m.withdrawn_on if doc.kind == "withdrawal" else m.notice_on) or doc.created_at[:10]
-    return automails.text(s, lang, name, f"{kind}_subject", kind, message("auto_not_you", lang),
-                          person=automails.full_name(m), received=shown(received, lang),
+    return automails.text(s, f"{MAIL}:{document_id}", lang, name, kind, message("auto_not_you", lang),
+                          received=shown(received, lang),
                           date=shown(doc.left_on, lang) if doc.left_on else "")
 
 
@@ -66,12 +66,32 @@ def _taken_back(s: Session, document_id: int) -> str:
     return "cancellation_taken_back" if doc is None or doc.withdrawn_at is not None else ""
 
 
-messages.MAIL_BUILDERS[MAIL] = (_mail, _taken_back)
+def _confirm_back(ctx: Context, m: Member, doc: MemberDocument) -> None:
+    """Whoever was told that the cancellation arrived is told that it was taken back."""
+    s = ctx.session
+    told = s.scalar(select(MessageRecipient.id).where(
+        MessageRecipient.mail_ref == f"{MAIL}:{doc.id}", MessageRecipient.status.in_(("sent", "sending"))).limit(1))
+    to = automails.recipient(m) if told is not None and automails.on(s, "cancellation") else None
+    if to is not None:
+        automails.queue(ctx, BACK, "automail_log_uncancelled", [(to, doc.id)])
+
+
+def _back_mail(s: Session, document_id: int, lang: str, name: str) -> automails.Mail:
+    return automails.text(s, f"{BACK}:{document_id}", lang, name, "auto_uncancelled", message("auto_not_you", lang))
+
+
+def _back_gone(s: Session, document_id: int) -> str:
+    return "" if s.get(MemberDocument, document_id) else "removed"
+
+
+automails.register("cancellation", MAIL, _mail, _taken_back)
+automails.register("cancellation", BACK, _back_mail, _back_gone)
 
 
 class ConfirmationTo(Out):
     name: str  # who gets the confirmation of a cancellation by e-mail; "" nobody: switched off, or no address
     email: str
+    on: bool  # these e-mails go out at all
 
 
 @command("cancel_mail_get", "Who would get the confirmation of a cancellation of this member by e-mail: the member, "
@@ -79,8 +99,9 @@ class ConfirmationTo(Out):
          output=ConfirmationTo, method="GET", path="/members/{id}/cancel-mail", tag="members")
 def cancel_mail_get(ctx: Context, p: ById) -> ConfirmationTo:
     m = _member(ctx.session, p.id, change=False)
-    to = automails.recipient(m) if automails.on(ctx.session, "cancellation") else None
-    return ConfirmationTo(name=to.name if to else "", email=to.email if to else "")
+    on = automails.on(ctx.session, "cancellation")
+    to = automails.recipient(m) if on else None
+    return ConfirmationTo(name=to.name if to else "", email=to.email if to else "", on=on)
 
 
 # --- entered by the club ---------------------------------------------------------------------------------------------
@@ -128,7 +149,9 @@ def member_cancel(ctx: Context, p: CancelIn) -> documents.DocumentOut:
 def member_cancel_withdraw(ctx: Context, p: ById) -> documents.DocumentOut:
     s = ctx.session
     m = _member(s, p.id)
-    return documents.doc_out(take_back_cancellation(s, m, ctx.actor.split(":", 1)[-1]))
+    doc = take_back_cancellation(s, m, ctx.actor.split(":", 1)[-1])
+    _confirm_back(ctx, m, doc)
+    return documents.doc_out(doc)
 
 
 # --- the member's cancellation link ----------------------------------------------------------------------------------

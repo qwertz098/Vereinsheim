@@ -178,7 +178,7 @@
       "reset": "Zurück zur Vorgabe",
       "items": {
         "pr_mail_subject": "Zahlungsaufforderung: Betreff",
-        "pr_mail_hello": "Zahlungs-E-Mails: Anrede",
+        "pr_mail_hello": "Zahlungs- und automatische E-Mails: Anrede",
         "pr_mail_fees": "Zahlungsaufforderung: Text",
         "pr_mail_subject_reminder1": "Erinnerung: Betreff",
         "pr_mail_reminder1": "Erinnerung: Text",
@@ -209,7 +209,9 @@
         "auto_cancelled_subject": "Kündigungsbestätigung: Betreff",
         "auto_cancelled": "Kündigungsbestätigung: Text",
         "auto_withdrawn_subject": "Rücktrittsbestätigung: Betreff",
-        "auto_withdrawn": "Rücktrittsbestätigung: Text"
+        "auto_withdrawn": "Rücktrittsbestätigung: Text",
+        "auto_uncancelled_subject": "Kündigung zurückgenommen: Betreff",
+        "auto_uncancelled": "Kündigung zurückgenommen: Text"
       }
     },
     "letterhead": {
@@ -548,7 +550,8 @@
     "mandateChoose": "Bitte wählen, ob das Mandat gleich bleibt oder ein neues unterschrieben wurde.",
     "mandateAmendmentPending": "Die nächste Lastschrift teilt der Bank die Änderung mit: {what}.",
     "cancelLinkRevokeAsk": "Diesen Link sperren? Er funktioniert dann nicht mehr; ein neuer lässt sich erstellen.",
-    "cancelMail": "Bestätigung per E-Mail an {0} ({1})"
+    "cancelMail": "Bestätigung per E-Mail an {0} ({1})",
+    "cancelMailNobody": "Es geht keine Bestätigung per E-Mail hinaus: Es fehlt eine Adresse (bei Minderjährigen die einer erziehungsberechtigten Person)."
   },
   "families": {
     "family": "Familie",
@@ -1239,7 +1242,8 @@
     "sendRequestsYes": "Senden",
     "requestsHint": "Per E-Mail bekommt jedes gewählte Mitglied seinen persönlichen Link (60 Tage gültig), bei Minderjährigen eine erziehungsberechtigte Person. Für Mitglieder ohne E-Mail erstellst du Links zum Weitergeben, oder ihr Übungsleiter fragt sie.",
     "requestsSent": "Eine E-Mail geht jetzt hinaus (Nachrichten › Gesendet). | {n} E-Mails gehen jetzt hinaus (Nachrichten › Gesendet).",
-    "requestsSkipped": "Ohne E-Mail-Adresse: {0}."
+    "requestsSkipped": "Ohne Empfänger (keine E-Mail-Adresse, bei Minderjährigen keine einer erziehungsberechtigten Person): {0}.",
+    "requestsWaiting": "Eine frühere Anfrage ist noch unterwegs, eine zweite geht nicht hinaus. | {n} frühere Anfragen sind noch unterwegs, zweite gehen nicht hinaus."
   },
   "portal": {
     "newLink": "Neuer Anmeldelink",
@@ -1346,7 +1350,9 @@
       "asm_moved": "die Sitzung wurde verlegt: neu eingeladen",
       "asm_by_letter": "stattdessen per Brief eingeladen",
       "cancellation_taken_back": "die Kündigung wurde zurückgenommen",
-      "consents_answered": "hat inzwischen geantwortet"
+      "consents_answered": "hat inzwischen geantwortet",
+      "asked_again": "durch eine neuere Anfrage ersetzt",
+      "switched_off": "inzwischen abgeschaltet"
     },
     "warnings": {
       "subject_missing": "E-Mails brauchen einen Betreff.",
@@ -1418,7 +1424,9 @@
       "askYes": "Ja, abhaken",
       "askNo": "Noch nicht",
       "noLinkText": "Der Text ist zu lang für einen Link: erst kopieren (Knopf unten), dann in jeden Chat einfügen.",
-      "goOn": "Weiter senden"
+      "goOn": "Weiter senden",
+      "byItself": "automatisch gesendet",
+      "byLink": "über einen persönlichen Link"
     },
     "settings": {
       "email": "E-Mail (SMTP)",
@@ -1488,16 +1496,21 @@
     "discardDraft": "Entwurf verwerfen",
     "auto": {
       "title": "Automatische E-Mails",
-      "intro": "Was der Verein von selbst verschickt. Bei Minderjährigen geht die E-Mail an die erste erziehungsberechtigte Person mit Adresse, die Vereinsnachrichten bekommt. Wer keine E-Mail-Adresse hat, bekommt nichts; diese Personen fragst oder benachrichtigst du wie bisher selbst.",
-      "notReady": "Es ist noch kein Mailserver eingerichtet. Bis dahin geht nichts von selbst hinaus.",
+      "intro": "Was der Verein von selbst verschickt. Bei Minderjährigen geht die E-Mail an eine erziehungsberechtigte Person mit Adresse, die Vereinsnachrichten bekommt, nie an das Kind. Wo es keine solche Adresse gibt, geht nichts hinaus; diese Personen fragst oder benachrichtigst du wie bisher selbst.",
+      "notReady": "Es ist noch kein Mailserver eingerichtet. Bis dahin geht nichts von selbst hinaus; nach Texten, die vorher erscheinen, fragst du von Hand.",
       "noAddress": "Die öffentliche Adresse der Seite fehlt (VH_PUBLIC_URL). Ohne sie gehen keine Zustimmungsanfragen hinaus, weil sie einen Link enthalten.",
       "join": "Anmeldungen bestätigen",
       "joinText": "Sofort, wenn eine Anmeldung eingeht, und noch einmal, wenn der Verein sie annimmt (mit Mitgliedsnummer und Mandatsreferenz).",
       "consents": "Nach neuen Texten fragen",
       "consentsText": "Nach dem Veröffentlichen einer neuen Fassung, spätestens in der nächsten Nacht: jedes Mitglied, das noch nicht geantwortet hat, einmal mit persönlichem Link. Nur für Texte, die ab dem Einschalten erscheinen.",
       "cancellation": "Kündigungen bestätigen",
-      "cancellationText": "Sofort, wenn ein Mitglied über seinen Link kündigt oder du eine Kündigung einträgst (dort abwählbar).",
-      "texts": "Die Texte änderst du unter Einstellungen › Texte. Was hinausging, steht unter Gesendet."
+      "cancellationText": "Sofort, wenn ein Mitglied über seinen Link kündigt oder du eine Kündigung einträgst (dort abwählbar), und noch einmal, wenn sie zurückgenommen wird.",
+      "texts": "Die Texte änderst du unter Einstellungen › Texte. Was hinausging, steht unter Gesendet.",
+      "waiting": "Eine automatische E-Mail ließ sich nicht senden. Sie wird jede Nacht erneut versucht. | {n} automatische E-Mails ließen sich nicht senden. Sie werden jede Nacht erneut versucht.",
+      "waitingLink": "Gesendetes ansehen",
+      "waitingSettings": "Mailserver prüfen",
+      "privacy": "Die erzeugte Datenschutzerklärung nennt diese E-Mails. Veröffentliche sie neu, damit sie weiter stimmt.",
+      "privacyLink": "Datenschutzerklärung"
     }
   },
   "unsubscribe": {

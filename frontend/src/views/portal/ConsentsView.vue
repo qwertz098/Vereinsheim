@@ -114,11 +114,11 @@ const makeLinks = () =>
 
 // Requests by e-mail: the server makes each link when the e-mail goes out.
 const mailable = computed(() => overview.value?.missing.filter((m) => chosen.has(m.member_id) && m.mail_to).length ?? 0);
-const sent = ref<{ sent: number; skipped: string[] } | null>(null);
+const sent = ref<{ sent: number; waiting: number; skipped: string[] } | null>(null);
 const sendRequests = () =>
   run(async () => {
     sent.value = null;
-    sent.value = await api.post<{ sent: number; skipped: string[] }>("/consents/requests", { member_ids: [...chosen] });
+    sent.value = await api.post<{ sent: number; waiting: number; skipped: string[] }>("/consents/requests", { member_ids: [...chosen] });
     chosen.clear();
   });
 
@@ -237,7 +237,8 @@ onMounted(() => run(load));
         <p class="muted">{{ t(overview.mail_ready ? "consents.requestsHint" : "consents.linksHint") }}</p>
       </template>
       <p v-if="sent" class="note ok" role="status">
-        {{ t("consents.requestsSent", sent.sent) }}
+        <template v-if="sent.sent">{{ t("consents.requestsSent", sent.sent) }}</template>
+        <template v-if="sent.waiting"> {{ t("consents.requestsWaiting", { n: sent.waiting }, sent.waiting) }}</template>
         <template v-if="sent.skipped.length"> {{ t("consents.requestsSkipped", [sent.skipped.join(", ")]) }}</template>
       </p>
       <div v-if="made.length" class="note ok stack">

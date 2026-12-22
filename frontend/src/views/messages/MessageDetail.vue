@@ -150,6 +150,8 @@ const cancel = () =>
     message.value = await api.post<MessageDetail>(`/messages/${id.value}/cancel`);
     follow();
   });
+/** Automatic e-mails: the nightly round, or what somebody sent through their personal link. */
+const by = (who: string) => who === "system" ? t("messages.detail.byItself") : who.startsWith("link:") ? t("messages.detail.byLink") : who;
 const remove = () =>
   run(async () => {
     await api.del(`/messages/${id.value}`);
@@ -164,7 +166,7 @@ const remove = () =>
     <h1 class="wrap">{{ message.subject || audienceText(message) }}</h1>
     <section class="card stack">
       <p class="muted wrap">
-        {{ d(new Date(message.created_at), "datetime") }} · {{ message.created_by }} · {{ t("messages.detail.audience") }}:
+        {{ d(new Date(message.created_at), "datetime") }} · {{ by(message.created_by) }} · {{ t("messages.detail.audience") }}:
         {{ audienceText(message) }} · {{ t(`messages.kind.${message.kind}`) }} · {{ t(`messages.route.${message.route}`) }}
       </p>
       <div v-if="job">

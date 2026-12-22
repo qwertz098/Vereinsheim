@@ -28,8 +28,8 @@ FAILED_KEY = "daily_failed"
 
 
 class Failed(BaseModel):
-    """Parts of the daily job that failed at the last run -> the club's day it began. A part is a module's key, or
-    "archive" (the retention marks)."""
+    """Parts of the daily job that failed at the last run -> the club's day it began. A part is a module's key,
+    "archive" (the retention marks), or "consents" and "automails" (the automatic e-mails)."""
 
     since: dict[str, str] = {}
 

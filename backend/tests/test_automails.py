@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from sqlalchemy import select, update
 
-from app import config, consents, db, outbox, worker
+from app import automails, config, consents, db, jobs, messages, outbox, worker
 from app import settings as club_settings
 from app.automails import AutoMails
 from app.dates import today
@@ -113,7 +113,7 @@ def test_off_at_first_and_silent_without_a_mail_server(admin):
     ok(admin.patch(f"{API}/messages/settings", json={"smtp_host": ""}))
     sign_up(admin, person=grown_up())
     other = member(admin, first_name="Ben")
-    assert ok(admin.get(f"{API}/members/{other['id']}/cancel-mail")) == {"name": "", "email": ""}
+    assert ok(admin.get(f"{API}/members/{other['id']}/cancel-mail")) == {"name": "", "email": "", "on": False}
     ok(admin.post(f"{API}/members/{other['id']}/cancel", json={"notice_on": today().isoformat()}))
     since(1)
     publish(admin)
@@ -191,11 +191,12 @@ def test_a_cancellation_is_confirmed_also_the_one_sent_through_the_link(admin):
     m = member(admin)
     left = ok(cancel_submit(make_client(), cancel_link(admin, m["id"])))["left_on"]
     (to, subject, body), = mails()
-    assert to == "jo@example.org" and "Kündigung bestätigt" in subject and "Jo Alt" in body
+    assert to == "jo@example.org" and "Kündigung bestätigt" in subject and "Guten Tag Jo Alt" in body and "Es geht um" not in body
     assert str(int(left[:4])) in body and "wissen" in body
     # entered by the club: the guardian of a child, not the child, the grandfather or who gets no club messages
     kim = child(admin)
-    assert ok(admin.get(f"{API}/members/{kim['id']}/cancel-mail")) == {"name": "Mama Alt", "email": "mama@example.org"}
+    assert ok(admin.get(f"{API}/members/{kim['id']}/cancel-mail")) == {
+        "name": "Mama Alt", "email": "mama@example.org", "on": True}
     ok(admin.post(f"{API}/members/{kim['id']}/cancel", json={"notice_on": today().isoformat()}))
     to, _, body = mails()[1]
     assert to == "mama@example.org" and "Mama Alt" in body and "Kim Alt" in body and "als Kontakt von Kim Alt" in body
@@ -239,10 +240,10 @@ def test_requests_by_hand_carry_a_working_link_that_is_kept_nowhere(admin):
     rows = {x["member_id"]: x["mail_to"] for x in ok(admin.get(f"{API}/consents/overview"))["missing"]}
     assert rows == {jo["id"]: "jo@example.org", kim["id"]: "mama@example.org", none["id"]: ""}
     r = ok(admin.post(f"{API}/consents/requests", json={"member_ids": [jo["id"], kim["id"], none["id"]]}))
-    assert r == {"sent": 2, "skipped": ["Ohne Alt"]}
+    assert r == {"sent": 2, "waiting": 0, "skipped": ["Ohne Alt"]}
     got = {to: body for to, _, body in mails()}
     assert set(got) == {"jo@example.org", "mama@example.org"}
-    assert "Guten Tag Jo," in got["jo@example.org"] and "Es geht um" not in got["jo@example.org"]
+    assert "Guten Tag Jo Alt," in got["jo@example.org"] and "Es geht um" not in got["jo@example.org"]
     assert "Guten Tag Mama Alt," in got["mama@example.org"] and "Kim Alt" in got["mama@example.org"]
     token = re.search(r"https://verein\.example/consent#(\S+)", got["mama@example.org"])[1]
     stranger = make_client()
@@ -332,3 +333,248 @@ def test_only_the_board_switches_them(admin):
     _, writer = _account(admin, "schrift", ["messages"])
     assert ok(writer.get(f"{API}/messages/automatic"))["join"] is False
     assert writer.patch(f"{API}/messages/automatic", json={"join": True}).status_code == 403
+
+
+# --- findings of the review (Fable, 2026-12-22) -----------------------------------------------------------------------
+
+@pytest.fixture
+def held(monkeypatch):
+    """Jobs wait until `held()` lets them go."""
+    waiting: list = []
+    real = worker._put
+    monkeypatch.setattr(worker, "_put", waiting.append)
+
+    def go() -> None:
+        monkeypatch.setattr(worker, "_put", real)
+        for job in waiting:
+            real(job)
+        waiting.clear()
+
+    return go
+
+
+def rows() -> list[tuple[str, str]]:
+    with db.session() as s:
+        return [tuple(r) for r in s.execute(
+            select(MessageRecipient.status, MessageRecipient.error).order_by(MessageRecipient.id))]
+
+
+def ask(admin, *ids):
+    return ok(admin.post(f"{API}/consents/requests", json={"member_ids": list(ids)}))
+
+
+def works(token) -> bool:
+    return make_client().post(f"{API}/public/consent/page", json={"token": token}).status_code == 200
+
+
+def test_1_a_refused_request_leaves_the_earlier_link_alone(admin):
+    setup_mail(admin)
+    publish(admin)
+    jo = member(admin)
+    old = ok(admin.post(f"{API}/consents/links", json={"member_ids": [jo["id"]]}))["items"][0]["path"].split("#")[1]
+    FakeSmtp.refuse = {"jo@example.org"}
+    ask(admin, jo["id"])
+    assert mails() == [] and rows()[0][0] == "failed" and works(old)
+    with db.session() as s:  # nobody has the link of the e-mail that failed
+        stopped = list(s.scalars(select(PersonalLink.revoked_at).order_by(PersonalLink.id)))
+        assert stopped[0] is None and stopped[1] is not None
+    FakeSmtp.refuse = set()
+    ask(admin, jo["id"])
+    (_, _, body), = mails()
+    assert works(re.search(r"consent#(\S+)", body)[1]) and not works(old)
+
+
+def test_2_nobody_is_asked_twice_at_once(admin, held):
+    switched_on(admin)
+    since(1)
+    publish(admin)
+    jo = member(admin)
+    assert ask(admin, jo["id"])["sent"] == 1
+    assert ask(admin, jo["id"]) == {"sent": 0, "waiting": 1, "skipped": []}
+    daily_round()
+    held()
+    assert len(mails()) == 1
+
+
+def test_2_a_new_request_replaces_one_left_unsent(admin, held):
+    setup_mail(admin)
+    publish(admin)
+    jo = member(admin)
+    ask(admin, jo["id"])
+    worker.recover()
+    assert ask(admin, jo["id"])["sent"] == 1
+    held()
+    assert len(mails()) == 1 and rows() == [("skipped", "asked_again"), ("sent", "")]
+
+
+def test_3_what_a_restart_left_is_sent_at_the_next_start(admin, held):
+    switched_on(admin)
+    m = member(admin)
+    ok(admin.post(f"{API}/members/{m['id']}/cancel", json={"notice_on": today().isoformat()}))
+    worker.recover()
+    assert ok(admin.get(f"{API}/messages/automatic"))["waiting"] == 1
+    held()
+    jobs.run_daily()  # runs at every start
+    assert [to for to, _, _ in mails()] == ["jo@example.org"]
+    assert ok(admin.get(f"{API}/messages/automatic"))["waiting"] == 0
+    jobs.run_daily()
+    assert len(mails()) == 1
+
+
+def test_3_a_mail_server_out_of_order_is_tried_again_a_refused_address_is_not(admin, monkeypatch):
+    switched_on(admin)
+    m, bad = member(admin), member(admin, first_name="Ben", email="ben@example.org")
+
+    def down(*_a, **_k):
+        raise OSError("down")
+
+    monkeypatch.setattr(outbox, "smtp_connect", down)
+    ok(admin.post(f"{API}/members/{m['id']}/cancel", json={"notice_on": today().isoformat()}))
+    assert mails() == [] and rows()[0][0] == "failed"
+    assert ok(admin.get(f"{API}/messages/automatic"))["waiting"] == 1
+    monkeypatch.setattr(outbox, "smtp_connect", FakeSmtp)
+    FakeSmtp.refuse = {"ben@example.org"}
+    ok(admin.post(f"{API}/members/{bad['id']}/cancel", json={"notice_on": today().isoformat()}))
+    assert mails() == []
+    assert ok(admin.get(f"{API}/messages/automatic"))["waiting"] == 1
+    FakeSmtp.refuse = set()
+    jobs.run_daily()
+    assert [to for to, _, _ in mails()] == ["jo@example.org"]
+
+
+def test_4_a_child_is_never_written_to_itself(admin):
+    switched_on(admin)
+    publish(admin)
+    kim = member(admin, first_name="Kim", birth_date=CHILD, email="kim@example.org", contacts=[
+        {"kind": "guardian", "name": "Papa Alt", "email": "papa@example.org", "receives_messages": False}])
+    assert admin.post(f"{API}/consents/requests", json={"member_ids": [kim["id"]]}).json()["code"] == (
+        "consent_mail_nobody")
+    ok(admin.post(f"{API}/members/{kim['id']}/cancel", json={"notice_on": today().isoformat()}))
+    contacts = [{"kind": "guardian", "name": "Eva Neu", "phone": "0171 1234567", "email": ""}]
+    sign_up(admin, person=person(birth_date=CHILD, email="mia@example.org", contacts=contacts))
+    assert mails() == []
+
+
+def test_5_switching_off_stops_what_waits(admin, held):
+    switched_on(admin)
+    since(1)
+    publish(admin)
+    member(admin)
+    other = member(admin, first_name="Ben", email="ben@example.org")
+    daily_round()
+    ok(admin.post(f"{API}/members/{other['id']}/cancel", json={"notice_on": today().isoformat()}))
+    ok(admin.patch(f"{API}/messages/automatic", json={"consents": False}))
+    held()
+    assert [s for _, s, _ in mails()] and all("Kündigung" in s for _, s, _ in mails())
+    assert ("skipped", "switched_off") in rows()
+
+
+def test_5_a_request_sent_by_hand_goes_out_all_the_same(admin, held):
+    switched_on(admin)
+    publish(admin)
+    ask(admin, member(admin)["id"])
+    ok(admin.patch(f"{API}/messages/automatic", json={"consents": False}))
+    held()
+    assert len(mails()) == 1
+
+
+def test_6_both_confirmations_go_to_the_guardian_who_signed(admin):
+    switched_on(admin)
+    contacts = [{"kind": "guardian", "name": "Uwe Neu", "email": "uwe@example.org"},
+                {"kind": "guardian", "name": "Eva Neu", "email": "eva@example.org"}]
+    app = sign_up(admin, person=person(birth_date=CHILD, contacts=contacts))
+    ok(admin.post(f"{API}/portal/applications/{app}/accept", json={}))
+    assert [to for to, _, _ in mails()] == ["eva@example.org"] * 2
+
+
+def test_7_a_confirmed_cancellation_taken_back_is_told_too(admin):
+    switched_on(admin)
+    kim = child(admin)
+    ok(admin.post(f"{API}/members/{kim['id']}/cancel", json={"notice_on": today().isoformat()}))
+    assert len(mails()) == 1
+    ok(admin.post(f"{API}/members/{kim['id']}/cancel/withdraw"))
+    to, subject, body = mails()[1]
+    assert to == "mama@example.org" and "zurückgenommen" in subject and "Kim Alt" in body
+    # nobody was told of this one
+    ok(admin.post(f"{API}/members/{kim['id']}/cancel", json={"notice_on": today().isoformat(), "send_mail": False}))
+    ok(admin.post(f"{API}/members/{kim['id']}/cancel/withdraw"))
+    assert len(mails()) == 2
+
+
+def test_8_more_than_two_thousand_can_be_asked_at_once(admin):
+    setup_mail(admin)
+    r = admin.post(f"{API}/consents/requests", json={"member_ids": list(range(1, 5001))})
+    assert r.json()["code"] == "unknown_member"  # not refused for their number
+
+
+@pytest.mark.parametrize("name", ["Buy https://evil.example", "evil.com", "www evil", "a@evil"])
+def test_10_a_sign_up_with_a_link_for_a_name_is_not_confirmed(admin, name):
+    switched_on(admin)
+    sign_up(admin, person=person(first_name=name, birth_date="1990-01-01", email="victim@example.org", contacts=[]))
+    assert mails() == []
+
+
+def test_10_names_with_a_dot_are_names(admin):
+    switched_on(admin)
+    sign_up(admin, person=person(first_name="Dr.Eva J.R.", birth_date="1990-01-01", email="eva@example.org",
+                                 contacts=[]))
+    assert len(mails()) == 1
+
+
+def test_12_texts_published_without_a_mail_server_are_not_asked_about_later(admin):
+    switched_on(admin)
+    member(admin)
+    since(1)
+    publish(admin)
+    ok(admin.patch(f"{API}/messages/settings", json={"smtp_host": ""}))
+    daily_round()
+    setup_mail(admin)
+    daily_round()
+    assert mails() == []
+
+
+def test_13_the_notice_names_requests_sent_by_hand(admin):
+    from app.privacy import facts
+
+    setup_mail(admin)
+    with db.session() as s:
+        assert facts.collect(s).auto_mails == ["consents"]
+
+
+def test_14_a_guardian_sees_in_the_subject_whom_it_is_about(admin):
+    setup_mail(admin)
+    publish(admin)
+    ask(admin, member(admin)["id"], child(admin)["id"])
+    subjects = {to: s for to, s, _ in mails()}
+    assert "(Kim Alt)" in subjects["mama@example.org"] and "(" not in subjects["jo@example.org"]
+
+
+def test_19_the_log_speaks_the_readers_language(admin):
+    switched_on(admin)
+    sign_up(admin, lang="en", person=grown_up())
+    assert len(mails()) == 1
+    for lang, said in (("de", "Eingangsbestätigung der Anmeldung"), ("en", "Sign-up received")):
+        item = ok(admin.get(f"{API}/messages", headers={"Accept-Language": lang}))["items"][0]
+        assert item["subject"] == said
+        assert "automail" not in str(ok(admin.get(f"{API}/messages/{item['id']}", headers={"Accept-Language": lang})))
+
+
+def test_20_no_job_stays_of_a_sign_up_deleted_while_its_mail_waits(admin, held):
+    switched_on(admin)
+    app = sign_up(admin, person=grown_up())
+    ok(admin.delete(f"{API}/portal/applications/{app}"))
+    held()
+    assert mails() == []
+    messages.clear_old_texts()
+    with db.session() as s:
+        assert s.scalars(select(Job).where(Job.kind == "message")).all() == []
+
+
+def test_23_who_it_is_about_is_as_queued(admin, held, monkeypatch):
+    setup_mail(admin)
+    publish(admin)
+    ask(admin, child(admin)["id"])
+    monkeypatch.setattr(automails, "today", lambda: today() + timedelta(days=20 * 365))  # grown up meanwhile
+    held()
+    (to, _, body), = mails()
+    assert to == "mama@example.org" and "Guten Tag Mama Alt" in body and "Es geht um die Mitgliedschaft von Kim" in body

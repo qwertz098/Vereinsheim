@@ -39,16 +39,15 @@ OWN_MESSAGES: dict[str, dict[str, str]] = {
         "de@du": "{0}: Deine Anmeldung ist angekommen",
     },
     "auto_join_received": {
-        "en": "the sign-up of {0} has reached {1}. The club checks it and then confirms the membership.",
-        "de": "die Anmeldung von {0} ist bei {1} angekommen. Der Verein prüft sie und bestätigt dann die "
-              "Mitgliedschaft.",
+        "en": "the sign-up has reached {0}. The club checks it and then confirms the membership.",
+        "de": "die Anmeldung ist bei {0} angekommen. Der Verein prüft sie und bestätigt dann die Mitgliedschaft.",
     },
     "auto_join_accepted_subject": {
         "en": "{0}: membership confirmed", "de": "{0}: Mitgliedschaft bestätigt",
     },
     "auto_join_accepted": {
-        "en": "{1} has accepted the sign-up of {0}. The membership begins on {2}. Welcome!",
-        "de": "{1} hat die Anmeldung von {0} angenommen. Die Mitgliedschaft beginnt am {2}. Herzlich willkommen!",
+        "en": "{0} has accepted the sign-up. The membership begins on {1}. Welcome!",
+        "de": "{0} hat die Anmeldung angenommen. Die Mitgliedschaft beginnt am {1}. Herzlich willkommen!",
     },
     "auto_member_no": {"en": "Member number: {0}", "de": "Mitgliedsnummer: {0}"},
     "auto_mandate": {
@@ -56,27 +55,32 @@ OWN_MESSAGES: dict[str, dict[str, str]] = {
         "de": "Mandatsreferenz der SEPA-Lastschrift: {0}\nGläubiger-Identifikationsnummer: {1}",
     },
     "auto_consent_subject": {
-        "en": "{0}: please confirm our texts", "de": "{0}: Bitte bestätigen Sie unsere Texte",
-        "de@du": "{0}: Bitte bestätige unsere Texte",
+        "en": "{0}: we ask for your answer to our texts", "de": "{0}: Bitte um Ihre Antwort zu unseren Texten",
+        "de@du": "{0}: Bitte um deine Antwort zu unseren Texten",
     },
-    "auto_consent_about": {"en": "This is about the membership of {0}.",
-                           "de": "Es geht um die Mitgliedschaft von {0}."},
+    "auto_about": {"en": "This is about the membership of {0}.", "de": "Es geht um die Mitgliedschaft von {0}."},
     "auto_cancelled_subject": {
         "en": "{0}: cancellation confirmed", "de": "{0}: Kündigung bestätigt",
     },
     "auto_cancelled": {
-        "en": "the cancellation of the membership of {0} reached {1} on {2}. The membership ends on {3}.",
-        "de": "die Kündigung der Mitgliedschaft von {0} ist am {2} bei {1} eingegangen. Die Mitgliedschaft endet am "
-              "{3}.",
+        "en": "the cancellation of the membership reached {0} on {1}. The membership ends on {2}.",
+        "de": "die Kündigung der Mitgliedschaft ist am {1} bei {0} eingegangen. Die Mitgliedschaft endet am {2}.",
+    },
+    "auto_uncancelled_subject": {
+        "en": "{0}: cancellation taken back", "de": "{0}: Kündigung zurückgenommen",
+    },
+    "auto_uncancelled": {
+        "en": "{0} confirmed a cancellation to you. It has been taken back: the membership continues.",
+        "de": "{0} hat Ihnen eine Kündigung bestätigt. Diese ist zurückgenommen: Die Mitgliedschaft läuft weiter.",
+        "de@du": "{0} hat dir eine Kündigung bestätigt. Diese ist zurückgenommen: Die Mitgliedschaft läuft weiter.",
     },
     "auto_withdrawn_subject": {
         "en": "{0}: withdrawal confirmed", "de": "{0}: Rücktritt bestätigt",
     },
     "auto_withdrawn": {
-        "en": "the withdrawal of {0} reached {1} on {2}, before the membership began. The membership does not take "
-              "effect, and there are no fees to pay.",
-        "de": "der Rücktritt von {0} ist am {2} bei {1} eingegangen, vor Beginn der Mitgliedschaft. Die "
-              "Mitgliedschaft wird nicht wirksam, es fallen keine Beiträge an.",
+        "en": "the withdrawal reached {0} on {1}, before the membership began. The membership does not take effect.",
+        "de": "der Rücktritt ist am {1} bei {0} eingegangen, vor Beginn der Mitgliedschaft. Die Mitgliedschaft wird "
+              "nicht wirksam.",
     },
     "auto_not_you": {
         "en": "If you know nothing about this, please reply to this e-mail or contact the club.",
@@ -89,11 +93,12 @@ OWN_MESSAGES: dict[str, dict[str, str]] = {
         "de@du": "Du erhältst diese E-Mail, weil diese Adresse in einer Anmeldung bei {0} angegeben wurde.",
     },
     # what the message log shows of them
-    "auto_log_received": {"en": "Sign-up received", "de": "Eingangsbestätigung der Anmeldung"},
-    "auto_log_accepted": {"en": "Membership confirmed", "de": "Bestätigung der Mitgliedschaft"},
-    "auto_log_consent": {"en": "Request to confirm the club's texts", "de": "Bitte um Zustimmung zu den Texten"},
-    "auto_log_cancelled": {"en": "Cancellation confirmed", "de": "Kündigungsbestätigung"},
-    "auto_log_body": {
+    "automail_log_received": {"en": "Sign-up received", "de": "Eingangsbestätigung der Anmeldung"},
+    "automail_log_accepted": {"en": "Membership confirmed", "de": "Bestätigung der Mitgliedschaft"},
+    "automail_log_consent": {"en": "Question about the club's texts", "de": "Anfrage zu den Texten des Vereins"},
+    "automail_log_cancelled": {"en": "Cancellation confirmed", "de": "Kündigungsbestätigung"},
+    "automail_log_uncancelled": {"en": "Cancellation taken back", "de": "Kündigung zurückgenommen"},
+    "automail_log_body": {
         "en": "Each person gets their own text (Settings › Texts). A personal link is made when the e-mail goes out "
               "and is not kept here.",
         "de": "Jede Person bekommt ihren eigenen Text (Einstellungen › Texte). Ein persönlicher Link entsteht beim "
@@ -108,12 +113,12 @@ OWN_MESSAGES: dict[str, dict[str, str]] = {
                  "gilt einmal, bis zum {2}.",
     },
     "own_invite_consent": {
-        "en": "Hello {0},\n\n{1} asks you to confirm its texts (privacy, photos and others). Your personal link:\n{2}"
-              "\n\nThe link works until {3}.",
-        "de": "Guten Tag {0},\n\n{1} bittet Sie, seine Texte zu bestätigen (Datenschutz, Fotos und andere). Ihr "
+        "en": "Hello {0},\n\n{1} asks for your answer to its texts (privacy, photos and others). "
+              "Your personal link:\n{2}\n\nThe link works until {3}.",
+        "de": "Guten Tag {0},\n\n{1} bittet Sie um Ihre Antwort zu seinen Texten (Datenschutz, Fotos und andere). Ihr "
               "persönlicher Link:\n{2}\n\nDer Link gilt bis zum {3}.",
-        "de@du": "Hallo {0},\n\n{1} bittet dich, seine Texte zu bestätigen (Datenschutz, Fotos und andere). Dein "
-                 "persönlicher Link:\n{2}\n\nDer Link gilt bis zum {3}.",
+        "de@du": "Hallo {0},\n\n{1} bittet dich um deine Antwort zu seinen Texten (Datenschutz, Fotos und andere). "
+                 "Dein persönlicher Link:\n{2}\n\nDer Link gilt bis zum {3}.",
     },
     "own_invite_cancel": {
         "en": "Hello {0},\n\nwith this personal link you cancel your membership of {1} and sign on screen:\n{2}\n\n"

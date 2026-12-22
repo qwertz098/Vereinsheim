@@ -24,6 +24,13 @@ test("automatic e-mails: switched on, members asked by e-mail, a cancellation co
   expect(await api("GET", "/messages/automatic")).toMatchObject({ join: true, consents: true, cancellation: true });
 
   await api("POST", "/consents/texts", { topic: "automail", content: { en: { title: "Newsletter", body: "…" } } });
+  // a refused save: the box shows what holds
+  await admin.route("**/messages/automatic", (r) => (r.request().method() === "PATCH" ? r.fulfill({ status: 403, json: { code: "forbidden", message: "refused" } }) : r.continue()));
+  const joinBox = admin.getByRole("checkbox", { name: "Confirm sign-ups" });
+  await joinBox.click();
+  await expect(admin.getByRole("alert")).toBeVisible();
+  await expect(joinBox).toBeChecked();
+  await admin.unroute("**/messages/automatic");
   const m = await api<{ id: number }>("POST", "/members", { first_name: "Mia", last_name: `Mail${stamp}`, joined_on: "2020-01-01", email });
   await admin.goto("/admin/consents");
   await admin.getByRole("button", { name: "Add text" }).click();
@@ -47,8 +54,14 @@ test("automatic e-mails: switched on, members asked by e-mail, a cancellation co
   await admin.getByRole("button", { name: "Save cancellation" }).click();
   await expect(admin.getByRole("button", { name: "Take the cancellation back" })).toBeVisible();
   const log = await api<{ items: { subject: string }[] }>("GET", "/messages");
-  expect(log.items.map((x) => x.subject)).toEqual(expect.arrayContaining(["Request to confirm the club's texts"]));
+  expect(log.items.map((x) => x.subject)).toEqual(expect.arrayContaining(["Question about the club's texts"]));
   expect(log.items.map((x) => x.subject)).not.toContain("Cancellation confirmed");
+
+  // nobody to write to: the form says so
+  const silent = await api<{ id: number }>("POST", "/members", { first_name: "Ohne", last_name: `Mail${stamp}`, joined_on: "2020-01-01" });
+  await admin.goto(`/admin/members/${silent.id}`);
+  await admin.getByRole("button", { name: "Enter cancellation" }).click();
+  await expect(admin.getByText("No confirmation goes out by e-mail")).toBeVisible();
 
   // as other tests expect it: nothing goes out
   await api("PATCH", "/messages/automatic", { join: false, consents: false, cancellation: false });

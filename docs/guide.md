@@ -224,12 +224,12 @@ If the server was stopped or restarted while sending, the message shows *interru
 Under *Messages › Settings* the board switches on what goes out by itself. At first everything is off, and without a mail server you keep sending by hand.
 
 - **Confirm sign-ups:** at once when a sign-up arrives, and again when you accept it.
-- **Ask about new texts:** after a new version is published, by the next night at the latest. Whoever has not answered yet gets one e-mail with a personal link, also when several texts are new. Everybody is asked once, and only about texts published after switching this on; a correction asks nobody again. Who already has a link from you, made after the newest text, gets no second one. Needs the public address of the site (`VH_PUBLIC_URL`).
-- **Confirm cancellations:** at once, with the day it arrived and the last day; before the membership has begun as a withdrawal.
+- **Ask about new texts:** after a new version is published, by the next night at the latest. Whoever has not answered yet gets one e-mail with a personal link, also when several texts are new. Everybody is asked once, and only about texts published after switching this on; a correction asks nobody again. About texts published while there was no mail server you ask by hand. Who already has a link from you, made after the newest text, gets no second one. Needs the public address of the site (`VH_PUBLIC_URL`).
+- **Confirm cancellations:** at once, with the day it arrived and the last day; before the membership has begun as a withdrawal. If you take it back after that, a second e-mail says so.
 
-**To whom:** the member, for a minor the first guardian with an e-mail address who gets club messages (the confirmation that a sign-up arrived goes to the person who signed), else the child's address. Without an address nothing goes out. These are obligatory messages; who opted out of information gets them all the same.
+**To whom:** the member; for a minor a guardian with an e-mail address who gets club messages (the first one, or whoever signed the sign-up), never the child. Without such an address nothing goes out, nor if the name in a sign-up looks like a web address (against advertising sent through your server). These are obligatory messages; who opted out of information gets them all the same.
 
-Change the texts under *Settings › Texts*. *Sent* lists who got an e-mail; what did not arrive you send again there. When a sign-up is deleted and the person never became a member, its entry there goes too.
+Change the texts under *Settings › Texts*. *Sent* lists who got an e-mail; what did not arrive you send again there. If the mail server fails or Vereinsheim is restarted meanwhile, it tries again by itself every night for 30 days, and the start page tells the board. Switching one off also stops what still waits. The generated privacy notice (*Settings › Privacy notice*) names these e-mails: publish it again after a change. When a sign-up is deleted and the person never became a member, its entry there goes too.
 
 ## Mail server
 

@@ -24,7 +24,7 @@ class Facts(BaseModel):
     signup_keep_days: int  # sign-ups not accepted are deleted after this
     message_keep_days: int  # bodies and addresses in the message log are cleared after this
     email: Literal["none", "smtp", "own"]  # how e-mail leaves: not set up, an SMTP server, the club's own mail server
-    auto_mails: list[automails.Kind]  # what is confirmed or asked by e-mail without anybody sending it
+    auto_mails: list[automails.Kind]  # what is confirmed or asked by e-mail (consents: also where only by hand)
     mail_relay_host: str  # the club's own mail server hands outgoing mail to this provider ("" none)
     mail_lock_when_left: bool  # mailboxes of people who left are locked
     whatsapp: Literal["off", "links", "api"]  # api: WhatsApp Cloud API (Meta); links: possible from the sender's phone
@@ -62,7 +62,8 @@ def collect(s: Session) -> Facts:
         signup_keep_days=consents.portal_settings(s).keep_days,
         message_keep_days=msg.keep_days,
         email=email,
-        auto_mails=[k for k in automails.KINDS if automails.on(s, k)],
+        auto_mails=[k for k in automails.KINDS if automails.on(s, k)
+                    or (k == "consents" and messages.can_mail(s, links=True))],
         mail_relay_host=mail.relay_host if on.get("mail") and mail.outgoing == "relay" else "",
         mail_lock_when_left=mail.lock_when_left,
         whatsapp=whatsapp,
