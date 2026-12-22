@@ -55,7 +55,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 ### E-Mails
 
 - Aufnahmebestätigung an neue Mitglieder, Kündigungsbestätigung an Ex-Mitglieder.
-- Mitgliedschaftsbestätigung auf Anfrage.
+- Mitgliedschaftsbestätigung auf Anfrage. Umgesetzt 22.12.2026 (`membership_letter.py`): als PDF zum Unterschreiben oder per E-Mail am Mitglied, von Mitgliedern selbst im Mitgliederbereich.
 - Versand über ein Vereinspostfach, SMTP-Zugangsdaten konfigurierbar (Postfach noch offen).
 - Optional eigener Mailserver (Modul „Mail“, Stalwart im eigenen Container): Funktionsadressen, Postfächer für Ehrenamtliche, Verteiler und Versand für Vereinsheim, alles aus Vereinsheim heraus eingerichtet; ausgehend über das Relay des Anbieters oder direkt (ergänzt 20.12.2026).
 - WhatsApp als zweiter Kanal über die offizielle WhatsApp Cloud API (eigene Vereinsnummer): direkt an Mitglieder bzw. Kontakte und „an eine Gruppe“ als Einzelnachrichten an alle, die zugestimmt haben (ergänzt 20.12.2026).
@@ -254,7 +254,7 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 **Vor der ersten Version (0.1.0), Checkliste** (ergänzt 21.12.2026):
 
-- Die Tabellen der Module (`backend/app/<modul>/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
+- Erledigt am 22.12.2026: Die Tabellen der Module (`backend/app/<modul>/schema.py`) sind eine eigene Migration (2); jede Änderung danach ist eine weitere.
 
 ## Noch offen
 

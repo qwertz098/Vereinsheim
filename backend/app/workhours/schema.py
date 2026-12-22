@@ -1,5 +1,5 @@
-"""Tables of the work hours (module "workhours"); appended to migration 1 until the first release, like the other
-modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them (tests/test_basics.py checks both agree).
+"""Tables of the work hours (module "workhours"), made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`. `models.py` mirrors them (tests/test_basics.py checks both agree).
 
 - `wh_task`: a festival, a working day or any job members help with; optionally led by a member (who confirms the
   helpers' hours through their link) and open for sign-up through the members' helper links.

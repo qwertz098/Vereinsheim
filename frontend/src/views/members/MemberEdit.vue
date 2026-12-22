@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 
-import { api, ApiError } from "../../api";
+import { api, ApiError, download } from "../../api";
 import CopyLink from "../../components/CopyLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
@@ -166,6 +166,10 @@ async function loadAround(): Promise<void> {
   if (isNew.value) return;
   if (can("members")) consentAnswers.value = (await api.get<{ items: ConsentAnswer[] }>(`/members/${route.params.id}/consents`)).items;
   if (can("members.read")) await loadDocs();
+  if (can("members")) {
+    proofTo.value = await api.get<ProofTo>(`/members/${route.params.id}/proof/mail`);
+    proofSent.value = false;
+  }
   await loadArchiveSettings();
   if (modules.fees && can("fees")) await loadAdmissions();
 }
@@ -466,6 +470,20 @@ const cancelUntil = ref("");
 const linkState = ref<LinkState | null>(null);
 const takeBackAsk = ref(false);
 
+// the confirmation of the membership, on request: as PDF to sign, or by e-mail (backend app/membership_letter.py)
+interface ProofTo {
+  name: string; // who gets it by e-mail; "" nobody
+  email: string;
+}
+const proofTo = ref<ProofTo | null>(null);
+const proofSent = ref(false);
+const proofPdf = () => run(() => download(`/members/${route.params.id}/proof`)).then(() => (done.value = false));
+const proofMail = () =>
+  run(async () => {
+    proofTo.value = await api.post<ProofTo>(`/members/${route.params.id}/proof/mail`);
+    proofSent.value = true;
+  }).then(() => (done.value = false)); // "saved" is for saving
+
 async function loadDocs(): Promise<void> {
   docs.value = (await api.get<{ items: MemberDoc[] }>(`/members/${route.params.id}/documents`)).items;
   linkState.value = modules.portal ? await api.get<LinkState>(`/members/${route.params.id}/cancel-link`) : null;
@@ -751,6 +769,17 @@ watch(
             <span v-if="d.transliterated" class="warn-text"> · {{ t("members.docTransliterated") }}</span>
           </li>
         </ul>
+      </template>
+
+      <template v-if="!isNew && can('members') && !readOnly && loaded && !['upcoming', 'withdrawn'].includes(loaded.status)">
+        <h3>{{ t("members.proof") }}</h3>
+        <p class="muted small">{{ t("members.proofHint") }}</p>
+        <div class="actions">
+          <button type="button" :disabled="busy || dirty" @click="proofPdf">{{ t("members.proofDownload") }}</button>
+          <button v-if="proofTo?.email" type="button" class="proof-mail" :disabled="busy || dirty || proofSent" @click="proofMail">{{ t("members.proofMail", [proofTo.name]) }}</button>
+          <span v-if="dirty" class="muted">{{ t("members.saveFirst") }}</span>
+        </div>
+        <p v-if="proofSent && proofTo" class="cancel-mail" role="status">{{ t("members.proofSent", [proofTo.name, proofTo.email]) }}</p>
       </template>
 
       <template v-if="form.pauses.length || !readOnly">
@@ -1051,6 +1080,11 @@ watch(
 
 <style scoped>
 /* a long address breaks instead of making the page wider */
+.proof-mail {
+  max-width: 100%;
+  white-space: normal;
+}
+.proof-mail,
 .cancel-mail {
   min-width: 0;
   overflow-wrap: anywhere;

@@ -1,5 +1,5 @@
-"""Tables of competitions (module "competitions"); appended to migration 1 until the first release, like the other
-modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them (tests/test_basics.py checks both agree).
+"""Tables of competitions (module "competitions"), made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`. `models.py` mirrors them (tests/test_basics.py checks both agree).
 
 - `comp_discipline`: what is measured (a 100 m run in seconds, a floor routine in points, a long jump in metres, a
   tournament by place only) and which way is better.

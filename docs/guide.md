@@ -75,6 +75,16 @@ Choose who leaves and who joins; either side may be empty. The steps cover the o
 
 No reason is stored. Who leaves and joins again starts without a rest: an open one ends with the old membership, one planned for after the new start stays (taking back the joining again does not reopen it). A rest until further notice reminds nobody: look through the list *Resting* from time to time.
 
+### Confirmation of membership
+
+For a health insurer's bonus programme, an employer or another club: open the member, *Confirmation of membership* in the card *Membership*. It says who is a member since when, earlier memberships and the departments, and also when the membership rests now or ends on a day already known. Fees, groups and notes are not in it. For former members it says from when to when they were one.
+
+- **Download as PDF:** on the club's letterhead, in the member's language, with room for place, date and signature.
+- **Send by e-mail:** the same as an attachment, valid without a signature, to the member or for a minor to a guardian. The button is there with the module *Messages*, a mail server and an address, for today's members. Change the text under *Settings › Texts*; *Sent* lists who got one.
+- **Members themselves:** in the [members' area](#members-area) under *My data*, also for their children under 18. Switch it off under *Members' area › Settings*.
+
+Each one is made anew from today's data and not kept; the audit log says who made one for whom.
+
 ### The archive
 
 *Members* › *Archive* keeps former members out of sight: they appear in no list, count, search, picker (also on the website), family, message, mail list or export. Their data stays, with documents, consents and fee history, and statistics and the federation report of earlier days still count them, because they were members then. Only a member after their leaving day, or one who withdrew before the start, can be archived: *Archive* at the bottom of their page. *Take out of the archive* brings them back unchanged; *Join again* on their page does that too. The page of an archived member can still be opened (from the archive), but not changed. The archive has a search and filters (left or withdrawn, the day the membership ended, only those past retention) and works on the phone as well. The board and the membership role archive and take out; the member export offers the status *Archived* to them only.

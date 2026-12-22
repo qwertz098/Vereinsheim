@@ -20,6 +20,7 @@ export interface AreaSettings {
   self_service: boolean;
   min_age: number;
   link_days: number;
+  proof: boolean;
   contact_email: string;
   mail_ready: boolean;
 }

@@ -95,7 +95,13 @@ Vereinsheim auf dem Server einrichten, dort anmelden und unter *Einstellungen �
 | `backups/` | Sicherungen, solange kein anderer Ordner gewählt ist |
 | `logs/` | was das Programm notiert hat; hier zuerst nachsehen, wenn es nicht startet |
 
-Beim Deinstallieren bleibt dieser Ordner liegen. Ein Update ist der neuere Installer, über den alten ausgeführt; vorher eine Sicherung machen.
+Beim Deinstallieren bleibt dieser Ordner liegen.
+
+## Aktualisieren
+
+Ein Update ist der neuere Installer, über den alten ausgeführt; vorher eine Sicherung machen. Das Programm bringt die Datenbank dann selbst auf die neue Version. Das ältere Programm kann sie danach nicht mehr öffnen: Mit einem gemeinsamen Ordner alle Rechner aktualisieren.
+
+Startet das Programm nicht und meldet, die Datenbank stamme von einem früheren Entwicklungsstand („earlier development version“), kommen die Daten aus einem Installer von vor dem 22. Dezember 2026, 19:14 Uhr. Sie werden nicht umgewandelt; geändert wurde nichts. Dann die bisherige Version wieder installieren, dort eine Sicherung machen und die Mitgliederliste exportieren. Danach das Programm schließen, den Datenordner umbenennen, die neue Version installieren und die Mitglieder mit dem Listenimport übernehmen. Den umbenannten Ordner und die Sicherung aufheben, bis alles stimmt.
 
 ## Den Installer bauen
 

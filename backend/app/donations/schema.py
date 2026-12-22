@@ -1,5 +1,5 @@
-"""Tables of the donations (module "donations"); appended to migration 1 until the first release, like the other
-modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them (tests/test_basics.py checks both agree).
+"""Tables of the donations (module "donations"), made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`. `models.py` mirrors them (tests/test_basics.py checks both agree).
 
 Receipts (Zuwendungsbestätigungen) are records the club must keep a copy of (§ 50 Abs. 7 EStDV): the database refuses
 to delete one, to change what it certified (number, kind, donor, amount, day, tax data) or to take back a

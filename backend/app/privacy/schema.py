@@ -1,4 +1,5 @@
-"""Table of the privacy notice generator; appended to migration 1 until the first release, like the modules' tables.
+"""Table of the privacy notice generator, made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`.
 `models.py` mirrors it (tests/test_basics.py checks both agree).
 
 - `privacy_version`: a saved version of the club's privacy notice: the text per language (JSON {lang: Markdown}),
