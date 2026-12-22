@@ -1066,12 +1066,16 @@ def schema(*, local: bool = False) -> dict[str, Any]:
     return out
 
 
+def schema_file(*, local: bool = False) -> FileResult:
+    content = json.dumps(schema(local=local), ensure_ascii=False, indent=2).encode()
+    return FileResult(content, "application/schema+json", hashlib.sha256(content).hexdigest()[:16],
+                      filename="vereinsheim-setup.schema.json")
+
+
 @command("setup_schema", "The JSON Schema of the setup file (version 1), as a file.", input=Empty, output=None,
          method="GET", path="/setup/schema", tag="setup")
 def setup_schema(ctx: Context, _: Empty) -> FileResult:
-    content = json.dumps(schema(local=settings().local), ensure_ascii=False, indent=2).encode()
-    return FileResult(content, "application/schema+json", hashlib.sha256(content).hexdigest()[:16],
-                      filename="vereinsheim-setup.schema.json")
+    return schema_file(local=settings().local)
 
 
 # --- what the last file left: notes, open questions, drafts ---------------------------------------------------------
