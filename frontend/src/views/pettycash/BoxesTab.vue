@@ -9,7 +9,7 @@ import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { can } from "../../session";
 import type { MemberHit, Structure } from "../../types";
@@ -119,11 +119,11 @@ const remove = (b: Box) =>
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <div class="actions top">
+    <div v-if="!draft" class="actions top">
       <button type="button" class="primary" @click="fresh">{{ t("pettycash.boxes.add") }}</button>
     </div>
 
-    <form v-if="draft" class="card stack" @submit.prevent="save">
+    <form v-if="draft" v-reveal="draft.id" class="card stack" @submit.prevent="save">
       <h2>{{ draft.id === null ? t("pettycash.boxes.add") : draft.name }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("pettycash.boxes.name") }}</span><input v-model="draft.name" maxlength="200" required :placeholder="t('pettycash.boxes.nameHint')" /></label>
@@ -247,11 +247,5 @@ button.link {
 .problem,
 .warn {
   color: var(--warn);
-}
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: flex-end;
 }
 </style>

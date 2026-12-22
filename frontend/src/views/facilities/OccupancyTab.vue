@@ -11,6 +11,7 @@ import { formatDay, todayIso } from "../../dates";
 import { conflictCount } from "./forms";
 import OccupancyCalendar from "./OccupancyCalendar.vue";
 import { addDays, mondayOf, type Facility, type Slot } from "./types";
+import WbIcon from "../../components/WbIcon.vue";
 
 const { t, locale } = useI18n();
 const facilities = ref<Facility[]>([]);
@@ -80,9 +81,9 @@ onMounted(async () => {
         <button type="button" :class="{ primary: mode === 'month' }" :aria-pressed="mode === 'month'" @click="mode = 'month'">{{ t("facilities.month") }}</button>
       </div>
       <div class="actions">
-        <button type="button" :aria-label="t('facilities.earlier')" @click="step(-1)">‹</button>
+        <button type="button" :aria-label="t('facilities.earlier')" @click="step(-1)"><WbIcon name="chevLeft" /></button>
         <button type="button" @click="anchor = todayIso()">{{ t("facilities.today") }}</button>
-        <button type="button" :aria-label="t('facilities.later')" @click="step(1)">›</button>
+        <button type="button" :aria-label="t('facilities.later')" @click="step(1)"><WbIcon name="chevRight" /></button>
       </div>
     </div>
     <h2>{{ title }}</h2>
@@ -115,11 +116,16 @@ onMounted(async () => {
 }
 .key {
   display: inline-block;
-  width: 12px;
-  height: 12px;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 8px;
   border-radius: 3px;
   background: var(--accent-soft);
   border-left: 3px solid var(--accent);
+}
+.key:first-child {
+  margin-left: 0;
 }
 .key.training {
   background: color-mix(in srgb, var(--ok) 12%, transparent);

@@ -8,7 +8,7 @@ import { useI18n } from "vue-i18n";
 import { api, download } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { fromMinor, money, toMinor } from "../../money";
 import type { AllowanceRow, Person } from "./types";
@@ -165,7 +165,7 @@ const level = (p: Person) => (p.limit === null ? "" : p.percent > 100 ? "over" :
               <button v-if="!p.archived" type="button" @click="declaring = { member_id: p.member_id, declared_on: todayIso(), note: '', file: '', file_name: '' }">{{ t("coachpay.people.record") }}</button>
             </template>
           </div>
-          <form v-if="declaring && declaring.member_id === p.member_id" class="stack declare" @submit.prevent="declare">
+          <form v-if="declaring && declaring.member_id === p.member_id" v-reveal class="stack declare" @submit.prevent="declare">
             <p class="muted small">{{ t("coachpay.people.declarationText", [year]) }}</p>
             <div class="fields">
               <label class="field"><span>{{ t("coachpay.people.declaredOn") }}</span><input v-model="declaring.declared_on" type="date" :max="todayIso()" required /></label>
@@ -226,6 +226,10 @@ const level = (p: Person) => (p.limit === null ? "" : p.percent > 100 ? "over" :
   flex-wrap: wrap;
   gap: 6px 12px;
   align-items: center;
+}
+.line select {
+  width: auto;
+  max-width: 100%;
 }
 .bar {
   height: 6px;

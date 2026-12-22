@@ -176,11 +176,13 @@ onMounted(() =>
               {{ formatDay(r.retention_until, locale) }}
               <span v-if="r.due" class="tag due-tag">{{ t("archive.dueTag") }}</span>
             </td>
-            <td class="row-actions">
-              <button type="button" :disabled="busy" @click="unarchive(r)">{{ t("archive.unarchive") }}</button>
-              <button v-if="can('members.delete') && asking !== r.id" type="button" class="danger" :disabled="busy" @click="asking = r.id">
-                {{ t("archive.deleteForGood") }}
-              </button>
+            <td>
+              <div class="row-actions">
+                <button type="button" :disabled="busy" @click="unarchive(r)">{{ t("archive.unarchive") }}</button>
+                <button v-if="can('members.delete') && asking !== r.id" type="button" class="danger" :disabled="busy" @click="asking = r.id">
+                  {{ t("archive.deleteForGood") }}
+                </button>
+              </div>
             </td>
           </tr>
           <tr v-if="asking === r.id" class="confirm-row">
@@ -262,6 +264,7 @@ onMounted(() =>
 }
 .tag {
   margin-left: 6px;
+  white-space: nowrap;
   font-size: 0.75rem;
   padding: 1px 6px;
   border-radius: 999px;
@@ -269,12 +272,6 @@ onMounted(() =>
 }
 .due-tag {
   background: color-mix(in srgb, var(--warn, #a86400) 20%, transparent);
-}
-.row-actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
 }
 .settings {
   margin-top: 16px;

@@ -153,7 +153,7 @@ const save = () =>
           <span>{{ t("fees.settings.noticeWeeks") }}</span>
           <input v-model.number="form.notice_weeks" type="number" min="0" max="52" />
         </label>
-        <label class="field">
+        <label class="field wide">
           <span>{{ t("fees.settings.proration") }}</span>
           <select v-model="form.proration">
             <option value="month">{{ t("fees.settings.prorationMonth") }}</option>
@@ -216,10 +216,10 @@ const save = () =>
         <p class="muted">{{ t("fees.settings.runsFromHint") }}</p>
         <p class="muted">{{ t("fees.settings.autoDraftHint") }}</p>
       </template>
+      <ErrorNote :error="error" />
+      <p v-if="done" class="note ok">{{ t("common.saved") }}</p>
+      <div class="actions"><button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button></div>
     </section>
-    <ErrorNote :error="error" />
-    <p v-if="done" class="note ok">{{ t("common.saved") }}</p>
-    <div class="actions"><button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button></div>
   </form>
   <ErrorNote v-else :error="error" />
   <PaymentSettings class="payments" />

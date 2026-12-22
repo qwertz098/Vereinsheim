@@ -8,7 +8,7 @@ import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import EventForm from "../../components/homepage/EventForm.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { departmentChoices, loadStructure, setStatus } from "../../site/admin";
 import { eventDraft, eventPayload, type EventDraft } from "../../site/drafts";
@@ -71,7 +71,7 @@ onMounted(async () => {
 <template>
   <ErrorNote :error="error" />
   <div class="stack">
-    <form v-if="editing" class="card stack" @submit.prevent="save()">
+    <form v-if="editing" v-reveal="editing" class="card stack" @submit.prevent="save()">
       <h2>{{ editing.item ? editing.item.title : t("homepage.events.new") }}</h2>
       <p v-if="editing.item" class="muted">
         <StatusBadge :status="editing.item.status" /> {{ t("homepage.by", [editing.item.author_name]) }}
@@ -85,6 +85,7 @@ onMounted(async () => {
         <a v-if="editing.item?.attachment_name" class="button" :href="`/api/v1/homepage/events/${editing.item.id}/attachment`">{{ editing.item.attachment_name }}</a>
         <a v-if="editing.item?.status === 'published' && editing.item.path" class="button" :href="href(editing.item.path)" target="_blank" rel="noopener">{{ t("homepage.view") }}</a>
         <button type="button" @click="editing = null">{{ t("common.close") }}</button>
+        <span v-if="editing.item" class="spacer" />
         <DeleteButton :key="editing.item.id" v-if="editing.item" :label="t('common.delete')" :question="t('homepage.events.confirmDelete', [editing.item.title])" :busy="busy" @confirm="remove(editing.item)" />
       </div>
       <CopyLink v-if="editing.item" :link="`${publicBase()}/p/${editing.item.code}`" :intro="t('homepage.shortLink')" />
@@ -108,7 +109,7 @@ onMounted(async () => {
           <tr v-for="e in events.filter((x) => showPast || (x.end_date ?? x.start_date) >= today)" :key="e.id">
             <td :data-label="t('homepage.events.start')" class="nowrap">{{ [formatDay(e.start_date, locale), e.start_time].filter(Boolean).join(" ") }}</td>
             <td class="wrap"><button type="button" class="link" @click="edit(e)">{{ e.title }}</button><span v-if="e.members_only" class="muted"> · {{ t("homepage.events.membersOnlyShort") }}</span></td>
-            <td :data-label="t('homepage.department')">{{ e.department_name }}</td>
+            <td :data-label="t('homepage.department')">{{ e.department_name || "–" }}</td>
             <td><StatusBadge :status="e.status" /></td>
           </tr>
         </tbody>

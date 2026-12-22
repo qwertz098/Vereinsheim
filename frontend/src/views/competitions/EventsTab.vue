@@ -13,6 +13,7 @@ import { formatDay, todayIso } from "../../dates";
 import { modules } from "../../modules";
 import { departmentOptions, groupOptions } from "../../structure";
 import type { Structure } from "../../types";
+import WbIcon from "../../components/WbIcon.vue";
 import EntryEditor from "./EntryEditor.vue";
 import EventForm, { type EventInput } from "./EventForm.vue";
 import { kindLabel, levelLabel, seasonName } from "./labels";
@@ -184,6 +185,7 @@ const chooseDate = () =>
             <span class="muted small">
               {{ [t("competitions.startsCount", e.entries), e.medals.some((m) => m) ? t("competitions.medalsShort", e.medals) : ""].filter(Boolean).join(" · ") }}
             </span>
+            <WbIcon name="chevRight" class="go" />
           </RouterLink>
         </li>
       </ul>
@@ -248,14 +250,24 @@ const chooseDate = () =>
 .events,
 .choices {
   list-style: none;
-  margin: 0;
+  margin-bottom: 0;
   padding: 0;
 }
 .events li + li,
 .choices li + li {
   margin-top: 8px;
 }
+.event:hover {
+  border-color: var(--accent-text);
+}
+.go {
+  position: absolute;
+  right: 12px;
+  top: calc(50% - 9px);
+}
 .event {
+  position: relative;
+  padding-right: 40px;
   display: flex;
   flex-direction: column;
   gap: 2px;

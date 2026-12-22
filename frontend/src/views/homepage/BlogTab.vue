@@ -9,7 +9,7 @@ import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import PhotoPanel from "../../components/homepage/PhotoPanel.vue";
 import PostForm from "../../components/homepage/PostForm.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { departmentChoices, loadStructure, setStatus } from "../../site/admin";
 import { postDraft, type PostDraft } from "../../site/drafts";
@@ -99,7 +99,7 @@ onMounted(async () => {
 <template>
   <ErrorNote :error="error" />
   <div class="stack">
-    <form v-if="draft" class="card stack" @submit.prevent="save()">
+    <form v-if="draft" v-reveal="current?.id ?? 'new'" class="card stack" @submit.prevent="save()">
       <h2>{{ current ? current.title : t("homepage.posts.new") }}</h2>
       <p v-if="current" class="muted">
         <StatusBadge :status="current.status" /> {{ t("homepage.by", [current.author_name]) }}
@@ -112,6 +112,7 @@ onMounted(async () => {
         <button v-else type="button" @click="unpublish">{{ t("homepage.unpublish") }}</button>
         <a v-if="current?.status === 'published' && current.path" class="button" :href="href(current.path)" target="_blank" rel="noopener">{{ t("homepage.view") }}</a>
         <button type="button" @click="draft = null; current = null">{{ t("common.close") }}</button>
+        <span v-if="current" class="spacer" />
         <DeleteButton :key="current.id" v-if="current" :label="t('common.delete')" :question="t('homepage.posts.confirmDelete', [current.title])" :busy="busy" @confirm="remove" />
       </div>
       <section v-if="current" class="stack">

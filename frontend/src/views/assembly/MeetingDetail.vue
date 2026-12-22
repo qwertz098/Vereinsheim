@@ -134,6 +134,7 @@ const when = computed(() => {
             {{ meeting.status === "closed" ? t("assembly.reopen") : early ? t("assembly.openAnyway") : t("assembly.openMeeting") }}
           </button>
           <button v-if="meeting.status === 'open'" type="button" :disabled="busy" @click="act('close')">{{ t("assembly.closeMeeting") }}</button>
+          <span class="spacer" />
           <button v-if="can('assembly') && ['planned', 'invited'].includes(meeting.status)" type="button" class="danger" @click="cancelling = !cancelling">{{ t("assembly.cancelMeeting") }}</button>
           <DeleteButton v-if="can('assembly') && meeting.status === 'planned' && !meeting.invited_on" :label="t('common.delete')" :question="t('assembly.sure.meeting')" :busy="busy" @confirm="remove" />
         </div>

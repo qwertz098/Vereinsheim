@@ -1324,6 +1324,18 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | d 2 The demo's seed test failed when it was the first of its process | `test_demo::test_seed_works_on_any_day`, also alone (`-n 0 -k any_day`) |
 | Found by the full run: a new key opened before the page had its settings started without the usual deposit | browser "halls: what is there can be changed …" (slow answer) |
 | Kristian, 2026-12-22: a new general assembly votes from 18 | `test_assembly::test_a_new_general_assembly_votes_from_18`, `review.test.ts` ("a new body") |
+
+### Layout and usability of every page (Fable, 2026-12-22)
+
+66 findings in the first look and 32 in the second, of three kinds; the tests cover the kinds, not single pages.
+
+| Finding | Test |
+|---|---|
+| Pages wider than the window, texts or fields over each other, the open tab scrolled out of sight (also after turning the phone), icons between two pixels | `frontend/e2e/layout.spec.ts` "every page and tab …" at 360, 768 and 1280 px; the pages come from the menu, new ones are covered by themselves |
+| A form opened from a long list appeared out of sight; one that is always there scrolled when the page opened | `frontend/e2e/layout.spec.ts` "a form opened from a long list …" |
+| 17 copies of the tab bar, table cells turned into flex boxes, characters instead of icons, boxes without a frame | `frontend/src/layout.test.ts` |
+| An icon moves by at most half a device pixel | `frontend/src/layout.test.ts` "icons on whole pixels" |
+| Six buttons per office at once in the assemblies | browser "assemblies: a cancelled meeting's letters, holders corrected …" (they come with *Edit*) |
 | Lifecycle run (2026-12-22): through a coach link with a PIN, nothing could be saved in training, competitions, halls, shifts or the website ("database is locked") | `test_coach_pin::test_pin_check_after_the_command_has_read`, `test_coach_pin::test_a_coach_with_a_pin_saves_a_training_plan` |
 | A message could not be sent at all: confirming "Send" did nothing, because the check asked for a button that was not busy while the page was already marked busy | `frontend/e2e/confirm.spec.ts` "a message is sent after the question in the page" |
 | A bare "@" in a text crashed the page showing it: a sent message with an address the mail server cannot take stayed empty, and the backup page's address hint | `frontend/src/locales.test.ts` "has no message that fails to compile" |

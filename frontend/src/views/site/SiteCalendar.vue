@@ -16,6 +16,7 @@ import { iso, lastDay, monthTitle, weekdays } from "../../site/dates";
 import { site } from "../../site/state";
 import type { PublicEvent, PublicPage } from "../../site/types";
 import { publicBase } from "../../theme";
+import WbIcon from "../../components/WbIcon.vue";
 
 defineProps<{ page: PublicPage }>();
 const { t, locale } = useI18n();
@@ -110,9 +111,9 @@ watch([view, year, month, department], load, { immediate: true });
   </template>
   <template v-else>
     <div class="month-head">
-      <button type="button" :aria-label="t('site.previousMonth')" @click="moveMonth(-1)">‹</button>
+      <button type="button" :aria-label="t('site.previousMonth')" @click="moveMonth(-1)"><WbIcon name="chevLeft" /></button>
       <h2>{{ monthTitle(year, month, locale) }}</h2>
-      <button type="button" :aria-label="t('site.nextMonth')" @click="moveMonth(1)">›</button>
+      <button type="button" :aria-label="t('site.nextMonth')" @click="moveMonth(1)"><WbIcon name="chevRight" /></button>
     </div>
     <div class="grid">
       <span v-for="w in weekdays(locale)" :key="w" class="wd">{{ w }}</span>

@@ -42,12 +42,16 @@ const shown = (text: string) => text.replace("{ip}", t("mail.dns.ip")).replace("
           <td :data-label="t('mail.dns.set')"><input v-model="done[i]" type="checkbox" :aria-label="t('mail.dns.set')" /></td>
           <td :data-label="t('mail.dns.type')"><strong>{{ r.type }}</strong></td>
           <td :data-label="t('mail.dns.name')">
-            <code>{{ shown(r.name) }}</code>
-            <button type="button" class="small" @click="copy(r.name)">{{ t("mail.copy") }}</button>
+            <div class="copyable">
+              <code>{{ shown(r.name) }}</code>
+              <button type="button" class="small" @click="copy(r.name)">{{ t("mail.copy") }}</button>
+            </div>
           </td>
           <td :data-label="t('mail.dns.value')">
-            <code class="value">{{ shown(r.value) }}</code>
-            <button v-if="!r.value.includes('{')" type="button" class="small" @click="copy(r.value)">{{ t("mail.copy") }}</button>
+            <div class="copyable">
+              <code class="value">{{ shown(r.value) }}</code>
+              <button v-if="!r.value.includes('{')" type="button" class="small" @click="copy(r.value)">{{ t("mail.copy") }}</button>
+            </div>
             <div v-if="r.note" class="muted">{{ t(r.note) }}</div>
           </td>
         </tr>
@@ -63,16 +67,28 @@ const shown = (text: string) => text.replace("{ip}", t("mail.dns.ip")).replace("
 
 <style scoped>
 code {
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 .value {
   user-select: all;
 }
+.copyable {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.copyable code {
+  flex: 1;
+}
 button.small {
   min-height: 28px;
   padding: 0 8px;
-  margin-left: 6px;
   font-size: 0.8rem;
+}
+@media (pointer: coarse) {
+  button.small {
+    min-height: 40px;
+  }
 }
 details {
   margin-top: 12px;

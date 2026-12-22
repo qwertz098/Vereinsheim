@@ -49,6 +49,7 @@ const { locale } = useI18n();
   min-width: 0;
   overflow-wrap: anywhere;
   hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
   display: flex;
   flex-direction: column;
   gap: 4px;

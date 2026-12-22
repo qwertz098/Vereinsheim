@@ -269,6 +269,17 @@ onBeforeUnmount(() => {
   background: var(--accent-soft);
   color: var(--fg);
 }
+@media (max-width: 719px) {
+  /* equal columns, so the rows do not end anywhere */
+  .coach-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+  .coach-tabs button {
+    padding: 0 4px;
+    font-size: 0.9rem;
+  }
+}
 .small {
   font-size: 0.85rem;
 }
@@ -279,7 +290,8 @@ onBeforeUnmount(() => {
   border: 0;
   background: none;
   padding: 0;
-  min-height: 0;
+  min-height: 40px;
+  justify-content: flex-start;
   color: var(--accent-text);
   text-decoration: underline;
 }

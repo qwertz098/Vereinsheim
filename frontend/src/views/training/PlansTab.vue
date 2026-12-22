@@ -16,6 +16,7 @@ import { addDays, monday, weekdayName } from "./labels";
 import PlanEditor from "./PlanEditor.vue";
 import type { Plan, SessionRow, Settings, Template } from "./types";
 import { useUnsaved } from "./unsaved";
+import WbIcon from "../../components/WbIcon.vue";
 
 const { t, locale } = useI18n();
 const { error, busy, run } = useAction();
@@ -131,9 +132,9 @@ const status = (r: SessionRow) =>
         </label>
       </div>
       <div class="actions week">
-        <button type="button" :aria-label="t('training.weekBefore')" @click="shift(-1)">‹</button>
+        <button type="button" :aria-label="t('training.weekBefore')" @click="shift(-1)"><WbIcon name="chevLeft" /></button>
         <strong>{{ t("training.weekOf", [formatDay(week, locale)]) }}</strong>
-        <button type="button" :aria-label="t('training.weekAfter')" @click="shift(1)">›</button>
+        <button type="button" :aria-label="t('training.weekAfter')" @click="shift(1)"><WbIcon name="chevRight" /></button>
         <button type="button" @click="startFree">{{ t("training.freePlan") }}</button>
       </div>
       <form v-if="free" class="card stack" @submit.prevent="openFree">
@@ -148,7 +149,7 @@ const status = (r: SessionRow) =>
         </div>
         <div class="actions"><button class="primary" type="submit">{{ t("training.planIt") }}</button><button type="button" @click="free = null">{{ t("common.cancel") }}</button></div>
       </form>
-      <section v-for="d in days" :key="d" class="day">
+      <section v-for="d in days" :key="d" class="card day">
         <h3>{{ weekdayName((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7, locale) }}, {{ formatDay(d, locale) }}</h3>
         <ul class="list">
           <li v-for="r in rows.filter((x) => x.day === d)" :key="r.key">
@@ -169,7 +170,7 @@ const status = (r: SessionRow) =>
   align-items: center;
 }
 .day h3 {
-  margin: 8px 0 4px;
+  margin: 0 0 4px;
 }
 .list {
   list-style: none;

@@ -148,37 +148,41 @@ const remove = (x: MailList) =>
     </div>
   </form>
 
-  <table v-if="items.length" class="list">
-    <thead>
-      <tr>
-        <th>{{ t("mail.address") }}</th>
-        <th>{{ t("mail.lists.reaches") }}</th>
-        <th>{{ t("mail.lists.senders") }}</th>
-        <th />
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="x in items" :key="x.id">
-        <td :data-label="t('mail.address')">
-          <strong>{{ x.address }}</strong>
-          <div class="muted">{{ x.kind === "club" ? t("mail.level.club") : x.ref_name }}</div>
-        </td>
-        <td :data-label="t('mail.lists.reaches')">
-          {{ t("mail.lists.people", x.recipients) }}
-          <span v-if="x.duty" class="tag">{{ t("mail.lists.dutyTag") }}</span>
-          <p v-for="(w, i) in x.warnings" :key="i" class="warn">{{ w }}</p>
-        </td>
-        <td :data-label="t('mail.lists.senders')">
-          <span v-if="x.senders.length">{{ x.senders.join(", ") }}</span>
-          <span v-else class="bad">{{ t("mail.lists.noSenders") }}</span>
-        </td>
-        <td class="row-actions">
-          <button type="button" @click="edit(x)">{{ t("common.edit") }}</button>
-          <DeleteButton :label="t('common.delete')" :question="t('mail.lists.confirmDelete', [x.address])" :busy="busy" @confirm="remove(x)" />
-        </td>
-      </tr>
-    </tbody>
-  </table>
+  <div v-if="items.length" class="card">
+    <table class="list">
+      <thead>
+        <tr>
+          <th>{{ t("mail.address") }}</th>
+          <th>{{ t("mail.lists.reaches") }}</th>
+          <th>{{ t("mail.lists.senders") }}</th>
+          <th />
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="x in items" :key="x.id">
+          <td :data-label="t('mail.address')">
+            <strong>{{ x.address }}</strong>
+            <div class="muted">{{ x.kind === "club" ? t("mail.level.club") : x.ref_name }}</div>
+          </td>
+          <td :data-label="t('mail.lists.reaches')">
+            {{ t("mail.lists.people", x.recipients) }}
+            <span v-if="x.duty" class="tag">{{ t("mail.lists.dutyTag") }}</span>
+            <p v-for="(w, i) in x.warnings" :key="i" class="warn">{{ w }}</p>
+          </td>
+          <td :data-label="t('mail.lists.senders')">
+            <span v-if="x.senders.length">{{ x.senders.join(", ") }}</span>
+            <span v-else class="bad">{{ t("mail.lists.noSenders") }}</span>
+          </td>
+          <td>
+            <div class="row-actions">
+              <button type="button" @click="edit(x)">{{ t("common.edit") }}</button>
+              <DeleteButton :label="t('common.delete')" :question="t('mail.lists.confirmDelete', [x.address])" :busy="busy" @confirm="remove(x)" />
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
   <p v-else class="muted">{{ t("mail.lists.none") }}</p>
 </template>
 
@@ -214,12 +218,5 @@ fieldset .field {
   border-radius: 4px;
   font-size: 0.75rem;
   background: var(--accent-soft);
-}
-.row-actions {
-  white-space: nowrap;
-  text-align: right;
-}
-.row-actions button + button {
-  margin-left: 6px;
 }
 </style>

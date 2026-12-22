@@ -73,7 +73,7 @@ const save = () =>
         <span>{{ t("payments.settings.extraFee") }}</span>
         <input v-model="form.extra" inputmode="decimal" :aria-invalid="amountWrong" />
       </label>
-      <label class="field">
+      <label class="field wide">
         <span>{{ t("payments.settings.claimBy") }}</span>
         <select v-model="form.return_claim_by">
           <option value="run">{{ t("payments.settings.byRun") }}</option>

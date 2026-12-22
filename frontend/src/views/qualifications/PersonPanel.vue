@@ -272,6 +272,9 @@ function recordLabel(r: QualRecord): string {
 </template>
 
 <style scoped>
+.tight > span.small {
+  display: block;
+}
 .name {
   overflow-wrap: anywhere;
 }
@@ -298,9 +301,6 @@ function recordLabel(r: QualRecord): string {
 }
 .small {
   font-size: 0.85rem;
-}
-.narrow {
-  max-width: 320px;
 }
 .sub {
   border-top: 1px solid var(--line);

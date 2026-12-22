@@ -968,7 +968,7 @@ watch(
             </td>
             <td class="muted">{{ a.at ? `${formatDay(a.at.slice(0, 10), locale)} · ${t(`consents.via.${a.via}`)}${a.recorded_by ? ` · ${a.recorded_by}` : ""}` : "" }}</td>
             <td>
-              <select v-model="paper[a.topic]" :aria-label="t('consents.paper')">
+              <select :value="paper[a.topic] ?? ''" :aria-label="`${t('consents.paper')}: ${a.title}`" @change="paper[a.topic] = ($event.target as HTMLSelectElement).value">
                 <option value="">{{ t("consents.paper") }} …</option>
                 <option value="yes">{{ t("consents.yes") }}</option>
                 <option value="no">{{ t("consents.no") }}</option>
@@ -1041,12 +1041,6 @@ watch(
 .mandate-change .check {
   align-items: flex-start;
 }
-.row-actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
 .rejoin {
   align-items: flex-end;
 }
@@ -1063,11 +1057,6 @@ button.link {
   color: var(--accent);
   text-decoration: underline;
   cursor: pointer;
-}
-.inline-box {
-  padding: 10px;
-  border-radius: var(--radius);
-  background: var(--panel2);
 }
 .inline-box p {
   margin: 0 0 8px;

@@ -1,5 +1,5 @@
 // Small shared pieces of the pages.
-import { ref } from "vue";
+import { type Directive, nextTick, ref } from "vue";
 
 /** Busy, error and "saved" state around an action; `run` returns the action's result, or undefined on error (check
  * `error` when the action itself returns nothing). */
@@ -57,4 +57,22 @@ export function useLatest<T>(load: () => Promise<T>, apply: (value: T) => void, 
     timer = setTimeout(() => void now(), pause);
   }
   return { now, soon, error };
+}
+
+/** `<form v-if="form" v-reveal="form.id">`: a form that opens away from the button that was pressed (on a phone often
+ * above or below the window) comes into sight, also when it changes to another item. */
+export const vReveal: Directive<HTMLElement, unknown, "edit"> = {
+  // `.edit`: a form that is always there comes into sight only when its key names something to edit
+  mounted: (el, { modifiers }) => {
+    if (!modifiers.edit) void nextTick(() => reveal(el));
+  },
+  updated: (el, { value, oldValue, modifiers }) => {
+    if (value !== oldValue && !(modifiers.edit && value === null)) void nextTick(() => reveal(el));
+  },
+};
+function reveal(el: HTMLElement): void {
+  const { top, bottom } = el.getBoundingClientRect();
+  // in sight: at least its beginning with the first fields
+  if (top >= 0 && (bottom <= window.innerHeight || top <= window.innerHeight / 3)) return;
+  el.scrollIntoView?.({ block: "start" });
 }

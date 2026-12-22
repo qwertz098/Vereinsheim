@@ -263,7 +263,7 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
             <td :data-label="t('payments.open')" class="num">{{ money(c.open_cents, locale) }}</td>
             <td :data-label="t('payments.stateCol')">
               <span class="state" :class="c.state">{{ t(`payments.state.${c.state}`) }}</span>
-              <span v-if="c.overdue" class="warn small"> {{ t("payments.overdue") }}</span>
+              <span v-if="c.overdue" class="warn small overdue">{{ t("payments.overdue") }}</span>
               <span v-if="c.reminder_level" class="muted small"> · {{ t("payments.level", [c.reminder_level]) }}</span>
               <span v-if="c.reminder_due" class="muted small"> · {{ t("payments.reminderDue") }}</span>
             </td>
@@ -377,11 +377,14 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
   gap: 10px;
   align-items: flex-end;
 }
+.filters > .field {
+  flex: 1 1 140px;
+}
 .totals {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 18px;
-  margin: 0;
+  margin-bottom: 0;
 }
 .warn {
   color: var(--warn);
@@ -401,11 +404,6 @@ select {
 }
 tr.chosen td {
   background: var(--accent-soft);
-}
-.inline-box {
-  padding: 10px;
-  border-radius: var(--radius);
-  background: var(--panel2);
 }
 button.link {
   border: 0;

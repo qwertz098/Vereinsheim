@@ -7,7 +7,7 @@ import { useI18n } from "vue-i18n";
 import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { fromMinor, money, toMinor } from "../../money";
 import { look } from "../../theme";
@@ -162,14 +162,16 @@ onMounted(() => run(load));
               {{ formatDay(r.valid_from, locale) }}
               <span v-if="current.has(r.id)" class="tag">{{ t("fees.rates.inForce") }}</span>
             </td>
-            <td class="row-actions">
-              <button type="button" @click="editRate(r)">{{ t("common.edit") }}</button>
-              <DeleteButton :label="t('common.delete')" :question="t('fees.rates.confirmDeleteRate')" :busy="busy" @confirm="removeRate(r)" />
+            <td>
+              <div class="row-actions">
+                <button type="button" @click="editRate(r)">{{ t("common.edit") }}</button>
+                <DeleteButton :label="t('common.delete')" :question="t('fees.rates.confirmDeleteRate')" :busy="busy" @confirm="removeRate(r)" />
+              </div>
             </td>
           </tr>
         </tbody>
       </table>
-      <form class="stack" @submit.prevent="saveRate">
+      <form v-reveal.edit="rate.id" class="stack" @submit.prevent="saveRate">
         <h3>{{ rate.id === null ? t("fees.rates.add") : t("fees.rates.edit") }}</h3>
         <div class="fields">
           <label class="field">
@@ -218,18 +220,23 @@ onMounted(() => run(load));
           <span class="muted">
             {{ c.age_from === null && c.age_to === null ? t("fees.rates.byHand") : t("fees.rates.ages", [c.age_from ?? 0, c.age_to ?? "∞"]) }}
           </span>
-          <button type="button" @click="editCategory(c)">{{ t("common.edit") }}</button>
-          <DeleteButton :label="t('common.delete')" :question="t('fees.rates.confirmDeleteCategory', [c.name])" :busy="busy" @confirm="removeCategory(c)" />
+          <span class="row-actions">
+            <button type="button" @click="editCategory(c)">{{ t("common.edit") }}</button>
+            <DeleteButton :label="t('common.delete')" :question="t('fees.rates.confirmDeleteCategory', [c.name])" :busy="busy" @confirm="removeCategory(c)" />
+          </span>
         </li>
       </ul>
-      <form class="fields" @submit.prevent="saveCategory">
-        <label class="field"><span>{{ t("members.name") }}</span><input v-model="cat.name" required maxlength="200" :placeholder="t('fees.rates.categoryExample')" /></label>
-        <label class="field"><span>{{ t("fees.rates.ageFrom") }}</span><input v-model="cat.age_from" type="number" min="0" max="120" /></label>
-        <label class="field"><span>{{ t("fees.rates.ageTo") }}</span><input v-model="cat.age_to" type="number" min="0" max="120" /></label>
-        <label class="field"><span>{{ t("fees.rates.sort") }}</span><input v-model.number="cat.sort" type="number" /></label>
-        <div class="actions">
-          <button type="submit" :disabled="busy">{{ cat.id === null ? t("common.add") : t("common.save") }}</button>
-          <button v-if="cat.id !== null" type="button" @click="Object.assign(cat, blankCategory())">{{ t("common.cancel") }}</button>
+      <form v-reveal.edit="cat.id" @submit.prevent="saveCategory">
+        <h3>{{ cat.id === null ? t("fees.rates.addCategory") : t("fees.rates.editCategory") }}</h3>
+        <div class="fields">
+          <label class="field"><span>{{ t("members.name") }}</span><input v-model="cat.name" required maxlength="200" :placeholder="t('fees.rates.categoryExample')" /></label>
+          <label class="field"><span>{{ t("fees.rates.ageFrom") }}</span><input v-model="cat.age_from" type="number" min="0" max="120" /></label>
+          <label class="field"><span>{{ t("fees.rates.ageTo") }}</span><input v-model="cat.age_to" type="number" min="0" max="120" /></label>
+          <label class="field"><span>{{ t("fees.rates.sort") }}</span><input v-model.number="cat.sort" type="number" /></label>
+          <div class="actions">
+            <button class="primary" type="submit" :disabled="busy">{{ cat.id === null ? t("common.add") : t("common.save") }}</button>
+            <button v-if="cat.id !== null" type="button" @click="Object.assign(cat, blankCategory())">{{ t("common.cancel") }}</button>
+          </div>
         </div>
       </form>
     </section>
@@ -239,15 +246,11 @@ onMounted(() => run(load));
 <style scoped>
 h3 {
   font-size: 1rem;
-  margin: 16px 0 0;
-}
-.row-actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
+  margin: 16px 0 8px;
 }
 .tag {
   margin-left: 6px;
+  white-space: nowrap;
   font-size: 0.75rem;
   padding: 1px 6px;
   border-radius: 999px;
@@ -260,7 +263,8 @@ h3 {
 }
 .categories li {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   align-items: center;
   padding: 6px 0;
   border-bottom: 1px solid var(--line);

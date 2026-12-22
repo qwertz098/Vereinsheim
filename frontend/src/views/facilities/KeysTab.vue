@@ -9,7 +9,7 @@ import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import SignaturePad, { type Signature } from "../../components/SignaturePad.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { fromMinor, money } from "../../money";
 import type { MemberHit } from "../../types";
@@ -152,7 +152,7 @@ onMounted(load);
       <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'keys', format: 'pdf' }" :label="t('facilities.keyListPdf')" @error="error = $event" />
       <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'keys', format: 'xlsx' }" :label="t('facilities.asExcel')" @error="error = $event" />
     </div>
-    <form v-if="form" class="card stack" @submit.prevent="saveKey">
+    <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="saveKey">
       <h2>{{ t("facilities.key") }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("facilities.keyNumber") }}</span><input v-model="form.number" required maxlength="40" /></label>
@@ -184,7 +184,7 @@ onMounted(load);
         <DeleteButton v-if="form.id" :label="t('facilities.deleteKey')" :question="t('facilities.confirmDeleteKey')" :busy="busy" @confirm="removeKey(form.id)" />
       </div>
     </form>
-    <form v-if="issue" class="card stack" @submit.prevent="doIssue">
+    <form v-if="issue" v-reveal="issue.key.id" class="card stack" @submit.prevent="doIssue">
       <h2>{{ t("facilities.issueTitle", [issue.key.number]) }}</h2>
       <p v-if="issue.member" class="row">
         <span class="grow">{{ issue.member.first_name }} {{ issue.member.last_name }}</span>
@@ -205,9 +205,9 @@ onMounted(load);
         <button type="button" @click="issue = null">{{ t("common.cancel") }}</button>
       </div>
     </form>
-    <form v-if="back" class="card stack" @submit.prevent="doReturn">
+    <form v-if="back" v-reveal="back.key.id" class="card stack" @submit.prevent="doReturn">
       <h2>{{ t("facilities.returnTitle", [back.key.number, back.key.holder]) }}</h2>
-      <label class="field"><span>{{ t("facilities.returnedOn") }}</span><input v-model="back.returned_on" type="date" :min="back.key.issued_on" :max="todayIso()" required /></label>
+      <label class="field narrow"><span>{{ t("facilities.returnedOn") }}</span><input v-model="back.returned_on" type="date" :min="back.key.issued_on" :max="todayIso()" required /></label>
       <label v-if="back.key.issue_deposit !== null" class="check"><input v-model="back.deposit_back" type="checkbox" /> {{ t("facilities.depositBack", [amount(back.key.issue_deposit)]) }}</label>
       <label class="field"><span>{{ t("facilities.note") }}</span><input v-model="back.note" maxlength="2000" /></label>
       <SignaturePad v-model="back.signature" :label="t('facilities.signReturn')" :name="back.key.holder" />
@@ -216,7 +216,7 @@ onMounted(load);
         <button type="button" @click="back = null">{{ t("common.cancel") }}</button>
       </div>
     </form>
-    <section v-if="history" class="card stack">
+    <section v-if="history" v-reveal="history.key.id" class="card stack">
       <div class="head">
         <h2>{{ t("facilities.keyHistory", [history.key.number]) }}</h2>
         <button type="button" @click="history = null">{{ t("common.close") }}</button>
@@ -232,24 +232,26 @@ onMounted(load);
       </div>
     </section>
     <p v-if="!keys.length" class="muted">{{ t("facilities.noKeys") }}</p>
-    <div v-for="k in keys" :key="k.id" class="row">
-      <span class="grow">
-        <strong>{{ k.number }}</strong> <span class="tag" :class="k.state">{{ t(`facilities.keyStates.${k.state}`) }}</span>
-        <template v-if="k.holder"> · {{ k.holder }} {{ t("facilities.since", [formatDay(k.issued_on, locale)]) }}</template>
-        <span v-if="k.leaving" class="warn"> · {{ leaving(k.leaving) }}</span>
-        <br />
-        <small class="muted">{{ about(k) }}</small>
-      </span>
-      <template v-if="k.state === 'available'">
-        <button type="button" class="primary" @click="newIssue(k)">{{ t("facilities.issue") }}</button>
-      </template>
-      <template v-if="k.state === 'issued'">
-        <button type="button" class="primary" @click="back = { key: k, returned_on: todayIso(), deposit_back: false, note: '', signature: null }">{{ t("facilities.takeBack") }}</button>
-        <DeleteButton :label="t('facilities.reportLost')" :question="t('facilities.confirmLost', [k.number])" :busy="busy" @confirm="lost(k)" />
-      </template>
-      <button type="button" @click="openHistory(k)">{{ t("facilities.history") }}</button>
-      <button type="button" @click="editKey(k)">{{ t("common.edit") }}</button>
-    </div>
+    <section v-if="keys.length" class="card rows">
+      <div v-for="k in keys" :key="k.id" class="row">
+        <span class="grow">
+          <strong>{{ k.number }}</strong> <span class="tag" :class="k.state">{{ t(`facilities.keyStates.${k.state}`) }}</span>
+          <template v-if="k.holder"> · {{ k.holder }} {{ t("facilities.since", [formatDay(k.issued_on, locale)]) }}</template>
+          <span v-if="k.leaving" class="warn"> · {{ leaving(k.leaving) }}</span>
+          <br />
+          <small class="muted">{{ about(k) }}</small>
+        </span>
+        <template v-if="k.state === 'available'">
+          <button type="button" class="primary" @click="newIssue(k)">{{ t("facilities.issue") }}</button>
+        </template>
+        <template v-if="k.state === 'issued'">
+          <button type="button" class="primary" @click="back = { key: k, returned_on: todayIso(), deposit_back: false, note: '', signature: null }">{{ t("facilities.takeBack") }}</button>
+          <DeleteButton :label="t('facilities.reportLost')" :question="t('facilities.confirmLost', [k.number])" :busy="busy" @confirm="lost(k)" />
+        </template>
+        <button type="button" @click="openHistory(k)">{{ t("facilities.history") }}</button>
+        <button type="button" @click="editKey(k)">{{ t("common.edit") }}</button>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -269,10 +271,18 @@ onMounted(load);
   padding: 6px 0;
   border-bottom: 1px solid var(--line);
 }
+.rows .row:last-child {
+  border-bottom: 0;
+}
 .grow {
   flex: 1;
   min-width: 200px;
   overflow-wrap: anywhere;
+}
+@media (max-width: 719px) {
+  .grow {
+    flex-basis: 100%; /* the buttons together below the text */
+  }
 }
 .tag {
   border: 1px solid var(--line);

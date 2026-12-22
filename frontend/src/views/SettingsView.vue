@@ -5,6 +5,7 @@ import { useRoute } from "vue-router";
 
 import { can } from "../session";
 
+import SectionTabs from "../components/SectionTabs.vue";
 import AccountSettings from "./settings/AccountSettings.vue";
 import AdminUsers from "./settings/AdminUsers.vue";
 import ApiReference from "./settings/ApiReference.vue";
@@ -57,37 +58,6 @@ const tab = computed<Tab>(() => {
 
 <template>
   <h1>{{ t("nav.settings") }}</h1>
-  <nav class="tabs" :aria-label="t('nav.settings')">
-    <RouterLink
-      v-for="name in shown"
-      :key="name"
-      :to="{ name: 'settings', params: { tab: name } }"
-      :aria-current="tab === name ? 'page' : undefined"
-      :class="{ active: tab === name }"
-    >
-      {{ t(`settings.tabs.${name}`) }}
-    </RouterLink>
-  </nav>
+  <SectionTabs page="settings" :tabs="shown" :active="tab" />
   <component :is="tabs[tab]" />
 </template>
-
-<style scoped>
-.tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 16px;
-  overflow-x: auto;
-}
-.tabs a {
-  padding: 8px 12px;
-  color: var(--muted);
-  text-decoration: none;
-  border-bottom: 2px solid transparent;
-  white-space: nowrap;
-}
-.tabs a.active {
-  color: var(--fg);
-  border-bottom-color: var(--accent);
-}
-</style>
