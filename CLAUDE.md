@@ -76,7 +76,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   (`homepage/coach.py`); the coach page is `frontend/src/views/coach/` and installs as an app (`app/pwa.py`,
   `frontend/public/coach-sw.js`, offline queue `src/coachQueue.ts`, the link on the device `src/coachLink.ts`). Links
   are made only with the right "attendance"; the PIN count sits on the link row (`check_pin`, its own short write
-  before the request's session); audited reads run without the write lock (`commands.run_new`).
+  before the request's session); missing consents in
+  the coach's list, asked in person: `consent.py` (coach role only, never the address book's topic); audited reads run without the write lock (`commands.run_new`).
 - **Petty cash:** module "pettycash" (off by default) in `backend/app/pettycash/` (tables and triggers in `schema.py`,
   made by migration 2; texts in `messages.py`; rights "pettycash" for keepers' own boxes and "pettycash.all").
   Entries are never deleted or changed in what they booked (triggers; `PRAGMA recursive_triggers` in `db.py`);

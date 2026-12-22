@@ -79,7 +79,7 @@ Switched on and off under *Settings › Modules*; the data of a module that is o
 |---|---|
 | **Fees and SEPA** | Rates by department, age and category, family and admission fees; fee runs with a draft to check first; SEPA direct debit file (pain.008); payment requests as PDF, e-mail or WhatsApp text, with GiroCode or Swiss QR-bill; other currencies; open items, returned debits, bank statements (CAMT, MT940), reminders |
 | **Sign-up portal** (server) | New members fill in their data, sign on the screen and give the SEPA mandate; the board accepts them, and the application is filed as a PDF |
-| **Attendance lists** | Weekly times, breaks and lists that follow the group; entered by coaches on the phone; members can say ahead that they cannot come; hours and statistics |
+| **Attendance lists** | Weekly times, breaks and lists that follow the group; entered by coaches on the phone; members can say ahead that they cannot come; the list marks whose consent is missing, and the coach can ask and record the answer; hours and statistics |
 | **Messages** | E-mail and WhatsApp to groups, departments or the whole club, from your own phone or over the club's number; a log of who got what; automatic confirmations of sign-ups and cancellations and requests for consent, each switched on by the club |
 | **Exports and statistics** | Membership statistics, the yearly report to the sports federation, member lists as Excel or CSV with saved column sets |
 | **Members' area** (server) | Members and parents see their data, the club's dates, trainings and plans, results and Sports Badge progress; no fees or bank data |

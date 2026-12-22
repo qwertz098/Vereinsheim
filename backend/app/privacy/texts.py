@@ -136,6 +136,12 @@ def _attendance(f: Facts, a: Answers, lang: str) -> str:
             " In the members' area somebody can say ahead that they will miss a training. Stored is only who will not "
             f"come on which day, no reason; it is deleted after {ABSENCE_DAYS} days.") \
         if f.absences else ("", "")
+    asked = (" Übungsleiter sehen außerdem, wer zu einem Text (z. B. Fotos) noch nicht geantwortet hat, und tragen "
+             "mündliche Antworten ein, mit ihrem Namen, dem Zeitpunkt und, wenn jemand anderes antwortet (etwa ein "
+             "Elternteil), dessen Namen (Art. 7 Abs. 1 DSGVO).",
+             " Coaches also see who has not answered a text yet (e.g. photos) and record answers given in person, "
+             "with their name, the time and, if somebody else answers (such as a parent), that person's name "
+             "(Art. 7(1) GDPR).") if f.coach_consents else ("", "")
     return _l(lang,
               "**Anwesenheitslisten.** Übungsleiter führen über einen persönlichen Link (mit PIN, auch als App auf dem "
               "Telefon) die Anwesenheit ihrer Gruppen; sie sehen dabei die Namen der Teilnehmer, ob deren "
@@ -143,13 +149,13 @@ def _attendance(f: Facts, a: Answers, lang: str) -> str:
               "Zweck sind die Aufsicht im Training, Nachweise gegenüber "
               "Versicherung und Zuschussgebern und gegebenenfalls die Abrechnung der Übungsleiter (Art. 6 Abs. 1 "
               "lit. b und f DSGVO; unser berechtigtes Interesse ist ein geordneter und sicherer Trainingsbetrieb)."
-              + told[0],
+              + asked[0] + told[0],
               "**Attendance lists.** Coaches keep the attendance of their groups through a personal link (with a PIN, "
               "also as an app on their phone); they see the participants' names, whether their "
               "membership rests at the time (without a reason) and, where these agreed, their "
               "contact details. The purposes are supervision in training, evidence for insurance and funding bodies "
               "and, where applicable, paying the coaches (Art. 6(1)(b) and (f) GDPR; our legitimate interest is "
-              "safe and orderly training)." + told[1])
+              "safe and orderly training)." + asked[1] + told[1])
 
 
 def _messages(f: Facts, a: Answers, lang: str) -> str:

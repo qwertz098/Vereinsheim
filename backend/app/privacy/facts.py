@@ -62,6 +62,7 @@ class Facts(BaseModel):
     results_consent: bool  # competition results with names only with a chosen consent topic
     certificate_keep_months: int  # notes on police certificates go this long after the activity ended
     docs_kinds: list[str]  # kinds of documents with readable copies in the club's archive Docs (docslink/kinds.py)
+    coach_consents: bool  # coaches see who has not answered a consent text, and record the answer
     absences: bool  # members say in the members' area that they will not come to a training
     badge_coaches: bool  # coaches enter Sports Badge results through their link
     training_feedback: bool  # participants are asked for anonymous feedback on training sessions
@@ -108,6 +109,7 @@ def collect(s: Session) -> Facts:
         results_consent=bool(on.get("competitions") and on.get("homepage") and comp_settings.results_topic(s)),
         certificate_keep_months=qual_core.load_settings(s).retention_months,
         docs_kinds=_docs_kinds(s, on),
+        coach_consents=att_settings.load(s).coach_consents,
         absences=on.get("memberarea", False) and att_settings.load(s).member_absence,
         badge_coaches=not settings().local and on.get("badges", False)
         and badges.load_settings(s).coach_entries,
