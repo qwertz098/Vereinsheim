@@ -72,6 +72,7 @@ export interface SessionDetail {
   group_name: string;
   people: PersonRow[];
   editable?: boolean;
+  consents_missing?: number[]; // the coach's page only: who has a consent text to answer
 }
 
 export interface MonthHours {

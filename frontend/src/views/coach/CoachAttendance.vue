@@ -12,6 +12,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { flushWith, loadQueue, merge, refusedFor, storeQueue, type QueuedSave } from "../../coachQueue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
+import CoachConsent from "./CoachConsent.vue";
 import type { CoachAuth, CoachSession, CoachStart, PersonRow, SessionDetail, Status } from "./types";
 
 const props = defineProps<{ auth: CoachAuth; start: CoachStart }>();
@@ -22,6 +23,7 @@ const marks = reactive(new Map<number, Status | null>());
 const note = ref("");
 const waiting = ref(0);
 const info = ref("");
+const asking = ref<number | null>(null); // whose missing consents are open in the list
 const adding = ref<{ group_id: number; start_time: string; end_time: string; place: string } | null>(null);
 const { error, busy, run } = useAction();
 const STATUSES: Status[] = ["present", "excused", "absent"];
@@ -61,6 +63,7 @@ async function flush(): Promise<void> {
 }
 
 function show(detail: SessionDetail & { editable: boolean }): void {
+  if (open.value?.session.key !== detail.session.key) asking.value = null;
   open.value = detail;
   marks.clear();
   for (const p of detail.people) if (p.member_id !== null) marks.set(p.member_id, p.status);
@@ -137,6 +140,12 @@ const save = () =>
     await send({ ...refOf(d), entries: changedEntries.value, ...(note.value !== d.session.note ? { note: note.value } : {}) } as QueuedSave);
   });
 
+/** Nothing left to answer: the mark goes, what is ticked but not saved in the list stays. */
+function answered(memberId: number): void {
+  if (open.value) open.value.consents_missing = open.value.consents_missing?.filter((id) => id !== memberId);
+  asking.value = null;
+}
+
 const setCancelled = (cancelled: boolean) =>
   run(async () => {
     const d = open.value;
@@ -188,7 +197,9 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
         <div v-if="open.editable" class="actions"><button type="button" @click="allPresent">{{ t("coachApp.allPresent") }}</button></div>
         <ul class="people">
           <li v-for="p in open.people" :key="p.member_id ?? p.name">
-            <span class="who">{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small> <span v-if="p.resting" class="pill">{{ t("coachApp.resting") }}</span> <span v-if="p.told" class="state open">{{ t("coachApp.told") }}</span></span>
+            <span class="who">{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small> <span v-if="p.resting" class="pill">{{ t("coachApp.resting") }}</span> <span v-if="p.told" class="state open">{{ t("coachApp.told") }}</span>
+              <button v-if="p.member_id !== null && open.consents_missing?.includes(p.member_id)" type="button" class="missing" :aria-expanded="asking === p.member_id" :aria-label="`${t('coachApp.consent.missing')}: ${p.name}`" @click="asking = asking === p.member_id ? null : p.member_id">{{ t("coachApp.consent.missing") }}</button>
+            </span>
             <span v-if="p.member_id !== null" class="marks" role="group" :aria-label="p.name">
               <button
                 v-for="st in STATUSES"
@@ -202,6 +213,7 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
               >{{ t(`coachApp.short.${st}`) }}</button>
             </span>
             <span v-else class="muted">{{ p.status ? t(`coachApp.status.${p.status}`) : "" }}</span>
+            <CoachConsent v-if="p.member_id !== null && asking === p.member_id" class="asked" :auth="auth" :group-id="open.session.group_id" :member-id="p.member_id" @done="answered(p.member_id)" @close="asking = null" />
           </li>
         </ul>
         <label v-if="open.editable" class="field"><span>{{ t("coachApp.note") }}</span><input v-model="note" maxlength="1000" /></label>
@@ -300,6 +312,16 @@ p,
 }
 .who {
   overflow-wrap: anywhere;
+  min-width: 0;
+}
+.missing {
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+}
+.asked {
+  flex-basis: 100%;
   min-width: 0;
 }
 .marks {

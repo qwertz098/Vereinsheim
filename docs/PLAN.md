@@ -48,7 +48,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 
 - Alle Texte sind versioniert. Gespeichert wird, wer welcher Version wann und auf welchem Weg zugestimmt hat.
 - Bei der Umstellung oder einer Textänderung erhalten Bestandsmitglieder eine E-Mail mit persönlichem Bestätigungslink.
-- Wer keine E-Mail hat oder nicht reagiert, erscheint mit Hinweis in der Anwesenheitsliste. Der Übungsleiter informiert die Person und bestätigt mündliche Zustimmung, protokolliert mit Name und Zeitpunkt.
+- Wer keine E-Mail hat oder nicht reagiert, erscheint mit Hinweis in der Anwesenheitsliste. Der Übungsleiter informiert die Person und bestätigt mündliche Zustimmung, protokolliert mit Name und Zeitpunkt. Umgesetzt 22.12.2026 auf der Seite des Übungsleiter-Links (`attendance/consent.py`).
 - Übersicht für den Vorstand, wessen Zustimmung noch fehlt.
 - Hinweis: Für die reine Mitgliederverwaltung ist meist keine Einwilligung nötig (Vertragszweck), wohl aber die Information. Einwilligungen sind vor allem für Fotos und Veröffentlichungen wichtig. Keine Rechtsberatung.
 
@@ -71,7 +71,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Sichtbar sind nur die Namen der Gruppe, keine Adressen, Telefonnummern oder Bankdaten. Nur Anwesenheit eintragbar, rückwirkend nur wenige Tage.
 - Der Vorstand kann Links jederzeit sperren und neu erzeugen, optional mit kurzer PIN.
 - Adressbuch der betreuten Gruppen fürs Telefon, Statistik zu eigenen Stunden und Mitgliedern; als installierbare Web-App (PWA), optional auch für Mitglieder (ergänzt 20.12.2026).
-- Umgesetzt 21.12.2026 als Modul „Anwesenheitslisten“ (Seite *Anwesenheit*): Trainingsplan je Gruppe mit Pausen, Einheiten mit anwesend/entschuldigt/gefehlt für Teilnehmer, Übungsleiter und Helfer nach der Gruppenzugehörigkeit des Tages; ein Übungsleiter-Link je Person (alle heute geleiteten Gruppen, optional PIN, sperren und erneuern) mit Anwesenheit (heute und 3 Tage zurück, ohne Netz auf dem Handy zwischengespeichert), Adressbuch nach Einwilligung „Kontaktdaten für Übungsleiter“ (vCard), Nachrichten an die eigenen Gruppen, Statistik und dem Website-Teil; installierbar (PWA). Verwaltung: Monat je Gruppe mit Korrekturen und Export (Excel/CSV), Trainingsplan, Links, Statistik (Stunden je Übungsleiter und Monat), Einstellungen. Gelöschte Mitglieder bleiben namenlos in der Anwesenheit; Gruppen mit Anwesenheit lassen sich nicht löschen. Offen: Hinweis auf fehlende Zustimmung in der Liste mit mündlicher Bestätigung, PWA für Mitglieder.
+- Umgesetzt 21.12.2026 als Modul „Anwesenheitslisten“ (Seite *Anwesenheit*): Trainingsplan je Gruppe mit Pausen, Einheiten mit anwesend/entschuldigt/gefehlt für Teilnehmer, Übungsleiter und Helfer nach der Gruppenzugehörigkeit des Tages; ein Übungsleiter-Link je Person (alle heute geleiteten Gruppen, optional PIN, sperren und erneuern) mit Anwesenheit (heute und 3 Tage zurück, ohne Netz auf dem Handy zwischengespeichert), Adressbuch nach Einwilligung „Kontaktdaten für Übungsleiter“ (vCard), Nachrichten an die eigenen Gruppen, Statistik und dem Website-Teil; installierbar (PWA). Verwaltung: Monat je Gruppe mit Korrekturen und Export (Excel/CSV), Trainingsplan, Links, Statistik (Stunden je Übungsleiter und Monat), Einstellungen. Gelöschte Mitglieder bleiben namenlos in der Anwesenheit; Gruppen mit Anwesenheit lassen sich nicht löschen. Hinweis auf fehlende Zustimmung in der Liste mit mündlicher Bestätigung: umgesetzt 22.12.2026. Offen: PWA für Mitglieder.
 
 ### Übungsleiter-Abrechnung
 
@@ -186,7 +186,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Backend: Python mit FastAPI. Frontend: Vue oder Svelte, mobil-optimiert.
 - Datenbank: SQLite.
 - Betrieb: eigener Server, alles mit Docker Compose, Webserver mit automatischem HTTPS.
-- Open Source unter AGPL.
+- Open Source unter AGPL-3.0-or-later (von Kristian bestätigt am 22.12.2026).
 - Datenübernahme: Einrichtungsdatei von einer KI (aus Website und Material des Vereins) und Import der Mitgliederliste aus CSV oder Excel, beides mit Vorschau (geändert 20.12.2026, siehe „Umstieg auf Vereinsheim“).
 
 ## Konventionen
@@ -259,4 +259,3 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 ## Noch offen
 
 - Vereinspostfach für den E-Mail-Versand (mit dem Modul „Mail“ auch über den eigenen Server).
-- Bestätigung der Lizenz (AGPL angenommen).
