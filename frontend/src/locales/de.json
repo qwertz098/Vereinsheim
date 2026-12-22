@@ -5165,6 +5165,7 @@
     "none": "Nichts gefunden zu „{q}“. Neue Unterlagen sind nach einigen Minuten auffindbar.",
     "open": "Öffnen",
     "openNamed": "{name} öffnen",
-    "more": "Es gibt weitere Treffer. Mit mehr Wörtern wird die Suche genauer."
+    "more": "Es gibt weitere Treffer. Mit mehr Wörtern wird die Suche genauer.",
+    "cut": "Docs hat sehr viele Treffer, durchgesehen wurden die besten 500. Mit mehr Wörtern wird die Suche genauer."
   }
 }

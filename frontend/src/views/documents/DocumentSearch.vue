@@ -12,6 +12,7 @@ interface Kind {
   kind: string;
   items: { title: string; text: string; path: string }[];
   more: boolean;
+  cut: boolean;
 }
 
 const { t } = useI18n();
@@ -57,6 +58,7 @@ const search = () =>
         </li>
       </ul>
       <p v-if="k.more" class="muted">{{ t("documents.more") }}</p>
+      <p v-if="k.cut" class="muted">{{ t("documents.cut") }}</p>
     </section>
   </div>
 </template>

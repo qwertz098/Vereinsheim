@@ -1371,6 +1371,10 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Docs link 13 The steps of `docs/ops/docs.md` broke at the code block | seen in the built page, no test |
 | Docs link 14 Untested: the thread, confirming, tokens, data key, names of kinds | `test_docslink::test_review_14_…` |
 | Docs link 2, 12 Same login was the same person; no audit entry for reading in Docs | replaced: access through Vereinsheim, `test_docslink::test_everyone_finds_exactly_what_they_may_download_here`, `…::test_docs_network_reaches_nothing` (decisions 2026-12-22) |
+| Docs search 1 Read access of a group in Docs came back by itself after disconnecting and connecting again | `test_docslink::test_disconnecting_removes_the_copies`; in Docs `test_app_readers::test_only_the_app_lets_groups_read` |
+| Docs search 2 A slow Docs could hold many connections for minutes | `test_docslink::test_a_slow_docs_does_not_block_the_server` |
+| Docs search 3 Hits behind the best 500 were missing without a word | `test_docslink::test_more_hits_than_are_looked_through_are_named` |
+| Docs search 4 Signs alone listed everything one may open | `test_docslink::test_signs_alone_are_no_search` |
 
 ### Members' area (2026-12-22)
 

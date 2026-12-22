@@ -37,6 +37,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "This Docs is too old for this Vereinsheim. Update Docs.",
         "de": "Dieses Docs ist zu alt für dieses Vereinsheim. Bitte Docs aktualisieren.",
     },
+    "docs_search_busy": {
+        "en": "Several people are searching at the moment. Please try again shortly.",
+        "de": "Gerade suchen mehrere Personen gleichzeitig. Bitte gleich noch einmal versuchen.",
+    },
     "docs_search_off": {
         "en": "There are no documents to search: the club is not connected to Docs, or none of the kinds sent there "
               "are open to this account.",

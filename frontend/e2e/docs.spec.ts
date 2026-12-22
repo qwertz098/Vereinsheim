@@ -61,7 +61,7 @@ test("Docs: connect, choose what goes there, disconnect", async ({ admin, api })
     await admin.getByRole("button", { name: "Search" }).click();
     await expect(admin.getByText("Nothing found for “ball”")).toBeVisible();
     const items = [{ title: `Receipt ${"x".repeat(80)}`, text: "… two balls …", path: "/members/export.csv" }];
-    await admin.route("**/api/v1/documents/search", (route) => route.fulfill({ json: { kinds: [{ kind: "receipt", items, more: true }] } }));
+    await admin.route("**/api/v1/documents/search", (route) => route.fulfill({ json: { kinds: [{ kind: "receipt", items, more: true, cut: true }] } }));
     await admin.getByRole("button", { name: "Search" }).click();
     await expect(admin.getByRole("heading", { name: "Petty cash receipts" })).toBeVisible();
     await expect(admin.getByText("… two balls …")).toBeVisible();

@@ -134,7 +134,7 @@ def docs_link_connect(ctx: Context, p: ConnectIn) -> Ok:
         docs = Client(url, p.token, ctx.lang) if p.token else core.client(before)
         _check_unknown(docs, p.remove_unknown)
         try:
-            docs.let_groups_read()  # refuses every token but a service token
+            docs.let_groups_read(True)  # refuses every token but a service token
         except Refused as exc:
             if exc.status in (404, 405):
                 raise CommandError("docs_too_old", 409) from exc

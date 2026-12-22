@@ -19,7 +19,6 @@ from ..plainhttp import OPENER
 APP = "vereinsheim"  # the app name the service token in Docs must have
 UPLOAD_TIMEOUT = 120.0  # Docs checks a file and reads its text before it answers
 TIMEOUT = 20.0
-SEARCH_TIMEOUT = 10.0  # somebody waits for it
 PAGE = 500  # documents per list page (Docs' limit)
 MAX_ANSWER = 20_000_000
 
@@ -160,15 +159,16 @@ class Client:
             if len(items) < PAGE:
                 return
 
-    def let_groups_read(self) -> None:
-        """Docs' administrators may give groups of theirs read access to our documents (Docs' README, "Groups that
-        read an app's documents"); nobody has it by default. Only our own service token may say so."""
-        self._call("POST", "/apps/readers", {"allow": True})
+    def let_groups_read(self, allow: bool) -> None:
+        """Whether Docs' administrators may give groups of theirs read access to our documents (Docs' README, "Groups
+        that read an app's documents"); nobody has it by default, and False takes back what was given. Only our own
+        service token may say so."""
+        self._call("POST", "/apps/readers", {"allow": allow})
 
-    def search(self, q: str, kind: str, offset: int, limit: int) -> list[Found]:
+    def search(self, q: str, kind: str, offset: int, limit: int, timeout: float) -> list[Found]:
         """Our documents of a kind with these words, best first (Docs ranks 500 at most)."""
         query = {"owner_app": APP, "external_ref_kind": kind, "q": q, "offset": offset, "limit": limit}
-        answer = self._call("GET", f"/documents?{urlencode(query)}", timeout=SEARCH_TIMEOUT)
+        answer = self._call("GET", f"/documents?{urlencode(query)}", timeout=timeout)
         items = answer.get("items") if isinstance(answer, dict) else None
         if not isinstance(items, list) or not all(isinstance(x, dict) for x in items):
             raise DocsError("docs_not_docs")

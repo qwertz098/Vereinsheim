@@ -103,6 +103,8 @@ def run() -> None:
             docs = core.client(cfg)
             _remove(docs, cfg)
             if cfg.leaving:
+                with contextlib.suppress(Refused):  # whoever connects next starts with no group reading
+                    docs.let_groups_read(False)
                 worker.write(_forget_if_done)
                 return
             day = today().isoformat()

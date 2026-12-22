@@ -5165,6 +5165,7 @@
     "none": "Nothing found for “{q}”. New documents can be found after a few minutes.",
     "open": "Open",
     "openNamed": "Open {name}",
-    "more": "There are more hits. More words make the search narrower."
+    "more": "There are more hits. More words make the search narrower.",
+    "cut": "Docs has very many hits; the best 500 were looked through. More words make the search narrower."
   }
 }

@@ -433,6 +433,7 @@ def test_disconnecting_removes_the_copies(club, docs):
     assert search(club) == "docs_search_off" and not offered(club)
     sync.run()
     assert docs.docs == {} and copies() == [] and link(club)["connected"] is False
+    assert docs.readers is False  # whoever connects next starts with no group reading
     with db.session() as s:
         assert len(list(s.scalars(select(StoredFile)))) == len(KINDS)
 
@@ -557,6 +558,61 @@ def test_many_hits_the_first_of_each_kind(club, docs, monkeypatch):
     assert (len(kind("ball 2")["items"]), kind("ball 2")["more"]) == (1, False)
     monkeypatch.setattr(docs_search, "SHOWN", 4)
     assert (len(kind("ball")["items"]), kind("ball")["more"]) == (4, False)
+
+
+def test_more_hits_than_are_looked_through_are_named(club, docs, monkeypatch):
+    """Review of the search, 3: a keeper's own receipts may rank behind the best 500; "more" is said only of hits they
+    may open."""
+    from app.docslink import search as docs_search
+
+    monkeypatch.setattr(docs_search, "STEP", 2)
+    monkeypatch.setattr(docs_search, "MOST", 4)
+    kim = account(club, "kim", ["pettycash"])
+    with db.session(write=True) as s:
+        own, other = kiosk(s), PcBox(name="Fest", opening_on="2026-01-01")
+        s.add(other)
+        s.flush()
+        who = s.scalars(select(AdminUser.id).where(AdminUser.login == "kim")).one()
+        s.add(PcKeeper(box_id=own.id, admin_user_id=who))
+        for n in range(1, 6):
+            entry(s, other, n, b"%%PDF ball %d" % n)
+    ok(connect(club))
+    sync.run()
+    found = ok(kim.post(f"{API}/documents/search", json={"q": "ball"}))["kinds"]
+    assert found == [{"kind": "receipt", "items": [], "more": False, "cut": True}]
+
+
+def test_a_slow_docs_does_not_block_the_server(club, docs, monkeypatch):
+    """Review of the search, 2: one deadline for all questions of a search, and few searches at once."""
+    from app.docslink import search as docs_search
+
+    one_receipt()
+    ok(connect(club))
+    sync.run()
+    given: list[float] = []
+
+    def slow(method, url, body, headers, timeout):
+        given.append(timeout)
+        return docs(method, url, body, headers, timeout)
+
+    monkeypatch.setattr(docs_client, "TRANSPORT", [slow])
+    assert search(club)["receipt"] and max(given) <= docs_search.WITHIN
+    monkeypatch.setattr(docs_search, "WITHIN", 0.0)
+    assert search(club) == "docs_unreachable"
+    monkeypatch.setattr(docs_search, "AT_ONCE", threading.BoundedSemaphore(1))
+    with docs_search.AT_ONCE:
+        assert search(club) == "docs_search_busy"
+    assert search(club) == "docs_unreachable"  # given back after an error too
+
+
+def test_signs_alone_are_no_search(club, docs):
+    """Review of the search, 4: Docs takes them for "everything"."""
+    one_receipt()
+    ok(connect(club))
+    sync.run()
+    for q in ("??", '""', "§§"):
+        assert club.post(f"{API}/documents/search", json={"q": q}).status_code == 422
+    assert docs.asked == []
 
 
 def test_searching_while_docs_is_away_or_refuses(club, docs):
