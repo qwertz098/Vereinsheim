@@ -2,6 +2,7 @@
 booking once only, other currencies, large files and the sample statement of the demo."""
 
 import base64
+import re
 from datetime import date
 
 import pytest
@@ -239,6 +240,23 @@ def test_heuristic_suggestion_by_name_and_amount_is_not_preselected(admin):
     row = got["rows"][0]
     assert row["match_how"] == "name_amount" and not row["suggested"]
     assert row["match_label"].startswith("Ida Muster")
+    german = admin.get(f"{API}/payments/imports/{got['id']}", headers={"Accept-Language": "de"}).json()
+    assert re.search(r"\d\d\.\d\d\.\d{4} – \d\d\.\d\d\.\d{4}$", german["rows"][0]["match_label"])
+
+
+def test_a_collection_arriving_after_the_debits_count_as_collected(admin):
+    run, *_ = club_with_run(admin)
+    collected()
+    with db.session() as s:
+        message_id = s.get(FeeRun, run["id"]).message_id
+    total = sum(c["paid_cents"] for c in by_payer(admin).values())
+    euros = f"{total // 100}.{total % 100:02d}"
+    got = upload(admin, statement(entry(amount=euros, ref="C1", pmtinf=f"{message_id}-RCUR", text="SEPA collection"),
+                                  entry(amount=euros, ref="C2", e2e="", day=WHEN, text="SEPA collection")))
+    assert [(r["problem"], r["suggested"]) for r in got["rows"]] == [("collected_before", False)] * 2
+    booked = admin.post(f"{API}/payments/imports/{got['id']}/book",
+                        json={"rows": [{"id": got["rows"][0]["id"], "run_id": run["id"]}]}).json()
+    assert booked["results"][0]["code"] == "statement_collected_before"
 
 
 def test_a_return_after_the_debit_was_assumed_collected(admin):

@@ -67,7 +67,7 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await admin.getByRole("button", { name: "Save" }).click();
     const id = ((await (await created).json()) as { id: number }).id;
     await expect(admin).toHaveURL(new RegExp(`/admin/members/${id}$`));
-    await expect(admin.getByLabel("First name")).toHaveValue(`Zoë ${label}`);
+    await expect(admin.getByLabel("First name", { exact: true })).toHaveValue(`Zoë ${label}`);
     await expect(admin.getByLabel("IBAN")).toHaveValue(""); // never shown again, only masked
     // typed right after creating: the form of the new member keeps it (no reload over the input)
     await admin.getByLabel("Place").fill("Öhringen");
@@ -372,16 +372,16 @@ test("the coach's page without network: entries wait, the start says so and come
   await phone.unroute("**/api/v1/public/coach/session/save");
   await phone.route("**/api/v1/public/coach/session/save", (route) => route.fulfill({ status: 503, body: "{}" }));
   await phone.getByRole("button", { name: "Try again" }).click();
-  await expect(phone.getByText("1 entries wait on this phone")).toBeVisible();
+  await expect(phone.getByText("1 entry waits on this phone")).toBeVisible();
   // started without network: the waiting entries and a retry, not an empty page
   await phone.route("**/api/v1/public/coach/start", (route) => route.abort());
   await phone.reload();
-  await expect(phone.getByText("1 entries wait on this phone")).toBeVisible();
+  await expect(phone.getByText("1 entry waits on this phone")).toBeVisible();
   await expectNoOverflow(phone, "/coach (offline start)");
   await phone.unroute("**/api/v1/public/coach/start");
   await phone.unroute("**/api/v1/public/coach/session/save");
   await phone.getByRole("button", { name: "Try again" }).click();
-  await expect(phone.getByRole("status")).toHaveText("1 saved entries sent.");
+  await expect(phone.getByRole("status")).toHaveText("1 saved entry sent.");
   // back to the front: the start is asked again
   const again = phone.waitForRequest("**/api/v1/public/coach/start");
   await phone.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
@@ -2252,4 +2252,16 @@ test("the start page tells the board which part of the nightly job failed (phone
   await expect(note).toContainText("Donations");
   await expect(admin.locator(".archive-due")).toHaveCount(0);
   await expectNoOverflow(admin, "the start page with a failed nightly job");
+});
+
+test("the treasurer changes bank data and only reads the rest of a member", async ({ page, api, admin }) => {
+  void admin;
+  const login = `kasse${Date.now()}`;
+  await api("POST", "/admin-users", { login, password: ADMIN.password, roles: ["treasurer"] });
+  const m = await api<{ id: number }>("POST", "/members", { first_name: "Rea", last_name: "Lesend", joined_on: "2020-01-01" });
+  await page.request.post("/api/v1/auth/login", { data: { login, password: ADMIN.password } });
+  await page.goto(`/admin/members/${m.id}`);
+  await expect(page.getByLabel("First name", { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("Place", { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("IBAN", { exact: true })).toBeEnabled();
 });

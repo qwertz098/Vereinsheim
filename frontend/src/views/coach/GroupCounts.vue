@@ -6,13 +6,13 @@ import { useI18n } from "vue-i18n";
 import type { GroupCount } from "./types";
 
 defineProps<{ group: GroupCount }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 </script>
 
 <template>
   <section class="card stack">
     <h2>{{ group.name }}</h2>
-    <p class="muted">{{ t("coachApp.groupSummary", [group.held, group.cancelled, group.average_present]) }}</p>
+    <p class="muted">{{ t("coachApp.groupSummary", [group.held, group.cancelled, group.average_present.toLocaleString(locale)]) }}</p>
     <div v-if="group.members.length" class="scroll">
       <table class="plain">
         <thead>
