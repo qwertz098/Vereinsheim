@@ -177,7 +177,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   open amounts into runs in `claims.py` (hooks in `feeruns` finalize/cancel and `_compute`; extra runs of kind
   "extra" ask for claims at once); bank statements `camt.py`/`mt940.py` (expat, DTD refused) and `imports.py`
   (job, matching, booked once by bank reference, `payment.base_ref`); receipts, reminders, pre-notifications and
-  background files `papers.py` (reminders reuse `payrequests.build` with a level). Web app:
+  background files `papers.py` (reminders reuse `payrequests.build` with a level). Requests and reminders go by e-mail or as a WhatsApp text
+  (`payrequests.whatsapp`; `message_get` answers each recipient's own text for the right "fees" only). Web app:
   `frontend/src/views/fees/` (OpenItems, ClaimPanel, ClaimSearch, BankImport, PaymentSettings, MemberAccount).
 - **Roles:** each command needs a right (`app/roles.py`), defaulted from its tag (`TAG_RIGHTS`, read and change
   apart) or set with `@command(right=…)`; checked in `commands.run` for sessions and API tokens. A new tag needs an

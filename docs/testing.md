@@ -1324,6 +1324,14 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | d 2 The demo's seed test failed when it was the first of its process | `test_demo::test_seed_works_on_any_day`, also alone (`-n 0 -k any_day`) |
 | Found by the full run: a new key opened before the page had its settings started without the usual deposit | browser "halls: what is there can be changed …" (slow answer) |
 | Kristian, 2026-12-22: a new general assembly votes from 18 | `test_assembly::test_a_new_general_assembly_votes_from_18`, `review.test.ts` ("a new body") |
+| Kristian, 2026-12-21: payment requests by WhatsApp as a text | `test_payment_whatsapp`, browser "payment requests by WhatsApp …" |
+| WhatsApp 2 Switched to by hand, queued requests were stuck | `test_payment_whatsapp::test_2_…` |
+| WhatsApp 3 An archived payer blocked the whole run | `test_payment_whatsapp::test_3_…` |
+| WhatsApp 4, 5 Ticks: who may set them, when they stay | `test_payment_whatsapp::test_4_…`, `test_5_…`, browser |
+| WhatsApp 6, 9 Two reminders of one level, the day of another | `test_payment_whatsapp::test_6_…`, `test_9_…` |
+| WhatsApp 7, 10 Part payments and paid claims | `test_payment_whatsapp::test_7_…`, `test_10_…` |
+| WhatsApp 8, 19 An old page, a refused tick, names of the buttons | `MessageDetail.test.ts` |
+| WhatsApp 11, 15 to 18 Counts, shared number, retention, demo | `test_payment_whatsapp::test_11_…` to `test_18_…` |
 
 ### Layout and usability of every page (Fable, 2026-12-22)
 
