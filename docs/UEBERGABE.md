@@ -31,6 +31,7 @@ Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Ze
 - **Versammlungen:** Online-Abstimmung, Stimmzettel, Satzung als Dokument, Vereinsregister-Anmeldung.
 - **Hallen:** mitgelieferte Schulferien, Erinnerung bei Ausleihen an Gruppen.
 - **Qualifikationen:** Nachweis je Gruppe von Hand, Fortbildungen als eigene Einträge, Scans über Docs.
+- **Abläufe:** eigene Abläufe zusammenstellen, Aufgaben mit Frist an andere Konten, Konten mit Mitgliedern verknüpfen.
 
 ## Danach
 

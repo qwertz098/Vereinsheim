@@ -32,6 +32,8 @@ interface Row {
   } | null;
 }
 
+// `only`: the links of these members (a guided procedure about them)
+const props = defineProps<{ only?: number[] }>();
 const { t, locale } = useI18n();
 const rows = ref<Row[]>([]);
 const making = ref<Row | null>(null);
@@ -46,7 +48,8 @@ const mayManage = computed(() => can("attendance"));
 
 const load = () =>
   run(async () => {
-    rows.value = (await api.get<{ items: Row[] }>("/coaches")).items;
+    const { items } = await api.get<{ items: Row[] }>("/coaches");
+    rows.value = props.only ? items.filter((r) => props.only?.includes(r.member_id)) : items;
   });
 
 function startMaking(r: Row): void {
@@ -101,7 +104,7 @@ defineExpose({ load });
       <QrCode :text="made.url" :label="t('homepage.coaches.qr')" :size="140" />
       <CopyLink :link="made.url" :intro="t('coachLinks.made', [made.name])" :invite="{ code: 'own_invite_coach', first_name: made.name.split(' ')[0] }" />
     </div>
-    <p v-if="!rows.length" class="muted">{{ t("coachLinks.none") }}</p>
+    <p v-if="!rows.length" class="muted">{{ t(only ? "coachLinks.noneHere" : "coachLinks.none") }}</p>
     <div v-for="r in rows" :key="r.member_id" class="row stack">
       <div class="line">
         <strong>{{ r.name }}</strong>

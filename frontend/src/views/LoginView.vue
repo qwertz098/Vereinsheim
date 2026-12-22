@@ -35,6 +35,11 @@ onMounted(async () => {
 });
 
 async function goOn(): Promise<void> {
+  if (state.value === "setup") {
+    // a new club: straight into the guided set-up (it can be left at any time)
+    const guide = await api.post<{ id: number }>("/guides", { kind: "setup" }).catch(() => null);
+    if (guide) return void (await router.replace({ name: "guide", params: { id: guide.id } }));
+  }
   const next = typeof route.query.next === "string" && route.query.next.startsWith("/admin") ? route.query.next : "/admin";
   await router.replace(next);
 }

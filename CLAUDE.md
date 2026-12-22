@@ -142,6 +142,13 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   after the activity ends (`archive.on_daily`); the lead check hooks into `members.LEAD_HOOKS`; reminders through
   `messages.MAIL_BUILDERS` (and `MAIL_FOOTERS`) once per item (`qual_reminder`); licences beside the coach payments via
   `coachpay.core.PERSON_LABELS`; coaches see their own on the link (`coach.py`).
+- **Guided procedures:** `backend/app/guides/` (always there, no module; tables in `schema.py`, appended to migration 1; tag
+  "guides", right "members", set-up and change of the board also "club"): `steps.STEPS` lists the steps of each kind with
+  their check, module and right; a step's state is computed from the data, only people, ticks and skips are stored.
+  `POST /guides/{id}/groups` changes both coaches at once. Web app `frontend/src/views/guides/`: the tools of a step
+  (`tools.ts`) are the existing pages' components (prop `embedded`) or links; texts under `guides.steps.<kind>.<step>`
+  (`title`, `text`, optional `points`, one per line). `guides.ts` keeps the way back shown by `AdminLayout.vue`. A new
+  module that a new coach or board has to think of gets a step here.
 - **Layout:** the tabs of a page only through `frontend/src/components/SectionTabs.vue`; buttons of a table row in
   `<div class="row-actions">` inside the cell; a form opened from a list gets `v-reveal="key"` (`composables.ts`; a key
   that survives saving; `.edit` for a form that is always there); lists in a `.card`; shared rules in `styles.css`, not

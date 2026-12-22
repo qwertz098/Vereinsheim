@@ -16,6 +16,35 @@
 
 **Language:** the switch at the top (on a phone in the menu) changes the language at once and keeps it for your account.
 
+## Guided steps
+
+*Club › Guided steps* leads through four larger tasks, one step after the other: the **first set-up**, a **new coach**, a **change of coach** and a **change of the board**. The board can start all four, member management the two about coaches. After the very first sign-in the first set-up opens by itself.
+
+### How it works
+
+- Every step says what it is about, what is still missing and what to think of outside the app. The right form is in the step or one link away; on the other page a bar at the top leads back.
+- Many steps are **ticked by themselves**, because the app sees that they are done (a group is assigned, keys are back, the old link has ended). For the others use *Done, next*. *Not needed* skips a step, *Do later* leaves it open, *Take back* removes your own tick.
+- The order is free: open any step in the list. If something typed in a step is not saved yet, the page asks before it goes on.
+- A procedure can be left at any time. It stays under *Under way* with everything ticked so far, and anybody with the same rights can go on with it. A step your account may not do says so.
+- Steps for modules that are switched off do not appear.
+- *Finish procedure* is the last step, also when something is still open; *Open again* takes it back. Finished procedures are deleted after a year, those nobody touched for two years too. Deleting one never undoes what was done in its steps.
+
+### First set-up
+
+Set-up file (see *Switching to Vereinsheim*), name and look, modules, letterhead, departments and groups, members, fees, e-mail, imprint and privacy, accounts, backups. For *Accounts* two people with the role *Board* are expected, so that nobody is locked out.
+
+### New coach
+
+Choose the member, or add somebody who is not a member yet with a few details. Then: contact details, proof and licences, groups, payment, keys and equipment, personal link, and a list of what to talk about. *Assign groups* enters the coach from the first day on, and as contact person where a group has none. The personal link can be made from the first day on.
+
+### Change of coach
+
+Choose who hands over and, if known, who takes over; a successor can be added later. *Hand over groups* sets the last day of the one and the first day of the other together, for the groups you tick. Until the last day the old coach keeps the lists. Afterwards they can stay in the group as a participant or helper. The next steps cover contact persons, payment, the last hours, keys, the new and the old link, the message to the group and the talk between the two. Once groups were handed over the people stay as they are: start another procedure for another pair.
+
+### Change of the board
+
+Choose who leaves and who joins; either side may be empty. The steps cover the offices, the register of associations (in Germany every change of the board that represents the club, with signatures certified by a notary), accounts and roles, backup key, bank, petty cash, contact persons, letterhead and imprint, mail addresses, keys, and everybody else who has to know. The hints about the register are general and no legal advice. Accounts are not tied to members, so only you can tell that this step is done.
+
 ## Members
 
 ### The member list

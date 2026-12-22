@@ -14,7 +14,7 @@ import { departmentOptions, groupOptions } from "../../structure";
 import type { MemberRow, Structure } from "../../types";
 
 const PAGE = 50;
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const rows = ref<MemberRow[]>([]);
@@ -72,7 +72,7 @@ const archiveDue = ref(0);
 const failedJobs = ref<Record<string, string>>({});
 const failedParts = () =>
   Object.entries(failedJobs.value)
-    .map(([part, day]) => t("archive.failedSince", [part === "archive" ? t("archive.title") : t(`modules.${part}.name`), formatDay(day, locale.value)]))
+    .map(([part, day]) => t("archive.failedSince", [part === "archive" ? t("archive.title") : te(`modules.${part}.name`) ? t(`modules.${part}.name`) : t(`nav.${part}`), formatDay(day, locale.value)]))
     .join(", ");
 onMounted(() =>
   run(async () => {
@@ -140,7 +140,10 @@ onMounted(() =>
   <ErrorNote :error="error || search.error.value" />
   <p class="muted count">{{ t("members.count", total) }}</p>
   <div class="card">
-    <p v-if="loaded && !rows.length" class="muted">{{ t("members.none") }}</p>
+    <p v-if="loaded && !rows.length" class="muted">
+      {{ t("members.none") }}
+      <RouterLink v-if="can('club') && !Object.keys(exportQuery()).length" :to="{ name: 'guides' }">{{ t("setup.guided") }}</RouterLink>
+    </p>
     <table v-else-if="rows.length" class="list">
       <thead>
         <tr>

@@ -200,7 +200,7 @@ def test_handover_moves_lead_contact_and_link(club):
     run = club.post("/guides", kind="coach_change", leaving=[old], joining=[new])
     assert [x["name"] for x in run["leads"]] == ["Dance", "Gym"]
     run = club.post(f"/guides/{run['id']}/groups", groups=[{"group_id": club.gym}], last_day=ahead(6),
-                    first_day=ahead(7), then="participant", contact=True)
+                    first_day=ahead(7), afterwards="participant", contact=True)
     assert club.spans(old, club.gym) == [("coach", ahead(-100), ahead(6)), ("participant", ahead(7), None)]
     assert club.spans(new, club.gym) == [("helper", ahead(-100), ahead(6)), ("coach", ahead(7), None)]
     gym = next(g for g in club.get("/departments")["groups_without_department"] if g["id"] == club.gym)["contacts"]

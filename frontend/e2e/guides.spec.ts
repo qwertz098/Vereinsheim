@@ -1,0 +1,151 @@
+// The guided procedures in the browser: a new coach from start to finish on the phone, a change of coach with the way
+// back from another page, unsaved input, the first set-up, a change of the board, and the layout of every step.
+import { faultsAtSizes } from "./faults";
+import { DESKTOP, expect, PHONE, test } from "./fixtures";
+
+interface Named { id: number }
+interface Guide extends Named { steps: { key: string; state: string }[]; finished_on: string | null }
+type Api = <T = Record<string, unknown>>(method: string, path: string, data?: unknown) => Promise<T>;
+
+const stamp = () => `${Date.now()}`;
+const person = (api: Api, first: string, last: string, more = {}) =>
+  api<Named>("POST", "/members", { first_name: first, last_name: last, joined_on: "2020-01-01", birth_date: "1990-01-01", ...more });
+const groupLedBy = async (api: Api, name: string, member?: number) => {
+  const group = await api<Named>("POST", "/groups", { name });
+  if (member) await api("PATCH", `/members/${member}`, { groups: [{ group_id: group.id, role: "coach", since: "2024-01-01" }] });
+  return group;
+};
+let before: Record<string, boolean>;
+test.beforeEach(async ({ admin, api }) => {
+  void admin;
+  before = await api("GET", "/public/club/modules");
+});
+test.afterEach(async ({ api }) => {
+  await api("PATCH", "/club/modules", before);
+});
+
+test("a new coach on the phone: created on the way, groups, link, briefing, finished", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { attendance: true, qualifications: false, coachpay: false, facilities: false, competitions: false, training: false });
+  const id = stamp();
+  await groupLedBy(api, `Turnen ${id}`);
+  await admin.setViewportSize(PHONE);
+  await admin.goto("/admin/guides");
+  await admin.locator("section", { has: admin.getByRole("heading", { name: "New coach" }) }).getByRole("button", { name: "Start" }).click();
+  await admin.getByRole("button", { name: "Not a member yet: add" }).click();
+  await admin.getByLabel("First name").fill("Nora");
+  await admin.getByLabel("Last name").fill(`Neu${id}`);
+  await admin.getByRole("button", { name: "Create member" }).click();
+  await expect(admin.getByText(`Nora Neu${id}`)).toBeVisible();
+  await admin.locator("section.card", { hasText: "Who becomes a coach?" }).last().getByRole("button", { name: "Start" }).click();
+
+  await expect(admin.getByRole("heading", { name: "Contact details" })).toBeVisible();
+  await expect(admin.getByText("Neither e-mail nor phone is on file.")).toBeVisible();
+  await admin.getByRole("button", { name: "Not needed" }).click();
+  await expect(admin.getByRole("heading", { name: "Groups", exact: true })).toBeVisible();
+  await admin.getByLabel(new RegExp(`Turnen ${id}`)).check();
+  await admin.getByRole("button", { name: "Assign groups" }).click();
+  await expect(admin.getByText("Saved.")).toBeVisible();
+  await expect(admin.getByText(`Leads: Turnen ${id}`)).toBeVisible();
+  await admin.getByRole("link", { name: "Next", exact: true }).click();
+  await expect(admin.getByRole("heading", { name: "Personal link" })).toBeVisible();
+  await admin.getByRole("button", { name: "Make link" }).click();
+  await admin.getByLabel(/^PIN/).fill("2468");
+  await admin.locator("form").getByRole("button", { name: "Make link" }).click();
+  await expect(admin.getByText("The personal link works.")).toBeVisible();
+  await expect(admin.getByText(`Link for Nora Neu${id}`)).toBeVisible();
+  await admin.getByRole("link", { name: "Next", exact: true }).click();
+  await admin.getByRole("button", { name: "Done, next" }).click();
+  await expect(admin.getByText("All steps are done. The new coach can start.")).toBeVisible();
+  await admin.getByRole("button", { name: "Finish procedure" }).click();
+  await expect(admin.getByRole("heading", { name: "Finished" })).toBeVisible();
+  await expect(admin.getByText(`Nora Neu${id}`)).toBeVisible();
+});
+
+test("a change of coach: both change on the day, and another page leads back", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { attendance: true, qualifications: false, coachpay: false, facilities: false, competitions: false, training: false, messages: true });
+  const id = stamp();
+  const [old, next] = [await person(api, "Olga", `Alt${id}`), await person(api, "Nils", `Neu${id}`)];
+  const group = await groupLedBy(api, `Judo ${id}`, old.id);
+  const guide = await api<Guide>("POST", "/guides", { kind: "coach_change", leaving: [old.id], joining: [next.id] });
+  await admin.setViewportSize(DESKTOP);
+  await admin.goto(`/admin/guides/${guide.id}`);
+  await expect(admin.getByRole("heading", { name: "Hand over groups" })).toBeVisible();
+  await admin.getByLabel(new RegExp(`Judo ${id}`)).check();
+  await admin.getByLabel(`Last day of Olga Alt${id}`).fill("2030-06-30");
+  await expect(admin.getByLabel(`First day of Nils Neu${id}`)).toHaveValue("2030-07-01");
+  await admin.getByRole("button", { name: "Hand over groups" }).click();
+  await expect(admin.getByText("No group left to hand over.").or(admin.getByText("Saved."))).toBeVisible();
+  interface Row { group_id: number; role: string; since: string; until: string | null }
+  const rows = async (who: number) => (await api<{ groups: Row[] }>("GET", `/members/${who}`)).groups.filter((g) => g.group_id === group.id);
+  expect((await rows(old.id)).map((g) => [g.role, g.until])).toEqual([["coach", "2030-06-30"]]);
+  expect((await rows(next.id)).map((g) => [g.role, g.since])).toEqual([["coach", "2030-07-01"]]);
+
+  await admin.goto(`/admin/guides/${guide.id}?step=inform`);
+  await admin.getByRole("link", { name: "Write a message" }).click();
+  const back = admin.getByRole("link", { name: "Back to: Change of coach" });
+  await expect(back).toBeVisible();
+  await back.click();
+  await expect(admin.getByRole("heading", { name: "Tell the group" })).toBeVisible();
+  await expect(back).toBeHidden();
+});
+
+test("input not saved is asked about before the step is left, and the tick is kept", async ({ admin, api }) => {
+  const guide = await api<Guide>("POST", "/guides", { kind: "setup" });
+  await admin.goto(`/admin/guides/${guide.id}?step=look`);
+  const name = admin.getByLabel("Club name", { exact: false }).first();
+  await name.fill("Not saved");
+  await admin.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /Members/ }).click();
+  await expect(admin.getByText("Something in this step is not saved yet.")).toBeVisible();
+  await admin.getByRole("button", { name: "Stay here" }).click();
+  await expect(name).toHaveValue("Not saved");
+  await admin.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /Members/ }).click();
+  await admin.getByRole("button", { name: "Go on without saving" }).click();
+  await expect(admin.getByRole("heading", { name: "Members", exact: true })).toBeVisible();
+});
+
+test("a change of the board: people changed on the way, ticks taken back, deleting asks", async ({ admin, api }) => {
+  const id = stamp();
+  const old = await person(api, "Berta", `Alt${id}`);
+  await person(api, "Ben", `Neu${id}`);
+  const guide = await api<Guide>("POST", "/guides", { kind: "board_change", leaving: [old.id], joining: [] });
+  await admin.goto(`/admin/guides/${guide.id}`);
+  await admin.getByRole("button", { name: "Change people" }).click();
+  const joining = admin.getByRole("region", { name: "Who joins the board?" });
+  await joining.getByLabel("Search members").fill(`Neu${id}`);
+  await joining.getByRole("option").first().click();
+  await admin.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(admin.getByText(`Berta Alt${id} → Ben Neu${id}`)).toBeVisible();
+  await admin.goto(`/admin/guides/${guide.id}?step=register`);
+  await expect(admin.getByText(/certified by a notary/)).toBeVisible();
+  await admin.getByRole("button", { name: "Done, next" }).click();
+  await expect(admin.getByRole("heading", { name: "Accounts and roles" })).toBeVisible();
+  await admin.goBack();
+  await expect(admin.getByText(/^Ticked off on/)).toBeVisible();
+  await admin.getByRole("button", { name: "Take back" }).click();
+  await expect(admin.getByRole("button", { name: "Done, next" })).toBeVisible();
+  await admin.getByRole("link", { name: "All procedures" }).click();
+  const row = admin.locator("li", { hasText: `Berta Alt${id}` });
+  await row.getByRole("button", { name: "Delete" }).click();
+  await admin.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(row).toHaveCount(0);
+});
+
+test("every step of every procedure at three sizes", async ({ admin, api }) => {
+  test.setTimeout(180_000);
+  await api("PATCH", "/club/modules", Object.fromEntries(Object.keys(before).map((key) => [key, true])));
+  const id = stamp();
+  const long = "Donaudampfschifffahrtsverein";
+  const [old, next] = [await person(api, "Olga", `${long}${id}`), await person(api, "Nils", `${long}${id}`)];
+  await groupLedBy(api, `Eltern-Kind-${long} ${id}`, old.id);
+  const found: string[] = [];
+  for (const [kind, leaving, joining] of [["setup", [], []], ["coach_new", [], [next.id]], ["coach_change", [old.id], [next.id]], ["board_change", [old.id], [next.id]]] as const) {
+    const guide = await api<Guide>("POST", "/guides", { kind, leaving, joining });
+    for (const step of [...guide.steps.map((s) => s.key), "end"]) {
+      await admin.goto(`/admin/guides/${guide.id}?step=${step}`);
+      await expect(admin.locator(".content.stack h2").first()).toBeVisible();
+      await admin.waitForLoadState("networkidle");
+      found.push(...(await faultsAtSizes(admin, `${kind} ${step}`)));
+    }
+  }
+  expect(found).toEqual([]);
+});

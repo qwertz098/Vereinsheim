@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import { api } from "../api";
 import AdminMenu from "../components/AdminMenu.vue";
@@ -10,6 +10,7 @@ import LanguageSwitch from "../components/LanguageSwitch.vue";
 import MadeWith from "../components/MadeWith.vue";
 import WbIcon from "../components/WbIcon.vue";
 import { demo } from "../demo";
+import { keepGuide, openGuide } from "../guides";
 import { loadFeeNotices } from "../notices";
 import { loadFacilityNotices } from "./facilities/notices";
 import { can, me, signOut } from "../session";
@@ -19,6 +20,7 @@ const { t, d, locale } = useI18n();
 // The documentation site built into the image (scripts/build_docs.py): English at /help/, German at /help/de/.
 const helpUrl = computed(() => (locale.value === "de" ? "/help/de/" : "/help/"));
 const router = useRouter();
+const route = useRoute();
 const wide = ref(false);
 const feeNotices = () =>
   Promise.all([can("fees") ? loadFeeNotices() : undefined, can("facilities") ? loadFacilityNotices() : undefined]);
@@ -42,6 +44,7 @@ onBeforeUnmount(stopBackupCheck);
 onBeforeUnmount(stopRefresh);
 
 async function logout(): Promise<void> {
+  keepGuide(null);
   await signOut();
   await router.replace({ name: "login" });
 }
@@ -69,6 +72,10 @@ async function logout(): Promise<void> {
         <RouterLink v-if="can('backup')" :to="{ name: 'settings', params: { tab: 'backup' } }">{{ t("backup.overdue.open") }}</RouterLink>
         <template v-else>{{ t("backup.overdue.ask") }}</template>
       </p>
+      <p v-if="openGuide && route.name !== 'guide'" class="note way-back">
+        <RouterLink :to="{ name: 'guide', params: { id: openGuide.id }, query: { step: openGuide.step } }">{{ t("guides.wayBack", [openGuide.title]) }}</RouterLink>
+        <button type="button" class="icon" :aria-label="t('guides.wayBackClose')" :title="t('guides.wayBackClose')" @click="keepGuide(null)"><WbIcon name="close" /></button>
+      </p>
       <RouterView />
     </main>
     <MadeWith />
@@ -78,6 +85,13 @@ async function logout(): Promise<void> {
 <style scoped>
 .overdue {
   background: color-mix(in srgb, var(--warn, #a86400) 14%, transparent);
+  margin: 0 0 12px;
+}
+.way-back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin: 0 0 12px;
 }
 .top {

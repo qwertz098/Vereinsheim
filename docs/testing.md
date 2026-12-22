@@ -1336,3 +1336,11 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | 17 copies of the tab bar, table cells turned into flex boxes, characters instead of icons, boxes without a frame | `frontend/src/layout.test.ts` |
 | An icon moves by at most half a device pixel | `frontend/src/layout.test.ts` "icons on whole pixels" |
 | Six buttons per office at once in the assemblies | browser "assemblies: a cancelled meeting's letters, holders corrected …" (they come with *Edit*) |
+
+### Guided procedures (2026-12-22)
+
+| What | Test |
+|---|---|
+| Step states from the data, own ticks, rights per kind and step, people, handing over groups together or not at all, retention, forgetting deleted members | `backend/tests/test_guides.py` |
+| A new coach on the phone from start to finish, a change of coach with the way back from another page, unsaved input asked about, a change of the board, ticks taken back, deleting | `frontend/e2e/guides.spec.ts` |
+| Every step of all four procedures at 360, 768 and 1280 px with long names | `frontend/e2e/guides.spec.ts` "every step of every procedure …" |

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from .. import backup, coachlinks, modules
 from .. import settings as club_settings
 from ..commands import Context
-from ..dates import today
+from ..dates import shown, today
 from ..i18n import message
 from ..links import usable
 from ..models import AdminUser, Department, FeeRate, Member, MemberGroup, PersonalLink, SportGroup
@@ -47,6 +47,9 @@ class Case:
     def say(self, code: str, *args: object) -> str:
         return message(f"guide_{code}", self.ctx.lang, *args)
 
+    def day(self, day: str | None) -> str:
+        return shown(day, self.ctx.lang)
+
     @property
     def groups(self) -> list[int]:
         return json.loads(self.run.groups)
@@ -73,7 +76,7 @@ def _file(c: Case) -> Fact:
     from ..setup import Memory
 
     applied = club_settings.load(c.s, "setup", Memory).applied_at
-    return Fact(True, c.say("is_file", applied[:10])) if applied else Fact()
+    return Fact(True, c.say("is_file", c.day(applied))) if applied else Fact()
 
 
 def _look(c: Case) -> Fact:
@@ -145,7 +148,7 @@ def _accounts(c: Case) -> Fact:
 
 def _backup(c: Case) -> Fact:
     last, _ = backup.health()
-    return Fact(True, c.say("is_backup", last[:10])) if last else Fact(False, c.say("is_no_backup"))
+    return Fact(True, c.say("is_backup", c.day(last))) if last else Fact(False, c.say("is_no_backup"))
 
 
 # --- coaches ---------------------------------------------------------------------------------------------------------
@@ -163,9 +166,9 @@ def _leads_text(c: Case, m: Member) -> str:
     names = []
     for row, name in lead_rows(c.s, m.id, day):
         if row.since > day:
-            names.append(c.say("is_from", name, row.since))
+            names.append(c.say("is_from", name, c.day(row.since)))
         else:
-            names.append(c.say("is_until", name, row.until) if row.until else name)
+            names.append(c.say("is_until", name, c.day(row.until)) if row.until else name)
     return c.say("is_leads", ", ".join(names)) if names else c.say("is_leads_none")
 
 
@@ -201,7 +204,7 @@ def _assign(c: Case) -> Fact:
 
 
 def _handover(c: Case) -> Fact:
-    return Fact(bool(c.groups), " ".join(f"{name_of(m)}: {_leads_text(c, m)}" for m in [*c.leaving, *c.joining]))
+    return Fact(bool(c.groups), "\n".join(f"{name_of(m)}: {_leads_text(c, m)}" for m in [*c.leaving, *c.joining]))
 
 
 def _pay(c: Case) -> Fact:
@@ -233,7 +236,7 @@ def _link(c: Case) -> Fact:
         return Fact(True, c.say("is_link"))
     begins = min((row.since for row, _ in lead_rows(c.s, m.id, day)), default=None)
     if begins is not None and begins > day:
-        return Fact(False, c.say("is_link_later", begins), waiting=True)
+        return Fact(False, c.say("is_link_later", c.day(begins)), waiting=True)
     return Fact(False, c.say("is_no_link"))
 
 
@@ -253,7 +256,7 @@ def _old_link(c: Case) -> Fact:
     if any(row.until is None for row in rows):
         return Fact(True, c.say("is_link_kept"))
     if rows:
-        return Fact(False, c.say("is_link_ending", max(row.until or "" for row in rows)))
+        return Fact(False, c.say("is_link_ending", c.day(max(row.until or "" for row in rows))))
     return Fact(False, c.say("is_link_open"))
 
 

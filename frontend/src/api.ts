@@ -24,6 +24,14 @@ export function whenSignedOut(handler: () => void): void {
   signedOutHandlers.push(handler);
 }
 
+/** Called after every change the server accepted, with its path (a guided procedure looks again at how far its steps
+ * are). Returns how to stop. */
+const changeHandlers = new Set<(path: string) => void>();
+export function whenChanged(handler: (path: string) => void): () => void {
+  changeHandlers.add(handler);
+  return () => void changeHandlers.delete(handler);
+}
+
 /** Called with the demo's last reset (header X-Vereinsheim-Demo-Reset) on every answer of a demo server. */
 const demoStampHandlers: ((stamp: string) => void)[] = [];
 export function whenDemoStamp(handler: (stamp: string) => void): void {
@@ -67,6 +75,7 @@ export async function call<T>(method: string, path: string, body?: unknown, quer
     if (response.status === 401 && !path.startsWith("/auth/")) signedOutHandlers.forEach((h) => h());
     throw new ApiError(response.status, err.code ?? "internal", err.detail ?? "", err.args ?? [], err.fields ?? [], err.paths ?? []);
   }
+  if (method !== "GET") changeHandlers.forEach((h) => h(path));
   return data as T;
 }
 

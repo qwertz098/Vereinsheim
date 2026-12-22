@@ -16,6 +16,35 @@
 
 **Sprache:** Der Umschalter oben wechselt die Sprache sofort und merkt sie sich für dein Konto.
 
+## Geführte Abläufe
+
+*Verein › Abläufe* führt Schritt für Schritt durch vier größere Aufgaben: **Ersteinrichtung**, **Neue Übungsleitung**, **Übungsleiterwechsel** und **Vorstandswechsel**. Der Vorstand kann alle vier starten, die Mitgliederverwaltung die beiden für Übungsleiter. Nach der allerersten Anmeldung öffnet sich die Ersteinrichtung von selbst.
+
+### So funktioniert es
+
+- Jeder Schritt sagt, worum es geht, was noch fehlt und woran außerhalb der App zu denken ist. Das passende Formular steht im Schritt oder ist einen Link entfernt; auf der anderen Seite führt eine Leiste oben zurück.
+- Viele Schritte sind **von selbst abgehakt**, weil die App sieht, dass sie erledigt sind (eine Gruppe ist zugeordnet, die Schlüssel sind zurück, der alte Link gilt nicht mehr). Für die anderen gibt es *Erledigt, weiter*. *Nicht nötig* überspringt einen Schritt, *Später* lässt ihn offen, *Zurücknehmen* entfernt das eigene Häkchen.
+- Die Reihenfolge ist frei: In der Liste lässt sich jeder Schritt öffnen. Ist etwas Eingetipptes noch nicht gespeichert, fragt die Seite, bevor es weitergeht.
+- Ein Ablauf lässt sich jederzeit verlassen. Er bleibt mit allen Häkchen unter *In Arbeit*, und wer dieselben Rechte hat, kann ihn weiterführen. Darf dein Konto einen Schritt nicht ausführen, steht das dort.
+- Schritte zu ausgeschalteten Modulen erscheinen nicht.
+- *Ablauf abschließen* ist der letzte Schritt, auch wenn noch etwas offen ist; *Wieder öffnen* nimmt das zurück. Abgeschlossene Abläufe werden nach einem Jahr gelöscht, zwei Jahre lang unberührte ebenso. Das Löschen macht nie rückgängig, was in den Schritten erledigt wurde.
+
+### Ersteinrichtung
+
+Einrichtungsdatei (siehe *Umstieg auf Vereinsheim*), Name und Aussehen, Module, Briefkopf, Bereiche und Gruppen, Mitglieder, Beiträge, E-Mail, Impressum und Datenschutz, Konten, Sicherung. Bei *Konten* werden zwei Personen mit der Rolle *Vorstand* erwartet, damit sich niemand aussperrt.
+
+### Neue Übungsleitung
+
+Das Mitglied wählen oder jemanden, der noch keines ist, mit wenigen Angaben anlegen. Danach: Kontaktdaten, Nachweise und Lizenzen, Gruppen, Vergütung, Schlüssel und Material, persönlicher Link und eine Liste, was zu besprechen ist. *Gruppen zuordnen* trägt die Person ab dem ersten Tag ein und als Ansprechperson dort, wo eine Gruppe noch keine hat. Der persönliche Link lässt sich ab dem ersten Tag erstellen.
+
+### Übungsleiterwechsel
+
+Wählen, wer abgibt und, wenn schon bekannt, wer übernimmt; die Nachfolge lässt sich später ergänzen. *Gruppen übergeben* setzt für die angehakten Gruppen den letzten Tag der einen und den ersten Tag der anderen Person zusammen. Bis zum letzten Tag behält die bisherige Übungsleitung die Listen. Danach kann sie als Teilnehmer oder Helfer in der Gruppe bleiben. Die weiteren Schritte: Ansprechpersonen, Vergütung, die letzten Stunden, Schlüssel, neuer und alter Link, Nachricht an die Gruppe und das Gespräch zwischen beiden. Sind Gruppen übergeben, bleiben die Personen fest: Für ein anderes Paar einen eigenen Ablauf starten.
+
+### Vorstandswechsel
+
+Wählen, wer ausscheidet und wer neu dazukommt; eine Seite darf leer bleiben. Die Schritte: Ämter, Vereinsregister (jede Änderung des vertretungsberechtigten Vorstands, mit notariell beglaubigten Unterschriften), Konten und Rollen, Sicherungsschlüssel, Bank, Handkasse, Ansprechpersonen, Briefkopf und Impressum, Mail-Adressen, Schlüssel und alle, die es noch wissen müssen. Die Hinweise zum Register sind allgemein und keine Rechtsberatung. Konten sind nicht mit Mitgliedern verknüpft, deshalb lässt sich dieser Schritt nur von Hand abhaken.
+
 ## Mitglieder
 
 ### Die Mitgliederliste

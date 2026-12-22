@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from .. import archive
 from ..commands import CommandError, Context, NotFound, command, run
-from ..dates import parse, today
+from ..dates import parse, shown, today
 from ..members import Day
 from ..models import AdminUser, Member, MemberGroup, SportGroup, utcnow
 from ..schemas import ById, Empty, In, Ok, Out
@@ -276,7 +276,7 @@ class GroupsIn(In):
     groups: list[GroupIn] = Field(min_length=1, max_length=50)
     first_day: Day | None = None  # of the one who takes over or is new
     last_day: Day | None = None  # of the one who hands over
-    then: Literal["none", "participant", "helper"] = "none"  # what the leaving person is in the groups afterwards
+    afterwards: Literal["none", "participant", "helper"] = "none"  # what the leaving person is in the groups afterwards
     contact: bool = False  # the new person becomes the groups' contact (a handover: only where the other one was)
 
 
@@ -349,7 +349,7 @@ def guide_groups(ctx: Context, p: GroupsIn) -> RunOut:
         raise CommandError("guide_days_needed", 400)
     first, last = (d.isoformat() if d else "" for d in (p.first_day, p.last_day))
     if new and first < new.joined_on:
-        raise CommandError("guide_first_day_early", 400, steps.name_of(new), new.joined_on)
+        raise CommandError("guide_first_day_early", 400, steps.name_of(new), shown(new.joined_on, ctx.lang))
     led = {row.group_id: (row, name) for row, name in reversed(
         steps.lead_rows(s, old.id, today().isoformat()))} if old else {}
     for g in {x.group_id: x for x in p.groups}.values():
@@ -361,8 +361,8 @@ def guide_groups(ctx: Context, p: GroupsIn) -> RunOut:
                 raise CommandError("guide_not_led", 409, steps.name_of(old), group.name)
             if last < led[g.group_id][0].since:
                 raise CommandError("guide_last_day_early", 400, steps.name_of(old), group.name,
-                                   led[g.group_id][0].since)
-            _save(ctx, old, handed_over(old.groups, g.group_id, last, p.then))
+                                   shown(led[g.group_id][0].since, ctx.lang))
+            _save(ctx, old, handed_over(old.groups, g.group_id, last, p.afterwards))
         if new:
             _save(ctx, new, taken_on(new.groups, g.group_id, g.role, first))
             if p.contact:
