@@ -29,6 +29,7 @@ interface Missing {
   first_name: string;
   last_name: string;
   email: string;
+  mail_to: string; // where a request by e-mail goes: the member, or a minor's guardian; "" nowhere
   topics: string[];
   declined: string[];
 }
@@ -37,6 +38,8 @@ interface Overview {
   members: number;
   complete: number;
   missing: Missing[];
+  mail_ready: boolean;
+  mail_auto: boolean;
 }
 
 const { t, locale } = useI18n();
@@ -76,7 +79,8 @@ function edit(text: Text | null, fresh = false): void {
 
 const asking = ref(false); // publishing is asked once more
 const publishQuestion = computed(() =>
-  t(editing.value?.fresh ? "consents.confirmPublishNew" : editing.value?.editorial ? "consents.confirmEditorial" : "consents.confirmPublish"),
+  t(editing.value?.fresh ? "consents.confirmPublishNew" : editing.value?.editorial ? "consents.confirmEditorial" : "consents.confirmPublish")
+  + (overview.value?.mail_auto && !editing.value?.editorial ? ` ${t("consents.confirmPublishMail")}` : ""),
 );
 const publish = () =>
   run(async () => {
@@ -105,6 +109,16 @@ const makeLinks = () =>
     const res = await api.post<{ items: { member_id: number; name: string; path: string; expires_at: string | null }[] }>("/consents/links", { member_ids: [...chosen] });
     const base = publicBase();
     made.value = res.items.map((i) => ({ name: i.name, url: `${base}${i.path}`, until: i.expires_at?.slice(0, 10) ?? "" }));
+    chosen.clear();
+  });
+
+// Requests by e-mail: the server makes each link when the e-mail goes out.
+const mailable = computed(() => overview.value?.missing.filter((m) => chosen.has(m.member_id) && m.mail_to).length ?? 0);
+const sent = ref<{ sent: number; waiting: number; skipped: string[] } | null>(null);
+const sendRequests = () =>
+  run(async () => {
+    sent.value = null;
+    sent.value = await api.post<{ sent: number; waiting: number; skipped: string[] }>("/consents/requests", { member_ids: [...chosen] });
     chosen.clear();
   });
 
@@ -212,13 +226,21 @@ onMounted(() => run(load));
                 <span v-if="m.topics.length">{{ t("consents.open") }}: {{ named(m.topics) }}</span>
                 <span v-if="m.declined.length" class="muted"> {{ t("consents.declined") }}: {{ named(m.declined) }}</span>
               </td>
-              <td class="muted">{{ m.email || t("consents.noEmail") }}</td>
+              <td class="muted">{{ m.mail_to || m.email || t("consents.noEmail") }}</td>
             </tr>
           </tbody>
         </table>
-        <div class="actions"><button class="primary" type="button" :disabled="!chosen.size || busy" @click="makeLinks">{{ t("consents.makeLinks", [chosen.size]) }}</button></div>
-        <p class="muted">{{ t("consents.linksHint") }}</p>
+        <div class="actions">
+          <DeleteButton v-if="overview.mail_ready" tone="primary" :label="t('consents.sendRequests', [mailable])" :question="t('consents.sendRequestsAsk', mailable)" :yes="t('consents.sendRequestsYes')" :busy="busy || !mailable" @confirm="sendRequests" />
+          <button :class="{ primary: !overview.mail_ready }" type="button" :disabled="!chosen.size || busy" @click="makeLinks">{{ t("consents.makeLinks", [chosen.size]) }}</button>
+        </div>
+        <p class="muted">{{ t(overview.mail_ready ? "consents.requestsHint" : "consents.linksHint") }}</p>
       </template>
+      <p v-if="sent" class="note ok" role="status">
+        <template v-if="sent.sent">{{ t("consents.requestsSent", sent.sent) }}</template>
+        <template v-if="sent.waiting"> {{ t("consents.requestsWaiting", { n: sent.waiting }, sent.waiting) }}</template>
+        <template v-if="sent.skipped.length"> {{ t("consents.requestsSkipped", [sent.skipped.join(", ")]) }}</template>
+      </p>
       <div v-if="made.length" class="note ok stack">
         <p>{{ t("consents.linksMade") }}</p>
         <div v-for="l in made" :key="l.url" class="made">

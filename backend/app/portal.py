@@ -11,6 +11,8 @@ page sends it in the request body; it never appears in an address a server or pr
 
 import hashlib
 import json
+import re
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
@@ -18,10 +20,10 @@ from pydantic import Field, StringConstraints, ValidationError, model_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from . import consents, crypto, db, demoguard, documents, iban, links, modules, worker
+from . import automails, consents, crypto, db, demoguard, documents, iban, links, messages, modules, worker
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, audit, command, input_error
-from .dates import age_on, today
+from .dates import age_on, shown, today
 from .feeruns import creditor_address, fee_settings, uses_sepa
 from .i18n import message
 from .members import (
@@ -39,6 +41,7 @@ from .models import Application, ConsentText, Member, MemberFee, PersonalLink, u
 from .schemas import ById, Email, Empty, In, Language, Name, Ok, Out, ShortText
 
 MODULE = "portal"
+RECEIVED, ACCEPTED = "joinreceived", "joinaccepted"  # the kinds of `mail_ref` (automails.py)
 
 
 # --- links -----------------------------------------------------------------------------------------------------------
@@ -86,6 +89,7 @@ def cleanup(s: Session) -> None:
     days = consents.portal_settings(s).keep_days
     limit = (datetime.now(UTC) - timedelta(days=days)).replace(microsecond=0).isoformat()
     for a in s.scalars(select(Application).where(Application.accepted_at.is_(None), Application.created_at < limit)):
+        automails.forget(s, f"{RECEIVED}:{a.id}")
         s.delete(a)
     for link in s.scalars(select(PersonalLink).where(PersonalLink.kind.in_(("join", "cancel")), or_(
             PersonalLink.used_at < limit, PersonalLink.revoked_at < limit, PersonalLink.expires_at < limit))):
@@ -380,7 +384,59 @@ def join_submit(ctx: Context, p: JoinIn) -> Ok:
     s.flush()
     ctx.actor = links.actor(link)
     ctx.audit_target = str(application.id)
+    to = _applicant(data) if automails.on(s, "join") else None
+    if to is not None:
+        automails.queue(ctx, RECEIVED, "automail_log_received", [(to, application.id)])
     return Ok()
+
+
+# --- confirmations by e-mail (automails.py) --------------------------------------------------------------------------
+
+_LINKLIKE = re.compile(r"[/@\\]|\bwww\b|\w\w\.([a-z]{2,}|[A-Z]{2,})\b")
+
+
+def _applicant(data: dict) -> automails.To | None:
+    """Whom to tell that a sign-up arrived: the grown-up, or for a minor the guardian who signed, else another
+    guardian with an address (never the child). Nobody if the name looks like a link: a stranger chooses both the name
+    and the address, and the club's server must not carry their advertisement."""
+    person = data["person"]
+    lang = person["language"] or data["lang"]
+    name = f"{person['first_name']} {person['last_name']}"
+    if data["minor"]:
+        guardians = [c for c in person["contacts"] if c["kind"] == "guardian" and c["email"]]
+        guardians.sort(key=lambda c: not automails.same_name(c["name"], data["signed_by"]))
+        to = automails.To(guardians[0]["name"], guardians[0]["email"], about=name, lang=lang) if guardians else None
+    else:
+        to = automails.To(name, person["email"], lang=lang) if person["email"] else None
+    return None if to is None or _LINKLIKE.search(f"{to.name} {name}") or len(to.name) > 100 else to
+
+
+def _received_mail(s: Session, application_id: int, lang: str, name: str) -> automails.Mail:
+    return automails.text(s, f"{RECEIVED}:{application_id}", lang, name, "auto_join_received",
+                          message("auto_not_you", lang))
+
+
+def _received_gone(s: Session, application_id: int) -> str:
+    return "" if s.get(Application, application_id) else "removed"
+
+
+def _accepted_mail(s: Session, member_id: int, lang: str, name: str) -> automails.Mail:
+    """The membership is confirmed; with a mandate also its reference, as the mandate's wording promises."""
+    m = s.get_one(Member, member_id)
+    mandate = message("auto_mandate", lang, m.mandate_ref, fee_settings(s).creditor_id) \
+        if m.mandate_ref and m.mandate_signed_on and uses_sepa(s) else ""
+    return automails.text(s, f"{ACCEPTED}:{member_id}", lang, name, "auto_join_accepted",
+                          message("auto_member_no", lang, m.member_no) if m.member_no else "", mandate,
+                          date=shown(m.joined_on, lang))
+
+
+def _accepted_gone(s: Session, member_id: int) -> str:
+    return "" if s.get(Member, member_id) else "removed"
+
+
+automails.register("join", RECEIVED, _received_mail, _received_gone)
+automails.register("join", ACCEPTED, _accepted_mail, _accepted_gone)
+messages.MAIL_FOOTERS[RECEIVED] = "auto_footer_join"
 
 
 def _fold(name: str) -> str:
@@ -590,6 +646,10 @@ def application_accept(ctx: Context, p: AcceptIn) -> Accepted:
     documents.store(s, m, "application", pdf)
     a.member_id, a.accepted_at = member.id, utcnow()
     a.data_enc = crypto.encrypt(json.dumps(_proof(data), ensure_ascii=False))
+    automails.adopt(s, f"{RECEIVED}:{a.id}", member.id)
+    to = automails.recipient(m, data.get("signed_by", "")) if automails.on(s, "join") else None
+    if to is not None:  # without a language of their own: the one they signed up in
+        automails.queue(ctx, ACCEPTED, "automail_log_accepted", [(replace(to, lang=to.lang or lang), member.id)])
     return Accepted(id=a.id, member_id=member.id)
 
 
@@ -597,5 +657,7 @@ def application_accept(ctx: Context, p: AcceptIn) -> Accepted:
          "member stays).", input=ById, output=Ok, method="DELETE", path="/portal/applications/{id}", tag="portal")
 def application_delete(ctx: Context, p: ById) -> Ok:
     modules.require(ctx, MODULE)
-    ctx.session.delete(_load(ctx.session, p.id))
+    a = _load(ctx.session, p.id)
+    automails.forget(ctx.session, f"{RECEIVED}:{a.id}")
+    ctx.session.delete(a)
     return Ok()

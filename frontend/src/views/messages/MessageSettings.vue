@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { changed, useAction } from "../../composables";
+import AutoMails from "./AutoMails.vue";
 
 interface Settings {
   smtp_host: string;
@@ -171,6 +172,7 @@ const sendTest = (channel: "email" | "whatsapp") =>
 
   </form>
   <ErrorNote v-else :error="error" />
+  <AutoMails v-if="loaded" :key="String(loaded.email_ready)" class="test" />
   <form v-if="form && loaded" class="stack test" @submit.prevent>
     <section class="card stack">
       <h2>{{ t("messages.settings.test") }}</h2>

@@ -52,7 +52,9 @@
       "sport": "Sport",
       "club": "Verein",
       "communication": "Kommunikation"
-    }
+    },
+    "memberarea": "Mitgliederbereich",
+    "my": "Mitgliederbereich"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -177,7 +179,7 @@
       "reset": "Zurück zur Vorgabe",
       "items": {
         "pr_mail_subject": "Zahlungsaufforderung: Betreff",
-        "pr_mail_hello": "Zahlungs-E-Mails: Anrede",
+        "pr_mail_hello": "Zahlungs- und automatische E-Mails: Anrede",
         "pr_mail_fees": "Zahlungsaufforderung: Text",
         "pr_mail_subject_reminder1": "Erinnerung: Betreff",
         "pr_mail_reminder1": "Erinnerung: Text",
@@ -199,7 +201,18 @@
         "own_invite_consent": "Bestätigungslink",
         "own_invite_cancel": "Kündigungslink",
         "own_invite_password": "Link zum Postfach-Passwort",
-        "own_invite_coach": "Übungsleiter-Link"
+        "own_invite_coach": "Übungsleiter-Link",
+        "auto_join_received_subject": "Anmeldung eingegangen: Betreff",
+        "auto_join_received": "Anmeldung eingegangen: Text",
+        "auto_join_accepted_subject": "Anmeldung angenommen: Betreff",
+        "auto_join_accepted": "Anmeldung angenommen: Text",
+        "auto_consent_subject": "Zustimmungsanfrage: Betreff",
+        "auto_cancelled_subject": "Kündigungsbestätigung: Betreff",
+        "auto_cancelled": "Kündigungsbestätigung: Text",
+        "auto_withdrawn_subject": "Rücktrittsbestätigung: Betreff",
+        "auto_withdrawn": "Rücktrittsbestätigung: Text",
+        "auto_uncancelled_subject": "Kündigung zurückgenommen: Betreff",
+        "auto_uncancelled": "Kündigung zurückgenommen: Text"
       }
     },
     "letterhead": {
@@ -269,7 +282,7 @@
       "askTitle": "Wer wird nach dieser Fassung gefragt?",
       "askNew": "Nur neue Anmeldungen",
       "askAll": "Auch bestehende Mitglieder fragen",
-      "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Das Veröffentlichen verschickt nichts. Sonst ist niemand offen, frühere Zustimmungen gelten weiter."
+      "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Von selbst gefragt werden sie nur, wenn das unter Nachrichten › Einstellungen eingeschaltet ist. Sonst ist niemand offen, frühere Zustimmungen gelten weiter."
     },
     "docs": {
       "intro": "Vereinsheim kann lesbare Kopien von Unterlagen des Vereins in Docs ablegen, der eigenen Dokumentenablage des Vereins: per Volltext zu finden, im Browser zu öffnen. Das Original bleibt immer hier, und alles läuft auch ohne Docs.",
@@ -427,6 +440,10 @@
     "donations": {
       "name": "Spenden",
       "text": "Spender, Geld- und Sachzuwendungen, Aufwandsverzichte und Zuwendungsbestätigungen nach amtlichem Muster."
+    },
+    "memberarea": {
+      "name": "Mitgliederbereich",
+      "text": "Mitglieder und Eltern melden sich auf der öffentlichen Seite an, per persönlichem Link oder mit Passwort, und sehen ihre Daten, die ihrer Kinder und die Termine des Vereins."
     }
   },
   "members": {
@@ -613,7 +630,9 @@
     "mandateSameDayConfirm": "Auch das neue Mandat wurde am {0} unterschrieben",
     "mandateChoose": "Bitte wählen, ob das Mandat gleich bleibt oder ein neues unterschrieben wurde.",
     "mandateAmendmentPending": "Die nächste Lastschrift teilt der Bank die Änderung mit: {what}.",
-    "cancelLinkRevokeAsk": "Diesen Link sperren? Er funktioniert dann nicht mehr; ein neuer lässt sich erstellen."
+    "cancelLinkRevokeAsk": "Diesen Link sperren? Er funktioniert dann nicht mehr; ein neuer lässt sich erstellen.",
+    "cancelMail": "Bestätigung per E-Mail an {0} ({1})",
+    "cancelMailNobody": "Es geht keine Bestätigung per E-Mail hinaus: Es fehlt eine Adresse (bei Minderjährigen die einer erziehungsberechtigten Person)."
   },
   "families": {
     "family": "Familie",
@@ -1315,7 +1334,15 @@
     "useTemplate": "Anpassen und veröffentlichen",
     "askedAll": "auch bestehende Mitglieder gefragt",
     "askedNew": "nur neue Anmeldungen",
-    "termsSettings": "Einstellungen › Bedingungen"
+    "termsSettings": "Einstellungen › Bedingungen",
+    "confirmPublishMail": "Wer noch nicht geantwortet hat, wird spätestens in der nächsten Nacht per E-Mail gefragt.",
+    "sendRequests": "Per E-Mail fragen ({0})",
+    "sendRequestsAsk": "Eine E-Mail mit persönlichem Link jetzt senden? Ein früherer offener Link dieses Mitglieds gilt dann nicht mehr. | {n} E-Mails mit persönlichem Link jetzt senden? Frühere offene Links dieser Mitglieder gelten dann nicht mehr.",
+    "sendRequestsYes": "Senden",
+    "requestsHint": "Per E-Mail bekommt jedes gewählte Mitglied seinen persönlichen Link (60 Tage gültig), bei Minderjährigen eine erziehungsberechtigte Person. Für Mitglieder ohne E-Mail erstellst du Links zum Weitergeben, oder ihr Übungsleiter fragt sie.",
+    "requestsSent": "Eine E-Mail geht jetzt hinaus (Nachrichten › Gesendet). | {n} E-Mails gehen jetzt hinaus (Nachrichten › Gesendet).",
+    "requestsSkipped": "Ohne Empfänger (keine E-Mail-Adresse, bei Minderjährigen keine einer erziehungsberechtigten Person): {0}.",
+    "requestsWaiting": "Eine frühere Anfrage ist noch unterwegs, eine zweite geht nicht hinaus. | {n} frühere Anfragen sind noch unterwegs, zweite gehen nicht hinaus."
   },
   "portal": {
     "newLink": "Neuer Anmeldelink",
@@ -1421,6 +1448,10 @@
       "asm_withdrawn": "Sitzung abgesagt oder Protokoll nicht mehr da",
       "asm_moved": "die Sitzung wurde verlegt: neu eingeladen",
       "asm_by_letter": "stattdessen per Brief eingeladen",
+      "cancellation_taken_back": "die Kündigung wurde zurückgenommen",
+      "consents_answered": "hat inzwischen geantwortet",
+      "asked_again": "durch eine neuere Anfrage ersetzt",
+      "switched_off": "inzwischen abgeschaltet",
       "run_cancelled": "Beitragslauf storniert",
       "paid_meanwhile": "inzwischen bezahlt oder erledigt",
       "template_text_long": "der Text ist zu lang für die WhatsApp-Vorlage",
@@ -1498,6 +1529,8 @@
       "askNo": "Noch nicht",
       "noLinkText": "Der Text ist zu lang für einen Link: erst kopieren (Knopf unten), dann in jeden Chat einfügen.",
       "goOn": "Weiter senden",
+      "byItself": "automatisch gesendet",
+      "byLink": "über einen persönlichen Link",
       "ownTextsNoRight": "Hier bekommt jede Person ihren eigenen Betrag. Öffnen, senden und abhaken kann nur, wer die Beiträge sehen und Nachrichten senden darf (Vorstand, oder Kasse und Rolle Nachrichten zusammen).",
       "noLinkOwnText": "Manche Texte sind zu lang für einen Link: erst den Text kopieren, dann in den Chat einfügen.",
       "showText": "Text zeigen"
@@ -1567,7 +1600,25 @@
     "whatsappCount": "keine WhatsApp-Nachrichten | eine WhatsApp-Nachricht | {n} WhatsApp-Nachrichten",
     "unreachableCount": "alle sind erreichbar | eine Person ist nicht erreichbar | {n} Personen sind nicht erreichbar",
     "draftKept": "Der Entwurf bleibt in diesem Browser-Tab, bis er gesendet ist.",
-    "discardDraft": "Entwurf verwerfen"
+    "discardDraft": "Entwurf verwerfen",
+    "auto": {
+      "title": "Automatische E-Mails",
+      "intro": "Was der Verein von selbst verschickt. Bei Minderjährigen geht die E-Mail an eine erziehungsberechtigte Person mit Adresse, die Vereinsnachrichten bekommt, nie an das Kind. Wo es keine solche Adresse gibt, geht nichts hinaus; diese Personen fragst oder benachrichtigst du wie bisher selbst.",
+      "notReady": "Es ist noch kein Mailserver eingerichtet. Bis dahin geht nichts von selbst hinaus; nach Texten, die vorher erscheinen, fragst du von Hand.",
+      "noAddress": "Die öffentliche Adresse der Seite fehlt (VH_PUBLIC_URL). Ohne sie gehen keine Zustimmungsanfragen hinaus, weil sie einen Link enthalten.",
+      "join": "Anmeldungen bestätigen",
+      "joinText": "Sofort, wenn eine Anmeldung eingeht, und noch einmal, wenn der Verein sie annimmt (mit Mitgliedsnummer und Mandatsreferenz).",
+      "consents": "Nach neuen Texten fragen",
+      "consentsText": "Nach dem Veröffentlichen einer neuen Fassung, spätestens in der nächsten Nacht: jedes Mitglied, das noch nicht geantwortet hat, einmal mit persönlichem Link. Nur für Texte, die ab dem Einschalten erscheinen.",
+      "cancellation": "Kündigungen bestätigen",
+      "cancellationText": "Sofort, wenn ein Mitglied über seinen Link kündigt oder du eine Kündigung einträgst (dort abwählbar), und noch einmal, wenn sie zurückgenommen wird.",
+      "texts": "Die Texte änderst du unter Einstellungen › Texte. Was hinausging, steht unter Gesendet.",
+      "waiting": "Eine automatische E-Mail ließ sich nicht senden. Sie wird jede Nacht erneut versucht. | {n} automatische E-Mails ließen sich nicht senden. Sie werden jede Nacht erneut versucht.",
+      "waitingLink": "Gesendetes ansehen",
+      "waitingSettings": "Mailserver prüfen",
+      "privacy": "Die erzeugte Datenschutzerklärung nennt diese E-Mails. Veröffentliche sie neu, damit sie weiter stimmt.",
+      "privacyLink": "Datenschutzerklärung"
+    }
   },
   "unsubscribe": {
     "hello": "Hallo {name},",
@@ -4951,6 +5002,143 @@
       "clearSignature": "Unterschrift entfernen",
       "confirmClearSignature": "Unterschrift entfernen? Bestätigungen werden dann nicht mehr maschinell erstellt.",
       "clearNow": "Ja, entfernen"
+    }
+  },
+  "my": {
+    "tabs": {
+      "start": "Start",
+      "data": "Meine Daten",
+      "dates": "Termine",
+      "access": "Zugang"
+    },
+    "signInTitle": "Mitgliederbereich",
+    "off": "Dieser Verein hat keinen Mitgliederbereich.",
+    "login": "Anmeldename oder E-Mail-Adresse",
+    "password": "Passwort",
+    "stay": "Auf diesem Gerät angemeldet bleiben",
+    "signIn": "Anmelden",
+    "byMail": "Ohne Passwort anmelden",
+    "byMailText": "Wir schicken einen Anmelde-Link an die E-Mail-Adresse, die der Verein von Ihnen hat. Er gilt einmal und eine Stunde lang. So kommen Sie auch wieder hinein, wenn Sie Ihr Passwort vergessen haben.",
+    "email": "E-Mail-Adresse",
+    "sendLink": "Link schicken",
+    "linkSent": "Wenn der Verein diese Adresse kennt, ist der Link unterwegs. Bitte auch im Spam-Ordner nachsehen.",
+    "linkOnly": "Öffnen Sie den persönlichen Link, den Sie vom Verein bekommen haben. Wenn Sie keinen haben, fragen Sie bitte den Verein.",
+    "linkHint": "Auch der persönliche Link vom Verein öffnet diesen Bereich.",
+    "demo": "Als Mitglied umsehen",
+    "demoText": "In der Demo sehen Sie sich als eines der erfundenen Mitglieder um.",
+    "onceTitle": "Jetzt anmelden?",
+    "onceText": "Dieser Link gilt einmal. Er meldet Sie auf diesem Gerät an.",
+    "hello": "Guten Tag {0}",
+    "people": "Mitglieder",
+    "me": "Sie selbst",
+    "show": "Daten ansehen",
+    "nextDates": "Nächste Termine",
+    "allDates": "Alle Termine",
+    "noDates": "Keine Termine in nächster Zeit.",
+    "membersOnly": "Nur für Mitglieder",
+    "pickPassword": "Mit einem Passwort können Sie sich auch ohne den Link anmelden.",
+    "choosePassword": "Passwort wählen",
+    "changePassword": "Passwort ändern",
+    "who": "Wessen Daten",
+    "person": "Person",
+    "name": "Name",
+    "birthDate": "Geburtstag",
+    "memberNo": "Mitgliedsnummer",
+    "since": "Mitglied seit",
+    "until": "Mitgliedschaft endet",
+    "reach": "Anschrift und Kontakt",
+    "address": "Anschrift",
+    "phone": "Telefon",
+    "mail": "E-Mail",
+    "sport": "Abteilungen und Gruppen",
+    "sinceDay": "seit {0}",
+    "roles": {
+      "participant": "nimmt teil",
+      "coach": "Übungsleitung",
+      "helper": "Helfer/in"
+    },
+    "contacts": "Kontaktpersonen",
+    "kinds": {
+      "guardian": "Erziehungsberechtigt",
+      "emergency": "Im Notfall",
+      "other": "Kontakt"
+    },
+    "wrong": "Etwas stimmt nicht oder hat sich geändert? Bitte dem Verein Bescheid geben.",
+    "wrongMail": "Etwas stimmt nicht oder hat sich geändert? Dann genügt eine E-Mail an",
+    "contactAsk": "Ansprechperson",
+    "attachment": "Anhang: {0}",
+    "newPassword": "Neues Passwort",
+    "oldPassword": "Aktuelles Passwort",
+    "forgotOld": "Vergessen? Melden Sie sich ab und fordern Sie einen Anmelde-Link per E-Mail an; eine Stunde lang ist das aktuelle Passwort dann nicht nötig.",
+    "passwordSaved": "Das Passwort ist gespeichert.",
+    "passwordHint": "Mindestens {0} Zeichen.",
+    "device": "Dieses Gerät",
+    "via": {
+      "link": "Angemeldet mit dem persönlichen Link.",
+      "password": "Angemeldet mit dem Passwort.",
+      "mail": "Angemeldet mit einem einmaligen Link."
+    },
+    "linkUntil": "Der Link gilt bis {0}.",
+    "linkSecret": "Wer den Link hat, sieht alles hier. Ist er in fremde Hände geraten, lassen Sie sich vom Verein einen neuen geben.",
+    "others": "Auf {n} weiterem Gerät angemeldet | Auf {n} weiteren Geräten angemeldet",
+    "signOutOthers": "Andere abmelden",
+    "signOut": "Abmelden"
+  },
+  "memberarea": {
+    "tabs": {
+      "access": "Zugänge",
+      "settings": "Einstellungen"
+    },
+    "intro": "Wer sich unter {0} anmelden darf: Mitglieder ab {1} Jahren und Eltern für ihre Kinder unter 18. Eltern sind die Kontaktpersonen der Art „Erziehungsberechtigt“ und das Mitglied, das für die Familie zahlt. Wer mit gleichem Namen und gleicher E-Mail-Adresse (oder in derselben Familie) bei mehreren Kindern steht, hat einen Zugang für alle.",
+    "inviteAll": "Alle ohne Zugang einladen ({0})",
+    "inviteAllAsk": "{0} Personen eine E-Mail mit ihrem eigenen Link schicken?",
+    "inviteYes": "Senden",
+    "invited": "Einladungen sind unterwegs: {0}.",
+    "noMail": "Einladungen per E-Mail brauchen das Modul „Nachrichten“ mit E-Mail-Konto und die öffentliche Adresse des Vereins. Bis dahin lassen sich Links weitergeben.",
+    "search": "Name oder E-Mail-Adresse",
+    "state": "Stand",
+    "any": "Alle ({0})",
+    "count": {
+      "none": "Noch ohne Zugang ({0})",
+      "invited": "Eingeladen, noch nicht benutzt ({0})",
+      "active": "In Benutzung ({0})",
+      "blocked": "Gesperrt ({0})"
+    },
+    "states": {
+      "none": "noch ohne Zugang",
+      "invited": "eingeladen",
+      "active": "in Benutzung",
+      "blocked": "gesperrt"
+    },
+    "withPassword": "mit Passwort",
+    "person": "Person",
+    "email": "E-Mail",
+    "noEmail": "keine E-Mail-Adresse",
+    "lastUsed": "Zuletzt benutzt",
+    "parentOf": "Elternteil von {0}",
+    "alsoFor": "auch für {0}",
+    "invite": "Einladen",
+    "inviteAgain": "Erneut einladen",
+    "link": "Link erstellen",
+    "linkAsk": "Neuen Link für {0} erstellen? Bisherige Links funktionieren dann nicht mehr, alle Geräte werden abgemeldet, und ein gewähltes Passwort gilt nicht mehr.",
+    "linkMade": "Link für {0}, nur jetzt sichtbar. Er gilt bis {1}. Bitte nur an diese Person geben.",
+    "linkMadeOnce": "Link für {0} zum einmaligen Anmelden und Wählen eines Passworts, nur jetzt sichtbar. Er gilt bis {1}.",
+    "block": "Sperren",
+    "blockAsk": "Den Zugang von {0} sperren? Alle Geräte werden abgemeldet; Link und Passwort gehen verloren.",
+    "unblock": "Wieder erlauben",
+    "more": "Mehr anzeigen",
+    "settings": {
+      "ways": "Wege zur Anmeldung",
+      "link": "Persönlicher Link: öffnet den Bereich ohne Passwort, immer wieder",
+      "login": "Passwort: Mitglieder wählen Anmeldename und Passwort",
+      "waysHint": "Mindestens einer von beiden. Ohne persönliche Links enthalten Einladungen einen einmaligen Link, um das Passwort zu wählen.",
+      "selfService": "Alle, deren E-Mail-Adresse der Verein hat, dürfen sich einen Anmelde-Link schicken lassen, auch ohne Einladung",
+      "selfServiceHint": "Anmelde-Links per E-Mail gelten einmal und eine Stunde. Die Seite verrät nie, ob eine Adresse bekannt ist.",
+      "minAge": "Eigener Zugang ab (Jahre)",
+      "minAgeHint": "Die Daten Jüngerer sehen nur die Eltern. Eltern sehen die Daten ihres Kindes, bis es 18 wird, auch wenn es einen eigenen Zugang hat.",
+      "linkDays": "Persönliche Links gelten (Tage)",
+      "contactEmail": "E-Mail-Adresse für Änderungen",
+      "contactHint": "Steht bei den Daten, wenn jemand einen Fehler findet. Leer: nur der Hinweis, dem Verein Bescheid zu geben."
     }
   }
 }

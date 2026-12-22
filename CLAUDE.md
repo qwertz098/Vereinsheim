@@ -142,6 +142,18 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   after the activity ends (`archive.on_daily`); the lead check hooks into `members.LEAD_HOOKS`; reminders through
   `messages.MAIL_BUILDERS` (and `MAIL_FOOTERS`) once per item (`qual_reminder`); licences beside the coach payments via
   `coachpay.core.PERSON_LABELS`; coaches see their own on the link (`coach.py`).
+- **Automatic e-mails:** `app/automails.py` (switches under "messages", board only, all off at first; whom to write to:
+  `recipient`, a minor's guardian; `queue`, `text`). Texts and builders stand with their subject: `portal.py` (sign-up
+  received, accepted), `consents.py` (requests by hand and by the daily round `ask_about_new_texts`), `cancellation.py`.
+  Register a kind with `automails.register` (its switch, builder, reason not to send); `send_left` sends at every start
+  and night what a job left. Links are made when the e-mail goes out. What is written to somebody who is no member goes with the sign-up (`forget`).
+- **Members' area:** module "memberarea" (off by default) in `backend/app/memberarea/` (tables `ma_*` in `schema.py`,
+  appended to migration 1; pure rules in `rules.py`: ages, one parent behind several contacts; texts in `messages.py`;
+  right "memberarea": board and membership). Members and guardians sign in at `/my` (`signin.py`: personal link, link
+  that works once, password; cookie `__Host-vh_member`, never the administration's). Commands of signed-in members have
+  `access="member"` under `/public/my/`, call `access.viewer(ctx)` first and take every member id through
+  `viewer.person(id)`. A module adds its page with `@access.part("<module>")` on the server and an entry in
+  `frontend/src/views/my/parts.ts` (page and a short block for the start; tab text `my.tabs.<module>`).
 - **Layout:** the tabs of a page only through `frontend/src/components/SectionTabs.vue`; buttons of a table row in
   `<div class="row-actions">` inside the cell; a form opened from a list gets `v-reveal="key"` (`composables.ts`; a key
   that survives saving; `.edit` for a form that is always there); lists in a `.card`; shared rules in `styles.css`, not

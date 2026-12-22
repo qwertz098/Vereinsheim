@@ -41,6 +41,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
         VH_ADMIN_PASSWORD: ADMIN.password,
         VH_WEB_DIR: dist,
         VH_MAIL_WORKER: "0",
+        VH_PUBLIC_URL: "http://127.0.0.1", // links in e-mails need it; no port, as the app makes the address by itself
       },
       stdio: ["ignore", "pipe", "pipe"],
     },

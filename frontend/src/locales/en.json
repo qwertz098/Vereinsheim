@@ -52,7 +52,9 @@
       "sport": "Sport",
       "club": "Club",
       "communication": "Communication"
-    }
+    },
+    "memberarea": "Members' area",
+    "my": "Members' area"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -177,7 +179,7 @@
       "reset": "Back to the default",
       "items": {
         "pr_mail_subject": "Payment request: subject",
-        "pr_mail_hello": "Payment e-mails: greeting",
+        "pr_mail_hello": "Payment and automatic e-mails: greeting",
         "pr_mail_fees": "Payment request: text",
         "pr_mail_subject_reminder1": "Reminder: subject",
         "pr_mail_reminder1": "Reminder: text",
@@ -199,7 +201,18 @@
         "own_invite_consent": "Confirmation link",
         "own_invite_cancel": "Cancellation link",
         "own_invite_password": "Mailbox password link",
-        "own_invite_coach": "Coach link"
+        "own_invite_coach": "Coach link",
+        "auto_join_received_subject": "Sign-up received: subject",
+        "auto_join_received": "Sign-up received: text",
+        "auto_join_accepted_subject": "Sign-up accepted: subject",
+        "auto_join_accepted": "Sign-up accepted: text",
+        "auto_consent_subject": "Consent request: subject",
+        "auto_cancelled_subject": "Cancellation confirmed: subject",
+        "auto_cancelled": "Cancellation confirmed: text",
+        "auto_withdrawn_subject": "Withdrawal confirmed: subject",
+        "auto_withdrawn": "Withdrawal confirmed: text",
+        "auto_uncancelled_subject": "Cancellation taken back: subject",
+        "auto_uncancelled": "Cancellation taken back: text"
       }
     },
     "letterhead": {
@@ -269,7 +282,7 @@
       "askTitle": "Who is asked for this version?",
       "askNew": "Only new sign-ups",
       "askAll": "Also ask existing members",
-      "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. Publishing sends nothing. Otherwise nobody is open and earlier agreements stay valid."
+      "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. They are asked by themselves only if that is switched on under Messages › Settings. Otherwise nobody is open and earlier agreements stay valid."
     },
     "docs": {
       "intro": "Vereinsheim can put readable copies of the club's documents into Docs, the club's own document archive: found by full text, opened in the browser. The original always stays here, and everything works without Docs too.",
@@ -427,6 +440,10 @@
     "donations": {
       "name": "Donations",
       "text": "Donors, donations of money, in kind and expense waivers, and receipts after the official German samples (Zuwendungsbestätigungen)."
+    },
+    "memberarea": {
+      "name": "Members' area",
+      "text": "Members and parents sign in on the club's public site, by personal link or with a password, and see their own data, their children's and the club's dates."
     }
   },
   "members": {
@@ -613,7 +630,9 @@
     "mandateSameDayConfirm": "The new mandate was signed on {0} too",
     "mandateChoose": "Choose whether the mandate stays the same or a new one was signed.",
     "mandateAmendmentPending": "The next direct debit tells the bank what changed: {what}.",
-    "cancelLinkRevokeAsk": "Stop this link? It no longer works; a new one can be made."
+    "cancelLinkRevokeAsk": "Stop this link? It no longer works; a new one can be made.",
+    "cancelMail": "Confirmation by e-mail to {0} ({1})",
+    "cancelMailNobody": "No confirmation goes out by e-mail: there is no address (for minors, a guardian's)."
   },
   "families": {
     "family": "Family",
@@ -1315,7 +1334,15 @@
     "useTemplate": "Adapt and publish",
     "askedAll": "existing members asked too",
     "askedNew": "only new sign-ups",
-    "termsSettings": "Settings › Terms"
+    "termsSettings": "Settings › Terms",
+    "confirmPublishMail": "Whoever has not answered yet is asked by e-mail, by the next night at the latest.",
+    "sendRequests": "Ask by e-mail ({0})",
+    "sendRequestsAsk": "Send one e-mail with a personal link now? An earlier open link of this member then stops working. | Send {n} e-mails with a personal link now? Earlier open links of these members then stop working.",
+    "sendRequestsYes": "Send",
+    "requestsHint": "By e-mail each chosen member gets their personal link (valid 60 days), for minors a guardian. For members without e-mail make links to pass on, or their coach asks them.",
+    "requestsSent": "One e-mail is going out now (Messages › Sent). | {n} e-mails are going out now (Messages › Sent).",
+    "requestsSkipped": "Nobody to write to (no e-mail address; for minors, no guardian's): {0}.",
+    "requestsWaiting": "One earlier request is still on its way; no second one goes out. | {n} earlier requests are still on their way; no second ones go out."
   },
   "portal": {
     "newLink": "New sign-up link",
@@ -1421,6 +1448,10 @@
       "asm_withdrawn": "meeting cancelled or minutes gone",
       "asm_moved": "the meeting moved: invited again",
       "asm_by_letter": "invited by letter instead",
+      "cancellation_taken_back": "the cancellation was taken back",
+      "consents_answered": "has answered meanwhile",
+      "asked_again": "replaced by a newer request",
+      "switched_off": "switched off meanwhile",
       "run_cancelled": "fee run cancelled",
       "paid_meanwhile": "paid or settled meanwhile",
       "template_text_long": "the text is too long for the WhatsApp template",
@@ -1498,6 +1529,8 @@
       "askNo": "Not yet",
       "noLinkText": "The text is too long for a link: copy it first (button below), then paste it in each chat.",
       "goOn": "Go on sending",
+      "byItself": "sent automatically",
+      "byLink": "through a personal link",
       "ownTextsNoRight": "Everyone gets their own amount here. Only those who may see the fees and send messages (the board, or treasurer and messages role together) can open, send and tick off the texts.",
       "noLinkOwnText": "Some texts are too long for a link: copy the text first, then paste it in the chat.",
       "showText": "Show text"
@@ -1567,7 +1600,25 @@
     "whatsappCount": "no WhatsApp messages | one WhatsApp message | {n} WhatsApp messages",
     "unreachableCount": "everyone can be reached | one person cannot be reached | {n} people cannot be reached",
     "draftKept": "Your draft is kept in this browser tab until it is sent.",
-    "discardDraft": "Discard draft"
+    "discardDraft": "Discard draft",
+    "auto": {
+      "title": "Automatic e-mails",
+      "intro": "What the club sends by itself. For minors the e-mail goes to a guardian with an address who gets club messages, never to the child. Whoever has no such address gets nothing; you ask or tell them yourself as before.",
+      "notReady": "No mail server is set up yet. Until then nothing goes out by itself; texts published before that are asked about by hand.",
+      "noAddress": "The public address of the site is missing (VH_PUBLIC_URL). Without it no consent requests go out, because they carry a link.",
+      "join": "Confirm sign-ups",
+      "joinText": "At once when a sign-up arrives, and again when the club accepts it (with member number and mandate reference).",
+      "consents": "Ask about new texts",
+      "consentsText": "After a new version is published, by the next night at the latest: every member who has not answered yet, once, with a personal link. Only for texts published after switching this on.",
+      "cancellation": "Confirm cancellations",
+      "cancellationText": "At once when a member cancels through their link or you enter a cancellation (can be unticked there), and again if it is taken back.",
+      "texts": "Change the texts under Settings › Texts. What went out is listed under Sent.",
+      "waiting": "One automatic e-mail could not be sent. It is tried again every night. | {n} automatic e-mails could not be sent. They are tried again every night.",
+      "waitingLink": "Show what was sent",
+      "waitingSettings": "Check the mail server",
+      "privacy": "The generated privacy notice names these e-mails. Publish it again so that it stays right.",
+      "privacyLink": "Privacy notice"
+    }
   },
   "unsubscribe": {
     "hello": "Hello {name},",
@@ -4951,6 +5002,143 @@
       "clearSignature": "Remove signature",
       "confirmClearSignature": "Remove the signature? Receipts are then no longer made by machine.",
       "clearNow": "Yes, remove"
+    }
+  },
+  "my": {
+    "tabs": {
+      "start": "Start",
+      "data": "My data",
+      "dates": "Dates",
+      "access": "Access"
+    },
+    "signInTitle": "Members' area",
+    "off": "This club has no members' area.",
+    "login": "Sign-in name or e-mail address",
+    "password": "Password",
+    "stay": "Stay signed in on this device",
+    "signIn": "Sign in",
+    "byMail": "Sign in without a password",
+    "byMailText": "We send a link that signs you in to the e-mail address the club has for you. It works once, for one hour. This also gets you back in when you forgot your password.",
+    "email": "E-mail address",
+    "sendLink": "Send link",
+    "linkSent": "If the club knows this address, the link is on its way. Please look in the spam folder too.",
+    "linkOnly": "Open the personal link you got from the club. If you do not have one, please ask the club.",
+    "linkHint": "Your personal link from the club opens this area too.",
+    "demo": "Look around as a member",
+    "demoText": "In the demo you look around as one of its made-up members.",
+    "onceTitle": "Sign in now?",
+    "onceText": "This link works once. It signs you in on this device.",
+    "hello": "Hello {0}",
+    "people": "Members",
+    "me": "you",
+    "show": "Show data",
+    "nextDates": "Next dates",
+    "allDates": "All dates",
+    "noDates": "No dates ahead.",
+    "membersOnly": "For members only",
+    "pickPassword": "With a password you can also sign in without the link.",
+    "choosePassword": "Choose a password",
+    "changePassword": "Change password",
+    "who": "Whose data",
+    "person": "Person",
+    "name": "Name",
+    "birthDate": "Birth date",
+    "memberNo": "Member number",
+    "since": "Member since",
+    "until": "Membership ends",
+    "reach": "Address and contact",
+    "address": "Address",
+    "phone": "Phone",
+    "mail": "E-mail",
+    "sport": "Departments and groups",
+    "sinceDay": "since {0}",
+    "roles": {
+      "participant": "takes part",
+      "coach": "coach",
+      "helper": "helper"
+    },
+    "contacts": "Contact persons",
+    "kinds": {
+      "guardian": "Parent or guardian",
+      "emergency": "In an emergency",
+      "other": "Contact"
+    },
+    "wrong": "Something is wrong or has changed? Please tell the club.",
+    "wrongMail": "Something is wrong or has changed? Please write to",
+    "contactAsk": "Who to ask",
+    "attachment": "Attachment: {0}",
+    "newPassword": "New password",
+    "oldPassword": "Current password",
+    "forgotOld": "Forgotten? Sign out and ask for a sign-in link by e-mail; for an hour after that the current password is not needed.",
+    "passwordSaved": "The password is saved.",
+    "passwordHint": "At least {0} characters.",
+    "device": "This device",
+    "via": {
+      "link": "Signed in with the personal link.",
+      "password": "Signed in with the password.",
+      "mail": "Signed in with a link that works once."
+    },
+    "linkUntil": "The link works until {0}.",
+    "linkSecret": "Whoever has the link sees everything here. If it got into other hands, ask the club for a new one.",
+    "others": "Signed in on {n} other device | Signed in on {n} other devices",
+    "signOutOthers": "Sign out the others",
+    "signOut": "Sign out"
+  },
+  "memberarea": {
+    "tabs": {
+      "access": "Access",
+      "settings": "Settings"
+    },
+    "intro": "Who may sign in at {0}: members from the age of {1}, and parents for their children under 18. Parents are the contact persons of the kind “parent or guardian” and the member who pays for the family. Whoever appears with the same name and the same e-mail address (or in the same family) with several children has one access for all.",
+    "inviteAll": "Invite everybody without access ({0})",
+    "inviteAllAsk": "Send an e-mail with their own link to {0} people?",
+    "inviteYes": "Send",
+    "invited": "Invitations are on their way: {0}.",
+    "noMail": "Invitations by e-mail need the module “Messages” with an e-mail account and the club's public address. Until then hand out links.",
+    "search": "Name or e-mail address",
+    "state": "State",
+    "any": "Everybody ({0})",
+    "count": {
+      "none": "No access yet ({0})",
+      "invited": "Invited, not used yet ({0})",
+      "active": "In use ({0})",
+      "blocked": "Blocked ({0})"
+    },
+    "states": {
+      "none": "no access yet",
+      "invited": "invited",
+      "active": "in use",
+      "blocked": "blocked"
+    },
+    "withPassword": "with password",
+    "person": "Person",
+    "email": "E-mail",
+    "noEmail": "no e-mail address",
+    "lastUsed": "Last used",
+    "parentOf": "Parent of {0}",
+    "alsoFor": "also for {0}",
+    "invite": "Invite",
+    "inviteAgain": "Invite again",
+    "link": "Make link",
+    "linkAsk": "Make a new link for {0}? Links made before stop working, all devices are signed out and a chosen password no longer works.",
+    "linkMade": "Link for {0}, shown only now. It works until {1}. Give it only to this person.",
+    "linkMadeOnce": "Link for {0} to sign in once and choose a password, shown only now. It works until {1}.",
+    "block": "Block",
+    "blockAsk": "Block the access of {0}? All devices are signed out; link and password are lost.",
+    "unblock": "Allow again",
+    "more": "Show more",
+    "settings": {
+      "ways": "Ways to sign in",
+      "link": "Personal link: opens the area without a password, again and again",
+      "login": "Password: members choose a sign-in name and a password",
+      "waysHint": "At least one of the two. Without personal links, invitations carry a link that works once to choose the password.",
+      "selfService": "Everybody the club has with an e-mail address may ask for a sign-in link, also without an invitation",
+      "selfServiceHint": "Sign-in links by e-mail work once, for one hour. The page never says whether an address is known.",
+      "minAge": "Own access from the age of",
+      "minAgeHint": "Younger members are seen by their parents only. Parents see their child's data until the child turns 18, also when the child has an own access.",
+      "linkDays": "Personal links work for (days)",
+      "contactEmail": "E-mail address for corrections",
+      "contactHint": "Shown beside the data, for members who find a mistake. Empty: only a note to tell the club."
     }
   }
 }

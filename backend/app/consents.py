@@ -14,21 +14,22 @@ unanswered; otherwise nobody is open and every earlier agreement stays valid for
 import json
 import re
 import unicodedata
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from . import links
+from . import automails, db, links, messages, owntexts
 from . import settings as club_settings
-from .archive import check_not_archived
+from .archive import check_not_archived, on_daily
 from .commands import CommandError, Context, NotFound, command
 from .config import settings
-from .dates import today
+from .dates import shown, today
 from .i18n import DEFAULT, LANGUAGES
 from .members import member_current
-from .models import Consent, ConsentText, Member, utcnow
+from .models import Consent, ConsentText, Member, PersonalLink, utcnow
 from .schemas import ById, Empty, In, Ok, Out
 
 TERMS_TOPIC = "terms"  # the terms of use (terms.py publishes them; the generic editor does not)
@@ -56,7 +57,8 @@ def prefill_answers(s: Session) -> bool:
 
 class Wording(BaseModel):
     title: Annotated[str, StringConstraints(min_length=1, max_length=200)]
-    body: Annotated[str, StringConstraints(max_length=20000)]  # plain text; blank lines separate paragraphs
+    # plain text, blank lines separate paragraphs; as long as terms.MAX_TEXT
+    body: Annotated[str, StringConstraints(max_length=40000)]
 
 
 class TextOut(Out):
@@ -359,6 +361,7 @@ class Missing(Out):
     first_name: str
     last_name: str
     email: str
+    mail_to: str  # where a request by e-mail goes: the member's address, for a minor a guardian's; "" nowhere
     topics: list[str]  # topics without a valid answer
     declined: list[str]  # topics answered "no"
 
@@ -368,6 +371,8 @@ class Overview(Out):
     members: int
     complete: int
     missing: list[Missing]
+    mail_ready: bool  # requests can go out by e-mail (consent_requests_send)
+    mail_auto: bool  # and go out by themselves after a new version (automails.py)
 
 
 @command("consent_overview", "Which of today's members still have to answer the current texts (or declined).",
@@ -375,24 +380,37 @@ class Overview(Out):
 def consent_overview(ctx: Context, _: Empty) -> Overview:
     s = ctx.session
     texts = [t for t in current_texts(s) if asked_of_members(t)]
-    since = valid_from(s)
     members = list(s.scalars(select(Member).where(member_current(today().isoformat()))
+                             .options(selectinload(Member.contacts))
                              .order_by(Member.last_name.collate("vh_fold"), Member.first_name.collate("vh_fold"))))
-    newest = _newest_answers(s)
+    unanswered = _unanswered(s, [m.id for m in members], texts)
     missing = []
     for m in members:
+        open_topics, declined = unanswered[m.id]
+        if open_topics or declined:
+            to = automails.recipient(m)
+            missing.append(Missing(member_id=m.id, first_name=m.first_name, last_name=m.last_name, email=m.email,
+                                   mail_to=to.email if to else "", topics=open_topics, declined=declined))
+    return Overview(texts=[_out(t) for t in texts], members=len(members), complete=len(members) - len(missing),
+                    missing=missing, mail_ready=messages.can_mail(s, links=True), mail_auto=automails.on(s, "consents"))
+
+
+def _unanswered(s: Session, member_ids: list[int], texts: list[ConsentText],
+                ) -> dict[int, tuple[list[str], list[str]]]:
+    """Per member the topics of `texts` without a valid answer, and those answered "no"."""
+    since = valid_from(s)
+    newest = _newest_answers(s, member_ids if len(member_ids) == 1 else None)
+    out: dict[int, tuple[list[str], list[str]]] = {}
+    for mid in member_ids:
         open_topics, declined = [], []
         for t in texts:
-            got = newest.get((m.id, t.topic))
+            got = newest.get((mid, t.topic))
             if got is None or got[1] < since.get(t.topic, t.version):
                 open_topics.append(t.topic)
             elif not got[0].agreed:
                 declined.append(t.topic)
-        if open_topics or declined:
-            missing.append(Missing(member_id=m.id, first_name=m.first_name, last_name=m.last_name, email=m.email,
-                                   topics=open_topics, declined=declined))
-    return Overview(texts=[_out(t) for t in texts], members=len(members), complete=len(members) - len(missing),
-                    missing=missing)
+        out[mid] = open_topics, declined
+    return out
 
 
 # --- confirmation links for members ----------------------------------------------------------------------------------
@@ -412,26 +430,148 @@ class LinksIn(In):
     member_ids: list[int] = Field(min_length=1, max_length=2000)
 
 
-@command("consent_links_create", "Make a personal confirmation link for each of today's members (valid 60 days, "
-         "until used). Older open links of these members stop working.", input=LinksIn, output=LinksMade,
-         method="POST", path="/consents/links", tag="consents")
-def consent_links_create(ctx: Context, p: LinksIn) -> LinksMade:
-    s = ctx.session
-    wanted = list(dict.fromkeys(p.member_ids))
-    members = {m.id: m for m in s.scalars(select(Member).where(Member.id.in_(wanted)))}
+def _todays(s: Session, member_ids: list[int]) -> list[Member]:
+    """The chosen members in the order given, each once; refused if one is unknown or no member today."""
+    wanted = list(dict.fromkeys(member_ids))
+    members = {m.id: m for m in s.scalars(select(Member).where(Member.id.in_(wanted))
+                                          .options(selectinload(Member.contacts)))}
     if missing := set(wanted) - set(members):
         raise CommandError("unknown_member", 400, min(missing))
     current = set(s.scalars(select(Member.id).where(Member.id.in_(wanted), member_current(today().isoformat()))))
     if former := set(wanted) - current:
         raise CommandError("member_not_current", 400, min(former))
-    links.revoke_open(s, "consent", wanted)
+    return [members[mid] for mid in wanted]
+
+
+LINK_DAYS = 60
+
+
+@command("consent_links_create", "Make a personal confirmation link for each of today's members (valid 60 days, "
+         "until used). Older open links of these members stop working.", input=LinksIn, output=LinksMade,
+         method="POST", path="/consents/links", tag="consents")
+def consent_links_create(ctx: Context, p: LinksIn) -> LinksMade:
+    s = ctx.session
+    members = _todays(s, p.member_ids)
+    links.revoke_open(s, "consent", [m.id for m in members])
     out = []
-    for mid in wanted:
-        made = links.make(s, "consent", member_id=mid, days=60)
-        m = members[mid]
-        out.append(LinkMade(member_id=mid, name=f"{m.first_name} {m.last_name}", path=f"/consent#{made.token}",
+    for m in members:
+        made = links.make(s, "consent", member_id=m.id, days=LINK_DAYS)
+        out.append(LinkMade(member_id=m.id, name=f"{m.first_name} {m.last_name}", path=f"/consent#{made.token}",
                             expires_at=made.link.expires_at))
     return LinksMade(items=out)
+
+
+# --- requests by e-mail (automails.py) -------------------------------------------------------------------------------
+
+MAIL = "consent"  # the kind of `mail_ref`; the number is the member's
+UNSENT = "mail"  # label of a link whose e-mail is on its way
+
+
+class RequestsIn(In):
+    member_ids: list[int] = Field(min_length=1, max_length=20000)
+
+
+class RequestsSent(Out):
+    sent: int
+    waiting: int  # their earlier request is still on its way: no second one
+    skipped: list[str]  # nobody to write to (no address; a minor without a guardian's): they get their link otherwise
+
+
+@command("consent_requests_send", "Ask today's members by e-mail for their answers: each gets their own confirmation "
+         "link (a minor's guardian gets it), made when the e-mail goes out; older open links stop working once it "
+         "is sent.", input=RequestsIn, output=RequestsSent, method="POST", path="/consents/requests", tag="consents")
+def consent_requests_send(ctx: Context, p: RequestsIn) -> RequestsSent:
+    s = ctx.session
+    if not messages.can_mail(s, links=True):
+        raise CommandError("consent_mail_off", 409)
+    members = _todays(s, p.member_ids)
+    found = [(m, automails.recipient(m)) for m in members]
+    people = [(to, m.id) for m, to in found if to is not None]
+    if not people:
+        raise CommandError("consent_mail_nobody", 400)
+    sent = automails.queue(ctx, MAIL, "automail_log_consent", people)
+    return RequestsSent(sent=sent, waiting=len(people) - sent,
+                        skipped=[automails.full_name(m) for m, to in found if to is None])
+
+
+def _mail(s: Session, member_id: int, lang: str, name: str) -> automails.Mail:
+    """The request with a new link, so no token stands in the log or the queue. The link is made in a short
+    transaction of its own: the job only reads here. Older links stop once it is sent (`_sent`)."""
+    with db.session(write=True) as w:
+        made = links.make(w, "consent", member_id=member_id, label=UNSENT, days=LINK_DAYS)
+        until = (made.link.expires_at or "")[:10]
+    own = owntexts.load(s)
+    club = messages.club_name(s)
+    child = automails.about(s, f"{MAIL}:{member_id}")
+    body = own("own_invite_consent", lang, first_name=name, club=club,
+               link=f"{settings().public_url}/consent#{made.token}", valid_until=shown(until, lang))
+    subject = own("auto_consent_subject", lang, club=club) + (f" ({child})" if child else "")
+    return subject, "\n\n".join(x for x in (body, automails.about_line(child, lang)) if x), []
+
+
+def _sent(s: Session, member_id: int, sent: bool) -> None:
+    """The e-mail is out: its link replaces the older ones. It failed: the older ones stay, nobody has the new one."""
+    open_links = list(s.scalars(select(PersonalLink).where(
+        PersonalLink.kind == "consent", PersonalLink.member_id == member_id, PersonalLink.used_at.is_(None),
+        PersonalLink.revoked_at.is_(None)).order_by(PersonalLink.id)))
+    made = [x for x in open_links if x.label == UNSENT]
+    if not made:
+        return  # stopped meanwhile by a link made by hand
+    for link in open_links if sent else made:
+        if not (sent and link is made[-1]):
+            links.revoke(link)
+    made[-1].label = ""
+
+
+def _needless(s: Session, member_id: int) -> str:
+    """Answered since the request was queued, or no member any more: it does not go out."""
+    if s.scalar(select(Member.id).where(Member.id == member_id, member_current(today().isoformat()))) is None:
+        return "removed"
+    texts = [t for t in current_texts(s) if asked_of_members(t)]
+    return "" if any(_unanswered(s, [member_id], texts)[member_id]) else "consents_answered"
+
+
+automails.register("consents", MAIL, _mail, _needless)
+messages.MAIL_DONE[MAIL] = _sent
+
+
+def _asked_since(s: Session) -> dict[str, str]:
+    """Per topic asked of members, when they were first asked for the version whose answers count today: a
+    correction afterwards asks nobody again."""
+    since = valid_from(s)
+    current = {t.topic for t in current_texts(s) if asked_of_members(t)}
+    out: dict[str, str] = {}
+    for t in s.scalars(select(ConsentText).where(ConsentText.topic.in_(current)).order_by(ConsentText.version)):
+        if t.version >= since[t.topic] and asked_of_members(t):
+            out.setdefault(t.topic, t.created_at)
+    return out
+
+
+@on_daily
+def ask_about_new_texts(s: Session, _retention_years: int, _day: date) -> None:
+    """The daily round: whoever has not answered a text published since the last one is asked once, about all of them
+    together. Who was handed a link after the newest of them is left alone (a new link would end theirs)."""
+    cfg = automails.load(s)
+    now = utcnow()
+    if not automails.on(s, "consents"):
+        if cfg.consents:  # no mail server: these texts are asked about by hand, not all at once when there is one
+            club_settings.store(s, "automails", cfg.model_copy(update={"consents_since": now}))
+        return
+    new = {topic: at for topic, at in _asked_since(s).items() if cfg.consents_since <= at < now}
+    if not new:
+        return
+    club_settings.store(s, "automails", cfg.model_copy(update={"consents_since": now}))
+    texts = [t for t in current_texts(s) if t.topic in new]
+    members = list(s.scalars(select(Member).where(member_current(today().isoformat())).order_by(Member.id)
+                             .options(selectinload(Member.contacts))))
+    unanswered = _unanswered(s, [m.id for m in members], texts)
+    linked = set(s.scalars(select(PersonalLink.member_id).where(
+        PersonalLink.kind == "consent", PersonalLink.revoked_at.is_(None),
+        PersonalLink.created_at >= max(new.values()))))
+    people = [(to, m.id) for m in members if unanswered[m.id][0] and m.id not in linked
+              and (to := automails.recipient(m)) is not None]
+    automails.queue(Context(session=s, actor="system", via="system", lang=cfg.language), MAIL, "automail_log_consent",
+                    people)
 
 
 # --- the public page of a confirmation link --------------------------------------------------------------------------

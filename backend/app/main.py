@@ -38,6 +38,7 @@ def load_commands() -> None:
     """Import every module that registers commands (each registers itself once, on import)."""
     from . import archive as _archive  # noqa: F401
     from . import auth as _auth  # noqa: F401
+    from . import automails as _automails  # noqa: F401
     from . import backup as _backup  # noqa: F401
     from . import cancellation as _cancellation  # noqa: F401
     from . import coachlinks as _coachlinks  # noqa: F401
@@ -94,6 +95,8 @@ def load_commands() -> None:
     from .homepage import public as _hp_public  # noqa: F401
     from .homepage import topics as _hp_topics  # noqa: F401
     from .honours import admin as _ho_admin  # noqa: F401
+    from .memberarea import admin as _ma_admin  # noqa: F401
+    from .memberarea import pages as _ma_pages  # noqa: F401
     from .payments import admin as _pay_admin  # noqa: F401
     from .payments import imports as _pay_imports  # noqa: F401
     from .payments import papers as _pay_papers  # noqa: F401
@@ -193,6 +196,9 @@ def create_app() -> FastAPI:
     app.include_router(api.auth_router())
     app.include_router(api.command_router())
     app.include_router(docs_ask.router())
+    from .memberarea import signin
+
+    app.include_router(signin.router())  # the members' area: its routes set a cookie, like the sign-in above
 
     @app.get("/health", include_in_schema=False)
     def health() -> JSONResponse:

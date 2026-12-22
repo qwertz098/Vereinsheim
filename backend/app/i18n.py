@@ -627,6 +627,16 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Member {0} is not a member today; confirmation links are for today's members.",
         "de": "Mitglied {0} ist heute kein Mitglied; Bestätigungslinks gibt es nur für heutige Mitglieder.",
     },
+    "consent_mail_off": {
+        "en": "No e-mails can be sent: this needs the module “Messages” with a mail server and the public address of "
+              "the site. Make links instead.",
+        "de": "Es kann keine E-Mail verschickt werden: Dafür braucht es das Modul „Nachrichten“ mit Mailserver und die "
+              "öffentliche Adresse der Seite. Erstelle stattdessen Links.",
+    },
+    "consent_mail_nobody": {
+        "en": "None of these members has an e-mail address. Make links instead.",
+        "de": "Keines dieser Mitglieder hat eine E-Mail-Adresse. Erstelle stattdessen Links.",
+    },
     "editorial_needs_text": {
         "en": "An editorial correction needs an earlier version of the text.",
         "de": "Eine redaktionelle Korrektur braucht eine frühere Fassung des Textes.",
@@ -1323,6 +1333,7 @@ def _merge_module_texts() -> None:
     from .facilities.messages import MESSAGES as facilities
     from .homepage.messages import MESSAGES as homepage
     from .honours.messages import MESSAGES as honours
+    from .memberarea.messages import MESSAGES as memberarea
     from .payments.messages import MESSAGES as payments
     from .pettycash.messages import MESSAGES as pettycash
     from .privacy.messages import MESSAGES as privacy
@@ -1333,7 +1344,8 @@ def _merge_module_texts() -> None:
     for code, texts in [*homepage.items(), *attendance.items(), *pettycash.items(), *payments.items(),
                         *coachpay.items(), *competitions.items(), *training.items(), *privacy.items(),
                         *donations.items(), *workhours.items(), *honours.items(),
-                        *assembly.items(), *facilities.items(), *qualifications.items(), *docslink.items()]:
+                        *assembly.items(), *facilities.items(), *qualifications.items(),
+                        *memberarea.items(), *docslink.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts
@@ -1428,7 +1440,7 @@ MEMBER_FACING_PREFIXES = ("doc_", "pr_", "prenotice", "receipt_", "qrb_", "cp_ma
                           "comp_coach_", "tr_", "wh_pdf_", "wh_why_", "asm_mail_", "asm_pdf_", "asm_minutes_",
                           "asm_post_", "asm_when_", "asm_item_", "asm_kind_", "asm_count_", "asm_majority_",
                           "asm_outcome_", "fac_mail_", "fac_lending_mail_", "fac_key_mail_", "fac_pdf_key_",
-                          "qual_mail_", "qual_letter_")
+                          "qual_mail_", "qual_letter_", "ma_mail_", "auto_")
 MEMBER_FACING_CODES = frozenset({
     "consent_required", "consent_required_member", "consent_outdated", "nothing_answered", "guardian_required",
     "link_invalid", "signature_required", "signer_required", "mandate_required", "payment_consent_required",
@@ -1442,6 +1454,9 @@ MEMBER_FACING_CODES = frozenset({
     "fac_not_own_group", "fac_request_window", "fac_too_many_requests", "fac_not_requested", "fac_no_days",
     "fac_bad_days", "fac_too_long", "fac_repeat_needs_end", "fac_bad_times",
     "mail_password_weak",
+    # the members' area (memberarea/)
+    "ma_sign_in", "ma_nothing_to_see", "ma_bad_login", "ma_link_off", "ma_login_off", "ma_login_taken",
+    "ma_login_foreign",
 })
 
 

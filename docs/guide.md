@@ -150,6 +150,8 @@ A mandate reference stands for **one mandate only**: one that another member has
 
 **Settings:** how long sign-ups are kept, and whether confirmation links show members their earlier answers (off by default: the page greets them by first name only). The server can fix the latter with `VH_CONSENT_PREFILL`.
 
+**Confirmation by e-mail:** with *Confirm sign-ups* switched on (*Messages › Settings*, see [Automatic e-mails](#automatic-e-mails)), the person gets an e-mail when their sign-up arrives and a second one when you accept it, with the member number and the mandate reference.
+
 **Signature and PDF:** the person signs on screen (finger, pen or mouse) and enters the name of the person signing: an adult their own name (filled in), for a child a parent or guardian. Who cannot draw types their name and confirms it; the PDF says so. If the person signing is not the account holder, they untick *I am the account holder* and the account holder signs the mandate in the same form (a second signature field). The WhatsApp box appears only with the messages module; the consent is the signer's, to the signer's phone number (an adult's own, a guardian's from the form). When you accept, Vereinsheim files the application as a PDF under the member's *Documents*, in the language the person used: the declarations, the mandate with creditor name, address and identifier, *recurring payment*, mandate reference, date and place of signing, the WhatsApp wording as shown with the number, the answers, the signatures, and when (club time zone) and through which personal link it was signed. Enter the club's address under *Fees › Settings* (creditor); it is printed on the mandate. Names in a script the PDF font lacks (Chinese, Arabic, Hebrew, emoji) are printed transliterated in [brackets]; the document list marks such a PDF, check it against the member's data. The mandate wording says that bank fees for a return debit the member is responsible for are passed on (switch off under the portal's *Settings*).
 
 **A signature on screen is not a handwritten signature on paper** (it is not the written form of § 126 BGB). Whether your bank accepts mandates signed on screen depends on your collection agreement (Inkassovereinbarung): ask your bank. If it insists on paper, have the mandate printed and signed. The texts in the PDF are a developer's reading of what such a record should say, not legal advice.
@@ -162,11 +164,13 @@ The club always starts a cancellation: on the member, *Enter cancellation* (rece
 
 **Taking a cancellation back:** while a signed cancellation is on file, notice day and last day are read-only in the form. *Take the cancellation back* clears them (or the withdrawal), lets department memberships that ended with it run on and marks the document as taken back. After the last day has passed, use *Join again* instead.
 
+**Confirmation by e-mail:** with *Confirm cancellations* switched on ([Automatic e-mails](#automatic-e-mails)), the member gets an e-mail at once with the day it arrived and the last day, also for a cancellation through the link. When you enter one, the form says whom it goes to; untick it to send nothing.
+
 ## Consents
 
 **Texts:** privacy information, club rules, photos and whatever else members agree to or acknowledge, each in English and German. *Required* texts must be agreed to join. A changed wording is published as a **new version**; old versions stay as proof of what people agreed to (*Versions*), and everyone counts as open for the new one. Only a typo or a better wording? Tick *Only a correction*: the answers given stay valid. A text no longer needed is *no longer asked* (its answers stay; *Ask again* brings it back). On a member, every answer ever given is kept with its version.
 
-**Open answers:** which of today's members have not answered the current versions, or declined. Choose members and *Make confirmation links*: each gets a personal link (60 days) to answer on their phone; send it by e-mail or WhatsApp. For members without e-mail, the coach asks and the answer is recorded on the member (*Received on paper*, with who took it).
+**Open answers:** which of today's members have not answered the current versions, or declined. Choose members and *Ask by e-mail* (with a mail server set up): each gets their personal link (60 days) to answer on their phone, for minors a guardian does. Or *Make confirmation links* and pass them on yourself, for example by WhatsApp. A new link ends the earlier one. Vereinsheim can also ask about new versions by itself ([Automatic e-mails](#automatic-e-mails)). For members without e-mail, the coach asks and the answer is recorded on the member (*Received on paper*, with who took it).
 
 **Good to know:** for running the membership itself no consent is needed (contract), only the information; consents matter above all for photos and publications. This is no legal advice.
 
@@ -217,6 +221,18 @@ If the server was stopped or restarted while sending, the message shows *interru
 
 - **E-mail (SMTP):** server, port and encryption (STARTTLS on port 587 or TLS on 465), username and password of the club's mailbox, the sender address and name, an optional reply address, and how many e-mails per minute (most providers limit this). The password is stored encrypted and never shown again; leave the field empty to keep it. A login without encryption is refused unless the mail server runs on the same machine (localhost). Addresses with special characters in the domain (bücher.de) work; special characters before the @ only if the mail server supports them (SMTPUTF8), otherwise that recipient fails with this reason.
 - **Send a test** to your own address before the first message (save changes first; at most five tests in ten minutes). Connection problems are shown as "no connection to the server" without the server's own words.
+### Automatic e-mails
+
+Under *Messages › Settings* the board switches on what goes out by itself. At first everything is off, and without a mail server you keep sending by hand.
+
+- **Confirm sign-ups:** at once when a sign-up arrives, and again when you accept it.
+- **Ask about new texts:** after a new version is published, by the next night at the latest. Whoever has not answered yet gets one e-mail with a personal link, also when several texts are new. Everybody is asked once, and only about texts published after switching this on; a correction asks nobody again. About texts published while there was no mail server you ask by hand. Who already has a link from you, made after the newest text, gets no second one. Needs the public address of the site (`VH_PUBLIC_URL`).
+- **Confirm cancellations:** at once, with the day it arrived and the last day; before the membership has begun as a withdrawal. If you take it back after that, a second e-mail says so.
+
+**To whom:** the member; for a minor a guardian with an e-mail address who gets club messages (the first one, or whoever signed the sign-up), never the child. Without such an address nothing goes out, nor if the name in a sign-up looks like a web address (against advertising sent through your server). These are obligatory messages; who opted out of information gets them all the same.
+
+Change the texts under *Settings › Texts*. *Sent* lists who got an e-mail; what did not arrive you send again there. If the mail server fails or Vereinsheim is restarted meanwhile, it tries again by itself every night for 30 days, and the start page tells the board. Switching one off also stops what still waits. The generated privacy notice (*Settings › Privacy notice*) names these e-mails: publish it again after a change. When a sign-up is deleted and the person never became a member, its entry there goes too.
+
 ## Mail server
 
 With the module *Mail* the club runs its own mail server (Stalwart, in a container of its own). Vereinsheim decides what is on it: **function addresses** (vorstand@, kasse@, tennis@, u12@) that reach whoever holds the role today, **mailboxes** for volunteers (on the phone by IMAP), **distribution lists** (gruppe-u12@ reaches all members of the group and their parents; only allowed senders may write) and Vereinsheim's **own sending account**. Without the module, everything works as before with an SMTP account.
@@ -285,7 +301,7 @@ Texts are written in Markdown or in the visual editor; *Text*, *Visual* and *Pre
 *Website › Calendar › New date*: title, date, time (without time it lasts all day), last day for dates over several days, place (becomes a link to OpenStreetMap; no map is embedded), department, description, contact and an attachment (PDF or picture, up to 5 MB, e.g. an invitation).
 
 - **Contact:** a member chosen as contact is shown on the website (name, e-mail, phone) only if they agreed to being named as contact; otherwise only the text under *Contact for everybody*, e.g. the club's function address.
-- **Members only:** such dates never appear on the website or in the calendar subscription. There is no members' area yet, so they are only seen in the administration.
+- **Members only:** such dates never appear on the website or in the calendar subscription. Members see them after signing in to the [members' area](#members-area); without that module only the administration does.
 - **Subscribe:** the calendar page shows *Subscribe* with a link and a QR code; the phone's calendar then shows the club's dates and keeps them up to date. The address is `/calendar.ics` (one department: `/calendar.ics?department=<address of its page>`).
 - **One date:** *Add to calendar* gives a file for one's own calendar; *Share* shows its short link and QR code.
 
@@ -330,7 +346,7 @@ Name, short name, two colours and the logo of the club. They appear on the sign-
 
 Below, the club can replace texts with its own words, per language:
 
-- **E-mails:** subject, greeting and text of payment requests, the two reminders and the pre-notification, the coach statement, and the footer that says why someone gets an e-mail.
+- **E-mails:** subject, greeting and text of payment requests, the two reminders and the pre-notification, the coach statement, the automatic e-mails (sign-up, consent request, cancellation), and the footer that says why someone gets an e-mail.
 - **PDFs:** the small line at the foot of every PDF.
 - **Portal pages:** the intro and the thanks of the sign-up and of confirmation links.
 - **Texts with personal links:** what goes with a sign-up, confirmation, cancellation, mailbox password or coach link. Where such a link is shown in the app, *Copy text with link* copies this text with the link filled in, ready for an e-mail or chat.
@@ -359,7 +375,7 @@ Choose the text and the language; the default is shown above the field. Placehol
 - **Privacy notice:** *Settings › Privacy notice* writes one from the modules in use and a questionnaire, and publishes it here (section below).
 - **Versions:** every *Publish new version* counts the version up and keeps its day; the pages show "Version 3 of …", and the terms of use list all their versions.
 - **Terms of use are agreed to:** who signs up always agrees to the current version; the agreement records the version, like any consent (*Consents*, topic *terms*). With a link instead of a text, the record holds only the address and the version, not the wording behind it: keep your own copy of each version, or publish the text here. For a child, the parent or guardian agrees, as with the other consents.
-- **Existing members:** for every version, the first and each later one, choose whom it asks. *Only new sign-ups* (the default): nobody who is a member already counts as open, and earlier agreements stay valid for the version they were given to. *Also ask existing members*: everybody without an agreement to this version counts as open under *Consents*; make their confirmation links there and send them when it suits the club (publishing sends nothing). On the link the terms can be left open and the other texts answered all the same; who does not answer stays a member. A correction of the wording keeps earlier agreements valid and, unless you change it, the choice of the version it corrects. *Versions* shows the choice of each. The page shows how many members agreed to a valid version.
+- **Existing members:** for every version, the first and each later one, choose whom it asks. *Only new sign-ups* (the default): nobody who is a member already counts as open, and earlier agreements stay valid for the version they were given to. *Also ask existing members*: everybody without an agreement to this version counts as open under *Consents*; make their confirmation links there and send them when it suits the club (something goes out by itself only with *Ask about new texts* switched on). On the link the terms can be left open and the other texts answered all the same; who does not answer stays a member. A correction of the wording keeps earlier agreements valid and, unless you change it, the choice of the version it corrects. *Versions* shows the choice of each. The page shows how many members agreed to a valid version.
 - **Take off** removes a text from the pages; the versions of the terms of use and every agreement stay for the record.
 
 ### Modules
@@ -375,7 +391,7 @@ Everything except the member list is a module you can switch off if your club do
 - **Draft:** shows the notice in both languages as it is now. The German text addresses the reader the way the club does (*Settings › Texts*: Sie or du). *Still missing* lists what a version needs; placeholders and a text that is too long are shown too. With unsaved answers, *Save as version* waits until you save them.
 - **Improve the wording with an AI:** *Copy prompt* copies a prompt with the facts of the app, your answers and the draft, asking an AI assistant to improve the wording without inventing anything and to list open questions. It holds nothing from the member list, but your answers (e.g. the names in *Represented by*). Paste the answer under *Edit text*; *Preview* shows it as on the page.
 - **Versions:** *Save as version* keeps the text (generated or edited, with a note) and what it was made from. *Compare* shows the lines added and removed between two versions in the language chosen above. *Edit* opens a version to save it as a new one. A version that was never published can be deleted; published ones stay as the record of what members were told.
-- **Publish:** makes the version the club's privacy notice, as the next version of the privacy document that the sign-up portal, the coach page and the website link in their footer. It appears under *Settings › Terms* as the published privacy notice and opens at */terms/privacy*. At most 20,000 characters per language. With the tick that a professional has checked it, the note "Template – not legal advice" is left out in both languages; without it, the note stays. A version with placeholders cannot be published, and each version only once: to publish an earlier one again, *Edit* it and save it as a new version.
+- **Publish:** makes the version the club's privacy notice, as the next version of the privacy document that the sign-up portal, the coach page and the website link in their footer. It appears under *Settings › Terms* as the published privacy notice and opens at */terms/privacy*. At most 40,000 characters per language. With the tick that a professional has checked it, the note "Template – not legal advice" is left out in both languages; without it, the note stays. A version with placeholders cannot be published, and each version only once: to publish an earlier one again, *Edit* it and save it as a new version.
 
 Good to know: the notice describes what the app does. It never deletes members by itself: after the retention period it reminds you of archived members, and the board has to delete them. So archive who has left. That the administration is reachable only from the club's network or a VPN and that the server keeps no access logs is true for the installation as shipped; if you run it differently, change these sentences. The notice changes when you switch a module on or off or change a setting it names; save and publish a new version then.
 
@@ -1211,3 +1227,33 @@ With the module *Messages* and a mail server, the daily job e-mails each person 
 - With the **coach payments** on, valid coaching licences appear beside the person and their own rate, so a "licensed" rate can be checked.
 - **Deleting a member** for good deletes their qualifications with the scans, the certificate notes and their reminders. Archived members are hidden here.
 - Every change is in the audit log with the names of the fields, never numbers, notes or names. The module can be switched off under *Settings › Modules*; its data stays, except certificate notes past their time.
+
+## Members' area
+
+The module *Members' area* (Settings › Modules, off by default) lets members and parents sign in on the club's public site, at `/my`. They see their own data, their children's and the club's dates, also those only for members. They change nothing there; bank data, fees and notes do not appear. Every public page then links to the area at the bottom.
+
+### Who sees what
+
+- **Members** from an age you set (14 unless changed) see their own data.
+- **Parents** see the data of their children **under 18**. Parents are the contact persons of the kind *Parent or guardian* on the child's member page, and the member who pays for the family. Whoever appears with the same name and the same e-mail address (or in the same family) with several children has one access for all of them. A parent who is a member has one access for themselves and the children when the e-mail address is the same in both places; the name alone does not count, because father and son may share it.
+- Of the child's other contact persons a parent sees only name and relation, not phone and e-mail: parents may live apart.
+- A child without a birth date is not shown to parents: add the birth date.
+- All of this is worked out anew each time: on the child's 18th birthday, when a contact person is taken out, or when a membership ends, the access ends by itself.
+
+### Ways to sign in
+
+*Members' area › Settings* chooses the ways, at least one of the first two:
+
+- **Personal link:** opens the area without a password, again and again, for the days you set (365). Good for people who do not want a password. Whoever has the link sees the data, so give it only to the person.
+- **Password:** after the first sign-in people choose a sign-in name and a password themselves (*Access*). Without personal links an invitation carries a link that works once for this.
+- **Sign-in link by e-mail:** with the module *Messages*, an e-mail account and the club's public address, the sign-in page also sends a link that works once, for one hour, to the address the club has. This is also the way back after forgetting the password. By default everybody whose address you have may ask for one; switch that off to let in only people you invited. The page never says whether an address is known.
+
+### Invitations, links, blocking
+
+*Members' area › Access* lists everybody who may sign in, with the state of their access.
+
+- *Invite everybody without access* sends each person an e-mail with their own link; *Invite* does it for one person. Links they already have keep working.
+- *Make link* shows a link once, to print or send yourself. Links made before stop working, every device is signed out and a chosen password no longer works: this is what to do when a link got into the wrong hands.
+- *Block* signs out every device and ends links and password; the person cannot ask for a new link either. *Allow again* lifts it; the person then needs a new link.
+
+Board and the role *Members* manage the area. Archiving or deleting a member ends their access; an account that has had nothing to show for 90 days is removed. After five wrong passwords from one connection the sign-in waits up to 15 minutes; the link by e-mail still works meanwhile.

@@ -888,7 +888,7 @@ Tests in `test_privacy.py`; rights (tag `privacy`, board only, in `test_decision
 |---|---|
 | Every module of `modules.MODULES` has a paragraph in both languages (a new module fails until it adds one) | `test_every_module_has_a_paragraph` |
 | A module's paragraph appears only while the module is on | `test_a_module_appears_only_when_it_is_on` |
-| With every module and answer the notice stays under the terms page's 20,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
+| With every module and answer the notice stays under the terms page's 40,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
 | Training plan: feedback is described only when the club asks for it, the coach page also with this module alone, plans without names after deleting | `test_the_training_plan_and_its_feedback` |
 | The 16 authorities match the questionnaire's states; Bavaria's private sector | `test_authorities_match_the_questionnaire` |
 | Answers are text: no link, script, heading, list or emphasis from what the board typed | `test_answers_are_text_never_markdown_or_html` |
@@ -922,7 +922,7 @@ All in `test_privacy.py`; browser: `frontend/e2e/app.spec.ts` ("privacy notice: 
 | 13 Template note and placeholders published | `test_13_published_without_the_note_and_never_with_placeholders`, `test_13_what_counts_as_a_placeholder` |
 | 14 Publishing again overwrote the earlier record | `test_14_a_version_is_published_once` |
 | 15 Version numbers used twice | `test_15_a_number_is_never_given_twice` |
-| 16 Limit: exactly 20,000 characters, hint for a draft too long | `test_versions_compare_and_publish`, `test_16_a_draft_too_long_is_reported` |
+| 16 Limit: exactly 40,000 characters, hint for a draft too long | `test_versions_compare_and_publish`, `test_16_a_draft_too_long_is_reported` |
 | 17 Unsaved answers ignored when saving a version | `frontend/e2e/app.spec.ts` |
 | 18 Facts, recipients and authorities untested | `test_18_the_other_facts_follow_their_settings`, `test_18_recipients`, `test_18_the_authority_of_each_state` |
 | 19 Host of the Git address (local paths, IPv6) | `test_19_the_host_of_the_backup_address` |
@@ -1371,3 +1371,74 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Docs link 13 The steps of `docs/ops/docs.md` broke at the code block | seen in the built page, no test |
 | Docs link 14 Untested: the thread, confirming, tokens, data key, names of kinds | `test_docslink::test_review_14_…` |
 | Docs link 2, 12 Same login is the same person; no audit entry for reading in Docs | said on the page and in the guide, no code (decisions 2026-12-22) |
+
+### Members' area (2026-12-22)
+
+Backend tests in `test_memberarea.py` (pure rules at the top, then through the API as a browser), rights, module switch and public site in `test_registry.py`, the demo's sign-in in `test_demo.py`, browser tests in `frontend/e2e/memberarea.spec.ts` (phone and desktop, both address forms).
+
+| What must hold | Test |
+|---|---|
+| Nobody sees anybody but themselves and their children under 18; other ids answer like missing ones | `test_the_personal_link_opens_the_own_data_again_and_again`, `test_the_family_payer_sees_the_children_but_no_grown_up`, `test_a_parent_who_is_no_member_sees_all_their_children` |
+| Access ends by itself: 18th birthday, contact taken out, leaving, archiving, deleting | `test_at_18_the_parents_access_ends_by_itself`, `test_a_contact_taken_out_loses_the_child`, `test_leaving_archiving_and_deleting_end_the_access` |
+| New link, blocking and a way switched off end what is signed in | `test_a_new_link_stops_the_old_one_and_signs_its_devices_out`, `test_a_blocked_access_stays_shut_until_the_club_opens_it`, `test_the_club_chooses_link_or_login_or_both` |
+| No token in the database; the same answer for unknown addresses; a mailbox is not flooded | `test_a_sign_in_link_by_email_replaces_a_forgotten_password`, `test_a_mailbox_cannot_be_flooded` |
+| Guessing links and passwords is slowed down | `test_guessed_links_are_slowed_down`, `test_wrong_passwords_lock_the_login_for_a_while` |
+| The two sign-ins open nothing of each other; changes need the header | `test_a_member_is_no_administrator_and_an_administrator_no_member`, `test_changes_need_the_web_apps_header` |
+
+### Review of the members' area (Fable, 2026-12-22)
+
+In `test_memberarea.py`, named after the finding. 20 and 22-33 (privacy notice, wording, phone keyboards, comments) are texts and markup; the notice is checked by `test_privacy.py`, the pages by `frontend/e2e/memberarea.spec.ts`.
+
+| Finding | Test |
+|---|---|
+| 1, 11. A block or password was lost with the first child's contact row | `test_review_1_a_parents_account_outlives_the_first_child` |
+| 2, 16. A second account of the same person survived a block | `test_review_2_a_guardian_who_becomes_a_member_keeps_one_account`, `test_review_2_accounts_tied_together_later_are_blocked_and_joined_together` |
+| 3. A new link left the password and sessions of the old one's holder | `test_review_3_a_new_link_ends_everything_the_old_one_opened` |
+| 4. The account followed the contact row to another person, or vanished when contacts were written anew | `test_review_4_*` |
+| 5. The father's name in the family was enough to be the parent | `test_review_5_*` |
+| 6. Parents read each other's phone and e-mail | `test_review_6_parents_do_not_read_each_others_phone_and_address` |
+| 7, 8. Guesses per IPv6 address; strangers locked members out | `test_review_7_an_ipv6_network_counts_as_one_guesser`, `test_review_8_a_stranger_does_not_lock_the_member_out` |
+| 9. Links by e-mail without a daily limit | `test_review_9_links_per_day_and_people_per_mailbox` |
+| 10. A link that works once stayed signed in for 90 days | `test_review_10_a_link_that_works_once_stays_only_when_asked` |
+| 12. Looking up sign-in names; "Jörg" and "JÖRG" | `test_review_12_sign_in_names_compare_without_case_and_are_not_looked_up` |
+| 13. The list asked the database per person | `test_review_13_the_list_asks_a_fixed_number_of_questions` |
+| 14, 15. The address of a later child; the invitation's words for both | `test_review_14_and_15_the_address_of_any_child_and_the_words_for_both` |
+| 17, 18. The reason for being signed out; the link by e-mail | browser "a sign-in that ended says why, and asking for a link by e-mail gives the same answer for every address" |
+| 19. The earlier person's sign-in stayed alive | `test_review_19_signing_in_as_another_ends_the_first` |
+| 21. Accounts with nothing to show stayed for ever | `test_review_21_accounts_with_nothing_to_show_go_after_a_while` |
+| 34. Deleting, expired links, attachments | `test_review_34_*` |
+
+### Automatic e-mails (2026-12-22)
+
+All in `test_automails.py`; the pages in `frontend/e2e/automails.spec.ts`.
+
+| Rule | Test |
+|---|---|
+| Off at first; without a mail server nothing is queued and everything else works | `test_off_at_first_and_silent_without_a_mail_server`, `test_requests_need_the_public_address_confirmations_do_not` |
+| Sign-up received and accepted, in the language of the sign-up, with mandate reference and never the IBAN; a child's goes to the guardian who signed | `test_a_sign_up_is_confirmed_when_it_arrives_and_when_it_is_accepted`, `test_the_guardian_who_signed_gets_a_childs_confirmation` |
+| The log forgets who never became a member, and a deleted member's sign-up | `test_the_log_forgets_*` |
+| Cancellation confirmed (link, entered, unticked, withdrawal), not one taken back before sending | `test_a_cancellation_*`, `test_a_withdrawal_before_the_start_says_so` |
+| Requests carry a working link that is kept nowhere and ends the older one; who answered meanwhile is not asked | `test_requests_by_hand_carry_a_working_link_that_is_kept_nowhere`, `test_who_answered_meanwhile_is_not_asked` |
+| The daily round asks once about everything new, not about corrections or texts from before; a link handed over stays | `test_the_daily_round_*`, `test_terms_of_use_ask_members_only_where_the_club_says_so` |
+| Only the board switches them | `test_only_the_board_switches_them` |
+
+Findings of the review (Fable, 2026-12-22), same file; 11 (the switch after a refused save) and 21 (no address: said in the form)
+in `frontend/e2e/automails.spec.ts`; 15–18 are wordings, 9 and 14 (one e-mail per family) see decisions.
+
+| Finding | Test |
+|---|---|
+| 1 A refused request leaves the earlier link working | `test_1_*` |
+| 2 Nobody is asked twice at once; a new request replaces one left unsent | `test_2_*` |
+| 3 A restart or a broken mail server: sent later, shown as waiting; a refused address is not tried again | `test_3_*` |
+| 4 A child is never written to itself | `test_4_*` |
+| 5 Switching off stops what waits, not what somebody sent by hand | `test_5_*` |
+| 6 Both confirmations go to the guardian who signed | `test_6_*` |
+| 7 A confirmed cancellation taken back is told | `test_7_*` |
+| 8 More than 2,000 members at once | `test_8_*` |
+| 10 A name that looks like a link gets no confirmation, a name with a dot does | `test_10_*` |
+| 12 Texts published without a mail server are not asked about later | `test_12_*` |
+| 13 The privacy notice names requests by hand | `test_13_*` |
+| 14 The child's name in the subject | `test_14_*` |
+| 19 The log in the reader's language | `test_19_*` |
+| 20 No job stays of a deleted sign-up | `test_20_*` |
+| 23 Whom it is about is as queued | `test_23_*` |

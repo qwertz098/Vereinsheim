@@ -150,6 +150,8 @@ Eine Mandatsreferenz steht für **genau ein Mandat**: Eine, die ein anderes Mitg
 
 **Einstellungen:** wie lange Anmeldungen bleiben, und ob Bestätigungslinks den Mitgliedern ihre bisherigen Antworten zeigen (standardmäßig aus: die Seite begrüßt nur mit dem Vornamen). Der Server kann Letzteres mit `VH_CONSENT_PREFILL` festlegen.
 
+**Bestätigung per E-Mail:** Ist *Anmeldungen bestätigen* eingeschaltet (*Nachrichten › Einstellungen*, siehe [Automatische E-Mails](#automatische-e-mails)), bekommt die Person eine E-Mail, wenn ihre Anmeldung eingeht, und eine zweite beim Aufnehmen, mit Mitgliedsnummer und Mandatsreferenz.
+
 **Unterschrift und PDF:** Die Person unterschreibt auf dem Bildschirm (Finger, Stift oder Maus) und trägt den Namen der unterschreibenden Person ein: Erwachsene ihren eigenen (vorausgefüllt), bei Kindern ein Elternteil bzw. eine erziehungsberechtigte Person. Wer nicht zeichnen kann, tippt den Namen und bestätigt ihn; das PDF vermerkt das. Ist die unterschreibende Person nicht Kontoinhaber/in, wählt sie *Ich bin Kontoinhaber/in* ab, und die Kontoinhaberin bzw. der Kontoinhaber unterschreibt das Mandat im selben Formular (zweites Unterschriftsfeld). Das WhatsApp-Kästchen erscheint nur mit dem Modul Nachrichten; die Zustimmung gilt für die unterschreibende Person und deren Nummer (Erwachsene: eigene, Erziehungsberechtigte: aus dem Formular). Beim Aufnehmen legt Vereinsheim den Antrag als PDF unter *Unterlagen* am Mitglied ab, in der Sprache, in der die Person ihn ausgefüllt hat: die Erklärungen, das Mandat mit Name, Anschrift und Gläubiger-ID des Zahlungsempfängers, *wiederkehrende Zahlung*, Mandatsreferenz, Datum und Ort der Unterschrift, den WhatsApp-Text wie gezeigt mit der Nummer, die Antworten, die Unterschriften und wann (Zeitzone des Vereins) und über welchen persönlichen Link unterschrieben wurde. Die Anschrift des Vereins unter *Beiträge › Einstellungen* (Zahlungsempfänger) eintragen; sie steht im Mandat. Namen in einer Schrift, die die PDF-Schrift nicht hat (Chinesisch, Arabisch, Hebräisch, Emoji), stehen in Umschrift in [eckigen Klammern]; die Liste der Unterlagen markiert ein solches PDF, bitte mit den Daten des Mitglieds vergleichen. Der Mandatstext sagt, dass Bankgebühren für eine vom Mitglied verschuldete Rücklastschrift weiterberechnet werden (abschaltbar unter *Einstellungen* des Portals).
 
 **Eine Unterschrift auf dem Bildschirm ist keine eigenhändige Unterschrift auf Papier** (keine Schriftform nach § 126 BGB). Ob die Bank auf dem Bildschirm unterschriebene Mandate annimmt, regelt die Inkassovereinbarung: bei der Bank nachfragen. Besteht sie auf Papier, das Mandat ausdrucken und unterschreiben lassen. Die Texte im PDF sind die Lesart eines Entwicklers, was ein solcher Nachweis enthalten sollte, keine Rechtsberatung.
@@ -162,11 +164,13 @@ Eine Kündigung stößt immer der Verein an: am Mitglied *Kündigung eintragen* 
 
 **Kündigung zurücknehmen:** Solange eine unterschriebene Kündigung vorliegt, sind Kündigungseingang und letzter Tag im Formular schreibgeschützt. *Kündigung zurücknehmen* leert sie (bzw. den Rücktritt), lässt die Bereichsmitgliedschaften, die mit ihr endeten, weiterlaufen und markiert das Dokument als zurückgenommen. Ist der letzte Tag vorbei, stattdessen *Wieder eintreten* nehmen.
 
+**Bestätigung per E-Mail:** Ist *Kündigungen bestätigen* eingeschaltet ([Automatische E-Mails](#automatische-e-mails)), bekommt das Mitglied sofort eine E-Mail mit Eingangstag und letztem Tag, auch bei einer Kündigung über den Link. Beim Eintragen steht dort, an wen sie geht; das Häkchen lässt sich wegnehmen.
+
 ## Zustimmungen
 
 **Texte:** Datenschutzinformation, Vereinsregeln, Fotos und was Mitglieder sonst zustimmen oder zur Kenntnis nehmen, jeweils auf Englisch und Deutsch. *Pflicht*-Texte sind Voraussetzung für die Aufnahme. Ein geänderter Wortlaut wird als **neue Fassung** veröffentlicht; alte Fassungen bleiben als Nachweis, wem was zugestimmt wurde (*Fassungen*), und für die neue gelten alle als offen. Nur ein Tippfehler oder eine bessere Formulierung? *Nur eine Korrektur* ankreuzen: Die gegebenen Antworten bleiben gültig. Ein Text, der nicht mehr gebraucht wird, wird *nicht mehr gefragt* (die Antworten bleiben; *Wieder fragen* holt ihn zurück). Am Mitglied bleibt jede je gegebene Antwort mit ihrer Fassung erhalten.
 
-**Offene Antworten:** welche heutigen Mitglieder die aktuellen Fassungen noch nicht beantwortet oder abgelehnt haben. Mitglieder wählen und *Bestätigungslinks erstellen*: Jedes bekommt einen persönlichen Link (60 Tage), um am Handy zu antworten; per E-Mail oder WhatsApp senden. Mitglieder ohne E-Mail fragt der Übungsleiter, und die Antwort wird am Mitglied eingetragen (*Auf Papier erhalten*, mit Namen, wer sie aufgenommen hat).
+**Offene Antworten:** welche heutigen Mitglieder die aktuellen Fassungen noch nicht beantwortet oder abgelehnt haben. Mitglieder wählen und *Per E-Mail fragen* (mit eingerichtetem Mailserver): Jedes bekommt seinen persönlichen Link (60 Tage), um am Handy zu antworten, bei Minderjährigen eine erziehungsberechtigte Person. Oder *Bestätigungslinks erstellen* und selbst weitergeben, etwa per WhatsApp. Ein neuer Link beendet den früheren. Neue Fassungen fragt Vereinsheim auf Wunsch von selbst ab ([Automatische E-Mails](#automatische-e-mails)). Mitglieder ohne E-Mail fragt der Übungsleiter, und die Antwort wird am Mitglied eingetragen (*Auf Papier erhalten*, mit Namen, wer sie aufgenommen hat).
 
 **Gut zu wissen:** Für die Mitgliederverwaltung selbst ist meist keine Einwilligung nötig (Vertragszweck), wohl aber die Information; Einwilligungen sind vor allem für Fotos und Veröffentlichungen wichtig. Keine Rechtsberatung.
 
@@ -217,6 +221,18 @@ Wurde der Server während des Sendens angehalten oder neu gestartet, steht die N
 
 - **E-Mail (SMTP):** Server, Port und Verschlüsselung (STARTTLS auf Port 587 oder TLS auf 465), Benutzername und Passwort des Vereinspostfachs, Absenderadresse und -name, eine optionale Antwortadresse und wie viele E-Mails pro Minute (die meisten Anbieter begrenzen das). Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt; das Feld leer lassen, um es zu behalten. Eine Anmeldung ohne Verschlüsselung wird abgelehnt, außer der Mailserver läuft auf demselben Rechner (localhost). Adressen mit Sonderzeichen in der Domain (bücher.de) gehen; Sonderzeichen vor dem @ nur, wenn der Mailserver sie kann (SMTPUTF8), sonst schlägt dieser Empfänger mit diesem Grund fehl.
 - **Test senden** an die eigene Adresse vor der ersten Nachricht (Änderungen erst speichern; höchstens fünf Tests in zehn Minuten). Verbindungsprobleme erscheinen als „keine Verbindung zum Server“, ohne den Wortlaut des fremden Servers.
+### Automatische E-Mails
+
+Unter *Nachrichten › Einstellungen* schaltet der Vorstand ein, was von selbst hinausgeht. Am Anfang ist alles aus, und ohne eingerichteten Mailserver bleibt es beim Verschicken von Hand.
+
+- **Anmeldungen bestätigen:** sofort, wenn eine Anmeldung eingeht, und noch einmal, wenn du sie annimmst.
+- **Nach neuen Texten fragen:** nach dem Veröffentlichen einer neuen Fassung, spätestens in der nächsten Nacht. Wer noch nicht geantwortet hat, bekommt eine E-Mail mit persönlichem Link, auch wenn mehrere Texte neu sind. Gefragt wird einmal und nur zu Texten, die ab dem Einschalten erscheinen; eine Korrektur fragt niemanden erneut. Nach Texten, die ohne eingerichteten Mailserver erschienen sind, fragst du von Hand. Wer nach dem neuesten Text schon einen Link von dir hat, bekommt keinen zweiten. Braucht die öffentliche Adresse der Seite (`VH_PUBLIC_URL`).
+- **Kündigungen bestätigen:** sofort, mit Eingangstag und letztem Tag; vor Beginn der Mitgliedschaft als Rücktritt. Nimmst du sie danach zurück, sagt das eine zweite E-Mail.
+
+**An wen:** an das Mitglied; bei Minderjährigen an eine erziehungsberechtigte Person mit E-Mail-Adresse, die Vereinsnachrichten bekommt (die erste, oder wer die Anmeldung unterschrieben hat), nie an das Kind. Ohne solche Adresse geht nichts hinaus, auch nicht, wenn der Name in einer Anmeldung wie eine Internetadresse aussieht (gegen Werbung über deinen Server). Es sind Pflichtmitteilungen; wer Informationen abbestellt hat, bekommt sie trotzdem.
+
+Die Texte änderst du unter *Einstellungen › Texte*. Unter *Gesendet* steht, wer eine E-Mail bekommen hat; was nicht ankam, sendest du dort weiter. Fällt der Mailserver aus oder startet Vereinsheim zwischendurch neu, versucht es das 30 Tage lang jede Nacht von selbst erneut, und die Startseite sagt es dem Vorstand. Das Abschalten hält auch an, was noch wartet. Die erzeugte Datenschutzerklärung (*Einstellungen › Datenschutzerklärung*) nennt diese E-Mails: Veröffentliche sie nach einer Änderung neu. Wird eine Anmeldung gelöscht, ohne dass die Person Mitglied wurde, verschwindet auch ihr Eintrag dort.
+
 ## Mailserver
 
 Mit dem Modul *Mail* betreibt der Verein einen eigenen Mailserver (Stalwart, in einem eigenen Container). Was darauf ist, bestimmt Vereinsheim: **Funktionsadressen** (vorstand@, kasse@, tennis@, u12@), die den erreichen, der das Amt heute hat, **Postfächer** für Ehrenamtliche (aufs Handy per IMAP), **Verteiler** (gruppe-u12@ erreicht alle Mitglieder der Gruppe und ihre Eltern; schreiben dürfen nur erlaubte Absender) und ein **eigenes Versandkonto** für Vereinsheim. Ohne das Modul läuft alles wie bisher mit einem SMTP-Konto.
@@ -285,7 +301,7 @@ Texte entstehen in Markdown oder im visuellen Editor; *Text*, *Visuell* und *Vor
 *Homepage › Kalender › Neuer Termin*: Titel, Datum, Uhrzeit (ohne Uhrzeit ganztägig), letzter Tag bei mehrtägigen Terminen, Ort (wird zum Link auf OpenStreetMap; es wird keine Karte eingebettet), Bereich, Beschreibung, Kontakt und ein Anhang (PDF oder Bild, bis 5 MB, z. B. eine Einladung).
 
 - **Kontakt:** Ein Mitglied als Kontakt erscheint auf der Homepage (Name, E-Mail, Telefon) nur, wenn es der Nennung als Kontakt zugestimmt hat; sonst nur der Text unter *Kontakt für alle*, z. B. die Funktionsadresse des Vereins.
-- **Nur für Mitglieder:** Solche Termine erscheinen nie auf der Homepage und nie im Kalender-Abo. Einen Mitgliederbereich gibt es noch nicht; sie sind nur in der Verwaltung zu sehen.
+- **Nur für Mitglieder:** Solche Termine erscheinen nie auf der Homepage und nie im Kalender-Abo. Mitglieder sehen sie nach der Anmeldung im [Mitgliederbereich](#mitgliederbereich); ohne dieses Modul sieht sie nur die Verwaltung.
 - **Abonnieren:** Die Kalenderseite zeigt *Abonnieren* mit Link und QR-Code; der Kalender des Handys zeigt dann die Termine des Vereins und hält sie aktuell. Die Adresse ist `/calendar.ics` (ein Bereich: `/calendar.ics?department=<Adresse seiner Seite>`).
 - **Ein Termin:** *In den Kalender* gibt eine Datei für den eigenen Kalender; *Teilen* zeigt seinen Kurzlink und QR-Code.
 
@@ -330,7 +346,7 @@ Name, Kurzname, zwei Farben und das Logo des Vereins. Sie erscheinen im Aufnahme
 
 Darunter kann der Verein Texte durch eigene Worte ersetzen, je Sprache:
 
-- **E-Mails:** Betreff, Anrede und Text von Zahlungsaufforderung, beiden Erinnerungen und Vorabankündigung, die Übungsleiter-Abrechnung und die Fußzeile, die sagt, warum jemand eine E-Mail bekommt.
+- **E-Mails:** Betreff, Anrede und Text von Zahlungsaufforderung, beiden Erinnerungen und Vorabankündigung, die Übungsleiter-Abrechnung, die automatischen E-Mails (Anmeldung, Zustimmungsanfrage, Kündigung) und die Fußzeile, die sagt, warum jemand eine E-Mail bekommt.
 - **PDFs:** die kleine Zeile am Fuß jedes PDFs.
 - **Seiten des Portals:** Einleitung und Dank der Anmeldung und der Bestätigungslinks.
 - **Texte zu persönlichen Links:** was zu einem Anmelde-, Bestätigungs-, Kündigungs-, Postfach- oder Übungsleiter-Link geschrieben wird. Wo die App einen solchen Link zeigt, kopiert *Text mit Link kopieren* diesen Text mit eingesetztem Link, fertig für E-Mail oder Chat.
@@ -359,7 +375,7 @@ Text und Sprache wählen; die Vorgabe steht über dem Feld. Platzhalter in gesch
 - **Datenschutzerklärung:** *Einstellungen › Datenschutzerklärung* schreibt sie aus den genutzten Modulen und einem Fragebogen und veröffentlicht sie hier (Abschnitt unten).
 - **Fassungen:** Jedes *Neue Fassung veröffentlichen* zählt die Fassung hoch und hält den Tag fest; die Seiten zeigen „Fassung 3 vom …“, die Nutzungsbedingungen listen alle ihre Fassungen.
 - **Zustimmung zu den Nutzungsbedingungen:** Wer sich anmeldet, stimmt immer der aktuellen Fassung zu; die Zustimmung hält die Fassung fest wie jede Zustimmung (*Zustimmungen*, Thema *terms*). Bei einem Link statt eines Textes stehen im Nachweis nur Adresse und Fassung, nicht der Wortlaut dahinter: Jede Fassung selbst aufbewahren oder den Text hier veröffentlichen. Für ein Kind stimmen die Erziehungsberechtigten zu, wie bei den anderen Zustimmungen.
-- **Bestehende Mitglieder:** Bei jeder Fassung, der ersten wie jeder späteren, wählst du, wer gefragt wird. *Nur neue Anmeldungen* (Vorgabe): Niemand, der schon Mitglied ist, gilt als offen; frühere Zustimmungen gelten weiter für die Fassung, zu der sie gegeben wurden. *Auch bestehende Mitglieder fragen*: Alle ohne Zustimmung zu dieser Fassung sind unter *Zustimmungen* offen; dort die Bestätigungslinks erzeugen und verschicken, wann es dem Verein passt (das Veröffentlichen verschickt nichts). Auf dem Link lassen sich die Nutzungsbedingungen offenlassen und die anderen Texte trotzdem beantworten; wer nicht antwortet, bleibt Mitglied. Eine Korrektur des Wortlauts lässt frühere Zustimmungen gelten und behält, wenn du nichts änderst, die Wahl der Fassung, die sie korrigiert. *Fassungen* zeigt die Wahl jeder Fassung. Die Seite zeigt, wie viele Mitglieder einer gültigen Fassung zugestimmt haben.
+- **Bestehende Mitglieder:** Bei jeder Fassung, der ersten wie jeder späteren, wählst du, wer gefragt wird. *Nur neue Anmeldungen* (Vorgabe): Niemand, der schon Mitglied ist, gilt als offen; frühere Zustimmungen gelten weiter für die Fassung, zu der sie gegeben wurden. *Auch bestehende Mitglieder fragen*: Alle ohne Zustimmung zu dieser Fassung sind unter *Zustimmungen* offen; dort die Bestätigungslinks erzeugen und verschicken, wann es dem Verein passt (von selbst geht nur etwas hinaus, wenn *Nach neuen Texten fragen* eingeschaltet ist). Auf dem Link lassen sich die Nutzungsbedingungen offenlassen und die anderen Texte trotzdem beantworten; wer nicht antwortet, bleibt Mitglied. Eine Korrektur des Wortlauts lässt frühere Zustimmungen gelten und behält, wenn du nichts änderst, die Wahl der Fassung, die sie korrigiert. *Fassungen* zeigt die Wahl jeder Fassung. Die Seite zeigt, wie viele Mitglieder einer gültigen Fassung zugestimmt haben.
 - **Entfernen** nimmt einen Text von den Seiten; die Fassungen der Nutzungsbedingungen und alle Zustimmungen bleiben als Nachweis.
 
 ### Module
@@ -375,7 +391,7 @@ Alles außer der Mitgliederliste ist ein Modul, das du ausschalten kannst, wenn 
 - **Entwurf:** zeigt die Erklärung in beiden Sprachen, wie sie jetzt ist. Der deutsche Text spricht die Leser so an wie der Verein (*Einstellungen › Texte*: Sie oder Du). *Fehlt noch* nennt, was eine Fassung braucht; auch Platzhalter und ein zu langer Text werden angezeigt. Sind Antworten nicht gespeichert, geht *Als Fassung speichern* erst nach dem Speichern.
 - **Formulierung mit einer KI verbessern:** *Prompt kopieren* kopiert einen Prompt mit den Fakten der App, deinen Angaben und dem Entwurf; er bittet einen KI-Assistenten, die Formulierung zu verbessern, nichts zu erfinden und offene Fragen aufzulisten. Er enthält keine Daten aus der Mitgliederliste, aber eure Angaben (z. B. die Namen im Feld *Vertreten durch*). Die Antwort unter *Text bearbeiten* einfügen; *Vorschau* zeigt sie wie auf der Seite.
 - **Fassungen:** *Als Fassung speichern* behält den Text (erzeugt oder bearbeitet, mit Notiz) und woraus er entstand. *Vergleichen* zeigt die hinzugekommenen und entfernten Zeilen zweier Fassungen in der oben gewählten Sprache. *Bearbeiten* öffnet eine Fassung, um sie als neue zu speichern. Eine nie veröffentlichte Fassung lässt sich löschen; veröffentlichte bleiben als Nachweis, worüber die Mitglieder informiert wurden.
-- **Veröffentlichen:** macht die Fassung zur Datenschutzerklärung des Vereins, als nächste Version des Datenschutz-Dokuments, das Aufnahmeportal, Übungsleiter-Seite und Website in ihrer Fußzeile verlinken. Sie steht dann unter *Einstellungen › Bedingungen* als veröffentlichte Datenschutzerklärung und öffnet unter */terms/privacy*. Höchstens 20.000 Zeichen je Sprache. Mit dem Haken, dass eine fachkundige Person sie geprüft hat, entfällt der Hinweis „Vorlage – keine Rechtsberatung“ in beiden Sprachen; ohne ihn bleibt er stehen. Eine Fassung mit Platzhaltern lässt sich nicht veröffentlichen, und jede Fassung nur einmal: Um eine frühere wieder zu veröffentlichen, *Bearbeiten* und als neue speichern.
+- **Veröffentlichen:** macht die Fassung zur Datenschutzerklärung des Vereins, als nächste Version des Datenschutz-Dokuments, das Aufnahmeportal, Übungsleiter-Seite und Website in ihrer Fußzeile verlinken. Sie steht dann unter *Einstellungen › Bedingungen* als veröffentlichte Datenschutzerklärung und öffnet unter */terms/privacy*. Höchstens 40.000 Zeichen je Sprache. Mit dem Haken, dass eine fachkundige Person sie geprüft hat, entfällt der Hinweis „Vorlage – keine Rechtsberatung“ in beiden Sprachen; ohne ihn bleibt er stehen. Eine Fassung mit Platzhaltern lässt sich nicht veröffentlichen, und jede Fassung nur einmal: Um eine frühere wieder zu veröffentlichen, *Bearbeiten* und als neue speichern.
 
 Gut zu wissen: Die Erklärung beschreibt, was die App tut. Mitglieder löscht sie nie von selbst: Nach der Aufbewahrungsfrist erinnert sie an archivierte Mitglieder, löschen muss der Vorstand. Archiviere deshalb, wer ausgetreten ist. Dass die Verwaltung nur aus dem Vereinsnetz oder über VPN erreichbar ist und der Server keine Zugriffsprotokolle führt, gilt für die mitgelieferte Installation; wer sie anders betreibt, ändert diese Sätze. Die Erklärung ändert sich, wenn du ein Modul ein- oder ausschaltest oder eine Einstellung änderst, die sie nennt; speichere und veröffentliche dann eine neue Fassung.
 
@@ -1217,3 +1233,33 @@ Mit dem Modul *Nachrichten* und einem Mailserver schickt der tägliche Lauf jede
 - Ist die **Übungsleiter-Abrechnung** an, stehen gültige Trainerlizenzen neben der Person und ihrem eigenen Satz, damit sich ein Satz „mit Lizenz“ prüfen lässt.
 - Wird ein **Mitglied endgültig gelöscht**, gehen seine Qualifikationen mit den Scans, die Vermerke und seine Erinnerungen mit. Archivierte Mitglieder sind hier ausgeblendet.
 - Jede Änderung steht im Prüfprotokoll mit den Namen der Felder, nie mit Nummern, Notizen oder Namen. Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben, außer Vermerken zu Führungszeugnissen, deren Zeit um ist.
+
+## Mitgliederbereich
+
+Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden sich Mitglieder und Eltern auf der öffentlichen Seite des Vereins unter `/my` an. Sie sehen ihre eigenen Daten, die ihrer Kinder und die Termine des Vereins, auch die nur für Mitglieder. Ändern lässt sich dort nichts; Bankdaten, Beiträge und Notizen erscheinen nicht. Jede öffentliche Seite führt dann unten zum Mitgliederbereich.
+
+### Wer was sieht
+
+- **Mitglieder** ab einem einstellbaren Alter (Vorgabe 14 Jahre) sehen ihre eigenen Daten.
+- **Eltern** sehen die Daten ihrer Kinder **unter 18**. Eltern sind die Kontaktpersonen der Art *Erziehungsberechtigt* auf der Mitgliedsseite des Kindes und das Mitglied, das für die Familie zahlt. Wer mit gleichem Namen und gleicher E-Mail-Adresse (oder in derselben Familie) bei mehreren Kindern steht, hat einen Zugang für alle. Wer selbst Mitglied ist, hat einen Zugang für sich und die Kinder, wenn an beiden Stellen dieselbe E-Mail-Adresse steht; der Name allein zählt nicht, weil Vater und Sohn gleich heißen können.
+- Von anderen Kontaktpersonen des Kindes sehen Eltern nur Name und Beziehung, nicht Telefon und E-Mail: Eltern leben manchmal getrennt.
+- Ein Kind ohne Geburtstag wird Eltern nicht gezeigt: bitte den Geburtstag eintragen.
+- Das alles wird jedes Mal neu bestimmt: Am 18. Geburtstag des Kindes, wenn eine Kontaktperson entfernt wird oder wenn eine Mitgliedschaft endet, endet der Zugang von selbst.
+
+### Wege zur Anmeldung
+
+*Mitgliederbereich › Einstellungen* legt die Wege fest, mindestens einen der ersten beiden:
+
+- **Persönlicher Link:** öffnet den Bereich ohne Passwort, immer wieder, so viele Tage wie eingestellt (365). Gut für alle, die kein Passwort möchten. Wer den Link hat, sieht die Daten; er gehört nur in die Hände der Person.
+- **Passwort:** Nach der ersten Anmeldung wählen Mitglieder unter *Zugang* selbst Anmeldename und Passwort. Ohne persönliche Links enthält die Einladung dafür einen einmaligen Link.
+- **Anmelde-Link per E-Mail:** Mit dem Modul *Nachrichten*, einem E-Mail-Konto und der öffentlichen Adresse des Vereins schickt die Anmeldeseite auch einen Link, der einmal und eine Stunde lang gilt, an die Adresse, die der Verein hat. So geht es auch nach einem vergessenen Passwort weiter. Anfangs darf ihn jeder anfordern, dessen Adresse der Verein hat; abgeschaltet kommen nur Eingeladene hinein. Die Seite verrät nie, ob eine Adresse bekannt ist.
+
+### Einladungen, Links, Sperren
+
+*Mitgliederbereich › Zugänge* zeigt alle, die sich anmelden dürfen, mit dem Stand ihres Zugangs.
+
+- *Alle ohne Zugang einladen* schickt jeder Person eine E-Mail mit ihrem eigenen Link; *Einladen* macht es für eine. Links, die jemand schon hat, gelten weiter.
+- *Link erstellen* zeigt einen Link einmal, zum Ausdrucken oder selbst Verschicken. Bisherige Links funktionieren dann nicht mehr, alle Geräte werden abgemeldet, und ein gewähltes Passwort gilt nicht mehr: Das ist der Weg, wenn ein Link in falsche Hände geraten ist.
+- *Sperren* meldet alle Geräte ab und beendet Link und Passwort; auch ein neuer Link lässt sich nicht anfordern. *Wieder erlauben* hebt das auf; die Person braucht dann einen neuen Link.
+
+Vorstand und die Rolle *Mitgliederverwaltung* verwalten den Bereich. Wer archiviert oder gelöscht wird, verliert den Zugang; ein Zugang, der seit 90 Tagen nichts mehr zeigt, wird entfernt. Nach fünf falschen Passwörtern von einem Anschluss wartet die Anmeldung bis zu 15 Minuten; der Link per E-Mail geht währenddessen weiter.

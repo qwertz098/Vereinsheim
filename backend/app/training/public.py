@@ -104,7 +104,7 @@ def training_feedback_send(ctx: Context, p: SendIn) -> Ok:
     if _LINK.search(p.comment):
         raise CommandError("tr_feedback_no_links", 400)
     # counted per link and address of the sender over HTTP; the demo's seed (command line, in process) is not counted
-    key = f"tr-feedback:{link.id}:{links._guess_key(ctx.client_ip)}"  # noqa: SLF001 - the same address grouping as links
+    key = f"tr-feedback:{link.id}:{links.guess_key(ctx.client_ip)}"
     if ctx.via in ("api", "ui") and (wait := SENDS.attempt({key: PER_ADDRESS})):
         raise CommandError("tr_feedback_wait", 429, (wait + 59) // 60, retry_after=wait)
     digest = _hash(plan.id, p.device)

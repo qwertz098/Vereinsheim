@@ -69,10 +69,12 @@ const more = () =>
 // archived members past their retention period: a notice on this start page (nothing is deleted by itself)
 const archiveDue = ref(0);
 // for the board: parts of the nightly job that failed ("archive" or a module) since a day
+const mailsWaiting = ref(0); // automatic e-mails a failed mail server or a restart left unsent
 const failedJobs = ref<Record<string, string>>({});
+const PARTS: Record<string, string> = { archive: "archive.title", consents: "nav.consents", automails: "messages.auto.title" }; // no modules
 const failedParts = () =>
   Object.entries(failedJobs.value)
-    .map(([part, day]) => t("archive.failedSince", [part === "archive" ? t("archive.title") : t(`modules.${part}.name`), formatDay(day, locale.value)]))
+    .map(([part, day]) => t("archive.failedSince", [PARTS[part] ? t(PARTS[part]) : t(`modules.${part}.name`), formatDay(day, locale.value)]))
     .join(", ");
 onMounted(() =>
   run(async () => {
@@ -83,6 +85,7 @@ onMounted(() =>
       archiveDue.value = notices.due;
       failedJobs.value = notices.failed_jobs;
     }
+    if (can("club") && modules.messages) mailsWaiting.value = (await api.get<{ waiting: number }>("/messages/automatic")).waiting;
   }),
 );
 </script>
@@ -101,6 +104,7 @@ onMounted(() =>
     </span>
   </div>
   <p v-if="Object.keys(failedJobs).length" class="note warn failed-jobs" role="status">{{ t("archive.failedJobs", [failedParts()]) }}</p>
+  <p v-if="mailsWaiting" class="note warn" role="status">{{ t("messages.auto.waiting", { n: mailsWaiting }, mailsWaiting) }} <RouterLink :to="{ name: 'messages', params: { tab: 'settings' } }">{{ t("messages.auto.waitingSettings") }}</RouterLink></p>
   <p v-if="archiveDue" class="note warn archive-due" role="status">
     {{ t("archive.dueCount", archiveDue) }}
     <RouterLink :to="{ name: 'member-archive', query: { due: 'true' } }">{{ t("archive.showDue") }}</RouterLink>
@@ -228,9 +232,22 @@ onMounted(() =>
 .mail {
   display: block;
 }
-/* a very long name or address breaks instead of making the page wider */
-table.list td:not(.num) {
-  overflow-wrap: anywhere;
+@media (min-width: 1000px) {
+  /* a very long name or address breaks; the usual ones stay on one line */
+  .mail,
+  td > a:first-child {
+    max-width: 36ch;
+    overflow-wrap: break-word;
+  }
+  td > a:first-child:not(.mail) {
+    display: inline-block;
+  }
+}
+@media (max-width: 999px) {
+  /* a very long name or address breaks instead of making the page wider */
+  table.list td:not(.num) {
+    overflow-wrap: anywhere;
+  }
 }
 @media (max-width: 719px) {
   /* phone and mail are tapped here */

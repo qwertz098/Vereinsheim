@@ -21,6 +21,7 @@ from datetime import date
 
 from ..backup import MANUAL_DAYS
 from ..dates import shown
+from ..memberarea.access import IDLE_DAYS, SESSION_DAYS
 from .answers import Answers
 from .authorities import AUTHORITIES
 from .facts import Facts
@@ -159,15 +160,27 @@ def _messages(f: Facts, a: Answers, lang: str) -> str:
     by = _l(lang, " per ", " by ") + _enum(lang, channels) if channels else ""
     stop = _l(lang, " (Abmeldehinweis in jeder Informations-E-Mail)", " (each news e-mail says how to unsubscribe)") \
         if f.email != "none" else ""
+    kinds = {"join": _l(lang, "Eingang und Annahme einer Anmeldung", "that a sign-up arrived and was accepted"),
+             "cancellation": _l(lang, "den Eingang einer Kündigung", "that a cancellation arrived")}
+    told = [text for kind, text in kinds.items() if kind in f.auto_mails]
+    auto = _l(lang, f" Per E-Mail bestätigen wir {_enum(lang, told)}.",
+              f" By e-mail we confirm {_enum(lang, told)}.") if told else ""
+    if "consents" in f.auto_mails:
+        auto += _l(lang, " Zu neuen Texten, denen Mitglieder zustimmen können, fragen wir per E-Mail mit einem "
+                         "persönlichen Link.",
+                   " About new texts members can agree to, we ask by e-mail with a personal link.")
+    if auto:
+        auto += _l(lang, " Bei Minderjährigen gehen diese E-Mails an eine erziehungsberechtigte Person.",
+                   " For minors these e-mails go to a guardian.")
     return _l(lang,
               f"**Nachrichten.** Wir informieren Mitglieder und ihre Kontaktpersonen (z. B. Eltern){by}. "
               "Pflichtmitteilungen (Beiträge, Einladungen zur Mitgliederversammlung) beruhen auf Art. 6 "
               "Abs. 1 lit. b DSGVO, allgemeine Vereinsinformationen auf unserem berechtigten Interesse (lit. f); "
-              f"ein Widerspruch dagegen ist jederzeit möglich{stop}. Im Versandprotokoll "
+              f"ein Widerspruch dagegen ist jederzeit möglich{stop}.{auto} Im Versandprotokoll "
               f"löschen wir Inhalte und Adressen nach {f.message_keep_days} Tagen." + wa,
               f"**Messages.** We inform members and their contacts (e.g. parents){by}. Obligatory "
               "messages (fees, invitations to the general meeting) rest on Art. 6(1)(b) GDPR, general club news on "
-              f"our legitimate interest (point (f)); you can object to these at any time{stop}. "
+              f"our legitimate interest (point (f)); you can object to these at any time{stop}.{auto} "
               f"In the log of sent messages, contents and addresses are deleted after {f.message_keep_days} "
               "days." + wa)
 
@@ -413,6 +426,31 @@ def _qualifications(f: Facts, a: Answers, lang: str) -> str:
               "Art. 10 GDPR with § 72a (5) SGB VIII; this is also our legitimate interest).")
 
 
+def _memberarea(f: Facts, a: Answers, lang: str) -> str:
+    mail = _l(lang,
+              " E-Mails mit Links stehen ohne den Link im Verzeichnis der gesendeten Nachrichten.",
+              " E-mails with links stand in the log of sent messages without the link.") \
+        if f.modules.get("messages") else ""
+    return _l(lang,
+              "**Mitgliederbereich.** Mitglieder ab einem festgelegten Alter und Eltern von Mitgliedern unter 18 "
+              "können sich im Internet anmelden (persönlicher Link, Anmelde-Link per E-Mail oder Passwort). Eltern "
+              "sind die eingetragenen Erziehungsberechtigten und wer für die Familie zahlt. Zu sehen sind die eigenen "
+              "Daten und die der Kinder, bis sie 18 werden: Name, Anschrift, Geburtstag, Kontakt, Mitgliedschaft, "
+              "Gruppen, Kontaktpersonen, keine Bankdaten; von anderen Kontaktpersonen des Kindes sehen Eltern nur "
+              "Name und Beziehung. Dafür speichern wir Name, E-Mail-Adresse, Anmeldename, das Passwort nur als "
+              "Prüfwert, angemeldete Geräte mit Art, Beginn und Ende, die letzte Nutzung und die Anmeldungen im "
+              "Änderungsprotokoll." + mail + " Fehlversuche zählt der Server je IP-Adresse 15 Minuten im "
+              "Arbeitsspeicher. Zweck ist die Information der Mitglieder (Art. 6 Abs. 1 lit. b DSGVO).",
+              "**Members' area.** Members from a set age and parents of members under 18 can sign in on the internet "
+              "(personal link, sign-in link by e-mail or password). Parents are the guardians entered and whoever "
+              "pays for the family. They see their own data and that of their children until these turn 18: name, "
+              "address, birth date, contact, membership, groups, contact persons, no bank data; of the child's other "
+              "contact persons parents see only name and relation. For this we store name, e-mail address, sign-in "
+              "name, the password only as a check value, signed-in devices with kind, start and end, the last use and "
+              "the sign-ins in the log of changes." + mail + " Failed attempts are counted per IP address for 15 "
+              "minutes in working memory. The purpose is informing the members (Art. 6(1)(b) GDPR).")
+
+
 ModuleText = Callable[[Facts, Answers, str], str]
 MODULE_TEXTS: dict[str, ModuleText] = {
     "fees": _fees,
@@ -432,6 +470,7 @@ MODULE_TEXTS: dict[str, ModuleText] = {
     "assembly": _assembly,
     "facilities": _facilities,
     "qualifications": _qualifications,
+    "memberarea": _memberarea,
 }
 
 
@@ -561,6 +600,15 @@ def _online(f: Facts, lang: str) -> str:
         pages.append(_l(lang, "Übungsleiter-Seite", "coach page"))
     if on.get("workhours"):
         pages.append(_l(lang, "Helfer-Seite", "helper page"))
+    if on.get("memberarea"):
+        pages.append(_l(lang, "Mitgliederbereich", "members' area"))
+    # the only cookie of the public pages (memberarea/signin.py)
+    cookies = _l(lang,
+                 "setzen keine Cookies bis auf eines, das die Anmeldung im Mitgliederbereich hält (technisch nötig, § "
+                 f"25 Abs. 2 TDDDG; höchstens {SESSION_DAYS} Tage)",
+                 "set no cookies except one that keeps you signed in to the members' area (technically necessary, § "
+                 f"25(2) TDDDG; at most {SESSION_DAYS} days)") if on.get("memberarea") else \
+        _l(lang, "setzen keine Cookies", "set no cookies")
     if on.get("homepage"):
         pages.append("Website" if lang != "en" else "website")
     draft = _l(lang, " und der Entwurf des Aufnahmeantrags", " and the draft of the membership application") \
@@ -581,14 +629,15 @@ def _online(f: Facts, lang: str) -> str:
     feedback = _l(lang, "; auf der Rückmeldeseite des Trainings ein zufälliger Gerätekennwert",
                   "; on the training feedback page a random device value") if f.training_feedback else ""
     return _l(lang,
-              f"**Unsere Seiten im Internet.** Unsere öffentlichen Seiten ({', '.join(pages)}) setzen keine Cookies, "
+              f"**Unsere Seiten im Internet.** Unsere öffentlichen Seiten ({', '.join(pages)}) {cookies}, "
               "nutzen kein Tracking und keine Analysedienste und laden keine Inhalte, Schriften oder Karten von "
               "fremden Servern. Der Server speichert keine Zugriffsprotokolle. Beim Aufruf verarbeitet er die "
               "IP-Adresse kurzzeitig, um die Seite auszuliefern (Art. 6 Abs. 1 lit. f DSGVO). Nur im eigenen "
               "Browser und nur für die gewünschte Funktion wird gespeichert (§ 25 Abs. 2 TDDDG): die gewählte "
               f"Sprache; bis zum Schließen des Tabs die Kennung eines persönlichen Links{draft}{feedback}." + coaches,
-              f"**Our pages on the internet.** Our public pages ({', '.join(pages)}) set no cookies, use no tracking "
-              "or analytics and load no content, fonts or maps from other servers. The server keeps no access logs. "
+              f"**Our pages on the internet.** Our public pages ({', '.join(pages)}) {cookies}, use no "
+              "tracking or analytics and load no content, fonts or maps from other servers. The server keeps no access "
+              "logs. "
               "When you visit, it processes your IP address briefly to deliver the page (Art. 6(1)(f) GDPR). Stored "
               "only in your browser and only for the function you asked for (§ 25(2) TDDDG): the language you choose; "
               f"until the tab is closed, the key of a personal link{draft}{feedback}." + coaches)
@@ -742,6 +791,14 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
                       "signatures and notes. Name, contact and notes of external renters: until "
                       f"{f.retention_years} years after the end of the calendar year of the booking; then they are "
                       "deleted automatically."))
+    if on.get("memberarea"):
+        out.append(_l(lang,
+                      "Zugänge zum Mitgliederbereich: bis das Mitglied archiviert wird, sonst bis "
+                      f"{IDLE_DAYS} Tage, nachdem es dort nichts mehr zu sehen gibt (etwa weil die Kinder 18 sind); "
+                      f"Anmeldungen von Geräten enden nach spätestens {SESSION_DAYS} Tagen.",
+                      "Accounts of the members' area: until the member is archived, else until "
+                      f"{IDLE_DAYS} days after there is nothing to see any more (the children turned 18, say); "
+                      f"sign-ins of devices end after {SESSION_DAYS} days at the latest."))
     if on.get("qualifications"):
         months = f.certificate_keep_months
         after_de = f"spätestens {months} Monate" if months > 1 else "spätestens einen Monat" if months else "sofort"

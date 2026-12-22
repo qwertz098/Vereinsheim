@@ -41,7 +41,8 @@ MARK = {"fees": ("**Beiträge und Zahlungen.**", "**Fees and payments.**"),
         "honours": ("**Jubiläen und Ehrungen.**", "**Anniversaries and honours.**"),
         "assembly": ("**Versammlungen und Gremien.**", "**Assemblies and bodies.**"),
         "facilities": ("**Hallen und Inventar.**", "**Halls and inventory.**"),
-        "qualifications": ("**Qualifikationen und Führungszeugnisse.**", "**Qualifications and police certificates.**")}
+        "qualifications": ("**Qualifikationen und Führungszeugnisse.**", "**Qualifications and police certificates.**"),
+        "memberarea": ("**Mitgliederbereich.**", "**Members' area.**")}
 
 
 def ok(r, status=200):
@@ -52,6 +53,7 @@ def ok(r, status=200):
 def _facts(form="sie", **on: bool) -> facts.Facts:
     return facts.Facts(modules={k: on.get(k, False) for k in modules.MODULES}, club_name="TSV Beispiel",
                        address_form=form, retention_years=10, signup_keep_days=90, message_keep_days=90, email="smtp",
+                       auto_mails=["join", "consents", "cancellation"],
                        mail_relay_host="relay.example.org", mail_lock_when_left=True, whatsapp="api", sepa=True,
                        backups=True, backups_nightly=True, backup_keep_daily=14, backup_keep_monthly=12,
                        backup_host="github.com", photos_consent=True, results_consent=True, training_feedback=True,
@@ -592,7 +594,8 @@ def test_15_a_number_is_never_given_twice(admin):
     assert ok(admin.post(f"{API}/privacy/versions", json={}))["item"]["version"] == 3
 
 
-def test_16_a_draft_too_long_is_reported(admin):
+def test_16_a_draft_too_long_is_reported(admin, monkeypatch):
+    monkeypatch.setattr(terms, "MAX_TEXT", 20000)  # the generated notice stays below the real limit
     ok(admin.patch(f"{API}/club/modules", json=dict.fromkeys(modules.MODULES, True)))
     ok(admin.patch(f"{API}/privacy/answers", json={
         **FULL, "extra": "x" * 5000, "federations": "*" * 1000, "other_recipients": "*" * 1000}))  # "*" becomes "\\*"
