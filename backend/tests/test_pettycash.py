@@ -510,12 +510,15 @@ def test_every_text_has_every_language():
     import inspect
     import re
 
+    from app import filecheck
     from app.pettycash import boxes, reports
     from app.pettycash import core as core_module
     from app.pettycash import entries as entries_module
 
     source = "\n".join(inspect.getsource(m) for m in (boxes, core_module, entries_module, reports))
-    used = set(re.findall(r'"(pc_[a-z_]+)"', source)) - {"pc_entry", "pc_box"}
+    used = set(re.findall(r'"(pc_[a-z_]+)"', source)) - {"pc_entry", "pc_box", "pc_receipt_"}
+    used |= {"pc_receipt_" + c for c in re.findall(r'"file_([a-z_]+)"', inspect.getsource(filecheck))
+             if c != "unreadable"}  # the shared checks, said about a receipt
     used |= {f"pc_fixed_{r}" for r in ("closed", "counted", "reversed", "locked")}
     used |= {f"pc_{p}_{k}" for p in ("kind",) for k in ("booking", "bank", "transfer", "difference", "reversal")}
     used |= {f"pc_group_{k}" for k in ("transfer", "bank", "difference", "none")}

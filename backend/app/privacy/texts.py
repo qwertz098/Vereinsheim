@@ -318,6 +318,32 @@ def _honours(f: Facts, a: Answers, lang: str) -> str:
               "GDPR).")
 
 
+def _assembly(f: Facts, a: Answers, lang: str) -> str:
+    website = _l(lang,
+                 " Auf unserer Website kann eine Zusammenfassung erscheinen, die auch die Gewählten nennt (Art. 6 Abs. "
+                 "1 lit. f DSGVO; unser berechtigtes Interesse ist es, zu zeigen, wer den Verein vertritt).",
+                 " A summary, which may name those elected, can appear on our website (Art. 6(1)(f) GDPR; our "
+                 "legitimate interest is showing who represents the club).") if f.modules.get("homepage") else ""
+    return _l(lang,
+              "**Versammlungen und Gremien.** Für Versammlungen und Sitzungen verarbeiten wir, wer stimmberechtigt ist "
+              "(auch nach Alter und Dauer der Mitgliedschaft), wer wie eingeladen wurde, wer wann anwesend, durch "
+              "Vollmacht vertreten oder zu Gast war, Anträge, Kandidaturen, Wahlergebnisse und die Unterschriften "
+              "unter dem Protokoll; für Minderjährige auch die Namen von Erziehungsberechtigten, die an ihrer Stelle "
+              "eingeladen werden oder abstimmen. Bei Abstimmungen halten wir nur Zahlen fest, nie, wer wie gestimmt "
+              "hat. Dazu führen wir, wer welches Amt von wann bis wann innehatte. Zweck ist es, Versammlungen nach "
+              "unserer Satzung durchzuführen (Art. 6 Abs. 1 lit. b DSGVO) und Beschlüsse und Ämter nachweisen zu "
+              "können (lit. f; das ist auch unser berechtigtes Interesse). Das Protokoll mit der Anwesenheitsliste "
+              "erhalten Teilnehmende und Stimmberechtigte." + website,
+              "**Assemblies and bodies.** For assemblies and meetings we process who may vote (also by age and length "
+              "of the membership), who was invited how, who was present when, represented by a proxy or a guest, "
+              "motions, candidacies, results of elections and the signatures under the minutes; for minors also the "
+              "names of guardians who are invited or vote in their place. Of votes we record only the counts, never "
+              "who voted how. We also keep who held which office from when to when. The purpose is holding assemblies "
+              "under our statutes (Art. 6(1)(b) GDPR) and being able to prove decisions and offices (point (f); this "
+              "is also our legitimate interest). Participants and those entitled to vote receive the minutes with the "
+              "attendance list." + website)
+
+
 ModuleText = Callable[[Facts, Answers, str], str]
 MODULE_TEXTS: dict[str, ModuleText] = {
     "fees": _fees,
@@ -334,6 +360,7 @@ MODULE_TEXTS: dict[str, ModuleText] = {
     "donations": _donations,
     "workhours": _workhours,
     "honours": _honours,
+    "assembly": _assembly,
 }
 
 
@@ -582,6 +609,14 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
     if on.get("honours"):
         out.append(_l(lang, "Ehrungen: bis das Mitglied gelöscht wird; dann werden sie mitgelöscht.",
                       "Honours: until the member is deleted; they are deleted with them."))
+    if on.get("assembly"):
+        out.append(_l(lang,
+                      "Protokolle, Anwesenheitslisten, Anträge, Wahlen und Amtszeiten: dauerhaft als Unterlagen des "
+                      "Vereins, mit Namen auch dann, wenn die Person sonst gelöscht wird. Angaben zu Einladungen "
+                      "werden mit dem Mitglied gelöscht.",
+                      "Minutes, attendance lists, motions, elections and terms of office: permanently as records of "
+                      "the association, with names also when the person is deleted otherwise. Records of invitations "
+                      "are deleted with the member."))
     if f.modules.get("portal"):
         out.append(_l(lang, f"Nicht angenommene Aufnahmeanträge: {f.signup_keep_days} Tage.",
                       f"Applications not accepted: {f.signup_keep_days} days."))

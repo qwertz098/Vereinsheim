@@ -471,6 +471,49 @@ The module's own tests are in `test_competitions.py` (pure rules without a datab
 | Audit without names, results or notes; every text in every language | `test_audit_without_values`, `test_every_text_has_every_language` |
 | Demo: competitions with medals, personal bests, records, one coming up, results topic | `test_demo::test_the_demo_has_competitions_with_personal_bests` |
 
+### Assemblies (2026-12-21)
+
+The module's own tests are in `test_assembly.py` (pure rules without a database at the top, then through the API);
+rights, module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`, every
+command classified by name in `test_decisions_about_roles_hold`), plus "no 500" with the module and the website on.
+Browser, each at phone size and on the desktop: `frontend/e2e/app.spec.ts` "assemblies: check-in with a proxy, a vote,
+signed minutes" (guest, refused count, drawn signatures, the stored PDF), "assemblies: an election with a second ballot,
+text kept, a signature taken back" (candidates, tie, acceptance, applying to the office, typed signatures) and
+"assemblies: agenda, motion and letters, opening early asks once more"; further the three pages in the sideways-scrolling test. Demo: `test_demo::test_the_demo_has_assemblies_with_signed_minutes_and_invitations`.
+
+| Rule | Test |
+|---|---|
+| Invitation deadline: full days, letters add their days, Saturday/Sunday move to the working day before | `test_latest_invite_day_counts_full_days_and_moves_off_weekends` |
+| Holidays: Good Friday (Easter), 1 January, Christmas, the settings' own days; without national holidays | `test_latest_invite_day_skips_holidays` |
+| Across summer and winter time: calendar days, not 24-hour steps | `test_latest_invite_day_across_summer_time_counts_calendar_days` |
+| Late is judged by the club's local day (00:30 in Berlin is still the previous day in UTC); refused without `late_ok`, marked late after | `test_late_invitation_is_refused_unless_confirmed_by_the_local_day` |
+| Voting right by age on the meeting's day (birthday that day, 29 February), no birth date, youth up to an age, months of membership, active members | `test_voting_right_by_age_on_the_meetings_day`, through the API `test_voting_rights_on_the_meetings_day_and_guardians` |
+| Minors: guardians vote (one vote, invited instead), guardians invited (copy, no vote), a minor without guardian gets a letter | `test_voting_rights_on_the_meetings_day_and_guardians`, `test_a_meeting_from_invitation_to_signed_minutes` |
+| Quorum: none, a number, percent rounded up; majorities: abstentions counted or not, tie rejected, exactly two thirds and three quarters, absolute of those present, no votes | `test_quorum_and_majorities`, `test_quorum_from_a_fixed_number_and_board_of_office_holders` |
+| Elections: tie for one seat, single candidate against no, several seats with a tie at the cut, ballots with several votes, absolute majority with abstentions | `test_elections_with_ties_and_several_seats` |
+| Election applied after preview and acceptance; re-elected holder gets a new term, the longest-serving other gives the seat; non-members are not applied | `test_election_with_several_seats_and_reelection`, `test_a_meeting_from_invitation_to_signed_minutes` |
+| Proxies: only to a present member, limit per member, none where the body allows none; leaving takes the proxies carried | `test_a_meeting_from_invitation_to_signed_minutes`, `test_quorum_from_a_fixed_number_and_board_of_office_holders` |
+| Invitation by e-mail (own language, agenda, PDF and attachment), letters for those without e-mail, again for newcomers, moving needs reinvite | `test_a_meeting_from_invitation_to_signed_minutes` |
+| Cancelled meeting: queued invitations withdrawn, no invitation any more | `test_cancelled_meeting_withdraws_queued_invitations` |
+| Minutes: draft PDF with attendance, proxies, guardians, guests, results and earlier ballots; signing only when closed; a change takes the signature back; locked after both: every change refused, stored PDF unchanged; sent to those present | `test_a_meeting_from_invitation_to_signed_minutes` |
+| Terms end on leaving (nightly), archive; deletion keeps the name; archived members are not made holders | `test_terms_end_on_leaving_archive_and_deletion_keeps_the_name` |
+| Past their end: until a successor (listed as expiring) or ended by the night | `test_terms_past_their_end_last_until_a_successor_unless_the_office_says_otherwise` |
+| Secretary: conducts, cannot invite, change bodies or read the member list | `test_secretary_conducts_the_meeting_but_does_not_invite_or_apply` |
+| Website: draft date follows the meeting, board meetings stay out, cancelling removes the draft, summary as draft post with names only when asked | `test_website_calendar_draft_and_summary` |
+| Module off; audit without names or texts; every text in every language (and "de@du" only beside "de") | `test_off_by_default_and_refused`, `test_audit_without_values`, `test_every_text_has_every_language` |
+
+Found while finishing the branch (2026-12-22):
+
+| Finding | Test |
+|---|---|
+| Votes, elections, attendance, agenda or opening again after the first signature left it standing: the second one locked results the first never saw | `test_any_change_of_the_minutes_takes_the_first_signature_back`, browser "an election with a second ballot …" |
+| Letters in the language of whoever prints, not in the member's; no address window, footer or address form | `test_letters_and_minutes_carry_the_letterhead_and_speak_the_members_language` |
+| The e-mail promised documents nobody attached and left out too large ones silently | `test_invitation_mail_names_the_documents_that_go_along_or_are_too_large` |
+| On a slow connection a reading asked for at the check-in arrived after a vote was recorded and hid its result | browser "check-in with a proxy …" (a held answer) |
+| Counts typed for one item were lost when another was saved; an emptied count was refused | browser "an election with a second ballot …" |
+| Unsaved minutes were lost by changing the part or closing the meeting; signing left them out | browser "an election with a second ballot …" |
+| "Printed" stayed at 0 after printing the letters; opening weeks early ended the invitations with one tap | browser "agenda, motion and letters …" |
+
 ### Review of competitions (Fable, 2026-12-21)
 
 | Finding | Test |
@@ -1000,3 +1043,48 @@ Server tests in `test_volunteering_review.py`, browser tests in `frontend/e2e/vo
 | 28 The Excel file holds numbers | `test_28_the_excel_file_holds_numbers` |
 | 29 `minutes: null` is the length of the shift | `test_29_null_minutes_are_the_length_of_the_shift`, `hours.test.ts` |
 | 30 At most 50 reports per member wait; the thanks belong to the last report | `test_30_reports_waiting_for_the_club_are_limited`, `volunteering.spec.ts` |
+
+### Review of the assemblies (Fable, 2026-12-21)
+
+Python tests in `test_assembly_review.py`, web app in `frontend/src/views/assembly/review.test.ts` (vitest) and
+`frontend/e2e/app.spec.ts` ("assemblies: …", at phone size and on the desktop). Findings 22, 24, 26 and 27 are texts and
+style (24 and 25 have a test of the wording).
+
+| Finding | Test |
+|---|---|
+| 1 The rules, the body's name and the office's name are fixed at opening; "invited in time" stays so | `test_1_the_rules_of_a_meeting_are_fixed_when_it_opens`, `test_1_an_invitation_in_time_stays_in_time` |
+| 2 The invitation (e-mail, its PDF, letter) holds the items' texts and motions | `test_2_the_invitation_holds_the_items_text_and_the_motion` |
+| 3 Majority and abstentions are fixed once voted | `test_3_the_majority_is_fixed_once_voted` |
+| 4 Votes above those present refused also with nobody checked in; no quorum: only confirmed; votes present given by hand | `test_4_votes_need_votes_present_and_the_quorum`; vitest "warns of a missing quorum …"; e2e "check-in with a proxy, a vote, signed minutes" |
+| 5 Minutes and votes send only what was edited | vitest "the minutes send only what was changed here", `test_5_the_minutes_change_only_the_fields_sent` |
+| 6 Minutes to guardians, opted-out people named, a second time only confirmed | `test_6_minutes_go_to_guardians_once_and_opted_out_are_named`; vitest "asks before the minutes go out a second time" |
+| 7 Letters rendered without the write lock, only new ones, none of a cancelled meeting | `test_7_letters_once_and_rendered_without_the_write_lock`; e2e "agenda, motion and letters …" |
+| 8 Who is no longer entitled can leave or be taken off | `test_8_who_is_no_longer_entitled_can_be_taken_off_the_list`; vitest "takes the counts from the check-in …" |
+| 9 Applying checks member, start and whose term ends | `test_9_applying_looks_at_the_member_the_start_and_who_makes_room`; vitest "lets the board choose whose term ends" |
+| 10 Terms corrected, ended ones kept, an end taken back, the election applied again | `test_10_terms_are_corrected_without_losing_history`; e2e "a cancelled meeting's letters, holders corrected …" |
+| 11 Red buttons ask first, in the page | vitest "asks before an item with a result goes"; e2e "agenda, motion and letters …" |
+| 12 A tap reads the members once and the meeting not at all | `test_12_a_tap_reads_the_members_once`; e2e "check-in with a proxy, a vote, signed minutes" |
+| 13 Attachments fit a 10 MB mail and are read once per meeting | `test_13_attachments_fit_a_mail_and_are_read_once` |
+| 14 The website's summary shows typed text as typed | `test_14_the_summary_shows_typed_text_as_typed` |
+| 15 A change of the statutes starts with three quarters | vitest "a change of the statutes needs three quarters" |
+| 16 A motion's member can be taken off; archived members refused | `test_16_a_motions_member_can_be_taken_off`; vitest "a name typed takes the member of a motion off" |
+| 17 One successor settles one expiring term | `test_17_a_successor_settles_one_expiring_term` |
+| 18 A further ballot between those tied, the first kept with votes present and ballots | `test_18_a_further_ballot_between_those_tied`; vitest "offers the further ballot between those tied …" |
+| 19 Moved: old invitations kept, the new one says what it replaces; cancelled: those invited are told | `test_19_a_moved_meeting_says_so`, `test_19_those_invited_are_told_of_a_cancellation`; e2e "a cancelled meeting's letters …" |
+| 20 One address helper with the country; letters without an address counted; a refused file says why | `test_20_letters_without_an_address_and_reasons_of_refused_files` |
+| 21 "Invite again" reaches those whose e-mail failed; a guardian deleted since | `test_21_invite_again_reaches_those_whose_mail_failed` |
+| 23 Refusals without a test; every changing command is classified as taking the signature back or not | `test_23_refusals_no_test_covered`, `test_assembly::test_any_change_of_the_minutes_takes_the_first_signature_back` |
+| 24, 25 Salutation and closing of the letter, one row "Outcome" per vote | `test_24_25_wording_of_letters_and_minutes` |
+| 28 The list of meetings loads the settings once | `test_28_the_list_loads_the_settings_once` |
+| 29 A term that never began leaves no history | `test_29_a_term_that_never_began_leaves_no_history` |
+| 30 Holidays of the state every year, own days as dates | `test_30_holidays_of_the_state_count_every_year`; vitest "takes the state's holidays and own days as dates" |
+| 31 File buttons by keyboard, no switched-off body for a new meeting | vitest "reaches the file buttons with the keyboard", "offers no switched-off body for a new meeting" |
+| 32 A guest leaves without a name sent | `test_32_a_guest_leaves_without_a_name` |
+
+Found when merging (2026-12-22):
+
+| Finding | Test |
+|---|---|
+| Several seats: who is elected already stood in the further ballot with the old votes (they counted against the others in a majority of the votes cast; left out, the seat was lost) | `test_who_is_elected_does_not_stand_in_a_further_ballot`; vitest "offers the further ballot between those tied …", "a further ballot ticked in the form …" |
+| *Take back* of an election answered "votes: Field required" | `test_who_is_elected_does_not_stand_in_a_further_ballot` |
+| A second body or office with the same name and an umlaut ("Öffentlichkeit") ended in a 500 | `test_the_same_name_with_an_umlaut_is_one_body_and_one_office` |

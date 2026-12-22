@@ -69,7 +69,7 @@ def receipt(s: Session, pay: Payment, lang: str) -> pdfs.Document:
     if cancelled:
         doc.sections.append(pdfs.Section(text_of("receipt_cancelled", lang),
                                          [("", text_of("receipt_cancelled_text", lang))]))
-    who = "\n".join(postal_address(payer)) if payer is not None else (
+    who = "\n".join(postal_address(payer, lang, fee_settings(s).creditor_country)) if payer is not None else (
         item.payer_name or text_of("deleted_person", lang))
     doc.sections.append(pdfs.Section(text_of("receipt_from", lang), [("", who)]))
     rows = [(what, money.format_amount(cents, run.currency, lang)) for what, cents in positions(item, lang)]
@@ -465,14 +465,14 @@ def fee_run_prenotices(ctx: Context, p: RunRef) -> FileResult:
     items = changed_debits(s, run)
     if not items:
         raise CommandError("payment_file_empty", 404)
-    head = letterhead(s)
+    head, home = letterhead(s), fee_settings(s).creditor_country
     out = pdfs.Renderer()
     for item in items:
         payer = s.get(Member, item.payer_member_id) if item.payer_member_id else None
         lang = payer.language if payer is not None and payer.language in LANGUAGES else ctx.lang
         subject, lines = prenotice(s, item, lang)
         doc = letterhead_settings.document(None, lang, subject, head_=head.pdf, own=head.own,
-                                           recipient=postal_address(payer) if payer is not None else [],
+                                           recipient=postal_address(payer, lang, home) if payer is not None else [],
                                            to=text_of("pr_to", lang),
                                            transliteration_note=text_of("doc_transliterated", lang))
         doc.sections.append(pdfs.Section(text_of("prenotice_head", lang), [("", x) for x in lines if x]))

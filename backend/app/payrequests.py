@@ -31,7 +31,22 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import archive, db, filestore, iban, messages, modules, money, owntexts, pdfs, qrpay, roles, sheets, worker
+from . import (
+    archive,
+    countries,
+    db,
+    filestore,
+    iban,
+    messages,
+    modules,
+    money,
+    owntexts,
+    pdfs,
+    qrpay,
+    roles,
+    sheets,
+    worker,
+)
 from . import letterhead as club_letterhead
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, NotFound, audit, command
@@ -235,8 +250,12 @@ def build(s: Session, run: FeeRun, item: FeeItem, lang: str, f: FeeSettings | No
                    due_on if due_on is not None else (run.due_on or ""))
 
 
-def postal_address(m: Member) -> list[str]:
-    return [x for x in (f"{m.first_name} {m.last_name}", m.street, f"{m.postcode} {m.city}".strip()) if x]
+def postal_address(m: Member, lang: str, home: str, name: str = "") -> list[str]:
+    """The lines of a letter's address: the member (or `name`, a guardian) at the member's address, with the country
+    when it is not the club's (`home`, fee_settings.creditor_country)."""
+    abroad = countries.shown(m.country, lang) if m.country and m.country != home and m.city else ""
+    return [x for x in (name or f"{m.first_name} {m.last_name}", m.street, f"{m.postcode} {m.city}".strip(), abroad)
+            if x]
 
 
 def document(r: Request, sepa_on: bool = True) -> pdfs.Document:
@@ -245,7 +264,8 @@ def document(r: Request, sepa_on: bool = True) -> pdfs.Document:
     due = shown(r.due, lang) if r.due else ""
     title = text_of(f"pr_title_reminder{r.level}", lang) if r.level else text_of("pr_title", lang)
     doc = club_letterhead.document(None, lang, title, made_on=(run.finalized_at or run.created_at)[:10],
-                                   head_=r.head.pdf, own=r.head.own, recipient=postal_address(r.payer),
+                                   head_=r.head.pdf, own=r.head.own,
+                                   recipient=postal_address(r.payer, lang, r.account.country),
                                    to=text_of("pr_to", lang), transliteration_note=text_of("doc_transliterated", lang))
     rows = [(what, money.format_amount(cents, run.currency, lang)) for what, cents in positions(item, lang)]
     rows.append((text_of("pr_total", lang), money.format_amount(item.amount_cents, run.currency, lang)))

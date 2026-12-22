@@ -49,6 +49,7 @@ export const router = createRouter({
         { path: "reports/:tab?", name: "reports", component: () => import("./views/reports/ReportsView.vue"), meta: { right: "statistics" } },
         { path: "mail/:tab?", name: "mail", component: () => import("./views/mail/MailView.vue"), meta: { right: "club" } },
         { path: "attendance/:tab?", name: "attendance", component: () => import("./views/attendance/AttendanceView.vue"), meta: { right: "attendance" } },
+        { path: "assembly/:tab?", name: "assembly", component: () => import("./views/assembly/AssemblyView.vue"), meta: { right: "assembly.minutes" } },
         { path: "competitions/:tab?", name: "competitions", component: () => import("./views/competitions/CompetitionsView.vue"), meta: { right: "competitions" } },
         { path: "training/:tab?", name: "training", component: () => import("./views/training/TrainingView.vue"), meta: { right: "training" } },
         { path: "workhours/:tab?", name: "workhours", component: () => import("./views/workhours/WorkhoursView.vue"), meta: { right: "workhours" } },
@@ -68,6 +69,7 @@ export function startPage(): RouteLocationRaw {
   if (can("members.read")) return { name: "members" };
   if (can("fees")) return { name: "fees" };
   if (can("pettycash")) return { name: "pettycash" };
+  if (can("assembly.minutes")) return { name: "assembly" };
   if (can("backup")) return { name: "settings", params: { tab: "backup" } };
   return { name: "settings", params: { tab: "account" } };
 }

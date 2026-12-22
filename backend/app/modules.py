@@ -33,6 +33,9 @@ MODULES: dict[str, bool] = {
     # like the petty cash (decisions 2026-12-21)
     "workhours": False,
     "honours": False,
+    # assemblies and bodies: invitations, check-in, votes, elections, minutes, offices; off like the petty cash
+    # (decisions 2026-12-21)
+    "assembly": False,
 }
 
 Modules = create_model("Modules", **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]

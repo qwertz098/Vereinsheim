@@ -12,6 +12,7 @@ import sqlite3
 
 from sqlalchemy import Engine
 
+from .assembly import schema as assembly_schema
 from .attendance import schema as attendance_schema
 from .coachpay import schema as coachpay_schema
 from .competitions import schema as competitions_schema
@@ -439,10 +440,12 @@ CREATE TABLE fee_request_file (
 """
 
 # The tables of these modules live with them: the website, attendance lists, petty cash, payments, coach payments,
-# competitions, training plan, privacy notice generator, donations, work hours and honours (app/<module>/schema.py).
+# competitions, training plan, privacy notice generator, donations, work hours, honours and assemblies
+# (app/<module>/schema.py).
 MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pettycash_schema.SQL + payments_schema.SQL
                          + coachpay_schema.SQL + competitions_schema.SQL + training_schema.SQL + privacy_schema.SQL
-                         + donations_schema.SQL + workhours_schema.SQL + honours_schema.SQL]
+                         + donations_schema.SQL + workhours_schema.SQL + honours_schema.SQL
+                         + assembly_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:

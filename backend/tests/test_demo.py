@@ -651,3 +651,21 @@ def test_the_demo_has_a_summer_festival_and_an_anniversary(demo_env):
     assert hours["total"] > 0 and any(b["state"] == "proposed" for b in hours["items"])
     due = c.get("/api/v1/honours/due", params={"year": year}).json()["items"]
     assert any(d["honour_id"] for d in due) and any(not d["honour_id"] and d["years"] == 40 for d in due)
+
+
+def test_the_demo_has_assemblies_with_signed_minutes_and_invitations(demo_env):
+    c = _client()
+    assert c.get("/api/v1/public/club/modules").json()["assembly"]
+    bodies = c.get("/api/v1/assembly/bodies").json()
+    board = next(b for b in bodies["items"] if b["kind"] == "board")
+    assert len(board["offices"]) >= 5 and all(o["holders"] for o in board["offices"])
+    assert bodies["expiring"]  # the deputy's term ends soon
+    meetings = c.get("/api/v1/assembly/meetings").json()["items"]
+    past = next(m for m in meetings if m["locked"])
+    full = c.get(f"/api/v1/assembly/meetings/{past['id']}").json()
+    assert full["chair_signed"] and full["taker_signed"] and full["present_votes"] > 0
+    assert any(i["kind"] == "election" and i["applied_at"] for i in full["items"])
+    assert c.get(f"/api/v1/assembly/meetings/{past['id']}/minutes.pdf").content.startswith(b"%PDF")
+    coming = next(m for m in meetings if not m["locked"])
+    assert coming["status"] == "invited" and not coming["late"]
+    assert c.get(f"/api/v1/assembly/meetings/{coming['id']}").json()["motions"]

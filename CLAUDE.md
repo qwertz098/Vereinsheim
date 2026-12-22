@@ -111,7 +111,15 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   membership, "honours.birthdays": board). Certificates with the letterhead's name, logo and colour only, a text per
   occasion, placeholders replaced without `str.format`;
   congratulations in public only with the consent template "congratulations_public".
-- **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
+- **Assemblies:** module "assembly" (off by default) in `backend/app/assembly/` (tables in `schema.py`, appended to
+  migration 1; pure rules in `rules.py`: invitation deadline with holidays, voting rights on the day, quorum, majorities,
+  elections, terms; texts in `messages.py`; rights "assembly" for the board and "assembly.minutes" also for the role
+  "secretary"). Counts only, never who voted how. The body's rules are fixed on the meeting when it opens (`asm_meeting.rules`,
+  `core.keep_rules`): read them with `core.meeting_body`, never from the body. Every other change of what the minutes
+  say calls `core.unsign` (takes the first signature back); both signatures store the PDF and lock the meeting. Invitations by e-mail through
+  `messages.MAIL_BUILDERS`, letters and minutes in `papers.py`; terms end through the archive hooks (`core.py`).
+- **Files:** what people upload is checked once in `app/filecheck.py` (PDF kept, picture made anew; pettycash,
+  assembly); generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
   `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests). A changed mandate or creditor: `app/amendments.py`

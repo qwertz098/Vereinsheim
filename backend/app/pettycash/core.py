@@ -15,11 +15,6 @@ Bookkeeping rules (GoBD-like, decisions 2026-12-21):
 - No entry is dated before the box's opening day, before its last cash count, or in the future.
 """
 
-import base64
-import binascii
-import io
-import re
-import zipfile
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -28,7 +23,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import dates, filestore, letterhead, modules, money
+from .. import dates, filecheck, filestore, letterhead, modules, money
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound
 from ..dates import today
@@ -38,8 +33,6 @@ from .models import PcBox, PcCount, PcEntry, PcEntryChange, PcKeeper
 MODULE = "pettycash"
 ALL = "pettycash.all"
 KEY = "pettycash"
-MAX_RECEIPT = 10 * 1024 * 1024  # bytes of one receipt as sent (a phone photo, a scanned PDF)
-_DATA_URL = re.compile(r"^data:([a-z]+/[a-z0-9.+-]+)?;base64,([A-Za-z0-9+/=\s]+)$")
 
 
 class PettyCashSettings(BaseModel):
@@ -242,100 +235,17 @@ def booked_today(e: PcEntry) -> bool:
 
 # --- receipts --------------------------------------------------------------------------------------------------------
 
-MAX_PDF_PAGES = 50  # a receipt, a delivery note, an invoice with its terms; not a book
-# PDF names that run something, open something, or carry files (checked on every object the document reaches)
-_PDF_FORBIDDEN = {"/JavaScript", "/JS", "/Launch", "/EmbeddedFile", "/EmbeddedFiles", "/OpenAction", "/AA",
-                  "/RichMedia", "/XFA"}
-
-
-@dataclass
-class Receipt:
-    data: bytes
-    media_type: str
-    name: str
-
-
-def _check_pdf(raw: bytes) -> None:
-    """A receipt PDF is stored as it is (never rewritten), so it is checked strictly first: one PDF from the first
-    byte to its last %%EOF (nothing appended, not also a ZIP or a web page), readable by pypdf in strict mode, not
-    encrypted, 1 to MAX_PDF_PAGES pages, and no object reachable from it that runs scripts, launches programs, acts
-    on opening or embeds files."""
-    from pypdf import PdfReader
-    from pypdf.errors import PyPdfError
-    from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject
-
-    if not re.match(rb"%PDF-[12]\.\d", raw) or not raw.rstrip().endswith(b"%%EOF"):
-        raise CommandError("pc_bad_receipt", 400)  # cut off on the way, something appended, or not a PDF at all
-    head = raw[:4096].lower()
-    if b"<html" in head or b"<script" in head or b"<svg" in head:
-        raise CommandError("pc_bad_receipt", 400)  # a page a browser would also show
-    if zipfile.is_zipfile(io.BytesIO(raw)):
-        raise CommandError("pc_bad_receipt", 400)  # also a ZIP (a polyglot)
-    try:
-        reader = PdfReader(io.BytesIO(raw), strict=True)
-        if reader.is_encrypted:
-            raise CommandError("pc_receipt_encrypted", 400)
-        pages = len(reader.pages)
-        if pages < 1:
-            raise CommandError("pc_bad_receipt", 400)
-        if pages > MAX_PDF_PAGES:
-            raise CommandError("pc_receipt_pages", 400, MAX_PDF_PAGES)
-        seen: set[tuple[int, int]] = set()
-        todo: list[object] = [reader.trailer]
-        while todo:
-            obj = todo.pop()
-            if isinstance(obj, IndirectObject):
-                key = (obj.idnum, obj.generation)
-                if key in seen:
-                    continue
-                seen.add(key)
-                obj = obj.get_object()
-            if isinstance(obj, DictionaryObject):  # also the dictionary of a stream
-                for name, value in obj.items():
-                    if name in _PDF_FORBIDDEN or value in ("/JavaScript", "/Launch"):
-                        raise CommandError("pc_receipt_active", 400)
-                    todo.append(value)
-            elif isinstance(obj, ArrayObject):
-                todo.extend(obj)
-            if len(seen) > 100_000:
-                raise CommandError("pc_bad_receipt", 400)
-    except CommandError:
-        raise
-    except (PyPdfError, ValueError, KeyError, TypeError, AttributeError, RecursionError, OSError) as exc:
-        raise CommandError("pc_bad_receipt", 400) from exc
+MAX_RECEIPT, MAX_PDF_PAGES = filecheck.MAX_FILE, filecheck.MAX_PDF_PAGES
+Receipt = filecheck.Upload
 
 
 def parse_receipt(value: str, name: str) -> Receipt:
-    """A receipt as sent (data URL), checked and made ready once: a PDF as it is (`_check_pdf`), a picture made anew
-    without metadata like the website's photos (Pillow)."""
-    from ..homepage import images
-
-    m = _DATA_URL.match(value or "")
-    if not m:
-        raise CommandError("pc_bad_receipt", 400)
-    if len(m.group(2)) > MAX_RECEIPT * 4 // 3 + 64:
-        raise CommandError("pc_receipt_too_large", 400, f"{MAX_RECEIPT // 1024 // 1024} MB")
+    """A receipt as sent (data URL), checked and made ready once (`filecheck.parse`); errors speak of the receipt."""
     try:
-        raw = base64.b64decode(re.sub(r"\s+", "", m.group(2)), validate=True)
-    except binascii.Error as exc:
-        raise CommandError("pc_bad_receipt", 400) from exc
-    if not raw:
-        raise CommandError("pc_bad_receipt", 400)
-    if len(raw) > MAX_RECEIPT:
-        raise CommandError("pc_receipt_too_large", 400, f"{MAX_RECEIPT // 1024 // 1024} MB")
-    stem = re.sub(r"[^\w.-]+", "_", re.sub(r"\.[A-Za-z0-9]{1,5}$", "", name or ""))[:60].strip("._") or "receipt"
-    if raw.startswith(b"%PDF-"):
-        _check_pdf(raw)
-        return Receipt(raw, "application/pdf", f"{stem}.pdf")
-    try:
-        pic = images.picture(raw)
+        return filecheck.parse(value, name, "receipt")
     except CommandError as exc:
-        if exc.code == "hp_heic":
-            raise CommandError("pc_receipt_heic", 400) from exc
-        if exc.code in ("hp_image_pixels", "hp_image_too_large"):
-            raise CommandError("pc_receipt_pixels", 400) from exc
-        raise CommandError("pc_bad_receipt", 400) from exc
-    return Receipt(pic.data, pic.media_type, f"{stem}.jpg")
+        code = "pc_bad_receipt" if exc.code == "file_unreadable" else exc.code.replace("file_", "pc_receipt_")
+        raise CommandError(code, exc.status, *exc.args_) from exc
 
 
 def store_receipt(ctx: Context, entry: PcEntry, receipt: Receipt) -> None:

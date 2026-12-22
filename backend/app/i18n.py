@@ -789,6 +789,24 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Only WhatsApp messages sent by hand can be ticked off.",
         "de": "Abhaken lassen sich nur WhatsApp-Nachrichten, die von Hand gesendet werden.",
     },
+    # files sent as a data URL (filecheck.py)
+    "file_unreadable": {
+        "en": "The file could not be read: a picture (JPEG, PNG, WebP) or a complete PDF file.",
+        "de": "Die Datei ließ sich nicht lesen: ein Bild (JPEG, PNG, WebP) oder eine vollständige PDF-Datei."},
+    "file_too_large": {"en": "The file is too large (at most {0}).", "de": "Die Datei ist zu groß (höchstens {0})."},
+    "file_encrypted": {"en": "The PDF is protected by a password; upload it without one.",
+                       "de": "Das PDF ist mit einem Passwort geschützt; bitte ohne Passwort hochladen."},
+    "file_pages": {"en": "The PDF has more than {0} pages.", "de": "Das PDF hat mehr als {0} Seiten."},
+    "file_active": {
+        "en": "The PDF contains scripts, actions or attached files. Print it to a new PDF and upload that.",
+        "de": "Das PDF enthält Skripte, Aktionen oder angehängte Dateien. Als neues PDF drucken und dieses "
+              "hochladen."},
+    "file_heic": {
+        "en": "Photos in HEIC format cannot be read; choose JPEG in the camera settings or take a screenshot.",
+        "de": "Fotos im HEIC-Format lassen sich nicht lesen; in den Kameraeinstellungen JPEG wählen oder ein "
+              "Bildschirmfoto machen."},
+    "file_pixels": {"en": "The picture has too many pixels; make it smaller first.",
+                    "de": "Das Bild hat zu viele Bildpunkte; vorher verkleinern."},
     "bad_phone": {
         "en": "“{0}” cannot be read as a phone number with country code.",
         "de": "„{0}“ lässt sich nicht als Telefonnummer mit Ländervorwahl lesen.",
@@ -1288,6 +1306,7 @@ MESSAGES.update(PAY_MESSAGES)  # currencies, payment methods and payment request
 
 def _merge_module_texts() -> None:
     """Texts of modules kept beside their code (one place per module, fewer clashes between branches)."""
+    from .assembly.messages import MESSAGES as assembly
     from .attendance.messages import MESSAGES as attendance
     from .coachpay.messages import MESSAGES as coachpay
     from .competitions.messages import MESSAGES as competitions
@@ -1302,7 +1321,8 @@ def _merge_module_texts() -> None:
 
     for code, texts in [*homepage.items(), *attendance.items(), *pettycash.items(), *payments.items(),
                         *coachpay.items(), *competitions.items(), *training.items(), *privacy.items(),
-                        *donations.items(), *workhours.items(), *honours.items()]:
+                        *donations.items(), *workhours.items(), *honours.items(),
+                        *assembly.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts
@@ -1394,7 +1414,9 @@ def message(code: str, lang: str, *args: Any, form: str | None = None) -> str:
 # address forms or is neutral (tests/test_owntexts.py); texts for the board are not listed.
 MEMBER_FACING_PREFIXES = ("doc_", "pr_", "prenotice", "receipt_", "qrb_", "cp_mail_", "cp_pdf_", "cp_coach_",
                           "mail_footer_", "mail_unsubscribe", "own_", "terms_", "voucher_", "lh_",
-                          "comp_coach_", "tr_", "wh_pdf_", "wh_why_")
+                          "comp_coach_", "tr_", "wh_pdf_", "wh_why_", "asm_mail_", "asm_pdf_", "asm_minutes_",
+                          "asm_post_", "asm_when_", "asm_item_", "asm_kind_", "asm_count_", "asm_majority_",
+                          "asm_outcome_")
 MEMBER_FACING_CODES = frozenset({
     "consent_required", "consent_required_member", "consent_outdated", "nothing_answered", "guardian_required",
     "link_invalid", "signature_required", "signer_required", "mandate_required", "payment_consent_required",
