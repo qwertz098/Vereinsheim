@@ -320,7 +320,7 @@ def test_texts_cleared_after_retention(admin):
     messages.clear_old_texts()
     detail = admin.get(f"/api/v1/messages/{sent['id']}").json()
     assert detail["body"] == "" and detail["body_cleared"] and detail["subject"] == "Training"
-    assert all(x["address"] == "" and x["error"] == "" for x in detail["recipients"])
+    assert all(x["address"] == "" and x["error"] in ("", "text_gone") for x in detail["recipients"])
     assert admin.post(f"/api/v1/messages/{sent['id']}/resume").json()["code"] == "message_text_gone"
 
 

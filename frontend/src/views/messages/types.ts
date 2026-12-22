@@ -51,6 +51,8 @@ export interface Recipient {
   status: "pending" | "sending" | "sent" | "failed" | "skipped" | "unsure" | "open" | "opened" | "done";
   error: string;
   sent_at: string | null;
+  text: string; // their own text to send by hand (payment requests), "" otherwise
+  link_text: boolean;
 }
 
 export interface Message {
@@ -72,6 +74,7 @@ export interface Message {
 
 export interface MessageDetail extends Message {
   body: string;
+  own_texts: boolean; // everyone gets their own text (payment requests, reminders)
   whatsapp_text: string;
   link_text: boolean;
   unsure: number;

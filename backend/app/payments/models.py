@@ -57,7 +57,7 @@ class FeeClaim(Base):
 
 
 class PaymentReminder(Base):
-    """A reminder of an open claim (dunning level 1 or 2), printed or sent by e-mail (`message_id`)."""
+    """A reminder of an open claim (dunning level 1 or 2), printed or sent by e-mail or WhatsApp (`message_id`)."""
 
     __tablename__ = "payment_reminder"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -65,12 +65,12 @@ class PaymentReminder(Base):
     level: Mapped[int]
     due_on: Mapped[str]
     open_cents: Mapped[int]
-    way: Mapped[str]  # print | email
+    way: Mapped[str]  # print | email | whatsapp
     message_id: Mapped[int | None] = mapped_column(ForeignKey("message.id", ondelete="SET NULL"), default=None)
     file_id: Mapped[int | None] = mapped_column(ForeignKey("payment_file.id", ondelete="SET NULL"), default=None)
     actor: Mapped[str] = mapped_column(default="")
     created_at: Mapped[str] = mapped_column(default=utcnow)
-    sent_at: Mapped[str | None] = mapped_column(default=None)  # the e-mail went out, or the PDF was fetched
+    sent_at: Mapped[str | None] = mapped_column(default=None)  # the message went out, or the PDF was fetched
 
 
 class PaymentImport(Base):
