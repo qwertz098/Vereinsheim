@@ -489,7 +489,7 @@ def fill_download_names() -> None:
 
 # --- navigation ------------------------------------------------------------------------------------------------------
 
-OPS_ORDER = ("index.md", "installation.md", "environment.md", "updates.md", "data.md", "mail.md", "demo.md")
+OPS_ORDER = ("index.md", "installation.md", "vpn.md", "environment.md", "updates.md", "data.md", "mail.md", "demo.md")
 
 
 def write_nav(chapters: list[str], tags: list[str]) -> None:

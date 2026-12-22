@@ -38,7 +38,7 @@ def test_cargo_manifest_has_open_ranges_only():
 
 
 def test_images_follow_moving_tags():
-    files = [ROOT / "Dockerfile", *ROOT.glob("compose*.yaml")]
+    files = [ROOT / "Dockerfile", ROOT / "vpn/Dockerfile", *ROOT.glob("compose*.yaml")]
     images = {m for f in files for m in re.findall(r"(?:^FROM (?:--platform=\S+ )?|image: |--from=)([\w./-]+:[\w.-]+)",
                                                    f.read_text(), re.M)}
     # (the own image, ${REGISTRY}/…, is not matched)

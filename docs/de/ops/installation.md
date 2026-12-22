@@ -24,7 +24,7 @@ Jeder weitere Start von `start.bat` holt den neuesten Stand und baut neu. `docke
       `docker run --rm python:3-slim python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`
       und eine Kopie außerhalb des Servers aufbewahren ([warum](data.md#der-datenschlüssel)).
     - `VH_SITE` (die Domain), `VH_PUBLIC_URL` (`https://` und die Domain), `VH_PUBLIC_BIND=0.0.0.0`, `VH_HSTS=on`.
-    - `VH_ADMIN_BIND` (WireGuard- oder LAN-Adresse des Servers), `VH_ADMIN_URL` (wie man die Adresse der Verwaltung eintippt).
+    - `VH_ADMIN_BIND` (LAN- oder WireGuard-Adresse des Servers; mit dem [eigenen VPN von Vereinsheim](vpn.md) bleibt `127.0.0.1`), `VH_ADMIN_URL` (wie man die Adresse der Verwaltung eintippt).
 3. `docker compose up -d --build` (oder mit veröffentlichten Images bzw. Images aus der eigenen Registry `docker compose pull && docker compose up -d --force-recreate`).
 4. Die Verwaltung unter `https://<VH_SITE>:8443/admin` aus dem VPN oder LAN öffnen und den ersten Verwaltungsnutzer anlegen. Für Einrichtungen per Skript legen `VH_ADMIN_LOGIN` und `VH_ADMIN_PASSWORD` ihn stattdessen beim ersten Start an; das Passwort danach aus der `.env` entfernen (das Log warnt, solange es dort steht).
 
@@ -51,9 +51,8 @@ Caddy sagt der App, durch welche Tür eine Anfrage kam (`X-Vereinsheim-Site`, er
 Die Verwaltung enthält Bankdaten und ist nur aus einem Netz erreichbar, das der Verein in der Hand hat:
 
 - **Im LAN des Vereins:** `VH_ADMIN_BIND` auf die LAN-Adresse des Servers setzen (z. B. `192.168.1.10`). Die Vorgabe von `VH_ADMIN_NETS` erlaubt die privaten Adressbereiche schon.
-- **Über WireGuard:** WireGuard auf dem Server einrichten (z. B. das Paket `wireguard-tools` der Distribution) mit einer Adresse wie `10.13.13.1`, `VH_ADMIN_BIND=10.13.13.1` setzen und jedem Vorstandsmitglied eine WireGuard-Konfiguration für Handy oder Rechner geben. Die Geräte im VPN müssen `VH_SITE` unter der WireGuard-Adresse finden, über den DNS-Server des VPN oder einen Eintrag in ihrer hosts-Datei, weil das Zertifikat auf diesen Namen ausgestellt ist. `VH_ADMIN_NETS` auf das Netz des VPN setzen (z. B. `10.13.13.0/24`), wenn sonst nichts erlaubt sein soll.
-
-Ein WireGuard-Container mit Einladungen per QR-Code aus der App ist geplant; bis dahin wird WireGuard von Hand auf dem Server eingerichtet.
+- **Über das eigene VPN von Vereinsheim** (von außen am einfachsten): ein WireGuard-Container neben der App, Einladungen per QR-Code und Sperren in der App. Zwei Zeilen in der `.env` und ein offener UDP-Port: [VPN](vpn.md).
+- **Über ein selbst eingerichtetes WireGuard:** WireGuard auf dem Server einrichten (z. B. das Paket `wireguard-tools` der Distribution) mit einer Adresse wie `10.13.13.1`, `VH_ADMIN_BIND=10.13.13.1` setzen und jedem Vorstandsmitglied eine WireGuard-Konfiguration für Handy oder Rechner geben. Die Geräte im VPN müssen `VH_SITE` unter der WireGuard-Adresse finden, über den DNS-Server des VPN oder einen Eintrag in ihrer hosts-Datei, weil das Zertifikat auf diesen Namen ausgestellt ist. `VH_ADMIN_NETS` auf das Netz des VPN setzen (z. B. `10.13.13.0/24`), wenn sonst nichts erlaubt sein soll.
 
 ## Ports und Ressourcen
 

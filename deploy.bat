@@ -23,7 +23,7 @@ set "APP_NAME=Vereinsheim"
 set "REPO_URL=https://github.com/qwertz098/Vereinsheim.git"
 set "BRANCH=main"
 rem COMPOSE_FILE is read by docker compose itself.
-set "COMPOSE_FILE=compose.yaml"
+set "COMPOSE_FILE=compose.yaml;compose.vpn.yaml"
 set "DEFAULT_PORT=5000"
 rem ---------------------------------------------------------------------------------------------------------------
 
@@ -89,8 +89,8 @@ if errorlevel 1 (
   echo Docker antwortet nicht: bitte zuerst Docker Desktop starten.
   goto fail
 )
-if not exist "%COMPOSE_FILE%" (
-  echo %COMPOSE_FILE% fehlt in "%CD%".
+if not exist "compose.yaml" (
+  echo compose.yaml fehlt in "%CD%".
   goto fail
 )
 

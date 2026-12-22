@@ -6,6 +6,7 @@ How Vereinsheim runs on a server: what it needs, how it is installed and set up,
     Vereinsheim comes without any guarantee or warranty; you run it at your own risk (GNU AGPL-3.0, sections 15 and 16). Whoever runs Vereinsheim is responsible for the server, the backups and the protection of the members' data.
 
 - [Installation](installation.md) – requirements, first start, the two doors, WireGuard/LAN.
+- [VPN](vpn.md) – reaching the administration from outside, invitations by QR code.
 - [Settings](environment.md) – every key of `.env`.
 - [Updates and rollback](updates.md) – new versions, going back to an earlier one.
 - [Data, keys and backups](data.md) – what to keep safe, the data key, passwords.

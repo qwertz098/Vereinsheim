@@ -124,6 +124,7 @@ def load_commands() -> None:
     from .training import public as _tr_public  # noqa: F401
     from .training import settings as _tr_settings  # noqa: F401
     from .training import stats as _tr_stats  # noqa: F401
+    from .vpn import admin as _vpn_admin  # noqa: F401
     from .workhours import admin as _wh_admin  # noqa: F401
     from .workhours import link as _wh_link  # noqa: F401
     from .workhours import years as _wh_years  # noqa: F401
@@ -160,7 +161,9 @@ def create_app() -> FastAPI:
     from . import demo, worker
     from .docslink import sync as docs_sync
     from .shared import core as shared
+    from .vpn import core as vpn
 
+    vpn.try_apply()  # who may connect, for the VPN's container (nothing without it)
     if cfg.demo:
         try:
             demo.prepare()

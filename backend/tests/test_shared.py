@@ -11,7 +11,7 @@ from sqlalchemy import select
 from app import backup, commands, config, db, filenames, filestore, localdata, worker
 from app.models import AuditLog, Job, StoredFile
 from app.shared import core, documents, folder
-from tests.conftest import make_client
+from tests.conftest import drop_later_tables, make_client
 from tests.sharing import KEY, PDF, Computer, both_changed, cash_entry, files, state, store, stored_kinds
 
 # --- setting up -------------------------------------------------------------------------------------------------------
@@ -129,7 +129,8 @@ def test_a_state_from_before_the_modules_had_their_migration(two, shared):
     a, b = two
     a.add("Arno")
     with db.engine().execution_options(sqlite_begin="IMMEDIATE").begin() as conn:
-        conn.exec_driver_sql("PRAGMA user_version = 1")
+        for statement in (*drop_later_tables(), "PRAGMA user_version = 1"):
+            conn.exec_driver_sql(statement)
     a.close()
     newest = max((shared / folder.STATES).glob("state-*.json"))
     assert json.loads(newest.read_text())["schema_version"] == 1

@@ -6,6 +6,7 @@ Wie Vereinsheim auf einem Server läuft: was es braucht, wie es eingerichtet wir
     Vereinsheim wird ohne Garantie und ohne Gewährleistung bereitgestellt; der Betrieb erfolgt auf eigenes Risiko (GNU AGPL-3.0, Abschnitte 15 und 16). Wer Vereinsheim betreibt, ist selbst für Server, Sicherungen und den Schutz der Mitgliederdaten verantwortlich.
 
 - [Installation](installation.md) – Voraussetzungen, erster Start, die zwei Türen, WireGuard/LAN.
+- [VPN](vpn.md) – die Verwaltung von außen erreichen, Einladungen per QR-Code.
 - [Einstellungen](environment.md) – jeder Schlüssel der `.env`.
 - [Aktualisieren und zurückgehen](updates.md) – neue Versionen, zurück zu einer früheren.
 - [Daten, Schlüssel und Sicherungen](data.md) – was sicher aufbewahrt werden muss, der Datenschlüssel, Passwörter.
