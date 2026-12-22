@@ -167,6 +167,9 @@ def assembly_bodies(ctx: Context, _: Empty) -> Bodies:
     return Bodies(items=[body_out(s, b) for b in rows], expiring=expiring(s))
 
 
+GENERAL_MIN_AGE = 18  # a new general assembly unless told otherwise (decisions 2026-12-22); null: no minimum
+
+
 class BodyIn(In):
     id: int | None = None
     name: Name
@@ -192,6 +195,9 @@ class BodyIn(In):
 
     @model_validator(mode="after")
     def _check(self) -> "BodyIn":
+        if self.id is None and self.kind == "general" and "min_age" not in self.model_fields_set and (
+                self.max_age is None or self.max_age >= GENERAL_MIN_AGE):
+            self.min_age = GENERAL_MIN_AGE
         if self.min_age is not None and self.max_age is not None and self.min_age > self.max_age:
             raise CommandError("asm_bad_ages", 400)
         if self.quorum_kind == "percent" and self.quorum_value > 100:
@@ -203,8 +209,9 @@ class BodyIn(In):
 
 @command("assembly_body_save", "Add or change a body: its kind, department, invitation (days, forms), motion "
          "deadline, who may vote (circle, ages on the meeting's day, months of membership, active members, minors "
-         "through guardians), proxies, quorum, whether abstentions count and whether its meetings go into the "
-         "website's calendar.", input=BodyIn, output=BodyOut, method="POST", path="/assembly/bodies", tag=TAG)
+         "through guardians; a new general assembly starts with 18 years), proxies, quorum, whether "
+         "abstentions count and whether its meetings go into the website's calendar.", input=BodyIn,
+         output=BodyOut, method="POST", path="/assembly/bodies", tag=TAG)
 def assembly_body_save(ctx: Context, p: BodyIn) -> BodyOut:
     s = core.require(ctx)
     b = s.get(AsmBody, p.id) if p.id is not None else AsmBody()

@@ -5,8 +5,8 @@ Für die nächste Sitzung: Diese Datei zuerst lesen, dann `CLAUDE.md`, `docs/tes
 
 ## Erster Auftrag zum Hineinkopieren
 
-> Lies `docs/UEBERGABE.md` und `CLAUDE.md`. Prüfe zuerst `./ci.sh` und `./ci.sh image` auf `claude/v1`. Klär dann die
-> Fragen aus den zusammengeführten Modulen mit mir und arbeite „Danach“ ab. Fragen an mich immer als Karte.
+> Lies `docs/UEBERGABE.md` und `CLAUDE.md`. Prüfe zuerst `./ci.sh` und `./ci.sh image` auf `claude/v1`. Arbeite dann
+> „Danach“ ab. Fragen an mich immer als Karte.
 
 ## Stand
 
@@ -15,57 +15,22 @@ sind zusammengeführt. Alles ist von Fable geprüft, auch die Korrekturen und da
 behoben. Stand der Tests am 22.12.2026: 1435 Backend-, 131 Frontend- und 78 Browser-Tests. Das Image startet, Haupt-Stack,
 Demo und Mailserver liefen mit echten Containern.
 
-## Fragen an Kristian aus den zusammengeführten Modulen
+## Vor dem ersten Einsatz (macht ein Mensch)
 
-Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md` („von Kristian zu bestätigen“, 21. und 22.12.2026).
+- Datenschutzerklärung fachkundig prüfen lassen.
+- Wortlaut der Spendenbestätigung mit dem amtlichen Vordruck (formulare-bfinv.de) vergleichen.
+- Satzung des TSV mit den Regeln der Gremien vergleichen (Mehrheiten, Beschlussfähigkeit, Amtszeiten); sie lag nicht vor.
 
-- **SEPA-Änderungsangaben:** (a) Mandate, die eine frühere Software schon eingezogen hat, bekommen keine Angaben, bis
-  Vereinsheim einmal eingezogen hat; immer mitsenden? (b) Mehrere Änderungen in einer Lastschrift? (c) Neue IBAN bei
-  derselben Bank: alte IBAN nennen (gebaut) oder immer SMNDA? (d) Auswahl „gleiches oder neues Mandat“ auch in der API
-  erzwingen? (e) Vorgaben 1–6 der Durchsicht (Unterschriftstag nach entferntem Mandat, Löschen der alten IBAN, Storno
-  älterer Läufe, eine Referenz je Mandat).
-- **Trainingsplan:** (a) Feedback-Link über *Nachrichten* verschicken? (b) Übungsleiter dürfen Übungen vorschlagen?
-  (c) Reiter nur online? (d) Statistik nach heutiger Kategorie der Übung? (e) Altershinweis (ab 14 oder Eltern) nur als
-  Hinweis? (f) Reiter der Anwesenheit heißt jetzt „Trainingszeiten“; (g) anonyme Antworten nicht im Prüfprotokoll;
-  (h) Statistik je Übungsleiter sehen Vorstand und Mitgliederverwaltung; (i) Freitexte bleiben ohne Frist, bis der Plan
-  gelöscht wird; (j) 100 Antworten je Link, Netz und Stunde; (k) Helfer dürfen dasselbe wie Übungsleiter; (l) die
-  Mitgliederverwaltung ändert auch die Einstellungen.
-- **Datenschutzerklärung:** (a) Wer prüft die Rechtstexte fachkundig? (b) Nur der Vorstand erstellt und veröffentlicht?
-  (c) Bei Anrede Du auch die Erklärung in Du? (d) Soll jemand erinnert werden, wenn ein Modul oder eine Einstellung den
-  Text ändert? (e) O1–O5 der Durchsicht: keine automatische Löschung von Mitgliedern, WhatsApp als Frage, Hinweis
-  „Vorlage“ entfällt nur mit Haken, Name der Behörde in Hessen, feste Sätze zu VPN und Zugriffsprotokollen.
-- **Spenden:** (a) Wortlaut vor dem ersten Einsatz mit dem amtlichen Vordruck (formulare-bfinv.de) vergleichen: wer?
-  (b) Modul anfangs aus, Recht für Vorstand und Kasse; (c) maschinelle Bestätigung mit Faksimile und Hinweis auf die
-  Anzeige; (d) Rückdatieren über die Schnittstelle; (e) Sammelbestätigung im laufenden Jahr; (f) Bestätigung auf dem
-  Briefkopf mit Aussteller statt Anschrift und ohne eigene Fußzeile. Nicht gebaut: elektronische Übermittlung,
-  Sammelbestätigungen für alle auf einmal, Rückspenden, Verbindung zur Handkasse.
-- **Arbeitsstunden und Ehrungen:** (a) Zwei Module statt eines? (b) Pflichtstunden anteilig je angefangenem Monat;
-  (c) Jubiläen verschieben sich um die Dauer einer Unterbrechung; (d) Fragen A–H der Durchsicht (Leitung bestätigt auch
-  eigene Stunden; Mitgliederverwaltung ändert Satz und Befreiungen; Zahler, wenn Familien getrennt zählen;
-  Geburtstagsehrungen mit Alter in der Versammlungsliste; verpasste Jubiläen nicht nachgelistet; Helfer-Links einzeln;
-  Warteliste bis Schichtbeginn; Familie nach heutigem Stand). Nicht gebaut: Helfer-Links per E-Mail, Erinnerung vor der
-  Schicht, Übertrag von Mehrstunden, Ehrungen auf der Website.
-- **Versammlungen und Gremien:** (a) Neue Rolle „Schriftführung“? (b) Fristberechnung: volle Tage, 3 Tage Postweg,
-  letzter Tag an Wochenende oder Feiertag → Werktag davor; (c) „aktiv“ = in einer Gruppe; (d) ohne Geburtsdatum
-  stimmberechtigt; (e) Namen gelöschter Mitglieder bleiben in Protokollen und Ämtern, dauerhaft; (f) unterschriebenes
-  Protokoll nie mehr änderbar; (g) Regeln stehen ab dem Eröffnen fest, die weiteren Punkte A ff. der Durchsicht;
-  (h) wer gewählt ist, steht im weiteren Wahlgang nicht mehr zur Wahl. Nicht gebaut: Online-Abstimmung, Stimmzettel,
-  Satzung als Dokument, Vereinsregister-Anmeldung.
-- **Hallen und Inventar:** (a) Schulferien mitliefern? (b) Ein nicht zurückgegebener Schlüssel verhindert nur das
-  endgültige Löschen, nicht das Archivieren; so lassen? (c) Erinnerungen auch ohne Recht „Nachrichten“? (d) Erinnerung
-  bei Ausleihen an Gruppen? (e) Grenzen für Anfragen (20 offene, 180 Tage)? (f) Daten externer Mieter werden nach der
-  Aufbewahrungsfrist des Archivs automatisch gelöscht.
-- **Qualifikationen und Führungszeugnis:** (a) Neue Rolle „Kinderschutz“, und die Mitgliederverwaltung pflegt Lizenzen mit?
-  (b) Helfer mit Führungszeugnis (gebaut) oder Selbstverpflichtung? (c) Bei fehlendem Nachweis warnen (gebaut) oder
-  sperren? (d) A-Lizenz zwei Jahre nach dem LiMS-Leitfaden des DOSB; je Verband anpassbar; (e) Urteile der Durchsicht:
-  Link sagt nur „zu klären“, sechs Monate erst, wenn jemand gar keine Gruppe mehr leitet, Namen in den
-  Erinnerungs-E-Mails; (f) gelöschte Vermerke bleiben in Sicherungen, bis diese ablaufen. Nicht gebaut: Nachweis je Gruppe
-  von Hand, Fortbildungen als eigene Einträge, Scans über Docs.
+Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Zeilen vom 22.12.2026).
 
-- **Gesamtstand und Container:** (a) Menü in fünf Gruppen (Mitglieder, Geld, Sport, Verein, Kommunikation), bis sechs
-  Seiten ohne Gruppen; (b) das Relay eines Mailanbieters braucht ein gültiges Zertifikat, sonst bleibt die Post liegen;
-  (c) jedes Update legt alle Container neu an (einige Sekunden ohne Seite); (d) Datenbanken aus Ständen vor 0.1.0 werden
-  mit klarer Meldung verweigert, nicht umgewandelt; (e) Urteile A–E der Abschlussdurchsicht.
+## Bewusst nicht gebaut
+
+- **Spenden:** elektronische Übermittlung, Sammelbestätigungen für alle auf einmal, Rückspenden, Verbindung zur Handkasse.
+- **Arbeitsstunden und Ehrungen:** Helfer-Links per E-Mail, Erinnerung vor der Schicht, Übertrag von Mehrstunden, Ehrungen
+  auf der Website.
+- **Versammlungen:** Online-Abstimmung, Stimmzettel, Satzung als Dokument, Vereinsregister-Anmeldung.
+- **Hallen:** mitgelieferte Schulferien, Erinnerung bei Ausleihen an Gruppen.
+- **Qualifikationen:** Nachweis je Gruppe von Hand, Fortbildungen als eigene Einträge, Scans über Docs.
 
 ## Danach
 
