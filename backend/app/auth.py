@@ -152,6 +152,9 @@ LOGIN_LIMIT, ADDRESS_LIMIT = 5, 30
 # On the public site anybody can type a member's sign-in name: there a login is counted per network, so a stranger does
 # not lock the member out, and over all networks with a wider limit, so many of them cannot go on guessing.
 PUBLIC_LOGIN_LIMIT = 100
+# Per login from one IPv6 /48 as well: one customer may have thousands of /64. Neighbours in one /48 (mobile phones)
+# share it; the sign-in link by e-mail still works for them.
+WIDE_LOGIN_LIMIT = 20
 
 
 def network(client_ip: str) -> str:
@@ -170,6 +173,8 @@ def check_password(password: str, stored: str, throttle_key: str, client_ip: str
     login, net = throttle_key.lower()[:200], network(client_ip)
     keys = {f"login:{login}": LOGIN_LIMIT, f"ip:{net}": ADDRESS_LIMIT} if not public else {
         f"login:{login}|{net}": LOGIN_LIMIT, f"login:{login}": PUBLIC_LOGIN_LIMIT, f"ip:{net}": ADDRESS_LIMIT}
+    if public and "/" in net:
+        keys[f"login:{login}|{ipaddress.ip_network(net).supernet(new_prefix=48)}"] = WIDE_LOGIN_LIMIT
     wait = THROTTLE.attempt(keys)
     if wait:
         raise CommandError("too_many_attempts", 429, (wait + 59) // 60, retry_after=wait)

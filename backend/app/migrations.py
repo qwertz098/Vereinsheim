@@ -16,13 +16,16 @@ from typing import Any
 
 from sqlalchemy import Engine
 
+from . import sqlitefile
 from .assembly import schema as assembly_schema
 from .attendance import schema as attendance_schema
+from .badges import schema as badges_schema
 from .coachpay import schema as coachpay_schema
 from .competitions import schema as competitions_schema
 from .docslink import schema as docslink_schema
 from .donations import schema as donations_schema
 from .facilities import schema as facilities_schema
+from .guides import schema as guides_schema
 from .homepage import schema as homepage_schema
 from .honours import schema as honours_schema
 from .memberarea import schema as memberarea_schema
@@ -458,12 +461,13 @@ CREATE TABLE fee_request_file (
 
 # The tables of these modules live with them: the website, attendance lists, petty cash, payments, coach payments,
 # competitions, training plan, privacy notice generator, donations, work hours, honours, assemblies, halls,
-# qualifications and the link to Docs (app/<module>/schema.py).
+# qualifications, guided procedures and the link to Docs (app/<module>/schema.py).
 MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pettycash_schema.SQL + payments_schema.SQL
                          + coachpay_schema.SQL + competitions_schema.SQL + training_schema.SQL + privacy_schema.SQL
                          + donations_schema.SQL + workhours_schema.SQL + honours_schema.SQL
                          + assembly_schema.SQL + facilities_schema.SQL + qualifications_schema.SQL
-                         + memberarea_schema.SQL + docslink_schema.SQL]
+                         + guides_schema.SQL
+                         + memberarea_schema.SQL + badges_schema.SQL + docslink_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:
@@ -516,7 +520,7 @@ def gaps(path: Path) -> list[str]:
     """Tables ("fee_run"), columns ("member.name") and other parts ("trigger …") that a database file (not open here)
     lacks although its version says it is current: made by a development state before 0.1.0, when the schema grew
     inside migration 1. [] for an older version, which is migrated."""
-    conn = sqlite3.connect(f"file:{path}?mode=rw", uri=True)  # reads what is still in the WAL too
+    conn = sqlite3.connect(sqlitefile.uri(path, "mode=rw"), uri=True)  # reads what is still in the WAL too
     try:
         if conn.execute("PRAGMA user_version").fetchone()[0] != len(MIGRATIONS):
             return []

@@ -202,6 +202,7 @@ const presetTagged = computed(() => preset.tags.map((x) => x.member_id).filter((
   margin: 0;
   font-size: 0.9rem;
   overflow-wrap: anywhere;
+  white-space: normal; /* a sentence, not a short mark */
 }
 .state.ok {
   color: var(--ok);

@@ -87,7 +87,7 @@ def set_picture(s: Session, e: TrExercise, data_url: str | None, remove: bool) -
     if data_url:
         pic = images.picture(images.raw_from_data_url(data_url), PICTURE_SIDE)
         s.flush()
-        row = filestore.store().save(s, f"exercise-{e.id}.jpg", pic.media_type, pic.data, False,
+        row = filestore.store().save(s, f"exercise-{e.id}.jpg", pic.media_type, pic.data,
                                      f"tr_exercise:{e.id}")
         e.picture_file_id = row.id
 
@@ -345,6 +345,21 @@ def training_plan_delete(ctx: Context, p: ById) -> Ok:
     s = _require(ctx)
     core.delete_plan(s, core.plan_or_404(s, p.id))
     return Ok()
+
+
+class PlanShare(In):
+    id: int
+    shared: bool
+
+
+@command("training_plan_share", "Open a plan for the participants in the members' area (its parts and exercises, "
+         "never notes or feedback), or close it again.", input=PlanShare, output=core.PlanOut, method="PUT",
+         path="/training/plans/{id}/shared", tag=TAG)
+def training_plan_share(ctx: Context, p: PlanShare) -> core.PlanOut:
+    s = _require(ctx)
+    plan = core.plan_or_404(s, p.id)
+    plan.shared = p.shared
+    return core.plan_out(s, plan, lang=ctx.lang)
 
 
 class FeedbackSave(core.FeedbackIn):

@@ -7,9 +7,11 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { can } from "../../session";
+import { look } from "../../theme";
 
-const KINDS = ["join", "consents", "cancellation"] as const;
-type Kind = (typeof KINDS)[number];
+type Kind = "join" | "consents" | "cancellation";
+// the desktop app has no sign-ups from outside and no links
+const KINDS: Kind[] = look.local ? ["cancellation"] : ["join", "consents", "cancellation"];
 type State = Record<Kind, boolean> & { email_ready: boolean; links_ready: boolean; waiting: number };
 
 const { t } = useI18n();
@@ -36,7 +38,7 @@ async function set(kind: Kind, box: HTMLInputElement): Promise<void> {
     <ErrorNote :error="error" />
     <template v-if="state">
       <p v-if="!state.email_ready" class="note warn">{{ t("messages.auto.notReady") }}</p>
-      <p v-else-if="!state.links_ready" class="note warn">{{ t("messages.auto.noAddress") }}</p>
+      <p v-else-if="!state.links_ready && !look.local" class="note warn">{{ t("messages.auto.noAddress") }}</p>
       <p v-if="state.waiting" class="note warn">{{ t("messages.auto.waiting", { n: state.waiting }, state.waiting) }} <RouterLink :to="{ name: 'messages', params: { tab: 'log' } }">{{ t("messages.auto.waitingLink") }}</RouterLink></p>
       <label v-for="kind in KINDS" :key="kind" class="check">
         <input type="checkbox" :checked="state[kind]" :disabled="busy || !can('club')" @change="set(kind, $event.target as HTMLInputElement)" />

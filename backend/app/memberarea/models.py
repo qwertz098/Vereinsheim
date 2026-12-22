@@ -17,11 +17,13 @@ class MaAccount(Base):
     name: Mapped[str]  # rules.plain_name
     email: Mapped[str] = mapped_column(default="")  # rules.mailbox
     children: Mapped[str] = mapped_column(default="[]")  # ids of the children when last seen
+    contacts: Mapped[str] = mapped_column(default="[]")  # ids of the guardian contacts that were this person
     login: Mapped[str | None] = mapped_column(default=None)  # chosen with the password
     login_key: Mapped[str | None] = mapped_column(unique=True, default=None)  # rules.login_key
     password_hash: Mapped[str] = mapped_column(default="")
     disabled: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[str] = mapped_column(default=utcnow)
+    invited_at: Mapped[str | None] = mapped_column(default=None)
     last_used_at: Mapped[str | None] = mapped_column(default=None)
     idle_since: Mapped[str | None] = mapped_column(default=None)
 

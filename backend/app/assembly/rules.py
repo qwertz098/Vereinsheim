@@ -118,9 +118,8 @@ def _last_of_month(day: date) -> bool:
 def voting_right(rules: Rules, day: date, *, birth: date | None, joined: date, active: bool,
                  paused: bool = False) -> Right:
     """The right of one member of the body's circle on the meeting's day. Without a birth date the age is unknown:
-    the member counts as old enough (and too young for nothing); the list shows who lacks one."""
-    if paused and not rules.paused_vote:
-        return "paused"
+    the member counts as old enough (and too young for nothing); the list shows who lacks one. "paused": only the
+    resting membership keeps them from voting (they are invited all the same, Kristian 2026-12-22)."""
     if rules.active_only and not active:
         return "inactive"
     if rules.min_months and months_between(joined, day) < rules.min_months:
@@ -129,8 +128,10 @@ def voting_right(rules: Rules, day: date, *, birth: date | None, joined: date, a
     if age is not None and rules.max_age is not None and age > rules.max_age:
         return "too_old"
     if age is not None and rules.min_age is not None and age < rules.min_age:
-        return "guardian" if rules.minors == "guardians_vote" else "too_young"
-    return "vote"
+        if rules.minors != "guardians_vote":
+            return "too_young"
+        return "paused" if paused and not rules.paused_vote else "guardian"
+    return "paused" if paused and not rules.paused_vote else "vote"
 
 
 def guardians_invited(rules: Rules, day: date, birth: date | None) -> bool:

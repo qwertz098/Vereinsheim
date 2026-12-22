@@ -104,7 +104,7 @@ def assembly_minutes_sign(ctx: Context, p: SignIn) -> MeetingFull:
         lang = ctx.lang
         data = pdfs.render(papers.minutes(s, m, lang, final=True)).data
         name = f"{message('asm_file_minutes', lang)}-{m.day}.pdf"
-        stored = filestore.store().save(s, name, "application/pdf", data, True, f"asm_meeting:{m.id}")
+        stored = filestore.store().save(s, name, "application/pdf", data, f"asm_meeting:{m.id}")
         m.file_id, m.locked_at = stored.id, utcnow()
     s.flush()
     return full(s, m)
@@ -147,8 +147,9 @@ def _recipients(s: Session, m: AsmMeeting, to: str, lang: str) -> list[Planned]:
     copy), or those present: members, those represented, and the guardian who voted (the minor's guardians when the
     name typed at the check-in is none of theirs)."""
     if to == "entitled":
-        mail, no_address, _, _ = plan(s, m, core.meeting_body(s, m), ["email", "post"], lang)
-        return mail + no_address
+        mail, no_address, _, c = plan(s, m, core.meeting_body(s, m), ["email", "post"], lang)
+        resting = {v.member_id for v in c.resting}  # invited, but not entitled
+        return [x for x in mail + no_address if x.member_id not in resting]
     rows = list(s.scalars(select(AsmAttendee).where(AsmAttendee.meeting_id == m.id, AsmAttendee.role != "guest",
                                                     AsmAttendee.member_id.is_not(None))))
     members = members_of(s, [a.member_id for a in rows])

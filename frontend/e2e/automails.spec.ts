@@ -19,7 +19,8 @@ test("automatic e-mails: switched on, members asked by e-mail, a cancellation co
   await expect(admin.getByText("No mail server is set up yet.")).toHaveCount(0);
   for (const size of [PHONE, DESKTOP]) {
     await admin.setViewportSize(size);
-    await expectNoOverflow(admin, "message settings");
+    // the menu needs a moment to change its form after resizing: wait until the width is settled
+    await expect.poll(() => admin.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: "message settings" }).toBeLessThanOrEqual(0);
   }
   expect(await api("GET", "/messages/automatic")).toMatchObject({ join: true, consents: true, cancellation: true });
 

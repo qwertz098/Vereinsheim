@@ -37,6 +37,12 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Too many failed attempts. Please try again in {0} minutes.",
         "de": "Zu viele Fehlversuche. Bitte in {0} Minuten erneut versuchen.",
     },
+    "needs_server": {
+        "en": "Not in the app on one computer: nobody could open this link from outside. It needs Vereinsheim on a "
+              "server.",
+        "de": "Nicht in der App auf einem einzelnen Rechner: Den Link könnte von außen niemand öffnen. Dafür braucht "
+              "es Vereinsheim auf einem Server.",
+    },
     "csrf": {
         "en": "Request refused. Reload the page and try again.",
         "de": "Anfrage abgelehnt. Seite neu laden und erneut versuchen.",
@@ -219,9 +225,9 @@ MESSAGES: dict[str, dict[str, str]] = {
               "eingetragen ist.",
     },
     "import_no_mandate_date_count": {
-        "en": "{0} rows have an IBAN but no mandate date; they are not debited until the date is entered.",
-        "de": "{0} Zeilen haben eine IBAN, aber kein Mandatsdatum; sie werden erst nach Eintragen des Datums "
-              "eingezogen.",
+        "en": "Rows with an IBAN but no mandate date: {0}. No direct debit until the date is entered.",
+        "de": "Zeilen mit IBAN, aber ohne Mandatsdatum: {0}. Eingezogen wird erst, wenn das Datum eingetragen "
+              "ist.",
     },
     "import_landline_in_notes": {
         "en": "Mobile and landline: the mobile is taken as phone (WhatsApp, text messages), the landline {0} goes "
@@ -1236,6 +1242,42 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "The download is ready.",
         "de": "Der Download ist bereit.",
     },
+    "files_desktop": {
+        "en": "The app on one computer has no such switch: there the files are always encrypted.",
+        "de": "Die App auf einem Rechner hat diesen Schalter nicht: Dort sind die Dateien immer verschlüsselt.",
+    },
+    "docexport_ready": {
+        "en": "The documents are ready ({0} files).",
+        "de": "Die Unterlagen sind bereit ({0} Dateien).",
+    },
+    "docexport_unreadable": {
+        "en": "{0} files are in the zip, but {1} could not be read (missing, damaged, or VH_DATA_KEY does not fit). "
+              "README.txt in the zip names them.",
+        "de": "{0} Dateien sind in der ZIP-Datei, aber {1} ließen sich nicht lesen (fehlen, sind beschädigt oder "
+              "VH_DATA_KEY passt nicht). README.txt in der ZIP-Datei nennt sie.",
+    },
+    "docexport_no_room": {
+        "en": "There is not enough free disk space for a zip with all documents.",
+        "de": "Für eine ZIP-Datei mit allen Unterlagen ist nicht genug Platz auf dem Datenträger frei.",
+    },
+    "docexport_columns": {
+        "en": "File|Stored on|Bytes|SHA-256",
+        "de": "Datei|Gespeichert am|Bytes|SHA-256",
+    },
+    "docexport_readme": {
+        "en": "All documents of the club from Vereinsheim, in a folder per year and kind. index.csv lists them.\r\n"
+              "These files are NOT encrypted: they hold bank details, signatures and personal data. Keep them safe "
+              "and delete them when they are no longer needed. What is deleted in Vereinsheim later stays in this "
+              "copy.\r\n",
+        "de": "Alle Unterlagen des Vereins aus Vereinsheim, in einem Ordner je Jahr und Art. index.csv listet sie "
+              "auf.\r\nDiese Dateien sind NICHT verschlüsselt: Sie enthalten Bankdaten, Unterschriften und "
+              "persönliche Daten. Sicher aufbewahren und löschen, wenn sie nicht mehr gebraucht werden. Was in "
+              "Vereinsheim später gelöscht wird, bleibt in dieser Kopie.\r\n",
+    },
+    "docexport_readme_unreadable": {
+        "en": "These files are missing here because they could not be read:",
+        "de": "Diese Dateien fehlen hier, weil sie sich nicht lesen ließen:",
+    },
     "repo_url_password": {
         "en": "Please no password in the address: enter the access token in its own field (stored encrypted).",
         "de": "Bitte kein Passwort in der Adresse: das Zugriffstoken in sein eigenes Feld eintragen (wird "
@@ -1299,14 +1341,14 @@ MESSAGES: dict[str, dict[str, str]] = {
     "backup_export_readme": {
         "en": "Data of Vereinsheim, one CSV file per table (UTF-8). Columns ending in _id refer to the column id of "
               "another table (member_id to member.csv, and so on). Money is in cents, dates are yyyy-mm-dd, times "
-              "UTC. The files of the club (SEPA files, documents) are not in it; they are in the backup. This file "
-              "is not encrypted: it holds addresses and bank data. Keep it safe and delete it when it is no longer "
-              "needed.\r\n",
+              "UTC. The files of the club (SEPA files, documents) are not in it; they have their own download. This "
+              "file is not encrypted: it holds addresses and bank data. Keep it safe and delete it when it is no "
+              "longer needed.\r\n",
         "de": "Daten aus Vereinsheim, eine CSV-Datei je Tabelle (UTF-8). Spalten auf _id verweisen auf die Spalte id "
               "einer anderen Tabelle (member_id auf member.csv usw.). Geldbeträge in Cent, Daten als jjjj-mm-tt, "
-              "Zeiten in UTC. Die Dateien des Vereins (SEPA-Dateien, Unterlagen) sind nicht enthalten; sie stehen "
-              "in der Sicherung. Diese Datei ist nicht verschlüsselt: Sie enthält Anschriften und Bankdaten. Sicher "
-              "aufbewahren und löschen, wenn sie nicht mehr gebraucht wird.\r\n",
+              "Zeiten in UTC. Die Dateien des Vereins (SEPA-Dateien, Unterlagen) sind nicht enthalten; für sie "
+              "gibt es einen eigenen Download. Diese Datei ist nicht verschlüsselt: Sie enthält Anschriften und "
+              "Bankdaten. Sicher aufbewahren und löschen, wenn sie nicht mehr gebraucht wird.\r\n",
     },
 }
 
@@ -1339,11 +1381,13 @@ def _merge_module_texts() -> None:
     """Texts of modules kept beside their code (one place per module, fewer clashes between branches)."""
     from .assembly.messages import MESSAGES as assembly
     from .attendance.messages import MESSAGES as attendance
+    from .badges.messages import MESSAGES as badges
     from .coachpay.messages import MESSAGES as coachpay
     from .competitions.messages import MESSAGES as competitions
     from .docslink.messages import MESSAGES as docslink
     from .donations.messages import MESSAGES as donations
     from .facilities.messages import MESSAGES as facilities
+    from .guides.messages import MESSAGES as guides
     from .homepage.messages import MESSAGES as homepage
     from .honours.messages import MESSAGES as honours
     from .memberarea.messages import MESSAGES as memberarea
@@ -1351,6 +1395,7 @@ def _merge_module_texts() -> None:
     from .pettycash.messages import MESSAGES as pettycash
     from .privacy.messages import MESSAGES as privacy
     from .qualifications.messages import MESSAGES as qualifications
+    from .shared.messages import MESSAGES as shared
     from .training.messages import MESSAGES as training
     from .workhours.messages import MESSAGES as workhours
 
@@ -1358,7 +1403,8 @@ def _merge_module_texts() -> None:
                         *coachpay.items(), *competitions.items(), *training.items(), *privacy.items(),
                         *donations.items(), *workhours.items(), *honours.items(),
                         *assembly.items(), *facilities.items(), *qualifications.items(),
-                        *memberarea.items(), *docslink.items()]:
+                        *guides.items(), *memberarea.items(), *badges.items(), *docslink.items(),
+                        *shared.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts
@@ -1469,7 +1515,9 @@ MEMBER_FACING_CODES = frozenset({
     "mail_password_weak",
     # the members' area (memberarea/)
     "ma_sign_in", "ma_nothing_to_see", "ma_bad_login", "ma_link_off", "ma_login_off", "ma_login_taken",
-    "ma_login_foreign",
+    "ma_login_foreign", "att_absence_off", "att_absence_late", "att_absence_entered",
+    # the coach's part of the Sports Badge (badges/coach.py)
+    "bdg_not_own_group", "bdg_day_link", "bdg_day_future", "bdg_too_young",
 })
 
 

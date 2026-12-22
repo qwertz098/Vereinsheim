@@ -1,0 +1,13 @@
+{
+  "name": "vereinsheim-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "license": "AGPL-3.0-or-later",
+  "description": "Vereinsheim as a desktop app (Tauri) for clubs with one computer",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

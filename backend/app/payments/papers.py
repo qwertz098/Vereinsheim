@@ -285,7 +285,7 @@ def _store(target_id: int | None, name: str, media: str, content: bytes) -> None
         row = s.get(PaymentFile, target_id)
         if row is None:
             return
-        stored = filestore.store().save(s, name, media, content, encrypt=True, owner=f"payment_file:{row.id}",
+        stored = filestore.store().save(s, name, media, content, owner=f"payment_file:{row.id}",
                                         temporary=True)
         row.file_id = stored.id
 

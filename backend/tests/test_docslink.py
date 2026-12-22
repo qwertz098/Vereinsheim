@@ -153,7 +153,7 @@ def copies() -> list[DocsCopy]:
 
 
 def file(s, name: str, data: bytes = b"%PDF one") -> int:
-    return filestore.store().save(s, name, "application/pdf", data, True, "test").id
+    return filestore.store().save(s, name, "application/pdf", data, "test").id
 
 
 def entry(s, box: PcBox, number: int = 1, data: bytes = b"%PDF receipt") -> PcEntry:
@@ -244,7 +244,7 @@ def test_only_the_chosen_kinds_go_to_docs_and_stay_encrypted_here(club, docs):
     assert {(k["kind"], k["stored"]) for k in link(club)["kinds"]} == {(k, 1) for k in KINDS}
     with db.session() as s:
         for f in s.scalars(select(StoredFile)):
-            assert b"%PDF" not in (filestore._folder()._path(f)).read_bytes()
+            assert b"%PDF" not in (filestore._folder()._path(f.location)).read_bytes()
 
 
 def test_files_that_are_no_documents_never_go(club, docs):
@@ -998,10 +998,40 @@ def test_review_14_every_kind_has_its_names(club):
 
 def test_files_stored_unencrypted_go_too(club, docs):
     """Encryption becomes a setting of the server: the copy is read through the file store either way."""
-    with db.session(write=True) as s:
-        entry(s, kiosk(s))
-        s.scalars(select(PcEntry)).one().receipt_file_id = filestore.store().save(
-            s, "plain.pdf", "application/pdf", b"%PDF plain", False, "test").id
+    ok(club.put(f"{API}/backup/file-encryption", json={"encrypted": False}))
+    one_receipt(b"%PDF plain")
+    with db.session() as s:
+        assert s.scalars(select(StoredFile)).one().encrypted is False
     ok(connect(club))
     sync.run()
     assert [d["data"] for d in docs.docs.values()] == ["%PDF plain"]
+
+
+def test_the_desktop_app_has_no_docs(club, docs, monkeypatch):
+    """A server's backup opened there brings its link along: nothing is asked, sent or offered."""
+    from dataclasses import replace
+
+    from app.config import settings
+    from app.docslink import admin
+
+    one_receipt()
+    ok(connect(club))
+    sync.run()
+    before = len(docs.calls)
+    desktop = replace(settings(), local=True)
+    for module in (core, admin):
+        monkeypatch.setattr(module, "settings", lambda: desktop)
+    sync.run()
+    with db.session() as s:
+        assert core.load(s).url == "" and core.load(s).active is False
+        from app.privacy import facts
+        assert facts.collect(s).docs_kinds == []
+    from app.commands import CommandError, Context
+    from app.docslink import search as docs_search
+    with db.session() as s:
+        ctx = Context(session=s, actor="anna")
+        assert docs_search.rights(ctx) == []
+        with pytest.raises(CommandError) as refused:
+            admin.docs_link_connect(ctx, admin.ConnectIn(url=DOCS, token=TOKEN))
+        assert refused.value.code == "docs_needs_server"
+    assert len(docs.calls) == before

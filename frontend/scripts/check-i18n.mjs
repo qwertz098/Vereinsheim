@@ -14,7 +14,7 @@ const flat = (obj, prefix = "") =>
   Object.entries(obj).flatMap(([k, v]) => (typeof v === "object" ? flat(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v]]));
 const load = (name) => new Map(flat(JSON.parse(readFileSync(new URL(name, dir), "utf8"))));
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).toSorted().join(",");
-const OVERLAYS = ["de-du.json"];
+const OVERLAYS = ["de-du.json", "en-desktop.json", "de-desktop.json"];
 
 const base = load("en.json");
 const problems = [];
@@ -34,6 +34,22 @@ const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => w
 for (const file of walk(src).filter((f) => /\.(vue|ts)$/.test(f) && !f.includes("/vendor/"))) {
   for (const m of readFileSync(file, "utf8").matchAll(/\bt\(\s*["']([\w.]+)["']/g)) {
     if (!base.has(m[1])) problems.push(`${file.slice(src.length)}: unknown key ${m[1]}`);
+  }
+}
+
+// --- what the desktop app says otherwise (i18n.ts, setDesktop): the same texts in every language, none of them left over;
+// a placeholder may go (there is one account, so no "by whom"), none may come ---
+const desktop = Object.fromEntries(["en", "de"].map((lang) => [lang, load(`${lang}-desktop.json`)]));
+for (const [lang, texts] of Object.entries(desktop)) {
+  const file = `${lang}-desktop.json`;
+  const own = load(`${lang}.json`);
+  for (const key of desktop.en.keys()) if (!texts.has(key)) problems.push(`${file}: missing ${key}`);
+  for (const [key, text] of texts) {
+    if (!own.has(key)) problems.push(`${file}: ${key} is not in ${lang}.json`);
+    else if (own.get(key) === text) problems.push(`${file}: ${key} is the same as in ${lang}.json`);
+    else if (placeholders(text).split(",").some((p) => p && !placeholders(own.get(key)).split(",").includes(p)))
+      problems.push(`${file}: a placeholder too many in ${key}`);
+    if (!desktop.en.has(key)) problems.push(`${file}: ${key} is not in en-desktop.json`);
   }
 }
 

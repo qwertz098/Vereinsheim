@@ -191,11 +191,11 @@ def test_file_and_row_are_written_and_deleted_together(client):
 
     root = settings().data_dir / "files"
     with pytest.raises(RuntimeError), db.session(write=True) as s:
-        filestore.store().save(s, "x.pdf", "application/pdf", b"%PDF", encrypt=True, owner="test")
+        filestore.store().save(s, "x.pdf", "application/pdf", b"%PDF", owner="test")
         raise RuntimeError("rolled back")
     assert not [p for p in root.rglob("*") if p.is_file()]
     with db.session(write=True) as s:
-        row_id = filestore.store().save(s, "y.pdf", "application/pdf", b"%PDF", encrypt=True, owner="test").id
+        row_id = filestore.store().save(s, "y.pdf", "application/pdf", b"%PDF", owner="test").id
     (path,) = [p for p in root.rglob("*") if p.is_file()]
     with pytest.raises(RuntimeError), db.session(write=True) as s:
         filestore.delete(s, s.get(StoredFile, row_id))

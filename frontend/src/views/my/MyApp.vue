@@ -34,7 +34,7 @@ const stay = ref(false);
 
 const pages = Object.fromEntries(Object.entries(PARTS).map(([key, p]) => [key, defineAsyncComponent(p.page)]));
 const tabs = computed(() => ["start", "data", ...(start.value?.dates ? ["dates"] : []),
-  ...Object.keys(start.value?.parts ?? {}).filter((key) => key in PARTS), "access"]);
+  ...Object.keys(PARTS).filter((key) => start.value?.parts[key]?.length), "access"]);
 const tab = computed(() => (typeof route.params.tab === "string" && tabs.value.includes(route.params.tab) ? route.params.tab : "start"));
 const concerned = computed(() => (start.value?.people ?? []).filter((p) => start.value?.parts[tab.value]?.includes(p.id)));
 
@@ -54,6 +54,7 @@ async function askSignIn(why: unknown = null): Promise<void> {
 async function load(): Promise<void> {
   try {
     start.value = await api.get<Start>("/public/my/start");
+    problem.value = null;
     state.value = "in";
   } catch (err) {
     if (err instanceof ApiError && (err.status === 401 || err.status === 404)) await askSignIn(err);
@@ -70,16 +71,27 @@ async function open(token: string, keep = true): Promise<void> {
   } catch (err) {
     // no connection or a server just starting: the link is still good, "try again" uses it
     if (err instanceof ApiError && (err.status === 0 || err.status >= 500)) {
-      pending = token;
+      pending = { token, keep };
       problem.value = err;
       state.value = "failed";
-    } else await askSignIn(err);
+    } else await stillIn(err);
     return;
   }
   await load();
 }
 
-let pending = "";
+/** A link that no longer works, on a device that is signed in all the same: the note stands above the start. */
+async function stillIn(why: unknown): Promise<void> {
+  try {
+    start.value = await api.get<Start>("/public/my/start");
+    problem.value = why;
+    state.value = "in";
+  } catch {
+    await askSignIn(why);
+  }
+}
+
+let pending: { token: string; keep: boolean } | null = null;
 /** A token in the address is taken out at once, so it is on no screenshot and not in the history. */
 async function arrive(): Promise<void> {
   const token = window.location.hash.slice(1);
@@ -94,9 +106,9 @@ async function arrive(): Promise<void> {
 }
 async function retry(): Promise<void> {
   state.value = "loading";
-  const token = pending;
-  pending = "";
-  await (token ? open(token) : load());
+  const link = pending;
+  pending = null;
+  await (link ? open(link.token, link.keep) : load());
 }
 const useOnce = () => run(() => open(once, stay.value));
 const signOut = () =>
@@ -105,6 +117,8 @@ const signOut = () =>
     await askSignIn();
     await router.replace({ name: "my" });
   });
+
+watch(tab, () => (problem.value = null)); // the note was read
 
 let here = true;
 whenMemberSignedOut(() => {
@@ -148,7 +162,7 @@ watch(() => route.hash, (hash) => hash && void arrive()); // another link opened
     <SignIn v-else-if="state === 'sign-in' && options" :options="options" :problem="problem" @done="load" />
     <template v-else-if="start">
       <SectionTabs page="my" :tabs="tabs" :active="tab" />
-      <ErrorNote :error="error" />
+      <ErrorNote :error="error ?? (tab === 'start' ? problem : null)" />
       <MyStart v-if="tab === 'start'" :start="start" />
       <MyData v-else-if="tab === 'data'" :people="start.people" />
       <MyDates v-else-if="tab === 'dates'" />

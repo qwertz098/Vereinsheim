@@ -8,4 +8,8 @@ export interface Part {
   page: () => Promise<{ default: Component }>;
   block?: () => Promise<{ default: Component }>;
 }
-export const PARTS: Record<string, Part> = {};
+export const PARTS: Record<string, Part> = {
+  attendance: { page: () => import("./MyTraining.vue"), block: () => import("./NextTraining.vue") },
+  competitions: { page: () => import("./MyResults.vue") },
+  badges: { page: () => import("./MyBadges.vue") },
+};

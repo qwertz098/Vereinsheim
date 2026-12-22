@@ -15,6 +15,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from cryptography.fernet import Fernet
 
+from . import localdata
+
 log = logging.getLogger("vereinsheim")
 
 # Private and local networks: the LAN, the WireGuard network of the stack and this machine. The administration with
@@ -54,6 +56,11 @@ class Settings:
     demo_reset_at: str = "03:30"  # VH_DEMO_RESET_AT: daily reset, club time (VH_TIMEZONE)
     demo_reset_hours: int = 0  # VH_DEMO_RESET_HOURS: reset also this many hours after the last one (0: only daily)
     demo_max_body: int = 2_000_000  # VH_DEMO_MAX_BODY: largest request body in demo mode (bytes)
+    # VH_LOCAL: the desktop app (app/desktop.py, app/local.py): one computer, one person with every
+    # right, no Caddy, no public site
+    local: bool = False
+    # VH_SHARED_DIR: the desktop app's folder for several computers, as picked in its menu (app/shared)
+    shared_dir: Path | None = None
     demo_max_data_mb: int = 200  # VH_DEMO_MAX_DATA_MB: above this the demo takes no more changes until its reset
 
     @property
@@ -66,7 +73,7 @@ class Settings:
 
     @property
     def secure_cookies(self) -> bool:
-        return not self.dev
+        return not (self.dev or self.local)  # plain http on 127.0.0.1
 
 
 def _flag(name: str) -> bool:
@@ -103,6 +110,14 @@ def _data_keys(raw: str, dev: bool) -> tuple[str, ...]:
         except ValueError as exc:
             raise ConfigError("VH_DATA_KEY: every key must be a Fernet key (44 characters, URL-safe base64).") from exc
     return keys
+
+
+def _local_keys(data_dir: Path) -> tuple[str, ...]:
+    try:
+        return _data_keys(",".join(localdata.keys(data_dir, data_dir / "vereinsheim.sqlite3")), dev=False)
+    except localdata.KeyMissing as exc:
+        raise ConfigError(f"The key file {exc} is missing. Without it the stored bank data cannot be read. Put it "
+                          "back, or move the data folder away and restore a backup.") from exc
 
 
 def _admin_password(value: str) -> str:
@@ -157,15 +172,20 @@ def load() -> Settings:
     dev = _flag("VH_DEV")
     web = os.environ.get("VH_WEB_DIR", "").strip()
     demo = _flag("VH_DEMO")
-    nets = _nets(os.environ.get("VH_ADMIN_NETS", DEFAULT_ADMIN_NETS))
+    local = _flag("VH_LOCAL")
+    if local and demo:
+        raise ConfigError("VH_LOCAL (the desktop app) and VH_DEMO (the public demo) exclude each other.")
+    nets = _nets("127.0.0.0/8" if local else os.environ.get("VH_ADMIN_NETS", DEFAULT_ADMIN_NETS))
     _open_to_all(nets, demo)
+    data_dir = Path(os.environ.get("VH_DATA_DIR", "data" if dev else "/data"))
     return Settings(
         dev=dev,
-        data_keys=_data_keys(os.environ.get("VH_DATA_KEY", ""), dev),
-        data_dir=Path(os.environ.get("VH_DATA_DIR", "data" if dev else "/data")),
+        data_keys=_local_keys(data_dir) if local else _data_keys(os.environ.get("VH_DATA_KEY", ""), dev),
+        data_dir=data_dir,
         web_dir=Path(web) if web else None,
         admin_nets=nets,
-        public_url=os.environ.get("VH_PUBLIC_URL", "").strip().rstrip("/"),
+        # nobody reaches a page on this computer from outside
+        public_url="" if local else os.environ.get("VH_PUBLIC_URL", "").strip().rstrip("/"),
         admin_url=os.environ.get("VH_ADMIN_URL", "").strip(),
         timezone=_timezone(os.environ.get("VH_TIMEZONE", "").strip() or "Europe/Berlin"),
         admin_login=os.environ.get("VH_ADMIN_LOGIN", "").strip(),
@@ -176,6 +196,8 @@ def load() -> Settings:
         backup_dir_env=Path(os.environ["VH_BACKUP_DIR"].strip())
         if os.environ.get("VH_BACKUP_DIR", "").strip() and not demo else None,
         demo=demo,
+        local=local,
+        shared_dir=Path(os.environ["VH_SHARED_DIR"]) if local and os.environ.get("VH_SHARED_DIR") else None,
         demo_lang=_demo_lang(os.environ.get("VH_DEMO_LANG", "").strip() or "de"),
         demo_reset_at=_reset_at(os.environ.get("VH_DEMO_RESET_AT", "").strip() or "03:30"),
         demo_reset_hours=_int("VH_DEMO_RESET_HOURS", 0, 0, 168),

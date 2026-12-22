@@ -15,6 +15,8 @@ sind zusammengeführt. Alles ist von Fable geprüft, auch die Korrekturen und da
 behoben. Stand der Tests am 22.12.2026: 1435 Backend-, 131 Frontend- und 78 Browser-Tests. Das Image startet, Haupt-Stack,
 Demo und Mailserver liefen mit echten Containern.
 
+Die geführten Abläufe (*Verein › Abläufe*) sind dabei: zweimal von Fable geprüft, von Sonnet durchgespielt.
+
 ## Vor dem ersten Einsatz (macht ein Mensch)
 
 - Datenschutzerklärung fachkundig prüfen lassen.
@@ -31,6 +33,7 @@ Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Ze
 - **Versammlungen:** Online-Abstimmung, Stimmzettel, Satzung als Dokument, Vereinsregister-Anmeldung.
 - **Hallen:** mitgelieferte Schulferien, Erinnerung bei Ausleihen an Gruppen.
 - **Qualifikationen:** Nachweis je Gruppe von Hand, Fortbildungen als eigene Einträge.
+- **Abläufe:** eigene Abläufe zusammenstellen, Aufgaben mit Frist an andere Konten, Konten mit Mitgliedern verknüpfen.
 
 ## Danach
 

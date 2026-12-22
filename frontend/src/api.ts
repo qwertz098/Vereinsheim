@@ -24,6 +24,19 @@ export function whenSignedOut(handler: () => void): void {
   signedOutHandlers.push(handler);
 }
 
+/** Called after every change the server accepted, with its path (a guided procedure looks again at how far its steps
+ * are). Returns how to stop. */
+const changeHandlers = new Set<(path: string) => void>();
+export function whenChanged(handler: (path: string) => void): () => void {
+  changeHandlers.add(handler);
+  return () => void changeHandlers.delete(handler);
+}
+
+/** A background job changed something: the same as after a change the page asked for itself. */
+export function tellChanged(path: string): void {
+  changeHandlers.forEach((h) => h(path));
+}
+
 /** The same for the members' area, whose sign-in is another one (/public/my, views/my/MyApp.vue). */
 const memberSignedOutHandlers: (() => void)[] = [];
 export function whenMemberSignedOut(handler: () => void): void {
@@ -77,6 +90,7 @@ export async function call<T>(method: string, path: string, body?: unknown, quer
     if (response.status === 401) signedOut(path);
     throw new ApiError(response.status, err.code ?? "internal", err.detail ?? "", err.args ?? [], err.fields ?? [], err.paths ?? []);
   }
+  if (method !== "GET") tellChanged(path);
   return data as T;
 }
 

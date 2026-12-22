@@ -196,6 +196,7 @@ class AsmInvitation(Base):
     name: Mapped[str]
     channel: Mapped[str]  # email | post
     guardian: Mapped[bool] = mapped_column(default=False)
+    resting: Mapped[bool] = mapped_column(default=False)  # it said that there is no vote: the membership rests
     message_id: Mapped[int | None] = mapped_column(default=None)
     made_on: Mapped[str]  # the club's local day it was made (sent or put in the letters)
     printed_at: Mapped[str | None] = mapped_column(default=None)

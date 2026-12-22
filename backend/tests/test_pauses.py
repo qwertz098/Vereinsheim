@@ -203,6 +203,64 @@ def test_votes(admin):
     assert (b["entitled"], b["excluded"]) == (1, {})
 
 
+def test_invited_without_a_vote(admin):
+    """Kristian, 2026-12-22: "Ja, einladen": who rests gets the invitation, says so, and still does not vote."""
+    from sqlalchemy import select
+
+    from app import db
+    from app.assembly import core, meetings, papers
+    from app.assembly.models import AsmInvitation, AsmMeeting
+
+    adult = asm.Rules(min_age=18)
+    kid = {"birth": date(2015, 1, 1), "joined": date(2020, 1, 1), "active": True}
+    assert asm.voting_right(adult, date(2026, 5, 1), **kid, paused=True) == "too_young"  # not the rest's doing
+    ok(admin.patch(f"{API}/club/modules", json={"assembly": True}))
+    wach = member(admin, "Wach")
+    ruht = member(admin, "Ruht", pauses=[span(5, 60)])
+    teen = member(admin, "Teen", birth_date="2012-01-01", pauses=[span(5, 60)],
+                  contacts=[{"kind": "guardian", "name": "Eva Eltern", "receives_messages": True}])
+    member(admin, "Kind", birth_date="2020-01-01", pauses=[span(5, 60)])
+    b = ok(admin.post(f"{API}/assembly/bodies", json={
+        "name": "MV", "invite_days": 0, "invite_forms": ["post"], "min_age": 12, "proxies": True,
+        "minors": "guardians_invited"}))
+    m = ok(admin.post(f"{API}/assembly/meetings", json={"body_id": b["id"], "title": "MV", "start_time": "19:00",
+                                                        "day": (today() + timedelta(days=30)).isoformat()}))
+    url = f"{API}/assembly/meetings/{m['id']}"
+    p = ok(admin.get(f"{url}/invite"))
+    ok(admin.patch(f"{API}/members/{ruht['id']}", json={"birth_date": None}))
+    assert ok(admin.get(f"{url}/invite"))["no_birth_date"] == 1  # counted among those invited too
+    assert (p["voters"], p["resting"], p["copies"], p["letters"]) == (1, 2, 1, 4)
+    assert p["excluded"] == {"paused": 2, "too_young": 1}
+    assert ok(admin.post(f"{url}/invite", json={}))["letters"] == 4
+    with db.session() as s:
+        row = s.get(AsmMeeting, m["id"])
+        body = core.meeting_body(s, row)
+        said = {(i.member_id, i.guardian): papers.mail_text(s, row, i, "de", i.name)
+                for i in s.scalars(select(AsmInvitation))}
+        assert set(said) == {(wach["id"], False), (ruht["id"], False), (teen["id"], False), (teen["id"], True)}
+        assert "ruht" not in said[wach["id"], False] and "Vollmacht" in said[wach["id"], False]
+        assert "Mitgliedschaft ruht an diesem Tag" in said[ruht["id"], False]
+        assert "Vollmacht" not in said[ruht["id"], False]
+        assert "Die Mitgliedschaft von Teen Muster ruht" in said[teen["id"], True]
+        from app.assembly import minutes
+        assert {x.member_id for x in minutes._recipients(s, row, "entitled", "de")} == {wach["id"]}
+        assert {v.member_id for v in core.circle(s, body, row.day).voters} == {wach["id"]}
+        assert len(meetings.plan(s, row, body, ["post"], "de")[1]) == 4
+    # the rest ends before the day: the invitation without a vote no longer holds, the letter is printed anew
+    assert admin.get(f"{url}/letters").status_code == 200
+    assert admin.post(f"{url}/invite", json={"again": True}).json()["code"] == "asm_nobody"
+    ok(admin.patch(f"{API}/members/{ruht['id']}", json={"pauses": [span(5, 5)]}))
+    again = ok(admin.post(f"{url}/invite", json={"again": True}))
+    assert (again["letters"], again["failed"]) == (1, 0)
+    states = {x["member_id"]: x["status"] for x in ok(admin.get(f"{url}/invitations"))["items"]}
+    assert (states[ruht["id"]], states[wach["id"]]) == ("to_print", "printed")
+    ok(admin.patch(f"{API}/members/{ruht['id']}", json={"pauses": [span(5, 60)]}))  # and back
+    assert ok(admin.post(f"{url}/invite", json={"again": True}))["letters"] == 1
+    ok(admin.post(f"{url}/open", json={}))
+    seen = ok(admin.get(f"{url}/checkin"))
+    assert [x["member_id"] for x in seen["people"]] == [wach["id"]] and seen["entitled"] == 1
+
+
 def test_work_hours(admin):
     def owed(pauses, **kw):
         p = wh.Person(1, "1", date(1980, 1, 1), periods=((date(2020, 1, 1), None),), pauses=pauses)

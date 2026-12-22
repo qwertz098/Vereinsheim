@@ -12,6 +12,7 @@ Wie Vereinsheim auf einem Server läuft: was es braucht, wie es eingerichtet wir
 - [Mailserver](mail.md) – E-Mails versenden.
 - [Docs](docs.md) – lesbare Kopien ausgewählter Unterlagen in der Dokumentenablage des Vereins.
 - [Öffentliche Demo](demo.md) – der erfundene Demo-Verein, offen für alle, jede Nacht zurückgesetzt.
+- [Auf einem Rechner ohne Server](desktop.md) – das Desktop-Programm für Vereine mit nur einem Rechner.
 
 ## Auf einen Blick
 

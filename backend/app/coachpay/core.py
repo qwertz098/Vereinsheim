@@ -604,7 +604,7 @@ def _anonymise_file(s: Session, run: CpRun, end_to_end: set[str]) -> None:
             purpose.text = DELETED_NAME
     ET.indent(root)
     data = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
-    new = filestore.store().save(s, row.name, row.media_type, data, encrypt=row.encrypted, owner=row.owner)
+    new = filestore.store().save(s, row.name, row.media_type, data, owner=row.owner)
     run.file_id = new.id
     s.flush()
     filestore.delete(s, row)

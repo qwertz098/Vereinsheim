@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
@@ -12,11 +12,13 @@ import { useAction } from "../composables";
 import { setUp, signIn } from "../session";
 import { look, shownName } from "../theme";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+// the desktop app: the help says how to get in again (docs/ops/desktop.md)
+const forgotUrl = computed(() => (locale.value === "de" ? "/help/de/ops/desktop/#passwort" : "/help/ops/desktop/#password"));
 const route = useRoute();
 const router = useRouter();
 const wide = ref(false);
-const state = ref<"loading" | "login" | "setup" | "unreachable">("loading");
+const state = ref<"loading" | "login" | "setup" | "unreachable" | "reopen">("loading");
 const login = ref("");
 const name = ref("");
 const password = ref("");
@@ -27,14 +29,19 @@ const { busy, error, run } = useAction();
 onMounted(async () => {
   // Ask the server each time: the same page shows the sign-in on the administration site and a hint elsewhere.
   try {
-    const { needs_setup } = await api.get<{ needs_setup: boolean }>("/auth/setup");
-    state.value = needs_setup ? "setup" : "login";
+    const { needs_setup, reopen } = await api.get<{ needs_setup: boolean; reopen: boolean }>("/auth/setup");
+    state.value = reopen ? "reopen" : needs_setup ? "setup" : "login";
   } catch (err) {
     state.value = err instanceof ApiError && err.status === 404 ? "unreachable" : "login";
   }
 });
 
 async function goOn(): Promise<void> {
+  if (state.value === "setup") {
+    // a new club: straight into the guided set-up (it can be left at any time)
+    const guide = await api.post<{ id: number }>("/guides", { kind: "setup" }).catch(() => null);
+    if (guide) return void (await router.replace({ name: "guide", params: { id: guide.id } }));
+  }
   const next = typeof route.query.next === "string" && route.query.next.startsWith("/admin") ? route.query.next : "/admin";
   await router.replace(next);
 }
@@ -43,7 +50,7 @@ async function submit(): Promise<void> {
   mismatch.value = state.value === "setup" && password.value !== repeat.value;
   if (mismatch.value) return;
   await run(() =>
-    state.value === "setup" ? setUp(login.value, name.value, password.value) : signIn(login.value, password.value),
+    state.value === "setup" ? setUp(login.value, name.value, password.value) : signIn(look.local ? "local" : login.value, password.value),
   );
   if (!error.value) await goOn();
 }
@@ -64,9 +71,10 @@ async function submit(): Promise<void> {
             {{ t("login.adminAt") }} <a :href="look.admin_url">{{ look.admin_url }}</a>
           </p>
         </template>
+        <p v-else-if="state === 'reopen'" class="note">{{ t("login.reopen") }}</p>
         <template v-else-if="state !== 'loading'">
           <p v-if="state === 'setup'" class="note">{{ t("login.setupIntro") }}</p>
-          <label class="field">
+          <label v-if="!look.local" class="field">
             <span>{{ t("login.login") }}</span>
             <input v-model="login" autocomplete="username" required autofocus maxlength="200" />
           </label>
@@ -88,6 +96,7 @@ async function submit(): Promise<void> {
             <span>{{ t("common.repeatPassword") }}</span>
             <input v-model="repeat" type="password" autocomplete="new-password" required />
           </label>
+          <p v-if="look.local"><a :href="forgotUrl" target="_blank">{{ t("login.localForgot") }}</a></p>
           <p v-if="mismatch" class="note error" role="alert">{{ t("common.passwordsDiffer") }}</p>
           <ErrorNote :error="error" />
           <button class="primary" type="submit" :disabled="busy">

@@ -47,7 +47,7 @@ test("a parent uses the personal link on the phone, chooses a password and signs
   await expect(phone.getByText("Parent or guardian")).toBeVisible();
   // a password
   await phone.getByRole("link", { name: "Access", exact: true }).click();
-  await phone.getByLabel("Sign-in name or e-mail address").fill(`mara${stamp}`);
+  await phone.getByLabel("Sign-in name", { exact: true }).fill(`mara${stamp}`);
   await phone.getByLabel("New password").fill("long enough pass");
   await phone.getByLabel("Repeat password").fill("long enough pas");
   await expect(phone.getByText("The two passwords differ.")).toBeVisible();
@@ -132,7 +132,7 @@ test("the administration makes, replaces and blocks an access, on the phone too"
   }
 });
 
-test("a sign-in that ended says why, and asking for a link by e-mail gives the same answer for every address", async ({ admin, api, browser }) => {
+test("a sign-in that ended says why, and asking for a link by e-mail tells nothing about the address", async ({ admin, api, browser }) => {
   void admin;
   await api("PATCH", "/club/modules", { memberarea: true });
   const stamp = Date.now();
@@ -151,7 +151,7 @@ test("a sign-in that ended says why, and asking for a link by e-mail gives the s
   await expect(phone.getByRole("heading", { name: `Hello Eva Bald${stamp}` })).toBeVisible();
   await api("PATCH", `/members/${kid.id}`, { birth_date: "1990-01-01" });
   await phone.getByRole("link", { name: "My data" }).click();
-  await expect(phone.getByRole("alert")).toBeVisible(); // nothing to see any more, not just "sign in"
+  await expect(phone.getByRole("alert")).toContainText("shows nothing any more"); // not just "sign in"
   await expect(phone.getByRole("heading", { name: "Members' area" })).toBeFocused();
   await expectNoOverflow(phone, "the sign-in with a link by e-mail");
   await phone.getByLabel("E-mail address", { exact: true }).fill("somebody@example.org");
@@ -159,4 +159,49 @@ test("a sign-in that ended says why, and asking for a link by e-mail gives the s
   await expect(phone.getByText("If the club knows this address")).toBeVisible();
   expect(problems).toEqual([]);
   await context.close();
+});
+
+test("a used link and an hour gone by: still signed in, and the current password is asked for", async ({ admin, api, browser }) => {
+  void admin;
+  await api("PATCH", "/club/modules", { memberarea: true });
+  await api("PATCH", "/memberarea/settings", { link: false });
+  try {
+    const stamp = Date.now();
+    const mara = await api<{ id: number }>("POST", "/members", { first_name: "Mara", last_name: `Einmal${stamp}`, birth_date: "1985-05-05", joined_on: "2020-01-01" });
+    const link = await api<{ path: string }>("POST", "/memberarea/link", { key: `m${mara.id}` });
+    const context = await browser.newContext({ viewport: PHONE });
+    const phone = await context.newPage();
+    // the server is just starting when the link is used: trying again keeps the choice "do not stay signed in"
+    let asked = 0;
+    const bodies: unknown[] = [];
+    await phone.route("**/public/my/open", async (r) => {
+      bodies.push(r.request().postDataJSON());
+      await (asked++ ? r.continue() : r.fulfill({ status: 503, json: { code: "busy", detail: "starting" } }));
+    });
+    await phone.goto(link.path);
+    await phone.getByRole("button", { name: "Sign in" }).click();
+    await phone.getByRole("button", { name: "Try again" }).click();
+    await expect(phone.getByRole("heading", { name: "Hello Mara" })).toBeVisible();
+    expect(bodies.map((b) => (b as { stay: boolean }).stay)).toEqual([false, false]);
+
+    await phone.goto("/");
+    await phone.goto(link.path); // the same e-mail opened again
+    await phone.getByRole("button", { name: "Sign in" }).click();
+    await expect(phone.getByRole("heading", { name: "Hello Mara" })).toBeVisible();
+    await expect(phone.getByRole("alert")).toBeVisible();
+
+    await phone.getByRole("link", { name: "Access" }).click();
+    await expect(phone.getByRole("alert")).toHaveCount(0);
+    await phone.route("**/public/my/access", (r) => (r.request().method() === "PUT"
+      ? r.fulfill({ status: 400, json: { code: "ma_old_password", detail: "Please enter the current password too." } }) : r.continue()));
+    await phone.getByLabel("Sign-in name", { exact: true }).fill(`einmal${stamp}`);
+    await phone.getByLabel("New password").fill("long enough pass");
+    await phone.getByLabel("Repeat").fill("long enough pass");
+    await phone.getByRole("button", { name: "Save" }).click();
+    await expect(phone.getByLabel("Current password")).toBeVisible();
+    await expect(phone.getByLabel("Sign-in name", { exact: true })).toHaveValue(`einmal${stamp}`);
+    await context.close();
+  } finally {
+    await api("PATCH", "/memberarea/settings", { link: true });
+  }
 });

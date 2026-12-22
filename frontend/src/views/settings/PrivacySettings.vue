@@ -9,6 +9,7 @@ import ConfirmBox from "../../components/ConfirmBox.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { changed, useAction } from "../../composables";
 import { formatDay } from "../../dates";
+import { look } from "../../theme";
 
 type Lang = "de" | "en";
 interface Answers {
@@ -30,6 +31,9 @@ interface Answers {
   whatsapp: boolean;
   backup_provider: string;
   backup_third_country: boolean;
+  shared_hosting: "own" | "provider";
+  shared_provider: string;
+  shared_third_country: boolean;
   federations: string;
   insurance: string;
   other_recipients: string;
@@ -51,6 +55,7 @@ interface Facts {
   mail_relay_host: string;
   whatsapp: string;
   backup_host: string;
+  shared: "none" | "sealed" | "readable";
   retention_years: number;
 }
 interface Draft {
@@ -110,7 +115,7 @@ const note = ref("");
 const shown = ref<Version | null>(null);
 
 const LANGS: Lang[] = ["de", "en"];
-const MAX_TEXT = 40000; // what the terms page takes (backend terms.MAX_TEXT); the server refuses more
+const MAX_TEXT = 30000; // what the terms page takes (backend terms.MAX_TEXT); the server refuses more
 
 async function loadAll(): Promise<void> {
   const a = await api.get<{ answers: Answers; club_name: string; authorities: Authority[] }>("/privacy/answers");
@@ -130,8 +135,9 @@ const unsaved = computed(() => !!loaded.value && !!form.value && Object.keys(cha
 const thirdCountry = computed(() => {
   const a = form.value;
   const f = draft.value?.facts;
-  return !!a && !!f && ((a.hosting === "provider" && a.hosting_third_country) || (f.email === "smtp" && a.email_third_country)
-    || (!!f.mail_relay_host && a.mail_relay_third_country) || a.other_third_country);
+  return !!a && !!f && ((!look.local && a.hosting === "provider" && a.hosting_third_country) || (f.email === "smtp" && a.email_third_country)
+    || (!!f.mail_relay_host && a.mail_relay_third_country)
+    || (f.shared !== "none" && a.shared_hosting === "provider" && a.shared_third_country) || a.other_third_country);
 });
 /** The label of an answer; those about a server name it. */
 function label(key: string): string {
@@ -310,16 +316,16 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
         <span>{{ t("privacy.f.dpo_contact") }}</span>
         <textarea v-model="form.dpo_contact" rows="2" maxlength="500" />
       </label>
-      <h3>{{ t("privacy.hostingHead") }}</h3>
+      <h3 v-if="!look.local || draft.facts.email === 'smtp' || draft.facts.backup_host || draft.facts.shared !== 'none'">{{ t("privacy.hostingHead") }}</h3>
       <div class="fields">
-        <label class="field">
+        <label v-if="!look.local" class="field">
           <span>{{ t("privacy.f.hosting") }}</span>
           <select v-model="form.hosting">
             <option value="provider">{{ t("privacy.hostingProvider") }}</option>
             <option value="own">{{ t("privacy.hostingOwn") }}</option>
           </select>
         </label>
-        <template v-if="form.hosting === 'provider'">
+        <template v-if="!look.local && form.hosting === 'provider'">
           <label class="field"><span>{{ t("privacy.f.hosting_provider") }}</span>
             <input v-model="form.hosting_provider" maxlength="200" /></label>
           <label class="field"><span>{{ t("privacy.f.hosting_location") }}</span>
@@ -332,8 +338,18 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
         <label v-if="draft.facts.backup_host" class="field">
           <span>{{ label("backup_provider") }}</span>
           <input v-model="form.backup_provider" maxlength="200" /></label>
+        <label v-if="draft.facts.shared !== 'none'" class="field">
+          <span>{{ t("privacy.f.shared_hosting") }}</span>
+          <select v-model="form.shared_hosting">
+            <option value="provider">{{ t("privacy.sharedProvider") }}</option>
+            <option value="own">{{ t("privacy.sharedOwn") }}</option>
+          </select>
+        </label>
+        <label v-if="draft.facts.shared !== 'none' && form.shared_hosting === 'provider'" class="field">
+          <span>{{ t("privacy.f.shared_provider") }}</span>
+          <input v-model="form.shared_provider" maxlength="200" /></label>
       </div>
-      <label v-if="form.hosting === 'provider'" class="check">
+      <label v-if="!look.local && form.hosting === 'provider'" class="check">
         <input v-model="form.hosting_third_country" type="checkbox" /> {{ t("privacy.f.hosting_third_country") }}
       </label>
       <label v-if="draft.facts.email === 'smtp'" class="check">
@@ -344,6 +360,9 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
       </label>
       <label v-if="draft.facts.backup_host" class="check">
         <input v-model="form.backup_third_country" type="checkbox" /> {{ t("privacy.f.backup_third_country") }}
+      </label>
+      <label v-if="draft.facts.shared !== 'none' && form.shared_hosting === 'provider'" class="check">
+        <input v-model="form.shared_third_country" type="checkbox" /> {{ t("privacy.f.shared_third_country") }}
       </label>
       <label v-if="draft.facts.whatsapp === 'links'" class="check">
         <input v-model="form.whatsapp" type="checkbox" /> {{ t("privacy.f.whatsapp") }}
@@ -436,7 +455,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
     <section v-if="versions" class="card stack" aria-labelledby="privacy-versions">
       <h2 id="privacy-versions">{{ t("privacy.versions") }}</h2>
       <p v-if="versions.published_elsewhere" class="note warn">
-        {{ t("privacy.elsewhere") }} <RouterLink :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("privacy.toTerms") }}</RouterLink>
+        {{ t("privacy.elsewhere") }} <RouterLink v-if="!look.local" :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("privacy.toTerms") }}</RouterLink>
       </p>
       <p v-if="versions.items.some((v) => v.live)"><a href="/terms/privacy" target="_blank" rel="noopener">{{ t("privacy.openPage") }}</a></p>
       <p v-if="!versions.items.length" class="muted">{{ t("privacy.noVersions") }}</p>

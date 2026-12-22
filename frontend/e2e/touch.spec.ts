@@ -45,6 +45,8 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await expect(terms.getByLabel("Only new sign-ups")).toBeChecked();
     await terms.getByLabel("Also ask existing members").check();
     await terms.getByRole("button", { name: "Publish new version" }).click();
+    // the template still has gaps in square brackets: asked about first
+    await terms.getByRole("alertdialog").getByRole("button", { name: "Publish new version" }).click();
     await expect(terms.getByText(/Published: version \d+ of/)).toBeVisible();
     await terms.getByText("Versions", { exact: true }).click();
     await expect(terms.getByText(/existing members asked too/).first()).toBeVisible();

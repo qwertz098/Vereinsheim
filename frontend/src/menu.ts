@@ -21,9 +21,10 @@ export const MENU: { key: GroupKey; entries: MenuEntry[] }[] = [
     { key: "members", right: "members.read" }, { key: "families", right: "members.read" }, { key: "structure", right: "members.read" },
     { key: "portal", right: "members", module: "portal" }, { key: "consents", right: "members" }, own("memberarea")] },
   { key: "money", entries: [own("fees"), own("pettycash"), own("coachpay"), own("donations")] },
-  { key: "sport", entries: [own("attendance"), own("training"), own("competitions"), own("facilities"), own("qualifications")] },
+  { key: "sport", entries: [own("attendance"), own("training"), own("competitions"), own("badges"), own("facilities"), own("qualifications")] },
   { key: "club", entries: [
     { key: "assembly", right: "assembly.minutes", module: "assembly" }, own("workhours"), own("honours"),
+    { key: "guides", right: "members" },
     { key: "documents", right: "documents.search" }, // only while something there can be found (docslink/search.py)
     { key: "reports", right: "statistics", module: "exports" }] },
   { key: "communication", entries: [own("messages"), { key: "mail", right: "club", module: "mail" }, own("homepage")] },

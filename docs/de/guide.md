@@ -16,6 +16,35 @@
 
 **Sprache:** Der Umschalter oben wechselt die Sprache sofort und merkt sie sich für dein Konto.
 
+## Abläufe
+
+*Verein › Abläufe* führt Schritt für Schritt durch vier größere Aufgaben: **Ersteinrichtung**, **Neue Übungsleitung**, **Übungsleiterwechsel** und **Vorstandswechsel**. Der Vorstand kann alle vier starten, die Mitgliederverwaltung die beiden für Übungsleiter. Ist das erste Konto im Browser angelegt, öffnet sich die Ersteinrichtung von selbst.
+
+### So funktioniert es
+
+- Jeder Schritt sagt, worum es geht, was noch fehlt und woran außerhalb der App zu denken ist. Das passende Formular steht im Schritt oder ist einen Link entfernt; auf der anderen Seite führt eine Leiste oben zurück.
+- Viele Schritte sind **von selbst abgehakt**, weil die App sieht, dass sie erledigt sind (eine Gruppe ist zugeordnet, die Schlüssel sind zurück, der alte Link gilt nicht mehr). Für die anderen gibt es *Erledigt, weiter*. *Nicht nötig* überspringt einen Schritt, *Später* lässt ihn offen, *Zurücknehmen* entfernt ein Häkchen, gleich von wem.
+- Die Reihenfolge ist frei: In der Liste lässt sich jeder Schritt öffnen. Ist etwas Eingetipptes noch nicht gespeichert, fragt die Seite, bevor es weitergeht.
+- Ein Ablauf lässt sich jederzeit verlassen. Er bleibt mit allen Häkchen unter *In Arbeit*, und wer dieselben Rechte hat, kann ihn weiterführen. Darf dein Konto einen Schritt nicht ausführen, steht das dort, ohne Einzelheiten; hat ihn jemand mit der passenden Rolle erledigt, kannst du ihn abhaken.
+- Schritte zu ausgeschalteten Modulen erscheinen nicht.
+- *Ablauf abschließen* ist der letzte Schritt, auch wenn noch etwas offen ist; *Wieder öffnen* nimmt das zurück. Abgeschlossene Abläufe werden nach einem Jahr gelöscht, zwei Jahre lang unberührte ebenso. Archivierte und gelöschte Mitglieder verschwinden aus den Abläufen; ein Ablauf, in dem es nur um diese Person geht (neu oder abgebend), wird mit gelöscht. Das Löschen eines Ablaufs macht nie rückgängig, was in den Schritten erledigt wurde.
+
+### Ersteinrichtung
+
+Einrichtungsdatei (siehe *Umstieg auf Vereinsheim*), Name und Aussehen, Module, Briefkopf, Bereiche und Gruppen, Mitglieder, Beiträge, E-Mail, Impressum und Datenschutz, Konten, Sicherung. Bei *Konten* werden zwei Personen mit der Rolle *Vorstand* erwartet, damit sich niemand aussperrt.
+
+### Neue Übungsleitung
+
+Das Mitglied wählen oder jemanden, der noch keines ist, mit wenigen Angaben anlegen; die Person ist dann sofort gewöhnliches Mitglied. Danach: Kontaktdaten, Nachweise und Lizenzen, Gruppen, Vergütung, Schlüssel und Material, persönlicher Link und eine Liste, was zu besprechen ist. *Gruppen zuordnen* trägt die Person ab dem ersten Tag ein und als Ansprechpartner dort, wo eine Gruppe noch keine hat. Der persönliche Link lässt sich ab dem ersten Tag erstellen.
+
+### Übungsleiterwechsel
+
+Wählen, wer abgibt und, wenn schon bekannt, wer übernimmt; die Nachfolge lässt sich später ergänzen. *Gruppen übergeben* setzt für die angehakten Gruppen den letzten Tag der einen und den ersten Tag der anderen Person zusammen. Bis zum letzten Tag behält die bisherige Übungsleitung die Listen. Danach kann sie als Teilnehmer oder Helfer in der Gruppe bleiben. Die weiteren Schritte: Ansprechpartner, Vergütung, die letzten Stunden, Schlüssel, neuer und alter Link, Nachricht an die Gruppe und das Gespräch zwischen beiden. Ohne Nachfolge werden die Gruppen erst einmal nur abgegeben; die Nachfolge unter *Personen ändern* ergänzen und die Gruppen noch einmal anhaken. Noch einmal anhaken berichtigt auch die Tage (Gruppen mit verschiedenen Tagen nacheinander). Sind Gruppen bei einer Nachfolge, bleiben die Personen fest: Für ein anderes Paar einen eigenen Ablauf starten.
+
+### Vorstandswechsel
+
+Wählen, wer ausscheidet und wer neu dazukommt; eine Seite darf leer bleiben. Die Schritte: Ämter, Vereinsregister (jede Änderung des vertretungsberechtigten Vorstands, mit öffentlich beglaubigten Unterschriften, in der Regel beim Notariat), Konten und Rollen, Sicherungsschlüssel, Bank, Handkasse, Ansprechpartner, Briefkopf und Impressum, Mail-Adressen, Schlüssel und alle, die es noch wissen müssen. Die Hinweise zum Register sind allgemein und keine Rechtsberatung. Konten sind nicht mit Mitgliedern verknüpft, deshalb lässt sich dieser Schritt nur von Hand abhaken.
+
 ## Mitglieder
 
 ### Die Mitgliederliste
@@ -39,7 +68,7 @@
 **Ruhende Mitgliedschaft:** für ein Auslandsjahr, eine Elternzeit oder eine lange Pause auf der Seite des Mitglieds *Mitgliedschaft ruhen lassen*, *Ruht ab* und *Ruht bis* eintragen und speichern (leer: bis auf Weiteres; beide Tage zählen mit). Das Mitglied bleibt Mitglied, trägt in der Liste das Zeichen *ruht* und lässt sich dort über den Status *Ruhend* finden. In dieser Zeit gilt:
 
 - **Beitrag:** Monate, in denen die Mitgliedschaft durchgehend ruht, sind beitragsfrei; angebrochene kosten den vollen Beitrag (Anteil einstellbar, siehe *Beiträge und SEPA*). Das gilt für den Grundbeitrag wie für die Bereichsbeiträge; die Zahlungsaufforderung nennt die ruhenden Monate. Ein Beitragslauf zahlt nichts zurück: Zeiten also eintragen, bevor der Zeitraum eingezogen wird. Endet das Ruhen früher als eingetragen, berechnet ein Nachlauf den Rest.
-- **Stimmrecht:** ruht mit, je Gremium einstellbar; ohne Stimmrecht kommt auch keine Einladung zur Versammlung. Wer ein Amt hat, behält dessen Stimme im Vorstand.
+- **Stimmrecht:** ruht mit, je Gremium einstellbar; die Einladung zur Versammlung kommt trotzdem und sagt, dass es keine Stimme gibt. Wer ein Amt hat, behält dessen Stimme im Vorstand.
 - **Arbeitsstunden:** für solche Monate keine (Einstellung). **Jubiläen:** Die Zeit zählt mit (Einstellung).
 - **Statistik und Bestandserhebung:** Ruhende zählen als Mitglieder; die Statistik nennt ihre Zahl, die Bestandserhebung kann sie weglassen (Einstellung).
 - **Anwesenheit:** Wer ruht, steht am Ende seiner Rolle auf der Liste mit dem Zeichen *ruht*; *Alle übrigen anwesend* lässt ihn aus. Nachrichten bekommen weiter alle.
@@ -98,7 +127,7 @@ Ein Satz der Art *Aufnahmegebühr* wird einmal berechnet: der Grundbetrag des Ve
 2. Die Liste prüfen: wer zahlt wie viel für wen. Zahler ohne vollständiges SEPA-Mandat (IBAN, Mandatsreferenz, Datum) sind markiert; Daten ergänzen und *Neu berechnen*, oder anders kassieren.
 3. Einzugsdatum wählen (ein Bankgeschäftstag, mindestens zwei Geschäftstage voraus; passt es nicht, wird der erste mögliche Tag eingesetzt), dazu den Tag, bis zu dem Zahlungsaufforderungen um Zahlung bitten, und *Abschließen und SEPA-Datei schreiben*. Ohne Lastschrift (oder wenn niemand im Lauf per Lastschrift zahlt) heißt es *Abschließen (Zahlungsaufforderungen, keine SEPA-Datei)*, ohne Einzugsdatum. Haben sich Mitglieder, Sätze oder Bankdaten seit dem Berechnen geändert, bittet Vereinsheim, erst neu zu berechnen. *SEPA-Datei herunterladen* und im Online-Banking des Vereins hochladen (SEPA-Lastschrift, Datei-Upload).
 
-**Gut zu wissen:** ein Hauptlauf je Zeitraum; für einen noch laufenden Zeitraum nur nach Rückfrage. Wer nach dem Hauptlauf eintritt, kommt in einen *Nachlauf* desselben Zeitraums (nur was noch nicht eingezogen ist). Ein abgeschlossener Lauf wird nie gelöscht: Lehnt die Bank die Datei ab, *Lauf stornieren* mit Grund, korrigieren und den Zeitraum neu machen; der stornierte Lauf bleibt zur Nachweisführung. Zahler, bei denen keine Lastschrift geht, bleiben im Lauf, markiert mit dem Grund (kein Mandat, Mandat 36 Monate nicht genutzt, IBAN außerhalb des EWR ohne Adresse und BIC, Familie ohne Zahler); Überweiser und Barzahler stehen getrennt. Die Liste der Läufe zeigt die Summe jedes Laufs und bei Barzahlern, wie viel davon bar und wie viel per Lastschrift ist. *Lauf stornieren* fragt den Grund direkt unter dem Knopf ab. Die SEPA-Datei enthält IBANs: Sie wird verschlüsselt gespeichert, und jeder Download steht im Prüfprotokoll.
+**Gut zu wissen:** ein Hauptlauf je Zeitraum; für einen noch laufenden Zeitraum nur nach Rückfrage. Wer nach dem Hauptlauf eintritt, kommt in einen *Nachlauf* desselben Zeitraums (nur was noch nicht eingezogen ist). Ein abgeschlossener Lauf wird nie gelöscht: Lehnt die Bank die Datei ab, *Lauf stornieren* mit Grund, korrigieren und den Zeitraum neu machen; der stornierte Lauf bleibt zur Nachweisführung. Zahler, bei denen keine Lastschrift geht, bleiben im Lauf, markiert mit dem Grund (kein Mandat, Mandat 36 Monate nicht genutzt, IBAN außerhalb des EWR ohne Adresse und BIC, Familie ohne Zahler); Überweiser und Barzahler stehen getrennt. Die Liste der Läufe zeigt die Summe jedes Laufs und bei Barzahlern, wie viel davon bar und wie viel per Lastschrift ist. *Lauf stornieren* fragt den Grund direkt unter dem Knopf ab. Die SEPA-Datei enthält IBANs: Sie wird verschlüsselt gespeichert (außer das ist unter *Einstellungen › Sicherung* ausgeschaltet), und jeder Download steht im Prüfprotokoll.
 
 ### Währungen und Zahlungsaufforderungen
 
@@ -402,7 +431,7 @@ Alles außer der Mitgliederliste ist ein Modul, das du ausschalten kannst, wenn 
 - **Entwurf:** zeigt die Erklärung in beiden Sprachen, wie sie jetzt ist. Der deutsche Text spricht die Leser so an wie der Verein (*Einstellungen › Texte*: Sie oder Du). *Fehlt noch* nennt, was eine Fassung braucht; auch Platzhalter und ein zu langer Text werden angezeigt. Sind Antworten nicht gespeichert, geht *Als Fassung speichern* erst nach dem Speichern.
 - **Formulierung mit einer KI verbessern:** *Prompt kopieren* kopiert einen Prompt mit den Fakten der App, deinen Angaben und dem Entwurf; er bittet einen KI-Assistenten, die Formulierung zu verbessern, nichts zu erfinden und offene Fragen aufzulisten. Er enthält keine Daten aus der Mitgliederliste, aber eure Angaben (z. B. die Namen im Feld *Vertreten durch*). Die Antwort unter *Text bearbeiten* einfügen; *Vorschau* zeigt sie wie auf der Seite.
 - **Fassungen:** *Als Fassung speichern* behält den Text (erzeugt oder bearbeitet, mit Notiz) und woraus er entstand. *Vergleichen* zeigt die hinzugekommenen und entfernten Zeilen zweier Fassungen in der oben gewählten Sprache. *Bearbeiten* öffnet eine Fassung, um sie als neue zu speichern. Eine nie veröffentlichte Fassung lässt sich löschen; veröffentlichte bleiben als Nachweis, worüber die Mitglieder informiert wurden.
-- **Veröffentlichen:** macht die Fassung zur Datenschutzerklärung des Vereins, als nächste Version des Datenschutz-Dokuments, das Aufnahmeportal, Übungsleiter-Seite und Website in ihrer Fußzeile verlinken. Sie steht dann unter *Einstellungen › Bedingungen* als veröffentlichte Datenschutzerklärung und öffnet unter */terms/privacy*. Höchstens 40.000 Zeichen je Sprache. Mit dem Haken, dass eine fachkundige Person sie geprüft hat, entfällt der Hinweis „Vorlage – keine Rechtsberatung“ in beiden Sprachen; ohne ihn bleibt er stehen. Eine Fassung mit Platzhaltern lässt sich nicht veröffentlichen, und jede Fassung nur einmal: Um eine frühere wieder zu veröffentlichen, *Bearbeiten* und als neue speichern.
+- **Veröffentlichen:** macht die Fassung zur Datenschutzerklärung des Vereins, als nächste Version des Datenschutz-Dokuments, das Aufnahmeportal, Übungsleiter-Seite und Website in ihrer Fußzeile verlinken. Sie steht dann unter *Einstellungen › Bedingungen* als veröffentlichte Datenschutzerklärung und öffnet unter */terms/privacy*. Höchstens 30.000 Zeichen je Sprache. Mit dem Haken, dass eine fachkundige Person sie geprüft hat, entfällt der Hinweis „Vorlage – keine Rechtsberatung“ in beiden Sprachen; ohne ihn bleibt er stehen. Eine Fassung mit Platzhaltern lässt sich nicht veröffentlichen, und jede Fassung nur einmal: Um eine frühere wieder zu veröffentlichen, *Bearbeiten* und als neue speichern.
 
 Gut zu wissen: Die Erklärung beschreibt, was die App tut. Mitglieder löscht sie nie von selbst: Nach der Aufbewahrungsfrist erinnert sie an archivierte Mitglieder, löschen muss der Vorstand. Archiviere deshalb, wer ausgetreten ist. Dass die Verwaltung nur aus dem Vereinsnetz oder über VPN erreichbar ist und der Server keine Zugriffsprotokolle führt, gilt für die mitgelieferte Installation; wer sie anders betreibt, ändert diese Sätze. Die Erklärung ändert sich, wenn du ein Modul ein- oder ausschaltest oder eine Einstellung änderst, die sie nennt; speichere und veröffentliche dann eine neue Fassung.
 
@@ -447,7 +476,7 @@ Mit einem API-Token kann ein Skript oder ein KI-Agent Vereinsheim über die API 
 
 *Einstellungen › Sicherung* sehen nur Konten mit der Rolle **Sicherung**.
 
-**Was eine Sicherung enthält:** die ganze Datenbank (Mitglieder, Familien, Beiträge und Beitragsläufe, Zustimmungen, Einstellungen, das Logo, Verwaltungskonten, das Prüfprotokoll) und den Dateiordner (SEPA-Dateien und andere Unterlagen, die mit dem Datenschlüssel verschlüsselt bleiben). Sie enthält **nicht** den Datenschlüssel `VH_DATA_KEY` aus der `.env` des Servers: Ohne ihn sind IBANs und verschlüsselte Dateien einer Sicherung nicht lesbar. Eine Sicherungsdatei endet auf `.vhbak`.
+**Was eine Sicherung enthält:** die ganze Datenbank (Mitglieder, Familien, Beiträge und Beitragsläufe, Zustimmungen, Einstellungen, das Logo, Verwaltungskonten, das Prüfprotokoll) und den Dateiordner (SEPA-Dateien und andere Unterlagen, die mit dem Datenschlüssel verschlüsselt bleiben, auch in der unverschlüsselten Sicherung, außer das ist ausgeschaltet, siehe *Unterlagen verschlüsselt oder nicht* unten). Sie enthält **nicht** den Datenschlüssel `VH_DATA_KEY` aus der `.env` des Servers: Ohne ihn sind IBANs und verschlüsselte Dateien einer Sicherung nicht lesbar. Eine Sicherungsdatei endet auf `.vhbak`.
 
 **Zuerst: der Sicherungsschlüssel.** Unter *Sicherungsschlüssel* eine Passphrase setzen (mindestens 12 Zeichen) oder von Vereinsheim erzeugen lassen. Ohne sie entstehen keine Sicherungen. Aufschreiben und **außerhalb des Servers** aufbewahren – im Passwortmanager oder versiegelt beim Vorstand – **zusammen mit `VH_DATA_KEY`**. Zum Zurückspielen braucht man beide. Ein späterer Schlüsselwechsel verschlüsselt frühere Sicherungen nicht neu: den alten Schlüssel aufheben, solange es sie gibt.
 
@@ -459,9 +488,9 @@ Mit einem API-Token kann ein Skript oder ein KI-Agent Vereinsheim über die API 
 - Das Repository enthält genau die Sicherungen des Server-Ordners, als Dateien unter `backups/` (große in Teilen zu 50 MB). Jede Übertragung ersetzt den Zweig `vereinsheim-backup` durch einen neuen Commit, mit Absicht (entschieden: ohne Historie): Verschlüsselte Dateien lassen sich nicht gegeneinander komprimieren, eine vollständige Historie würde jede Nacht um eine ganze Sicherung wachsen. Den Zweig nicht gegen erzwungene Übertragungen (force push) schützen. Weil eine Übertragung ersetzt, was dort liegt, hält sie an, wenn der Zweig eine Übertragung enthält, die nicht von diesem Server stammt, oder wenn es viel weniger Sicherungen gibt als bei der letzten Übertragung; prüfen, dann *Zweig ersetzen*. *Verbindung prüfen* zeigt bei SSH den Fingerabdruck des Host-Schlüssels: mit dem vergleichen, den dein Git-Anbieter veröffentlicht.
 - **Ein Repository mit Historie:** Weil jede Übertragung den Zweig ersetzt, verschwinden endgültig gelöschte Mitglieder aus dem Repository, sobald ihre Sicherungen aus dem Ordner sind. Ein Repository mit älteren Commits (andere Zweige, eine Historie von früher oder Kopien aus einem anderen Werkzeug) behält sie: dieses Repository beim Git-Anbieter löschen, ein neues, leeres anlegen und erneut übertragen. Manche Anbieter heben ersetzte Commits eine Weile auf; auch dagegen hilft ein neues Repository.
 
-**Jetzt herunterladen:** *Verschlüsselte Sicherung herunterladen* bereitet im Hintergrund eine frische Sicherung vor und lädt sie dann herunter (sie bleibt nicht auf dem Server). Unter *Unverschlüsselte Downloads* gibt es, nach dem Häkchen „Verstanden“, eine **unverschlüsselte Sicherung** (`.tar.gz` mit Datenbank und Dateien) und einen **lesbaren Export**: eine CSV-Datei je Tabelle in einer Zip-Datei, IBANs im Klartext, ohne die Dateien (SEPA-Dateien, Unterlagen), zum Weiterverwenden in einer Tabellenkalkulation oder einem anderen Programm. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein Apostroph davor, damit eine Tabellenkalkulation sie nie als Formel ausführt. Beide Dateien sind nicht verschlüsselt; jeder Download steht im Prüfprotokoll. Ein vorbereiteter Download lässt sich einmal abholen; einer, der nicht abgeholt wird, ist nach einer Stunde weg.
+**Jetzt herunterladen:** *Verschlüsselte Sicherung herunterladen* bereitet im Hintergrund eine frische Sicherung vor und lädt sie dann herunter (sie bleibt nicht auf dem Server). Unter *Unverschlüsselte Downloads* gibt es, nach dem Häkchen „Verstanden“, eine **unverschlüsselte Sicherung** (`.tar.gz` mit Datenbank und Dateien; die Unterlagen darin bleiben mit `VH_DATA_KEY` verschlüsselt, außer das ist ausgeschaltet), die **Unterlagen** (ZIP) und einen **lesbaren Export**: eine CSV-Datei je Tabelle in einer Zip-Datei, IBANs im Klartext, ohne die Dateien (SEPA-Dateien, Unterlagen), zum Weiterverwenden in einer Tabellenkalkulation oder einem anderen Programm. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein Apostroph davor, damit eine Tabellenkalkulation sie nie als Formel ausführt. Die ZIP-Datei **Unterlagen** enthält alle Unterlagen des Vereins entschlüsselt: Anträge, Kündigungen, Belege, Protokolle, Spendenbestätigungen, Qualifikationen, SEPA-Dateien und Bilder, in einem Ordner je Jahr und Art (`2026/Barkasse/2026-03-12 Beleg 0012 Bälle.pdf`), dazu eine Liste `index.csv`. Sie öffnet sich ohne Vereinsheim und ohne Schlüssel; zurückspielen lässt sie sich nicht. Eine Datei, die sich nicht lesen lässt, nennen der Hinweis und die ZIP-Datei. Auf dem Server macht `docker compose exec app python -m app.cli export-documents /data/unterlagen.zip de` dieselbe ZIP-Datei; abholen mit `docker compose cp app:/data/unterlagen.zip .`, danach dort löschen mit `docker compose exec app rm /data/unterlagen.zip`. Keiner dieser Downloads braucht einen Sicherungsschlüssel; jeder, auch der auf der Kommandozeile, steht im Prüfprotokoll. Ein vorbereiteter Download lässt sich einmal abholen; einer, der nicht abgeholt wird, ist nach einer Stunde weg.
 
-**Zurückspielen auf diesem Server:** *Zurückspielen* in der Liste, zur Bestätigung den Tag der Sicherung eingeben (und ihren Sicherungsschlüssel, falls sie mit einem früheren erstellt wurde). Vereinsheim prüft die Sicherung zuerst vollständig, sichert dann den aktuellen Stand (behalten, Art „vor dem Zurückspielen“) und ersetzt Datenbank und Dateien. Die Sicherungseinstellungen dieses Servers (Schlüssel, Zeitplan, Repository), die Einträge im Prüfprotokoll seit der Sicherung und deine eigene Anmeldung bleiben. Scheitert das Zurückspielen mittendrin, kommen die Dateien zurück an ihren Platz und die Meldung nennt die Sicherung des Stands davor. Eine Sicherung aus einem neueren Vereinsheim wird abgelehnt (erst aktualisieren), eine unverschlüsselte Datei spielt nur die Befehlszeile zurück.
+**Zurückspielen auf diesem Server:** *Zurückspielen* in der Liste, zur Bestätigung den Tag der Sicherung eingeben (und ihren Sicherungsschlüssel, falls sie mit einem früheren erstellt wurde). Vereinsheim prüft die Sicherung zuerst vollständig, sichert dann den aktuellen Stand (behalten, Art „vor dem Zurückspielen“) und ersetzt Datenbank und Dateien. Die Sicherungseinstellungen dieses Servers (Schlüssel, Zeitplan, Repository, ob Unterlagen verschlüsselt sind), die Einträge im Prüfprotokoll seit der Sicherung und deine eigene Anmeldung bleiben. Scheitert das Zurückspielen mittendrin, kommen die Dateien zurück an ihren Platz und die Meldung nennt die Sicherung des Stands davor. Eine Sicherung aus einem neueren Vereinsheim wird abgelehnt (erst aktualisieren), eine unverschlüsselte Datei spielt nur die Befehlszeile zurück.
 
 **Zurückspielen auf einem neuen Server** (nach Plattenschaden, Umzug):
 1. Vereinsheim wie üblich installieren, aber vor dem ersten Start den **alten** `VH_DATA_KEY` in die `.env` eintragen.
@@ -494,9 +523,46 @@ while True:
     if last: break
 ```
 
+**Unterlagen verschlüsselt oder nicht:** Auf einem Server liegen Anträge, Belege, Protokolle, SEPA-Dateien und Bilder mit `VH_DATA_KEY` verschlüsselt. Unter *Unterlagen auf dem Server* kann die Rolle *Sicherung* das ausschalten (Häkchen bei *Unterlagen verschlüsselt ablegen* entfernen, *Speichern*), etwa wenn die Festplatte des Servers ohnehin verschlüsselt ist und die Dateien ohne Vereinsheim lesbar sein sollen. Wer an die Festplatte des Servers, eine Kopie davon oder eine unverschlüsselte Sicherung kommt, kann sie dann lesen, auch Bankdaten und Unterschriften darin. Vorhandene Dateien werden im Hintergrund umgestellt, in beide Richtungen; die Seite zeigt, wie viele noch fehlen. Bankdaten und Passwörter in der Datenbank bleiben in jedem Fall verschlüsselt, und eine verschlüsselte Sicherung ist als Ganzes verschlüsselt. Eine fehlende oder beschädigte Datei bleibt mitgezählt; das Protokoll des Servers nennt ihre Nummer. Wer die Datenschutzerklärung aus Vereinsheim veröffentlicht, veröffentlicht sie nach einer Änderung neu, sobald keine Datei mehr umzustellen ist: Ihr Text richtet sich nach dem Schalter. Die Desktop-App hat diesen Schalter nicht, dort sind die Dateien immer verschlüsselt.
+
+**Einzelne Unterlagen ohne Vereinsheim:** Die Unterlagen im Ordner `files` (Anträge, Belege, Protokolle, SEPA-Dateien, Bilder) sind mit `VH_DATA_KEY` verschlüsselt, auch in einer Sicherung, ob diese verschlüsselt ist oder nicht, außer das ist ausgeschaltet (dann kopiert das Skript sie nur unter lesbaren Namen). Solange Vereinsheim läuft, ist *Unterlagen (ZIP)* oben der einfache Weg: entschlüsselt und mit lesbaren Namen. Ohne Vereinsheim entschlüsselt dieses Skript eine ausgepackte Sicherung (`tar -xzf backup.tar.gz`) oder eine Kopie des Datenordners; es fragt nach `VH_DATA_KEY` und schreibt sie mit Nummer und gespeichertem Namen in einen Ordner je Jahr (`2026/12 application-7-2026-03-12.pdf`):
+
+```python
+# decrypt_files.py: python decrypt_files.py <folder> <target folder>   (needs: pip install cryptography)
+import getpass, os, re, sqlite3, sys
+from pathlib import Path
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
+os.umask(0o077)  # what it writes is for you only
+source, target = Path(sys.argv[1]), Path(sys.argv[2])
+database = [p for p in (source / "db/vereinsheim.sqlite3", source / "vereinsheim.sqlite3") if p.is_file()]
+if not database:
+    sys.exit("no vereinsheim.sqlite3 in this folder")
+try:
+    keys = MultiFernet([Fernet(k.strip()) for k in getpass.getpass("VH_DATA_KEY: ").split(",") if k.strip()])
+except ValueError:
+    sys.exit("this is not a VH_DATA_KEY (44 characters)")
+good = bad = 0
+for number, name, place, encrypted in sqlite3.connect(database[0]).execute(
+        "SELECT id, name, location, encrypted FROM stored_file WHERE store = 'folder' AND location NOT LIKE '.%'"):
+    try:
+        content = (source / "files" / place).read_bytes()
+        content = keys.decrypt(content) if encrypted else content
+    except (OSError, InvalidToken):
+        print("missing, damaged or another key:", place)
+        bad += 1
+        continue
+    new = target / place[:4] / (str(number) + " " + re.sub(r"[^\w.-]+", "_", name))
+    new.parent.mkdir(parents=True, exist_ok=True)
+    new.write_bytes(content)
+    good += 1
+print(good, "files decrypted,", bad, "not")
+```
+
+Jede verschlüsselte Datei ist ein [Fernet](https://cryptography.io/en/latest/fernet/)-Token, ein offenes Format, das Bibliotheken vieler Sprachen lesen. Ohne `VH_DATA_KEY` kann sie niemand lesen, auch nicht mit dem Sicherungsschlüssel. Bei der Desktop-App steht der Schlüssel in der Datei `data.key` neben der Datenbank, und ihre verschlüsselten Sicherungen enthalten ihn in `manifest.json` (`data_key`).
+
 ### Docs
 
-*Einstellungen › Docs* (nur Vorstand) verbindet **Docs**, die eigene Dokumentenablage des Vereins. Das ist freiwillig: Ohne Docs arbeitet Vereinsheim wie bisher.
+*Einstellungen › Docs* (nur Vorstand) verbindet **Docs**, die eigene Dokumentenablage des Vereins. Das ist freiwillig: Ohne Docs arbeitet Vereinsheim wie bisher. Die Desktop-App nutzt es nicht.
 
 **Was es tut.** Vereinsheim legt lesbare Kopien der Arten von Unterlagen, die du auswählst, in Docs ab. Docs liest ihren Text, und so lassen sie sich hier unter *Verein › Unterlagen* durchsuchen. Das Original bleibt in Vereinsheim; die Kopie folgt ihm: Wird eine Unterlage ersetzt, wird auch die Kopie ersetzt, wird sie gelöscht, geht auch die Kopie.
 
@@ -764,6 +830,10 @@ Am Handy öffnet der Übungsleiter den Link einmal und legt die Seite auf den St
 - **Statistik:** die eigenen Einheiten und Stunden je Monat und je Gruppe, wie oft jedes Mitglied der heutigen Liste da war, gezählt ab dem Tag, an dem der Übungsleiter die Gruppe übernahm.
 - **Website:** wenn die Person für die Website schreibt (siehe *Homepage › Übungsleiter schreiben mit*).
 
+### Ein Training vorab absagen
+
+Ist das Modul *Mitgliederbereich* an, sehen Mitglieder und Eltern dort die nächsten Trainings und tippen bis zum Beginn auf *Kann nicht kommen*; bis dahin lässt es sich auch zurücknehmen. Nach einem Grund wird nicht gefragt. In der Liste des Übungsleiters und im Monat steht dann **kommt nicht** bei der Person, und *Alle übrigen anwesend* trägt sie als entschuldigt ein. Eine Absage ist noch keine Anwesenheit: Wer da war, trägt weiter der Übungsleiter ein. Unter *Anwesenheit › Einstellungen* lässt sich das abschalten. Absagen werden 90 Tage nach dem Training gelöscht.
+
 ### Monat, Korrekturen und Export
 
 *Anwesenheit › Monat*: Gruppe und Monat wählen. Die Tabelle zeigt Personen mal Einheiten (✓ anwesend, e entschuldigt, ✗ gefehlt, · an dem Tag nicht in der Gruppe) mit Summen; *Excel* und *CSV* laden sie herunter. Eine Einheit antippen, um sie an jedem Tag zu korrigieren, Zeiten oder Ort zu ändern, sie abzusagen oder doch stattfinden zu lassen; *Einheit hinzufügen* legt eine einzelne an. Wird eine erfasste Einheit gelöscht, erscheint eine geplante wieder als geplant.
@@ -802,7 +872,7 @@ Das Modul *Handkasse* (Einstellungen › Module, anfangs ausgeschaltet) führt e
 
 *Handkasse › Kassenbuch*, fürs Handy gemacht: *Ausgabe* oder *Einnahme* wählen, Betrag und Zweck eintippen, Kategorie wählen, den Beleg fotografieren (oder ein PDF wählen) und *buchen*. Das Datum ist heute, wenn du es nicht änderst.
 
-- **Belege:** Ein Beleg ist freiwillig, aber jede Buchung ohne Beleg (auch eine Einnahme) wird markiert und in der Auswertung gezählt. Fotos werden auf dem Server neu erzeugt (kleiner, richtig herum, ohne Ort und Kameradaten); PDFs bleiben, wie sie sind, und werden nur als schlichtes Dokument angenommen: ohne Passwort, höchstens 50 Seiten, ohne Skripte, Aktionen oder angehängte Dateien. Höchstens 10 MB. Belege werden verschlüsselt abgelegt. Ein später abgegebener Beleg: Buchung antippen, *Beleg hinzufügen*. Ein falsches Foto lässt sich am Tag des Buchens ersetzen (*Anderer Beleg …*); danach bleibt ein Beleg, und entfernt wird er nie.
+- **Belege:** Ein Beleg ist freiwillig, aber jede Buchung ohne Beleg (auch eine Einnahme) wird markiert und in der Auswertung gezählt. Fotos werden auf dem Server neu erzeugt (kleiner, richtig herum, ohne Ort und Kameradaten); PDFs bleiben, wie sie sind, und werden nur als schlichtes Dokument angenommen: ohne Passwort, höchstens 50 Seiten, ohne Skripte, Aktionen oder angehängte Dateien. Höchstens 10 MB. Belege werden verschlüsselt abgelegt, außer das ist unter *Einstellungen › Sicherung* ausgeschaltet. Ein später abgegebener Beleg: Buchung antippen, *Beleg hinzufügen*. Ein falsches Foto lässt sich am Tag des Buchens ersetzen (*Anderer Beleg …*); danach bleibt ein Beleg, und entfernt wird er nie.
 - **In andere Kasse:** *In andere Kasse* bucht den Betrag aus dieser Kasse aus und in die andere ein, miteinander verbunden. Die Kassenführung bewegt Geld nur zwischen Kassen, die sie führt; anderswohin bewegen es Vorstand oder Kasse.
 - **Bank:** Bargeld, das auf das Vereinskonto eingezahlt oder davon abgehoben wird, unter *Zur oder von der Bank* buchen.
 - Die Liste zeigt den Monat (oder das ganze Jahr) mit dem Bestand davor und danach und dem **laufenden Bestand** nach jeder Buchung; eine Buchung antippen für ihre Aktionen. Darunter erstellen *Kassenbuch als PDF* und *Kassenbuch als Excel* das Buch dieser Kasse für den gewählten Zeitraum (auch die Kassenführung, für ihre eigenen Kassen).
@@ -883,7 +953,7 @@ Das Modul *Übungsleiter-Abrechnung* (Einstellungen › Module, anfangs aus) bez
 - Je Person wählen, welche Pauschale gilt (oder *Keine Pauschale*, etwa wenn der Verein über einen Minijob zahlt). Die Liste zeigt, was abgeschlossene Abrechnungen im Jahr gezahlt haben, was Entwürfe planen und was frei ist, mit einem Balken; ein Entwurf warnt ab dem Anteil unter *Einstellungen* (Vorgabe 90 %) und wenn er die Pauschale überschreiten würde.
 - Das Jahr einer Zahlung ist das Jahr des Zahltags. Endet der Zeitraum in einem anderen Jahr als der Zahltag (Dezember, im Januar gezahlt), lässt sich unter *Zählt für die Pauschale von* das Jahr wählen; Zahlen und Hinweise folgen der Wahl, bevor etwas angekreuzt wird. Welches Jahr richtig ist, bitte mit der Steuerberatung klären.
 - Die vorgegebenen Beträge sind deutsches Steuerrecht; Vereine anderswo tragen eigene oder keine ein.
-- **Erklärung:** Die Pauschale gilt einmal im Jahr für alle solchen Tätigkeiten zusammen, darum lassen Vereine jede Person erklären, dass sie sie nicht anderswo in Anspruch nimmt. *Erklärung erfassen* hält den Tag, eine Notiz und, freiwillig, das unterschriebene Blatt fest (Foto oder PDF, verschlüsselt gespeichert). Sobald eine abgeschlossene Abrechnung unter der Pauschale dieses Jahres gezahlt hat, ist die Erklärung ihr Beleg und lässt sich nicht mehr entfernen.
+- **Erklärung:** Die Pauschale gilt einmal im Jahr für alle solchen Tätigkeiten zusammen, darum lassen Vereine jede Person erklären, dass sie sie nicht anderswo in Anspruch nimmt. *Erklärung erfassen* hält den Tag, eine Notiz und, freiwillig, das unterschriebene Blatt fest (Foto oder PDF, verschlüsselt gespeichert, außer das ist ausgeschaltet). Sobald eine abgeschlossene Abrechnung unter der Pauschale dieses Jahres gezahlt hat, ist die Erklärung ihr Beleg und lässt sich nicht mehr entfernen.
 
 ### Auf dem Übungsleiter-Link
 
@@ -998,6 +1068,38 @@ Im Übungsleiter-Link listet der Reiter *Training* die Einheiten der Gruppen, di
 - Notizen, Rückmeldungen und Kommentare bleiben, bis ihr Plan gelöscht wird: besser nichts über Verletzungen oder andere private Dinge einer Person schreiben.
 - Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
 
+## Sportabzeichen
+
+Das Modul *Sportabzeichen* (Einstellungen › Module, anfangs aus) begleitet Mitglieder zum **Deutschen Sportabzeichen**: wer dieses Jahr was geschafft hat, was noch fehlt und wie viele Abzeichen der Verein je Jahr vergeben hat. Prüfkarte, Leistungstabellen und die Bestätigung bleiben beim Sportbund und seinen Prüferinnen und Prüfern.
+
+### So funktioniert das Abzeichen
+
+- Es gibt vier Bereiche: **Ausdauer, Kraft, Schnelligkeit und Koordination**. Je Bereich reicht eine Übung. Die offizielle Leistungstabelle für Alter und Geschlecht sagt, ob ein Ergebnis Bronze (1 Punkt), Silber (2) oder Gold (3) ist.
+- Jeder Bereich braucht mindestens einen Punkt. Zusammen sind 4 bis 7 Punkte Bronze, 8 bis 10 Silber, 11 und 12 Gold.
+- Dazu kommt ein **Schwimmnachweis**. Bei Kindern gilt er bis Ende des Jahres, in dem sie 17 werden, bei Erwachsenen für sein Jahr und die vier danach. Beim ersten Abzeichen muss er aus demselben Jahr sein.
+- Möglich ist es ab dem Kalenderjahr, in dem jemand 6 wird. Es zählt das Alter, das in dem Jahr erreicht wird.
+
+### Eintragen
+
+*Sportabzeichen › Personen* zeigt alle mit einem Eintrag in dem Jahr oder eine ganze Gruppe. Ein Klick auf einen Namen öffnet die Person; *Person hinzufügen* findet alle anderen.
+
+- *Ergebnis eintragen*: Bereich, Übung (die offiziellen werden vorgeschlagen, freier Text geht auch), das Ergebnis so, wie es notiert wurde, und wofür es reicht. Die Leistungstabellen sind nicht in der App: Das Ergebnis dort nachsehen. Mehrere Versuche sind möglich, der beste je Bereich zählt; *reicht noch nicht* hält einen Versuch ohne Punkte fest.
+- *Schwimmen eintragen*: der Tag und womit es nachgewiesen wurde.
+- *Abzeichen eintragen*: sobald die Prüfkarte bestätigt ist. Auch Abzeichen früherer Jahre, selbst aus anderen Vereinen, lassen sich mit ihrem Jahr eintragen, damit die Zahl stimmt.
+
+**Übungsleiter** tragen im Übungsleiter-Link unter *Sportabzeichen* Ergebnisse und Schwimmen für die Gruppen ein, die sie heute leiten, für dieses und das letzte Jahr. Abzeichen tragen nur der Vorstand und die Rolle *Mitglieder* ein. Die Einstellung *Übungsleiter tragen … ein* schaltet den Teil der Übungsleiter ab.
+
+### Was Mitglieder sehen
+
+Im Mitgliederbereich erscheint der Reiter *Sportabzeichen*, sobald es einen Eintrag gibt: die Punkte je Bereich, was bis zum nächsten Abzeichen fehlt, wie lange das Schwimmen gilt und frühere Abzeichen. Eltern sehen das für ihre Kinder unter 18. Andere Personen sieht niemand, und veröffentlicht wird nichts.
+
+### Gut zu wissen
+
+- Nur Personen eintragen, die mitmachen möchten.
+- Übungsleiter sehen Stand und Alter aller Personen ihrer Gruppen, weil sich die Anforderungen nach dem Alter richten.
+- Archivierte Mitglieder bleiben, wie sie sind, und sind hier ausgeblendet; wird ein Mitglied endgültig gelöscht, gehen Ergebnisse, Nachweise und Abzeichen mit.
+- Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
+
 ## Spenden
 
 Das Modul *Spenden* (Einstellungen › Module, anfangs aus) hält fest, wer dem Verein was gegeben hat, und stellt die Zuwendungsbestätigungen aus, die Spender für die Steuererklärung brauchen (nach den amtlichen Mustern des Bundesfinanzministeriums). **Vorstand** und **Kasse** arbeiten damit. Die Bestätigungen sind deutsche Steuervordrucke: Sie werden in jeder Sprache der App auf Deutsch gedruckt und nur in Euro (ein Verein in anderer Währung kann Spenden erfassen, aber keine Bestätigungen ausstellen). Keine Steuerberatung; im Zweifel den Steuerberater fragen.
@@ -1033,7 +1135,7 @@ Eine Spende, die eine Bestätigung bescheinigt, lässt sich weder ändern noch l
 - **Eine Spende:** *Bestätigung ausstellen* in der Liste (Geld, Sachzuwendung, Aufwandsverzicht). Die Seite fragt vor dem Ausstellen nach: Die Nummer ist endgültig vergeben, eine Bestätigung lässt sich nur stornieren.
 - **Ein Jahr eines Spenders:** *Ohne Bestätigung im Jahr …* listet die Spender, deren Geldzuwendungen und Aufwandsverzichte des Jahres noch keine Bestätigung haben; *Sammelbestätigung* bescheinigt alle auf einer Bestätigung mit einer Anlage, die jede Zuwendung mit Tag, Betrag und Verzicht ja/nein aufführt. Eine Sammelbestätigung umfasst genau ein Kalenderjahr (eine Spende vom 31. Dezember kommt auf die Bestätigung dieses Jahres, eine vom 1. Januar auf die des nächsten). Wird sie noch im selben Jahr ausgestellt, reicht ihr Zeitraum vom 1. Januar bis zum Tag der Ausstellung; eine spätere desselben Jahres beginnt wieder am 1. Januar und enthält nur die noch nicht bestätigten Spenden. Sachzuwendungen bekommen immer eine eigene Bestätigung.
 
-Bestätigungen werden **je Ausstellungsjahr lückenlos nummeriert** („2026-0001“). Jede wird einmal aus den Angaben dieses Augenblicks erstellt und als Doppel des Vereins **abgelegt** (verschlüsselt), das der Verein aufbewahren muss (§ 50 Abs. 7 EStDV); *Doppel des Vereins (PDF)* holt es. Die Texte folgen wörtlich den amtlichen Mustern; gedruckt werden nur die zutreffenden Passagen (die Art des Bescheids, die Herkunft einer Sachzuwendung). Eine Spende wird **nur einmal** bestätigt: Solange eine Bestätigung gilt, wird eine zweite dafür abgelehnt (auch von der Datenbank).
+Bestätigungen werden **je Ausstellungsjahr lückenlos nummeriert** („2026-0001“). Jede wird einmal aus den Angaben dieses Augenblicks erstellt und als Doppel des Vereins **abgelegt** (verschlüsselt, außer das ist ausgeschaltet), das der Verein aufbewahren muss (§ 50 Abs. 7 EStDV); *Doppel des Vereins (PDF)* holt es. Die Texte folgen wörtlich den amtlichen Mustern; gedruckt werden nur die zutreffenden Passagen (die Art des Bescheids, die Herkunft einer Sachzuwendung). Eine Spende wird **nur einmal** bestätigt: Solange eine Bestätigung gilt, wird eine zweite dafür abgelehnt (auch von der Datenbank).
 
 Eine Bestätigung trägt Logo, Farbe, Fußzeilen-Spalten und Seitenzahlen des Briefkopfs (*Einstellungen › Briefkopf*); über dem Titel steht der Aussteller aus den Einstellungen der Spenden, und die Fußzeile nennt die Bestätigung statt der eigenen Fußzeile des Vereins. Eine amtliche Bestätigung darf höchstens **eine DIN-A4-Seite** lang sein und auf der Vorderseite weder Danksagung noch Werbung tragen: Solche Texte gehören nicht in die Fußzeilen-Spalten. Lange Texte werden kleiner gesetzt, dann entfallen die Fußzeilen-Spalten; passt es immer noch nicht, wird das Ausstellen abgelehnt, bis Zwecke, Bezeichnung oder Anschrift kürzer sind.
 
@@ -1128,7 +1230,7 @@ Das Modul *Versammlungen* (Einstellungen › Module, anfangs aus) führt die Sit
 
 *Versammlungen › Gremien und Ämter › Neues Gremium*: Name, Art, Bereich und die Regeln der Satzung:
 
-- **Wer stimmt ab:** die Mitglieder des Vereins, die Mitglieder eines Bereichs oder die Inhaber der Ämter des Gremiums (der Vorstand). Dazu: **ab Alter** und **bis Alter** (am Tag der Sitzung: Wer an dem Tag 18 wird, stimmt ab; eine neue Mitgliederversammlung beginnt mit 18, andere Gremien mit 16, leer heißt ohne Grenze), **Monate Mitgliedschaft**, **nur aktive Mitglieder** (am Tag in einer Gruppe). Mitglieder ohne Geburtstag gelten als alt genug; die Einladung sagt, wie viele. Mitglieder, deren Mitgliedschaft am Tag ruht, stimmen nicht ab und werden nicht eingeladen, außer *Auch Mitglieder mit ruhender Mitgliedschaft stimmen ab* ist angekreuzt; bitte mit der Satzung vergleichen.
+- **Wer stimmt ab:** die Mitglieder des Vereins, die Mitglieder eines Bereichs oder die Inhaber der Ämter des Gremiums (der Vorstand). Dazu: **ab Alter** und **bis Alter** (am Tag der Sitzung: Wer an dem Tag 18 wird, stimmt ab; eine neue Mitgliederversammlung beginnt mit 18, andere Gremien mit 16, leer heißt ohne Grenze), **Monate Mitgliedschaft**, **nur aktive Mitglieder** (am Tag in einer Gruppe). Mitglieder ohne Geburtstag gelten als alt genug; die Einladung sagt, wie viele. Mitglieder, deren Mitgliedschaft am Tag ruht, werden wie die anderen eingeladen, stimmen aber nicht ab (die Einladung sagt es ihnen; wird das Ruhen nach dem Einladen eingetragen oder beendet, schickt *Noch Fehlende einladen* ihnen die richtige), außer *Auch Mitglieder mit ruhender Mitgliedschaft stimmen ab* ist angekreuzt; bitte mit der Satzung vergleichen. Wer kommt, wird als Gast eingetragen.
 - **Minderjährige:** nicht eingeladen, **Erziehungsberechtigte mit eingeladen** (eine Kopie an die Erziehungsberechtigten von Mitgliedern unter 18, ohne eigene Stimme) oder **Erziehungsberechtigte stimmen für sie** (Mitglieder unter dem Alter stimmen über einen Erziehungsberechtigten ab; die Erziehungsberechtigten bekommen die Einladung). Erziehungsberechtigte sind die Kontakte des Mitglieds der Art *Erziehungsberechtigte(r)*, die Vereinsnachrichten bekommen.
 - **Einladung:** Tage der Frist, Formen (E-Mail, Brief, Website), die Frist für Anträge in Tagen vor der Sitzung.
 - **Vollmachten** erlaubt und wie viele ein anwesendes Mitglied tragen darf; **Beschlussfähigkeit** (keine, eine Zahl Anwesender oder Prozent der Stimmberechtigten, aufgerundet); ob **Enthaltungen** als abgegebene Stimmen **zählen** (meist nicht); ob die Sitzungen in den **Kalender** der Website kommen (Mitglieder- und Abteilungsversammlungen ja, Vorstand nein).
@@ -1221,7 +1323,7 @@ Das Modul *Qualifikationen* (Einstellungen › Module, anfangs aus) hält die Li
 
 *Qualifikationen › Übersicht* zeigt die heutige Übungsleitung und Helfer und alle mit einer Qualifikation, jeweils mit Ampel: **grün** in Ordnung, **gelb** ab den Tagen im Voraus (Einstellung, 60) vor dem letzten gültigen Tag bis zu diesem Tag, **rot** ab dem Tag danach oder wenn ein Nachweis fehlt. Eine Person antippen oder für jemand Neues *Person suchen*.
 
-- *Qualifikation hinzufügen*: Art, erworben am, Nummer, ausgestellt von, geleistete Fortbildungsstunden, eine Notiz und ein **Scan** (Foto oder PDF; Fotos werden ohne Metadaten neu erzeugt, PDFs streng geprüft und unverändert behalten; verschlüsselt gespeichert, jeder Abruf im Prüfprotokoll). *Gültig bis* ergibt sich aus der Art: erworben am 1. März 2024 für vier Jahre gilt bis 29. Februar 2028 (bis zum Vortag; der Tag auf der Karte lässt sich auch eintragen).
+- *Qualifikation hinzufügen*: Art, erworben am, Nummer, ausgestellt von, geleistete Fortbildungsstunden, eine Notiz und ein **Scan** (Foto oder PDF; Fotos werden ohne Metadaten neu erzeugt, PDFs streng geprüft und unverändert behalten; verschlüsselt gespeichert, außer das ist ausgeschaltet, jeder Abruf im Prüfprotokoll). *Gültig bis* ergibt sich aus der Art: erworben am 1. März 2024 für vier Jahre gilt bis 29. Februar 2028 (bis zum Vortag; der Tag auf der Karte lässt sich auch eintragen).
 - *Verlängern*: ein neuer Eintrag ab dem Tag der Verlängerung. **Rechtzeitig** verlängert (am oder vor dem letzten gültigen Tag), läuft die neue Gültigkeit ab dem bisherigen Ende weiter, es geht nichts verloren (eine Trainerlizenz endet höchstens ihre Jahre und 92 Tage nach der Verlängerung, mehr lässt der DOSB nicht zu); **zu spät** zählt sie ab dem Tag der Verlängerung. Die frühere bleibt als Verlauf. Wird eine Verlängerung gelöscht, gilt wieder die frühere. *Frühere* zeigt den Verlauf; auch dort lassen sich Einträge ändern und löschen; die Art bleibt innerhalb eines Verlaufs gleich, und seine Tage bleiben in der Reihenfolge.
 
 ### Erweitertes Führungszeugnis
@@ -1249,15 +1351,24 @@ Mit dem Modul *Nachrichten* und einem Mailserver schickt der tägliche Lauf jede
 
 ## Mitgliederbereich
 
-Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden sich Mitglieder und Eltern auf der öffentlichen Seite des Vereins unter `/my` an. Sie sehen ihre eigenen Daten, die ihrer Kinder und die Termine des Vereins, auch die nur für Mitglieder. Ändern lässt sich dort nichts; Bankdaten, Beiträge und Notizen erscheinen nicht. Jede öffentliche Seite führt dann unten zum Mitgliederbereich.
+Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden sich Mitglieder und Eltern auf der öffentlichen Seite des Vereins unter `/my` an. Sie sehen ihre eigenen Daten, die ihrer Kinder und die Termine des Vereins, auch die nur für Mitglieder. Eintragen lässt sich dort nur, dass jemand nicht zu einem Training kommt; Bankdaten, Beiträge und Notizen erscheinen nicht. Jede öffentliche Seite führt dann unten zum Mitgliederbereich.
 
 ### Wer was sieht
 
 - **Mitglieder** ab einem einstellbaren Alter (Vorgabe 14 Jahre) sehen ihre eigenen Daten.
-- **Eltern** sehen die Daten ihrer Kinder **unter 18**. Eltern sind die Kontaktpersonen der Art *Erziehungsberechtigt* auf der Mitgliedsseite des Kindes und das Mitglied, das für die Familie zahlt. Wer mit gleichem Namen und gleicher E-Mail-Adresse (oder in derselben Familie) bei mehreren Kindern steht, hat einen Zugang für alle. Wer selbst Mitglied ist, hat einen Zugang für sich und die Kinder, wenn an beiden Stellen dieselbe E-Mail-Adresse steht; der Name allein zählt nicht, weil Vater und Sohn gleich heißen können.
+- **Eltern** sehen die Daten ihrer Kinder **unter 18**. Eltern sind die Kontaktpersonen der Art *Erziehungsberechtigt* auf der Mitgliedsseite des Kindes und das Mitglied, das für die Familie zahlt. Wer mit gleichem Namen und gleicher E-Mail-Adresse (oder in derselben Familie) bei mehreren Kindern steht, hat einen Zugang für alle. Wer selbst Mitglied ist, hat einen Zugang für sich und die Kinder, wenn an beiden Stellen dieselbe E-Mail-Adresse steht und man mindestens 16 Jahre älter ist als das Kind; der Name allein zählt nicht, weil Vater und Sohn gleich heißen können. Wird der Name eines Elternteils berichtigt oder ändert er sich durch Heirat, bleibt der Zugang, solange Vorname, E-Mail-Adresse und Kind gleich bleiben.
 - Von anderen Kontaktpersonen des Kindes sehen Eltern nur Name und Beziehung, nicht Telefon und E-Mail: Eltern leben manchmal getrennt.
 - Ein Kind ohne Geburtstag wird Eltern nicht gezeigt: bitte den Geburtstag eintragen.
 - Das alles wird jedes Mal neu bestimmt: Am 18. Geburtstag des Kindes, wenn eine Kontaktperson entfernt wird oder wenn eine Mitgliedschaft endet, endet der Zugang von selbst.
+
+### Training, Ergebnisse, Sportabzeichen
+
+Weitere Reiter erscheinen von selbst, wenn ihr Modul an ist und es für eine Person etwas zu zeigen gibt. Jeder zeigt nur diese Person, nie andere.
+
+- **Training** (Modul *Anwesenheitslisten*): die Trainings der eigenen Gruppen in den nächsten vier Wochen mit Ausfällen und Ferien, *Kann nicht kommen* bis zum Beginn, die letzten vier Wochen mit dem, was der Übungsleiter eingetragen hat, und wie oft jemand dieses und letztes Jahr dabei war. Das nächste Training steht auch auf der Startseite. Notizen zu einer Einheit sind nie zu sehen.
+- **Trainingsplan** (Modul *Trainingsplan*): Unter *Training* öffnet *Plan ansehen* den Plan eines Trainings, und zwar nur Pläne, die ein Übungsleiter oder der Vorstand mit *Teilnehmende dürfen diesen Plan im Mitgliederbereich sehen* freigegeben hat. Zu sehen sind Teile und Übungen, nie Notizen, Bewertungen oder Rückmeldungen.
+- **Wettkämpfe**: kommende Starts, Bestleistungen, alle Ergebnisse und ab zwei Ergebnissen in einer Disziplin eine Linie, die den Verlauf zeigt. Startgelder und Notizen sind nie zu sehen.
+- **Sportabzeichen**: siehe Kapitel *Sportabzeichen*.
 
 ### Wege zur Anmeldung
 
@@ -1265,7 +1376,7 @@ Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden
 
 - **Persönlicher Link:** öffnet den Bereich ohne Passwort, immer wieder, so viele Tage wie eingestellt (365). Gut für alle, die kein Passwort möchten. Wer den Link hat, sieht die Daten; er gehört nur in die Hände der Person.
 - **Passwort:** Nach der ersten Anmeldung wählen Mitglieder unter *Zugang* selbst Anmeldename und Passwort. Ohne persönliche Links enthält die Einladung dafür einen einmaligen Link.
-- **Anmelde-Link per E-Mail:** Mit dem Modul *Nachrichten*, einem E-Mail-Konto und der öffentlichen Adresse des Vereins schickt die Anmeldeseite auch einen Link, der einmal und eine Stunde lang gilt, an die Adresse, die der Verein hat. So geht es auch nach einem vergessenen Passwort weiter. Anfangs darf ihn jeder anfordern, dessen Adresse der Verein hat; abgeschaltet kommen nur Eingeladene hinein. Die Seite verrät nie, ob eine Adresse bekannt ist.
+- **Anmelde-Link per E-Mail:** Mit dem Modul *Nachrichten*, einem E-Mail-Konto und der öffentlichen Adresse des Vereins schickt die Anmeldeseite auch einen Link, der einmal und eine Stunde lang gilt, an die Adresse, die der Verein hat. So geht es auch nach einem vergessenen Passwort weiter. Anfangs darf ihn jeder anfordern, dessen Adresse der Verein hat; abgeschaltet nur noch, wer eingeladen wurde, einen Link bekommen hat oder den Bereich schon nutzt. Nach 20 solchen E-Mails an eine Adresse an einem Tag gibt es nur noch eine je Stunde. Die Seite verrät nie, ob eine Adresse bekannt ist.
 
 ### Einladungen, Links, Sperren
 
@@ -1273,6 +1384,6 @@ Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden
 
 - *Alle ohne Zugang einladen* schickt jeder Person eine E-Mail mit ihrem eigenen Link; *Einladen* macht es für eine. Links, die jemand schon hat, gelten weiter.
 - *Link erstellen* zeigt einen Link einmal, zum Ausdrucken oder selbst Verschicken. Bisherige Links funktionieren dann nicht mehr, alle Geräte werden abgemeldet, und ein gewähltes Passwort gilt nicht mehr: Das ist der Weg, wenn ein Link in falsche Hände geraten ist.
-- *Sperren* meldet alle Geräte ab und beendet Link und Passwort; auch ein neuer Link lässt sich nicht anfordern. *Wieder erlauben* hebt das auf; die Person braucht dann einen neuen Link.
+- *Sperren* meldet alle Geräte ab und beendet Link und Passwort; auch ein neuer Link lässt sich nicht anfordern. *Wieder erlauben* hebt das auf; die Person braucht dann einen neuen Link. Eine Sperre bleibt, auch wenn ein Mitglied archiviert wird und zurückkommt.
 
 Vorstand und die Rolle *Mitgliederverwaltung* verwalten den Bereich. Wer archiviert oder gelöscht wird, verliert den Zugang; ein Zugang, der seit 90 Tagen nichts mehr zeigt, wird entfernt. Nach fünf falschen Passwörtern von einem Anschluss wartet die Anmeldung bis zu 15 Minuten; der Link per E-Mail geht währenddessen weiter.

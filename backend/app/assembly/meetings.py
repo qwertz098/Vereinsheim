@@ -586,7 +586,7 @@ def assembly_attachment_add(ctx: Context, p: AttachmentIn) -> MeetingFull:
             >= MAX_ATTACHMENTS:
         raise CommandError("asm_too_many_files", 409, MAX_ATTACHMENTS)
     paper = filecheck.parse(p.file, p.name, "attachment")
-    stored = filestore.store().save(s, paper.name, paper.media_type, paper.data, True, f"asm_meeting:{m.id}")
+    stored = filestore.store().save(s, paper.name, paper.media_type, paper.data, f"asm_meeting:{m.id}")
     s.add(AsmAttachment(meeting_id=m.id, item_id=p.item_id, file_id=stored.id, name=paper.name))
     s.flush()
     return full(s, m)
@@ -689,6 +689,7 @@ class InvitePreview(Out):
     voters: int  # entitled to vote
     through_guardian: int  # of them minors voting through a guardian
     copies: int  # members whose guardians get a copy (no vote)
+    resting: int  # invited without a vote: their membership rests on the day
     emails: int  # invitations that go by e-mail
     letters: int  # by post (no e-mail address, or post chosen)
     letters_without_address: int  # of them members without a street or town
@@ -731,12 +732,13 @@ def people_for(x: Member, right: str, guardians: list[core.Guardian], lang: str)
 
 def plan(s: Session, m: AsmMeeting, b: AsmBody, forms: list[str], lang: str) -> tuple[list[Planned], list[Planned],
                                                                                        int, core.Circle]:
-    """Who gets which invitation (`people_for` everyone entitled, and copies); a guardian without an e-mail address
-    gets a letter at the minor's address. Returns (e-mails, letters, reached neither way, the circle)."""
+    """Who gets which invitation (`people_for` everyone entitled, those whose membership rests, and copies); a guardian
+    without an e-mail address gets a letter at the minor's address. Returns (e-mails, letters, reached neither
+    way, the circle)."""
     c = core.circle(s, b, m.day)
-    members = members_of(s, [v.member_id for v in c.voters + c.copies])
+    members = members_of(s, [v.member_id for v in c.voters + c.resting + c.copies])
     mail, post, none = [], [], 0
-    for v in c.voters + c.copies:
+    for v in c.voters + c.resting + c.copies:
         for x in people_for(members[v.member_id], v.right, v.guardians, lang):
             if "email" in forms and x.email:
                 mail.append(x)
@@ -752,7 +754,8 @@ def members_of(s: Session, ids: Iterable[int | None]) -> dict[int, Member]:
 
 
 @command("assembly_invite_preview", "Before inviting: the latest day per form, whether it is late, how many are "
-         "entitled (minors through guardians), how many get an e-mail or a letter, and who is reached neither way.",
+         "entitled (minors through guardians) and how many are invited without a vote (their membership rests), how "
+         "many get an e-mail or a letter, and who is reached neither way.",
          input=ById, output=InvitePreview, method="GET", path="/assembly/meetings/{id}/invite", tag=TAG)
 def assembly_invite_preview(ctx: Context, p: ById) -> InvitePreview:
     s = core.require(ctx)
@@ -771,6 +774,7 @@ def assembly_invite_preview(ctx: Context, p: ById) -> InvitePreview:
                          latest=latest.isoformat() if latest else None, today=today().isoformat(),
                          late=latest is not None and today() > latest, voters=len(c.voters),
                          through_guardian=sum(1 for v in c.voters if v.right == "guardian"), copies=len(c.copies),
+                         resting=len(c.resting),
                          emails=len(mail), letters=len(post), letters_without_address=no_address,
                          without=none, no_birth_date=c.no_birth_date,
                          excluded=c.excluded, invited=invited,
@@ -782,7 +786,8 @@ def assembly_invite_preview(ctx: Context, p: ById) -> InvitePreview:
 class InviteIn(In):
     id: int
     late_ok: bool = False  # invite although the latest day has passed (the meeting may be contestable)
-    again: bool = False  # invite those not reached yet (members who joined since, new guardians, failed e-mails)
+    again: bool = False  # invite those not reached yet (members who joined since, new guardians, failed e-mails) or
+    # whose vote changed since, because a membership rests now or no longer
 
 
 class InviteOut(Out):
@@ -797,8 +802,9 @@ class InviteOut(Out):
 @command("assembly_invite", "Invite to the meeting in the body's forms: e-mails through the outbox (kind \"duty\": "
          "also to those who opted out of information; each their own text with the agenda and the invitation as PDF), "
          "letters to print for the others, the date on the website. Refused after the latest day unless late_ok. "
-         "again invites those missing: joined since, or their e-mail failed (a letter, or a corrected address). "
-         "Needs the right to send messages for e-mails.", input=InviteIn, output=InviteOut, method="POST",
+         "again invites those missing: joined since, or their e-mail failed (a letter, or a corrected address), or "
+         "their membership rests now or no longer (the invitation says whether they vote). Needs the right to send "
+         "messages for e-mails.", input=InviteIn, output=InviteOut, method="POST",
          path="/assembly/meetings/{id}/invite", tag=TAG)
 def assembly_invite(ctx: Context, p: InviteIn) -> InviteOut:
     s = core.require(ctx)
@@ -819,20 +825,21 @@ def assembly_invite(ctx: Context, p: InviteIn) -> InviteOut:
         raise CommandError("asm_late", 409, latest.isoformat())
     if date.fromisoformat(m.day) < today():
         raise CommandError("asm_meeting_past", 409)
-    planned_mail, planned_post, none, _ = plan(s, m, b, forms, ctx.lang)
+    planned_mail, planned_post, none, circle = plan(s, m, b, forms, ctx.lang)
     done = {(i.member_id, i.contact_id): i for i in s.scalars(select(AsmInvitation).where(
         AsmInvitation.meeting_id == m.id, AsmInvitation.replaced_day.is_(None)))
         if i.contact_id is not None or not i.guardian}  # a guardian deleted since: the member is not invited
     bad = _undelivered(s, list(done.values()))
+    resting = {v.member_id for v in circle.resting}
     mail: list[tuple[Planned, AsmInvitation | None]] = []
     post: list[tuple[Planned, AsmInvitation | None]] = []
     for x, by_post in [(x, False) for x in planned_mail] + [(x, True) for x in planned_post]:
         inv = done.get((x.member_id, x.contact_id))
-        if inv is not None and inv.id not in bad:
-            continue
-        to_same = inv is not None and x.email.lower() == bad[inv.id].lower()
+        if inv is not None and inv.id not in bad and inv.resting == (x.member_id in resting):
+            continue  # reached, and what the invitation said about the vote still holds
+        to_same = inv is not None and inv.id in bad and x.email.lower() == bad[inv.id].lower()
         (post if by_post or (to_same and "post" in forms) else mail).append((x, inv))
-    failed = sum(1 for _, inv in mail + post if inv is not None)
+    failed = sum(1 for _, inv in mail + post if inv is not None and inv.id in bad)
     cfg = messages.sending_settings(s)
     if mail:
         if ctx.rights is not None and "messages" not in ctx.rights:
@@ -850,7 +857,8 @@ def assembly_invite(ctx: Context, p: InviteIn) -> InviteOut:
             inv = AsmInvitation(meeting_id=m.id, member_id=x.member_id, contact_id=x.contact_id, name=x.name,
                                 guardian=x.guardian)
             s.add(inv)
-        inv.channel, inv.made_on = channel, day
+        inv.channel, inv.made_on, inv.printed_at = channel, day, None
+        inv.resting = x.member_id in resting
         return inv
 
     if mail:

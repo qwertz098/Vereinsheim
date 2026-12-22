@@ -11,6 +11,7 @@ import { useAction } from "../../composables";
 import { can } from "../../session";
 import type { Contacts, Department, Group, Structure } from "../../types";
 
+defineProps<{ embedded?: boolean }>(); // inside a guided procedure, which has its own heading
 const { t } = useI18n();
 const structure = ref<Structure | null>(null);
 const club = ref<Contacts | null>(null);
@@ -76,8 +77,10 @@ onMounted(() => run(load));
 </script>
 
 <template>
-  <h1>{{ t("nav.structure") }}</h1>
-  <p class="muted">{{ t("structure.intro") }}</p>
+  <template v-if="!embedded">
+    <h1>{{ t("nav.structure") }}</h1>
+    <p class="muted">{{ t("structure.intro") }}</p>
+  </template>
   <ErrorNote :error="error" />
 
   <section v-if="club" class="card stack">

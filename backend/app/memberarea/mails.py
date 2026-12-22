@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from .. import db, messages
 from ..commands import Context
 from ..config import settings as app_settings
+from ..dates import local
 from ..i18n import LANGUAGES, message
 from ..models import Message, MessageRecipient
 from . import access
@@ -39,9 +40,9 @@ def queue(ctx: Context, kind: str, people: list[tuple[access.Holder, MaAccount]]
     return len(people)
 
 
-def sent_today(s: Session, email: str) -> int:
-    """Sign-in links to this address in the last 24 hours, also those still waiting."""
-    since = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+def sent(s: Session, email: str, hours: int) -> int:
+    """Sign-in links to this address in the last hours, also those still waiting."""
+    since = (datetime.now(UTC) - timedelta(hours=hours)).isoformat()
     return s.scalar(select(func.count()).select_from(MessageRecipient).join(
         Message, Message.id == MessageRecipient.message_id).where(
         MessageRecipient.mail_ref.like(f"{SIGN_IN}:%"), Message.created_at >= since,
@@ -63,7 +64,7 @@ def _made(account_id: int, *, once: bool, minutes: int | None = None) -> tuple[s
     """A new link (in a short transaction of its own: the job reads only) and the day it ends."""
     with db.session(write=True) as s:
         link, path = access.make_link(s, s.get_one(MaAccount, account_id), once=once, minutes=minutes)
-        return app_settings().public_url + path, (link.expires_at or "")[:10]
+        return app_settings().public_url + path, local(link.expires_at).date().isoformat() if link.expires_at else ""
 
 
 Mail = tuple[str, str, list[tuple[str, str, bytes]]]

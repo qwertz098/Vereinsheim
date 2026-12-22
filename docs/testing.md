@@ -20,7 +20,8 @@ browser, else `/usr/bin/google-chrome` (Linux, GitHub's runners), else Playwrigh
 macOS). They start the server themselves (`frontend/e2e/global-setup.ts`: uvicorn on a free port, a throwaway data
 folder, the built web app from `frontend/dist`).
 
-On GitHub, `.github/workflows/image.yml` runs `./ci.sh` on every push to `claude/v1` and `main` before it builds the
+`./ci.sh` also checks the desktop window (`desktop/src-tauri`, `cargo test` and `clippy`) where cargo and WebKitGTK are
+installed; the server side of the desktop app is in `test_local.py`. On GitHub, `.github/workflows/image.yml` runs `./ci.sh` on every push to `claude/v1` and `main` before it builds the
 image; nothing else runs by itself.
 
 ## How they are organised
@@ -281,6 +282,13 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | The last board member keeps the role; the board may change its own roles | `test_roles::test_last_board_role_stays` |
 | Downloads as a background job in `<data>/.tmp`, fetched once | `test_backup::test_download_builds_without_holding_the_write_lock`, `test_downloads_plain_encrypted_and_export` |
 | Unencrypted downloads need "understood" on the server too | `test_backup::test_downloads_plain_encrypted_and_export` |
+| Every stored file is encrypted, pictures of the website too | `test_docexport::test_every_file_is_encrypted_pictures_too` |
+| All documents out readable: names, doubles, unreadable ones named, deleted meanwhile, no room, only the backup role, command line | `test_docexport`, `e2e/documents.spec.ts` |
+| Files stored open before are encrypted by the background run | `test_docexport::test_files_that_lie_open_are_encrypted_later` |
+| Encryption of the files switched off and on: files turned over both ways, downloads stay encrypted, restore keeps this server's choice, not in the desktop app, privacy notice follows; stopped half-way no copy stays, a backup gets its turn, full disk, busy database, files read while they move | `test_fileencryption`, `e2e/documents.spec.ts` |
+| A photo's note wraps on a phone | `e2e/layout.spec.ts` with the photos of `e2e/documents.spec.ts` before it |
+| The shared folder is swept only where readable documents lie | `test_shared::test_what_is_never_readable_there_is_not_swept` |
+| The guide's script reads documents without Vereinsheim | `test_docexport::test_the_guides_script_reads_the_documents_without_vereinsheim` |
 | Restore and test in the app only for encrypted files | `test_backup::test_unencrypted_files_are_restored_by_the_command_line_only` |
 | Manifest at most 1 MB; scrypt parameters bounded | `test_backup::test_scrypt_parameters_from_a_file_are_bounded`, `test_wrong_key_cut_off_and_tampered_files_are_refused` |
 | Restore keeps backup settings, newer audit entries and the own sign-in; puts files back on failure | `test_backup::test_restore_replaces_data_and_keeps_the_state_before`, `test_restore_failing_half_way_puts_the_files_back` |
@@ -888,7 +896,7 @@ Tests in `test_privacy.py`; rights (tag `privacy`, board only, in `test_decision
 |---|---|
 | Every module of `modules.MODULES` has a paragraph in both languages (a new module fails until it adds one) | `test_every_module_has_a_paragraph` |
 | A module's paragraph appears only while the module is on | `test_a_module_appears_only_when_it_is_on` |
-| With every module and answer the notice stays under the terms page's 40,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
+| With every module and answer the notice stays under the terms page's 30,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
 | Training plan: feedback is described only when the club asks for it, the coach page also with this module alone, plans without names after deleting | `test_the_training_plan_and_its_feedback` |
 | The 16 authorities match the questionnaire's states; Bavaria's private sector | `test_authorities_match_the_questionnaire` |
 | Answers are text: no link, script, heading, list or emphasis from what the board typed | `test_answers_are_text_never_markdown_or_html` |
@@ -912,7 +920,7 @@ All in `test_privacy.py`; browser: `frontend/e2e/app.spec.ts` ("privacy notice: 
 | 2 Own mail server assumed while mail goes through the SMTP provider | `test_2_own_mail_server_only_when_it_really_sends` |
 | 3 The relay of the own mail server was no recipient | `test_3_the_relay_of_the_own_mail_server_is_a_recipient` |
 | 4 No third countries claimed without asking | `test_4_third_countries_are_asked_for_every_recipient` |
-| 5 All bank details called encrypted | `test_5_only_ibans_and_account_numbers_are_called_encrypted` |
+| 5 All bank details called encrypted | `test_5_only_what_is_encrypted_is_called_so` |
 | 6, 7 Backups without a key, wrong counts, Git server hidden when pushed by hand | `test_6_7_backups_as_they_are_made` |
 | 8 WhatsApp always asserted, e-mail without an account | `test_8_channels_named_are_those_in_use` |
 | 9 Unsubscribe link and locked mailboxes are conditional | `test_9_unsubscribing_and_locked_mailboxes` |
@@ -922,7 +930,7 @@ All in `test_privacy.py`; browser: `frontend/e2e/app.spec.ts` ("privacy notice: 
 | 13 Template note and placeholders published | `test_13_published_without_the_note_and_never_with_placeholders`, `test_13_what_counts_as_a_placeholder` |
 | 14 Publishing again overwrote the earlier record | `test_14_a_version_is_published_once` |
 | 15 Version numbers used twice | `test_15_a_number_is_never_given_twice` |
-| 16 Limit: exactly 40,000 characters, hint for a draft too long | `test_versions_compare_and_publish`, `test_16_a_draft_too_long_is_reported` |
+| 16 Limit: exactly 30,000 characters, hint for a draft too long | `test_versions_compare_and_publish`, `test_16_a_draft_too_long_is_reported` |
 | 17 Unsaved answers ignored when saving a version | `frontend/e2e/app.spec.ts` |
 | 18 Facts, recipients and authorities untested | `test_18_the_other_facts_follow_their_settings`, `test_18_recipients`, `test_18_the_authority_of_each_state` |
 | 19 Host of the Git address (local paths, IPv6) | `test_19_the_host_of_the_backup_address` |
@@ -1376,6 +1384,134 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Docs search 3 Hits behind the best 500 were missing without a word | `test_docslink::test_more_hits_than_are_looked_through_are_named` |
 | Docs search 4 Signs alone listed everything one may open | `test_docslink::test_signs_alone_are_no_search` |
 
+### Desktop app (2026-12-22)
+
+| What | Test |
+|---|---|
+| One-time ticket, every right, CSRF header, another host name, password on/changed/off/forgotten, no links and no server modules | `test_local.py` |
+| The data key: made once, never replaced, only in encrypted desktop backups; new computer; server with its own key | `test_local.py` |
+| The process: says where it listens, one per data folder, ends with its input, says why it cannot start | `test_local.py` ("the process") |
+| Which pages open inside, downloads never replace a file, the child process ends | `cargo test` in `desktop/src-tauri` |
+| No page, tab or step of a procedure speaks of links, a website or a server (every page read, in German) | `e2e/desktop.spec.ts`, `test_local::test_the_procedures_have_no_steps_for_a_server`, `test_only_texts_the_desktop_app_uses_can_be_replaced`, `src/i18n.test.ts`, `check-i18n.mjs` |
+| In the browser: opens without signing in, nothing of a server shown, settings at phone size, the password asked at the next start | `e2e/desktop.spec.ts` |
+| Folder names with #, ? or % in the path; stored paths without backslashes, so a Windows backup fits a server | `test_local::test_folder_names_of_any_kind_work`, `test_stored_paths_are_the_same_on_every_system` |
+| `rotate-key` missed the coach payments' accounts and the mail server's secrets | `test_local::test_rotation_reaches_every_encrypted_column` |
+
+Findings of the review of the desktop app (Fable, 2026-12-22):
+
+| Finding | Test |
+|---|---|
+| 1 One unreadable value stopped the server's rotation after a restore; the bank data was lost. The key is taken before anything is replaced | `test_local::test_a_value_no_key_can_read_does_not_cost_the_others`, `test_a_restore_that_cannot_take_the_key_changes_nothing` |
+| 2 The privacy notice spoke of a server, a VPN and personal links | `test_local::test_the_privacy_notice_speaks_of_a_computer_not_of_a_server` |
+| 3, 6, 7, 14, 15 The workflow: one failed system kept back all installers, tags without a version, Debian and Ubuntu versions, the signed app never started, a new Python without wheels | the workflow itself, at its first run |
+| 4 Closing cut off a backup or restore; the work of the day was in no backup | `test_local::test_closing_backs_up_what_changed_since_the_last_backup`, `test_a_restore_cut_off_between_files_and_database_is_put_right` |
+| 5, 22, 23 Downloads on a Mac without a sign, one window for every page, no way back to the default backup folder | by hand (`desktop/src-tauri/src/main.rs`) |
+| 8 API tokens got past the password | `test_local::test_an_api_token_does_not_get_past_the_password` |
+| 9, 13, 17, 18 The guide: waiting after wrong passwords, WebView2, work only while open, the keys when moving to a server | `docs/ops/desktop.md` |
+| 10 The window made the data folder readable for everybody | `test_local::test_other_users_cannot_look_into_the_data_folder` |
+| 11 The backup's hour counted | `test_local::test_the_hour_of_the_backup_does_not_count_on_a_desktop` |
+| 12 After 30 days a sign-in page without a password to give | `test_local::test_the_session_lasts_as_long_as_the_program`, `test_the_sign_in_page_knows_whether_there_is_a_password` |
+| 16 Three copies of Python | `build_server.py`, the size it prints |
+| 19 The hall calendar gave out a link | `test_local::test_a_hall_gets_no_calendar_link` |
+| 21 Network paths | `cargo test` ("python_gets_a_path_it_understands"), `test_local::test_folder_names_of_any_kind_work` |
+
+### Shared folder for several computers (`app/shared`)
+
+The ways it goes when nothing is wrong are in `test_shared.py` and `e2e/shared.spec.ts` (two programs, one folder). What
+the reviews of 2026-12-22 found is in `test_shared_trouble.py`; Sonnet played it through with real programs, a slow cloud
+and random steps, Fable read and measured it.
+
+| Finding | Test (`test_shared_trouble.py` unless named) |
+|---|---|
+| F1 A change made while another state was taken over disappeared | `test_a_change_while_another_state_is_taken_over_is_not_lost`, `test_nobody_writes_while_the_data_is_replaced` |
+| F2, S1 Half a state stopped everybody for good, without a word | `test_a_state_whose_description_cannot_be_written_leaves_no_half`, `test_its_own_half_state_is_removed`, `test_a_half_state_is_waited_for_only_a_while`, `test_old_halves_are_removed` |
+| F3 The description beside a state could be forged: an old state came back | `test_an_old_state_under_a_new_number_is_refused` |
+| F4 One document that cannot be written held every state up; names over 255 bytes | `test_one_document_that_cannot_be_written_holds_nothing_up`, `test_shared::test_names_every_system_takes` |
+| F5 A state nobody can read stopped the computer that worked, and only its writer could help | `test_an_unreadable_state_stops_nobody_who_works`, `test_a_computer_that_reads_gets_out_of_an_unreadable_state_too`, `test_a_damaged_state_is_read_only_once`, `test_a_task_names_what_is_missing` |
+| F6 The background work went on after the computer was told to read | `test_the_worker_stops_also_when_a_change_takes_long` |
+| F7 The progress of a mailing was dropped, so members got it twice | `test_the_progress_of_a_mailing_counts_as_a_change` (and the note at *Continue*) |
+| F8 Missing documents were forgotten by a restart | `test_missing_documents_are_counted_again_after_a_start` |
+| F9 Leaving while the folder is away left the others in the dark | `test_leaving_while_the_folder_is_away_is_asked_twice` |
+| F10 A fault while opening the folder kept the app from starting | `test_whatever_is_wrong_with_the_folder_the_app_starts` |
+| F11 A damaged note of a computer | `test_a_damaged_note_of_a_computer_blocks_nobody` |
+| F12 Times of two clocks compared | `test_clocks_do_not_make_two_states` |
+| F13 A sign-in alone made a second state | `test_a_sign_in_alone_makes_no_second_state` |
+| F14 Two that began in the same second | `test_two_that_began_in_the_same_second` |
+| F15 A state that arrived while somebody chose was thrown away unseen | `test_a_state_that_came_later_is_not_thrown_away_unseen` |
+| F16 A later format looked like one that is still coming | `test_a_state_in_a_later_format_asks_for_the_update` |
+| F17 Applications with bank details lay readable in the folder (kept so by Kristian's choice; the app and the privacy notice say it) | `test_what_members_handed_in_is_readable_unless_switched_off`, `test_privacy.py` |
+| F18 A lost list flipped the switch; a start that failed left files | `test_a_lost_list_changes_nothing_of_the_choice`, `test_a_start_that_failed_leaves_nothing` |
+| F19, S2 Documents of the version that does not count, renamed and doubled ones stayed readable | `test_documents_of_the_version_that_does_not_count_leave_the_folder`, `test_copies_of_documents_go_and_other_files_stay`, `test_a_copy_goes_when_everything_is_encrypted` |
+| F20 Two computers pushed to one backup repository | `test_only_the_computer_that_works_pushes_backups` |
+| F23–F25 Work for nothing | `test_only_a_look_costs_little`; the rest measured by hand |
+| F26–F30 Windows and Macs: files that are open, letters with accents, a drive that hangs | `test_after_a_failure_the_next_attempt_waits`, `test_an_own_file_that_is_open_is_deleted_later`, `test_names_are_compared_like_every_system_writes_them`, `test_a_chosen_folder_that_cannot_be_read`, `test_closing_says_when_the_last_changes_stay_here` |
+| F21, F22, F31–F35 Guide, wording, the page while somebody reads | `docs/ops/desktop.md`, `e2e/shared.spec.ts` |
+| S3 A version under another key could not be chosen | `test_choosing_a_version_under_another_key` |
+| S4 Taking part began to work at once | `test_taking_part_does_not_begin_to_work` |
+| S5 An empty folder ended sharing without a word | `test_a_folder_set_up_anew_that_is_still_empty` |
+| S6 Switched off while taking part | `test_switched_off_while_taking_part_for_the_first_time` |
+| S7 Opened just before the other one's note went | `test_opened_just_before_the_other_ones_note_goes` |
+| S8 No word when closing without the folder | `test_closing_says_when_the_last_changes_stay_here`, `cargo test` ("the_server_ends_when_its_input_closes") |
+| S9 An old failure stayed on the page | `test_a_failure_is_said_until_something_else_is_the_case` |
+| S10 Clocks that differ | `test_a_clock_that_is_ahead_is_named` |
+| S11 The choice showed no difference; "a backup is running" | `test_the_choice_says_how_much_was_changed`, `test_a_task_waits_for_a_backup_that_runs` |
+| Found when it was played through again: a note that somebody works, which had arrived only half was taken for none | `test_half_a_note_that_somebody_works_is_waited_for` |
+| Found while fixing: a computer told to stop lost the chance to hand its changes over | `test_an_overruled_computer_tries_again_to_hand_its_changes_over` |
+
+### Guided procedures (2026-12-22)
+
+| What | Test |
+|---|---|
+| Step states from the data, own ticks, rights per kind and step, people, handing over groups together or not at all, retention, forgetting deleted members | `backend/tests/test_guides.py` |
+| A new coach on the phone from start to finish, a change of coach with the way back from another page, unsaved input asked about, a change of the board, ticks taken back, deleting | `frontend/e2e/guides.spec.ts` |
+| Every step of all four procedures at 360, 768 and 1280 px with long names | `frontend/e2e/guides.spec.ts` "every step of every procedure …" |
+
+### Review of the guided procedures (Fable, 2026-12-22)
+
+| Finding | Test |
+|---|---|
+| A new coach replaced the contact person a group already had | `test_guides.py` `test_a_contact_person_already_there_stays` |
+| Saving in a step threw the page into the next one, "Saved." was never seen | `guides.spec.ts` "a change of coach …" |
+| After giving up groups to nobody no successor could be added | `test_handover_to_nobody_yet_then_a_successor` |
+| Days of a handover could not be corrected; a planned end was ignored; a time as participant planned for later was dropped | `test_days_of_a_handover_are_corrected_in_the_run`, `test_handover_moves_a_planned_end_and_keeps_a_planned_time_as_participant` |
+| Two runs handed over the same group | `test_a_group_is_handed_over_in_one_run_only` |
+| Archived members stayed in the runs | `test_archived_members_leave_the_runs` |
+| Details showed keys and payments to accounts without that right; ticking steps of others is allowed on purpose | `test_details_only_for_who_may_see_them_but_everybody_ticks` |
+| Days after leaving the club; somebody who left changing to the joining side | `test_nobody_leads_or_joins_after_leaving_the_club`, `test_somebody_changing_sides_must_be_a_member` |
+| Groups led before counted as done for a new coach | `test_groups_led_before_do_not_count_for_a_new_coach` |
+| Unsaved input lost on a reload or when another form of the step was saved | `guides.spec.ts` "input not saved …", "another form's save …" |
+| The set-up opening after the first account was not tested | `guides.spec.ts` "after the first account …" |
+| Found by the long names of these tests: group names cut off or over the edge in statistics, attendance and the member list | `layout.spec.ts` "every page and tab …", `menu.spec.ts` at 1100 px |
+
+### The guided procedures played through (Sonnet, 2026-12-22)
+
+| Finding | Test |
+|---|---|
+| Contact persons and the old link were ticked before the handover; a link that opens nothing counted as open | `test_guides.py` `test_what_follows_the_handover_waits_for_it` |
+| The offices stayed open on the day of the election; a term with its last day today counted as overdue | `test_board_change_follows_offices_and_contacts` |
+| A second run showed the handover as done | `test_a_second_run_says_that_the_groups_go_elsewhere` |
+| The proof step did not look at the groups to come and did not say who enters the proof | `test_proof_step_looks_at_the_groups_to_come` |
+| Asked about input that was saved, or typed only for a test e-mail; the imprint published with gaps of the template | `guides.spec.ts` "what is saved, or typed only for a test …" |
+| The focus was lost after "Stay here" when a link had asked | `guides.spec.ts` "input not saved …" |
+| Words and dates broken apart in the accounts of the set-up | `guides.spec.ts` "every step …" (looked at in the browser) |
+
+### Second review of the guided procedures (Fable, 2026-12-22)
+
+| Finding | Test |
+|---|---|
+| "The link opens nothing any more" was said of a link that still opens payments, qualifications or shifts; the step was missing with only those modules on | `test_guides.py` `test_the_old_link_says_what_it_still_opens`, `test_the_old_link_step_is_there_with_any_module_the_link_opens` |
+| Input typed in a step was forgotten without a question after a tick or a change of the people; the back button after the question led forward; the focus was lost when a button below had asked; signing out was held up; choosing the prompt's language counted as input | `guides.spec.ts` "input not saved survives a tick …" |
+| A deleted successor could not be replaced | `test_a_successor_who_is_deleted_can_be_replaced` |
+| The proof step measured helpers by what coaches need | `test_proof_step_asks_a_helper_for_what_helpers_need` |
+| Correcting a handover showed a wrong first day, and mixed groups with different days | `guides.spec.ts` "a handover is corrected with the days …" |
+| Days changed on the member's page blocked a correction, or it did nothing | `test_days_changed_on_the_members_page_can_still_be_corrected`, `test_a_correction_keeps_a_lead_that_was_there_before` |
+| A term with its last day today was still listed as ending soon | `test_assembly.py` `test_a_term_ending_today_is_settled_and_neither_overdue_nor_ending_soon` |
+| Afterwards nothing after "participant" was not tested | `test_days_of_a_handover_are_corrected_in_the_run` |
+| "Afterwards helper" took over the end of a planned time; a participant's own end was lost by a correction | `test_afterwards_does_not_take_over_the_end_of_a_planned_time`, `test_a_correction_gives_an_earlier_time_only_the_end_it_had` |
+| A finished run with its last day ahead let a second one hand over the same group | `test_a_finished_run_with_its_last_day_ahead_keeps_the_group` |
+| A helper's groups were shown like a coach's | `test_leads_of_a_helper_say_so` |
+| Found by the full run: the list of accounts in a step was wider than the page with a long e-mail address | `guides.spec.ts` "every step …" (with such an account) |
+
 ### Members' area (2026-12-22)
 
 Backend tests in `test_memberarea.py` (pure rules at the top, then through the API as a browser), rights, module switch and public site in `test_registry.py`, the demo's sign-in in `test_demo.py`, browser tests in `frontend/e2e/memberarea.spec.ts` (phone and desktop, both address forms).
@@ -1411,6 +1547,39 @@ In `test_memberarea.py`, named after the finding. 20 and 22-33 (privacy notice, 
 | 19. The earlier person's sign-in stayed alive | `test_review_19_signing_in_as_another_ends_the_first` |
 | 21. Accounts with nothing to show stayed for ever | `test_review_21_accounts_with_nothing_to_show_go_after_a_while` |
 | 34. Deleting, expired links, attachments | `test_review_34_*` |
+| 35. Comments and names in the code | (no test) |
+
+### Second review of the members' area (Fable, 2026-12-22)
+
+The rework after the first review was reviewed again: 29 findings, tests in `test_memberarea.py` named after them (`test_second_*`).
+
+| Finding | Test |
+|---|---|
+| 1. Correcting a blocked guardian's name lifted the block and lost the password | `test_second_1_*` |
+| 2. A block went with archiving, or after 90 idle days | `test_second_2_*` |
+| 3. A son with his father's name and the family mailbox fell into the father's access | `test_second_3_*` |
+| 4. Every request read all guardian contacts of the club | `Club` filters in the database; 2000 members measured by hand |
+| 5, 18. Checks that no test noticed when taken out | `test_second_5_*`, `test_second_18_*`, `test_review_8_*` |
+| 6. A stranger used up a member's sign-in links for the day | `test_second_6_*` |
+| 7. "＠" as sign-in name | `test_second_7_*` |
+| 8, 10, 11. Try again kept a once-link's device for 90 days; the hour after a link passed with the form open; a used link hid that one is signed in | browser "a used link and an hour gone by" |
+| 9. The server's end of a short sign-in | `test_review_10_*` |
+| 12. Who asked for a link counted as invited | `test_second_12_*` |
+| 13. The account outlived the last child | `test_second_13_*` |
+| 14. One IPv6 customer locked the member out | `test_second_14_*` |
+| 15. A new link left the other's sign-in name | `test_second_15_*` |
+| 19. Links that ended piled up | `test_second_19_*` |
+| 27. The last day of a link | `test_second_27_*` |
+| 16, 17, 22, 23, 26, 28, 29. Texts, guide, privacy notice, demo | read again |
+
+A third look at these fixes found two more ways for accounts to reach somebody of the same name:
+
+| Finding | Test |
+|---|---|
+| 1. "Klein Eva" or "Dr. Eva Klein": the other parent got the account or the block | `test_third_1_*` |
+| 2. A son whose own record does not name the father of the same name and mailbox | `test_third_2_*` |
+| 5. Accounts of unrelated people of the same name | `test_third_5_*` |
+| 6. Changes no test held | `test_third_6_*` |
 
 ### Automatic e-mails (2026-12-22)
 
@@ -1434,6 +1603,8 @@ in `frontend/e2e/automails.spec.ts`; 15–18 are wordings, 9 and 14 (one e-mail 
 | 1 A refused request leaves the earlier link working | `test_1_*` |
 | 2 Nobody is asked twice at once; a new request replaces one left unsent | `test_2_*` |
 | 3 A restart or a broken mail server: sent later, shown as waiting; a refused address is not tried again | `test_3_*` |
+| What was cut off on another computer (shared folder) is not sent by itself | `test_what_was_cut_off_on_another_computer_is_left_to_somebody` |
+| The desktop app confirms cancellations only | `test_local::test_only_cancellations_are_confirmed_by_themselves`, `desktop.spec.ts` |
 | 4 A child is never written to itself | `test_4_*` |
 | 5 Switching off stops what waits, not what somebody sent by hand | `test_5_*` |
 | 6 Both confirmations go to the guardian who signed | `test_6_*` |
@@ -1448,6 +1619,36 @@ in `frontend/e2e/automails.spec.ts`; 15–18 are wordings, 9 and 14 (one e-mail 
 | 23 Whom it is about is as queued | `test_23_*` |
 | A long address made the recipients of a new message wider than the page | `confirm.spec.ts` "a message is sent after the question in the page" |
 
+## My training and the Sports Badge (2026-12-22)
+
+| What must hold | Tests |
+|---|---|
+| Trainings of the own groups only, with cancellations and breaks, inside the time in the group; no note of a session | `test_member_training.py`: `test_the_coming_trainings_with_cancellations_and_breaks`, `test_joining_and_leaving_a_group_bounds_the_trainings`, `test_the_own_attendance_of_the_last_weeks` |
+| An absence: own people, own groups, until the training begins; the coach sees it; it is no attendance; it goes after a while and with the member | `test_an_absence_*`, `test_a_cancelled_training_takes_no_absence_and_the_club_can_switch_it_off`, `test_absences_go_after_a_while_and_with_the_member` |
+| A plan shows only once opened, to people of the group, without notes | `test_a_plan_shows_only_once_opened_and_without_notes`, `test_the_coach_opens_a_plan_through_the_link`, `test_a_free_plan_opened_stands_among_the_trainings` |
+| Results without fees, notes and other people | `test_the_own_results_without_fees_and_notes` |
+| The badge's rules: points, levels, age, swimming | `test_badges.py`, first part |
+| Coaches enter for their groups, this and the last year; no badges | `test_a_coach_enters_for_the_own_groups_only`, `test_an_old_result_is_not_moved_into_this_year_through_the_link`, `test_the_club_can_keep_the_entering_to_itself` |
+| Parents see their child only; everything goes with a deleted member | `test_a_parent_sees_the_child_and_nobody_else`, `test_everything_goes_with_a_deleted_member` |
+| Lines: what is drawn, the best, the grid | `curves.test.ts` |
+| The whole way in the browser, phone and desktop, long names | `frontend/e2e/mytraining.spec.ts` |
+
+### Review of my training and the Sports Badge (Fable, 2026-12-22)
+
+11, 14 to 17 and 19 are texts, markup and code. 18 (times moved after an absence) stays: an absence is told for the day.
+
+| Finding | Test |
+|---|---|
+| 1. One early entry closed absences for everybody | `test_review_1_an_early_entry_for_another_child_leaves_absences_open` |
+| 2. Two groups of one name overwrote each other's counts | `test_review_2_two_groups_of_one_name_are_counted_apart` |
+| 3, 4. The badge offered was stale; days of another year vanished | `BadgeEditor.test.ts` |
+| 5. The permanent log kept absences | `test_review_5_an_absence_leaves_no_trace_in_the_log` |
+| 6, 7. A plan opened where nobody sees it, or left over from a deleted time | `test_review_6_*`, `test_review_7_*` |
+| 8. Coaches see ages: said in the privacy notice and the guide | `test_every_module_has_a_paragraph` |
+| 9, 10. Counted against today's list; no tab before the first group begins | `test_review_9_and_10_somebody_whose_group_begins_soon` |
+| 12. Archived members were not hidden | `test_an_archived_member_is_hidden_and_stays_as_it_is` |
+| 13. The rest present, told ones excused; the turn of the year | `CoachAttendance.test.ts`, `test_in_january_*`, `test_the_counts_of_this_and_the_last_year_at_the_turn_of_the_year` |
+
 ## Resting memberships (2026-12-22)
 
 Server tests in `test_pauses.py`, browser tests in `frontend/e2e/pauses.spec.ts`.
@@ -1457,6 +1658,7 @@ Server tests in `test_pauses.py`, browser tests in `frontend/e2e/pauses.spec.ts`
 | Only whole months of membership rest; times without a gap are one | `test_pauses::test_only_whole_months_rest`, `test_only_days_of_membership_count` |
 | Free, a share or the full fee; whole periods; a family rests only together | `test_pauses::test_fee_free_share_full`, `test_whole_periods`, `test_family_rests_only_together`, `test_fee_run` |
 | The vote rests on the meeting's day, a setting of the body; an office keeps its vote | `test_pauses::test_votes` |
+| Who rests is invited all the same, told so, and neither counted nor checked in as a voter | `test_pauses::test_invited_without_a_vote` (also: a rest changed after inviting, no birth date) |
 | Work hours, anniversaries, statistics, federation report, export, attendance lists | `test_pauses::test_work_hours` and the tests after it |
 | Joining again starts awake | `test_pauses::test_joining_again_starts_awake` |
 

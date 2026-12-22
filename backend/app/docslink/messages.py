@@ -37,6 +37,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "This Docs is too old for this Vereinsheim. Update Docs.",
         "de": "Dieses Docs ist zu alt für dieses Vereinsheim. Bitte Docs aktualisieren.",
     },
+    "docs_needs_server": {
+        "en": "Docs belongs to a Vereinsheim on a server; the app on one computer does not use it.",
+        "de": "Docs gehört zu einem Vereinsheim auf einem Server; die App auf einem Rechner nutzt es nicht.",
+    },
     "docs_search_busy": {
         "en": "Several people are searching at the moment. Please try again shortly.",
         "de": "Gerade suchen mehrere Personen gleichzeitig. Bitte gleich noch einmal versuchen.",

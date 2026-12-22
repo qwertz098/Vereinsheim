@@ -62,12 +62,17 @@ function merged(base: Messages, over: Messages): Messages {
 
 export type AddressForm = "sie" | "du";
 let addressForm: AddressForm = "sie";
-let german: { formal: Messages; informal: Messages } | null = null;
+let desktop = false;
+/** What was loaded of each language, its parts laid over each other in this order (`put`). */
+const parts: Partial<Record<Locale, { texts: Messages; informal?: Messages; desktop?: Messages }>> = {};
 
-function putGerman(): void {
-  if (!german) return; // not loaded: loadLocale puts it in the form chosen by then
-  const texts = addressForm === "du" ? merged(german.formal, german.informal) : german.formal;
-  i18n.global.setLocaleMessage("de", texts as Texts);
+function put(locale: Locale): void {
+  const p = parts[locale];
+  if (!p) return; // not loaded: loadLocale puts it in the form chosen by then
+  let texts = p.texts;
+  if (addressForm === "du" && p.informal) texts = merged(texts, p.informal);
+  if (desktop && p.desktop) texts = merged(texts, p.desktop);
+  i18n.global.setLocaleMessage(locale, texts as Texts);
 }
 
 /** How the German texts for members address them (the club's setting, sent with its look): formal texts are in
@@ -75,15 +80,35 @@ function putGerman(): void {
 export function setAddressForm(form: AddressForm): void {
   if (form === addressForm) return;
   addressForm = form;
-  putGerman();
+  put("de");
+}
+
+const DESKTOP: Record<Locale, () => Promise<{ default: Messages }>> = {
+  en: () => import("./locales/en-desktop.json"),
+  de: () => import("./locales/de-desktop.json"),
+};
+async function loadDesktop(locale: Locale): Promise<void> {
+  const p = parts[locale];
+  if (!desktop || !p || p.desktop) return;
+  p.desktop = (await DESKTOP[locale]()).default;
+  put(locale);
+}
+
+/** The desktop app: where a text speaks of a server, of links or of accounts, <language>-desktop.json says it
+ * otherwise. */
+export async function setDesktop(on: boolean): Promise<void> {
+  if (on === desktop) return;
+  desktop = on;
+  const loaded = Object.keys(parts) as Locale[];
+  loaded.forEach(put);
+  await Promise.all(loaded.map(loadDesktop));
 }
 
 const LOADERS: Record<Locale, () => Promise<void>> = {
-  en: async () => i18n.global.setLocaleMessage("en", (await import("./locales/en.json")).default),
+  en: async () => void (parts.en = { texts: (await import("./locales/en.json")).default }),
   de: async () => {
     const [formal, informal] = await Promise.all([import("./locales/de.json"), import("./locales/de-du.json")]);
-    german = { formal: formal.default, informal: informal.default };
-    putGerman();
+    parts.de = { texts: formal.default, informal: informal.default };
   },
 };
 const loading = new Map<Locale, Promise<void>>();
@@ -92,7 +117,10 @@ const loading = new Map<Locale, Promise<void>>();
 export function loadLocale(locale: Locale): Promise<void> {
   let load = loading.get(locale);
   if (!load) {
-    load = LOADERS[locale]();
+    load = LOADERS[locale]().then(async () => {
+      put(locale);
+      await loadDesktop(locale).catch(() => undefined); // the general texts are there
+    });
     loading.set(locale, load);
     load.catch(() => loading.delete(locale));
   }

@@ -23,7 +23,8 @@ PW = "long enough pass"
 
 # A value for each path parameter that names nothing (so allowed calls end in 404/409/422, not in a change).
 PATH_VALUES = {"id": "999999", "member_id": "999999", "document_id": "999999", "recipient_id": "999999",
-               "name": "nothing.vhbak", "topic": "nothing", "item_id": "999999", "token": "x" * 43}
+               "name": "nothing.vhbak", "topic": "nothing", "item_id": "999999", "plan_id": "999999",
+               "exercise_id": "999999", "token": "x" * 43, "step": "nothing"}
 
 
 def url(cmd, **values: str) -> str:
@@ -163,7 +164,7 @@ def test_decisions_about_roles_hold():
         elif cmd.access == "link":
             assert cmd.path.startswith("/public/coach/"), cmd.name
         else:
-            assert cmd.name == "competition_public_results", cmd.name
+            assert cmd.name in ("competition_public_results", "my_results"), cmd.name
     # donations (decisions 2026-12-21): right "donations" for board and treasurer, no new role; administration only
     # (no public or link command: donors' names and amounts never leave the admin site)
     assert {role for role in roles.ROLES if "donations" in may[role]} == {"board", "treasurer"}
@@ -241,7 +242,8 @@ def test_decisions_about_roles_hold():
         elif cmd.path.startswith("/public/coach/"):
             assert cmd.name.startswith("coach_training"), cmd.name
         else:
-            assert cmd.name in ("training_feedback_page", "training_feedback_send"), cmd.name
+            assert cmd.name in ("training_feedback_page", "training_feedback_send", "my_training_plan",
+                                "my_training_picture"), cmd.name
     # work hours (decisions 2026-12-21): board and membership role; closing a year (further claims) and opening it
     # again the board alone; members through their helper link and coaches through theirs, under /public/
     assert {role for role in roles.ROLES if "workhours" in may[role]} == {"board", "members"}
@@ -289,7 +291,11 @@ def test_decisions_about_roles_hold():
     assert all(c.right == "memberarea" for c in area.values() if c.access == "admin")
     assert {n for n, c in area.items() if c.access == "public"} == {"my_options", "my_mail_link"}
     assert {c.name for c in REGISTRY.values() if c.access == "member"} == {
-        "my_start", "my_profile", "my_dates", "my_date_attachment", "my_access", "my_password", "my_sign_out_others"}
+        "my_start", "my_profile", "my_dates", "my_date_attachment", "my_access", "my_password", "my_sign_out_others",
+        "my_training", "my_absence", "my_training_plan", "my_training_picture", "my_results", "my_badges"}
+    # the Sports Badge (decisions 2026-12-22): board and membership role; coaches through their link
+    assert {role for role in roles.ROLES if "badges" in may[role]} == {"board", "members"}
+    assert all(c.right == "badges" for c in REGISTRY.values() if c.tags[0] == "badges" and c.access == "admin")
     for cmd in REGISTRY.values():
         if cmd.access == "member":
             assert cmd.path.startswith("/public/my/"), cmd.name
@@ -392,7 +398,7 @@ def test_public_routes_answer_on_the_public_site(client):
             # (nothing tells strangers its state) and for logo and icon until the club has one
             same = client.get(url(cmd))
             assert (r.status_code, r.content) == (same.status_code, same.content), cmd.name
-            missing = off_by_default(cmd) or cmd.name in ("club_logo", "club_icon")
+            missing = off_by_default(cmd) or cmd.access == "member" or cmd.name in ("club_logo", "club_icon")
             assert r.status_code == (404 if missing else 200), (cmd.name, r.status_code)
         else:
             r = client.request(cmd.method, url(cmd), json={"token": "x" * 43}, headers=public)
@@ -467,6 +473,7 @@ NOT_AUDITED = {
     "qualification_lead_check": "asks whether a proof is missing before saving, changes nothing",
     "own_text_preview": "fills a text with made-up values, stores nothing",
     "own_text_invite": "fills the text of a personal link the caller already holds, stores nothing",
+    "my_absence": "the log stays for good, an absence told ahead goes after 90 days (no trace of who missed what)",
     "facility_booking_check": "checks a booking for conflicts, stores nothing",
 }
 
@@ -551,9 +558,9 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  "training": "training", "donations": "donations",
                  "workhours": "workhours", "honours": "honours", "assembly": "assembly",
                  "facilities": "facilities", "qualifications": "qualifications",
-                 "memberarea": "memberarea"}
+                 "memberarea": "memberarea", "badges": "badges"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
-             "system", "jobs", "backup", "privacy", "docs"}
+             "system", "jobs", "backup", "privacy", "shared", "guides", "docs"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far
 # While its module is off, a public command answers 404 (strangers learn nothing about the module), a link command
 # module_off or "invalid link", an administration command 409 module_off. Exceptions, with the reason:
@@ -585,7 +592,7 @@ def test_module_commands_refuse_when_switched_off(admin, module):
     # the halls: it is off only with all of them off
     admin.patch("/api/v1/club/modules", json={
         m: m != module and not (module == "attendance" and m in ("homepage", "competitions", "training",
-                                                              "workhours", "facilities"))
+                                                              "workhours", "facilities", "badges"))
         for m in modules.MODULES})
     wrong = []
     for cmd in REGISTRY.values():

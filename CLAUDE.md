@@ -151,6 +151,32 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   received, accepted), `consents.py` (requests by hand and by the daily round `ask_about_new_texts`), `cancellation.py`.
   Register a kind with `automails.register` (its switch, builder, reason not to send); `send_left` sends at every start
   and night what a job left. Links are made when the e-mail goes out. What is written to somebody who is no member goes with the sign-up (`forget`).
+- **Desktop app:** one computer, no Docker (`VH_LOCAL`, set only by the app itself). `desktop/` is the Tauri window
+  (`src-tauri/src/main.rs` window, menu, links, downloads; `server.rs` the child process), `backend/app/desktop.py`
+  the process it starts (JSON lines on stdout, ends when stdin closes), `local.py` who gets in (one-time ticket,
+  optional password, the one account "local" with every right), `localdata.py` the files `data.key` and
+  `password.json`. `modules.SERVER_ONLY` are always off and `links.make` refuses (`needs_server`); the web app hides
+  them with `look.local`: a new feature that hands out a link or needs a public address does the same, and leaves out the
+  settings about it. Texts that say something else there: `locales/<language>-desktop.json` (laid over the others by
+  `setDesktop`); `e2e/desktop.spec.ts` reads every page for words of a server. Its encrypted
+  backups hold the data key (`Manifest.data_key`, `backup._adopt_key`). `desktop/scripts/build_server.py` bundles
+  Python, app and web app; installers with every published release or by hand
+  (`.github/workflows/desktop.yml`). Rust licences: `scripts/check_crates.py`.
+- **Shared folder** (desktop app, several computers): `backend/app/shared/` (`folder.py` states and who works,
+  `documents.py` the files, `core.py` working/reading, publish and adopt, `admin.py` commands, tag "shared"). `core.decide`
+  is the only place that judges the folder. A computer that reads refuses every `write` command (`commands.write_guard`) and
+  runs no worker and no daily jobs (`shared.may_write`): a new background task must ask it too. A new kind of stored file goes
+  into `documents.READABLE` (its name comes from `app/filenames.py`) or `SEALED` (a test asks). What the data came from lies in
+  `shared.json`, never in the database.
+- **Key rotation:** `app/keyrotation.py` finds encrypted values by the name `*_enc` (columns and stored settings): name
+  new ones so.
+- **Guided procedures:** `backend/app/guides/` (always there, no module; tables in `schema.py`, appended to migration 1; tag
+  "guides", right "members", set-up and change of the board also "club"): `steps.STEPS` lists the steps of each kind with
+  their check, module and right; a step's state is computed from the data, only people, ticks and skips are stored.
+  `POST /guides/{id}/groups` changes both coaches at once. Web app `frontend/src/views/guides/`: the tools of a step
+  (`tools.ts`) are the existing pages' components (prop `embedded`) or links; texts under `guides.steps.<kind>.<step>`
+  (`title`, `text`, optional `points`, one per line). `guides.ts` keeps the way back shown by `AdminLayout.vue`. A new
+  module that a new coach or board has to think of gets a step here.
 - **Members' area:** module "memberarea" (off by default) in `backend/app/memberarea/` (tables `ma_*` in `schema.py`,
   appended to migration 1; pure rules in `rules.py`: ages, one parent behind several contacts; texts in `messages.py`;
   right "memberarea": board and membership). Members and guardians sign in at `/my` (`signin.py`: personal link, link
@@ -158,6 +184,15 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   `access="member"` under `/public/my/`, call `access.viewer(ctx)` first and take every member id through
   `viewer.person(id)`. A module adds its page with `@access.part("<module>")` on the server and an entry in
   `frontend/src/views/my/parts.ts` (page and a short block for the start; tab text `my.tabs.<module>`).
+- **Training in the members' area:** `attendance/member.py` (part "attendance": coming and last sessions, `att_absence` =
+  told ahead, no reason, no attendance; kept `KEEP_DAYS`), `training/member.py` (only plans with `tr_plan.shared`, never
+  notes or feedback), `competitions/member.py` (no fee, no note); pages in `frontend/src/views/my/`, `useWho`/`WhoSelect`
+  for the person; lines over time through `components/LineChart.vue` (`competitions/ResultCurve.vue`).
+- **Sports Badge:** module "badges" (off by default) in `backend/app/badges/` (tables `bdg_*` in `schema.py`, appended to
+  migration 1; pure rules in `rules.py`: points, levels, age in the year, how long swimming counts; right "badges": board
+  and membership). The DOSB's performance tables are not shipped: the club enters the points. Coaches enter results and
+  swimming on their link (`coach.py`, `coachlinks.Coach.badge_groups`, this and the last year); badges only the board.
+  Everything goes with the member (CASCADE).
 - **Layout:** the tabs of a page only through `frontend/src/components/SectionTabs.vue`; buttons of a table row in
   `<div class="row-actions">` inside the cell; a form opened from a list gets `v-reveal="key"` (`composables.ts`; a key
   that survives saving; `.edit` for a form that is always there); lists in a `.card`; shared rules in `styles.css`, not
@@ -170,7 +205,9 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   unsaved input asks with the browser's dialog, as the browser does itself on a reload.
 - **Files:** what people upload is checked once in `app/filecheck.py` (PDF kept, picture made anew; pettycash,
   assembly, coachpay, qualifications); generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
-  `data/files`, encrypted when they hold personal data.
+  `data/files`, encrypted unless the server's club switched that off (`filestore.encrypts`, `app/fileencryption.py`;
+  never off in the desktop app, for the store's temporary files or for `*_enc` values). A new kind of file needs a folder and a query in `app/filenames.py` (names for people, a
+  test asks); `app/docexport.py` writes all documents decrypted into a zip.
 - **Docs:** `backend/app/docslink/` (optional; tag "docs", board only but for the search; table `docs_copy` in
   `schema.py`, appended to migration 1): readable copies of chosen kinds of documents in Docs (qwertz098/Docs); the
   original always stays in `filestore`. No module knows of it: a thread (`sync.py`) compares the tables named in
@@ -197,7 +234,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   apart) or set with `@command(right=…)`; checked in `commands.run` for sessions and API tokens. A new tag needs an
   entry there, else only the board may use it. The web app asks `can(right)` (`session.ts`) to hide what is refused.
 - **Backups:** `app/backup.py` (commands, nightly run asked by `jobs.py`, retention, restore, CSV export), `app/backupfile.py`
-  (format and encryption), `app/backupgit.py` (push with dulwich); backup role only; CLI `backup`, `restore`,
+  (format and encryption), `app/backupgit.py` (push with dulwich); backup role only; CLI `backup`, `restore`, `export-documents`,
   `test-restore`.
 - **Audit log:** command, actor, target id and the names of the given fields, never values (`commands.audit`).
 - **Questions in the page:** before a step that is confirmed or cannot be taken back use the shared
@@ -227,6 +264,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Before pushing:** `./ci.sh` (ruff, mypy, pytest; docs build --strict; oxlint, vitest, i18n and licence checks, vue-tsc, vite build;
   browser tests); `./ci.sh image` also builds and starts the image. Check UI changes in the browser (Playwright), also
   at phone size. Every review finding gets a regression test that fails without the fix; `docs/testing.md` maps
-  findings to tests. CI runs by hand only, with one exception (Kristian, 2026-12-21): `.github/workflows/image.yml`
+  findings to tests. CI runs by hand only, with two exceptions: published releases
+  build the desktop installers (`desktop.yml`, Kristian, 2026-12-22), and (Kristian, 2026-12-21) `.github/workflows/image.yml`
   runs `./ci.sh` on every push to `claude/v1` and `main` and then publishes `ghcr.io/qwertz098/vereinsheim-app`
   (amd64 and arm64, after a smoke start of the amd64 image; tags `v1`, `latest`, `branch-<name>`, `sha-<commit>`).

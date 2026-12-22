@@ -78,12 +78,16 @@ def _invites(m: AsmMeeting, inv: AsmInvitation, member: Member | None, lang: str
     return message("asm_mail_invite", lang, m.title, when(m, lang))
 
 
-def _good_to_know(m: AsmMeeting, b: AsmBody, lang: str) -> list[str]:
+def _good_to_know(m: AsmMeeting, b: AsmBody, inv: AsmInvitation, member: Member | None, lang: str) -> list[str]:
     out = []
+    resting = member is not None and core.rests_without_vote(b, m, member)
+    if resting and member is not None:
+        out.append(message("asm_mail_resting_guardian", lang, core.name_of(member)) if inv.guardian
+                   else message("asm_mail_resting", lang))
     deadline = rules.motion_deadline(date.fromisoformat(m.day), b.motion_days)
     if deadline is not None:
         out.append(message("asm_mail_motions", lang, shown(deadline, lang)))
-    if b.proxies:
+    if b.proxies and not resting:
         out.append(message("asm_mail_proxy", lang, b.proxy_limit))
     if m.invite_note:
         out.append(m.invite_note)
@@ -106,8 +110,9 @@ def mail_text(s: Session, m: AsmMeeting, inv: AsmInvitation, lang: str, name: st
     """The e-mail of an invitation. `moved`: the day of an earlier invitation that this one replaces; `files`:
     documents of the agenda are attached too; `left_out`: the names of those too large to go along."""
     b = core.meeting_body(s, m)
+    member = s.get(Member, inv.member_id) if inv.member_id else None
     lines = [message("asm_mail_hello", lang, name), "",
-             _invites(m, inv, s.get(Member, inv.member_id) if inv.member_id else None, lang)]
+             _invites(m, inv, member, lang)]
     if moved:
         lines += ["", message("asm_mail_moved", lang, shown(moved, lang))]
     lines.append("")
@@ -122,7 +127,7 @@ def mail_text(s: Session, m: AsmMeeting, inv: AsmInvitation, lang: str, name: st
         lines += ["", message("asm_pdf_agenda", lang)]
         for line, text in agenda:
             lines += [line, *(f"    {x}" if x else "" for x in text.splitlines())]
-    for line in _good_to_know(m, b, lang):
+    for line in _good_to_know(m, b, inv, member, lang):
         lines += ["", line]
     lines += ["", message("asm_mail_attached_files" if files else "asm_mail_attached", lang)]
     if left_out:
@@ -152,7 +157,7 @@ def invitation(s: Session, m: AsmMeeting, inv: AsmInvitation, member: Member | N
     if agenda:
         doc.sections.append(pdfs.Section(message("asm_pdf_agenda", lang),
                                          [("", x) for pair in agenda for x in pair if x]))
-    extra = [("", x) for x in _good_to_know(m, b, lang)]
+    extra = [("", x) for x in _good_to_know(m, b, inv, member, lang)]
     if extra:
         doc.sections.append(pdfs.Section(message("asm_pdf_notes", lang), extra))
     doc.sections.append(pdfs.Section("", [("", message("asm_mail_closing", lang, look.head.name))]))

@@ -22,8 +22,8 @@ async function withModules(api: Api, on: (key: string) => boolean, work: () => P
 const GROUPS = {
   Members: ["Members", "Families", "Structure", "Sign-ups", "Consents", "Members' area"],
   Money: ["Fees", "Petty cash", "Coach payments", "Donations"],
-  Sport: ["Attendance", "Training plan", "Competitions", "Halls", "Qualifications"],
-  Club: ["Assemblies", "Work hours", "Honours", "Reports"],
+  Sport: ["Attendance", "Training plan", "Competitions", "Sports Badge", "Halls", "Qualifications"],
+  Club: ["Assemblies", "Work hours", "Honours", "Reports", "Procedures"],
   Communication: ["Messages", "Mail", "Website"],
 };
 const headerHeight = async (page: Page) => (await page.locator("header.top").boundingBox())!.height;
@@ -112,7 +112,7 @@ test("the menu of a small club: every page plainly, no groups", async ({ admin, 
     await admin.setViewportSize(DESKTOP);
     await admin.goto("/admin/members");
     const menu = admin.getByRole("navigation", { name: "Menu" });
-    await expect(menu.getByRole("link")).toHaveText(["Members", "Families", "Structure", "Consents", "Fees", ""]);
+    await expect(menu.getByRole("link")).toHaveText(["Members", "Families", "Structure", "Consents", "Fees", "Procedures", ""]);
     await expect(menu.getByRole("link").last()).toHaveAttribute("aria-label", "Settings");
     await expect(menu.getByRole("button")).toHaveCount(0);
   });

@@ -76,3 +76,6 @@ def _names_have_their_ids(_mapper, _conn, msg: Message) -> None:
     not forget somebody deleted for good (final review c 3)."""
     if msg.audience_kind == "members":
         assert len(json.loads(msg.audience_ids)) == len(json.loads(msg.audience_names)), "use messages.named"
+
+
+from tests.sharing import computers, shared, two  # noqa: E402, F401 (fixtures)

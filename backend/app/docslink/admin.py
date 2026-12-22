@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from .. import commands, crypto, demoguard, modules, worker
 from ..commands import CommandError, Context, command
+from ..config import settings
 from ..i18n import MESSAGES, message
 from ..models import StoredFile
 from ..schemas import Empty, In, Ok, Out
@@ -119,6 +120,8 @@ def docs_link_connect(ctx: Context, p: ConnectIn) -> Ok:
     # a read session: Docs may take its time, and no write lock is held meanwhile (like message_settings_test)
     if demoguard.active():
         raise CommandError("demo_blocked", 403)
+    if settings().local:
+        raise CommandError("docs_needs_server", 409)
     s = ctx.session
     url = _clean(p.url)
     _check_kinds(p.kinds)

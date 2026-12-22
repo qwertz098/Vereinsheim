@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from .. import crypto
 from .. import settings as club_settings
+from ..config import settings
 from .client import Client, DocsError
 from .kinds import KINDS
 
@@ -48,6 +49,8 @@ class DocsState(BaseModel):
 
 
 def load(s: Session) -> DocsConfig:
+    if settings().local:  # the desktop app has no Docs beside it; a server's backup may have brought its link along
+        return DocsConfig()
     return club_settings.load(s, KEY, DocsConfig)
 
 
@@ -69,14 +72,6 @@ def client(cfg: DocsConfig) -> Client:
     except crypto.InvalidToken as exc:
         raise DocsError("data_key_wrong") from exc
 
-
-def reencrypt_settings(s: Session) -> int:
-    """For `cli rotate-key`: the service token with the first key; returns how many secrets."""
-    cfg = load(s)
-    if not cfg.token_enc:
-        return 0
-    store(s, cfg.model_copy(update={"token_enc": crypto.reencrypt(cfg.token_enc)}))
-    return 1
 
 
 def after_restore(restored: str | None, live: str | None) -> str | None:

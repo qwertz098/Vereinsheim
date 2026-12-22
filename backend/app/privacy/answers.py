@@ -43,6 +43,9 @@ class Answers(BaseModel):
     whatsapp: bool = True  # members are written to on WhatsApp (asked while it is not set up through the Cloud API)
     backup_provider: str = ""  # who runs the Git server backups are pushed to (name, seat)
     backup_third_country: bool = False
+    shared_hosting: Literal["own", "provider"] = "provider"  # the folder for several computers: own network or a cloud
+    shared_provider: str = ""  # who runs that cloud (name, seat)
+    shared_third_country: bool = False
     federations: str = ""  # sports federations and associations members are reported to
     insurance: str = ""  # sports insurance that receives data in a claim
     other_recipients: str = ""
@@ -73,6 +76,9 @@ class AnswersIn(In):
     whatsapp: bool | None = None
     backup_provider: Line | None = None
     backup_third_country: bool | None = None
+    shared_hosting: Literal["own", "provider"] | None = None
+    shared_provider: Line | None = None
+    shared_third_country: bool | None = None
     federations: Block | None = None
     insurance: Line | None = None
     other_recipients: Block | None = None
@@ -104,7 +110,7 @@ def missing(a: Answers, facts: dict[str, object]) -> list[str]:
         out.append("controller_email")
     if a.dpo and not a.dpo_contact:
         out.append("dpo_contact")
-    if a.hosting == "provider" and not a.hosting_provider:
+    if a.hosting == "provider" and not facts.get("local") and not a.hosting_provider:
         out.append("hosting_provider")
     if facts.get("email") == "smtp" and not a.email_provider:
         out.append("email_provider")
@@ -112,6 +118,8 @@ def missing(a: Answers, facts: dict[str, object]) -> list[str]:
         out.append("mail_relay_provider")
     if facts.get("backup_host") and not a.backup_provider:
         out.append("backup_provider")
+    if facts.get("shared", "none") != "none" and a.shared_hosting == "provider" and not a.shared_provider:
+        out.append("shared_provider")
     if not a.state:
         out.append("state")
     if a.state == "other" and not a.authority_other:
