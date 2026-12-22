@@ -2,7 +2,7 @@
 import { reactive } from "vue";
 
 import { api } from "./api";
-import { type AddressForm, setAddressForm } from "./i18n";
+import { type AddressForm, setAddressForm, setDesktop } from "./i18n";
 import { applyIcons, DEFAULT_ACCENT, DEFAULT_NAME, DEFAULT_PRIMARY } from "./brand";
 import { onColour, readable, rgb } from "./colour";
 
@@ -92,6 +92,7 @@ dark?.addEventListener("change", paint);
 export function applyLook(value: ClubLook): void {
   Object.assign(look, value);
   setAddressForm(look.address === "du" ? "du" : "sie");
+  void setDesktop(!!look.local).catch(() => undefined);
   paint();
   applyIcons(look);
   document.title = shownName(look);

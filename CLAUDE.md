@@ -147,7 +147,9 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   the process it starts (JSON lines on stdout, ends when stdin closes), `local.py` who gets in (one-time ticket,
   optional password, the one account "local" with every right), `localdata.py` the files `data.key` and
   `password.json`. `modules.SERVER_ONLY` are always off and `links.make` refuses (`needs_server`); the web app hides
-  them with `look.local`: a new feature that hands out a link or needs a public address does the same. Its encrypted
+  them with `look.local`: a new feature that hands out a link or needs a public address does the same, and leaves out the
+  settings about it. Texts that say something else there: `locales/<language>-desktop.json` (laid over the others by
+  `setDesktop`); `e2e/desktop.spec.ts` reads every page for words of a server. Its encrypted
   backups hold the data key (`Manifest.data_key`, `backup._adopt_key`). `desktop/scripts/build_server.py` bundles
   Python, app and web app; installers with every published release or by hand
   (`.github/workflows/desktop.yml`). Rust licences: `scripts/check_crates.py`.

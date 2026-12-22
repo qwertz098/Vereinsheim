@@ -6,7 +6,7 @@ Für kleine Vereine gibt es Vereinsheim als gewöhnliches Programm: ein Installe
 
 1. Den Installer ausführen (`Vereinsheim_…-setup.exe` für Windows 10 und 11). Administratorrechte braucht er nicht. Windows 11 bringt alles mit; auf einem älteren Windows 10 lädt der Installer vielleicht einmal WebView2 von Microsoft aus dem Internet. Das Programm ist nicht signiert: Windows meldet vielleicht „Der Computer wurde durch Windows geschützt“; dann *Weitere Informationen › Trotzdem ausführen* wählen. Auf einem Mac mit Apple-Chip (M1 oder neuer, ab macOS 13) das `.dmg` öffnen und Vereinsheim in *Programme* ziehen; den ersten Start lehnt der Mac ab, dann *Systemeinstellungen › Datenschutz & Sicherheit › Dennoch öffnen* wählen. Ältere Macs mit Intel-Chip gehen nicht. Unter Debian und Ubuntu das `.deb` installieren (Debian 13, Ubuntu 24.04 oder neuer).
 2. *Vereinsheim* im Startmenü oder unter *Programme* öffnen. Der erste Start dauert etwas länger.
-3. Name, Farben und Logo des Vereins unter *Einstellungen › Aussehen* eintragen.
+3. Unter *Abläufe* die *Ersteinrichtung* starten: Sie führt durch Name und Logo, Module, Struktur, Mitglieder, Beiträge und Sicherung. Oder alles einzeln unter *Einstellungen* eintragen.
 
 Gebraucht werden etwa 140 MB (Windows) bis 230 MB (Linux) auf der Festplatte und 400 bis 600 MB Arbeitsspeicher. Wer das Fenster schließt, beendet das Programm. Vorher lässt es laufende Arbeiten zu Ende gehen und macht eine Sicherung, wenn sich etwas geändert hat; das kann kurz dauern.
 
@@ -35,7 +35,7 @@ Das Programm öffnet ohne Passwort: Wer den Rechner unter deinem Konto benutzt, 
 
 ## Was fehlt
 
-Was andere von außen öffnen würden, braucht einen Server: das Anmeldeportal, die Homepage, der eigene Mailserver und die persönlichen Links für Übungsleiter, Helfer, Zustimmungen, Kündigungen und Hallenkalender. E-Mails gehen wie gewohnt über das Postfach des Vereins hinaus (*Nachrichten › Einstellungen*). Ein Versand läuft nur, solange das Programm offen ist, und geht beim nächsten Start weiter. Dasselbe gilt für die täglichen Arbeiten, etwa Lastschriften als eingezogen zu buchen oder zu erinnern. Sonst geht von selbst nichts ins Internet.
+Was andere von außen öffnen würden, braucht einen Server: das Anmeldeportal, der Mitgliederbereich, die Homepage, der eigene Mailserver und die persönlichen Links für Übungsleiter, Helfer, Zustimmungen, Kündigungen und Hallenkalender. Das Programm zeigt davon nichts, auch keine Einstellungen dazu. Anwesenheit, Ergebnisse und Helfer trägst du selbst ein, und die Datenschutzerklärung lässt sich ausdrucken. E-Mails gehen wie gewohnt über das Postfach des Vereins hinaus (*Nachrichten › Einstellungen*). Ein Versand läuft nur, solange das Programm offen ist, und geht beim nächsten Start weiter. Dasselbe gilt für die täglichen Arbeiten, etwa Lastschriften als eingezogen zu buchen oder zu erinnern. Sonst geht von selbst nichts ins Internet.
 
 Den Datenordner selbst nicht in OneDrive oder einen ähnlichen Dienst legen, dort kann die Datenbank kaputtgehen. Dafür gibt es den gemeinsamen Ordner.
 

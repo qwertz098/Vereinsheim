@@ -3269,7 +3269,8 @@
   },
   "terms": {
     "read": "Read the terms of use",
-    "notPublished": "The club has not published this page."
+    "notPublished": "The club has not published this page.",
+    "print": "Print"
   },
   "qualifications": {
     "tabs": {

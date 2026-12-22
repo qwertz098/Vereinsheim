@@ -152,7 +152,7 @@ onMounted(() => run(load));
           </span>
           <button type="button" @click="showVersions(text)">{{ t("consents.versions") }}</button>
           <!-- the terms of use are published and taken off under Settings › Terms (board) -->
-          <RouterLink v-if="text.topic === 'terms' && can('club')" class="button" :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("consents.termsSettings") }}</RouterLink>
+          <RouterLink v-if="text.topic === 'terms' && can('club') && !look.local" class="button" :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("consents.termsSettings") }}</RouterLink>
           <template v-else-if="text.topic !== 'terms'">
             <button v-if="!text.retired" type="button" @click="edit(text)">{{ t("consents.newVersion") }}</button>
             <button v-if="text.retired" type="button" @click="retire(text, false)">{{ t("consents.askAgain") }}</button>

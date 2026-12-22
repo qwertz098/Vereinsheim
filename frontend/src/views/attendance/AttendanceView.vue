@@ -17,8 +17,8 @@ const { t } = useI18n();
 const route = useRoute();
 const all = { month: MonthTab, plan: PlanTab, links: CoachLinksTab, statistics: StatsTab, settings: SettingsTab } as const;
 type Tab = keyof typeof all;
-// the desktop app makes no links: nobody could open them from outside
-const names = computed(() => (Object.keys(all) as Tab[]).filter((n) => n !== "links" || !look.local));
+// the desktop app makes no links: nobody could open them from outside; the settings are about what the links may do
+const names = computed(() => (Object.keys(all) as Tab[]).filter((n) => !look.local || (n !== "links" && n !== "settings")));
 const tab = computed<Tab>(() => {
   const value = route.params.tab;
   return typeof value === "string" && names.value.includes(value as Tab) ? (value as Tab) : "month";

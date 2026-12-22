@@ -1,0 +1,122 @@
+{
+  "settings": {
+    "look": {
+      "intro": "Name, Farben und Logo erscheinen in der App, in E-Mails und auf Papieren.",
+      "previewHint": "Ohne eigenes Logo bekommt der Verein das Vereinsheim-Zeichen in seinen Farben; liegt die Zweitfarbe nah an der Hauptfarbe, bekommt die Person in der Mitte einen Rand."
+    },
+    "texts": {
+      "addressIntro": "Wie die deutschen Texte von Vereinsheim Mitglieder, Eltern und Übungsleiter ansprechen: E-Mails und PDFs. Die Verwaltung und englische Texte bleiben, wie sie sind."
+    },
+    "modules": {
+      "serverOnly": "Nicht in dieser App: Anmeldung über das Internet, Mitgliederbereich, Homepage, eigener Mailserver und persönliche Links für Übungsleiter und Helfer. Dafür braucht es Vereinsheim auf einem Server; eine Sicherung dieser App lässt sich dort wiederherstellen."
+    }
+  },
+  "modules": {
+    "attendance": {
+      "text": "Trainingszeiten, Anwesenheit je Gruppe und Statistik."
+    },
+    "competitions": {
+      "text": "Meldungen und Ergebnisse von Wettkämpfen, persönliche Bestleistungen, Vereinsrekorde und Auswertungen."
+    },
+    "workhours": {
+      "text": "Pflichtstunden der Mitglieder je Jahr, Schichtpläne für Feste und ein Ersatzbeitrag für fehlende Stunden."
+    }
+  },
+  "messages": {
+    "kind": {
+      "infoHint": "Wer Informationen abbestellt hat, bekommt sie nicht. Unter jeder E-Mail steht, dass eine Antwort genügt, um sie abzubestellen."
+    },
+    "settings": {
+      "modeApiText": "Die App sendet jede Nachricht selbst. Braucht ein WhatsApp-Business-Konto bei Meta mit eigener Telefonnummer."
+    }
+  },
+  "reports": {
+    "export": {
+      "defused": "Keine Zelle wird als Formel ausgeführt: In Excel-Dateien ist jeder Text eine Textzelle; in CSV-Dateien bekommen Zellen, die mit = + - oder {'@'} beginnen, ein Apostroph. Beim Speichern wählst du selbst, wo die Datei bleibt.",
+      "ready": "Die Datei ist fertig und lässt sich einmal speichern."
+    }
+  },
+  "attendance": {
+    "planIntro": "Wöchentliche Einheiten je Gruppe. Im Reiter Monat wird die Anwesenheit eingetragen."
+  },
+  "payments": {
+    "settings": {
+      "passOnHint": "Das Mandat muss das zusagen. Nur echte Kosten weiterberechnen; ältere Mandate prüfen.",
+      "noClause": "Das Mandat erwähnt keine Weiterberechnung: Es wird nichts weiterberechnet, außer bei einer Rücklastschrift ausdrücklich gewählt."
+    }
+  },
+  "workhours": {
+    "tasks": {
+      "intro": "Ein Fest, ein Arbeitseinsatz oder jede andere Aufgabe: Schichten mit der Zahl der nötigen Helfer anlegen und die Helfer hier eintragen.",
+      "leadHint": "Wer die Schicht leitet, sagt danach, wer geholfen hat; bestätigt wird es hier."
+    }
+  },
+  "privacy": {
+    "disclaimer": "Die hier erzeugte Datenschutzerklärung ist eine Vorlage und keine Rechtsberatung. Lass sie von einer fachkundigen Person prüfen, bevor ihr sie weitergebt (Datenschutzbeauftragte, Rechtsanwalt, Landessportbund).",
+    "live": "gültig",
+    "wasPublished": "war gültig",
+    "publish": "Als gültig festlegen",
+    "openPage": "Gültige Fassung öffnen und drucken",
+    "publishConfirm": "Fassung {version} als Datenschutzerklärung des Vereins festlegen? Veröffentlicht wird dadurch nichts: Gib sie Mitgliedern ausgedruckt oder stell sie auf eure Website.",
+    "placeholders": "Noch auszufüllen:",
+    "checked": "Eine fachkundige Person hat die Erklärung geprüft: ohne den Hinweis „Vorlage – keine Rechtsberatung“ festlegen",
+    "publishedBy": "festgelegt am {day}",
+    "elsewhere": "Es gilt eine Datenschutzerklärung, die nicht hier entstanden ist. Eine hier festgelegte Fassung ersetzt sie.",
+    "hostingHead": "Anbieter"
+  },
+  "guides": {
+    "startedBy": "seit {0}",
+    "marked": {
+      "done": "Abgehakt am {0}",
+      "skipped": "Übersprungen am {0}"
+    },
+    "intro": "Schritt für Schritt durch größere Aufgaben im Verein. Jeder Schritt zeigt, was noch fehlt, hat das passende Formular dabei und lässt sich überspringen. Ein Ablauf kann jederzeit verlassen und später weitergeführt werden.",
+    "kinds": {
+      "setup": {
+        "text": "Von der leeren App zum startbereiten Verein: Name, Module, Struktur, Mitglieder, Beiträge und Sicherung."
+      },
+      "coach_new": {
+        "text": "Jemand beginnt, Gruppen zu leiten: Nachweis, Gruppen, Vergütung, Schlüssel."
+      },
+      "coach_change": {
+        "text": "Jemand gibt Gruppen ab oder hört auf: Wechsel zum Stichtag, Ansprechpartner, Abrechnung, Schlüssel."
+      },
+      "board_change": {
+        "text": "Nach der Wahl: Ämter, Vereinsregister, Rechner und Sicherung, Bank, Kasse, Ansprechpartner, Papiere, Schlüssel."
+      }
+    },
+    "steps": {
+      "setup": {
+        "legal": {
+          "title": "Datenschutz",
+          "text": "Die Datenschutzerklärung entsteht als Entwurf aus den eingeschalteten Modulen. Neue Mitglieder bekommen sie mit dem Aufnahmeantrag."
+        },
+        "backup": {
+          "text": "Die App sichert sich an jedem Tag, an dem sie benutzt wird. Schlüssel und einen Ort außerhalb dieses Rechners festlegen, etwa einen USB-Stick (Menü Vereinsheim › Sicherungsordner), und jetzt eine erste Sicherung anlegen."
+        }
+      },
+      "coach_new": {
+        "person": {
+          "text": "E-Mail oder Telefon braucht es, um die Person zu erreichen."
+        },
+        "groups": {
+          "text": "Welche Gruppen leitet die Person, und ab welchem Tag?"
+        },
+        "briefing": {
+          "points": "Trainingszeiten, Halle und Hausordnung\nErste-Hilfe-Kasten, Notrufnummern und wie Unfälle gemeldet werden\nWer bei Krankheit vertritt\nKinderschutz und wer dafür ansprechbar ist\nFotos nur mit Einwilligung\nWie die Anwesenheit zu euch kommt, zum Beispiel als Liste auf Papier"
+        }
+      },
+      "board_change": {
+        "backup_access": {
+          "title": "Rechner und Sicherung",
+          "text": "Wer arbeitet künftig mit Vereinsheim? Auf einem anderen Rechner die App installieren und die letzte Sicherung wiederherstellen. Den Sicherungsschlüssel übergeben und einen neuen erzeugen, wenn Ausgeschiedene ihn noch kennen.",
+          "points": "Ältere Sicherungen lassen sich nur mit dem Schlüssel lesen, mit dem sie gemacht wurden: den alten aufbewahren.\nDas Passwort der App ändern (Einstellungen › Passwort und Daten).\nBei einem gemeinsamen Ordner: Ausgeschiedenen den Zugang entziehen.\nDie Daten auf dem alten Rechner löschen, sobald der neue läuft."
+        },
+        "papers": {
+          "title": "Briefkopf und Datenschutzerklärung",
+          "text": "Namen des Vorstands stehen im Briefkopf und oft in der Datenschutzerklärung. Bitte die neuen eintragen."
+        }
+      }
+    }
+  }
+}

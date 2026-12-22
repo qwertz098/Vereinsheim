@@ -12,7 +12,7 @@ const { t } = useI18n();
 const { error, run } = useAction();
 const ready = ref(false);
 // these need a server (backend modules.SERVER_ONLY): the desktop app names them once instead of offering them
-const SERVER_ONLY = ["portal", "mail", "homepage"];
+const SERVER_ONLY = ["portal", "mail", "homepage", "memberarea"];
 const offered = computed(() => Object.entries(modules).filter(([key]) => !look.local || !SERVER_ONLY.includes(key)));
 
 onMounted(async () => {

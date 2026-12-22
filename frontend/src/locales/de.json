@@ -3269,7 +3269,8 @@
   },
   "terms": {
     "read": "Nutzungsbedingungen lesen",
-    "notPublished": "Der Verein hat diese Seite nicht veröffentlicht."
+    "notPublished": "Der Verein hat diese Seite nicht veröffentlicht.",
+    "print": "Drucken"
   },
   "qualifications": {
     "tabs": {

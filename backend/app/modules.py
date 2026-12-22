@@ -48,7 +48,7 @@ MODULES: dict[str, bool] = {
 }
 
 # These need a server that members and coaches reach from outside: always off in the desktop app (VH_LOCAL).
-SERVER_ONLY = ("portal", "mail", "homepage")
+SERVER_ONLY = ("portal", "mail", "homepage", "memberarea")
 
 Modules = create_model("Modules", **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]
 ModulesUpdate = create_model("ModulesUpdate", __base__=In,
