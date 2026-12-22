@@ -123,6 +123,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     "statement_twice": {
         "en": "The same booking is twice in the file.", "de": "Dieselbe Buchung steht zweimal in der Datei.",
     },
+    "statement_collected_before": {
+        "en": "This collection is booked already (the debits were taken as collected).",
+        "de": "Dieser Einzug ist schon gebucht (die Lastschriften gelten als eingezogen).",
+    },
     "paid_meanwhile": {
         "en": "not sent: the claim was paid meanwhile", "de": "nicht gesendet: die Forderung wurde inzwischen bezahlt",
     },

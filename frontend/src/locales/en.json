@@ -1,6 +1,5 @@
 {
   "common": {
-    "shownAs": "Shown as: {0}",
     "language": "Language",
     "save": "Save",
     "saved": "Saved.",
@@ -636,7 +635,8 @@
       "accountIntro": "Printed on payment requests. With a Swiss IBAN and the full address, payment requests in francs carry a Swiss QR-bill (a QR-IBAN gives QR references).",
       "accountDetails": "Account without IBAN (e.g. account and routing number)",
       "accountAddressHint": "The address is printed on payment requests (and on the Swiss QR-bill) and as the addressee of cancellations.",
-      "qrPrefix": "Customer id for QR references (QR-IBAN only, from the bank)"
+      "qrPrefix": "Customer id for QR references (QR-IBAN only, from the bank)",
+      "addressMissing": "The creditor's address is missing. It belongs on the SEPA mandate that new members sign."
     },
     "rates": {
       "title": "Rates per period",
@@ -1178,7 +1178,8 @@
     "paymentAgreeGuardian": "I agree to pay this way for the child.",
     "accountOptional": "If you like, give your account (an IBAN of any country, or other account details): it helps the club match your payments. You can leave it empty.",
     "signHintNoMandate": "With your signature you apply for membership and agree to how the fees are paid. The club keeps the application as a PDF. A signature on screen is not a handwritten signature on paper.",
-    "signHintChildNoMandate": "As parent or guardian you apply for membership of {0} with your signature and agree to how the fees are paid. The club keeps the application as a PDF. A signature on screen is not a handwritten signature on paper."
+    "signHintChildNoMandate": "As parent or guardian you apply for membership of {0} with your signature and agree to how the fees are paid. The club keeps the application as a PDF. A signature on screen is not a handwritten signature on paper.",
+    "creditorNoAddress": "Creditor: {0}. Creditor identifier: {1}. Recurring payment."
   },
   "consents": {
     "required": "required",
@@ -1332,7 +1333,7 @@
       "address_changed": "address or number changed meanwhile",
       "unsure": "counted as sent after a server stop",
       "bad_address": "the address cannot be used",
-      "smtputf8_unsupported": "the mail server does not take special characters before the @",
+      "smtputf8_unsupported": "the mail server does not take special characters before the {'@'}",
       "connection_failed": "no connection to the server",
       "tls_failed": "the encrypted connection failed",
       "coach_contact": "not shown to coaches (no consent for the coaches' address book)",
@@ -1521,7 +1522,9 @@
       "problems": "Not understood (left out)",
       "contactsLater": "{0} contact persons are not among the members yet; after the member import, apply the file again.",
       "guessed": "guessed",
-      "guess": "Guessed by the assistant: {0}"
+      "guess": "Guessed by the assistant: {0}",
+      "yes": "yes",
+      "no": "no"
     },
     "after": {
       "title": "After the setup file",
@@ -1583,7 +1586,7 @@
       "withDuplicates": "Import possible duplicates too",
       "import": "Import {0} members",
       "progress": "{0} of {1} rows",
-      "done": "{0} members imported; {1} rows with problems and {2} duplicates skipped.",
+      "done": "Members imported: {0}. Skipped rows with problems: {1}, duplicates: {2}.",
       "familiesDone": "Families: {0} new, {1} already there.",
       "toMembers": "Show imported members",
       "samples": "First rows, as they will be imported",
@@ -1681,7 +1684,8 @@
       "bic": "BIC",
       "mandate_ref": "Mandate reference",
       "mandate_signed_on": "Mandate date",
-      "notes": "Notes"
+      "notes": "Notes",
+      "account_details": "Bank details"
     }
   },
   "signature": {
@@ -2055,7 +2059,7 @@
       "force": "Replace the branch",
       "forceConfirm": "Replace the branch in the repository with the backups of this server? What is there now is removed from it.",
       "hostKey": "The server's host key, remembered at the first connection (compare it with the fingerprint your Git host publishes):",
-      "urlHint": "The address starts with https:// or ssh://, or looks like git@host:club/backup.git. No password in it."
+      "urlHint": "The address starts with https:// or ssh://, or looks like git{'@'}host:club/backup.git. No password in it."
     },
     "help": {
       "title": "Restoring",
@@ -2278,12 +2282,12 @@
     "install": "Tip: add this page to your home screen; it then opens like an app. The link stays on this device.",
     "confirmForget": "Remove the link from this device? You need the link again to come back.",
     "forget": "Remove from this device",
-    "queueSent": "{0} saved entries sent.",
+    "queueSent": "{0} saved entry sent. | {0} saved entries sent.",
     "queueRefused": "{0} saved entries were not accepted any more (too old or no longer your group).",
     "saved": "Saved.",
     "queued": "No network: saved on this phone, it is sent as soon as there is a connection.",
     "today": "Today",
-    "waiting": "{0} entries wait on this phone to be sent.",
+    "waiting": "{0} entry waits on this phone to be sent. | {0} entries wait on this phone to be sent.",
     "inBreak": "No training: {0}",
     "cancelled": "Cancelled",
     "ahead": "Attendance can be entered on the day.",
@@ -2762,7 +2766,8 @@
         "currency": "other currency",
         "booked_before": "booked before",
         "twice": "twice in the file",
-        "donation": "booked as a donation"
+        "donation": "booked as a donation",
+        "collected_before": "already booked: the debits count as collected"
       },
       "notOurs": "paid out by the club",
       "collection": "Collection of the fee run {0}",
@@ -3177,7 +3182,7 @@
     "deleteDiscipline": "Delete discipline",
     "settingsTitle": "Competitions",
     "levelsLabel": "Levels (one per line)",
-    "listsHint": "The shipped entries (league, tournament …) are shown in each reader's language; your own names as written.",
+    "listsHint": "The shipped entries are shown in each reader's language; your own names as written.",
     "seasonStart": "A season begins in",
     "ageClasses": "Age classes",
     "ageBasis": "Age counted as",
@@ -4289,7 +4294,9 @@
       "feeExempt": "Exempt from fees from now on",
       "feeExemptOther": "Whoever manages fees sets the exemption.",
       "save": "Save the honour",
-      "change": "Change the honour"
+      "change": "Change the honour",
+      "noTypes": "There is no kind of honour yet.",
+      "createTypes": "Create kinds"
     },
     "occasions": {
       "anniversary": "Anniversary",

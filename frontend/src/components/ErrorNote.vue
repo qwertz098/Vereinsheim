@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { ApiError } from "../api";
@@ -18,8 +18,16 @@ const text = computed(() => {
   }
   return errorText(err);
 });
+// the button pressed may be far below (a long form on a phone): an error nobody sees looks like nothing happened
+const note = useTemplateRef<HTMLElement>("note");
+watch(() => props.error, async (error) => {
+  if (!error) return;
+  await nextTick();
+  const box = note.value?.getBoundingClientRect();
+  if (box && (box.top < 0 || box.bottom > window.innerHeight)) note.value?.scrollIntoView?.({ block: "center" });
+});
 </script>
 
 <template>
-  <p v-if="text" class="note error" role="alert">{{ text }}</p>
+  <p v-if="text" ref="note" class="note error" role="alert">{{ text }}</p>
 </template>

@@ -133,6 +133,14 @@ const keeps = computed(
 /** Only http(s) addresses become links; anything else is shown as text. */
 const isWeb = (url: string) => /^https?:\/\//i.test(url);
 const label = (group: string, key: string) => (te(`setup.${group}.${key}`) ? t(`setup.${group}.${key}`) : key);
+// The preview names modules by their key and values as the file writes them: show both in words.
+const keyLabel = (section: string, key: string) => (section === "modules" && te(`modules.${key}.name`) ? t(`modules.${key}.name`) : label("keys", key));
+const VALUES: Record<string, string> = { true: "setup.file.yes", false: "setup.file.no" };
+const PRORATION: Record<string, string> = { month: "fees.settings.prorationMonth", period: "fees.settings.prorationPeriod" };
+function valueText(key: string, value: string): string {
+  const known = key === "proration" ? PRORATION[value] : VALUES[value];
+  return known ? t(known) : value;
+}
 const shownSteps = computed(() => result.value?.steps ?? []);
 
 // --- what the last file left ---
@@ -253,11 +261,11 @@ onMounted(async () => {
               </td>
               <td :data-label="s.text || Object.keys(s.after).length ? t('setup.file.details') : undefined">
                 <div v-for="(value, key) in s.after" :key="key" class="change">
-                  <span class="muted key">{{ label("keys", String(key)) }}:</span>
+                  <span class="muted key">{{ keyLabel(s.section, String(key)) }}:</span>
                   <template v-if="key in s.before">
-                    <del>{{ s.before[key] || "–" }}</del> →
+                    <del>{{ valueText(String(key), s.before[key] || "–") }}</del> →
                   </template>
-                  {{ value || "–" }}
+                  {{ valueText(String(key), value || "–") }}
                 </div>
                 <div v-if="s.text" class="why">{{ s.text }}</div>
                 <div v-for="(g, i) in s.guesses" :key="i" class="why">{{ t("setup.file.guess", [g]) }}</div>

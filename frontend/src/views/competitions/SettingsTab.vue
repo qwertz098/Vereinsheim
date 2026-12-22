@@ -8,30 +8,30 @@ import { useI18n } from "vue-i18n";
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
+import { useNameList } from "../../nameList";
 import { can } from "../../session";
 import { kindLabel, levelLabel } from "./labels";
-import type { Settings } from "./types";
+import { KINDS, LEVELS, type Settings } from "./types";
 import WbIcon from "../../components/WbIcon.vue";
 
 const { t, locale } = useI18n();
 const s = ref<Settings | null>(null);
-const kinds = ref("");
-const levels = ref("");
+const kinds = useNameList(KINDS, (v) => kindLabel(t, v), locale);
+const levels = useNameList(LEVELS, (v) => levelLabel(t, v), locale);
 const { error, busy, done, run } = useAction();
 
 function fill(v: Settings): void {
   s.value = v;
-  kinds.value = v.kinds.join("\n");
-  levels.value = v.levels.join("\n");
+  kinds.show(v.kinds);
+  levels.show(v.levels);
 }
-const lines = (text: string) => text.split("\n").map((x) => x.trim()).filter(Boolean);
 const load = () => run(async () => fill(await api.get<Settings>("/competitions/settings"))).then(() => (done.value = false));
 const save = () =>
   run(async () => {
     if (!s.value) return;
     const { age_basis, age_classes, season_start, coach_entries, coach_events, coach_days } = s.value;
     fill(await api.patch<Settings>("/competitions/settings", {
-      kinds: lines(kinds.value), levels: lines(levels.value), age_basis, season_start, coach_entries, coach_events, coach_days,
+      kinds: kinds.values(), levels: levels.values(), age_basis, season_start, coach_entries, coach_events, coach_days,
       age_classes: age_classes.map((c) => ({ name: c.name.trim(), min_age: c.min_age === null || String(c.min_age) === "" ? null : Number(c.min_age), max_age: c.max_age === null || String(c.max_age) === "" ? null : Number(c.max_age) })),
     }));
   });
@@ -49,13 +49,11 @@ onMounted(load);
       <div class="fields">
         <label class="field">
           <span>{{ t("competitions.kindsLabel") }}</span>
-          <textarea v-model="kinds" rows="6" />
-          <small class="muted">{{ t("common.shownAs", [s.kinds.map((k) => kindLabel(t, k)).join(", ")]) }}</small>
+          <textarea v-model="kinds.text.value" rows="6" />
         </label>
         <label class="field">
           <span>{{ t("competitions.levelsLabel") }}</span>
-          <textarea v-model="levels" rows="6" />
-          <small class="muted">{{ t("common.shownAs", [s.levels.map((k) => levelLabel(t, k)).join(", ")]) }}</small>
+          <textarea v-model="levels.text.value" rows="6" />
         </label>
       </div>
       <p class="muted small">{{ t("competitions.listsHint") }}</p>
