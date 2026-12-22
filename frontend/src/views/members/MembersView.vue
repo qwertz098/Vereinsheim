@@ -225,10 +225,15 @@ onMounted(() =>
   background: var(--panel2);
   color: var(--muted);
 }
+/* a very long name or address breaks; the usual ones stay on one line */
+.mail,
+td > a:first-child {
+  display: inline-block;
+  max-width: 36ch;
+  overflow-wrap: break-word;
+}
 .mail {
   display: block;
-  max-width: 36ch; /* a longer address breaks; the usual ones stay on one line */
-  overflow-wrap: break-word;
 }
 @media (max-width: 999px) {
   /* a very long name or address breaks instead of making the page wider */
