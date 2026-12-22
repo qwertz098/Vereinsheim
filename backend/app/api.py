@@ -322,8 +322,9 @@ def local_router() -> APIRouter:
         """The app's window comes here with its one-time ticket. With a password switched on it still has to sign in."""
         if not admin_reachable(request):
             raise CommandError("not_found", 404)
+        page = local.first_page() if local.valid(ticket) else "/admin"  # with a password the sign-in leads there
         token = local.redeem(ticket)
-        response = RedirectResponse(local.first_page() if token else "/admin", status_code=303)
+        response = RedirectResponse(page, status_code=303)
         if token:
             _set_cookie(response, token)
         return response

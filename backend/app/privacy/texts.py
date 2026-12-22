@@ -432,10 +432,11 @@ def _qualifications(f: Facts, a: Answers, lang: str) -> str:
     link = "" if f.local else _l(
         lang, " Übungsleiter sehen über ihren persönlichen Link nur ihre eigenen Nachweise und bis wann sie gelten.",
         " Through their personal link coaches see only their own qualifications and until when they count.")
+    who_de, who_en = ("die Person selbst", "the person") if f.local else (
+        "die Person selbst und die Zuständigen", "the person and those responsible")
     mail = _l(lang,
-              " Läuft ein Nachweis ab, erinnern wir, soweit eingerichtet, per E-Mail die Person selbst und die "
-              "Zuständigen.",
-              " When something runs out, where set up, we remind the person and those responsible by e-mail.") \
+              f" Läuft ein Nachweis ab, erinnern wir, soweit eingerichtet, per E-Mail {who_de}.",
+              f" When something runs out, where set up, we remind {who_en} by e-mail.") \
         if f.modules.get("messages") else ""
     scan_de, scan_en = ("", "") if f.shared == "readable" or not f.files_encrypted else (
         "verschlüsselt abgelegten ", " stored encrypted")
@@ -648,11 +649,11 @@ def _shared_folder(f: Facts, a: Answers, lang: str) -> str:
     readable = _l(lang,
                   " Belege der Barkasse, Protokolle, Spendenbestätigungen, Anträge, Kündigungen, Erklärungen und "
                   "Nachweise von Qualifikationen liegen dort als lesbare Dateien; öffnen kann sie, wer Zugang zu dem "
-                  "Ordner hat. "
+                  "Ordner hat. In Anträgen kann auch die Bankverbindung stehen. "
                   "Alle anderen Dokumente sind auch dort verschlüsselt.",
                   " Petty cash receipts, minutes, donation receipts, applications, cancellations, declarations and "
                   "proofs of qualifications lie there as readable files; whoever has access to the folder can open "
-                  "them. All other documents are encrypted there too.") \
+                  "them. Applications may hold bank details too. All other documents are encrypted there too.") \
         if f.shared == "readable" else ""
     return _l(lang, f" Die Rechner tauschen die Daten {where} aus; die Datenbank mit den Mitgliederdaten ist dort "
                     f"verschlüsselt.{readable}",
@@ -720,11 +721,17 @@ def _online(f: Facts, lang: str) -> str:
 
 
 def _recipients(f: Facts, a: Answers, lang: str) -> list[str]:
-    out = [_l(lang, "Im Verein sehen nur die Personen Daten, die sie für ihre Aufgabe brauchen (Vorstand, Kasse, "
-                    "Mitgliederverwaltung, Übungsleiter für ihre Gruppen).",
-              "Within the club, only the people who need data for their task see it (board, treasurer, membership "
-              "administration, coaches for their groups).")]
-    if a.hosting == "provider" and a.hosting_provider:
+    if f.local:
+        out = [_l(lang, "Im Verein sehen die Daten nur die Personen, die mit der Vereinssoftware arbeiten. Andere, "
+                        "etwa Übungsleiter, bekommen nur, was sie für ihre Aufgabe brauchen.",
+                  "Within the club, only the people who work with the club software see the data. Others, such as "
+                  "coaches, get only what they need for their task.")]
+    else:
+        out = [_l(lang, "Im Verein sehen nur die Personen Daten, die sie für ihre Aufgabe brauchen (Vorstand, Kasse, "
+                        "Mitgliederverwaltung, Übungsleiter für ihre Gruppen).",
+                  "Within the club, only the people who need data for their task see it (board, treasurer, membership "
+                  "administration, coaches for their groups).")]
+    if not f.local and a.hosting == "provider" and a.hosting_provider:
         out.append(_l(lang, f"Hosting: {esc(a.hosting_provider, True)} (Auftragsverarbeiter)",
                       f"Hosting: {esc(a.hosting_provider, True)} (processor)"))
     if f.email == "smtp":
@@ -767,7 +774,7 @@ def _third_countries(f: Facts, a: Answers, lang: str) -> str:
                         "under the EU-U.S. Data Privacy Framework, for which the European Commission adopted an "
                         "adequacy decision on 10 July 2023 (Art. 45 GDPR)."))
     outside = [who for on, who in (
-        (a.hosting == "provider" and a.hosting_third_country, _l(lang, "Hosting", "hosting")),
+        (not f.local and a.hosting == "provider" and a.hosting_third_country, _l(lang, "Hosting", "hosting")),
         (f.email == "smtp" and a.email_third_country, _l(lang, "E-Mail-Versand", "sending e-mail")),
         (f.mail_relay_host and a.mail_relay_third_country,
          _l(lang, "Zustellung der E-Mails unseres Mailservers", "delivering the e-mail of our mail server")),
@@ -963,14 +970,16 @@ def generate(f: Facts, a: Answers, lang: str, day: date) -> str:
         n += 1
         return f"## {n}. {_l(lang, title_de, title_en, title_du)}"
 
+    before_de, before_en = ("vor der Weitergabe an Mitglieder", "before handing it out") if f.local else (
+        "vor der Veröffentlichung", "before publishing")
     parts = [
         _l(lang, f"# Datenschutzerklärung – {club}", f"# Privacy notice – {club}"),
         _l(lang,
            f"> **Vorlage – keine Rechtsberatung.** Von Vereinsheim am {_day(day, lang)} aus den Einstellungen und "
-           "Angaben des Vereins erzeugt. Bitte vor der Veröffentlichung von einer fachkundigen Person prüfen lassen "
+           f"Angaben des Vereins erzeugt. Bitte {before_de} von einer fachkundigen Person prüfen lassen "
            "und diesen Hinweis dann weglassen.",
            f"> **Template – not legal advice.** Generated by Vereinsheim on {_day(day, lang)} from the club's settings "
-           "and answers. Have it checked by a professional before publishing, then leave this note out."),
+           f"and answers. Have it checked by a professional {before_en}, then leave this note out."),
         _l(lang, "Hier informieren wir Sie, wie wir als Verein personenbezogene Daten verarbeiten (Art. 13 und 14 "
                  "DSGVO).",
            "This notice explains how we as a club process personal data (Art. 13 and 14 GDPR).",

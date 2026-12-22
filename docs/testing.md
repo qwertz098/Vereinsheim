@@ -284,7 +284,7 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Every stored file is encrypted, pictures of the website too | `test_docexport::test_every_file_is_encrypted_pictures_too` |
 | All documents out readable: names, doubles, unreadable ones named, deleted meanwhile, no room, only the backup role, command line | `test_docexport`, `e2e/documents.spec.ts` |
 | Files stored open before are encrypted by the background run | `test_docexport::test_files_that_lie_open_are_encrypted_later` |
-| Encryption of the files switched off and on: files turned over both ways, downloads stay encrypted, restore keeps this server's choice, not in the desktop app, privacy notice follows; stopped half-way no copy stays, a backup gets its turn, full disk, busy database, files read while they move | `test_fileencryption`, `e2e/documents.spec.ts` |
+| Encryption of the files switched off and on: files turned over both ways, downloads stay encrypted, restore keeps this server's choice, not in the desktop app, privacy notice follows; stopped half-way no copy stays, a backup gets its turn, full disk, busy database, files read while they move, a worker that is stopping | `test_fileencryption`, `e2e/documents.spec.ts` |
 | A photo's note wraps on a phone | `e2e/layout.spec.ts` with the photos of `e2e/documents.spec.ts` before it |
 | The shared folder is swept only where readable documents lie | `test_shared::test_what_is_never_readable_there_is_not_swept` |
 | The guide's script reads documents without Vereinsheim | `test_docexport::test_the_guides_script_reads_the_documents_without_vereinsheim` |
@@ -1374,7 +1374,7 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | The data key: made once, never replaced, only in encrypted desktop backups; new computer; server with its own key | `test_local.py` |
 | The process: says where it listens, one per data folder, ends with its input, says why it cannot start | `test_local.py` ("the process") |
 | Which pages open inside, downloads never replace a file, the child process ends | `cargo test` in `desktop/src-tauri` |
-| No page, tab or step of a procedure speaks of links, a website or a server (every page read, in German) | `e2e/desktop.spec.ts`, `test_local::test_the_procedures_have_no_steps_for_a_server`, `test_only_texts_the_desktop_app_uses_can_be_replaced`, `src/i18n.test.ts`, `check-i18n.mjs` |
+| No page, tab or step of a procedure speaks of links, a website or a server (every page read with its forms open, in German and English) | `e2e/desktop.spec.ts`, `test_local::test_the_procedures_have_no_steps_for_a_server`, `test_only_texts_the_desktop_app_uses_can_be_replaced`, `src/i18n.test.ts`, `check-i18n.mjs` |
 | In the browser: opens without signing in, nothing of a server shown, settings at phone size, the password asked at the next start | `e2e/desktop.spec.ts` |
 | Folder names with #, ? or % in the path; stored paths without backslashes, so a Windows backup fits a server | `test_local::test_folder_names_of_any_kind_work`, `test_stored_paths_are_the_same_on_every_system` |
 | `rotate-key` missed the coach payments' accounts and the mail server's secrets | `test_local::test_rotation_reaches_every_encrypted_column` |
@@ -1396,6 +1396,22 @@ Findings of the review of the desktop app (Fable, 2026-12-22):
 | 16 Three copies of Python | `build_server.py`, the size it prints |
 | 19 The hall calendar gave out a link | `test_local::test_a_hall_gets_no_calendar_link` |
 | 21 Network paths | `cargo test` ("python_gets_a_path_it_understands"), `test_local::test_folder_names_of_any_kind_work` |
+
+Findings of the review "nothing of a server in the desktop app" (Fable, 2026-12-22):
+
+| Finding | Test |
+|---|---|
+| 1 The set-up file, its prompt and schema knew terms, imprint and modules of a server | `test_local::test_the_set_up_file_leaves_out_what_only_a_server_has` |
+| 2 The imprint offered when the look arrived late | `views/guides/tools.test.ts` |
+| 3, 9, 16 The privacy notice named a host, reminders to people in charge and coaches with access | `test_local::test_the_privacy_notice_speaks_of_a_computer_not_of_a_server` |
+| 4, 5, 6, 8, 11, 12, 17 Switches for a website, accounts of cash boxes, texts with a server | `e2e/desktop.spec.ts` "no page speaks of what only a server has" (forms open), `check-i18n.mjs` |
+| 7 Printing the privacy notice | `e2e/desktop.spec.ts` "the privacy notice goes on paper …"; on a Mac by hand |
+| 10 "Published" and modules counted that are not there | `test_local::test_what_was_in_force_is_said_so` |
+| 13 The account was called "local" | `test_local::test_an_account_made_before_it_had_a_name_gets_one`, `e2e/desktop.spec.ts` (the word on any page), `local.NAME` |
+| Second look: digests to accounts of a restored server; colours of the print in dark mode | `test_local::test_accounts_of_a_restored_server_get_no_digest`, `e2e/desktop.spec.ts` |
+| 14 A text in both overlays; an overlay that did not load is asked for again | `check-i18n.mjs`; `i18n.ts` (`setDesktop`) |
+| 15 An empty club with a password | `test_local::test_an_empty_club_starts_there_with_a_password_too`, `e2e/desktop.spec.ts` |
+| 19 A document's day in UTC; a club's word taken for one of ours | `test_shared_trouble::test_what_members_handed_in_is_readable_unless_switched_off` |
 
 ### Shared folder for several computers (`app/shared`)
 

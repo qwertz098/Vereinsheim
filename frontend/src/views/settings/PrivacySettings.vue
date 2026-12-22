@@ -463,7 +463,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
         <li v-for="v in versions.items" :key="v.id">
           <span class="title">
             <strong>{{ t("privacy.versionN", { n: v.version }) }}</strong>
-            <span class="muted">{{ formatDay(v.created_at.slice(0, 10), locale) }} · {{ v.created_by }}</span>
+            <span class="muted">{{ formatDay(v.created_at.slice(0, 10), locale) }}<template v-if="!look.local"> · {{ v.created_by }}</template></span>
             <span v-if="v.edited" class="badge">{{ t("privacy.edited") }}</span>
             <span v-if="v.live" class="badge live">{{ t("privacy.live") }}</span>
             <span v-else-if="v.published_at" class="badge">{{ t("privacy.wasPublished") }}</span>

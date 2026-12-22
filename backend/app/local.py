@@ -19,6 +19,7 @@ from .models import AdminUser, Member
 from .schemas import Empty, In, Out, Password
 
 LOGIN = "local"
+NAME = "Desktop"  # who booked or wrote something, where the app names it
 OPEN_PATH = "/local/open"
 TICKET_SECONDS = 120
 
@@ -41,6 +42,11 @@ def _new_session() -> str:
     with _LOCK:
         _SESSIONS.add(auth.token_hash(token))
     return token
+
+
+def valid(ticket: str) -> bool:
+    with _LOCK:
+        return _TICKETS.get(auth.token_hash(ticket), 0.0) >= time.monotonic()
 
 
 def redeem(ticket: str) -> str | None:
@@ -73,17 +79,19 @@ def account() -> int:
     """The id of the one account; made when it is not there (first start, or a restored backup of a server)."""
     query = select(AdminUser.id).where(AdminUser.login == LOGIN)
     with db.session() as s:
-        found = s.scalar(query)
+        found = s.scalar(query.where(AdminUser.name != ""))
     if found is not None:
         return found
     with db.session(write=True) as s:
         found = s.scalar(query)
         if found is None:
-            user = AdminUser(login=LOGIN, name="", password_hash=localdata.NO_PASSWORD, roles=roles.dump(roles.ROLES))
+            user = AdminUser(login=LOGIN, name=NAME, password_hash=localdata.NO_PASSWORD, roles=roles.dump(roles.ROLES))
             s.add(user)
             s.flush()
             auth.forget_sample(s)
             found = user.id
+        else:  # made before it had a name
+            s.get_one(AdminUser, found).name = NAME
         return found
 
 

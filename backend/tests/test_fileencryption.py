@@ -46,6 +46,7 @@ def asked(monkeypatch) -> list[int]:
     """What the background run was asked to do; the tests then do it themselves."""
     items: list[int] = []
     monkeypatch.setattr(worker, "_put", items.append)
+    monkeypatch.setattr(worker, "housekeep_if_running", lambda: items.append(worker._HOUSEKEEP))
     return items
 
 
@@ -85,6 +86,24 @@ def test_no_file_moves_while_a_backup_runs(admin, asked):
         fileencryption.follow_setting()
         assert raw(file_id).startswith(b"gAAAA")
     fileencryption.follow_setting()
+    assert raw(file_id) == PDF
+
+
+def test_a_moment_of_cleaning_up_does_not_put_it_off(admin, asked):
+    file_id = stored("asm_meeting:1", "a.pdf")
+    switch(admin, False)
+    held = threading.Event()
+
+    def clean() -> None:
+        with backup._folder_lock():
+            held.set()
+            time.sleep(0.2)
+
+    other = threading.Thread(target=clean)
+    other.start()
+    held.wait()
+    fileencryption.follow_setting()
+    other.join()
     assert raw(file_id) == PDF
 
 
@@ -263,9 +282,8 @@ def test_a_full_disk_stops_at_once_and_leaves_no_halves(admin, asked, monkeypatc
     assert [raw(i) for i in ids] == [PDF] * 3 and len(on_disk()) == 3
 
 
-def test_after_a_backup_or_restore_the_worker_is_asked(keyed, asked, monkeypatch):  # noqa: F811
+def test_after_a_backup_or_restore_the_worker_is_asked(keyed, asked):  # noqa: F811
     stored("asm_meeting:1", "a.pdf")
-    monkeypatch.setattr(worker, "running", lambda: True)
     keyed.post("/api/v1/backup/run", json={})
     backup.wait_for_job()
     time.sleep(0.2)
@@ -286,6 +304,29 @@ def test_the_real_worker_turns_them_over(admin):
     assert worker.wait()
     assert raw(file_id) == PDF
     worker.shutdown()
+
+
+def test_a_stopped_worker_is_neither_started_nor_left_with_work(admin):
+    """The end of a backup asks for the housekeeping, also while the server is stopping."""
+    worker.shutdown()
+    worker.housekeep_if_running()
+    assert not worker.running() and worker.wait(0)
+    held, go = threading.Event(), threading.Event()
+    worker._HOUSEKEEPING.append(slow := lambda: (held.set(), go.wait(5)))
+    try:
+        worker.start()
+        assert held.wait(5)
+        worker._put(worker._HOUSEKEEP)  # asked just before the stop
+        stop = threading.Thread(target=worker.shutdown)
+        stop.start()
+        while not worker._stop.is_set():
+            time.sleep(0.01)
+        worker.housekeep_if_running()  # and just after it
+        go.set()
+        stop.join()
+    finally:
+        worker._HOUSEKEEPING.remove(slow)
+    assert not worker.running() and worker.wait(0)  # nothing is left in the queue
 
 
 def test_the_notice_says_encrypted_only_after_the_last_file(admin, asked):

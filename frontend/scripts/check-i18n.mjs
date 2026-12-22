@@ -56,6 +56,8 @@ for (const [lang, texts] of Object.entries(desktop)) {
 // --- the address form of member-facing German texts ---
 const de = load("de.json");
 const du = load("de-du.json");
+// laid over each other the desktop's text would win, whatever the club chose
+for (const key of desktop.de.keys()) if (du.has(key)) problems.push(`de-desktop.json: ${key} is also in de-du.json`);
 for (const [key, text] of du) {
   if (!de.has(key)) problems.push(`de-du.json: ${key} is not in de.json`);
   else if (placeholders(de.get(key)) !== placeholders(text)) problems.push(`de-du.json: placeholders differ in ${key}`);

@@ -240,5 +240,32 @@ Beispiel (nur die Form: Verein, Personen und Bankdaten sind erfunden und gehöre
 PROMPTS = {"en": _EN, "de": _DE}
 
 
-def prompt(lang: str) -> str:
-    return PROMPTS.get(lang, _EN)
+# what the desktop app has no place for: the addresses of the club's terms and the modules only a server has
+_LEFT_OUT = (
+    """  "terms": {"privacy_url": "https://www.tsv-beispiel.de/datenschutz", "imprint_url": "https://www.tsv-beispiel.de/impressum"},
+""",
+    """terms: terms_url, privacy_url, imprint_url (https://…)
+""",
+    """ "terms": the addresses of the club's own pages with terms of use, privacy notice and
+   imprint, if it has them.""",
+    """ "terms": die Adressen der eigenen Seiten des Vereins mit
+   Nutzungsbedingungen, Datenschutzhinweisen und Impressum, wenn es sie gibt.""",
+)
+_SAID_OTHERWISE = (
+    ("modules: fees, portal, attendance", "modules: fees, attendance"),
+    ("""The drafts are not published automatically; the board reads and publishes them.""",
+     """The drafts do not count automatically; the board reads them and puts them in force."""),
+    ("""Die Entwürfe werden nicht automatisch veröffentlicht; der
+   Vorstand liest und veröffentlicht sie.""", """Die Entwürfe gelten nicht automatisch; der
+   Vorstand liest sie und legt sie fest."""),
+)
+
+
+def prompt(lang: str, *, local: bool = False) -> str:
+    text = PROMPTS.get(lang, _EN)
+    if local:
+        for part in _LEFT_OUT:
+            text = text.replace(part, "")
+        for server, here in _SAID_OTHERWISE:
+            text = text.replace(server, here)
+    return text
