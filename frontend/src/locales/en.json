@@ -73,7 +73,9 @@
     "unreachable": "The administration can only be reached through the club's VPN (WireGuard) or the local network, at its own address.",
     "adminAt": "The administration is at:",
     "setupIntro": "Welcome! Create the first administrator. More can be added later under Settings › Administrators.",
-    "setupSubmit": "Create and sign in"
+    "setupSubmit": "Create and sign in",
+    "reopen": "Close Vereinsheim and open it again. There is no password: only the program itself gets in when it starts.",
+    "localForgot": "Forgotten the password?"
   },
   "settings": {
     "tabs": {
@@ -88,7 +90,9 @@
       "texts": "Texts",
       "letterhead": "Letterhead",
       "terms": "Terms",
-      "privacy": "Privacy notice"
+      "privacy": "Privacy notice",
+      "local": "Password and data",
+      "shared": "Several computers"
     },
     "look": {
       "intro": "Name, colours and logo appear on the sign-up portal, the attendance lists, in e-mails and on the website.",
@@ -145,7 +149,8 @@
       "otherDevices": "A new password ends your sign-ins on other devices."
     },
     "modules": {
-      "intro": "Switch off what your club does not use. Its data stays and is back when you switch it on again."
+      "intro": "Switch off what your club does not use. Its data stays and is back when you switch it on again.",
+      "serverOnly": "The sign-up portal, the website and the club's own mail server need Vereinsheim on a server that others reach. A backup of this app can be restored there later."
     },
     "api": {
       "intro": "Every function of Vereinsheim is a command with its own address. Scripts and AI agents read the full description from",
@@ -274,6 +279,21 @@
       "askAll": "Also ask existing members",
       "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. Publishing sends nothing. Otherwise nobody is open and earlier agreements stay valid.",
       "confirmGaps": "Gaps of the template in square brackets are still in the text. Publish anyway?"
+    },
+    "local": {
+      "intro": "This app runs on this computer only. Nothing goes to the internet unless you send it, for example an e-mail.",
+      "password": "Password",
+      "isOff": "The app opens without a password. Everybody who uses this computer under your account sees all member data.",
+      "isOn": "The app asks for the password when it opens.",
+      "current": "Current password",
+      "new": "New password",
+      "turnOn": "Switch password on",
+      "change": "Change password",
+      "turnOff": "Switch password off",
+      "folder": "Where the data is",
+      "folderText": "Everything is stored in this folder. The file data.key in it is needed to read the bank data.",
+      "backupText": "If the computer breaks, only a backup helps. Choose a folder on a USB stick or network drive in the menu Vereinsheim › Backup folder, and set a backup key.",
+      "openBackup": "To the backups"
     }
   },
   "errors": {
@@ -1431,6 +1451,7 @@
       "askNo": "Not yet",
       "noLinkText": "The text is too long for a link: copy it first (button below), then paste it in each chat.",
       "goOn": "Go on sending",
+      "elsewhere": "This was cut off on another computer. Whoever got the message there after its last note to the others gets it a second time.",
       "ownTextsNoRight": "Everyone gets their own amount here. Only those who may see the fees and send messages (the board, or treasurer and messages role together) can open, send and tick off the texts.",
       "noLinkOwnText": "Some texts are too long for a link: copy the text first, then paste it in the chat.",
       "showText": "Show text"
@@ -1975,6 +1996,15 @@
     "secretary": "Secretary"
   },
   "backup": {
+    "local": {
+      "where": "The backup key encrypts every backup. Write it down and keep it somewhere else than on this computer (password manager, sealed envelope with the board): without it no backup can be read.",
+      "make": "Makes a backup in the backup folder and tests it. The download is a fresh encrypted backup, prepared in the background and not kept in the folder.",
+      "list": "Backups in the backup folder",
+      "daily": "Back up every day the app runs, and when it closes",
+      "hint": "Kept are the newest passed backup of each of the last days and of each of the last months, those made by hand for 30 days, and every one marked “keep”. After a backup that failed its test nothing is deleted. You choose the folder in the menu Vereinsheim › Backup folder, best on a USB stick, a second disk or a network drive.",
+      "keys": "An encrypted backup of this app also holds the key of the bank data, so everything can be read on another computer. All you need is the backup file and the backup key.",
+      "newComputer": "On a new computer: install Vereinsheim, choose the folder with the backups in the menu Vereinsheim › Backup folder, set a backup key here, then restore the newest backup."
+    },
     "key": {
       "title": "Backup key",
       "missing": "No backup key yet: there are no backups until one is set.",
@@ -3239,7 +3269,8 @@
   },
   "terms": {
     "read": "Read the terms of use",
-    "notPublished": "The club has not published this page."
+    "notPublished": "The club has not published this page.",
+    "print": "Print"
   },
   "qualifications": {
     "tabs": {
@@ -4650,7 +4681,10 @@
       "state": "Federal state of the club's seat",
       "authority_other": "Supervisory authority (name, address, website)",
       "authority_extra": "Addition to the authority (e.g. postal address)",
-      "extra": "Further notes at the end (Markdown)"
+      "extra": "Further notes at the end (Markdown)",
+      "shared_hosting": "Where the shared folder lies",
+      "shared_provider": "Provider of the shared folder (name, seat)",
+      "shared_third_country": "The shared folder lies outside the EU/EEA"
     },
     "states": {
       "BW": "Baden-Württemberg",
@@ -4712,7 +4746,9 @@
     "checked": "A professional has checked the notice: publish it without the note \"Template – not legal advice\"",
     "publishedBy": "published on {day} by {name}",
     "linesAdded": "{n} line added | {n} lines added",
-    "linesRemoved": "{n} line removed | {n} lines removed"
+    "linesRemoved": "{n} line removed | {n} lines removed",
+    "sharedProvider": "With a provider (OneDrive, Nextcloud …)",
+    "sharedOwn": "In the club's own network"
   },
   "donations": {
     "tabs": {
@@ -4895,6 +4931,116 @@
       "clearSignature": "Remove signature",
       "confirmClearSignature": "Remove the signature? Receipts are then no longer made by machine.",
       "clearNow": "Yes, remove"
+    }
+  },
+  "shared": {
+    "intro": "Several computers can work with the same club: through a folder they all reach, in OneDrive or Nextcloud or on a network drive. One works, the others read meanwhile.",
+    "computer": "Name of this computer",
+    "computerHint": "The others see it while you work.",
+    "key": "Backup key",
+    "readable": "Documents readable in the folder",
+    "readableOn": "Receipts, minutes, donation receipts, applications, cancellations, declarations and proofs lie in folders by year as normal files. Whoever can open the folder can read them, including the bank details and signatures in them. The member data itself, SEPA files and bank statements are always encrypted.",
+    "readableOff": "Everything in the folder is encrypted. Documents can only be opened in Vereinsheim.",
+    "take": "Work here now",
+    "takeAnyway": "Work here anyway",
+    "release": "Let others work",
+    "reload": "Load again",
+    "setUp": "Set up",
+    "enterKey": "Enter the key",
+    "pick": {
+      "title": "Choose a folder",
+      "how": "Choose the folder in the menu at the top of the window: Vereinsheim › Shared folder. After that it is set up here.",
+      "where": "On every computer choose the same folder. With OneDrive or Nextcloud set it to be kept on the computer always."
+    },
+    "start": {
+      "title": "Share this club",
+      "text": "The folder holds no club yet. The data of this computer goes into it; the other computers take part afterwards.",
+      "newKey": "New backup key (at least {0} characters)",
+      "repeat": "Repeat the key",
+      "keyHint": "It encrypts the data in the folder and your backups. Write it down: without it nobody can open them.",
+      "hasKey": "The data is encrypted with your backup key. You need it on the other computers.",
+      "differ": "The two keys differ.",
+      "do": "Share"
+    },
+    "join": {
+      "title": "Take part in this club",
+      "text": "The club's data lies in the folder. {0} wrote it last on {1}.",
+      "keyHint": "The backup key of the computer that shares the club.",
+      "do": "Take part",
+      "sure": "The data on this computer is replaced by the data in the folder. If you have entered anything here, it is backed up first."
+    },
+    "now": {
+      "title": "Shared folder",
+      "working": "This computer works. Changes reach the folder after a few minutes and when Vereinsheim is closed.",
+      "reading": "This computer only reads at the moment.",
+      "state": "The data in the folder was written by {0} on {1}.",
+      "waiting": "{n} document has not arrived in the folder yet. | {n} documents have not arrived in the folder yet."
+    },
+    "newKey": {
+      "title": "The backup key does not fit",
+      "text": "The data in the folder was written with another backup key than the one on this computer, for example because it was changed on another computer. Enter that key here.",
+      "do": "Open the data"
+    },
+    "change": {
+      "title": "Settings"
+    },
+    "leave": {
+      "title": "Stop sharing",
+      "text": "This computer keeps its data and goes on alone. The folder stays as it is for the others.",
+      "do": "Stop sharing",
+      "sure": "What you change here afterwards no longer reaches the others.",
+      "sureUnwritten": "The last changes are not in the folder. The others will not get them, and they go on seeing this computer at work until one of them takes over."
+    },
+    "note": {
+      "setUp": "A shared folder is chosen but not set up yet.",
+      "busy": "Only reading here: {0} has been working since {1}.",
+      "stale": "Only reading here: {0} began to work on {1} and was last heard of on {2}. Perhaps it was switched off without closing Vereinsheim.",
+      "free": "Only reading here. Nobody else is working at the moment.",
+      "offline": "Only reading here: the shared folder cannot be reached. Is the network drive connected?",
+      "arriving": "Only reading here: newer data is still on its way into the folder. It continues by itself once it is there. If nothing arrives for half an hour, Vereinsheim stops waiting.",
+      "conflict": "There are two versions of the data, because two computers changed something without knowing of each other. Choose which one counts. The other is backed up on the computer where it was made, as soon as that one takes over the chosen version.",
+      "key": "Only reading here: the newest data in the folder does not open with the backup key of this computer.",
+      "too_new": "Only reading here: the newest data in the folder comes from a newer version of Vereinsheim. Install it here too.",
+      "empty": "Only reading here: the club's data is no longer in the shared folder.",
+      "unreachable": "The shared folder cannot be reached. You can go on working; the changes go there once it is back.",
+      "replaced": "Newer data from {0} was taken over.",
+      "clock": "The clocks of the two computers differ, so the times are not exact.",
+      "damaged": "Only reading here: the newest data in the folder is damaged. Open Vereinsheim on the computer that wrote it: it writes the data again after the next change. Or use the data of this computer.",
+      "unsent": "{n} document cannot be written into the folder. The other computers do not have it: | {n} documents cannot be written into the folder. The other computers do not have them:"
+    },
+    "ask": {
+      "busy": "If somebody is entering something on {0} right now, there will be two versions of the data, and only one of them can count.",
+      "offline": "If somebody works on another computer meanwhile, there will be two versions of the data, and only one of them can count.",
+      "arriving": "What is still on its way is missing here then. There will be two versions of the data, and only one of them can count.",
+      "empty": "The data of this computer is written into the folder again. Check first that it is the right folder."
+    },
+    "choice": {
+      "own": "This computer ({0})",
+      "changed": "Last changed on {0}",
+      "written": "Written on {0}",
+      "use": "Use this one",
+      "yes": "Yes, this one counts",
+      "sureOwn": "What was entered in the other version since they parted no longer counts.",
+      "sureOther": "What was entered here since then no longer counts; the data of {0} takes its place.",
+      "changes": "{n} change since the last common version, on {at} | {n} changes since the last common version, the newest on {at}",
+      "useOwn": "Use the data of this computer",
+      "key": "Backup key of the other version",
+      "sureUnread": "What {0} wrote on {1} and cannot be read here no longer counts. It is backed up on that computer as soon as it takes over this one's data."
+    },
+    "running": {
+      "start": "The data goes into the folder. This may take a while …",
+      "join": "The club's data is being taken over. This may take a while …",
+      "take": "Getting the newest data …",
+      "release": "The last changes go into the folder …",
+      "choose": "The chosen data is being taken over …",
+      "documents": "The documents in the folder are being written anew …",
+      "leave": "The last changes go into the folder …"
+    },
+    "held": {
+      "arriving": "Something new is arriving in the shared folder. Your changes go there once it is complete.",
+      "key": "The newest data in the shared folder ({0}) does not open with the backup key of this computer. You can go on working, but your changes stay on this computer for now.",
+      "too_new": "The newest data in the shared folder ({0}) comes from a newer version of Vereinsheim. Install it here too. Until then your changes stay on this computer.",
+      "damaged": "The newest data in the shared folder ({0}) is damaged. You can go on working, but your changes stay on this computer for now."
     }
   },
   "guides": {

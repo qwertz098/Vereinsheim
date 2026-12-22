@@ -106,12 +106,14 @@ def _now() -> datetime:
 
 
 async def loop() -> None:
+    from .shared import core as shared
+
     last: datetime | None = None
     try:
         while True:
             try:
                 now = _now()
-                if due(last, now):
+                if due(last, now) and shared.may_write():  # else the computer that works does it
                     last = now
                     await asyncio.to_thread(run_daily)
                 try:

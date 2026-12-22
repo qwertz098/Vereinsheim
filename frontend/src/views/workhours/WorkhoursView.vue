@@ -5,6 +5,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
+import { look } from "../../theme";
 import SectionTabs from "../../components/SectionTabs.vue";
 import HoursTab from "./HoursTab.vue";
 import LinksTab from "./LinksTab.vue";
@@ -16,10 +17,11 @@ const { t } = useI18n();
 const route = useRoute();
 const all = { tasks: TasksTab, hours: HoursTab, year: YearTab, links: LinksTab, settings: SettingsTab } as const;
 type Tab = keyof typeof all;
-const tabs = Object.keys(all) as Tab[];
+// the desktop app makes no links: nobody could open them from outside
+const tabs = computed(() => (Object.keys(all) as Tab[]).filter((n) => n !== "links" || !look.local));
 const tab = computed<Tab>(() => {
   const value = route.params.tab;
-  return typeof value === "string" && (tabs as string[]).includes(value) ? (value as Tab) : "tasks";
+  return typeof value === "string" && tabs.value.includes(value as Tab) ? (value as Tab) : "tasks";
 });
 </script>
 

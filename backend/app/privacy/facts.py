@@ -13,12 +13,17 @@ from ..attendance import settings as att_settings
 from ..badges import core as badges
 from ..commands import address_form
 from ..competitions import settings as comp_settings
+from ..config import settings
 from ..homepage import topics as hp_topics
 from ..qualifications import core as qual_core
+from ..shared import core as shared
 from ..training import settings as training_settings
 
 
 class Facts(BaseModel):
+    local: bool  # the desktop app: one computer of the club, no server, nothing on the internet
+    # the desktop app's folder for several computers (app/shared): none, all encrypted, or documents readable
+    shared: Literal["none", "sealed", "readable"] = "none"
     modules: dict[str, bool]
     club_name: str
     address_form: Literal["sie", "du"]  # how German texts address the reader (setting "address")
@@ -58,6 +63,8 @@ def collect(s: Session) -> Facts:
         whatsapp = "api" if messages.whatsapp_api_ready(msg) else "links"
     cfg = backup.load_config(s)
     return Facts(
+        local=settings().local,
+        shared="none" if shared.view.mode == "off" else "readable" if shared.kept.readable else "sealed",
         modules=on,
         club_name=club_settings.load(s, "look", club_settings.ClubLook).name,
         address_form="du" if address_form(s) == "du" else "sie",
@@ -79,6 +86,8 @@ def collect(s: Session) -> Facts:
         results_consent=bool(on.get("competitions") and on.get("homepage") and comp_settings.results_topic(s)),
         certificate_keep_months=qual_core.load_settings(s).retention_months,
         absences=on.get("memberarea", False) and att_settings.load(s).member_absence,
-        badge_coaches=on.get("badges", False) and badges.load_settings(s).coach_entries,
-        training_feedback=on.get("training", False) and training_settings.load(s).participant_feedback,
+        badge_coaches=not settings().local and on.get("badges", False)
+        and badges.load_settings(s).coach_entries,
+        training_feedback=not settings().local and on.get("training", False)
+        and training_settings.load(s).participant_feedback,
     )

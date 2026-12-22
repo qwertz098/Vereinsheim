@@ -12,6 +12,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { can } from "../../session";
 import { audienceText, stateText } from "./texts";
+import { look } from "../../theme";
 import { jobActive, waLink, type Job, type MessageDetail, type Recipient } from "./types";
 
 const { t, te, d } = useI18n();
@@ -191,7 +192,7 @@ const remove = () =>
     <h1 class="wrap">{{ message.subject || audienceText(message) }}</h1>
     <section class="card stack">
       <p class="muted wrap">
-        {{ d(new Date(message.created_at), "datetime") }} · {{ message.created_by }} · {{ t("messages.detail.audience") }}:
+        {{ d(new Date(message.created_at), "datetime") }}<template v-if="!look.local"> · {{ message.created_by }}</template> · {{ t("messages.detail.audience") }}:
         {{ audienceText(message) }} · {{ t(`messages.kind.${message.kind}`) }} · {{ t(`messages.route.${message.route}`) }}
       </p>
       <div v-if="job">
@@ -213,6 +214,7 @@ const remove = () =>
           <button type="button" :disabled="busy" @click="resume('resend')">{{ t("messages.detail.unsureResend") }}</button>
         </div>
       </div>
+      <p v-if="canResume && job?.elsewhere" class="note warn">{{ t("messages.detail.elsewhere") }}</p>
       <h2>{{ t("messages.detail.text") }}</h2>
       <p v-if="message.body_cleared" class="muted">{{ t("messages.detail.textCleared") }}</p>
       <pre v-else class="body wrap">{{ message.body }}</pre>

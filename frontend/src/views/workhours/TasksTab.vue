@@ -8,6 +8,7 @@ import { useRoute, useRouter } from "vue-router";
 import { api, download } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
+import { look } from "../../theme";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -138,7 +139,7 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
             <span>
               {{ t("workhours.tasks.places", [x.signed, x.needed]) }}
               <span v-if="x.waiting" class="pill warn">{{ t("workhours.tasks.waiting", [x.waiting]) }}</span>
-              <span v-if="!x.open" class="pill">{{ t("workhours.tasks.closed") }}</span>
+              <span v-if="!x.open && !look.local" class="pill">{{ t("workhours.tasks.closed") }}</span>
             </span>
             <WbIcon name="chevRight" class="go" />
           </button>
@@ -164,7 +165,7 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
           <button type="button" @click="taskForm.lead_member_id = null">{{ t("common.remove") }}</button>
         </p>
         <p class="muted small">{{ t("workhours.tasks.leadHint") }}</p>
-        <label class="check"><input v-model="taskForm.open" type="checkbox" /> {{ t("workhours.tasks.open") }}</label>
+        <label v-if="!look.local" class="check"><input v-model="taskForm.open" type="checkbox" /> {{ t("workhours.tasks.open") }}</label>
         <div class="actions">
           <button type="submit" class="primary" :disabled="busy">{{ t("common.save") }}</button>
           <template v-if="task">

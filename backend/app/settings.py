@@ -128,6 +128,7 @@ class LookOut(Out):
     timezone: str  # the club's time zone: what "today" is in the app
     public_url: str  # the public site's address, for links the board hands out
     demo: bool = False  # the public demo (VH_DEMO=1): the web app shows its banner and asks /public/demo
+    local: bool = False  # the desktop app (VH_LOCAL): one computer, one account, no public site
     currency: str = money.DEFAULT  # the club's currency (ISO 4217): amounts everywhere are in it
     minor_units: int = 2  # its digits after the decimal point: amounts are integers in that unit (cents, yen)
     sepa: bool = True  # fees are collected by SEPA direct debit (euro and the fee setting): mandates, IBAN checks
@@ -149,7 +150,7 @@ def _look_out(s: Session) -> LookOut:
                    icon_url=f"/api/v1/public/club/icon?v={icon.etag}" if icon.data else "",
                    mark_url=f"/api/v1/public/club/mark?v={_mark_version(look)}",
                    admin_url=settings().admin_url, timezone=settings().timezone,
-                   public_url=settings().public_url, demo=settings().demo, currency=currency(s),
+                   public_url=settings().public_url, demo=settings().demo, local=settings().local, currency=currency(s),
                    minor_units=money.minor_units(currency(s)),
                    sepa=money.is_sepa_currency(currency(s)) and _direct_debit(s), address=address_form(s),
                    member_area=bool(modules.enabled(s).get("memberarea")))

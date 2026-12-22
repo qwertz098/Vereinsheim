@@ -37,6 +37,8 @@ from typing import Any, BinaryIO
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from . import sqlitefile
+
 MAGIC = b"VHBACKUP"
 VERSION = 1
 KDF_SCRYPT = 1
@@ -191,7 +193,7 @@ def snapshot(db_path: Path, target: Path) -> None:
     """A consistent copy of the live database at `target` (SQLite's online backup in one step: one read
     transaction, so concurrent writers neither block it for long nor show half a transaction)."""
     private_file(target).close()
-    src = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30)
+    src = sqlite3.connect(sqlitefile.uri(db_path, "mode=ro"), uri=True, timeout=30)
     dst = sqlite3.connect(target)
     try:
         src.backup(dst)
@@ -203,7 +205,7 @@ def snapshot(db_path: Path, target: Path) -> None:
 
 def check_database(path: Path) -> tuple[int, str]:
     """(schema version, "ok" or the integrity problem) of a database file, opened read-only."""
-    conn = sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
+    conn = sqlite3.connect(sqlitefile.uri(path, "mode=ro&immutable=1"), uri=True)
     try:
         version = int(conn.execute("PRAGMA user_version").fetchone()[0])
         result = conn.execute("PRAGMA integrity_check").fetchone()[0]
@@ -229,6 +231,9 @@ class Manifest:
     schema_version: int
     created_at: str
     data_key_probe: str = ""  # a Fernet token of a fixed text: tells at restore whether VH_DATA_KEY fits
+    # the data key(s) themselves, comma-separated: only in encrypted backups of the desktop app, whose user has no
+    # .env to keep them in (backup.write_backup)
+    data_key: str = ""
     parts: list[Part] = field(default_factory=list)
     missing_files: list[str] = field(default_factory=list)
 
@@ -236,6 +241,7 @@ class Manifest:
         return json.dumps({"format": FORMAT, "format_version": FORMAT_VERSION, "app_version": self.app_version,
                            "schema_version": self.schema_version, "created_at": self.created_at,
                            "data_key_probe": self.data_key_probe,
+                           **({"data_key": self.data_key} if self.data_key else {}),
                            "parts": [p.__dict__ for p in self.parts], "missing_files": self.missing_files},
                           indent=1).encode()
 
@@ -249,6 +255,7 @@ class Manifest:
                 raise BackupFileError("backup_too_new")
             return cls(app_version=str(data["app_version"]), schema_version=int(data["schema_version"]),
                        created_at=str(data["created_at"]), data_key_probe=str(data.get("data_key_probe", "")),
+                       data_key=str(data.get("data_key", "")),
                        parts=[Part(str(p["path"]), int(p["size"]), str(p["sha256"])) for p in data["parts"]],
                        missing_files=[str(x) for x in data.get("missing_files", [])])
         except (ValueError, KeyError, TypeError) as exc:
@@ -276,11 +283,12 @@ Progress = Callable[[int], None]  # bytes done so far
 
 
 def write_archive(out: BinaryIO, db_file: Path, files_root: Path, manifest: Manifest,
-                  progress: Progress | None = None) -> Manifest:
-    """Write the tar.gz with the database snapshot `db_file`, every file under `files_root` and the manifest."""
+                  progress: Progress | None = None, extra: dict[str, Path] | None = None) -> Manifest:
+    """Write the tar.gz with the database snapshot `db_file`, every file under `files_root`, the files of `extra` (name
+    in the archive, under db/) and the manifest."""
     done = 0
     with tarfile.open(fileobj=out, mode="w|gz", compresslevel=6) as tar:
-        entries = [(DB_NAME, db_file)]
+        entries = [(DB_NAME, db_file), *(extra or {}).items()]
         if files_root.is_dir():
             for dirpath, dirnames, filenames in os.walk(files_root):
                 dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))

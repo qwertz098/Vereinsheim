@@ -42,6 +42,21 @@ it("puts the du variants over the German texts, whether chosen before or after l
   expect(text()).toBe(du);
 });
 
+it("says it otherwise in the desktop app, in every language, whether told before or after loading", async () => {
+  const text = () => fresh.i18n.global.t("modules.attendance.text");
+  await fresh.startLocale();
+  const server = text();
+  await fresh.setDesktop(true);
+  const de = text();
+  expect(de).not.toBe(server);
+  fresh.setAddressForm("du"); // both lie over the general texts
+  expect(text()).toBe(de);
+  await fresh.setLocale("en"); // loaded only now
+  const en = text();
+  await fresh.setDesktop(false);
+  expect(text()).not.toBe(en);
+});
+
 it("the last choice wins, however long an earlier one loads", async () => {
   await fresh.setLocale("en");
   const slow = fresh.setLocale("de");

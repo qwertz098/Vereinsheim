@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
+import { look } from "../../theme";
 import { useAction } from "../../composables";
 import { useNameList } from "../../nameList";
 import { can } from "../../session";
@@ -78,18 +79,20 @@ onMounted(load);
         </div>
       </div>
       <div><button type="button" @click="s.age_classes.push({ name: '', min_age: null, max_age: null })">{{ t("competitions.addClass") }}</button></div>
-      <h3>{{ t("competitions.coaches") }}</h3>
-      <div class="checks">
-        <label class="check"><input v-model="s.coach_entries" type="checkbox" /> {{ t("competitions.coachEntries") }}</label>
-        <label class="check"><input v-model="s.coach_events" type="checkbox" /> {{ t("competitions.coachEvents") }}</label>
-      </div>
-      <label class="field narrow"><span>{{ t("competitions.coachDays") }}</span><input v-model.number="s.coach_days" type="number" min="0" max="365" /></label>
+      <template v-if="!look.local">
+        <h3>{{ t("competitions.coaches") }}</h3>
+        <div class="checks">
+          <label class="check"><input v-model="s.coach_entries" type="checkbox" /> {{ t("competitions.coachEntries") }}</label>
+          <label class="check"><input v-model="s.coach_events" type="checkbox" /> {{ t("competitions.coachEvents") }}</label>
+        </div>
+        <label class="field narrow"><span>{{ t("competitions.coachDays") }}</span><input v-model.number="s.coach_days" type="number" min="0" max="365" /></label>
+      </template>
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <span v-if="done" class="muted">{{ t("common.saved") }}</span>
       </div>
     </form>
-    <section class="card stack">
+    <section v-if="!look.local" class="card stack">
       <h2>{{ t("competitions.websiteTitle") }}</h2>
       <p class="muted">{{ t("competitions.websiteIntro") }}</p>
       <p v-if="!s.results_ok" class="note warn">{{ t("competitions.noTopic") }}</p>

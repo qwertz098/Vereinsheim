@@ -111,6 +111,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "guides": ("members", "members"),
     "portal": ("members", "members"),
     "consents": ("members", "members"),
+    "shared": ("backup", "backup"),  # the desktop app's folder for several computers
     "documents": ("members", "members"),
     "fees": ("fees", "fees"),
     "payments": ("fees", "fees"),

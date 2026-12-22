@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import __version__, api, auth, brand, db, demoguard, jobs, migrations
+from . import __version__, api, auth, backup, brand, db, demoguard, jobs, migrations
 from .commands import CommandError
 from .config import ConfigError, settings
 
@@ -48,6 +48,7 @@ def load_commands() -> None:
     from . import exports as _exports  # noqa: F401
     from . import feeruns as _feeruns  # noqa: F401
     from . import letterhead as _letterhead  # noqa: F401
+    from . import local as _local  # noqa: F401
     from . import mailcommands as _mailcommands  # noqa: F401
     from . import member_import as _member_import  # noqa: F401
     from . import members as _members  # noqa: F401
@@ -111,6 +112,7 @@ def load_commands() -> None:
     from .qualifications import admin as _qual_admin  # noqa: F401
     from .qualifications import certificates as _qual_certificates  # noqa: F401
     from .qualifications import coach as _qual_coach  # noqa: F401
+    from .shared import admin as _shared_admin  # noqa: F401
     from .training import admin as _tr_admin  # noqa: F401
     from .training import coach as _tr_coach  # noqa: F401
     from .training import member as _tr_member  # noqa: F401
@@ -138,6 +140,7 @@ def create_app() -> FastAPI:
     except migrations.SchemaError as exc:
         log.error("%s", exc)
         raise SystemExit(2) from exc
+    backup.finish_restore()
     with db.session(write=True) as s:
         try:
             # the demo has its own board (demo.seed); an administrator from .env would make it real data
@@ -150,6 +153,7 @@ def create_app() -> FastAPI:
             log.warning("VH_ADMIN_PASSWORD is still set; remove it from .env, it is only used for the first start.")
     load_commands()
     from . import demo, worker
+    from .shared import core as shared
 
     if cfg.demo:
         try:
@@ -158,14 +162,17 @@ def create_app() -> FastAPI:
             log.error("%s", exc)
             raise SystemExit(2) from exc
 
-    if interrupted := worker.recover():
-        log.warning("%d background jobs were cut off by the last stop; continue them in the app", interrupted)
-    worker.start()  # housekeeping (retention) now and hourly, even if nothing is sent
+    shared.open_folder()  # may replace the data, and starts the worker itself when this computer works
+    if shared.view.mode == "off":
+        if interrupted := worker.recover():
+            log.warning("%d background jobs were cut off by the last stop; continue them in the app", interrupted)
+        worker.start()  # housekeeping (retention) now and hourly, even if nothing is sent
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         # the daily jobs (automatic draft fee run, nightly backup) and, in the demo, its resets run beside the web app
         tasks = [asyncio.create_task(jobs.loop())]
+        shared.follow()
         if cfg.demo:
             tasks.append(asyncio.create_task(demo.loop()))
         try:
@@ -175,8 +182,13 @@ def create_app() -> FastAPI:
                 task.cancel()
             # stop sending at the next recipient and wait, so nothing is sent twice by a second process starting
             await asyncio.to_thread(worker.shutdown)
+            if cfg.local:
+                may_write = shared.may_write()
+                await asyncio.to_thread(shared.on_closing)
+                if may_write:
+                    await asyncio.to_thread(backup.on_closing)
 
-    if not cfg.demo:  # the demo has no mail server to keep in step
+    if not (cfg.demo or cfg.local):  # they have no mail server to keep in step
         from .mailserver import start_background
 
         start_background()
@@ -190,10 +202,14 @@ def create_app() -> FastAPI:
         from .demogate import DemoGate
 
         app.add_middleware(DemoGate, max_body=cfg.demo_max_body, max_data_bytes=cfg.demo_max_data_mb * 1_000_000)
+    if cfg.local:
+        app.add_middleware(LocalHost)
     app.add_middleware(SecurityHeaders)
 
     api.install_error_handlers(app)
     app.include_router(api.auth_router())
+    if cfg.local:
+        app.include_router(api.local_router())
     app.include_router(api.command_router())
     from .memberarea import signin
 
@@ -306,6 +322,22 @@ class SecurityHeaders:
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
+
+
+class LocalHost:
+    """The desktop app answers only under its own address. A web page whose name was pointed at 127.0.0.1 (DNS
+    rebinding) sends another host name and gets nothing."""
+
+    HOSTS = ("127.0.0.1", "localhost")
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and Request(scope).headers.get("host", "").rsplit(":", 1)[0] not in self.HOSTS:
+            await NOT_FOUND()(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
 
 
 def NOT_FOUND() -> JSONResponse:  # noqa: N802 - reads like the constant answer it is

@@ -16,6 +16,7 @@ from typing import Any
 
 from sqlalchemy import Engine
 
+from . import sqlitefile
 from .assembly import schema as assembly_schema
 from .attendance import schema as attendance_schema
 from .badges import schema as badges_schema
@@ -509,7 +510,7 @@ def gaps(path: Path) -> list[str]:
     """Tables ("fee_run"), columns ("member.name") and other parts ("trigger …") that a database file (not open here)
     lacks although its version says it is current: made by a development state before 0.1.0, when the schema grew
     inside migration 1. [] for an older version, which is migrated."""
-    conn = sqlite3.connect(f"file:{path}?mode=rw", uri=True)  # reads what is still in the WAL too
+    conn = sqlite3.connect(sqlitefile.uri(path, "mode=rw"), uri=True)  # reads what is still in the WAL too
     try:
         if conn.execute("PRAGMA user_version").fetchone()[0] != len(MIGRATIONS):
             return []

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from . import settings as club_settings
 from .commands import CommandError, Context, command
+from .config import settings
 from .schemas import Empty, In, Out
 
 # key: on by default
@@ -46,6 +47,9 @@ MODULES: dict[str, bool] = {
     "badges": False,
 }
 
+# These need a server that members and coaches reach from outside: always off in the desktop app (VH_LOCAL).
+SERVER_ONLY = ("portal", "mail", "homepage", "memberarea")
+
 Modules = create_model("Modules", **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]
 ModulesUpdate = create_model("ModulesUpdate", __base__=In,
                              **{k: (bool | None, None) for k in MODULES})  # type: ignore[call-overload]
@@ -54,7 +58,8 @@ ModulesOut = create_model("ModulesOut", __base__=Out, **{k: (bool, v) for k, v i
 
 def enabled(s: Session) -> dict[str, bool]:
     stored: BaseModel = club_settings.load(s, "modules", Modules)
-    return stored.model_dump()
+    on = stored.model_dump()
+    return on | dict.fromkeys(SERVER_ONLY, False) if settings().local else on
 
 
 def require(ctx: Context, module: str) -> None:

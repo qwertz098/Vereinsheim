@@ -1,0 +1,232 @@
+{
+  "settings": {
+    "look": {
+      "intro": "Name, Farben und Logo erscheinen in der App, in E-Mails und auf Papieren.",
+      "previewHint": "Ohne eigenes Logo bekommt der Verein das Vereinsheim-Zeichen in seinen Farben; liegt die Zweitfarbe nah an der Hauptfarbe, bekommt die Person in der Mitte einen Rand."
+    },
+    "texts": {
+      "addressIntro": "Wie die deutschen Texte von Vereinsheim Mitglieder, Eltern und Übungsleiter ansprechen: E-Mails und PDFs. Die Verwaltung und englische Texte bleiben, wie sie sind."
+    },
+    "modules": {
+      "serverOnly": "Nicht in dieser App: Anmeldung über das Internet, Mitgliederbereich, Homepage, eigener Mailserver und persönliche Links für Übungsleiter und Helfer. Dafür braucht es Vereinsheim auf einem Server; eine Sicherung dieser App lässt sich dort zurückspielen."
+    }
+  },
+  "modules": {
+    "attendance": {
+      "text": "Trainingszeiten, Anwesenheit je Gruppe und Statistik."
+    },
+    "competitions": {
+      "text": "Meldungen und Ergebnisse von Wettkämpfen, persönliche Bestleistungen, Vereinsrekorde und Auswertungen."
+    },
+    "workhours": {
+      "text": "Pflichtstunden der Mitglieder je Jahr, Schichtpläne für Feste und ein Ersatzbeitrag für fehlende Stunden."
+    },
+    "badges": {
+      "text": "Das Deutsche Sportabzeichen: wer was erreicht hat, was noch fehlt, Abzeichen je Jahr."
+    },
+    "facilities": {
+      "text": "Belegung von Hallen, Plätzen und Räumen mit Buchungen, Inventar mit Ausleihe und Schlüssel mit ihren Inhabern."
+    },
+    "training": {
+      "text": "Übungssammlung, Vorlagen und Stundenpläne, Saison und Auswertung."
+    }
+  },
+  "messages": {
+    "kind": {
+      "infoHint": "Wer Informationen abbestellt hat, bekommt sie nicht. Unter jeder E-Mail steht, dass eine Antwort genügt, um sie abzubestellen."
+    },
+    "settings": {
+      "modeApiText": "Die App sendet jede Nachricht selbst. Braucht ein WhatsApp-Business-Konto bei Meta mit eigener Telefonnummer.",
+      "modeLinks": "Von Hand aus dem eigenen WhatsApp (ohne Vereinsnummer)",
+      "modeLinksText": "Vereinsheim bereitet den Text vor und öffnet je Empfänger die WhatsApp-Seite für den Chat (WhatsApp auf diesem Rechner oder WhatsApp Web); gesendet wird aus dem eigenen WhatsApp. Vereinsheim selbst sendet nichts."
+    },
+    "missing": {
+      "unsure": "nach einer Unterbrechung als gesendet gezählt"
+    },
+    "status": {
+      "unsure": "unklar (beim Senden unterbrochen)"
+    },
+    "job": {
+      "interrupted": "unterbrochen (Vereinsheim wurde geschlossen)",
+      "retrying": "Keine Antwort; neuer Versuch …"
+    },
+    "detail": {
+      "unsure": "Vereinsheim wurde geschlossen, während an einen Empfänger gesendet wurde; er hat die Nachricht vielleicht schon. | Vereinsheim wurde geschlossen, während an {n} Empfänger gesendet wurde; sie haben die Nachricht vielleicht schon.",
+      "whatsappByHand": "WhatsApp von Hand"
+    },
+    "draftKept": "Der Entwurf bleibt, bis er gesendet ist oder du Vereinsheim schließt.",
+    "byHandNote": "WhatsApp geht von deinem eigenen WhatsApp: Nach dem Senden öffnet ein Knopf je Empfänger die WhatsApp-Seite mit dem Text (WhatsApp auf diesem Rechner oder WhatsApp Web)."
+  },
+  "reports": {
+    "export": {
+      "defused": "Keine Zelle wird als Formel ausgeführt: In Excel-Dateien ist jeder Text eine Textzelle; in CSV-Dateien bekommen Zellen, die mit = + - oder {'@'} beginnen, ein Apostroph. Die Datei kommt in den Ordner Downloads; Vereinsheim behält keine Kopie.",
+      "ready": "Die Datei ist fertig. Sie kommt in den Ordner Downloads; Vereinsheim behält keine Kopie.",
+      "saved": "Im Ordner Downloads gespeichert. Solange diese Seite offen ist, lässt sich die Datei noch einmal speichern; Vereinsheim behält keine Kopie."
+    }
+  },
+  "attendance": {
+    "planIntro": "Wöchentliche Einheiten je Gruppe. Im Reiter Monat wird die Anwesenheit eingetragen."
+  },
+  "payments": {
+    "settings": {
+      "passOnHint": "Das Mandat muss das zusagen. Nur echte Kosten weiterberechnen; ältere Mandate prüfen.",
+      "noClause": "Das Mandat erwähnt keine Weiterberechnung: Es wird nichts weiterberechnet, außer bei einer Rücklastschrift ausdrücklich gewählt."
+    }
+  },
+  "workhours": {
+    "tasks": {
+      "intro": "Ein Fest, ein Arbeitseinsatz oder jede andere Aufgabe: Schichten mit der Zahl der nötigen Helfer anlegen und die Helfer hier eintragen.",
+      "leadHint": "Wer die Schicht leitet, sagt danach, wer geholfen hat; bestätigt wird es hier."
+    }
+  },
+  "privacy": {
+    "disclaimer": "Die hier erzeugte Datenschutzerklärung ist eine Vorlage und keine Rechtsberatung. Lass sie von einer fachkundigen Person prüfen, bevor ihr sie weitergebt (Datenschutzbeauftragte, Rechtsanwalt, Landessportbund).",
+    "live": "gültig",
+    "wasPublished": "war gültig",
+    "publish": "Als gültig festlegen",
+    "openPage": "Gültige Fassung öffnen und drucken",
+    "publishConfirm": "Fassung {version} als Datenschutzerklärung des Vereins festlegen? Veröffentlicht wird dadurch nichts: Gib sie Mitgliedern ausgedruckt oder stell sie auf eure Website.",
+    "placeholders": "Noch auszufüllen:",
+    "checked": "Eine fachkundige Person hat die Erklärung geprüft: ohne den Hinweis „Vorlage – keine Rechtsberatung“ festlegen",
+    "publishedBy": "festgelegt am {day}",
+    "elsewhere": "Es gilt eine Datenschutzerklärung, die nicht hier entstanden ist. Eine hier festgelegte Fassung ersetzt sie.",
+    "hostingHead": "Anbieter"
+  },
+  "guides": {
+    "startedBy": "seit {0}",
+    "marked": {
+      "done": "Abgehakt am {0}",
+      "skipped": "Übersprungen am {0}"
+    },
+    "intro": "Schritt für Schritt durch größere Aufgaben im Verein. Jeder Schritt zeigt, was noch fehlt, hat das passende Formular dabei und lässt sich überspringen. Ein Ablauf kann jederzeit verlassen und später weitergeführt werden.",
+    "kinds": {
+      "setup": {
+        "text": "Von der leeren App zum startbereiten Verein: Name, Module, Struktur, Mitglieder, Beiträge und Sicherung."
+      },
+      "coach_new": {
+        "text": "Jemand beginnt, Gruppen zu leiten: Nachweis, Gruppen, Vergütung, Schlüssel."
+      },
+      "coach_change": {
+        "text": "Jemand gibt Gruppen ab oder hört auf: Wechsel zum Stichtag, Ansprechpartner, Abrechnung, Schlüssel."
+      },
+      "board_change": {
+        "text": "Nach der Wahl: Ämter, Vereinsregister, Rechner und Sicherung, Bank, Kasse, Ansprechpartner, Papiere, Schlüssel."
+      }
+    },
+    "steps": {
+      "setup": {
+        "legal": {
+          "title": "Datenschutz",
+          "text": "Die Datenschutzerklärung entsteht als Entwurf aus den eingeschalteten Modulen. Gib sie neuen Mitgliedern mit eurem Aufnahmeantrag."
+        },
+        "backup": {
+          "text": "Die App sichert sich an jedem Tag, an dem sie benutzt wird. Schlüssel und einen Ort außerhalb dieses Rechners festlegen, etwa einen USB-Stick (Menü Vereinsheim › Sicherungsordner), und jetzt eine erste Sicherung anlegen."
+        }
+      },
+      "coach_new": {
+        "person": {
+          "text": "E-Mail oder Telefon braucht es, um die Person zu erreichen."
+        },
+        "groups": {
+          "text": "Welche Gruppen leitet die Person, und ab welchem Tag?"
+        },
+        "briefing": {
+          "points": "Trainingszeiten, Halle und Hausordnung\nErste-Hilfe-Kasten, Notrufnummern und wie Unfälle gemeldet werden\nWer bei Krankheit vertritt\nKinderschutz und wer dafür ansprechbar ist\nFotos nur mit Einwilligung\nWie die Anwesenheit zu euch kommt, zum Beispiel als Liste auf Papier"
+        }
+      },
+      "board_change": {
+        "backup_access": {
+          "title": "Rechner und Sicherung",
+          "text": "Wer arbeitet künftig mit Vereinsheim? Auf einem anderen Rechner die App installieren und die letzte Sicherung zurückspielen. Den Sicherungsschlüssel übergeben und einen neuen erzeugen, wenn Ausgeschiedene ihn noch kennen.",
+          "points": "Ältere Sicherungen lassen sich nur mit dem Schlüssel lesen, mit dem sie gemacht wurden: den alten aufbewahren.\nDas Passwort der App ändern (Einstellungen › Passwort und Daten).\nBei einem gemeinsamen Ordner: Ausgeschiedenen den Zugang entziehen.\nDie Daten auf dem alten Rechner löschen, sobald der neue läuft."
+        },
+        "papers": {
+          "title": "Briefkopf und Datenschutzerklärung",
+          "text": "Namen des Vorstands stehen im Briefkopf und oft in der Datenschutzerklärung. Bitte die neuen eintragen."
+        }
+      }
+    }
+  },
+  "pettycash": {
+    "boxes": {
+      "keeperMembers": "Kassenführung",
+      "keeperMembersHint": "Mitglieder, die für die Kasse verantwortlich sind."
+    }
+  },
+  "qualifications": {
+    "mailNotReady": "Erinnerungen gehen per E-Mail: das Modul Nachrichten einschalten und das Postfach des Vereins eintragen (Nachrichten › Einstellungen).",
+    "settingsHint": "Jede Sache wird einmal erinnert, wenn sie fällig wird, und einmal, wenn sie abgelaufen ist."
+  },
+  "fees": {
+    "runs": {
+      "requests": {
+        "noEmail": "E-Mail ist nicht eingerichtet: Modul Nachrichten einschalten und das Postfach des Vereins eintragen (Nachrichten › Einstellungen)."
+      }
+    },
+    "settings": {
+      "directDebitHint": "Aus: Mitglieder zahlen per Überweisung oder bar nach einer Zahlungsaufforderung (PDF oder E-Mail, mit QR-Code)."
+    }
+  },
+  "coachpay": {
+    "runs": {
+      "sendNeeds": "Versand per E-Mail braucht das Modul Nachrichten mit dem Postfach des Vereins.",
+      "downloaded": "Überweisungsdatei zuletzt gespeichert am {0}."
+    }
+  },
+  "members": {
+    "docWithdrawn": "am {0} zurückgenommen"
+  },
+  "assembly": {
+    "noMail": "E-Mails brauchen das Modul Nachrichten mit dem Postfach des Vereins; ohne bekommen alle einen Brief."
+  },
+  "archive": {
+    "failedJobs": "Die täglichen Aufgaben sind fehlgeschlagen für: {0}. Fristen (Löschen, Anonymisieren, Erinnerungen) warten, bis sie wieder gelingen; die App versucht es jeden Tag neu. Der Grund steht in den Protokollen (Ordner „logs“ im Datenordner, siehe Einstellungen › Passwort und Daten)."
+  },
+  "errors": {
+    "offline": "Vereinsheim antwortet nicht. Bitte schließen und neu öffnen.",
+    "internal": "In Vereinsheim ist etwas schiefgegangen."
+  },
+  "training": {
+    "pictureHint": "Eine Skizze oder der Aufbau; besser ohne erkennbare Personen. Vereinsheim speichert eine neu erstellte Fassung des Bildes."
+  },
+  "consents": {
+    "confirmRetire": "„{0}“ nicht mehr fragen? Der Text verschwindet aus der Übersicht; die Antworten bleiben.",
+    "textsIntro": "Texte, denen Personen zustimmen oder die sie zur Kenntnis nehmen: Datenschutzinformation, Vereinsregeln, Fotos. Ein geänderter Text gilt als neue Fassung; die Mitglieder antworten dann erneut. Alte Fassungen bleiben zum Nachweis.",
+    "publish": "Als gültig festlegen",
+    "confirmPublish": "Als neue Fassung festlegen? Jedes Mitglied gilt dafür als offen, bis es neu antwortet.",
+    "confirmPublishNew": "Diesen Text festlegen? Jedes Mitglied gilt dafür als offen, bis es antwortet.",
+    "confirmEditorial": "Als Korrektur festlegen? Die gegebenen Antworten bleiben gültig.",
+    "templatesHint": "Fertige Texte für Fotos und deren Veröffentlichung, je Ort einzeln. Vor dem Festlegen an den Verein anpassen; es sind Vorschläge, keine Rechtsberatung.",
+    "useTemplate": "Anpassen und verwenden"
+  },
+  "facilities": {
+    "confirmDelete": "{0} mit Schließungen löschen?"
+  },
+  "backup": {
+    "key": {
+      "generated": "Dein neuer Sicherungsschlüssel. Er wird nur jetzt angezeigt: aufschreiben und woanders als auf diesem Rechner aufbewahren."
+    },
+    "list": {
+      "confirmDelete": "Sicherung {0} aus dem Sicherungsordner löschen?",
+      "folderMissing": "Der Sicherungsordner {0} ist nicht da. Steckt der USB-Stick, ist das Netzlaufwerk verbunden? Bis er da ist, entstehen keine Sicherungen."
+    },
+    "restore": {
+      "warning": "Alle Mitglieder, Einstellungen und Dateien von jetzt werden durch den Stand dieser Sicherung ersetzt. Vorher wird der aktuelle Stand gesichert und behalten. Die Sicherungseinstellungen dieses Rechners, die Einträge im Prüfprotokoll seither und deine Anmeldung bleiben."
+    }
+  },
+  "login": {
+    "reopen": "Schließe Vereinsheim und öffne es neu. Es gibt kein Passwort: Nur die App selbst kommt beim Start hinein."
+  },
+  "honours": {
+    "settings": {
+      "fromTemplate": "Mitgelieferten Text verwenden"
+    }
+  },
+  "setup": {
+    "drafts": {
+      "intro": "Lies und korrigiere jeden Text; er gilt erst, wenn du ihn festlegst. Dann stehen die Mitglieder unter Zustimmungen als offen, bis ihre Antwort eingetragen ist. Keine Rechtsberatung.",
+      "publish": "Als gültig festlegen",
+      "confirmPublish": "„{0}“ hat schon eine gültige Fassung {1}. Festlegen macht eine neue Fassung, und alle Mitglieder müssen erneut zustimmen. Festlegen?"
+    }
+  }
+}

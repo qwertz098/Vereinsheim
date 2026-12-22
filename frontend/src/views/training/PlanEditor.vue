@@ -11,7 +11,7 @@ import ConfirmBox from "../../components/ConfirmBox.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
-import { publicBase } from "../../theme";
+import { look, publicBase } from "../../theme";
 import ExerciseDetail from "./ExerciseDetail.vue";
 import ItemsEditor from "./ItemsEditor.vue";
 import { phaseLabel } from "./labels";
@@ -229,7 +229,7 @@ async function show(id: number): Promise<void> {
     </section>
     <p v-else-if="current.id && !past" class="muted">{{ t("training.feedbackLater") }}</p>
 
-    <section v-if="current.id && past && participantFeedback && !current.cancelled" class="card stack">
+    <section v-if="!look.local && current.id && past && participantFeedback && !current.cancelled" class="card stack">
       <h3>{{ t("training.participantsTitle") }}</h3>
       <p class="muted">{{ whoText }}</p>
       <CopyLink v-if="link" :link="link" :intro="t('training.linkIntro')" />

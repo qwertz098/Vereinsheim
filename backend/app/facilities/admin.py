@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound, command
+from ..config import settings
 from ..dates import today
 from ..db import fold
 from ..i18n import message
@@ -176,6 +177,8 @@ class FeedOut(Out):
          output=FeedOut, method="POST", path="/facilities/{id}/feed", tag=TAG)
 def facility_feed_link(ctx: Context, p: ById) -> FeedOut:
     s = core.require(ctx)
+    if settings().local:  # the desktop app: no calendar program outside could reach it (links.make does the same)
+        raise CommandError("needs_server", 409)
     f = core.facility_or_404(s, p.id)
     token = secrets.token_urlsafe(32)
     f.feed_hash = hashlib.sha256(token.encode()).hexdigest()

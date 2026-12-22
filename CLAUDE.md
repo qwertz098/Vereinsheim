@@ -142,6 +142,25 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   after the activity ends (`archive.on_daily`); the lead check hooks into `members.LEAD_HOOKS`; reminders through
   `messages.MAIL_BUILDERS` (and `MAIL_FOOTERS`) once per item (`qual_reminder`); licences beside the coach payments via
   `coachpay.core.PERSON_LABELS`; coaches see their own on the link (`coach.py`).
+- **Desktop app:** one computer, no Docker (`VH_LOCAL`, set only by the app itself). `desktop/` is the Tauri window
+  (`src-tauri/src/main.rs` window, menu, links, downloads; `server.rs` the child process), `backend/app/desktop.py`
+  the process it starts (JSON lines on stdout, ends when stdin closes), `local.py` who gets in (one-time ticket,
+  optional password, the one account "local" with every right), `localdata.py` the files `data.key` and
+  `password.json`. `modules.SERVER_ONLY` are always off and `links.make` refuses (`needs_server`); the web app hides
+  them with `look.local`: a new feature that hands out a link or needs a public address does the same, and leaves out the
+  settings about it. Texts that say something else there: `locales/<language>-desktop.json` (laid over the others by
+  `setDesktop`); `e2e/desktop.spec.ts` reads every page for words of a server. Its encrypted
+  backups hold the data key (`Manifest.data_key`, `backup._adopt_key`). `desktop/scripts/build_server.py` bundles
+  Python, app and web app; installers with every published release or by hand
+  (`.github/workflows/desktop.yml`). Rust licences: `scripts/check_crates.py`.
+- **Shared folder** (desktop app, several computers): `backend/app/shared/` (`folder.py` states and who works,
+  `documents.py` the files, `core.py` working/reading, publish and adopt, `admin.py` commands, tag "shared"). `core.decide`
+  is the only place that judges the folder. A computer that reads refuses every `write` command (`commands.write_guard`) and
+  runs no worker and no daily jobs (`shared.may_write`): a new background task must ask it too. A new kind of stored file goes
+  into `documents.READABLE` (with its name in `_WORDS`) or `SEALED` (a test asks). What the data came from lies in
+  `shared.json`, never in the database.
+- **Key rotation:** `app/keyrotation.py` finds encrypted values by the name `*_enc` (columns and stored settings): name
+  new ones so.
 - **Guided procedures:** `backend/app/guides/` (always there, no module; tables in `schema.py`, appended to migration 1; tag
   "guides", right "members", set-up and change of the board also "club"): `steps.STEPS` lists the steps of each kind with
   their check, module and right; a step's state is computed from the data, only people, ticks and skips are stored.
@@ -225,6 +244,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Before pushing:** `./ci.sh` (ruff, mypy, pytest; docs build --strict; oxlint, vitest, i18n and licence checks, vue-tsc, vite build;
   browser tests); `./ci.sh image` also builds and starts the image. Check UI changes in the browser (Playwright), also
   at phone size. Every review finding gets a regression test that fails without the fix; `docs/testing.md` maps
-  findings to tests. CI runs by hand only, with one exception (Kristian, 2026-12-21): `.github/workflows/image.yml`
+  findings to tests. CI runs by hand only, with two exceptions: published releases
+  build the desktop installers (`desktop.yml`, Kristian, 2026-12-22), and (Kristian, 2026-12-21) `.github/workflows/image.yml`
   runs `./ci.sh` on every push to `claude/v1` and `main` and then publishes `ghcr.io/qwertz098/vereinsheim-app`
   (amd64 and arm64, after a smoke start of the amd64 image; tags `v1`, `latest`, `branch-<name>`, `sha-<commit>`).

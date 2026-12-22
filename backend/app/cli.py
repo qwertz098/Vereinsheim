@@ -62,35 +62,17 @@ def set_password(login: str) -> int:
 
 
 def rotate_key() -> int:
-    from . import filestore
-    from .models import Application, Member, StoredFile
+    from . import keyrotation
 
     db.open_db(settings().db_path)
-    count = files = 0
-    with db.session(write=True) as s:
-        for m in s.scalars(select(Member).where((Member.iban_enc != "") | (Member.account_enc != "")
-                                                | (Member.prev_iban_enc != "")
-                                                | (Member.amend_before_enc != ""))):
-            m.iban_enc = crypto.reencrypt(m.iban_enc)
-            m.account_enc = crypto.reencrypt(m.account_enc)
-            m.prev_iban_enc = crypto.reencrypt(m.prev_iban_enc)  # the IBAN before a change (amendments.py)
-            m.amend_before_enc = crypto.reencrypt(m.amend_before_enc)
-            count += 1
-        for a in s.scalars(select(Application)):
-            a.data_enc = crypto.reencrypt(a.data_enc)
-            count += 1
-        for row in s.scalars(select(StoredFile).where(StoredFile.encrypted.is_(True))):
-            store = filestore.store_of(row)
-            store.rewrite(row, store.read(row))
-            files += 1
-        from . import messages
-
-        count += messages.reencrypt_settings(s)
-        from . import backup
-
-        count += backup.reencrypt_settings(s)
-    print(f"{count} IBANs, applications, passwords and backup secrets and {files} files encrypted with the first "
-          "key of VH_DATA_KEY. The other keys can be removed now.")
+    done = keyrotation.rotate()
+    print(f"{done.values} IBANs, applications, passwords and backup secrets and {done.files} files encrypted with the "
+          "first key of VH_DATA_KEY.")
+    if done.unreadable:
+        print(f"{done.unreadable} values or files cannot be read with any key in VH_DATA_KEY and stay as they are. "
+              "Keep the other keys, and add the missing one behind them if you still have it.")
+        return 1
+    print("The other keys can be removed now.")
     return 0
 
 

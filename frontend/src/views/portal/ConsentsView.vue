@@ -11,7 +11,7 @@ import { useAction, vReveal } from "../../composables";
 import { formatDay } from "../../dates";
 import { LOCALES } from "../../i18n";
 import { can } from "../../session";
-import { publicBase } from "../../theme";
+import { look, publicBase } from "../../theme";
 
 interface Text {
   id: number;
@@ -152,7 +152,7 @@ onMounted(() => run(load));
           </span>
           <button type="button" @click="showVersions(text)">{{ t("consents.versions") }}</button>
           <!-- the terms of use are published and taken off under Settings › Terms (board) -->
-          <RouterLink v-if="text.topic === 'terms' && can('club')" class="button" :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("consents.termsSettings") }}</RouterLink>
+          <RouterLink v-if="text.topic === 'terms' && can('club') && !look.local" class="button" :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("consents.termsSettings") }}</RouterLink>
           <template v-else-if="text.topic !== 'terms'">
             <button v-if="!text.retired" type="button" @click="edit(text)">{{ t("consents.newVersion") }}</button>
             <button v-if="text.retired" type="button" @click="retire(text, false)">{{ t("consents.askAgain") }}</button>
@@ -202,11 +202,11 @@ onMounted(() => run(load));
       <h2>{{ t("consents.missingTitle") }}</h2>
       <p>{{ t("consents.summary", [overview.complete, overview.members]) }}</p>
       <template v-if="overview.missing.length">
-        <label class="check"><input type="checkbox" :checked="chosen.size === overview.missing.length" @change="toggleAll(($event.target as HTMLInputElement).checked)" /> {{ t("consents.all") }}</label>
+        <label v-if="!look.local" class="check"><input type="checkbox" :checked="chosen.size === overview.missing.length" @change="toggleAll(($event.target as HTMLInputElement).checked)" /> {{ t("consents.all") }}</label>
         <table class="list">
           <tbody>
             <tr v-for="m in overview.missing" :key="m.member_id">
-              <td><input type="checkbox" :checked="chosen.has(m.member_id)" :aria-label="`${m.first_name} ${m.last_name}`" @change="chosen.has(m.member_id) ? chosen.delete(m.member_id) : chosen.add(m.member_id)" /></td>
+              <td v-if="!look.local"><input type="checkbox" :checked="chosen.has(m.member_id)" :aria-label="`${m.first_name} ${m.last_name}`" @change="chosen.has(m.member_id) ? chosen.delete(m.member_id) : chosen.add(m.member_id)" /></td>
               <td class="name"><RouterLink :to="{ name: 'member', params: { id: m.member_id } }">{{ m.last_name }}, {{ m.first_name }}</RouterLink></td>
               <td>
                 <span v-if="m.topics.length">{{ t("consents.open") }}: {{ named(m.topics) }}</span>
@@ -216,8 +216,8 @@ onMounted(() => run(load));
             </tr>
           </tbody>
         </table>
-        <div class="actions"><button class="primary" type="button" :disabled="!chosen.size || busy" @click="makeLinks">{{ t("consents.makeLinks", [chosen.size]) }}</button></div>
-        <p class="muted">{{ t("consents.linksHint") }}</p>
+        <div v-if="!look.local" class="actions"><button class="primary" type="button" :disabled="!chosen.size || busy" @click="makeLinks">{{ t("consents.makeLinks", [chosen.size]) }}</button></div>
+        <p v-if="!look.local" class="muted">{{ t("consents.linksHint") }}</p>
       </template>
       <div v-if="made.length" class="note ok stack">
         <p>{{ t("consents.linksMade") }}</p>

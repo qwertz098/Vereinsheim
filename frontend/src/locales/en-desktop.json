@@ -1,0 +1,232 @@
+{
+  "settings": {
+    "look": {
+      "intro": "Name, colours and logo appear in the app, in e-mails and on papers.",
+      "previewHint": "Without a logo of its own the club gets the Vereinsheim mark in its colours; where the second colour is close to the main colour, the middle person gets an outline."
+    },
+    "texts": {
+      "addressIntro": "How Vereinsheim's German texts for members, parents and coaches speak to them: e-mails and PDFs. The administration and English texts stay as they are."
+    },
+    "modules": {
+      "serverOnly": "Not in this app: sign-up over the internet, the members' area, the website, the club's own mail server and personal links for coaches and helpers. They need Vereinsheim on a server; a backup of this app can be restored there."
+    }
+  },
+  "modules": {
+    "attendance": {
+      "text": "Training times, attendance per group and statistics."
+    },
+    "competitions": {
+      "text": "Entries and results of competitions, personal bests, club records and evaluations."
+    },
+    "workhours": {
+      "text": "Hours members owe per year, shift lists for festivals and a substitute fee for missing hours."
+    },
+    "badges": {
+      "text": "The German Sports Badge: who achieved what, what is still missing, badges per year."
+    },
+    "facilities": {
+      "text": "Occupancy of halls, pitches and rooms with bookings, the inventory with lending, and keys with their holders."
+    },
+    "training": {
+      "text": "Exercise library, templates and session plans, the season and its statistics."
+    }
+  },
+  "messages": {
+    "kind": {
+      "infoHint": "Whoever opted out of information does not get it. Every e-mail says that a reply is enough to opt out."
+    },
+    "settings": {
+      "modeApiText": "The app sends each message itself. Needs a WhatsApp Business account at Meta with its own phone number.",
+      "modeLinks": "By hand from your own WhatsApp (no club number)",
+      "modeLinksText": "Vereinsheim prepares the text and opens WhatsApp's page for the chat with each recipient (WhatsApp on this computer or WhatsApp Web); it is sent from your own WhatsApp. Vereinsheim itself sends nothing."
+    },
+    "missing": {
+      "unsure": "counted as sent after an interruption"
+    },
+    "status": {
+      "unsure": "unclear (interrupted while sending)"
+    },
+    "job": {
+      "interrupted": "interrupted (Vereinsheim was closed)",
+      "retrying": "No answer; trying again …"
+    },
+    "detail": {
+      "unsure": "Vereinsheim was closed while sending to one recipient; they may have got it. | Vereinsheim was closed while sending to {n} recipients; they may have got it.",
+      "whatsappByHand": "WhatsApp by hand"
+    },
+    "draftKept": "Your draft is kept until it is sent or you close Vereinsheim.",
+    "byHandNote": "WhatsApp goes from your own WhatsApp: after sending, a button per recipient opens WhatsApp's page with the text (WhatsApp on this computer or WhatsApp Web)."
+  },
+  "reports": {
+    "export": {
+      "defused": "No cell is run as a formula: in Excel files every text is a text cell; in CSV files, cells that start with = + - or {'@'} get an apostrophe. The file goes to the Downloads folder; Vereinsheim keeps no copy.",
+      "ready": "The file is ready. It goes to the Downloads folder; Vereinsheim keeps no copy.",
+      "saved": "Saved in the Downloads folder. While this page is open the file can be saved again; Vereinsheim keeps no copy."
+    }
+  },
+  "attendance": {
+    "planIntro": "Weekly sessions per group. Attendance is entered under Month."
+  },
+  "payments": {
+    "settings": {
+      "passOnHint": "The mandate has to allow it. Pass on real costs only; check older mandates.",
+      "noClause": "The mandate does not mention passing on costs: nothing is passed on unless you choose it for a return."
+    }
+  },
+  "workhours": {
+    "tasks": {
+      "intro": "A festival, a working day or any job: give it shifts with the helpers they need and enter the helpers here.",
+      "leadHint": "Whoever leads the shift says afterwards who helped; it is confirmed here."
+    }
+  },
+  "privacy": {
+    "disclaimer": "The privacy notice made here is a template and no legal advice. Have it checked by a professional before you hand it out (data protection officer, lawyer, state sports federation).",
+    "live": "in force",
+    "wasPublished": "was in force",
+    "publish": "Put in force",
+    "openPage": "Open and print the version in force",
+    "publishConfirm": "Make version {version} the club's privacy notice? This publishes nothing: give it to members on paper or put it on your website.",
+    "placeholders": "Still to fill in:",
+    "checked": "A professional has checked the notice: put it in force without the note \"Template – not legal advice\"",
+    "publishedBy": "put in force on {day}",
+    "elsewhere": "The privacy notice in force was not made here. A version put in force here replaces it.",
+    "hostingHead": "Providers"
+  },
+  "guides": {
+    "startedBy": "since {0}",
+    "marked": {
+      "done": "Ticked off on {0}",
+      "skipped": "Skipped on {0}"
+    },
+    "intro": "Step by step through larger tasks in the club. Every step shows what is still missing, has the right form at hand and can be skipped. A procedure can be left at any time and taken up again.",
+    "kinds": {
+      "setup": {
+        "text": "From an empty app to a club ready to start: name, modules, structure, members, fees and backups."
+      },
+      "coach_new": {
+        "text": "Somebody starts leading groups: proof, groups, payment, keys."
+      },
+      "coach_change": {
+        "text": "A coach hands over groups or stops: change on a set day, contact persons, settlement, keys."
+      },
+      "board_change": {
+        "text": "After an election: offices, register of associations, computer and backups, bank, petty cash, contact persons, papers, keys."
+      }
+    },
+    "steps": {
+      "setup": {
+        "legal": {
+          "title": "Privacy",
+          "text": "The privacy notice is drafted from the modules that are on. Give it to new members with your application form."
+        },
+        "backup": {
+          "text": "The app backs itself up on every day it is used. Choose a key and a place away from this computer, such as a USB stick (menu Vereinsheim › Backup folder), and make a first backup now."
+        }
+      },
+      "coach_new": {
+        "person": {
+          "text": "An e-mail address or a phone number is needed to reach the person."
+        },
+        "groups": {
+          "text": "Which groups does the person lead, and from which day?"
+        },
+        "briefing": {
+          "points": "Training times, hall and house rules\nFirst aid kit, emergency numbers and how accidents are reported\nWho stands in when the coach is ill\nProtection of children and who to turn to\nPhotos only with consent\nHow attendance reaches you, for example as a list on paper"
+        }
+      },
+      "board_change": {
+        "backup_access": {
+          "title": "Computer and backups",
+          "text": "Who will work with Vereinsheim from now on? On another computer install the app and restore the last backup. Hand over the backup key and make a new one if those who left still know it.",
+          "points": "Older backups can only be read with the key they were made with: keep the old one.\nChange the app's password (Settings › Password and data).\nWith a shared folder: take away the access of those who left.\nDelete the data on the old computer once the new one works."
+        },
+        "papers": {
+          "title": "Letterhead and privacy notice",
+          "text": "Names of the board are in the letterhead and often in the privacy notice. Please enter the new ones."
+        }
+      }
+    }
+  },
+  "pettycash": {
+    "boxes": {
+      "keeperMembers": "Keepers",
+      "keeperMembersHint": "Members who are responsible for the box."
+    }
+  },
+  "qualifications": {
+    "mailNotReady": "Reminders go by e-mail: switch on the module Messages and enter the club's mailbox (Messages › Settings).",
+    "settingsHint": "Each item is reminded once when it becomes due and once when it has expired."
+  },
+  "fees": {
+    "runs": {
+      "requests": {
+        "noEmail": "E-mail is not set up: switch on the module Messages and enter the club's mailbox (Messages › Settings)."
+      }
+    },
+    "settings": {
+      "directDebitHint": "Off: members pay by transfer or in cash after a payment request (PDF or e-mail, with a QR code)."
+    }
+  },
+  "coachpay": {
+    "runs": {
+      "sendNeeds": "Sending by e-mail needs the module Messages with the club's mailbox.",
+      "downloaded": "Transfer file last saved on {0}."
+    }
+  },
+  "members": {
+    "docWithdrawn": "taken back on {0}"
+  },
+  "assembly": {
+    "noMail": "E-mail needs the module Messages with the club's mailbox; without it everybody gets a letter."
+  },
+  "archive": {
+    "failedJobs": "The daily tasks failed for: {0}. Deadlines (deleting, anonymising, reminders) wait until they work again; the app tries again every day. The reason is in the logs (folder “logs” in the data folder, see Settings › Password and data)."
+  },
+  "errors": {
+    "offline": "Vereinsheim does not answer. Please close it and open it again.",
+    "internal": "Something went wrong in Vereinsheim."
+  },
+  "training": {
+    "pictureHint": "A drawing or the set-up; better no recognisable people. Vereinsheim stores a newly made version of the picture."
+  },
+  "consents": {
+    "confirmRetire": "Stop asking “{0}”? It disappears from the overview; the answers stay.",
+    "textsIntro": "Texts people agree to or acknowledge: privacy information, club rules, photos. A changed text becomes a new version; members then answer again. Old versions stay for the record.",
+    "publish": "Put in force",
+    "confirmPublish": "Put this in force as a new version? Every member counts as open for it until they answer again.",
+    "confirmPublishNew": "Put this text in force? Every member counts as open for it until they answer.",
+    "confirmEditorial": "Put this in force as a correction? The answers given stay valid.",
+    "templatesHint": "Ready-made texts for photos and their publication, one place at a time. Adapt them to your club before using them; they are suggestions, not legal advice.",
+    "useTemplate": "Adapt and use"
+  },
+  "facilities": {
+    "confirmDelete": "Delete {0} with its closures?"
+  },
+  "backup": {
+    "key": {
+      "generated": "Your new backup key. It is shown only now: write it down and keep it somewhere else than on this computer."
+    },
+    "list": {
+      "confirmDelete": "Delete backup {0} from the backup folder?",
+      "folderMissing": "The backup folder {0} is not there. Is the USB stick plugged in, the network drive connected? No backups are made until it is there."
+    },
+    "restore": {
+      "warning": "Every member, setting and file of now is replaced by the state of this backup. A backup of the current state is made first and kept. The backup settings of this computer, the audit entries since then and your sign-in stay."
+    }
+  },
+  "login": {
+    "reopen": "Close Vereinsheim and open it again. There is no password: only the app itself gets in when it starts."
+  },
+  "honours": {
+    "settings": {
+      "fromTemplate": "Use the shipped text"
+    }
+  },
+  "setup": {
+    "drafts": {
+      "intro": "Read and correct each text; it counts only once you put it in force. Members are then listed as open under Consents until their answer is entered. No legal advice.",
+      "publish": "Put in force",
+      "confirmPublish": "“{0}” already has a version {1} in force. This makes a new version, and every member has to agree again. Put it in force?"
+    }
+  }
+}

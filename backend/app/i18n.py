@@ -37,6 +37,12 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Too many failed attempts. Please try again in {0} minutes.",
         "de": "Zu viele Fehlversuche. Bitte in {0} Minuten erneut versuchen.",
     },
+    "needs_server": {
+        "en": "Not in the app on one computer: nobody could open this link from outside. It needs Vereinsheim on a "
+              "server.",
+        "de": "Nicht in der App auf einem einzelnen Rechner: Den Link könnte von außen niemand öffnen. Dafür braucht "
+              "es Vereinsheim auf einem Server.",
+    },
     "csrf": {
         "en": "Request refused. Reload the page and try again.",
         "de": "Anfrage abgelehnt. Seite neu laden und erneut versuchen.",
@@ -110,6 +116,9 @@ MESSAGES: dict[str, dict[str, str]] = {
     "setup_value_left_out": {"en": "Left out: {0}", "de": "Ausgelassen: {0}"},
     "setup_unknown_module": {
         "en": "Unknown module, left out (known: {0}).", "de": "Unbekanntes Modul, ausgelassen (bekannt: {0})."},
+    "setup_not_here": {
+        "en": "Not in this app: it needs Vereinsheim on a server. Left out.",
+        "de": "Nicht in dieser App: Das braucht Vereinsheim auf einem Server. Ausgelassen."},
     "setup_not_bool": {
         "en": "Expected true or false; left out.",
         "de": "Hier gehört true oder false hin; ausgelassen."},
@@ -1329,6 +1338,7 @@ def _merge_module_texts() -> None:
     from .pettycash.messages import MESSAGES as pettycash
     from .privacy.messages import MESSAGES as privacy
     from .qualifications.messages import MESSAGES as qualifications
+    from .shared.messages import MESSAGES as shared
     from .training.messages import MESSAGES as training
     from .workhours.messages import MESSAGES as workhours
 
@@ -1336,8 +1346,7 @@ def _merge_module_texts() -> None:
                         *coachpay.items(), *competitions.items(), *training.items(), *privacy.items(),
                         *donations.items(), *workhours.items(), *honours.items(),
                         *assembly.items(), *facilities.items(), *qualifications.items(),
-                        *guides.items(),
-                        *memberarea.items(), *badges.items()]:
+                        *guides.items(), *memberarea.items(), *badges.items(), *shared.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from .. import backup, coachlinks, modules
 from .. import settings as club_settings
 from ..commands import Context
+from ..config import settings
 from ..dates import shown, today
 from ..i18n import message
 from ..links import usable
@@ -95,7 +96,8 @@ def _letterhead(c: Case) -> Fact:
 
 def _modules(c: Case) -> Fact:
     on = modules.enabled(c.s)
-    return Fact(False, c.say("is_modules", sum(on.values()), len(on)))
+    offered = [k for k in on if not (settings().local and k in modules.SERVER_ONLY)]
+    return Fact(False, c.say("is_modules", sum(on[k] for k in offered), len(offered)))
 
 
 def _count(s: Session, model: type) -> int:
@@ -133,8 +135,10 @@ def _messages(c: Case) -> Fact:
 def _legal(c: Case) -> Fact:
     from ..terms import published
 
-    missing = [c.say(f"doc_{doc}") for doc in ("privacy", "imprint") if published(c.s, doc).mode == "none"]
-    return Fact(False, c.say("is_missing_docs", ", ".join(missing))) if missing else Fact(True)
+    docs = ("privacy",) if settings().local else ("privacy", "imprint")  # the desktop app has no public pages
+    missing = [c.say(f"doc_{doc}") for doc in docs if published(c.s, doc).mode == "none"]
+    say = "is_missing_docs_local" if settings().local else "is_missing_docs"
+    return Fact(False, c.say(say, ", ".join(missing))) if missing else Fact(True)
 
 
 def _accounts_text(c: Case) -> tuple[int, str]:
@@ -464,12 +468,15 @@ STEPS: dict[str, list[Step]] = {
 }
 # steps that are about somebody taking over: left out while nobody does (a group handed over to nobody yet)
 NEEDS_JOINING = {"proof", "pay", "link"}
+# what the desktop app does not have: other accounts, and links for people who are elsewhere; mail is a module
+NEEDS_SERVER = {"accounts", "link", "old_link"}
 
 
 def of(case: Case) -> list[Step]:
     on = modules.enabled(case.s)
     return [x for x in STEPS[case.run.kind] if (not x.modules or any(on.get(m) for m in x.modules))
-            and not (x.key in NEEDS_JOINING and not case.joining)]
+            and not (x.key in NEEDS_JOINING and not case.joining)
+            and not (x.key in NEEDS_SERVER and settings().local)]
 
 
 def may(ctx: Context, step: Step) -> bool:

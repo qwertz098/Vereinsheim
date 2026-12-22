@@ -38,6 +38,7 @@ const form = useAction();
 const saving = useAction();
 const previewing = useAction();
 
+const groups = computed(() => GROUPS.filter((g) => data.value?.items.some((i) => i.group === g)));
 const item = computed(() => data.value?.items.find((i) => i.code === code.value) ?? null);
 const own = computed(() => item.value?.own[lang.value] ?? "");
 const dirty = computed(() => draft.value.trim() !== own.value);
@@ -107,7 +108,7 @@ function insert(name: string): void {
         <label class="field wide">
           <span>{{ t("settings.texts.text") }}</span>
           <select v-model="code">
-            <optgroup v-for="g in GROUPS" :key="g" :label="t(`settings.texts.groups.${g}`)">
+            <optgroup v-for="g in groups" :key="g" :label="t(`settings.texts.groups.${g}`)">
               <option v-for="i in data.items.filter((x) => x.group === g)" :key="i.code" :value="i.code">
                 {{ t(`settings.texts.items.${i.code}`) }}{{ Object.keys(i.own).length ? " ●" : "" }}
               </option>

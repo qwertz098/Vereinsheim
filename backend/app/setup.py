@@ -42,6 +42,7 @@ from . import letterhead as club_letterhead
 from . import modules as club_modules
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, NotFound, command, run
+from .config import settings
 from .consents import TERMS_TOPIC, Topic, Wording, current_texts
 from .dates import today
 from .db import fold
@@ -513,6 +514,9 @@ def parse(text: str, lang: str) -> tuple[Parsed, list[Problem]]:
                     "setup_unknown_module", lang, ", ".join(club_modules.MODULES))))
             elif not isinstance(value, bool):
                 problems.append(Problem(path=f"modules.{key}", text=message("setup_not_bool", lang)))
+            elif settings().local and key in club_modules.SERVER_ONLY:
+                if value:
+                    problems.append(Problem(path=f"modules.{key}", text=message("setup_not_here", lang)))
             else:
                 p.modules[key] = value
     elif raw_modules is not None:
@@ -546,7 +550,9 @@ def parse(text: str, lang: str) -> tuple[Parsed, list[Problem]]:
     p.consents = _items(ConsentPart, data.get("consents"), "consents", problems, lang, 20)
     if data.get("letterhead") is not None:
         p.letterhead = _lenient(LetterheadPart, data["letterhead"], "letterhead", problems, lang)
-    if data.get("terms") is not None:
+    if data.get("terms") is not None and settings().local:  # they stand on pages for members, which are not there
+        problems.append(Problem(path="terms", text=message("setup_not_here", lang)))
+    elif data.get("terms") is not None:
         p.terms = _lenient(TermsPart, data["terms"], "terms", problems, lang)
 
     for key in ("notes", "open_questions"):
@@ -1051,18 +1057,25 @@ def setup_apply(ctx: Context, p: SetupIn) -> SetupResult:
     return execute(ctx, parsed, problems, apply=True)
 
 
-def schema() -> dict[str, Any]:
+def schema(*, local: bool = False) -> dict[str, Any]:
     out = SetupFile.model_json_schema()
+    if local:  # the desktop app: no pages on the internet
+        del out["properties"]["terms"], out["$defs"]["TermsPart"]
+        out["properties"]["modules"]["description"] = "fees, attendance, messages: on/off"
     out["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     return out
+
+
+def schema_file(*, local: bool = False) -> FileResult:
+    content = json.dumps(schema(local=local), ensure_ascii=False, indent=2).encode()
+    return FileResult(content, "application/schema+json", hashlib.sha256(content).hexdigest()[:16],
+                      filename="vereinsheim-setup.schema.json")
 
 
 @command("setup_schema", "The JSON Schema of the setup file (version 1), as a file.", input=Empty, output=None,
          method="GET", path="/setup/schema", tag="setup")
 def setup_schema(ctx: Context, _: Empty) -> FileResult:
-    content = json.dumps(schema(), ensure_ascii=False, indent=2).encode()
-    return FileResult(content, "application/schema+json", hashlib.sha256(content).hexdigest()[:16],
-                      filename="vereinsheim-setup.schema.json")
+    return schema_file(local=settings().local)
 
 
 # --- what the last file left: notes, open questions, drafts ---------------------------------------------------------
@@ -1175,4 +1188,4 @@ def setup_prompt(ctx: Context, p: PromptQuery) -> PromptOut:
     from .setup_prompt import prompt
 
     lang = p.lang or ("de" if ctx.lang == "de" else "en")
-    return PromptOut(lang=lang, text=prompt(lang))
+    return PromptOut(lang=lang, text=prompt(lang, local=settings().local))
