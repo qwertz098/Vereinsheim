@@ -123,6 +123,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     "statement_twice": {
         "en": "The same booking is twice in the file.", "de": "Dieselbe Buchung steht zweimal in der Datei.",
     },
+    "statement_collected_before": {
+        "en": "This collection is booked already (the debits were taken as collected).",
+        "de": "Dieser Einzug ist schon gebucht (die Lastschriften gelten als eingezogen).",
+    },
     "paid_meanwhile": {
         "en": "not sent: the claim was paid meanwhile", "de": "nicht gesendet: die Forderung wurde inzwischen bezahlt",
     },
@@ -246,6 +250,29 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Payment reminders (level {0}) to {1} payers; each gets their own amount, reference and PDF.",
         "de": "Zahlungserinnerungen (Stufe {0}) an {1} Zahler; jeder bekommt seinen Betrag, seine Referenz und sein "
               "PDF.",
+    },
+    "reminder_waiting": {
+        "en": "A reminder of this level is already waiting to go out, or listed under Messages to be sent by hand. "
+              "Send it there, or delete that message first.",
+        "de": "Eine Erinnerung dieser Stufe wartet schon auf den Versand oder steht unter Nachrichten zum Senden von "
+              "Hand. Dort senden oder jene Nachricht zuerst löschen.",
+    },
+    "tick_stays": {
+        "en": "This tick stays: the claim is settled, or a further reminder followed.",
+        "de": "Dieser Haken bleibt: Die Forderung ist erledigt, oder es folgte eine weitere Erinnerung.",
+    },
+    "request_run_cancelled": {
+        "en": "The fee run was cancelled; this message is not to be sent any more.",
+        "de": "Der Beitragslauf wurde storniert; diese Nachricht wird nicht mehr gesendet.",
+    },
+    "request_settled": {
+        "en": "The claim has been paid or settled meanwhile; this message is not to be sent any more.",
+        "de": "Die Forderung ist inzwischen bezahlt oder erledigt; diese Nachricht wird nicht mehr gesendet.",
+    },
+    "reminder_whatsapp_body": {
+        "en": "Payment reminders (level {0}, claims: {1}); everyone gets their own amount and reference.",
+        "de": "Zahlungserinnerungen (Stufe {0}, Forderungen: {1}); jede Person bekommt ihren eigenen Betrag "
+              "und ihre eigene Referenz.",
     },
     "reminder_file": {"en": "reminder", "de": "zahlungserinnerung"},
     # --- the cash receipt ---

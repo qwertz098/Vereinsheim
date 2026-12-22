@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
     </form>
     <div v-else-if="state === 'failed'" class="card stack">
       <ErrorNote :error="loadError" />
-      <p v-if="waiting" class="note warn">{{ t("coachApp.waiting", [waiting]) }}</p>
+      <p v-if="waiting" class="note warn">{{ t("coachApp.waiting", [waiting], waiting) }}</p>
       <p class="muted">{{ t("coachApp.offlineStart") }}</p>
       <div class="actions"><button class="primary" type="button" @click="load(auth.pin)">{{ t("common.retry") }}</button></div>
     </div>

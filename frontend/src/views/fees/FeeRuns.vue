@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Fee runs: a draft for a period, checked here, then made final with the SEPA file for online banking (where the club
-// collects by direct debit) and payment requests for everyone else (PDF with a QR code, or by e-mail). A final run is
+// collects by direct debit) and payment requests for everyone else (PDF with a QR code, by e-mail or WhatsApp). A final run is
 // never deleted, only cancelled (for instance when the bank refused the file); who joins after the main run of a period
 // is collected by a supplementary run. The claims of every run can be downloaded as CSV or XLSX.
 import { computed, onMounted, ref, watch } from "vue";
@@ -12,7 +12,7 @@ import ConfirmBox from "../../components/ConfirmBox.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
-import { formatDay, todayIso } from "../../dates";
+import { formatDay, todayIso, nextWeekday } from "../../dates";
 import { money } from "../../money";
 import { isPutOff, loadFeeNotices, putOff } from "../../notices";
 import { can } from "../../session";
@@ -93,13 +93,20 @@ const openAdmissions = ref<Admission[]>([]);
 const open = ref<(Run & { items: Item[] }) | null>(null);
 const period = ref({ period_months: 6, year_start_month: 1, payment_days: 14, sepa: true, family_cap: false });
 interface Overview {
-  items: { item_id: number; payer_name: string; amount_cents: number; method: string; emails: string[]; sent: number }[];
+  items: { item_id: number; payer_name: string; amount_cents: number; method: string; emails: string[]; whatsapp: string[]; sent: number; by_hand: number; settled: boolean }[];
   qr: "epc" | "swiss" | "";
   email_ready: boolean;
   may_send: boolean;
   without_email: number;
   not_sent: number;
+  whatsapp_mode: "links" | "api";
+  whatsapp_ready: boolean;
+  by_email: number;
+  by_whatsapp: number;
+  without_whatsapp: number;
+  whatsapp_not_sent: number;
 }
+type SendWay = "email" | "whatsapp";
 interface Job {
   id: number;
   target_id: number;
@@ -109,7 +116,7 @@ interface Job {
 }
 const printJob = ref<Job | null>(null);
 const overview = ref<Overview | null>(null);
-const sentNote = ref("");
+const sentNote = ref<{ text: string; id: number } | null>(null);
 const claimsFormat = ref<"xlsx" | "csv">("xlsx");
 const { error, busy, run } = useAction();
 const addDays = (iso: string, days: number) => {
@@ -127,7 +134,7 @@ const lastPeriodDay = computed(() => {
 });
 const newPeriod = ref("");
 const newKind = ref<"main" | "supplement">("main");
-const collection = ref(addDays(todayIso(), 5));
+const collection = ref(nextWeekday(addDays(todayIso(), 5)));
 const dueOn = ref("");
 const label = (r: Run) =>
   r.kind === "extra" ? t("fees.runs.extraLabel", [formatDay(r.period_start, locale.value)]) : `${formatDay(r.period_start, locale.value)} – ${formatDay(r.period_end, locale.value)}`;
@@ -201,7 +208,7 @@ const show = (id: number) =>
     cancelling.value = null;
     cappingAsked.value = false;
     overview.value = null;
-    sentNote.value = "";
+    sentNote.value = null;
   });
 
 // a period that has not ended: the board decides (who joins later goes into a supplementary run)
@@ -309,13 +316,17 @@ const loadOverview = () =>
   });
 
 // by default only to those not sent one yet; "again" sends to everyone with an address
-const reachable = computed(() => (overview.value ? overview.value.items.length - overview.value.without_email : 0));
-async function sendRequests(again = false): Promise<void> {
+const reachable = computed(() => (overview.value?.by_email ?? 0));
+const reachableWhatsapp = computed(() => (overview.value?.by_whatsapp ?? 0));
+// how WhatsApp messages go out: prepared to send from one's own phone, or sent over the club's number
+const waKey = computed(() => (overview.value?.whatsapp_mode === "api" ? "whatsappApi" : "whatsappHand"));
+async function sendRequests(way: SendWay, again = false): Promise<void> {
   const r = open.value;
   if (!r) return;
   await run(async () => {
-    const sent = await api.post<{ message_id: number; emails: number; without_email: number }>(`/fees/runs/${r.id}/requests/send`, { again });
-    sentNote.value = t("fees.runs.requests.sent", { n: sent.emails }, sent.emails);
+    const sent = await api.post<{ message_id: number; emails: number; whatsapp: number }>(`/fees/runs/${r.id}/requests/send`, { way, again });
+    const n = way === "email" ? sent.emails : sent.whatsapp;
+    sentNote.value = { text: t(way === "email" ? "fees.runs.requests.sent" : `fees.runs.requests.${waKey.value}.sent`, { n }, n), id: sent.message_id };
     overview.value = await api.get<Overview>(`/fees/runs/${r.id}/requests/overview`);
   });
 }
@@ -523,9 +534,11 @@ onMounted(async () => {
           <ul class="small recipients">
             <li v-for="x in overview.items" :key="x.item_id">
               {{ x.payer_name }} · {{ money(x.amount_cents, locale) }} ·
-              <span v-if="x.emails.length">{{ x.emails.join(", ") }}</span>
-              <span v-else class="warn">{{ t("fees.runs.requests.withoutEmail") }}</span>
-              <span v-if="x.sent" class="muted"> · {{ t("fees.runs.requests.alreadySent") }}</span>
+              <span v-if="x.settled" class="muted">{{ t("fees.runs.requests.settled") }}</span>
+              <span v-else-if="x.emails.length">{{ x.emails.join(", ") }}</span>
+              <span v-else class="warn">{{ t(x.whatsapp.length ? "fees.runs.requests.onlyWhatsapp" : "fees.runs.requests.withoutEmail") }}</span>
+              <span v-if="x.whatsapp.length && !x.settled" class="num"> · WhatsApp {{ x.whatsapp.join(", ") }}</span>
+              <span v-if="x.sent" class="muted"> · {{ t(x.by_hand === x.sent ? "fees.runs.requests.byHand" : "fees.runs.requests.alreadySent") }}</span>
             </li>
           </ul>
           <div class="actions">
@@ -535,7 +548,7 @@ onMounted(async () => {
               :question="t('fees.runs.requests.confirmSend', { n: overview.not_sent }, overview.not_sent)"
               tone="primary"
               :busy="busy || !overview.email_ready || !overview.not_sent"
-              @confirm="sendRequests(false)"
+              @confirm="sendRequests('email')"
             />
             <DeleteButton
               v-if="overview.may_send && overview.not_sent < reachable"
@@ -543,12 +556,31 @@ onMounted(async () => {
               :question="t('fees.runs.requests.confirmSendAgain', { n: reachable }, reachable)"
               tone=""
               :busy="busy || !overview.email_ready"
-              @confirm="sendRequests(true)"
+              @confirm="sendRequests('email', true)"
+            />
+          </div>
+          <p v-if="overview.may_send && !overview.whatsapp_ready && overview.whatsapp_mode === 'api'" class="note">{{ t("fees.runs.requests.noWhatsapp") }}</p>
+          <div v-if="overview.whatsapp_ready || !overview.may_send" class="actions" data-test="requests-whatsapp">
+            <DeleteButton
+              v-if="overview.may_send"
+              :label="t(`fees.runs.requests.${waKey}.send`, { n: overview.whatsapp_not_sent }, overview.whatsapp_not_sent)"
+              :question="t(`fees.runs.requests.${waKey}.confirm`, { n: overview.whatsapp_not_sent }, overview.whatsapp_not_sent)"
+              tone=""
+              :busy="busy || !overview.whatsapp_not_sent"
+              @confirm="sendRequests('whatsapp')"
+            />
+            <DeleteButton
+              v-if="overview.may_send && overview.whatsapp_not_sent < reachableWhatsapp"
+              :label="t(`fees.runs.requests.${waKey}.again`)"
+              :question="t(`fees.runs.requests.${waKey}.confirmAgain`, { n: reachableWhatsapp }, reachableWhatsapp)"
+              tone=""
+              :busy="busy"
+              @confirm="sendRequests('whatsapp', true)"
             />
             <span v-if="!overview.may_send" class="muted small">{{ t("fees.runs.requests.noRight") }}</span>
           </div>
         </template>
-        <p v-if="sentNote" class="note ok">{{ sentNote }} <RouterLink :to="{ name: 'messages' }">{{ t("fees.runs.requests.follow") }}</RouterLink></p>
+        <p v-if="sentNote" class="note ok">{{ sentNote.text }} <RouterLink :to="{ name: 'message', params: { id: sentNote.id } }">{{ t("fees.runs.requests.follow") }}</RouterLink></p>
       </section>
       <div class="actions">
         <DeleteButton :key="open.id" v-if="open.status === 'draft'" :label="t('fees.runs.delete')" :question="t('fees.runs.confirmDelete')" :busy="busy" @confirm="remove" />
