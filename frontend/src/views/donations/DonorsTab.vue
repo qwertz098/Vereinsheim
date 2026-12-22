@@ -8,7 +8,7 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { money } from "../../money";
-import ConfirmBox from "./ConfirmBox.vue";
+import ConfirmBox from "../../components/ConfirmBox.vue";
 import type { Donor } from "./types";
 
 type Form = { id?: number; name: string; street: string; postcode: string; city: string; country: string; note: string };

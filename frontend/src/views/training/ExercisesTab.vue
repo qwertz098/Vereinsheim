@@ -10,7 +10,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction, useLatest } from "../../composables";
 import { modules } from "../../modules";
 import { photoForUpload } from "../../site/resize";
-import DeleteButton from "./DeleteButton.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ExerciseDetail from "./ExerciseDetail.vue";
 import { pictureUrl } from "./adminApi";
 import { categoryLabel } from "./labels";

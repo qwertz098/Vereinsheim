@@ -8,7 +8,7 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { adminPlanApi } from "./adminApi";
-import DeleteButton from "./DeleteButton.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ItemsEditor from "./ItemsEditor.vue";
 import { weekdayName } from "./labels";
 import type { ItemInput, Settings, Slot, Template } from "./types";

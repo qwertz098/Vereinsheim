@@ -35,7 +35,8 @@ MARK = {"fees": ("**Beiträge und Zahlungen.**", "**Fees and payments.**"),
         "pettycash": ("**Handkasse.**", "**Petty cash.**"),
         "coachpay": ("**Übungsleiter-Abrechnung.**", "**Coach payments.**"),
         "competitions": ("**Wettkämpfe.**", "**Competitions.**"),
-        "training": ("**Trainingsplan.**", "**Training plan.**")}
+        "training": ("**Trainingsplan.**", "**Training plan.**"),
+        "donations": ("**Spenden.**", "**Donations.**")}
 
 
 def ok(r, status=200):
@@ -278,6 +279,8 @@ def test_1_12_retention_says_what_the_app_does():
              "attendance": ("Anwesenheitslisten: mit Namen, bis", "Attendance lists: with names until"),
              "competitions": ("Wettkampfergebnisse: mit Namen, bis", "Competition results: with names until"),
              "portal": ("Nicht angenommene Aufnahmeanträge: 90 Tage", "Applications not accepted: 90 days"),
+             "donations": ("Spenden und Zuwendungsbestätigungen: bis",
+                           "Donations and donation receipts: until"),
              "messages": ("Adressen im Versandprotokoll: 90 Tage", "addresses in the message log: 90 days")}
     for key, both in marks.items():
         for lang, mark in zip(texts.LANGS, both, strict=True):

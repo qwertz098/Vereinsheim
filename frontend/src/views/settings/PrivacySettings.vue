@@ -5,6 +5,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import ConfirmBox from "../../components/ConfirmBox.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { changed, useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -418,13 +419,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
           {{ t("privacy.saveVersion") }}
         </button>
       </div>
-      <div v-if="discarding" class="note warn stack" role="alertdialog" aria-labelledby="privacy-discard">
-        <p id="privacy-discard">{{ t("privacy.discardConfirm") }}</p>
-        <div class="actions wrap">
-          <button class="primary" type="button" @click="stopEdit">{{ t("privacy.discard") }}</button>
-          <button type="button" @click="discarding = false">{{ t("common.cancel") }}</button>
-        </div>
-      </div>
+      <ConfirmBox v-if="discarding" :text="t('privacy.discardConfirm')" :yes="t('privacy.discard')" danger @yes="stopEdit" @no="discarding = false" />
       <p v-if="unsaved" class="note warn">{{ t("privacy.unsaved") }}</p>
       <ErrorNote :error="drafting.error.value" />
       <h3>{{ t("privacy.ai") }}</h3>
@@ -465,18 +460,12 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
           </span>
         </li>
       </ul>
-      <div v-if="pending" class="note warn stack" role="alertdialog" aria-labelledby="privacy-pending">
-        <p id="privacy-pending">
-          {{ t(pending.kind === "publish" ? "privacy.publishConfirm" : "privacy.deleteConfirm", { version: pending.item.version }) }}
-        </p>
+      <ConfirmBox
+        v-if="pending" :text="t(pending.kind === 'publish' ? 'privacy.publishConfirm' : 'privacy.deleteConfirm', { version: pending.item.version })"
+        :yes="t(pending.kind === 'publish' ? 'privacy.publish' : 'common.delete')" :danger="pending.kind === 'delete'" @yes="confirmPending" @no="pending = null"
+      >
         <label v-if="pending.kind === 'publish'" class="check"><input v-model="checked" type="checkbox" /> {{ t("privacy.checked") }}</label>
-        <div class="actions wrap">
-          <button class="primary" type="button" @click="confirmPending">
-            {{ t(pending.kind === "publish" ? "privacy.publish" : "common.delete") }}
-          </button>
-          <button type="button" @click="pending = null">{{ t("common.cancel") }}</button>
-        </div>
-      </div>
+      </ConfirmBox>
       <ErrorNote :error="listing.error.value" />
       <div v-if="shown" class="stack">
         <h3>{{ t("privacy.versionN", { n: shown.item.version }) }}</h3>

@@ -11,7 +11,7 @@ import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { loadGroups, type GroupChoice } from "../attendance/groups";
 import { adminPlanApi, pictureUrl } from "./adminApi";
-import DeleteButton from "./DeleteButton.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import { addDays, monday, weekdayName } from "./labels";
 import PlanEditor from "./PlanEditor.vue";
 import type { Plan, SessionRow, Settings, Template } from "./types";

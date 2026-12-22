@@ -268,6 +268,23 @@ def _training(f: Facts, a: Answers, lang: str) -> str:
               "also our legitimate interest)." + feedback)
 
 
+def _donations(f: Facts, a: Answers, lang: str) -> str:
+    return _l(lang,
+              "**Spenden.** Von Spendern, auch wenn sie nicht Mitglied sind, verarbeiten wir Name, Anschrift, Tag, "
+              "Betrag und Art der Spende, bei Sachspenden Bezeichnung, Wert und Herkunft, bei Aufwandsspenden den "
+              "Anspruch, auf den verzichtet wurde, sowie Notizen. Überweisungen übernehmen wir aus unseren "
+              "Kontoauszügen. Zweck sind die Verwaltung der Spenden (Art. 6 Abs. 1 lit. b DSGVO) und die "
+              "Zuwendungsbestätigungen für das Finanzamt, von denen wir ein Doppel aufbewahren müssen (Art. 6 Abs. 1 "
+              "lit. c DSGVO in Verbindung mit § 50 EStDV); die Doppel speichern wir verschlüsselt. Dem Finanzamt "
+              "legen wir sie auf Verlangen vor.",
+              "**Donations.** Of donors, also those who are no members, we process name, address, day, amount and kind "
+              "of the donation, for donations in kind their description, value and origin, for waived expenses the "
+              "claim given up, and notes. Transfers are taken from our bank statements. The purposes are managing the "
+              "donations (Art. 6(1)(b) GDPR) and the donation receipts for the tax office, of which we must keep a "
+              "copy (Art. 6(1)(c) GDPR with § 50 of the German Income Tax Implementing Regulation, EStDV); these "
+              "copies are stored encrypted. We show them to the tax office when it asks.")
+
+
 ModuleText = Callable[[Facts, Answers, str], str]
 MODULE_TEXTS: dict[str, ModuleText] = {
     "fees": _fees,
@@ -281,6 +298,7 @@ MODULE_TEXTS: dict[str, ModuleText] = {
     "coachpay": _coachpay,
     "competitions": _competitions,
     "training": _training,
+    "donations": _donations,
 }
 
 
@@ -498,6 +516,17 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
     if on.get("pettycash"):
         out.append(_l(lang, "Buchungen der Handkasse: dauerhaft, sie lassen sich nicht löschen.",
                       "Petty cash entries: permanently, they cannot be deleted."))
+    if on.get("donations"):
+        out.append(_l(lang,
+                      f"Spenden und Zuwendungsbestätigungen: bis {f.retention_years} Jahre nach Ende des "
+                      "Kalenderjahres der Spende bzw. der Ausstellung vergangen sind, auch wenn die Person vorher "
+                      "gelöscht wird. Dann werden das Doppel der Bestätigung und Name und Anschrift darauf "
+                      "automatisch gelöscht, ebenso Spender, die nicht (mehr) Mitglied sind; Beträge bleiben ohne "
+                      "Namen.",
+                      f"Donations and donation receipts: until {f.retention_years} years after the end of the calendar "
+                      "year of the donation or the issue, also when the person is deleted earlier. Then the receipt's "
+                      "copy with the name and address on it is deleted automatically, and so are donors who are no "
+                      "(longer) members; amounts stay without names."))
     nameless = [_l(lang, de, en) for key, de, en in (("attendance", "Anwesenheitslisten", "attendance lists"),
                                                      ("competitions", "Wettkampfergebnisse", "competition results"),
                                                      ("training", "Trainingspläne", "training plans"))

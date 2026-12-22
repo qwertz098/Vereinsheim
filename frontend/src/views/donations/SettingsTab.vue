@@ -9,7 +9,7 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import SignaturePad, { type Signature } from "../../components/SignaturePad.vue";
 import { useAction } from "../../composables";
-import ConfirmBox from "./ConfirmBox.vue";
+import ConfirmBox from "../../components/ConfirmBox.vue";
 import NoticeState from "./NoticeState.vue";
 import type { Settings } from "./types";
 

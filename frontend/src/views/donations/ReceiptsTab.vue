@@ -9,7 +9,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import { money } from "../../money";
-import ConfirmBox from "./ConfirmBox.vue";
+import ConfirmBox from "../../components/ConfirmBox.vue";
 import type { Receipt } from "./types";
 
 const { t, locale } = useI18n();

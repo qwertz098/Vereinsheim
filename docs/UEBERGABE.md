@@ -17,7 +17,7 @@ Lauf von `./ci.sh` auf dem Code-Stand `ce1ae24`: 966 Backend-, 66 Frontend- und 
 der Durchsicht des individuellen Touch hat Fable nicht noch einmal angesehen (so wie bei den anderen Modulen auch).
 
 Seitdem dazugekommen, jeweils von Fable geprüft und mit behobenen Befunden: SEPA-Änderungsangaben, Trainingsplan,
-Datenschutzerklärung (Generator).
+Datenschutzerklärung (Generator), Spenden.
 Zusammengeführt wird im Zweig `int/v1`.
 
 Die übrigen Zweige sind **gebaut, aber nicht von Fable geprüft** oder in Arbeit; sie standen auf dem älteren Stand `c596d88` (vor dem
@@ -25,11 +25,10 @@ individuellen Touch und den neuen Paketständen). Je Zweig gibt es einen Entwurf
 
 | Reihenfolge | Zweig | Inhalt | Zustand |
 |---|---|---|---|
-| 4 | `wip/donations` | Spendenquittungen | fertig; ganzer Lauf bis auf einen Browser-Test grün |
-| 5 | `wip/workhours` | Arbeitsstunden und Ehrungen (zwei Module) | fertig; nach den letzten Korrekturen kein ganzer Lauf |
-| 6 | `wip/assembly` | Mitgliederversammlung und Gremien | Browser-Test war rot, Korrektur ungetestet |
-| 7 | `wip/facilities` | Hallen, Inventar, Schlüssel | Browser-Test war rot, Währungswechsel fehlt |
-| 8 | `wip/qualifications` | Lizenzen, Führungszeugnis | **WIP:** Oberfläche nie gebaut, zwei unbekannte Testfehler |
+| 1 | `wip/workhours` | Arbeitsstunden und Ehrungen (zwei Module) | fertig; nach den letzten Korrekturen kein ganzer Lauf |
+| 2 | `wip/assembly` | Mitgliederversammlung und Gremien | Browser-Test war rot, Korrektur ungetestet |
+| 3 | `wip/facilities` | Hallen, Inventar, Schlüssel | Browser-Test war rot, Währungswechsel fehlt |
+| 4 | `wip/qualifications` | Lizenzen, Führungszeugnis | **WIP:** Oberfläche nie gebaut, zwei unbekannte Testfehler |
 
 Die Reihenfolge ist ein Vorschlag: das Fertigste zuerst. **Jedes Modul braucht beim Zusammenführen** einen Absatz in
 `backend/app/privacy/texts.py` (Sie, Du, Englisch; nur was das Modul wirklich speichert), Zeilen zur Speicherdauer dort und
@@ -50,12 +49,6 @@ einen Eintrag in `MARK` (`tests/test_privacy.py`); seine Seiten gehören in `ADM
 4. Ins Hauptzweig-Ende einreihen (`git merge --ff-only`), pushen. GitHub baut dann das Image `:v1`.
 
 ## Je Zweig: was fehlt
-
-**`wip/donations`**: `frontend/e2e/app.spec.ts` „donations at 390 px“ scheitert nur im ganzen Lauf an der letzten Zeile
-(Spenderin „Paula Gönner“ nicht gefunden), allein ist er grün; Ursache unbekannt, vermutlich Daten eines früheren Tests.
-Wortlaut der Bestätigungen vor dem Einsatz mit dem amtlichen Muster (formulare-bfinv.de) vergleichen: Er ist aus den
-Mustern des BMF-Schreibens vom 7.11.2013 übertragen und nur teilweise gegengeprüft. Nicht gebaut: elektronische
-Übermittlung, Sammelbestätigungen für alle auf einmal, Rückspenden, Verbindung zur Handkasse.
 
 **`wip/workhours`**: Demo-Tests prüfen (`honours/demo.py` ändert zwei bestehende Demo-Mitglieder); Texte der Helferseite in
 `de-du.json`. Offen: zwei Module statt eines; anteilige Stunden je angefangenem Monat; Helfer-Links nur von Hand kopieren;
@@ -97,6 +90,11 @@ Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md`
   (c) Bei Anrede Du auch die Erklärung in Du? (d) Soll jemand erinnert werden, wenn ein Modul oder eine Einstellung den
   Text ändert? (e) O1–O5 der Durchsicht: keine automatische Löschung von Mitgliedern, WhatsApp als Frage, Hinweis
   „Vorlage“ entfällt nur mit Haken, Name der Behörde in Hessen, feste Sätze zu VPN und Zugriffsprotokollen.
+- **Spenden:** (a) Wortlaut vor dem ersten Einsatz mit dem amtlichen Vordruck (formulare-bfinv.de) vergleichen: wer?
+  (b) Modul anfangs aus, Recht für Vorstand und Kasse; (c) maschinelle Bestätigung mit Faksimile und Hinweis auf die
+  Anzeige; (d) Rückdatieren über die Schnittstelle; (e) Sammelbestätigung im laufenden Jahr; (f) Bestätigung auf dem
+  Briefkopf mit Aussteller statt Anschrift und ohne eigene Fußzeile. Nicht gebaut: elektronische Übermittlung,
+  Sammelbestätigungen für alle auf einmal, Rückspenden, Verbindung zur Handkasse.
 
 ## Danach
 

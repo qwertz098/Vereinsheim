@@ -404,17 +404,18 @@ test("the coach's page asks for the day again after midnight", async ({ admin, a
 const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/archive", "/admin/families", "/admin/structure", "/admin/fees/runs",
   "/admin/fees/open", "/admin/fees/import", "/admin/fees/rates", "/admin/fees/settings", "/admin/portal", "/admin/consents", "/admin/messages",
   "/admin/messages/settings", "/admin/settings", "/admin/settings/account", "/admin/settings/look",
-  "/admin/settings/modules", "/admin/settings/backup", "/admin/settings/import", "/admin/settings/setup",
+  "/admin/settings/modules", "/admin/settings/terms", "/admin/settings/privacy", "/admin/settings/backup", "/admin/settings/import", "/admin/settings/setup",
   "/admin/settings/api", "/admin/homepage", "/admin/attendance", "/admin/attendance/plan", "/admin/attendance/links",
   "/admin/attendance/statistics", "/admin/attendance/settings", "/admin/pettycash", "/admin/pettycash/boxes",
   "/admin/pettycash/report", "/admin/pettycash/settings", "/admin/coachpay", "/admin/coachpay/confirm",
   "/admin/coachpay/rates", "/admin/coachpay/people", "/admin/coachpay/settings", "/admin/competitions",
   "/admin/competitions/evaluation", "/admin/competitions/records", "/admin/competitions/disciplines",
   "/admin/competitions/settings", "/admin/training", "/admin/training/exercises", "/admin/training/templates",
-  "/admin/training/season", "/admin/training/statistics", "/admin/training/settings"];
+  "/admin/training/season", "/admin/training/statistics", "/admin/training/settings", "/admin/donations", "/admin/donations/receipts",
+  "/admin/donations/donors", "/admin/donations/settings"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin, api }) => {
-  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true, training: true }); // off by default
+  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true, training: true, donations: true }); // off by default
   await admin.setViewportSize(PHONE);
   for (const path of ADMIN_PAGES) {
     await admin.goto(path);
@@ -1334,13 +1335,13 @@ test("donations: record a donation, issue a receipt, duplicate and cancel (deskt
   await expect(row).toContainText("€150.00");
   // asked in the page first: a number is used up for good
   await row.getByRole("button", { name: "Issue receipt" }).click();
-  await expect(row.getByRole("alert")).toContainText(`Greta Gebe${stamp} for €150.00`);
+  await expect(row.getByRole("alertdialog")).toContainText(`Greta Gebe${stamp} for €150.00`);
   await row.getByRole("button", { name: "Cancel" }).click();
   const issuedTo = async () => (await api<{ items: { donor_name: string }[] }>("GET", "/donations/receipts")).items
     .filter((r) => r.donor_name === `Greta Gebe${stamp}`).length;
   expect(await issuedTo()).toBe(0);
   await row.getByRole("button", { name: "Delete" }).click();
-  await expect(row.getByRole("alert")).toContainText("Delete the donation of");
+  await expect(row.getByRole("alertdialog")).toContainText("Delete the donation of");
   await row.getByRole("button", { name: "Cancel" }).click();
   await row.getByRole("button", { name: "Issue receipt" }).click();
   await row.getByRole("button", { name: "Issue now" }).click();
@@ -1419,7 +1420,7 @@ test("donations: settings keep what is typed when the signature goes, the § 60a
   await admin.goto("/admin/donations/donors");
   await admin.getByRole("button", { name }).click();
   await admin.getByRole("button", { name: "Remove donor" }).click();
-  await expect(admin.getByRole("alert")).toContainText(`Remove the donor ${name}?`);
+  await expect(admin.getByRole("alertdialog")).toContainText(`Remove the donor ${name}?`);
   await admin.getByRole("button", { name: "Yes, remove" }).click();
   await expect(admin.getByRole("button", { name })).toHaveCount(0);
 });

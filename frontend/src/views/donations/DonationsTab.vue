@@ -11,7 +11,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import { money } from "../../money";
-import ConfirmBox from "./ConfirmBox.vue";
+import ConfirmBox from "../../components/ConfirmBox.vue";
 import DonationForm from "./DonationForm.vue";
 import NoticeState from "./NoticeState.vue";
 import type { BankRow, Donation, DonationList, OpenDonor, Settings } from "./types";

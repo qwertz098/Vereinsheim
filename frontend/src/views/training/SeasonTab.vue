@@ -9,7 +9,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { loadGroups, type GroupChoice } from "../attendance/groups";
-import DeleteButton from "./DeleteButton.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import type { Cycle } from "./types";
 
 type Form = Omit<Cycle, "id"> & { id?: number };

@@ -6,6 +6,7 @@ import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import ConfirmBox from "../../components/ConfirmBox.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -141,13 +142,7 @@ async function loadTemplate(doc: Doc): Promise<void> {
           </li>
         </ul>
       </details>
-      <div v-if="removing === doc" class="note warn stack" role="alertdialog">
-        <p>{{ t("settings.terms.confirmRemove") }}</p>
-        <div class="actions">
-          <button type="button" class="danger" @click="remove(doc)">{{ t("settings.terms.remove") }}</button>
-          <button type="button" @click="removing = null">{{ t("common.cancel") }}</button>
-        </div>
-      </div>
+      <ConfirmBox v-if="removing === doc" :text="t('settings.terms.confirmRemove')" :yes="t('settings.terms.remove')" danger @yes="remove(doc)" @no="removing = null" />
     </section>
   </div>
   <ErrorNote v-else :error="loading.error.value" />
