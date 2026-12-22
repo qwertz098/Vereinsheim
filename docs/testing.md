@@ -1694,3 +1694,7 @@ Findings of the review (Fable, 21; those without a test are texts, guide sentenc
 | 16 One query more per session | `test_pauses::test_review_16_the_list_needs_no_query_more` |
 | 21 Cases without a test | `test_pauses::test_review_21_*`, `pauses.spec.ts` "the settings of resting memberships" |
 | Second look (Fable): a long name of an honour left the card on a phone | `app.spec.ts` "anniversaries at phone size: a long name of an honour wraps inside the card" |
+
+## Confirmation of membership (2026-12-22)
+
+`test_membership_letter.py`: what the PDF says for current, resting, leaving, former and future members, who may make one, by e-mail to the member or a guardian, nothing sent once the person has left, and that members fetch only their own and their children's. Browser: `frontend/e2e/proof.spec.ts` (the member's page and the members' area, phone and desktop).

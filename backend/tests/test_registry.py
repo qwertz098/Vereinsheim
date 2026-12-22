@@ -292,7 +292,7 @@ def test_decisions_about_roles_hold():
     assert {n for n, c in area.items() if c.access == "public"} == {"my_options", "my_mail_link"}
     assert {c.name for c in REGISTRY.values() if c.access == "member"} == {
         "my_start", "my_profile", "my_dates", "my_date_attachment", "my_access", "my_password", "my_sign_out_others",
-        "my_training", "my_absence", "my_training_plan", "my_training_picture", "my_results", "my_badges"}
+        "my_proof", "my_training", "my_absence", "my_training_plan", "my_training_picture", "my_results", "my_badges"}
     # the Sports Badge (decisions 2026-12-22): board and membership role; coaches through their link
     assert {role for role in roles.ROLES if "badges" in may[role]} == {"board", "members"}
     assert all(c.right == "badges" for c in REGISTRY.values() if c.tags[0] == "badges" and c.access == "admin")
