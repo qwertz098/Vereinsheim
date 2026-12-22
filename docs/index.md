@@ -93,7 +93,7 @@ Also as modules: a members' area, the club website, attendance lists for coaches
 
 ## Built to be safe
 
-- **Two doors:** only the public pages (website, sign-up portal, members' area, personal links) face the internet. The administration with bank data answers only through a VPN (WireGuard) or the club's LAN.
+- **Two doors:** only the public pages (website, sign-up portal, members' area, personal links) face the internet. The administration with bank data answers only through a VPN (WireGuard) or the club's LAN. An optional [VPN container](ops/vpn.md) lets the board invite people by QR code.
 - **Encrypted:** IBANs, waiting sign-ups and stored passwords are encrypted with a key that stays with you.
 - **Your own server:** a small server is enough; one `docker compose up` starts everything. No data goes to the makers of Vereinsheim.
 - **Open:** every function is an HTTP route ([API reference](api/index.md)), usable by scripts and AI agents with a token.

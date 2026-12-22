@@ -93,7 +93,7 @@ Außerdem als Module: Mitgliederbereich, Vereins-Homepage, Anwesenheitslisten f�
 
 ## Auf Sicherheit gebaut
 
-- **Zwei Türen:** Ins Internet zeigen nur die öffentlichen Seiten (Homepage, Aufnahmeportal, Mitgliederbereich, persönliche Links). Die Verwaltung mit Bankdaten antwortet nur über ein VPN (WireGuard) oder das LAN des Vereins.
+- **Zwei Türen:** Ins Internet zeigen nur die öffentlichen Seiten (Homepage, Aufnahmeportal, Mitgliederbereich, persönliche Links). Die Verwaltung mit Bankdaten antwortet nur über ein VPN (WireGuard) oder das LAN des Vereins. Mit dem freiwilligen [VPN-Container](ops/vpn.md) lädt der Vorstand per QR-Code ein.
 - **Verschlüsselt:** IBANs, wartende Anmeldungen und gespeicherte Passwörter sind mit einem Schlüssel verschlüsselt, der beim Verein bleibt.
 - **Eigener Server:** Ein kleiner Server reicht; ein `docker compose up` startet alles. Keine Daten gehen an die Macher von Vereinsheim.
 - **Offen:** Jede Funktion ist eine HTTP-Route ([API-Referenz](api/index.md)), nutzbar von Skripten und KI-Agenten mit einem Token.
