@@ -41,10 +41,14 @@ MODULES: dict[str, bool] = {
     "facilities": False,
     # qualifications: licences, extended police certificates (§ 72a SGB VIII), reminders; off like the petty cash
     "qualifications": False,
+    # members' area: members and parents sign in on the public site; off, so no club gets a sign-in there unasked
+    "memberarea": False,
+    # the German Sports Badge: results, what is missing, badges given; off like the petty cash (decisions 2026-12-22)
+    "badges": False,
 }
 
 # These need a server that members and coaches reach from outside: always off in the desktop app (VH_LOCAL).
-SERVER_ONLY = ("portal", "mail", "homepage")
+SERVER_ONLY = ("portal", "mail", "homepage", "memberarea")
 
 Modules = create_model("Modules", **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]
 ModulesUpdate = create_model("ModulesUpdate", __base__=In,

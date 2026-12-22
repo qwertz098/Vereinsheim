@@ -42,7 +42,7 @@ def desktop(monkeypatch) -> TestClient:
 def window(desktop) -> TestClient:
     """The app's window, let in with its ticket."""
     r = desktop.get(local.OPEN_PATH, params={"ticket": local.new_ticket()}, follow_redirects=False)
-    assert (r.status_code, r.headers["location"]) == (303, "/admin")
+    assert (r.status_code, r.headers["location"]) == (303, "/admin/guides")  # an empty club
     return desktop
 
 
@@ -111,15 +111,49 @@ def test_signing_out_ends_the_session(window):
 
 
 def test_what_needs_a_server_is_off_and_makes_no_links(window):
-    wanted = dict.fromkeys(["portal", "homepage", "mail", "fees"], True)
+    wanted = dict.fromkeys(["portal", "homepage", "mail", "memberarea", "fees"], True)
     on = window.patch("/api/v1/club/modules", json=wanted).json()
-    assert (on["portal"], on["homepage"], on["mail"], on["fees"]) == (False, False, False, True)
+    assert (on["portal"], on["homepage"], on["mail"], on["memberarea"], on["fees"]) == (False,) * 4 + (True,)
     look = window.get("/api/v1/public/club/look").json()
     assert look["local"] is True and look["public_url"] == ""
     mid = window.post("/api/v1/members", json={"first_name": "Eva", "last_name": "Kern",
                                               "joined_on": "2026-01-01"}).json()["id"]
     r = window.post("/api/v1/consents/links", json={"member_ids": [mid]})
     assert (r.status_code, r.json()["code"]) == (409, "needs_server")
+
+
+def test_an_empty_club_starts_with_the_guided_procedures(window):
+    where = lambda: window.get(local.OPEN_PATH, params={"ticket": local.new_ticket()},  # noqa: E731
+                               follow_redirects=False).headers["location"]
+    assert where() == "/admin/guides"
+    assert window.post("/api/v1/guides", json={"kind": "setup"}).status_code == 200
+    assert where() == "/admin"
+    assert window.get(local.OPEN_PATH, params={"ticket": "made up"}, follow_redirects=False).headers["location"] \
+        == "/admin"
+
+
+def test_the_procedures_have_no_steps_for_a_server(window):
+    """Kristian, 2026-12-22: „Der ganze online Kram ist ja eher nix für die Desktop App“."""
+    window.patch("/api/v1/club/modules", json={m: True for m in ("attendance", "coachpay", "workhours", "facilities",
+                                                                 "qualifications", "training", "competitions")})
+    group = window.post("/api/v1/groups", json={"name": "Kinder", "department_id": window.post(
+        "/api/v1/departments", json={"name": "Turnen"}).json()["id"]}).json()["id"]
+    old, new = (window.post("/api/v1/members", json={
+        "first_name": name, "last_name": "Kern", "joined_on": "2020-01-01", "birth_date": "1980-01-01",
+        "groups": [{"group_id": group, "role": "coach", "since": "2020-01-01"}]}).json()["id"] for name in "AB")
+    for body in ({"kind": "setup"}, {"kind": "coach_new", "joining": [new]},
+                 {"kind": "coach_change", "leaving": [old], "joining": [new]},
+                 {"kind": "board_change", "leaving": [old], "joining": [new]}):
+        run = window.post("/api/v1/guides", json=body)
+        assert run.status_code == 200, run.text
+        found = {x["key"]: x for x in run.json()["steps"]}
+        assert len(found) > 4 and not found.keys() & {"accounts", "link", "old_link", "mail"}
+        if "legal" in found:  # no public pages, so no imprint is asked for
+            assert "mprint" not in found["legal"]["detail"] and found["legal"]["detail"]
+
+
+def test_only_texts_the_desktop_app_uses_can_be_replaced(window):
+    assert {x["group"] for x in window.get("/api/v1/club/texts").json()["items"]} == {"mail", "pdf"}
 
 
 def test_the_desktop_commands_do_nothing_on_a_server(admin):

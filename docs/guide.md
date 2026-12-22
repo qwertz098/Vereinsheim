@@ -16,6 +16,35 @@
 
 **Language:** the switch at the top (on a phone in the menu) changes the language at once and keeps it for your account.
 
+## Procedures
+
+*Club › Procedures* leads through four larger tasks, one step after the other: the **first set-up**, a **new coach**, a **change of coach** and a **change of the board**. The board can start all four, member management the two about coaches. Once the first account is created in the browser the first set-up opens by itself.
+
+### How it works
+
+- Every step says what it is about, what is still missing and what to think of outside the app. The right form is in the step or one link away; on the other page a bar at the top leads back.
+- Many steps are **ticked by themselves**, because the app sees that they are done (a group is assigned, keys are back, the old link has ended). For the others use *Done, next*. *Not needed* skips a step, *Do later* leaves it open, *Take back* removes a tick, whoever made it.
+- The order is free: open any step in the list. If something typed in a step is not saved yet, the page asks before it goes on.
+- A procedure can be left at any time. It stays under *Under way* with everything ticked so far, and anybody with the same rights can go on with it. A step your account may not do says so and shows no details; once somebody with the right role has done it, you can tick it.
+- Steps for modules that are switched off do not appear.
+- *Finish procedure* is the last step, also when something is still open; *Open again* takes it back. Finished procedures are deleted after a year, those nobody touched for two years too. A member who is archived or deleted leaves the procedures; one that is only about this coach (new, or handing over) is deleted with them. Deleting a procedure never undoes what was done in its steps.
+
+### First set-up
+
+Set-up file (see *Switching to Vereinsheim*), name and look, modules, letterhead, departments and groups, members, fees, e-mail, imprint and privacy, accounts, backups. For *Accounts* two people with the role *Board* are expected, so that nobody is locked out.
+
+### New coach
+
+Choose the member, or add somebody who is not a member yet with a few details; they become an ordinary member at once. Then: contact details, proof and licences, groups, payment, keys and equipment, personal link, and a list of what to talk about. *Assign groups* enters the coach from the first day on, and as contact person where a group has none. The personal link can be made from the first day on.
+
+### Change of coach
+
+Choose who hands over and, if known, who takes over; a successor can be added later. *Hand over groups* sets the last day of the one and the first day of the other together, for the groups you tick. Until the last day the old coach keeps the lists. Afterwards they can stay in the group as a participant or helper. The next steps cover contact persons, payment, the last hours, keys, the new and the old link, the message to the group and the talk between the two. Without a successor the groups are given up first; add the successor under *Change people* and tick the groups again. Ticking a group again also corrects its days (groups with different days one after another). Once groups went to a successor the people stay as they are: start another procedure for another pair.
+
+### Change of the board
+
+Choose who leaves and who joins; either side may be empty. The steps cover the offices, the register of associations (in Germany every change of the board that represents the club, with signatures publicly certified, usually by a notary), accounts and roles, backup key, bank, petty cash, contact persons, letterhead and imprint, mail addresses, keys, and everybody else who has to know. The hints about the register are general and no legal advice. Accounts are not tied to members, so only you can tell that this step is done.
+
 ## Members
 
 ### The member list
@@ -285,7 +314,7 @@ Texts are written in Markdown or in the visual editor; *Text*, *Visual* and *Pre
 *Website › Calendar › New date*: title, date, time (without time it lasts all day), last day for dates over several days, place (becomes a link to OpenStreetMap; no map is embedded), department, description, contact and an attachment (PDF or picture, up to 5 MB, e.g. an invitation).
 
 - **Contact:** a member chosen as contact is shown on the website (name, e-mail, phone) only if they agreed to being named as contact; otherwise only the text under *Contact for everybody*, e.g. the club's function address.
-- **Members only:** such dates never appear on the website or in the calendar subscription. There is no members' area yet, so they are only seen in the administration.
+- **Members only:** such dates never appear on the website or in the calendar subscription. Members see them after signing in to the [members' area](#members-area); without that module only the administration does.
 - **Subscribe:** the calendar page shows *Subscribe* with a link and a QR code; the phone's calendar then shows the club's dates and keeps them up to date. The address is `/calendar.ics` (one department: `/calendar.ics?department=<address of its page>`).
 - **One date:** *Add to calendar* gives a file for one's own calendar; *Share* shows its short link and QR code.
 
@@ -375,7 +404,7 @@ Everything except the member list is a module you can switch off if your club do
 - **Draft:** shows the notice in both languages as it is now. The German text addresses the reader the way the club does (*Settings › Texts*: Sie or du). *Still missing* lists what a version needs; placeholders and a text that is too long are shown too. With unsaved answers, *Save as version* waits until you save them.
 - **Improve the wording with an AI:** *Copy prompt* copies a prompt with the facts of the app, your answers and the draft, asking an AI assistant to improve the wording without inventing anything and to list open questions. It holds nothing from the member list, but your answers (e.g. the names in *Represented by*). Paste the answer under *Edit text*; *Preview* shows it as on the page.
 - **Versions:** *Save as version* keeps the text (generated or edited, with a note) and what it was made from. *Compare* shows the lines added and removed between two versions in the language chosen above. *Edit* opens a version to save it as a new one. A version that was never published can be deleted; published ones stay as the record of what members were told.
-- **Publish:** makes the version the club's privacy notice, as the next version of the privacy document that the sign-up portal, the coach page and the website link in their footer. It appears under *Settings › Terms* as the published privacy notice and opens at */terms/privacy*. At most 20,000 characters per language. With the tick that a professional has checked it, the note "Template – not legal advice" is left out in both languages; without it, the note stays. A version with placeholders cannot be published, and each version only once: to publish an earlier one again, *Edit* it and save it as a new version.
+- **Publish:** makes the version the club's privacy notice, as the next version of the privacy document that the sign-up portal, the coach page and the website link in their footer. It appears under *Settings › Terms* as the published privacy notice and opens at */terms/privacy*. At most 30,000 characters per language. With the tick that a professional has checked it, the note "Template – not legal advice" is left out in both languages; without it, the note stays. A version with placeholders cannot be published, and each version only once: to publish an earlier one again, *Edit* it and save it as a new version.
 
 Good to know: the notice describes what the app does. It never deletes members by itself: after the retention period it reminds you of archived members, and the board has to delete them. So archive who has left. That the administration is reachable only from the club's network or a VPN and that the server keeps no access logs is true for the installation as shipped; if you run it differently, change these sentences. The notice changes when you switch a module on or off or change a setting it names; save and publish a new version then.
 
@@ -739,6 +768,10 @@ On the phone the coach opens the link once and adds the page to the home screen:
 - **Statistics:** the own sessions and hours per month, and per group how often each member on today's list was there, counted from the day the coach began to lead the group.
 - **Website:** if the person writes for the website (see *Website › Coaches write along*).
 
+### Saying ahead that one cannot come
+
+With the module *Members' area* on, members and parents see their coming trainings there and press *Cannot come* until the training begins, or take it back. No reason is asked. In the coach's list and in the month the person then carries the tag **will not come**, and the button that marks the rest as present marks them as excused. It is no attendance by itself: the coach still enters who was there. The club can switch this off under *Attendance › Settings*. What was told ahead is deleted 90 days after the training.
+
 ### Month, corrections and export
 
 *Attendance › Month*: choose the group and the month. The table shows people by sessions (✓ present, e excused, ✗ absent, · not in the group on that day) with sums; *Excel* and *CSV* download it. Tap a session to correct it on any day, change its times or place, cancel it or hold it after all; *Add a session* adds a single one. Deleting a recorded session brings a planned one back as planned.
@@ -972,6 +1005,38 @@ In the coach link the tab *Training* lists the sessions of the groups the coach 
 - Every change is in the audit log with who made it and the names of the fields, never texts or ratings; the participants' anonymous answers are not in it.
 - Notes, feedback and comments stay until their plan is deleted: better write nothing about injuries or other private matters of a person.
 - The module can be switched off under *Settings âº Modules*; its data stays.
+
+## Sports Badge
+
+The module *Sports Badge* (Settings › Modules, off by default) helps members on the way to the **German Sports Badge** (Deutsches Sportabzeichen): who achieved what this year, what is still missing, and how many badges the club gave per year. The examination card, the performance tables and the confirmation stay with the sports federation and its examiners.
+
+### How the badge works
+
+- There are four areas: **endurance, strength, speed and coordination**. In each area one exercise is enough. The official performance table for age and sex says whether a result is bronze (1 point), silver (2) or gold (3).
+- Every area needs at least one point. Together 4 to 7 points are bronze, 8 to 10 silver, 11 and 12 gold.
+- On top comes a **proof of swimming**. A child's counts until the end of the year they turn 17, an adult's for its own year and the four after. For somebody's first badge it has to be from the same year.
+- It is possible from the calendar year in which somebody turns 6. What counts is the age reached in that year.
+
+### Entering
+
+*Sports Badge › People* lists everybody with an entry in the year, or a whole group. A click on a name opens the person; *Add somebody* finds anybody else.
+
+- *Enter a result*: area, exercise (with the official ones suggested, free text works too), the result as you wrote it down, and what it is enough for. The app does not contain the performance tables: look the result up there. Several tries are fine, the best one of an area counts; *not enough yet* keeps a try without points.
+- *Enter swimming*: the day and how it was shown.
+- *Enter badge*: once the examination card is confirmed. Badges of earlier years, also from other clubs, can be entered with their year, so the count is right.
+
+**Coaches** enter results and swimming for the people of the groups they lead today in their coach link, under *Sports Badge*, for this and the last year. Badges are entered by the board and the role *Members* only. The setting *Coaches enter results* switches the coaches' part off.
+
+### What members see
+
+In the members' area the tab *Sports Badge* appears as soon as there is an entry: the points per area, what is missing for the next badge, how long the swimming counts, and earlier badges. Parents see it for their children under 18. Nobody sees other people, and nothing is published.
+
+### Good to know
+
+- Enter only people who want to take part.
+- Coaches see the progress and the age of everybody in their groups, because the requirements depend on the age.
+- Archived members stay as they are and are hidden here; when a member is deleted for good, their results, proofs and badges go too.
+- The module can be switched off under *Settings › Modules*; its data stays.
 
 ## Donations
 
@@ -1221,3 +1286,42 @@ With the module *Messages* and a mail server, the daily job e-mails each person 
 - With the **coach payments** on, valid coaching licences appear beside the person and their own rate, so a "licensed" rate can be checked.
 - **Deleting a member** for good deletes their qualifications with the scans, the certificate notes and their reminders. Archived members are hidden here.
 - Every change is in the audit log with the names of the fields, never numbers, notes or names. The module can be switched off under *Settings › Modules*; its data stays, except certificate notes past their time.
+
+## Members' area
+
+The module *Members' area* (Settings › Modules, off by default) lets members and parents sign in on the club's public site, at `/my`. They see their own data, their children's and the club's dates, also those only for members. The only thing they can enter is that somebody cannot come to a training; bank data, fees and notes do not appear. Every public page then links to the area at the bottom.
+
+### Who sees what
+
+- **Members** from an age you set (14 unless changed) see their own data.
+- **Parents** see the data of their children **under 18**. Parents are the contact persons of the kind *Parent or guardian* on the child's member page, and the member who pays for the family. Whoever appears with the same name and the same e-mail address (or in the same family) with several children has one access for all of them. A parent who is a member has one access for themselves and the children when the e-mail address is the same in both places and they are at least 16 years older than the child; the name alone does not count, because father and son may share it. When a parent's name is put right or changes by marriage, the access stays as long as first name, e-mail address and child do.
+- Of the child's other contact persons a parent sees only name and relation, not phone and e-mail: parents may live apart.
+- A child without a birth date is not shown to parents: add the birth date.
+- All of this is worked out anew each time: on the child's 18th birthday, when a contact person is taken out, or when a membership ends, the access ends by itself.
+
+### Trainings, results, Sports Badge
+
+More tabs appear by themselves when their module is on and there is something to show for a person. Each shows only that person, never others.
+
+- **Training** (module *Attendance lists*): the trainings of the own groups in the next four weeks with cancellations and holidays, *Cannot come* until the training begins, the last four weeks with what the coach entered, and how often somebody was there this year and the last. The next training also stands on the start page. Notes on a session are never shown.
+- **Training plan** (module *Training plan*): under *Training*, *Show plan* opens the plan of a training. Only plans a coach or the board opened, with *Participants may see this plan in the members' area* in the plan are there. They show the parts and exercises, never notes, ratings or feedback.
+- **Competitions**: coming starts, personal bests, all results, and from two results in a discipline on a line that shows the progress. Entry fees and notes are never shown.
+- **Sports Badge**: see the chapter *Sports Badge*.
+
+### Ways to sign in
+
+*Members' area › Settings* chooses the ways, at least one of the first two:
+
+- **Personal link:** opens the area without a password, again and again, for the days you set (365). Good for people who do not want a password. Whoever has the link sees the data, so give it only to the person.
+- **Password:** after the first sign-in people choose a sign-in name and a password themselves (*Access*). Without personal links an invitation carries a link that works once for this.
+- **Sign-in link by e-mail:** with the module *Messages*, an e-mail account and the club's public address, the sign-in page also sends a link that works once, for one hour, to the address the club has. This is also the way back after forgetting the password. By default everybody whose address you have may ask for one; switch that off, and only people you invited or gave a link (or who already used the area) may ask. After 20 such e-mails to one address within a day there is only one more each hour. The page never says whether an address is known.
+
+### Invitations, links, blocking
+
+*Members' area › Access* lists everybody who may sign in, with the state of their access.
+
+- *Invite everybody without access* sends each person an e-mail with their own link; *Invite* does it for one person. Links they already have keep working.
+- *Make link* shows a link once, to print or send yourself. Links made before stop working, every device is signed out and a chosen password no longer works: this is what to do when a link got into the wrong hands.
+- *Block* signs out every device and ends links and password; the person cannot ask for a new link either. *Allow again* lifts it; the person then needs a new link. A block stays when the member is archived and comes back.
+
+Board and the role *Members* manage the area. Archiving or deleting a member ends their access; an account that has had nothing to show for 90 days is removed. After five wrong passwords from one connection the sign-in waits up to 15 minutes; the link by e-mail still works meanwhile.

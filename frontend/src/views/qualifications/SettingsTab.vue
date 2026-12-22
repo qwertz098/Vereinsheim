@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
+import { look } from "../../theme";
 import { useAction } from "../../composables";
 import { can } from "../../session";
 import { LEVELS, type QualSettings } from "./types";
@@ -56,7 +57,7 @@ onMounted(load);
       <h3>{{ t("qualifications.remindersTitle") }}</h3>
       <p v-if="!s.mail_ready" class="note warn">{{ t("qualifications.mailNotReady") }}</p>
       <label class="check"><input v-model="s.remind_people" type="checkbox" /> {{ t("qualifications.remindPeople") }}</label>
-      <label class="check"><input v-model="s.remind_board" type="checkbox" /> {{ t("qualifications.remindBoard") }}</label>
+      <label v-if="!look.local" class="check"><input v-model="s.remind_board" type="checkbox" /> {{ t("qualifications.remindBoard") }}</label>
       <label class="field narrow">
         <span>{{ t("qualifications.mailLanguage") }}</span>
         <select v-model="s.language"><option value="en">English</option><option value="de">Deutsch</option></select>

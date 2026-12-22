@@ -28,6 +28,7 @@ export interface CoachStart {
   payments: boolean;
   workhours: boolean;
   qualifications: boolean;
+  badges: boolean;
 }
 
 export interface SessionOut {
@@ -51,6 +52,7 @@ export interface SessionOut {
 export interface CoachSession extends SessionOut {
   group_name: string;
   editable: boolean;
+  told: number; // said ahead that they will not come
 }
 
 export type Status = "present" | "excused" | "absent";
@@ -61,6 +63,7 @@ export interface PersonRow {
   role: string;
   status: Status | null;
   in_group: boolean;
+  told: boolean; // said ahead that they will not come
 }
 
 export interface SessionDetail {

@@ -41,7 +41,7 @@ describe("the menu", () => {
     expect(menuGroups()).toEqual([{ key: null, entries: visibleEntries() }]);
     expect(visibleEntries().length).toBeLessThanOrEqual(PLAIN_ENTRIES);
     signIn(["members.read", "members", "fees", "attendance", "messages"], ["fees", "portal", "attendance", "messages"]);
-    expect(menuGroups().map((g) => g.key ?? g.entries.map((e) => e.key))).toEqual(["members", ["fees"], ["attendance"], ["messages"]]);
+    expect(menuGroups().map((g) => g.key ?? g.entries.map((e) => e.key))).toEqual(["members", ["fees"], ["attendance"], ["guides"], ["messages"]]);
   });
 });
 

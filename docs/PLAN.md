@@ -40,7 +40,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 ### Mitgliederportal und Aufnahme
 
 - Neue Mitglieder erhalten einen persönlichen Link mit Token, geben dort ihre Daten ein und erteilen das SEPA-Mandat.
-- Das Portal kann nur Daten abgeben, nie Daten lesen.
+- Das Aufnahmeportal kann nur Daten abgeben, nie Daten lesen. Lesen können angemeldete Mitglieder und Eltern im Mitgliederbereich (Modul `memberarea`, umgesetzt 22.12.2026): nur die eigenen Daten und die ihrer Kinder unter 18, ohne Bankdaten.
 - Zustimmung zu Datenschutzerklärung, Vereinsregeln und Datenverwendung (z. B. dass Namen für Übungsleiter in der App sichtbar sind).
 - Gesonderte Einwilligung für Fotos und deren Veröffentlichung (Veranstaltungen, Homepage).
 
@@ -98,6 +98,12 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 
 - Trainingsplan mit Feedback und Statistik (Kristian, 20.12.2026: „modul: trainongsplan vorbereiten inkl. Feedback und statistik“).
 - Umgesetzt 21.12.2026 als Modul „Trainingsplan“ (`backend/app/training/`, Seite *Trainingsplan*, anfangs aus): Übungssammlung (Markdown, Minuten, Intensität, Material, Alter, Kategorie, Schlagwörter, Bereich, Disziplin, Links, Bild), Pläne je Einheit der Anwesenheitslisten oder für eine freie Zeit in Abschnitten mit Übungen und Minuten, Vorlagen (auch je wöchentlichem Termin), letzte Woche übernehmen, Saison mit Makro- und Mesozyklen und Zielen, Rückmeldung der Übungsleitung (Bewertung, was gut lief, gemachte Minuten), anonyme Rückmeldung der Teilnehmenden über einen kurzen Link je Einheit (anfangs aus), Statistik (Minuten je Kategorie, Schlagwort und Abschnitt, geplant gegen gemacht, Bewertungen je Monat, Anwesenheit mit und ohne Plan mit Korrelation, je Übungsleiter); Reiter *Training* im Übungsleiter-Link (nur mit Netz); Demo mit 15 Übungen, Plänen einer Woche und Rückmeldungen. Geprüft: reine Regeln, API, Übungsleiter-Link, Anonymität und Drossel, Statistik, Sommerzeit, gelöschte Person, Browser bei 390 px und am Desktop. Offen: Übungen von Übungsleitern, Link an Teilnehmende über *Nachrichten*.
+
+### Mein Training und Sportabzeichen
+
+- „Was fehlt ggf. noch bei Wettkampfplanung und Trainingsplänen … Hier wäre jeweils auch das Mitgliederportal relevant für eigene Pläne, Fortschritte und Statistik“ (Kristian, 22.12.2026); auf der Karte gewählt: „Mein Training und Sportabzeichen“.
+- Umgesetzt 22.12.2026: im Mitgliederbereich Trainings mit Absage, eigene Anwesenheit, freigegebene Trainingspläne, eigene Wettkämpfe mit Bestleistungen und Verlauf; Modul „Sportabzeichen“ (`backend/app/badges/`, Seite *Sportabzeichen*, anfangs aus).
+- Nicht gebaut, weil nicht gewählt: eigene Ziele und Messwerte, Wettkampforganisation, Aufstellungen, Ausgabe der Prüfkarte, Erinnerungen per E-Mail zum Sportabzeichen.
 
 ### Spenden
 
@@ -166,7 +172,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 ## Sicherheit und Zugriff
 
 - Gestufter Zugang nach Zugangsweg:
-  - **Öffentlich:** Homepage, Mitgliederportal (nur schreibend) und Anwesenheits-Links.
+  - **Öffentlich:** Homepage, Aufnahmeportal (nur schreibend), Mitgliederbereich (nur nach Anmeldung, nur eigene Daten) und Anwesenheits-Links.
   - **Nur über VPN:** die Verwaltung mit allen Bankdaten (SEPA, IBANs, Exporte, Beitragslauf).
 - WireGuard läuft als Container im selben Docker-Aufbau. Der Vorstand lädt Nutzer aus der App per QR-Code ein und kann Zugänge per Klick sperren. Auf dem Handy wird einmalig die WireGuard-App installiert.
 - Einfacher Login mit Rollen (Vorstand, Kasse, Mitgliederverwaltung, Nachrichten, Sicherung; mehrere je Konto, ergänzt 20.12.2026). Später optional ein robusteres Zugangssystem.

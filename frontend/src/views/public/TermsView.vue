@@ -8,6 +8,7 @@ import { useRoute } from "vue-router";
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import PublicFrame from "../../components/PublicFrame.vue";
+import { look } from "../../theme";
 
 interface Page {
   doc: string;
@@ -39,6 +40,8 @@ async function load(): Promise<void> {
   }
 }
 
+const print = () => window.print();
+
 watch([() => route.params.doc, locale], load, { immediate: true });
 </script>
 
@@ -49,6 +52,8 @@ watch([() => route.params.doc, locale], load, { immediate: true });
       <!-- eslint-disable-next-line vue/no-v-html -- the server's renderer allows no raw HTML (homepage/markdown.py) -->
       <div class="terms-text" v-html="page.html" />
       <p class="muted small">{{ page.stamp }}</p>
+      <!-- the desktop app gives the notice out on paper -->
+      <div v-if="look.local" class="actions print"><button type="button" @click="print">{{ t("terms.print") }}</button></div>
     </article>
     <div v-else-if="page && page.mode === 'link'" class="card">
       <a :href="page.url" rel="noopener">{{ page.title }}</a>
@@ -60,6 +65,11 @@ watch([() => route.params.doc, locale], load, { immediate: true });
 </template>
 
 <style scoped>
+@media print {
+  .print {
+    display: none;
+  }
+}
 .terms-text {
   overflow-wrap: anywhere;
 }

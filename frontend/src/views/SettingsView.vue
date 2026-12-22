@@ -54,8 +54,9 @@ const needs: Partial<Record<Tab, string>> = {
   backup: "backup",
   shared: "backup",
 };
-// the desktop app has one account with every right: its page takes the place of accounts, passwords and tokens
-const SERVER_TABS: Tab[] = ["admins", "tokens", "api", "account"];
+// the desktop app has one account with every right: its page takes the place of accounts, passwords and tokens; it has
+// no public pages, so no terms and no imprint on them
+const SERVER_TABS: Tab[] = ["terms", "admins", "tokens", "api", "account"];
 const LOCAL_TABS: Tab[] = ["shared", "local"];
 const shown = computed(() =>
   (Object.keys(tabs) as Tab[]).filter((name) => can(needs[name] ?? "any") && !(look.local ? SERVER_TABS : LOCAL_TABS).includes(name)),

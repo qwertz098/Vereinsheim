@@ -3,7 +3,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { api } from "../../api";
+import { api, tellChanged } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
@@ -192,6 +192,7 @@ async function finished(j: Job): Promise<void> {
   }
   await run(load);
   if (!look.local) await run(loadFiles); // a restore brings files that are to be turned over
+  tellChanged("/backup/run");
 }
 
 function started(j: Job | undefined): void {
@@ -357,7 +358,7 @@ onBeforeUnmount(() => {
         <summary>{{ t("backup.now.plainTitle") }}</summary>
         <div class="stack">
           <p class="note warn">{{ t("backup.now.plainWarning") }}</p>
-          <label class="check"><input v-model="plainUnderstood" type="checkbox" /> {{ t("backup.now.understood") }}</label>
+          <label class="check"><input v-model="plainUnderstood" type="checkbox" data-not-saved /> {{ t("backup.now.understood") }}</label>
           <div class="actions">
             <button type="button" :disabled="!plainUnderstood || busy || job?.running" @click="prepare('documents')">{{ t("backup.now.documents") }}</button>
             <button type="button" :disabled="!plainUnderstood || busy || job?.running" @click="prepare('export')">{{ t("backup.now.export") }}</button>

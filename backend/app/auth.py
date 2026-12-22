@@ -9,6 +9,7 @@ cookie of the browser, which a command cannot do.
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import secrets
 import threading
@@ -57,7 +58,7 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 # Checked against when the login does not exist, so a wrong login takes as long as a wrong password.
-_DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
+DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
 
 
 def check_new_password(password: str) -> None:
@@ -148,9 +149,32 @@ THROTTLE = Throttle()
 LOGIN_LIMIT, ADDRESS_LIMIT = 5, 30
 
 
-def check_password(password: str, stored: str, throttle_key: str, client_ip: str) -> bool:
+# On the public site anybody can type a member's sign-in name: there a login is counted per network, so a stranger does
+# not lock the member out, and over all networks with a wider limit, so many of them cannot go on guessing.
+PUBLIC_LOGIN_LIMIT = 100
+# Per login from one IPv6 /48 as well: one customer may have thousands of /64. Neighbours in one /48 (mobile phones)
+# share it; the sign-in link by e-mail still works for them.
+WIDE_LOGIN_LIMIT = 20
+
+
+def network(client_ip: str) -> str:
+    """The client as limits count it: an IPv6 customer has a whole /64 of addresses."""
+    try:
+        address = ipaddress.ip_address(client_ip)
+    except ValueError:
+        return client_ip
+    if address.version == 6:
+        return str(ipaddress.ip_network(f"{address}/64", strict=False))
+    return str(address)
+
+
+def check_password(password: str, stored: str, throttle_key: str, client_ip: str, *, public: bool = False) -> bool:
     """A throttled password check (sign-in, confirming the own password). Raises CommandError 429 when over limit."""
-    keys = {f"login:{throttle_key.lower()[:200]}": LOGIN_LIMIT, f"ip:{client_ip}": ADDRESS_LIMIT}
+    login, net = throttle_key.lower()[:200], network(client_ip)
+    keys = {f"login:{login}": LOGIN_LIMIT, f"ip:{net}": ADDRESS_LIMIT} if not public else {
+        f"login:{login}|{net}": LOGIN_LIMIT, f"login:{login}": PUBLIC_LOGIN_LIMIT, f"ip:{net}": ADDRESS_LIMIT}
+    if public and "/" in net:
+        keys[f"login:{login}|{ipaddress.ip_network(net).supernet(new_prefix=48)}"] = WIDE_LOGIN_LIMIT
     wait = THROTTLE.attempt(keys)
     if wait:
         raise CommandError("too_many_attempts", 429, (wait + 59) // 60, retry_after=wait)
@@ -166,7 +190,7 @@ def check_password(password: str, stored: str, throttle_key: str, client_ip: str
 def sign_in(s: Session, login: str, password: str, client_ip: str) -> tuple[AdminUser, str]:
     """Check login and password and open a session; returns the user and the session token for the cookie."""
     user = s.scalar(select(AdminUser).where(AdminUser.login == login))
-    ok = check_password(password, user.password_hash if user else _DUMMY_HASH, login, client_ip)
+    ok = check_password(password, user.password_hash if user else DUMMY_HASH, login, client_ip)
     if not user or not ok or user.disabled:
         raise CommandError("bad_login", 401)
     return user, open_session(s, user)

@@ -14,7 +14,7 @@ const flat = (obj, prefix = "") =>
   Object.entries(obj).flatMap(([k, v]) => (typeof v === "object" ? flat(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v]]));
 const load = (name) => new Map(flat(JSON.parse(readFileSync(new URL(name, dir), "utf8"))));
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).toSorted().join(",");
-const OVERLAYS = ["de-du.json"];
+const OVERLAYS = ["de-du.json", "en-desktop.json", "de-desktop.json"];
 
 const base = load("en.json");
 const problems = [];
@@ -37,6 +37,22 @@ for (const file of walk(src).filter((f) => /\.(vue|ts)$/.test(f) && !f.includes(
   }
 }
 
+// --- what the desktop app says otherwise (i18n.ts, setDesktop): the same texts in every language, none of them left over;
+// a placeholder may go (there is one account, so no "by whom"), none may come ---
+const desktop = Object.fromEntries(["en", "de"].map((lang) => [lang, load(`${lang}-desktop.json`)]));
+for (const [lang, texts] of Object.entries(desktop)) {
+  const file = `${lang}-desktop.json`;
+  const own = load(`${lang}.json`);
+  for (const key of desktop.en.keys()) if (!texts.has(key)) problems.push(`${file}: missing ${key}`);
+  for (const [key, text] of texts) {
+    if (!own.has(key)) problems.push(`${file}: ${key} is not in ${lang}.json`);
+    else if (own.get(key) === text) problems.push(`${file}: ${key} is the same as in ${lang}.json`);
+    else if (placeholders(text).split(",").some((p) => p && !placeholders(own.get(key)).split(",").includes(p)))
+      problems.push(`${file}: a placeholder too many in ${key}`);
+    if (!desktop.en.has(key)) problems.push(`${file}: ${key} is not in en-desktop.json`);
+  }
+}
+
 // --- the address form of member-facing German texts ---
 const de = load("de.json");
 const du = load("de-du.json");
@@ -48,7 +64,7 @@ for (const [key, text] of du) {
 // the files of the pages members see: the entries and everything they import
 const ENTRIES = ["views/public/JoinView.vue", "views/public/ConsentView.vue", "views/public/CancelView.vue",
   "views/public/MailPasswordView.vue", "views/public/UnsubscribeView.vue", "views/public/TermsView.vue", "views/public/FeedbackView.vue",
-  "views/helper/HelperView.vue",
+  "views/helper/HelperView.vue", "views/my/MyApp.vue",
   "views/coach/CoachApp.vue", "views/site/SiteLayout.vue", "views/site/SiteView.vue", "components/PublicFrame.vue"];
 const IGNORED = /\/(i18n|api|session|router)\.ts$/;
 const seen = new Set();

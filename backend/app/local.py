@@ -14,7 +14,8 @@ from sqlalchemy import select
 from . import auth, db, localdata, roles
 from .commands import CommandError, Context, NotFound, audit, command
 from .config import settings
-from .models import AdminUser
+from .guides.models import GuideRun
+from .models import AdminUser, Member
 from .schemas import Empty, In, Out, Password
 
 LOGIN = "local"
@@ -49,6 +50,14 @@ def redeem(ticket: str) -> str | None:
     if until < time.monotonic() or localdata.password_hash(settings().data_dir):
         return None
     return _new_session()
+
+
+def first_page() -> str:
+    """Where the window opens. An empty club starts with the guided procedures, the first set-up among them; nothing is
+    stored for that, so a computer that is about to join a shared folder has no changes of its own."""
+    with db.session() as s:
+        empty = s.scalar(select(Member.id).limit(1)) is None and s.scalar(select(GuideRun.id).limit(1)) is None
+    return "/admin/guides" if empty else "/admin"
 
 
 def signed_in(token: str) -> bool:

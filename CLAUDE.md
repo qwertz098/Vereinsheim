@@ -147,7 +147,9 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   the process it starts (JSON lines on stdout, ends when stdin closes), `local.py` who gets in (one-time ticket,
   optional password, the one account "local" with every right), `localdata.py` the files `data.key` and
   `password.json`. `modules.SERVER_ONLY` are always off and `links.make` refuses (`needs_server`); the web app hides
-  them with `look.local`: a new feature that hands out a link or needs a public address does the same. Its encrypted
+  them with `look.local`: a new feature that hands out a link or needs a public address does the same, and leaves out the
+  settings about it. Texts that say something else there: `locales/<language>-desktop.json` (laid over the others by
+  `setDesktop`); `e2e/desktop.spec.ts` reads every page for words of a server. Its encrypted
   backups hold the data key (`Manifest.data_key`, `backup._adopt_key`). `desktop/scripts/build_server.py` bundles
   Python, app and web app; installers with every published release or by hand
   (`.github/workflows/desktop.yml`). Rust licences: `scripts/check_crates.py`.
@@ -159,6 +161,29 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   `shared.json`, never in the database.
 - **Key rotation:** `app/keyrotation.py` finds encrypted values by the name `*_enc` (columns and stored settings): name
   new ones so.
+- **Guided procedures:** `backend/app/guides/` (always there, no module; tables in `schema.py`, appended to migration 1; tag
+  "guides", right "members", set-up and change of the board also "club"): `steps.STEPS` lists the steps of each kind with
+  their check, module and right; a step's state is computed from the data, only people, ticks and skips are stored.
+  `POST /guides/{id}/groups` changes both coaches at once. Web app `frontend/src/views/guides/`: the tools of a step
+  (`tools.ts`) are the existing pages' components (prop `embedded`) or links; texts under `guides.steps.<kind>.<step>`
+  (`title`, `text`, optional `points`, one per line). `guides.ts` keeps the way back shown by `AdminLayout.vue`. A new
+  module that a new coach or board has to think of gets a step here.
+- **Members' area:** module "memberarea" (off by default) in `backend/app/memberarea/` (tables `ma_*` in `schema.py`,
+  appended to migration 1; pure rules in `rules.py`: ages, one parent behind several contacts; texts in `messages.py`;
+  right "memberarea": board and membership). Members and guardians sign in at `/my` (`signin.py`: personal link, link
+  that works once, password; cookie `__Host-vh_member`, never the administration's). Commands of signed-in members have
+  `access="member"` under `/public/my/`, call `access.viewer(ctx)` first and take every member id through
+  `viewer.person(id)`. A module adds its page with `@access.part("<module>")` on the server and an entry in
+  `frontend/src/views/my/parts.ts` (page and a short block for the start; tab text `my.tabs.<module>`).
+- **Training in the members' area:** `attendance/member.py` (part "attendance": coming and last sessions, `att_absence` =
+  told ahead, no reason, no attendance; kept `KEEP_DAYS`), `training/member.py` (only plans with `tr_plan.shared`, never
+  notes or feedback), `competitions/member.py` (no fee, no note); pages in `frontend/src/views/my/`, `useWho`/`WhoSelect`
+  for the person; lines over time through `components/LineChart.vue` (`competitions/ResultCurve.vue`).
+- **Sports Badge:** module "badges" (off by default) in `backend/app/badges/` (tables `bdg_*` in `schema.py`, appended to
+  migration 1; pure rules in `rules.py`: points, levels, age in the year, how long swimming counts; right "badges": board
+  and membership). The DOSB's performance tables are not shipped: the club enters the points. Coaches enter results and
+  swimming on their link (`coach.py`, `coachlinks.Coach.badge_groups`, this and the last year); badges only the board.
+  Everything goes with the member (CASCADE).
 - **Layout:** the tabs of a page only through `frontend/src/components/SectionTabs.vue`; buttons of a table row in
   `<div class="row-actions">` inside the cell; a form opened from a list gets `v-reveal="key"` (`composables.ts`; a key
   that survives saving; `.edit` for a form that is always there); lists in a `.card`; shared rules in `styles.css`, not

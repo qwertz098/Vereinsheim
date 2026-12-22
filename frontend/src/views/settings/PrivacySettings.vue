@@ -115,7 +115,7 @@ const note = ref("");
 const shown = ref<Version | null>(null);
 
 const LANGS: Lang[] = ["de", "en"];
-const MAX_TEXT = 20000; // what the terms page takes (backend terms.MAX_TEXT); the server refuses more
+const MAX_TEXT = 30000; // what the terms page takes (backend terms.MAX_TEXT); the server refuses more
 
 async function loadAll(): Promise<void> {
   const a = await api.get<{ answers: Answers; club_name: string; authorities: Authority[] }>("/privacy/answers");
@@ -455,7 +455,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
     <section v-if="versions" class="card stack" aria-labelledby="privacy-versions">
       <h2 id="privacy-versions">{{ t("privacy.versions") }}</h2>
       <p v-if="versions.published_elsewhere" class="note warn">
-        {{ t("privacy.elsewhere") }} <RouterLink :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("privacy.toTerms") }}</RouterLink>
+        {{ t("privacy.elsewhere") }} <RouterLink v-if="!look.local" :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("privacy.toTerms") }}</RouterLink>
       </p>
       <p v-if="versions.items.some((v) => v.live)"><a href="/terms/privacy" target="_blank" rel="noopener">{{ t("privacy.openPage") }}</a></p>
       <p v-if="!versions.items.length" class="muted">{{ t("privacy.noVersions") }}</p>

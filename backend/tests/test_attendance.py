@@ -259,7 +259,8 @@ def test_coach_link_window_and_own_groups(club):
     assert all(x["editable"] == (x["day"] <= iso(t)) for x in sessions)
     detail = ok(call("session", **club.ref(t)))
     assert {p["name"] for p in detail["people"]} == {"Carla Coach", "Kim Kid", "Ada Adult"}
-    assert set(detail["people"][0]) == {"member_id", "name", "role", "status", "in_group"}  # names only
+    assert set(detail["people"][0]) == {"member_id", "name", "role", "status", "in_group",
+                                        "told"}  # names only
     saved = ok(call("session/save", **club.ref(t), entries=[{"member_id": club.kid, "status": "present"},
                                                             {"member_id": club.coach, "status": "present"}]))
     assert saved["session"]["present"] == 2

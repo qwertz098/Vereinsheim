@@ -67,7 +67,7 @@ function openFree(): void {
   plan.value = {
     id: null, group_id: f.group_id, group_name: name, day: f.day, schedule_id: null, session_id: null, start_time: f.start_time, end_time: f.end_time,
     place: "", session_minutes: 0, cancelled: false, linked: false, note: "", coach_member_id: null, coach_name: "", leaders: [], items: [], minutes: 0,
-    reported: false, rating: null, feedback_note: "", feedback_worked: "", feedback_at: null, feedback_link: null, answers: null, cycles: [], slot_template_id: null,
+    reported: false, rating: null, feedback_note: "", feedback_worked: "", feedback_at: null, feedback_link: null, answers: null, cycles: [], slot_template_id: null, shared: false, can_share: false,
   };
   free.value = null;
 }

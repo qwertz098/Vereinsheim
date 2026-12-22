@@ -6,8 +6,10 @@ Who may run a command is declared on it (`access`) and checked by the caller's t
 - `public`: anyone (the club's look, later the website)
 - `admin`: a signed-in administrator or an API token, and only from the administration site (VPN, LAN)
 - `link`: the handler checks a personal link token itself (sign-up portal, attendance lists)
+- `member`: somebody signed in to the members' area (their cookie is checked first); the handler asks
+  `memberarea.access.viewer` whose data they may see
 
-Public and link commands live under `/public/`, administration commands never do (checked at registration).
+Public, link and member commands live under `/public/`, administration commands never do (checked at registration).
 
 The audit log records who ran which command on what, and the names of the fields given, never their values: they
 hold addresses, bank data and passwords, which must neither sit in a second place nor outlive a deleted member.
@@ -26,7 +28,7 @@ from . import db, roles
 from .i18n import ADDRESS, FORMS, message
 from .models import AuditLog, Setting
 
-Access = Literal["public", "admin", "link"]
+Access = Literal["public", "admin", "link", "member"]
 
 
 class CommandError(Exception):
@@ -62,12 +64,13 @@ def input_error(exc: ValidationError) -> CommandError:
 @dataclass
 class Context:
     session: Session
-    actor: str  # who acts, for the audit log: "admin:<login>", "token:<name>@<login>", "link:<kind>:<id>", "system"
+    actor: str  # who acts, for the audit log: "admin:<login>", "token:<name>@<login>", "link:<kind>:<id>",
+    # "member:<account>", "system"
     via: str = "api"  # api | ui | cli | system
     user_id: int | None = None  # the administrator, if one acts
     lang: str = "en"
     client_ip: str = ""
-    session_hash: str | None = None  # the caller's own sign-in session (cookie), kept when others are ended
+    session_hash: str | None = None  # the caller's own sign-in session (cookie; administration or members' area)
     audit_target: str | None = None  # set by a handler whose target is not the input's or answer's id
     rights: Collection[str] | None = None  # what the caller may (roles.py); None: every right (CLI, system)
 
@@ -136,7 +139,7 @@ def command(
         # The public web site passes only /api/v1/public/* to the server (caddy/Caddyfile), so whatever strangers may
         # call lives there and nothing else does.
         if (access != "admin") != path.startswith("/public/"):
-            raise RuntimeError(f"{name}: public and link commands go under /public/, administration ones never")
+            raise RuntimeError(f"{name}: public, link and member commands go under /public/, administration ones never")
         writes = m != "GET" if write is None else write
         needs = right or roles.COMMAND_RIGHTS.get(name) or roles.right_for(tag, m != "GET")
         if needs not in roles.RIGHTS:

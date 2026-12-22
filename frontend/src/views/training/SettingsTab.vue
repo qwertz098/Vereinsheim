@@ -47,7 +47,7 @@ const save = () =>
       </div>
       <p class="muted small">{{ t("training.listsHint") }}</p>
     </section>
-    <section class="card stack">
+    <section v-if="!look.local" class="card stack">
       <h2>{{ t("training.coachesTitle") }}</h2>
       <label class="check"><input v-model="s.coach_access" type="checkbox" /> {{ t("training.coachAccess") }}</label>
       <div class="fields">
@@ -55,10 +55,10 @@ const save = () =>
         <label class="field"><span>{{ t("training.daysAhead") }}</span><input v-model.number="s.coach_days_ahead" type="number" min="0" max="60" /></label>
       </div>
     </section>
-    <section class="card stack">
+    <section v-if="!look.local" class="card stack">
       <h2>{{ t("training.participantsTitle") }}</h2>
       <p class="muted">{{ t("training.participantsIntro") }}</p>
-      <label v-if="!look.local" class="check"><input v-model="s.participant_feedback" type="checkbox" /> {{ t("training.participantFeedback") }}</label>
+      <label class="check"><input v-model="s.participant_feedback" type="checkbox" /> {{ t("training.participantFeedback") }}</label>
       <div class="fields">
         <label class="field">
           <span>{{ t("training.who") }}</span>

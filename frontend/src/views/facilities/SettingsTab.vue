@@ -8,6 +8,7 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { fromMinor } from "../../money";
+import { look } from "../../theme";
 import { readAmount } from "./forms";
 
 interface Settings {
@@ -64,8 +65,8 @@ onMounted(() => run(async () => take(await api.get<Settings>("/facilities/settin
       <label class="field"><span>{{ t("facilities.keyDeposit", [cfg.currency]) }}</span><input v-model="deposit" inputmode="decimal" :aria-invalid="amountWrong" /></label>
     </div>
     <p v-if="amountWrong" class="note error" role="alert">{{ t("fees.rates.amountWrong") }}</p>
-    <label class="check"><input v-model="cfg.coach_requests" type="checkbox" /> {{ t("facilities.coachRequests") }}</label>
-    <label v-if="cfg.coach_requests" class="field"><span>{{ t("facilities.requestDays") }}</span><input v-model.number="cfg.request_days" type="number" min="1" max="730" required /></label>
+    <label v-if="!look.local" class="check"><input v-model="cfg.coach_requests" type="checkbox" /> {{ t("facilities.coachRequests") }}</label>
+    <label v-if="!look.local && cfg.coach_requests" class="field"><span>{{ t("facilities.requestDays") }}</span><input v-model.number="cfg.request_days" type="number" min="1" max="730" required /></label>
     <div class="actions">
       <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
       <span v-if="saved" class="muted" role="status">{{ t("common.saved") }}</span>

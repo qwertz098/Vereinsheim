@@ -775,6 +775,7 @@ watch(
             <span class="muted">{{ t("members.groupSince") }}</span>
             <input v-model="g.since" type="date" :placeholder="t('members.groupSinceDefault')" :title="t('members.groupSinceDefault')" />
           </label>
+          <span v-if="g.until" class="muted">{{ t("members.groupUntil", [formatDay(g.until, locale)]) }}</span>
           <button type="button" class="danger" :title="t('members.groupLeaveHint')" @click="form.groups.splice(i, 1)">{{ t("members.groupLeave") }}</button>
         </div>
         <details v-if="groupHistory.length" class="group-history">

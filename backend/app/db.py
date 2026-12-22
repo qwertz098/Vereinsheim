@@ -33,8 +33,14 @@ def _collate_fold(a: str, b: str) -> int:
     return (fa > fb) - (fa < fb)
 
 
+def plain(text: str | None) -> str:
+    """A name as people are compared by it: folded, and spaces count once."""
+    return " ".join(fold(text).split())
+
+
 def _on_connect(dbapi_conn, _record) -> None:
     dbapi_conn.create_function("vh_fold", 1, fold, deterministic=True)
+    dbapi_conn.create_function("vh_plain", 1, plain, deterministic=True)
     dbapi_conn.create_collation("vh_fold", _collate_fold)
     # pysqlite would commit DDL on its own; Vereinsheim opens its transactions itself (_on_begin), so a migration and
     # every command are all or nothing (SQLAlchemy docs, "Serializable isolation / Savepoints / Transactional DDL").

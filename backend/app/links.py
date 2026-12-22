@@ -7,7 +7,6 @@ everywhere, counts failed guesses per client address (a wrong token answers like
 actor for the audit log ("link:<kind>:<id>").
 """
 
-import ipaddress
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -17,7 +16,7 @@ from pydantic import StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .auth import THROTTLE, token_hash
+from .auth import THROTTLE, network, token_hash
 from .commands import CommandError
 from .config import settings
 from .models import PersonalLink, utcnow
@@ -55,14 +54,9 @@ def make(s: Session, kind: str, *, member_id: int | None = None, group_id: int |
     return Made(link, token)
 
 
-def _guess_key(client_ip: str) -> str:
-    try:
-        address = ipaddress.ip_address(client_ip)
-    except ValueError:
-        return f"link-ip:{client_ip}"
-    if address.version == 6:
-        return f"link-ip:{ipaddress.ip_network(f'{address}/64', strict=False)}"
-    return f"link-ip:{address}"
+def guess_key(client_ip: str) -> str:
+    """The throttle's key for a client of link pages (its network, auth.network)."""
+    return f"link-ip:{network(client_ip)}"
 
 
 def usable(link: PersonalLink | None, kind: str) -> bool:
@@ -80,7 +74,7 @@ def resolve(s: Session, kind: str, token: str, client_ip: str) -> PersonalLink:
     link = find(s, token)
     if usable(link, kind):
         return link  # type: ignore[return-value]
-    key = _guess_key(client_ip)
+    key = guess_key(client_ip)
     wait = THROTTLE.attempt({key: GUESS_LIMIT})
     if wait:
         raise CommandError("too_many_attempts", 429, (wait + 59) // 60, retry_after=wait)
