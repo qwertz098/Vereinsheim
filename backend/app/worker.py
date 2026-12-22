@@ -132,8 +132,10 @@ def start() -> None:
 def housekeep_if_running() -> None:
     """Do the housekeeping now where this process has a worker (not on the command line, nor on a computer that only
     reads)."""
-    if running():
-        _put(_HOUSEKEEP)
+    with _lock:  # one look: a worker that is stopping, or has just stopped, is not started again
+        if _thread is not None and _thread.is_alive() and not _stop.is_set():
+            _idle.clear()
+            _queue.put(_HOUSEKEEP)
 
 
 def pause(seconds: float) -> bool:
@@ -196,7 +198,7 @@ def shutdown(timeout: float = 30.0) -> None:
                     item = _queue.get_nowait()
                 except queue.Empty:
                     break
-                if item != _STOP:
+                if item not in (_STOP, _HOUSEKEEP):  # the next start does its housekeeping anyway
                     kept.append(item)
             for item in kept:
                 _queue.put(item)

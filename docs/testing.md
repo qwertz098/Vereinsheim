@@ -284,7 +284,7 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Every stored file is encrypted, pictures of the website too | `test_docexport::test_every_file_is_encrypted_pictures_too` |
 | All documents out readable: names, doubles, unreadable ones named, deleted meanwhile, no room, only the backup role, command line | `test_docexport`, `e2e/documents.spec.ts` |
 | Files stored open before are encrypted by the background run | `test_docexport::test_files_that_lie_open_are_encrypted_later` |
-| Encryption of the files switched off and on: files turned over both ways, downloads stay encrypted, restore keeps this server's choice, not in the desktop app, privacy notice follows; stopped half-way no copy stays, a backup gets its turn, full disk, busy database, files read while they move | `test_fileencryption`, `e2e/documents.spec.ts` |
+| Encryption of the files switched off and on: files turned over both ways, downloads stay encrypted, restore keeps this server's choice, not in the desktop app, privacy notice follows; stopped half-way no copy stays, a backup gets its turn, full disk, busy database, files read while they move, a worker that is stopping | `test_fileencryption`, `e2e/documents.spec.ts` |
 | A photo's note wraps on a phone | `e2e/layout.spec.ts` with the photos of `e2e/documents.spec.ts` before it |
 | The shared folder is swept only where readable documents lie | `test_shared::test_what_is_never_readable_there_is_not_swept` |
 | The guide's script reads documents without Vereinsheim | `test_docexport::test_the_guides_script_reads_the_documents_without_vereinsheim` |

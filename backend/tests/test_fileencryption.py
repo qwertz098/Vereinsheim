@@ -265,7 +265,7 @@ def test_a_full_disk_stops_at_once_and_leaves_no_halves(admin, asked, monkeypatc
 
 def test_after_a_backup_or_restore_the_worker_is_asked(keyed, asked, monkeypatch):  # noqa: F811
     stored("asm_meeting:1", "a.pdf")
-    monkeypatch.setattr(worker, "running", lambda: True)
+    monkeypatch.setattr(worker, "housekeep_if_running", lambda: asked.append(worker._HOUSEKEEP))
     keyed.post("/api/v1/backup/run", json={})
     backup.wait_for_job()
     time.sleep(0.2)
@@ -286,6 +286,29 @@ def test_the_real_worker_turns_them_over(admin):
     assert worker.wait()
     assert raw(file_id) == PDF
     worker.shutdown()
+
+
+def test_a_stopped_worker_is_neither_started_nor_left_with_work(admin):
+    """The end of a backup asks for the housekeeping, also while the server is stopping."""
+    worker.shutdown()
+    worker.housekeep_if_running()
+    assert not worker.running() and worker.wait(0)
+    held, go = threading.Event(), threading.Event()
+    worker._HOUSEKEEPING.append(slow := lambda: (held.set(), go.wait(5)))
+    try:
+        worker.start()
+        assert held.wait(5)
+        worker._put(worker._HOUSEKEEP)  # asked just before the stop
+        stop = threading.Thread(target=worker.shutdown)
+        stop.start()
+        while not worker._stop.is_set():
+            time.sleep(0.01)
+        worker.housekeep_if_running()  # and just after it
+        go.set()
+        stop.join()
+    finally:
+        worker._HOUSEKEEPING.remove(slow)
+    assert not worker.running() and worker.wait(0)  # nothing is left in the queue
 
 
 def test_the_notice_says_encrypted_only_after_the_last_file(admin, asked):
