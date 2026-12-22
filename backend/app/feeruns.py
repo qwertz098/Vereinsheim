@@ -1375,7 +1375,7 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
         xml = sepa.pain008(message_id, sepa.Creditor(f.creditor_name, f.creditor_iban, f.creditor_bic,
                                                      f.creditor_id), p.collection_date, debits)
         stored = filestore.store().save(s, f"sepa-{run.period_start}-{run.period_end}-{run.id}.xml",
-                                        "application/xml", xml, encrypt=True, owner=f"fee_run:{run.id}")
+                                        "application/xml", xml, owner=f"fee_run:{run.id}")
         run.message_id, run.file_id = message_id, stored.id
     run.file_cents, run.file_count = sum(d.amount_cents for d in debits), len(debits)
     _charge_admissions(s, run, f)

@@ -67,7 +67,7 @@ interface Overview {
   job: Job;
   free_bytes: number | null;
 }
-type DownloadKind = "encrypted" | "plain" | "export";
+type DownloadKind = "encrypted" | "plain" | "export" | "documents";
 
 const { t, d, locale } = useI18n();
 const { error, busy, run } = useAction();
@@ -309,10 +309,15 @@ onBeforeUnmount(() => clearTimeout(timer));
           <p class="note warn">{{ t("backup.now.plainWarning") }}</p>
           <label class="check"><input v-model="plainUnderstood" type="checkbox" /> {{ t("backup.now.understood") }}</label>
           <div class="actions">
+            <button type="button" :disabled="!plainUnderstood || busy || job?.running" @click="prepare('documents')">{{ t("backup.now.documents") }}</button>
             <button type="button" :disabled="!plainUnderstood || busy || job?.running" @click="prepare('export')">{{ t("backup.now.export") }}</button>
             <button type="button" :disabled="!plainUnderstood || busy || job?.running" @click="prepare('plain')">{{ t("backup.now.plain") }}</button>
           </div>
-          <p class="muted">{{ t("backup.now.exportHint") }}</p>
+          <ul class="muted hints">
+            <li>{{ t("backup.now.documentsHint") }}</li>
+            <li>{{ t("backup.now.exportHint") }}</li>
+            <li>{{ t("backup.now.plainHint") }}</li>
+          </ul>
         </div>
       </details>
     </section>
@@ -545,6 +550,10 @@ onBeforeUnmount(() => clearTimeout(timer));
 }
 .wide {
   grid-column: 1 / -1;
+}
+.hints {
+  margin: 0;
+  padding-left: 20px;
 }
 details.plain summary {
   cursor: pointer;

@@ -1,6 +1,7 @@
 """Two computers with one folder between them, for the tests of app/shared (conftest.py makes the fixtures
 known)."""
 
+import ast
 import time
 from pathlib import Path
 
@@ -176,9 +177,22 @@ def both_changed(two) -> tuple[Computer, Computer]:
 
 def store(owner: str, name: str, data: bytes) -> str:
     with db.session(write=True) as s:
-        row = filestore.store().save(s, name, "application/pdf", data, True, owner)
+        row = filestore.store().save(s, name, "application/pdf", data, owner)
         s.add(AuditLog(actor="admin:local", command="test_change"))
         return row.location
+
+
+def stored_kinds() -> set[str]:
+    """What the code gives as owner of a stored file: `f"<kind>:{…}"` or a plain kind in a call of `save`."""
+    kinds = set()
+    for path in Path("app").rglob("*.py"):
+        for call in ast.walk(ast.parse(path.read_text())):
+            if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr == "save":
+                for arg in [*call.args[4:], *(k.value for k in call.keywords if k.arg == "owner")]:
+                    first = arg.values[0] if isinstance(arg, ast.JoinedStr) else arg
+                    if isinstance(first, ast.Constant) and isinstance(first.value, str):
+                        kinds.add(first.value.partition(":")[0])
+    return kinds
 
 
 def files(root: Path) -> list[str]:

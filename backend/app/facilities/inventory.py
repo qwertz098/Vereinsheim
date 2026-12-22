@@ -700,7 +700,7 @@ def download_job(run_: worker.Run) -> Iterator[worker.Step]:
         row = s.get(FacDownload, run_.target_id)
         if row is None:
             return
-        stored = filestore.store().save(s, name, media, content, encrypt=True, owner=f"fac_download:{row.id}",
+        stored = filestore.store().save(s, name, media, content, owner=f"fac_download:{row.id}",
                                         temporary=True)
         row.file_id = stored.id
         job = s.get(Job, run_.job_id)

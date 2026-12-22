@@ -586,7 +586,7 @@ def assembly_attachment_add(ctx: Context, p: AttachmentIn) -> MeetingFull:
             >= MAX_ATTACHMENTS:
         raise CommandError("asm_too_many_files", 409, MAX_ATTACHMENTS)
     paper = filecheck.parse(p.file, p.name, "attachment")
-    stored = filestore.store().save(s, paper.name, paper.media_type, paper.data, True, f"asm_meeting:{m.id}")
+    stored = filestore.store().save(s, paper.name, paper.media_type, paper.data, f"asm_meeting:{m.id}")
     s.add(AsmAttachment(meeting_id=m.id, item_id=p.item_id, file_id=stored.id, name=paper.name))
     s.flush()
     return full(s, m)

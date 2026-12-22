@@ -1981,9 +1981,12 @@
       "plainTitle": "Unverschlüsselte Downloads",
       "plainWarning": "Diese Dateien sind NICHT verschlüsselt: Sie enthalten Anschrift und IBAN jedes Mitglieds und die Dateien des Vereins. Wer sie bekommt, kann alles lesen. Jeder Download wird im Prüfprotokoll vermerkt.",
       "understood": "Verstanden, ich bewahre die Datei sicher auf",
+      "documents": "Unterlagen (ZIP)",
       "export": "Lesbarer Export (CSV)",
       "plain": "Unverschlüsselte Sicherung (tar.gz)",
-      "exportHint": "Der lesbare Export enthält eine CSV-Datei je Tabelle für Tabellenprogramme, ohne die Dateien (SEPA-Dateien, Unterlagen); er ist zum Weiterverwenden der Daten ohne Vereinsheim gedacht, nicht zum Zurückspielen.",
+      "documentsHint": "Unterlagen: alle Anträge, Belege, Protokolle, SEPA-Dateien und Bilder, entschlüsselt und mit lesbaren Namen in einem Ordner je Jahr und Art.",
+      "exportHint": "Lesbarer Export: eine CSV-Datei je Tabelle für Tabellenprogramme, ohne die Unterlagen.",
+      "plainHint": "Unverschlüsselte Sicherung: zum Zurückspielen. Die Unterlagen darin bleiben mit dem Datenschlüssel des Servers (VH_DATA_KEY) verschlüsselt.",
       "ready": "Dein Download ist bereit; falls er nicht startet:"
     },
     "phase": {
@@ -1994,7 +1997,8 @@
       "prune": "Aufräumen",
       "push": "Übertragung ins Repository",
       "restore": "Zurückspielen",
-      "export": "Export wird geschrieben"
+      "export": "Export wird geschrieben",
+      "documents": "Unterlagen werden entschlüsselt und gepackt"
     },
     "kind": {
       "nightly": "nächtlich",

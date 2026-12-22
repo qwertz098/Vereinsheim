@@ -1,7 +1,6 @@
 """One club on several computers through a shared folder (app/shared): two data folders, one folder between them."""
 
 import json
-import re
 import shutil
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -13,7 +12,7 @@ from app import backup, commands, config, db, filestore, localdata, worker
 from app.models import AuditLog, Job, StoredFile
 from app.shared import core, documents, folder
 from tests.conftest import make_client
-from tests.sharing import KEY, PDF, Computer, both_changed, cash_entry, files, state, store
+from tests.sharing import KEY, PDF, Computer, both_changed, cash_entry, files, state, store, stored_kinds
 
 # --- setting up -------------------------------------------------------------------------------------------------------
 
@@ -458,10 +457,8 @@ def test_a_document_that_comes_later(two, shared, tmp_path):
 
 def test_every_kind_of_file_has_a_place():
     """A new kind of stored file must be put into one of the two sets on purpose."""
-    source = "\n".join(p.read_text() for p in Path("app").rglob("*.py"))
     temporary = {"member_export", "fee_requests", "comp_download", "pc_download", "fac_download", "payment_file"}
-    owners = set(re.findall(r'f"([a-z_]+):\{\w+\.id\}"', source)) & (
-        set(re.findall(r'(?:owner=|owner = |True,\s*|False,\s*)f"([a-z_]+):\{', source)))
+    owners = stored_kinds()
     assert {"pc_entry", "member", "fee_run", "hp_photo"} <= owners
     assert owners <= documents.READABLE | documents.SEALED | temporary
     assert not documents.READABLE & documents.SEALED and set(documents._WORDS) == documents.READABLE

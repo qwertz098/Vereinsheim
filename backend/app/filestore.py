@@ -3,7 +3,8 @@
 Two ways (decisions 2026-12-20): without Docs a folder in the data volume (`FolderStore`, the default); later Docs
 through its app link. Callers only use `save`, `read` and `delete` with the `StoredFile` row; each row names the store
 that holds it, so files stay readable when a club changes the way later.
-Files with personal data (a SEPA file holds IBANs) are encrypted at rest with the data key.
+Every file is encrypted at rest with the data key (Kristian, 2026-12-22: „Unterlagen bei Serverbetrieb
+verschlüsseln“), pictures of the website too: many show people who have not agreed yet, or lie there unpublished.
 
 Files and rows move together: a file written in a transaction that is rolled back is removed again, and a file is
 only removed from the folder once the deletion of its row is committed.
@@ -31,7 +32,7 @@ _DOOMED = "filestore_doomed"
 class FileStore(Protocol):
     name: str
 
-    def save(self, s: Session, name: str, media_type: str, data: bytes, encrypt: bool, owner: str,
+    def save(self, s: Session, name: str, media_type: str, data: bytes, owner: str,
              temporary: bool = False) -> StoredFile: ...
 
     def read(self, row: StoredFile) -> bytes: ...
@@ -59,43 +60,44 @@ class FolderStore:
         tmp.write_bytes(content)
         tmp.replace(target)  # never a half-written file under the real name
 
-    def save(self, s: Session, name: str, media_type: str, data: bytes, encrypt: bool, owner: str,
+    def save(self, s: Session, name: str, media_type: str, data: bytes, owner: str,
              temporary: bool = False) -> StoredFile:
         # temporary files (prepared downloads) go to a hidden folder that backups leave out
         folder = TEMPORARY if temporary else str(datetime.now(UTC).year)
         relative = Path(folder) / f"{uuid.uuid4().hex}-{_safe(name)}"
         target = self.root / relative
-        self._write(target, crypto.encrypt_bytes(data) if encrypt else data)
+        self._write(target, crypto.encrypt_bytes(data))
         s.info.setdefault(_WRITTEN, []).append(target)
         row = StoredFile(store=self.name, owner=owner, name=name, media_type=media_type, size=len(data),
-                         sha256=hashlib.sha256(data).hexdigest(), location=relative.as_posix(), encrypted=encrypt)
+                         sha256=hashlib.sha256(data).hexdigest(), location=relative.as_posix(), encrypted=True)
         s.add(row)
         s.flush()
         return row
 
-    def _path(self, row: StoredFile) -> Path:
-        path = (self.root / row.location).resolve()
+    def _path(self, location: str) -> Path:
+        path = (self.root / location).resolve()
         if not path.is_relative_to(self.root.resolve()):
             raise ValueError("file outside the store")
         return path
 
+    def content(self, location: str, encrypted: bool) -> bytes:
+        """What a file says, for who has its row from a copy of the database."""
+        stored = self._path(location).read_bytes()
+        return crypto.decrypt_bytes(stored) if encrypted else stored
+
     def read(self, row: StoredFile) -> bytes:
-        content = self._path(row).read_bytes()
-        return crypto.decrypt_bytes(content) if row.encrypted else content
+        return self.content(row.location, row.encrypted)
 
     def put(self, location: str, content: bytes) -> None:
         """Lay a file of another computer down where its row says (app/shared); `content` as it is stored."""
-        path = (self.root / location).resolve()
-        if not path.is_relative_to(self.root.resolve()):
-            raise ValueError("file outside the store")
-        self._write(path, content)
+        self._write(self._path(location), content)
 
     def rewrite(self, row: StoredFile, data: bytes) -> None:
         """Write the same content again (with the current data key)."""
-        self._write(self._path(row), crypto.encrypt_bytes(data) if row.encrypted else data)
+        self._write(self._path(row.location), crypto.encrypt_bytes(data) if row.encrypted else data)
 
     def delete(self, s: Session, row: StoredFile) -> None:
-        s.info.setdefault(_DOOMED, []).append(self._path(row))
+        s.info.setdefault(_DOOMED, []).append(self._path(row.location))
         s.delete(row)
 
 

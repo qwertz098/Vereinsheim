@@ -10,7 +10,8 @@ Repo."). Only accounts with the backup role may use any of it ("Nein, nur Rolle 
   list shows. A failed night is tried again on the next hourly wake (`jobs.py` asks `tick`).
 - **Git repository** (optional, `backupgit.py`): after the nightly backup the folder's backups are pushed.
 - **Download**: encrypted, or (Kristian: "Download wahlweise offen") unencrypted, or as a readable export (CSV per
-  table in a zip). Each is built by a background job into <data>/.tmp (files only the app may read) and fetched once.
+  table in a zip) or all documents, decrypted (`docexport.py`). Each is
+  built by a background job into <data>/.tmp (files only the app may read) and fetched once.
 - **Restore**: from an encrypted backup in the folder (command) or any backup file (`python -m app.cli restore`).
 
 Scratch data (snapshots, unpacked restores, downloads) lives in <data>/.tmp, never in the backup folder; only the
@@ -52,6 +53,7 @@ from . import (
     backupgit,
     crypto,
     db,
+    docexport,
     filestore,
     keyrotation,
     localdata,
@@ -347,7 +349,7 @@ class Job(BaseModel):
     running: bool = False
     started_at: str = ""
     finished_at: str = ""
-    phase: str = ""  # snapshot | files | test | prune | push | restore | export
+    phase: str = ""  # snapshot | files | test | prune | push | restore | export | documents
     done: int = 0
     total: int = 0
     ok: bool = True
@@ -924,6 +926,25 @@ def write_export(out_path: Path, lang: str, progress: Callable[[int], None] | No
         snap.unlink(missing_ok=True)
 
 
+def write_documents(out_path: Path, lang: str) -> dict[str, Any]:
+    """All documents, decrypted and with readable names (docexport.py); the result of the job."""
+    snap = scratch_folder() / f"documents-{uuid.uuid4().hex}.sqlite3"
+    phase = _progress("documents")
+
+    def report(done: int, total: int) -> None:
+        _JOB.total = total
+        phase(done)
+
+    try:
+        backupfile.snapshot(settings().db_path, snap)
+        done = docexport.write(out_path, snap, settings().data_dir / "files", lang, report)
+    finally:
+        snap.unlink(missing_ok=True)
+    if done.unreadable:
+        return _result("docexport_unreadable", done.files, len(done.unreadable), ok=False)
+    return _result("docexport_ready", done.files)
+
+
 # --- scheduler (asked by jobs.py on every wake) -----------------------------------------------------------------------
 
 def nightly_due(now: datetime, cfg: BackupConfig, state: dict[str, Any]) -> bool:
@@ -1359,21 +1380,23 @@ def backup_restore(ctx: Context, p: RestoreIn) -> JobOut:
     return _job_out(start_job("restore", work), ctx.lang)
 
 
-DownloadKind = Literal["encrypted", "plain", "export"]
-_EXT = {"encrypted": ".vhbak", "plain": ".tar.gz", "export": "-export.zip"}
-_MEDIA = {".vhbak": "application/octet-stream", ".tar.gz": "application/gzip", "-export.zip": "application/zip"}
-_DOWNLOAD = re.compile(r"^download-[0-9a-f]{24}(\.vhbak|\.tar\.gz|-export\.zip)$")
+DownloadKind = Literal["encrypted", "plain", "export", "documents"]
+_EXT = {"encrypted": ".vhbak", "plain": ".tar.gz", "export": "-export.zip", "documents": "-documents.zip"}
+_MEDIA = {".vhbak": "application/octet-stream", ".tar.gz": "application/gzip", "-export.zip": "application/zip",
+          "-documents.zip": "application/zip"}
+_DOWNLOAD = re.compile(r"^download-[0-9a-f]{24}(\.vhbak|\.tar\.gz|-export\.zip|-documents\.zip)$")
 
 
 class DownloadIn(In):
     kind: DownloadKind
     understood: bool = False
-    """Must be true for "plain" and "export": those files are not encrypted."""
+    """Must be true for everything but "encrypted": those files are not encrypted."""
 
 
 @command("backup_download_prepare", "Build a download in the background: a fresh backup encrypted with the backup "
-         "key, an UNENCRYPTED backup (tar.gz) or a readable export (CSV per table, IBANs in plain text). The job's "
-         "`download` names the file for backup_download_get. Written to the audit log.", input=DownloadIn,
+         "key, an UNENCRYPTED backup (tar.gz; the documents in it stay encrypted with the data key), a readable "
+         "export (CSV per table, IBANs in plain text) or all documents, decrypted (zip). The job's `download` "
+         "names the file for backup_download_get. Written to the audit log.", input=DownloadIn,
          output=JobOut, method="POST", path="/backup/downloads", tag=TAG, audit=False)
 def backup_download_prepare(ctx: Context, p: DownloadIn) -> JobOut:
     cfg = load_config(ctx.session)
@@ -1391,6 +1414,8 @@ def backup_download_prepare(ctx: Context, p: DownloadIn) -> JobOut:
         out = scratch_folder() / name
         if p.kind == "export":
             write_export(out, lang, _progress("export", 1), note)
+        elif p.kind == "documents":
+            return {**write_documents(out, lang), "name": name, "download": name}
         else:
             write_backup(out, passphrase, _progress)
         return _result("backup_download_ready", name=name, download=name)

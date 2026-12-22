@@ -418,7 +418,7 @@ An API token lets a script or an AI agent use Vereinsheim through its API, actin
 
 Only accounts with the **backup** role see *Settings › Backup*.
 
-**What a backup holds:** the whole database (members, families, fees and fee runs, consents, settings, the logo, administrator accounts, the audit log) and the file folder (SEPA files and other documents, which stay encrypted with the data key). It does **not** hold the data key `VH_DATA_KEY` from the server's `.env`: without that key the IBANs and encrypted files of a backup cannot be read. A backup file ends in `.vhbak`.
+**What a backup holds:** the whole database (members, families, fees and fee runs, consents, settings, the logo, administrator accounts, the audit log) and the file folder (SEPA files and other documents, which stay encrypted with the data key, in the unencrypted backup too). It does **not** hold the data key `VH_DATA_KEY` from the server's `.env`: without that key the IBANs and encrypted files of a backup cannot be read. A backup file ends in `.vhbak`.
 
 **First: the backup key.** Under *Backup key* set a passphrase (at least 12 characters) or let Vereinsheim make one. Without it there are no backups. Write it down and keep it **outside the server** – in a password manager or a sealed envelope with the board – **together with `VH_DATA_KEY`**. Restoring needs both. Changing the key later does not re-encrypt earlier backups: keep the old key as long as you keep them.
 
@@ -430,7 +430,7 @@ Only accounts with the **backup** role see *Settings › Backup*.
 - The repository holds exactly the backups of the server folder, as files under `backups/` (large ones in parts of 50 MB). Each push replaces the branch `vereinsheim-backup` with one new commit, on purpose (decided: no history): encrypted files cannot be compressed against each other, so a full history would grow by a whole backup every night. Do not protect that branch against forced pushes. Because a push replaces what is there, it stops when the branch holds a push that was not made from this server, or when there are far fewer backups than at the last push; check, then use *Replace the branch*. *Test connection* shows the fingerprint of the server's host key for SSH: compare it with the one your Git host publishes.
 - **A repository with history:** because each push replaces the branch, members deleted for good leave the repository once their backups are gone from the folder. A repository that holds older commits (other branches, a history from before, or copies made with another tool) keeps them: delete that repository at your Git host and create a new, empty one, then push again. Some hosts keep replaced commits for a while; a new repository avoids that too.
 
-**Download now:** *Download encrypted backup* prepares a fresh backup in the background and then downloads it (it is not kept on the server). Under *Unencrypted downloads*, after ticking that you understand, there are an **unencrypted backup** (`.tar.gz` with the database and the files) and a **readable export**: one CSV file per table in a zip, IBANs in plain text, without the files (SEPA files, documents), for using the data in a spreadsheet or another program. Cells that begin with `=`, `+`, `-` or `@` get an apostrophe in front, so a spreadsheet never runs them as formulas. Both files are not encrypted; every download is written to the audit log. A prepared download can be fetched once; one not fetched is removed after an hour.
+**Download now:** *Download encrypted backup* prepares a fresh backup in the background and then downloads it (it is not kept on the server). Under *Unencrypted downloads*, after ticking that you understand, there are an **unencrypted backup** (`.tar.gz` with the database and the files; the documents in it stay encrypted with `VH_DATA_KEY`), **documents** (a zip) and a **readable export**: one CSV file per table in a zip, IBANs in plain text, without the files (SEPA files, documents), for using the data in a spreadsheet or another program. Cells that begin with `=`, `+`, `-` or `@` get an apostrophe in front, so a spreadsheet never runs them as formulas. The **documents** zip holds every document of the club decrypted: applications, cancellations, receipts, minutes, donation receipts, qualifications, SEPA files and pictures, in a folder per year and kind (`2026/Petty cash/2026-03-12 Receipt 0012 Balls.pdf`), with a list `index.csv`. It opens without Vereinsheim and without any key, and it cannot be restored from. A file that cannot be read is named in the note and in the zip. On the server the same zip is made by `docker compose exec app python -m app.cli export-documents /data/documents.zip` (add `de` for German names); delete it there afterwards. None of these files is encrypted; every download is written to the audit log. A prepared download can be fetched once; one not fetched is removed after an hour.
 
 **Restoring on this server:** *Restore* in the list, enter the day the backup was made to confirm (and its backup key if it was made with an earlier one). Vereinsheim checks the backup completely first, then backs up the current state (kept, shown as "before a restore") and replaces database and files. The backup settings of this server (key, schedule, repository), the audit entries written since the backup and your own sign-in stay. If the restore fails half-way, the files are put back and the message names the backup of the state before. A backup from a newer Vereinsheim is refused (update first), and an unencrypted file is restored only on the command line.
 
@@ -464,6 +464,34 @@ while True:
     i += 1
     if last: break
 ```
+
+**Single documents without Vereinsheim:** the documents in the `files` folder (applications, receipts, minutes, SEPA files, pictures) are encrypted with `VH_DATA_KEY`, also inside a backup, encrypted or not. While Vereinsheim runs, use *Documents (zip)* above: it gives them decrypted, with readable names. Without it, this script does the same with an unpacked backup (`tar -xzf backup.tar.gz`) or a copy of the data folder; it asks for `VH_DATA_KEY` and takes the names from the database:
+
+```python
+# decrypt_files.py: python decrypt_files.py <folder> <target folder>   (needs: pip install cryptography)
+import getpass, re, sqlite3, sys
+from pathlib import Path
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
+source, target = Path(sys.argv[1]), Path(sys.argv[2])
+keys = MultiFernet([Fernet(k.strip()) for k in getpass.getpass("VH_DATA_KEY: ").split(",") if k.strip()])
+database = next(p for p in (source / "db/vereinsheim.sqlite3", source / "vereinsheim.sqlite3") if p.is_file())
+for number, name, place, encrypted in sqlite3.connect(database).execute(
+        "SELECT id, name, location, encrypted FROM stored_file WHERE store = 'folder'"):
+    file = source / "files" / place
+    if not file.is_file():
+        print("missing:", place)
+        continue
+    try:
+        content = keys.decrypt(file.read_bytes()) if encrypted else file.read_bytes()
+    except InvalidToken:
+        sys.exit("VH_DATA_KEY does not fit")
+    safe = re.sub(r"[^\w.-]+", "_", name)
+    new = target / place[:4] / f"{number} {safe}"
+    new.parent.mkdir(parents=True, exist_ok=True)
+    new.write_bytes(content)
+```
+
+Each file is a [Fernet](https://cryptography.io/en/latest/fernet/) token, an open format that libraries for many languages read. Without `VH_DATA_KEY` nobody can read them, not even with the backup key.
 
 ### My account
 

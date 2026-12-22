@@ -1219,6 +1219,34 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "The download is ready.",
         "de": "Der Download ist bereit.",
     },
+    "docexport_ready": {
+        "en": "The documents are ready ({0} files).",
+        "de": "Die Unterlagen sind bereit ({0} Dateien).",
+    },
+    "docexport_unreadable": {
+        "en": "{0} files are in the zip, but {1} could not be read (missing, damaged, or VH_DATA_KEY does not fit). "
+              "README.txt in the zip names them.",
+        "de": "{0} Dateien sind in der ZIP-Datei, aber {1} ließen sich nicht lesen (fehlen, sind beschädigt oder "
+              "VH_DATA_KEY passt nicht). README.txt in der ZIP-Datei nennt sie.",
+    },
+    "docexport_columns": {
+        "en": "File|Stored on|Bytes|SHA-256",
+        "de": "Datei|Gespeichert am|Bytes|SHA-256",
+    },
+    "docexport_readme": {
+        "en": "All documents of the club from Vereinsheim, in a folder per year and kind. index.csv lists them.\r\n"
+              "These files are NOT encrypted: they hold bank details, signatures and personal data. Keep them safe "
+              "and delete them when they are no longer needed. What is deleted in Vereinsheim later stays in this "
+              "copy.\r\n",
+        "de": "Alle Unterlagen des Vereins aus Vereinsheim, in einem Ordner je Jahr und Art. index.csv listet sie "
+              "auf.\r\nDiese Dateien sind NICHT verschlüsselt: Sie enthalten Bankdaten, Unterschriften und "
+              "persönliche Daten. Sicher aufbewahren und löschen, wenn sie nicht mehr gebraucht werden. Was in "
+              "Vereinsheim später gelöscht wird, bleibt in dieser Kopie.\r\n",
+    },
+    "docexport_readme_unreadable": {
+        "en": "These files are missing here because they could not be read:",
+        "de": "Diese Dateien fehlen hier, weil sie sich nicht lesen ließen:",
+    },
     "repo_url_password": {
         "en": "Please no password in the address: enter the access token in its own field (stored encrypted).",
         "de": "Bitte kein Passwort in der Adresse: das Zugriffstoken in sein eigenes Feld eintragen (wird "
@@ -1282,14 +1310,14 @@ MESSAGES: dict[str, dict[str, str]] = {
     "backup_export_readme": {
         "en": "Data of Vereinsheim, one CSV file per table (UTF-8). Columns ending in _id refer to the column id of "
               "another table (member_id to member.csv, and so on). Money is in cents, dates are yyyy-mm-dd, times "
-              "UTC. The files of the club (SEPA files, documents) are not in it; they are in the backup. This file "
-              "is not encrypted: it holds addresses and bank data. Keep it safe and delete it when it is no longer "
-              "needed.\r\n",
+              "UTC. The files of the club (SEPA files, documents) are not in it; they have their own download. This "
+              "file is not encrypted: it holds addresses and bank data. Keep it safe and delete it when it is no "
+              "longer needed.\r\n",
         "de": "Daten aus Vereinsheim, eine CSV-Datei je Tabelle (UTF-8). Spalten auf _id verweisen auf die Spalte id "
               "einer anderen Tabelle (member_id auf member.csv usw.). Geldbeträge in Cent, Daten als jjjj-mm-tt, "
-              "Zeiten in UTC. Die Dateien des Vereins (SEPA-Dateien, Unterlagen) sind nicht enthalten; sie stehen "
-              "in der Sicherung. Diese Datei ist nicht verschlüsselt: Sie enthält Anschriften und Bankdaten. Sicher "
-              "aufbewahren und löschen, wenn sie nicht mehr gebraucht wird.\r\n",
+              "Zeiten in UTC. Die Dateien des Vereins (SEPA-Dateien, Unterlagen) sind nicht enthalten; für sie "
+              "gibt es einen eigenen Download. Diese Datei ist nicht verschlüsselt: Sie enthält Anschriften und "
+              "Bankdaten. Sicher aufbewahren und löschen, wenn sie nicht mehr gebraucht wird.\r\n",
     },
 }
 

@@ -1981,9 +1981,12 @@
       "plainTitle": "Unencrypted downloads",
       "plainWarning": "These files are NOT encrypted: they contain every member's address, IBAN and the club's files. Anybody who gets them can read everything. Every download is written to the audit log.",
       "understood": "I understand and will keep the file safe",
+      "documents": "Documents (zip)",
       "export": "Readable export (CSV)",
       "plain": "Unencrypted backup (tar.gz)",
-      "exportHint": "The readable export has one CSV per table for spreadsheet programs, without the files (SEPA files, documents); it is meant for using the data without Vereinsheim, not for restoring.",
+      "documentsHint": "Documents: every application, receipt, set of minutes, SEPA file and picture, decrypted, with readable names in a folder per year and kind.",
+      "exportHint": "Readable export: one CSV per table for spreadsheet programs, without the documents.",
+      "plainHint": "Unencrypted backup: for restoring. The documents in it stay encrypted with the server's data key (VH_DATA_KEY).",
       "ready": "Your download is ready; if it did not start:"
     },
     "phase": {
@@ -1994,7 +1997,8 @@
       "prune": "Cleaning up",
       "push": "Pushing to the repository",
       "restore": "Restoring",
-      "export": "Writing the export"
+      "export": "Writing the export",
+      "documents": "Decrypting and packing the documents"
     },
     "kind": {
       "nightly": "nightly",

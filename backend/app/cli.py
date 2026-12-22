@@ -13,6 +13,9 @@ restore <file> [--replace]
               existing data only with --replace, which first makes a backup of the current state. Stop the app
               first (docker compose stop app; then docker compose run --rm app python -m app.cli restore …).
               The backup key is asked for (or taken from VH_BACKUP_PASSPHRASE).
+export-documents <file.zip> [de|en]
+              write all documents (applications, receipts, minutes, SEPA files …) decrypted into a zip, with names
+              people can read. The file is NOT encrypted; keep it safe. Works while the app runs.
 test-restore <file>
               check that a backup decrypts, is complete and its database opens; changes nothing.
 """
@@ -87,6 +90,18 @@ def make_backup() -> int:
     return 0 if result.ok else 1
 
 
+def export_documents(file: str, lang: str) -> int:
+    from . import backup
+
+    out = Path(file).resolve()
+    if out.exists() or not out.parent.is_dir():
+        print(f"{file} exists already, or its folder does not.", file=sys.stderr)
+        return 1
+    result = backup.start_job("download", lambda: backup.write_documents(out, lang), wait=True)
+    print(message(result.code, "en", *result.args))
+    return 0 if result.ok else 1
+
+
 def test_restore(file: str) -> int:
     from . import backup
 
@@ -148,6 +163,8 @@ def main(argv: list[str]) -> int:
             return rotate_key()
         if argv == ["backup"]:
             return make_backup()
+        if len(argv) in (2, 3) and argv[0] == "export-documents" and argv[2:] in ([], ["de"], ["en"]):
+            return export_documents(argv[1], "".join(argv[2:]) or "en")
         if len(argv) == 2 and argv[0] == "test-restore":
             return test_restore(argv[1])
         if len(argv) in (2, 3) and argv[0] == "restore" and argv[2:] in ([], ["--replace"]):

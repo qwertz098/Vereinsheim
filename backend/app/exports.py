@@ -442,7 +442,7 @@ def export_job(run: worker.Run) -> Iterator[worker.Step]:
         if export is None:  # cleaned up meanwhile
             return
         f = filestore.store().save(
-            s, _file_name(p, lang), media, content, encrypt=True, owner=f"member_export:{export.id}", temporary=True
+            s, _file_name(p, lang), media, content, owner=f"member_export:{export.id}", temporary=True
         )
         export.file_id = f.id
         job = s.get(Job, run.job_id)

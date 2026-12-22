@@ -171,7 +171,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   unsaved input asks with the browser's dialog, as the browser does itself on a reload.
 - **Files:** what people upload is checked once in `app/filecheck.py` (PDF kept, picture made anew; pettycash,
   assembly, coachpay, qualifications); generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
-  `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
+  `data/files`, always encrypted. A new kind of file needs a folder and a query in `app/filenames.py` (names for people, a
+  test asks); `app/docexport.py` writes all documents decrypted into a zip; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
   `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests). A changed mandate or creditor: `app/amendments.py`
   (`member.prev_*`: what the bank last saw; carried by the next final run; a new mandate is the member's explicit choice).
@@ -188,7 +189,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   apart) or set with `@command(right=…)`; checked in `commands.run` for sessions and API tokens. A new tag needs an
   entry there, else only the board may use it. The web app asks `can(right)` (`session.ts`) to hide what is refused.
 - **Backups:** `app/backup.py` (commands, nightly run asked by `jobs.py`, retention, restore, CSV export), `app/backupfile.py`
-  (format and encryption), `app/backupgit.py` (push with dulwich); backup role only; CLI `backup`, `restore`,
+  (format and encryption), `app/backupgit.py` (push with dulwich); backup role only; CLI `backup`, `restore`, `export-documents`,
   `test-restore`.
 - **Audit log:** command, actor, target id and the names of the given fields, never values (`commands.audit`).
 - **Questions in the page:** before a step that is confirmed or cannot be taken back use the shared

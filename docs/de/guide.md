@@ -418,7 +418,7 @@ Mit einem API-Token kann ein Skript oder ein KI-Agent Vereinsheim über die API 
 
 *Einstellungen › Sicherung* sehen nur Konten mit der Rolle **Sicherung**.
 
-**Was eine Sicherung enthält:** die ganze Datenbank (Mitglieder, Familien, Beiträge und Beitragsläufe, Zustimmungen, Einstellungen, das Logo, Verwaltungskonten, das Prüfprotokoll) und den Dateiordner (SEPA-Dateien und andere Unterlagen, die mit dem Datenschlüssel verschlüsselt bleiben). Sie enthält **nicht** den Datenschlüssel `VH_DATA_KEY` aus der `.env` des Servers: Ohne ihn sind IBANs und verschlüsselte Dateien einer Sicherung nicht lesbar. Eine Sicherungsdatei endet auf `.vhbak`.
+**Was eine Sicherung enthält:** die ganze Datenbank (Mitglieder, Familien, Beiträge und Beitragsläufe, Zustimmungen, Einstellungen, das Logo, Verwaltungskonten, das Prüfprotokoll) und den Dateiordner (SEPA-Dateien und andere Unterlagen, die mit dem Datenschlüssel verschlüsselt bleiben, auch in der unverschlüsselten Sicherung). Sie enthält **nicht** den Datenschlüssel `VH_DATA_KEY` aus der `.env` des Servers: Ohne ihn sind IBANs und verschlüsselte Dateien einer Sicherung nicht lesbar. Eine Sicherungsdatei endet auf `.vhbak`.
 
 **Zuerst: der Sicherungsschlüssel.** Unter *Sicherungsschlüssel* eine Passphrase setzen (mindestens 12 Zeichen) oder von Vereinsheim erzeugen lassen. Ohne sie entstehen keine Sicherungen. Aufschreiben und **außerhalb des Servers** aufbewahren – im Passwortmanager oder versiegelt beim Vorstand – **zusammen mit `VH_DATA_KEY`**. Zum Zurückspielen braucht man beide. Ein späterer Schlüsselwechsel verschlüsselt frühere Sicherungen nicht neu: den alten Schlüssel aufheben, solange es sie gibt.
 
@@ -430,7 +430,7 @@ Mit einem API-Token kann ein Skript oder ein KI-Agent Vereinsheim über die API 
 - Das Repository enthält genau die Sicherungen des Server-Ordners, als Dateien unter `backups/` (große in Teilen zu 50 MB). Jede Übertragung ersetzt den Zweig `vereinsheim-backup` durch einen neuen Commit, mit Absicht (entschieden: ohne Historie): Verschlüsselte Dateien lassen sich nicht gegeneinander komprimieren, eine vollständige Historie würde jede Nacht um eine ganze Sicherung wachsen. Den Zweig nicht gegen erzwungene Übertragungen (force push) schützen. Weil eine Übertragung ersetzt, was dort liegt, hält sie an, wenn der Zweig eine Übertragung enthält, die nicht von diesem Server stammt, oder wenn es viel weniger Sicherungen gibt als bei der letzten Übertragung; prüfen, dann *Zweig ersetzen*. *Verbindung prüfen* zeigt bei SSH den Fingerabdruck des Host-Schlüssels: mit dem vergleichen, den dein Git-Anbieter veröffentlicht.
 - **Ein Repository mit Historie:** Weil jede Übertragung den Zweig ersetzt, verschwinden endgültig gelöschte Mitglieder aus dem Repository, sobald ihre Sicherungen aus dem Ordner sind. Ein Repository mit älteren Commits (andere Zweige, eine Historie von früher oder Kopien aus einem anderen Werkzeug) behält sie: dieses Repository beim Git-Anbieter löschen, ein neues, leeres anlegen und erneut übertragen. Manche Anbieter heben ersetzte Commits eine Weile auf; auch dagegen hilft ein neues Repository.
 
-**Jetzt herunterladen:** *Verschlüsselte Sicherung herunterladen* bereitet im Hintergrund eine frische Sicherung vor und lädt sie dann herunter (sie bleibt nicht auf dem Server). Unter *Unverschlüsselte Downloads* gibt es, nach dem Häkchen „Verstanden“, eine **unverschlüsselte Sicherung** (`.tar.gz` mit Datenbank und Dateien) und einen **lesbaren Export**: eine CSV-Datei je Tabelle in einer Zip-Datei, IBANs im Klartext, ohne die Dateien (SEPA-Dateien, Unterlagen), zum Weiterverwenden in einer Tabellenkalkulation oder einem anderen Programm. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein Apostroph davor, damit eine Tabellenkalkulation sie nie als Formel ausführt. Beide Dateien sind nicht verschlüsselt; jeder Download steht im Prüfprotokoll. Ein vorbereiteter Download lässt sich einmal abholen; einer, der nicht abgeholt wird, ist nach einer Stunde weg.
+**Jetzt herunterladen:** *Verschlüsselte Sicherung herunterladen* bereitet im Hintergrund eine frische Sicherung vor und lädt sie dann herunter (sie bleibt nicht auf dem Server). Unter *Unverschlüsselte Downloads* gibt es, nach dem Häkchen „Verstanden“, eine **unverschlüsselte Sicherung** (`.tar.gz` mit Datenbank und Dateien; die Unterlagen darin bleiben mit `VH_DATA_KEY` verschlüsselt), die **Unterlagen** (ZIP) und einen **lesbaren Export**: eine CSV-Datei je Tabelle in einer Zip-Datei, IBANs im Klartext, ohne die Dateien (SEPA-Dateien, Unterlagen), zum Weiterverwenden in einer Tabellenkalkulation oder einem anderen Programm. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein Apostroph davor, damit eine Tabellenkalkulation sie nie als Formel ausführt. Die ZIP-Datei **Unterlagen** enthält alle Unterlagen des Vereins entschlüsselt: Anträge, Kündigungen, Belege, Protokolle, Spendenbestätigungen, Qualifikationen, SEPA-Dateien und Bilder, in einem Ordner je Jahr und Art (`2026/Barkasse/2026-03-12 Beleg 0012 Bälle.pdf`), dazu eine Liste `index.csv`. Sie öffnet sich ohne Vereinsheim und ohne Schlüssel; zurückspielen lässt sie sich nicht. Eine Datei, die sich nicht lesen lässt, nennen der Hinweis und die ZIP-Datei. Auf dem Server macht `docker compose exec app python -m app.cli export-documents /data/unterlagen.zip de` dieselbe ZIP-Datei; danach dort löschen. Keine dieser Dateien ist verschlüsselt; jeder Download steht im Prüfprotokoll. Ein vorbereiteter Download lässt sich einmal abholen; einer, der nicht abgeholt wird, ist nach einer Stunde weg.
 
 **Zurückspielen auf diesem Server:** *Zurückspielen* in der Liste, zur Bestätigung den Tag der Sicherung eingeben (und ihren Sicherungsschlüssel, falls sie mit einem früheren erstellt wurde). Vereinsheim prüft die Sicherung zuerst vollständig, sichert dann den aktuellen Stand (behalten, Art „vor dem Zurückspielen“) und ersetzt Datenbank und Dateien. Die Sicherungseinstellungen dieses Servers (Schlüssel, Zeitplan, Repository), die Einträge im Prüfprotokoll seit der Sicherung und deine eigene Anmeldung bleiben. Scheitert das Zurückspielen mittendrin, kommen die Dateien zurück an ihren Platz und die Meldung nennt die Sicherung des Stands davor. Eine Sicherung aus einem neueren Vereinsheim wird abgelehnt (erst aktualisieren), eine unverschlüsselte Datei spielt nur die Befehlszeile zurück.
 
@@ -464,6 +464,34 @@ while True:
     i += 1
     if last: break
 ```
+
+**Einzelne Unterlagen ohne Vereinsheim:** Die Unterlagen im Ordner `files` (Anträge, Belege, Protokolle, SEPA-Dateien, Bilder) sind mit `VH_DATA_KEY` verschlüsselt, auch in einer Sicherung, ob diese verschlüsselt ist oder nicht. Solange Vereinsheim läuft, ist *Unterlagen (ZIP)* oben der einfache Weg: entschlüsselt und mit lesbaren Namen. Ohne Vereinsheim entschlüsselt dieses Skript eine ausgepackte Sicherung (`tar -xzf backup.tar.gz`) oder eine Kopie des Datenordners; es fragt nach `VH_DATA_KEY` und nimmt die Namen aus der Datenbank:
+
+```python
+# decrypt_files.py: python decrypt_files.py <folder> <target folder>   (needs: pip install cryptography)
+import getpass, re, sqlite3, sys
+from pathlib import Path
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
+source, target = Path(sys.argv[1]), Path(sys.argv[2])
+keys = MultiFernet([Fernet(k.strip()) for k in getpass.getpass("VH_DATA_KEY: ").split(",") if k.strip()])
+database = next(p for p in (source / "db/vereinsheim.sqlite3", source / "vereinsheim.sqlite3") if p.is_file())
+for number, name, place, encrypted in sqlite3.connect(database).execute(
+        "SELECT id, name, location, encrypted FROM stored_file WHERE store = 'folder'"):
+    file = source / "files" / place
+    if not file.is_file():
+        print("missing:", place)
+        continue
+    try:
+        content = keys.decrypt(file.read_bytes()) if encrypted else file.read_bytes()
+    except InvalidToken:
+        sys.exit("VH_DATA_KEY does not fit")
+    safe = re.sub(r"[^\w.-]+", "_", name)
+    new = target / place[:4] / f"{number} {safe}"
+    new.parent.mkdir(parents=True, exist_ok=True)
+    new.write_bytes(content)
+```
+
+Jede Datei ist ein [Fernet](https://cryptography.io/en/latest/fernet/)-Token, ein offenes Format, das Bibliotheken vieler Sprachen lesen. Ohne `VH_DATA_KEY` kann sie niemand lesen, auch nicht mit dem Sicherungsschlüssel.
 
 ### Mein Konto
 

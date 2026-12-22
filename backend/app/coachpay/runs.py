@@ -567,7 +567,7 @@ def coachpay_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
         xml = sepa_transfer.pain001(message_id, sepa_transfer.Payer(name or look.name, account, bic, club_address),
                                     pay_on, transfers)
         label = core.period_label(run.period_start, run.period_end)
-        stored = filestore.store().save(s, f"coach-payments-{label}-{run.id}.xml", "application/xml", xml, True,
+        stored = filestore.store().save(s, f"coach-payments-{label}-{run.id}.xml", "application/xml", xml,
                                         f"cp_run:{run.id}")
         run.file_id, run.message_id = stored.id, message_id
     run.status, run.pay_on = "final", pay_on.isoformat()

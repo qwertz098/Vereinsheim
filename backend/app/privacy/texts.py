@@ -539,12 +539,12 @@ def _core(f: Facts, a: Answers, lang: str) -> list[str]:
     hosting = _l(lang,
                  f"**Betrieb und Datensicherung.** Wir nutzen die Vereinssoftware Vereinsheim. {where} Die Verwaltung "
                  "ist nur aus dem Vereinsnetz bzw. über ein VPN erreichbar; jeder Zugriff erfolgt mit eigenem Konto "
-                 "und Rolle, Änderungen werden ohne Inhalte protokolliert, IBANs und Kontonummern "
-                 f"verschlüsselt gespeichert (Art. 32 DSGVO).{backups}{pushed}",
+                 "und Rolle, Änderungen werden ohne Inhalte protokolliert, IBANs, Kontonummern und abgelegte "
+                 f"Dateien (z. B. Anträge, Belege, Bilder) verschlüsselt gespeichert (Art. 32 DSGVO).{backups}{pushed}",
                  f"**Operation and backups.** We use the club software Vereinsheim. {where} The administration can "
                  "be reached only from the club's network or through a VPN; everyone works with their own account and "
-                 "role, changes are logged without their contents, IBANs and account numbers are stored encrypted "
-                 f"(Art. 32 GDPR).{backups}{pushed}")
+                 "role, changes are logged without their contents, IBANs, account numbers and stored files (e.g. "
+                 f"applications, receipts, pictures) are stored encrypted (Art. 32 GDPR).{backups}{pushed}")
     return [members, consent, hosting, _online(f, lang)]
 
 

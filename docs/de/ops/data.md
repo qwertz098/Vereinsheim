@@ -12,7 +12,7 @@
 
 ## Der Datenschlüssel
 
-`VH_DATA_KEY` verschlüsselt IBANs, wartende Anmeldungen, gespeicherte Passwörter (Mailserver, WhatsApp-Token) und Dateien mit persönlichen Daten (Fernet). Ohne ihn startet die App nicht, außer im Entwicklungsmodus. Eine Kopie außerhalb des Servers aufbewahren, z. B. im Passwortmanager des Vereins, getrennt von den Sicherungen.
+`VH_DATA_KEY` verschlüsselt IBANs, wartende Anmeldungen, gespeicherte Passwörter (Mailserver, WhatsApp-Token) und jede gespeicherte Datei: Anträge, Belege, Protokolle, SEPA-Dateien, Bilder (Fernet). Namen, Anschriften und die übrigen Eingaben liegen unverschlüsselt in der Datenbank, und der Schlüssel liegt auf demselben Server. Die Verschlüsselung der Dateien schützt ein kopiertes Volume oder eine Sicherung, nicht einen übernommenen Server: Zusätzlich die Festplatte des Servers verschlüsseln (LUKS). Ohne ihn startet die App nicht, außer im Entwicklungsmodus. Eine Kopie außerhalb des Servers aufbewahren, z. B. im Passwortmanager des Vereins, getrennt von den Sicherungen.
 
 **Schlüssel wechseln:**
 

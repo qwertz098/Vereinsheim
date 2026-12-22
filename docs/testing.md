@@ -281,6 +281,9 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | The last board member keeps the role; the board may change its own roles | `test_roles::test_last_board_role_stays` |
 | Downloads as a background job in `<data>/.tmp`, fetched once | `test_backup::test_download_builds_without_holding_the_write_lock`, `test_downloads_plain_encrypted_and_export` |
 | Unencrypted downloads need "understood" on the server too | `test_backup::test_downloads_plain_encrypted_and_export` |
+| Every stored file is encrypted, pictures of the website too | `test_docexport::test_every_file_is_encrypted_pictures_too` |
+| All documents out readable: names, doubles, unreadable ones named, only the backup role, command line | `test_docexport` |
+| The guide's script reads documents without Vereinsheim | `test_docexport::test_the_guides_script_reads_the_documents_without_vereinsheim` |
 | Restore and test in the app only for encrypted files | `test_backup::test_unencrypted_files_are_restored_by_the_command_line_only` |
 | Manifest at most 1 MB; scrypt parameters bounded | `test_backup::test_scrypt_parameters_from_a_file_are_bounded`, `test_wrong_key_cut_off_and_tampered_files_are_refused` |
 | Restore keeps backup settings, newer audit entries and the own sign-in; puts files back on failure | `test_backup::test_restore_replaces_data_and_keeps_the_state_before`, `test_restore_failing_half_way_puts_the_files_back` |
@@ -912,7 +915,7 @@ All in `test_privacy.py`; browser: `frontend/e2e/app.spec.ts` ("privacy notice: 
 | 2 Own mail server assumed while mail goes through the SMTP provider | `test_2_own_mail_server_only_when_it_really_sends` |
 | 3 The relay of the own mail server was no recipient | `test_3_the_relay_of_the_own_mail_server_is_a_recipient` |
 | 4 No third countries claimed without asking | `test_4_third_countries_are_asked_for_every_recipient` |
-| 5 All bank details called encrypted | `test_5_only_ibans_and_account_numbers_are_called_encrypted` |
+| 5 All bank details called encrypted | `test_5_only_what_is_encrypted_is_called_so` |
 | 6, 7 Backups without a key, wrong counts, Git server hidden when pushed by hand | `test_6_7_backups_as_they_are_made` |
 | 8 WhatsApp always asserted, e-mail without an account | `test_8_channels_named_are_those_in_use` |
 | 9 Unsubscribe link and locked mailboxes are conditional | `test_9_unsubscribing_and_locked_mailboxes` |

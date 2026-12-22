@@ -1,0 +1,196 @@
+"""Every stored file is encrypted, and all documents can be taken out readable (app/docexport.py, app/filenames.py)."""
+
+import csv
+import io
+import re
+import sqlite3
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+from sqlalchemy import select
+
+from app import backup, cli, db, docexport, filenames, filestore
+from app.config import settings
+from app.models import AuditLog, StoredFile
+
+from .conftest import make_client
+from .sharing import stored_kinds
+from .test_backup import _download, keyed, no_job_left  # noqa: F401
+from .test_documents import accepted
+from .test_homepage import data_url, jpeg, ok, upload
+
+PDF = b"%PDF-1.7 a paper"
+PATH = "/api/v1/backup/downloads"
+GUIDES = Path(__file__).parents[2] / "docs"
+
+
+def stored(owner: str, name: str, data: bytes = PDF, **kw) -> int:
+    with db.session(write=True) as s:
+        return filestore.store().save(s, name, "application/pdf", data, owner, **kw).id
+
+
+def unpacked(content: bytes) -> dict[str, bytes]:
+    with zipfile.ZipFile(io.BytesIO(content)) as z:
+        assert z.testzip() is None
+        return {n: z.read(n) for n in z.namelist()}
+
+
+def names(files: dict[str, bytes]) -> list[str]:
+    return sorted(n for n in files if n not in ("index.csv", "README.txt"))
+
+
+def export(client, lang="en") -> dict[str, bytes]:
+    client.headers["Accept-Language"] = lang
+    try:
+        return unpacked(_download(client, "documents", understood=True).content)
+    finally:
+        del client.headers["Accept-Language"]
+
+
+def test_every_file_is_encrypted_pictures_too(admin):
+    admin.patch("/api/v1/club/modules", json={"homepage": True, "training": True})
+    photo = upload(admin)
+    ok(admin.post("/api/v1/training/exercises", json={"title": "Rolle", "picture": data_url(jpeg())}))
+    ok(admin.post("/api/v1/homepage/events", json={
+        "title": "Fest", "start_date": "2026-07-01", "attachment": data_url(PDF, "application/pdf"),
+        "attachment_name": "Plan.pdf"}))
+    with db.session() as s:
+        rows = list(s.scalars(select(StoredFile)))
+        assert {r.owner.partition(":")[0] for r in rows} == {"hp_photo", "tr_exercise", "hp_event"}
+        for r in rows:
+            raw = (settings().data_dir / "files" / r.location).read_bytes()
+            assert r.encrypted and raw.startswith(b"gAAAA"), r.owner
+    # and still served as they were
+    shown = admin.get(f"/api/v1/homepage/photos/{photo['id']}/file?size=large")
+    assert shown.status_code == 200 and shown.content.startswith(b"\xff\xd8")
+
+
+def test_documents_come_out_readable(keyed):  # noqa: F811
+    accepted(keyed)
+    first, second = stored("fee_run:99", "sepa.xml", b"<a/>"), stored("fee_run:98", "sepa.xml", b"<b/>")
+    stored("payment_file:1", "letters.pdf", temporary=True)  # a prepared download is no document
+    refused = keyed.post(PATH, json={"kind": "documents"})
+    assert refused.status_code == 400 and refused.json()["code"] == "backup_understood"
+    files = export(keyed, "de")
+    year = filenames_year()
+    application = next(n for n in files if n.startswith(f"{year}/Mitglieder/"))
+    assert re.fullmatch(r"\d{4}/Mitglieder/\d{4}-\d\d-\d\d Aufnahmeantrag Neu Mia 1\.pdf", application)
+    assert files[application].startswith(b"%PDF")
+    sepa = [n for n in names(files) if "/SEPA-Dateien/" in n]  # the same name twice: both are there
+    assert sorted(files[n] for n in sepa) == [b"<a/>", b"<b/>"] and first != second
+    assert len(names(files)) == 3
+    table = list(csv.DictReader(io.StringIO(files["index.csv"].decode("utf-8-sig")), delimiter=";"))
+    assert sorted(r["Datei"] for r in table) == names(files)
+    assert "NICHT verschlüsselt" in files["README.txt"].decode()
+    with db.session() as s:
+        assert "backup_download_documents" in {a.command for a in s.scalars(select(AuditLog))}
+    assert not list((settings().data_dir / ".tmp").iterdir())
+
+
+def filenames_year() -> str:
+    with db.session() as s:
+        return s.scalars(select(StoredFile.created_at)).first()[:4]
+
+
+def test_an_unreadable_file_is_named_and_keeps_nothing_back(keyed):  # noqa: F811
+    stored("asm_meeting:1", "good.pdf")
+    for name in ("gone.pdf", "broken.pdf", "swapped.pdf"):
+        stored("asm_meeting:1", name)
+    with db.session() as s:
+        at = {r.name: settings().data_dir / "files" / r.location for r in s.scalars(select(StoredFile))}
+    from app import crypto
+
+    at["gone.pdf"].unlink()
+    at["broken.pdf"].write_bytes(b"gAAAA nonsense")
+    at["swapped.pdf"].write_bytes(crypto.encrypt_bytes(b"something else"))
+    keyed.post(PATH, json={"kind": "documents", "understood": True})
+    job = backup.wait_for_job()
+    assert not job.ok and job.code == "docexport_unreadable" and job.args == ["1", "3"] and job.download
+    files = unpacked(keyed.get(f"{PATH}/{job.download}").content)
+    assert [Path(n).name for n in names(files)] == [f"{filenames_day()} good.pdf"]
+    note = files["README.txt"].decode()
+    assert all(n in note for n in ("gone.pdf", "broken.pdf", "swapped.pdf")) and "good.pdf" not in note
+
+
+def filenames_day() -> str:
+    with db.session() as s:
+        return s.scalars(select(StoredFile.created_at)).first()[:10]
+
+
+def test_only_the_backup_role_takes_documents_out(admin):
+    r = admin.post("/api/v1/admin-users", json={"login": "berta", "name": "B", "password": "long enough pass",
+                                                "roles": ["board"]})
+    assert r.status_code == 200, r.text
+    board = make_client()
+    board.post("/api/v1/auth/login", json={"login": "berta", "password": "long enough pass"})
+    board.headers["X-Vereinsheim"] = "1"
+    assert board.post(PATH, json={"kind": "documents", "understood": True}).status_code == 403
+
+
+def test_every_kind_has_a_folder_and_a_query_that_runs(admin):
+    assert set(filenames.FOLDERS) == set(filenames._QUERIES)
+    conn = sqlite3.connect(settings().db_path)
+    try:
+        for kind in [*filenames.FOLDERS, "unheard_of"]:  # nothing to be found: day and name of the file itself
+            row = filenames.Row(1, "2026/x", f"{kind}:7", "Scan.PDF", 1, "", True, "2026-05-04T10:00:00")
+            for lang in ("de", "en"):
+                folder = filenames.FOLDERS.get(kind, filenames.OTHER)[lang]
+                assert filenames.readable(conn, row, lang) == f"2026/{folder}/2026-05-04 Scan.pdf"
+    finally:
+        conn.close()
+
+
+def test_every_kind_of_stored_file_has_a_folder():
+    temporary = {"member_export", "fee_requests", "comp_download", "pc_download", "fac_download", "payment_file",
+                 "payment_import"}
+    assert stored_kinds() - temporary == set(filenames.FOLDERS)
+
+
+@pytest.mark.parametrize(("text", "name"), [("../../etc/passwd", ".. .. etc passwd"), ('a:b*?"<>|c', "a b c"),
+                                            ("Ende. ", "Ende"), ("x" * 300, "x" * 100)])
+def test_names_fit_every_system(text, name):
+    assert filenames.clean(text) == name
+
+
+def test_names_that_differ_only_in_case_stay_apart():
+    assert filenames.unique("2026/A/b.pdf", "7", {"2026/a/b.pdf"}) == "2026/A/b (7).pdf"
+    assert filenames.unique("2026/v1.0/b", "7", {"2026/v1.0/b"}) == "2026/v1.0/b (7)"
+
+
+def test_a_failed_export_leaves_nothing(admin, tmp_path, monkeypatch):
+    stored("asm_meeting:1", "a.pdf")
+
+    def broken(*_):
+        raise RuntimeError
+
+    monkeypatch.setattr(filenames, "readable", broken)
+    with pytest.raises(RuntimeError):
+        docexport.write(tmp_path / "x.zip", settings().db_path, settings().data_dir / "files", "en")
+    assert not (tmp_path / "x.zip").exists()
+
+
+def test_the_command_line_exports_too(admin, tmp_path, capsys):
+    stored("asm_meeting:1", "a.pdf")
+    out = tmp_path / "all.zip"
+    assert cli.main(["export-documents", str(out), "de"]) == 0
+    assert "1 files" in capsys.readouterr().out
+    assert out.stat().st_mode & 0o077 == 0  # only for its owner
+    assert any("/Versammlungen/" in n for n in unpacked(out.read_bytes()))
+    assert cli.main(["export-documents", str(out)]) == 1  # never over a file that is there
+
+
+@pytest.mark.parametrize("guide", ["guide.md", "de/guide.md"])
+def test_the_guides_script_reads_the_documents_without_vereinsheim(admin, tmp_path, guide):
+    text = (GUIDES / guide).read_text()
+    script = tmp_path / "decrypt_files.py"
+    script.write_text(text[text.index("# decrypt_files.py"):].partition("\n```")[0])
+    stored("asm_meeting:1", "Protokoll.pdf")
+    run = subprocess.run(  # noqa: S603 - our own script; getpass reads standard input when there is no terminal
+        [sys.executable, "-W", "ignore", str(script), str(settings().data_dir), str(tmp_path / "out")],
+        input=",".join(settings().data_keys) + "\n", capture_output=True, text=True, timeout=60, start_new_session=True)
+    assert run.returncode == 0, run.stderr
+    found = [p for p in (tmp_path / "out").rglob("*") if p.is_file()]
+    assert [p.name for p in found] == ["1 Protokoll.pdf"] and found[0].read_bytes() == PDF

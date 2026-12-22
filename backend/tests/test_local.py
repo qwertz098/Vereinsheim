@@ -248,7 +248,7 @@ def test_a_restore_cut_off_between_files_and_database_is_put_right(window, copie
     """Review 4: the file folder that has what the database names wins; `copied`: the database came through."""
     data = config.settings().data_dir
     with db.session(write=True) as s:
-        row = filestore.store().save(s, "a.pdf", "application/pdf", b"x", encrypt=False, owner="test")
+        row = filestore.store().save(s, "a.pdf", "application/pdf", b"x", owner="test")
     files, before = data / "files", data / ".files-before-restore-1"
     if copied:
         (before / "2020").mkdir(parents=True)
@@ -356,7 +356,7 @@ def test_stored_paths_are_the_same_on_every_system(window, monkeypatch):
     monkeypatch.setattr(filestore.FolderStore, "_write", lambda *a: None)
     store = filestore.FolderStore(PureWindowsPath("C:/club/files"))
     with db.session(write=True) as s:
-        row = store.save(s, "a.pdf", "application/pdf", b"x", encrypt=False, owner="test")
+        row = store.save(s, "a.pdf", "application/pdf", b"x", owner="test")
         assert re.fullmatch(r"\d{4}/[0-9a-f]{32}-a\.pdf", row.location)
         s.info.clear()
         s.rollback()
