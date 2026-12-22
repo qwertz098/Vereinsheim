@@ -4,12 +4,14 @@ import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
 import { can } from "../session";
+import { look } from "../theme";
 
 import AccountSettings from "./settings/AccountSettings.vue";
 import AdminUsers from "./settings/AdminUsers.vue";
 import ApiReference from "./settings/ApiReference.vue";
 import ApiTokens from "./settings/ApiTokens.vue";
 import BackupSettings from "./settings/BackupSettings.vue";
+import LocalSettings from "./settings/LocalSettings.vue";
 import LetterheadSettings from "./settings/LetterheadSettings.vue";
 import LookSettings from "./settings/LookSettings.vue";
 import ModuleSettings from "./settings/ModuleSettings.vue";
@@ -33,6 +35,7 @@ const tabs = {
   tokens: ApiTokens,
   api: ApiReference,
   account: AccountSettings,
+  local: LocalSettings,
 } as const;
 type Tab = keyof typeof tabs;
 // what each tab needs (backend app/roles.py); the others are for every account
@@ -47,11 +50,15 @@ const needs: Partial<Record<Tab, string>> = {
   admins: "club",
   backup: "backup",
 };
-const shown = computed(() => (Object.keys(tabs) as Tab[]).filter((name) => can(needs[name] ?? "any")));
+// the desktop app has one account with every right: its page takes the place of accounts, passwords and tokens
+const SERVER_TABS: Tab[] = ["admins", "tokens", "api", "account"];
+const shown = computed(() =>
+  (Object.keys(tabs) as Tab[]).filter((name) => can(needs[name] ?? "any") && (look.local ? !SERVER_TABS.includes(name) : name !== "local")),
+);
 const tab = computed<Tab>(() => {
   const value = route.params.tab;
   if (typeof value === "string" && shown.value.includes(value as Tab)) return value as Tab;
-  return shown.value[0] ?? "account";
+  return shown.value[0] ?? (look.local ? "local" : "account");
 });
 </script>
 

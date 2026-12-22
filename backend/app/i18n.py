@@ -37,6 +37,12 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Too many failed attempts. Please try again in {0} minutes.",
         "de": "Zu viele Fehlversuche. Bitte in {0} Minuten erneut versuchen.",
     },
+    "needs_server": {
+        "en": "Not in the app on one computer: nobody could open this link from outside. It needs Vereinsheim on a "
+              "server.",
+        "de": "Nicht in der App auf einem einzelnen Rechner: Den Link könnte von außen niemand öffnen. Dafür braucht "
+              "es Vereinsheim auf einem Server.",
+    },
     "csrf": {
         "en": "Request refused. Reload the page and try again.",
         "de": "Anfrage abgelehnt. Seite neu laden und erneut versuchen.",

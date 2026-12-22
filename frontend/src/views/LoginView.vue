@@ -43,7 +43,7 @@ async function submit(): Promise<void> {
   mismatch.value = state.value === "setup" && password.value !== repeat.value;
   if (mismatch.value) return;
   await run(() =>
-    state.value === "setup" ? setUp(login.value, name.value, password.value) : signIn(login.value, password.value),
+    state.value === "setup" ? setUp(login.value, name.value, password.value) : signIn(look.local ? "local" : login.value, password.value),
   );
   if (!error.value) await goOn();
 }
@@ -66,7 +66,7 @@ async function submit(): Promise<void> {
         </template>
         <template v-else-if="state !== 'loading'">
           <p v-if="state === 'setup'" class="note">{{ t("login.setupIntro") }}</p>
-          <label class="field">
+          <label v-if="!look.local" class="field">
             <span>{{ t("login.login") }}</span>
             <input v-model="login" autocomplete="username" required autofocus maxlength="200" />
           </label>
@@ -88,6 +88,7 @@ async function submit(): Promise<void> {
             <span>{{ t("common.repeatPassword") }}</span>
             <input v-model="repeat" type="password" autocomplete="new-password" required />
           </label>
+          <p v-if="look.local" class="muted">{{ t("login.localForgot") }}</p>
           <p v-if="mismatch" class="note error" role="alert">{{ t("common.passwordsDiffer") }}</p>
           <ErrorNote :error="error" />
           <button class="primary" type="submit" :disabled="busy">

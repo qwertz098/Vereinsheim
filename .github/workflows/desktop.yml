@@ -1,0 +1,61 @@
+# The installers of the desktop app (desktop/), by hand only: Actions › Desktop app › Run workflow. They are kept as
+# files of the run and published nowhere. The Windows job starts the bundled server and runs the tests of the desktop
+# part there, because nothing else here runs on Windows.
+#
+# Unsigned: Windows asks once ("Unknown publisher"). To sign, add a certificate (tauri.conf.json, bundle.windows).
+name: Desktop app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, bundle: nsis, file: nsis/*.exe }
+          - { os: ubuntu-latest, bundle: deb, file: deb/*.deb }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      # setup-uv has no moving major tag since v8 (decisions 2026-12-21): the newest release, bumped by hand
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Libraries of the window (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev
+      - name: Tests of the desktop part
+        run: |
+          rustup update stable && rustup default stable
+          (cd backend && uv sync --frozen && uv run pytest -q tests/test_local.py tests/test_backup.py)
+      - name: Web app
+        run: cd frontend && npm ci && npm run build
+      - name: Server
+        run: python3 desktop/scripts/build_server.py || python desktop/scripts/build_server.py
+      - name: The bundled server starts and ends with its input
+        run: |
+          py=desktop/src-tauri/server/python/bin/python3
+          [ -x "$py" ] || py=desktop/src-tauri/server/python/python.exe
+          py=$PWD/$py
+          cd desktop/src-tauri/server
+          (sleep 45) | "$py" -m app.desktop --data "$RUNNER_TEMP/club" --web web | tee "$RUNNER_TEMP/said"
+          grep -q '"state": "ready"' "$RUNNER_TEMP/said"
+      - name: Window and installer
+        run: |
+          (cd desktop/src-tauri && cargo test --locked)
+          cd desktop && npm ci && npx tauri build --bundles ${{ matrix.bundle }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vereinsheim-${{ matrix.bundle }}
+          path: desktop/src-tauri/target/release/bundle/${{ matrix.file }}
+          if-no-files-found: error

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Vereinsheim",
+  "mainBinaryName": "vereinsheim",
+  "version": "0.1.0",
+  "identifier": "io.github.qwertz098.vereinsheim",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'",
+      "capabilities": []
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "deb"],
+    "publisher": "Kristian Krause",
+    "copyright": "Copyright Kristian Krause. AGPL-3.0-or-later.",
+    "license": "AGPL-3.0-or-later",
+    "licenseFile": "../../LICENSE",
+    "category": "Business",
+    "shortDescription": "Club management on one computer",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": {
+      "../../LICENSE": "LICENSE",
+      "server/": "server/"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["German", "English"],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

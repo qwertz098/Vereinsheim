@@ -48,6 +48,7 @@ def load_commands() -> None:
     from . import exports as _exports  # noqa: F401
     from . import feeruns as _feeruns  # noqa: F401
     from . import letterhead as _letterhead  # noqa: F401
+    from . import local as _local  # noqa: F401
     from . import mailcommands as _mailcommands  # noqa: F401
     from . import member_import as _member_import  # noqa: F401
     from . import members as _members  # noqa: F401
@@ -167,7 +168,7 @@ def create_app() -> FastAPI:
             # stop sending at the next recipient and wait, so nothing is sent twice by a second process starting
             await asyncio.to_thread(worker.shutdown)
 
-    if not cfg.demo:  # the demo has no mail server to keep in step
+    if not (cfg.demo or cfg.local):  # they have no mail server to keep in step
         from .mailserver import start_background
 
         start_background()
@@ -181,10 +182,14 @@ def create_app() -> FastAPI:
         from .demogate import DemoGate
 
         app.add_middleware(DemoGate, max_body=cfg.demo_max_body, max_data_bytes=cfg.demo_max_data_mb * 1_000_000)
+    if cfg.local:
+        app.add_middleware(LocalHost)
     app.add_middleware(SecurityHeaders)
 
     api.install_error_handlers(app)
     app.include_router(api.auth_router())
+    if cfg.local:
+        app.include_router(api.local_router())
     app.include_router(api.command_router())
 
     @app.get("/health", include_in_schema=False)
@@ -294,6 +299,22 @@ class SecurityHeaders:
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
+
+
+class LocalHost:
+    """The desktop app answers only under its own address. A web page whose name was pointed at 127.0.0.1 (DNS
+    rebinding) sends another host name and gets nothing."""
+
+    HOSTS = ("127.0.0.1", "localhost")
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and Request(scope).headers.get("host", "").rsplit(":", 1)[0] not in self.HOSTS:
+            await NOT_FOUND()(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
 
 
 def NOT_FOUND() -> JSONResponse:  # noqa: N802 - reads like the constant answer it is

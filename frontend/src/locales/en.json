@@ -69,7 +69,8 @@
     "unreachable": "The administration can only be reached through the club's VPN (WireGuard) or the local network, at its own address.",
     "adminAt": "The administration is at:",
     "setupIntro": "Welcome! Create the first administrator. More can be added later under Settings › Administrators.",
-    "setupSubmit": "Create and sign in"
+    "setupSubmit": "Create and sign in",
+    "localForgot": "Forgotten? The guide says how to get in again: “On one computer without a server”."
   },
   "settings": {
     "tabs": {
@@ -84,7 +85,8 @@
       "texts": "Texts",
       "letterhead": "Letterhead",
       "terms": "Terms",
-      "privacy": "Privacy notice"
+      "privacy": "Privacy notice",
+      "local": "Password and data"
     },
     "look": {
       "intro": "Name, colours and logo appear on the sign-up portal, the attendance lists, in e-mails and on the website.",
@@ -141,7 +143,8 @@
       "otherDevices": "A new password ends your sign-ins on other devices."
     },
     "modules": {
-      "intro": "Switch off what your club does not use. Its data stays and is back when you switch it on again."
+      "intro": "Switch off what your club does not use. Its data stays and is back when you switch it on again.",
+      "serverOnly": "The sign-up portal, the website and the club's own mail server need Vereinsheim on a server that others reach. A backup of this app can be restored there later."
     },
     "api": {
       "intro": "Every function of Vereinsheim is a command with its own address. Scripts and AI agents read the full description from",
@@ -269,6 +272,21 @@
       "askNew": "Only new sign-ups",
       "askAll": "Also ask existing members",
       "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. Publishing sends nothing. Otherwise nobody is open and earlier agreements stay valid."
+    },
+    "local": {
+      "intro": "This app runs on this computer only. Nothing goes to the internet unless you send it, for example an e-mail.",
+      "password": "Password",
+      "isOff": "The app opens without a password. Everybody who uses this computer under your account sees all member data.",
+      "isOn": "The app asks for the password when it opens.",
+      "current": "Current password",
+      "new": "New password",
+      "turnOn": "Switch password on",
+      "change": "Change password",
+      "turnOff": "Switch password off",
+      "folder": "Where the data is",
+      "folderText": "Everything is stored in this folder. The file data.key in it is needed to read the bank data.",
+      "backupText": "If the computer breaks, only a backup helps. Choose a folder on a USB stick or network drive in the menu Vereinsheim › Backup folder, and set a backup key.",
+      "openBackup": "To the backups"
     }
   },
   "errors": {

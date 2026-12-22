@@ -5,6 +5,8 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
+import { look } from "../../theme";
+
 import CoachLinksTab from "./CoachLinksTab.vue";
 import MonthTab from "./MonthTab.vue";
 import PlanTab from "./PlanTab.vue";
@@ -15,9 +17,11 @@ const { t } = useI18n();
 const route = useRoute();
 const all = { month: MonthTab, plan: PlanTab, links: CoachLinksTab, statistics: StatsTab, settings: SettingsTab } as const;
 type Tab = keyof typeof all;
+// the desktop app makes no links: nobody could open them from outside
+const names = computed(() => (Object.keys(all) as Tab[]).filter((n) => n !== "links" || !look.local));
 const tab = computed<Tab>(() => {
   const value = route.params.tab;
-  return typeof value === "string" && value in all ? (value as Tab) : "month";
+  return typeof value === "string" && names.value.includes(value as Tab) ? (value as Tab) : "month";
 });
 </script>
 
@@ -25,7 +29,7 @@ const tab = computed<Tab>(() => {
   <h1>{{ t("nav.attendance") }}</h1>
   <nav class="tabs" :aria-label="t('nav.attendance')">
     <RouterLink
-      v-for="name in Object.keys(all) as Tab[]"
+      v-for="name in names"
       :key="name"
       :to="{ name: 'attendance', params: { tab: name } }"
       :aria-current="tab === name ? 'page' : undefined"

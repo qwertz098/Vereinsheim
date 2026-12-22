@@ -69,7 +69,8 @@
     "unreachable": "Die Verwaltung ist nur über das VPN des Vereins (WireGuard) oder das lokale Netz erreichbar, unter ihrer eigenen Adresse.",
     "adminAt": "Die Verwaltung ist erreichbar unter:",
     "setupIntro": "Willkommen! Lege den ersten Verwaltungsnutzer an. Weitere kommen später unter Einstellungen › Verwaltungsnutzer dazu.",
-    "setupSubmit": "Anlegen und anmelden"
+    "setupSubmit": "Anlegen und anmelden",
+    "localForgot": "Vergessen? Wie du wieder hineinkommst, steht in der Anleitung unter „Auf einem Rechner ohne Server“."
   },
   "settings": {
     "tabs": {
@@ -84,7 +85,8 @@
       "texts": "Texte",
       "letterhead": "Briefkopf",
       "terms": "Bedingungen",
-      "privacy": "Datenschutzerklärung"
+      "privacy": "Datenschutzerklärung",
+      "local": "Passwort und Daten"
     },
     "look": {
       "intro": "Name, Farben und Logo erscheinen im Aufnahmeportal, in den Anwesenheitslisten, in E-Mails und auf der Homepage.",
@@ -141,7 +143,8 @@
       "otherDevices": "Ein neues Passwort beendet deine Anmeldungen auf anderen Geräten."
     },
     "modules": {
-      "intro": "Schalte aus, was dein Verein nicht nutzt. Die Daten bleiben und sind beim Einschalten wieder da."
+      "intro": "Schalte aus, was dein Verein nicht nutzt. Die Daten bleiben und sind beim Einschalten wieder da.",
+      "serverOnly": "Anmeldeportal, Homepage und eigener Mailserver brauchen Vereinsheim auf einem Server, den andere erreichen. Eine Sicherung dieser App lässt sich dort später wiederherstellen."
     },
     "api": {
       "intro": "Jede Funktion von Vereinsheim ist ein Befehl mit eigener Adresse. Skripte und KI-Agenten lesen die vollständige Beschreibung aus",
@@ -269,6 +272,21 @@
       "askNew": "Nur neue Anmeldungen",
       "askAll": "Auch bestehende Mitglieder fragen",
       "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Das Veröffentlichen verschickt nichts. Sonst ist niemand offen, frühere Zustimmungen gelten weiter."
+    },
+    "local": {
+      "intro": "Diese App läuft nur auf diesem Rechner. Ins Internet geht nichts, außer du verschickst es, zum Beispiel eine E-Mail.",
+      "password": "Passwort",
+      "isOff": "Die App öffnet ohne Passwort. Wer diesen Rechner unter deinem Konto benutzt, sieht alle Mitgliederdaten.",
+      "isOn": "Die App fragt beim Öffnen nach dem Passwort.",
+      "current": "Aktuelles Passwort",
+      "new": "Neues Passwort",
+      "turnOn": "Passwort einschalten",
+      "change": "Passwort ändern",
+      "turnOff": "Passwort ausschalten",
+      "folder": "Wo die Daten liegen",
+      "folderText": "Alles liegt in diesem Ordner. Die Datei data.key darin wird gebraucht, um die Bankdaten zu lesen.",
+      "backupText": "Geht der Rechner kaputt, hilft nur eine Sicherung. Wähle im Menü Vereinsheim › Sicherungsordner einen Ordner auf einem USB-Stick oder Netzlaufwerk und lege einen Sicherungsschlüssel fest.",
+      "openBackup": "Zu den Sicherungen"
     }
   },
   "errors": {

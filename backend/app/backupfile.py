@@ -229,6 +229,9 @@ class Manifest:
     schema_version: int
     created_at: str
     data_key_probe: str = ""  # a Fernet token of a fixed text: tells at restore whether VH_DATA_KEY fits
+    # the data key(s) themselves, comma-separated: only in encrypted backups of the desktop app, whose user has no
+    # .env to keep them in (backup.write_backup)
+    data_key: str = ""
     parts: list[Part] = field(default_factory=list)
     missing_files: list[str] = field(default_factory=list)
 
@@ -236,6 +239,7 @@ class Manifest:
         return json.dumps({"format": FORMAT, "format_version": FORMAT_VERSION, "app_version": self.app_version,
                            "schema_version": self.schema_version, "created_at": self.created_at,
                            "data_key_probe": self.data_key_probe,
+                           **({"data_key": self.data_key} if self.data_key else {}),
                            "parts": [p.__dict__ for p in self.parts], "missing_files": self.missing_files},
                           indent=1).encode()
 
@@ -249,6 +253,7 @@ class Manifest:
                 raise BackupFileError("backup_too_new")
             return cls(app_version=str(data["app_version"]), schema_version=int(data["schema_version"]),
                        created_at=str(data["created_at"]), data_key_probe=str(data.get("data_key_probe", "")),
+                       data_key=str(data.get("data_key", "")),
                        parts=[Part(str(p["path"]), int(p["size"]), str(p["sha256"])) for p in data["parts"]],
                        missing_files=[str(x) for x in data.get("missing_files", [])])
         except (ValueError, KeyError, TypeError) as exc:

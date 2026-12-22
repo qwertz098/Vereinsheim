@@ -11,6 +11,7 @@ How Vereinsheim runs on a server: what it needs, how it is installed and set up,
 - [Data, keys and backups](data.md) – what to keep safe, the data key, passwords.
 - [Mail server](mail.md) – sending e-mail.
 - [Public demo](demo.md) – the invented demo club, open to everyone, reset every night.
+- [On one computer without a server](desktop.md) – the desktop program for clubs with one computer.
 
 ## At a glance
 

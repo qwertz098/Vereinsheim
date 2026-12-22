@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from .auth import THROTTLE, token_hash
 from .commands import CommandError
+from .config import settings
 from .models import PersonalLink, utcnow
 from .schemas import In
 
@@ -43,6 +44,8 @@ class Made:
 def make(s: Session, kind: str, *, member_id: int | None = None, group_id: int | None = None, label: str = "",
          days: int | None = None, expires_at: str | None = None, single_use: bool = True) -> Made:
     """A new link; it ends `days` from now, or at `expires_at` (a stored UTC timestamp)."""
+    if settings().local:  # the desktop app: nobody outside could open it
+        raise CommandError("needs_server", 409)
     token = secrets.token_urlsafe(32)
     expires = (datetime.now(UTC) + timedelta(days=days)).replace(microsecond=0).isoformat() if days else expires_at
     link = PersonalLink(kind=kind, token_hash=token_hash(token), member_id=member_id, group_id=group_id, label=label,

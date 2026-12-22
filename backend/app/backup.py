@@ -45,7 +45,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
-from . import __version__, backupfile, backupgit, crypto, db, filestore, migrations, sheets
+from . import __version__, backupfile, backupgit, crypto, db, filestore, keyrotation, localdata, migrations, sheets
 from . import settings as club_settings
 from .backupfile import BackupFileError
 from .commands import CommandError, Context, FileResult, NotFound, audit, command
@@ -453,11 +453,13 @@ def _probe() -> str:
     return crypto.encrypt(PROBE)
 
 
-def probe_fits(token: str) -> bool | None:
+def probe_fits(token: str, own_keys: str = "") -> bool | None:
+    """Whether the data key fits a backup; `own_keys`: the keys the backup brings itself (Manifest.data_key)."""
     if not token:
         return None
     try:
-        return crypto.decrypt(token) == PROBE
+        with crypto.extra_keys(tuple(k for k in own_keys.split(",") if k)):
+            return crypto.decrypt(token) == PROBE
     except crypto.InvalidToken:
         return False
 
@@ -476,7 +478,8 @@ def write_backup(out_path: Path, passphrase: str | None, progress: Callable[[str
         version, _ = backupfile.check_database(snap)
         files_root = cfg.data_dir / "files"
         manifest = backupfile.Manifest(app_version=__version__, schema_version=version, created_at=utcnow(),
-                                       data_key_probe=_probe(), missing_files=_missing_files(snap, files_root))
+                                       data_key_probe=_probe(), missing_files=_missing_files(snap, files_root),
+                                       data_key=",".join(cfg.data_keys) if cfg.local and passphrase else "")
         total = snap.stat().st_size + _tree_size(files_root)
         report = progress("files", total) if progress else None
         with backupfile.private_file(out_path) as raw:
@@ -573,7 +576,7 @@ def test_restore(path: Path, passphrase: str | None, require_encrypted: bool = T
             return _result("backup_too_new", ok=False)
         if migrations.gaps(scratch / backupfile.DB_NAME):
             return _result("backup_too_old", ok=False)
-        if probe_fits(manifest.data_key_probe) is False:
+        if probe_fits(manifest.data_key_probe, manifest.data_key) is False:
             return _result("backup_test_key_mismatch", ok=False)
         if manifest.missing_files:
             return _result("backup_test_missing_files", len(manifest.missing_files), ok=False)
@@ -689,6 +692,14 @@ def _carry_over(live: Path, new: Path, since: str, keep_session: str | None) -> 
                 if found:
                     user = dst.execute("SELECT id FROM admin_user WHERE login = ? AND disabled = 0",
                                        (found[2],)).fetchone()
+                    if user is None and not dst.execute(
+                            "SELECT 1 FROM admin_user WHERE disabled = 0 AND password_hash <> ?",
+                            (localdata.NO_PASSWORD,)).fetchone():
+                        # a backup of the desktop app has no account anybody can sign in with: keep the acting one
+                        row = src.execute("SELECT login, name, email, password_hash, language, roles, created_at "
+                                          "FROM admin_user WHERE login = ?", (found[2],)).fetchone()
+                        user = (dst.execute("INSERT INTO admin_user (login, name, email, password_hash, language, "
+                                            "roles, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", row).lastrowid,)
                     if user:
                         dst.execute("DELETE FROM admin_session WHERE token_hash = ?", (keep_session,))
                         dst.execute("INSERT INTO admin_session (token_hash, user_id, created_at, expires_at) "
@@ -754,9 +765,26 @@ def restore(path: Path, passphrase: str | None, before_passphrase: str | None, *
             raise CommandError("backup_restore_failed", 500, before or "–") from exc
         shutil.rmtree(old, ignore_errors=True)
         db.open_db(cfg.db_path)  # a fresh engine on the restored file
-        return Restored(manifest, probe_fits(manifest.data_key_probe), before, kept)
+        return Restored(manifest, _adopt_key(manifest), before, kept)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
+
+
+def _adopt_key(manifest: backupfile.Manifest) -> bool | None:
+    """A backup of the desktop app brings its data key. Another desktop keeps it beside its own; a server, whose keys
+    are in .env, encrypts the restored data with its own key instead. Returns whether the bank data can be read now
+    (None: the backup does not say)."""
+    fits = probe_fits(manifest.data_key_probe)
+    if fits is not False or not probe_fits(manifest.data_key_probe, manifest.data_key):
+        return fits
+    keys = tuple(k for k in manifest.data_key.split(",") if k)
+    if settings().local:
+        localdata.add_keys(settings().data_dir, keys)
+        settings.cache_clear()
+    else:
+        with crypto.extra_keys(keys):
+            keyrotation.rotate()
+    return True
 
 
 def _copy_db(source: Path, target: Path) -> None:

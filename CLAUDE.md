@@ -142,6 +142,16 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   after the activity ends (`archive.on_daily`); the lead check hooks into `members.LEAD_HOOKS`; reminders through
   `messages.MAIL_BUILDERS` (and `MAIL_FOOTERS`) once per item (`qual_reminder`); licences beside the coach payments via
   `coachpay.core.PERSON_LABELS`; coaches see their own on the link (`coach.py`).
+- **Desktop app:** one computer, no Docker (`VH_LOCAL`, set only by the app itself). `desktop/` is the Tauri window
+  (`src-tauri/src/main.rs` window, menu, links, downloads; `server.rs` the child process), `backend/app/desktop.py`
+  the process it starts (JSON lines on stdout, ends when stdin closes), `local.py` who gets in (one-time ticket,
+  optional password, the one account "local" with every right), `localdata.py` the files `data.key` and
+  `password.json`. `modules.SERVER_ONLY` are always off and `links.make` refuses (`needs_server`); the web app hides
+  them with `look.local`: a new feature that hands out a link or needs a public address does the same. Its encrypted
+  backups hold the data key (`Manifest.data_key`, `backup._adopt_key`). `desktop/scripts/build_server.py` bundles
+  Python, app and web app; installers by hand (`.github/workflows/desktop.yml`). Rust licences: `scripts/check_crates.py`.
+- **Key rotation:** `app/keyrotation.py` finds encrypted values by the name `*_enc` (columns and stored settings): name
+  new ones so.
 - **Asking first:** one way for every step that deletes or cannot be taken back: the question in the page with
   `frontend/src/components/DeleteButton.vue` (a button that asks; `tone` for steps that are not red) or `ConfirmBox.vue`
   (asked in the middle of a step, or with more in its slot). It says what is lost. No `confirm()`, `alert()`,

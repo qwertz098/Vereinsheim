@@ -12,6 +12,10 @@ Built to run on your own server with Docker. The administration area with bank d
 
 Version 1 is being built. Done so far: sign-in for administrators with a first-run page, API tokens, the club's look (name, colours, logo), optional modules, members with contacts and encrypted bank data, families, optional departments and groups with contact persons, fees with fee runs and SEPA direct debit files (pain.008), the sign-up portal and versioned consents, English and German. The full plan (in German) is in [docs/PLAN.md](docs/PLAN.md), decisions in [docs/decisions.md](docs/decisions.md). The project follows the conventions in [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen).
 
+## One computer, no server
+
+For a small club with one computer there is a desktop app: an installer for Windows (and a .deb for Linux) with everything inside, no Docker. One person uses it with every right; what others would open from outside (sign-up portal, website, personal links) is left out. See [docs/ops/desktop.md](docs/ops/desktop.md).
+
 ## Quick start (Windows)
 
 Needs Git for Windows and Docker Desktop. Put `start.bat` in an empty folder and double-click it: it fetches the code, creates `.env` with a fresh data key, builds and starts everything and opens the administration at <https://localhost:8443/admin> (the browser asks once about Caddy's local certificate). On the first visit the page asks for the first administrator's username and password.

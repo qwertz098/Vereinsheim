@@ -50,6 +50,19 @@ echo "== docs"
 )
 rm -rf "$tmp"
 
+echo "== desktop"
+if command -v cargo >/dev/null; then
+  python3 scripts/check_crates.py
+  # the window needs WebKitGTK to compile on Linux (docs/ops/desktop.md)
+  if pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
+    (cd desktop/src-tauri && cargo test --locked --quiet && cargo clippy --locked --quiet -- -D warnings)
+  else
+    echo "WebKitGTK is missing: the window's own tests are skipped"
+  fi
+else
+  echo "no cargo: the desktop window is not checked"
+fi
+
 echo "== frontend"
 (
   cd frontend

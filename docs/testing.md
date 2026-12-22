@@ -20,7 +20,8 @@ browser, else `/usr/bin/google-chrome` (Linux, GitHub's runners), else Playwrigh
 macOS). They start the server themselves (`frontend/e2e/global-setup.ts`: uvicorn on a free port, a throwaway data
 folder, the built web app from `frontend/dist`).
 
-On GitHub, `.github/workflows/image.yml` runs `./ci.sh` on every push to `claude/v1` and `main` before it builds the
+`./ci.sh` also checks the desktop window (`desktop/src-tauri`, `cargo test` and `clippy`) where cargo and WebKitGTK are
+installed; the server side of the desktop app is in `test_local.py`. On GitHub, `.github/workflows/image.yml` runs `./ci.sh` on every push to `claude/v1` and `main` before it builds the
 image; nothing else runs by itself.
 
 ## How they are organised
@@ -1323,3 +1324,13 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | d 1 A database without a trigger, an index or a CHECK of this version passed as complete | `test_backup::test_final_d1_a_database_without_a_guard_is_refused` |
 | d 2 The demo's seed test failed when it was the first of its process | `test_demo::test_seed_works_on_any_day`, also alone (`-n 0 -k any_day`) |
 | Found by the full run: a new key opened before the page had its settings started without the usual deposit | browser "halls: what is there can be changed …" (slow answer) |
+
+### Desktop app (2026-12-22)
+
+| What | Test |
+|---|---|
+| One-time ticket, every right, CSRF header, another host name, password on/changed/off/forgotten, no links and no server modules | `test_local.py` |
+| The data key: made once, never replaced, only in encrypted desktop backups; new computer; server with its own key | `test_local.py` |
+| The process: says where it listens, one per data folder, ends with its input, says why it cannot start | `test_local.py` ("the process") |
+| Which pages open inside, downloads never replace a file, the child process ends | `cargo test` in `desktop/src-tauri` |
+| `rotate-key` missed the coach payments' accounts and the mail server's secrets | `test_local::test_rotation_reaches_every_encrypted_column` |

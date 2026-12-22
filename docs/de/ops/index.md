@@ -11,6 +11,7 @@ Wie Vereinsheim auf einem Server läuft: was es braucht, wie es eingerichtet wir
 - [Daten, Schlüssel und Sicherungen](data.md) – was sicher aufbewahrt werden muss, der Datenschlüssel, Passwörter.
 - [Mailserver](mail.md) – E-Mails versenden.
 - [Öffentliche Demo](demo.md) – der erfundene Demo-Verein, offen für alle, jede Nacht zurückgesetzt.
+- [Auf einem Rechner ohne Server](desktop.md) – das Desktop-Programm für Vereine mit nur einem Rechner.
 
 ## Auf einen Blick
 
