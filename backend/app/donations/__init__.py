@@ -3,7 +3,7 @@ donors (members or external), donations of money, in kind and expense waivers (A
 (Zuwendungsbestätigungen) after the official German samples: single, collective per year, numbered, stored,
 duplicates and cancellations; donations booked from a bank statement's row.
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `core.py`: settings with the club's tax status, how long a notice allows receipts, donors, numbering, retention
 - `words.py`: amounts in German words; `forms.py`: the receipts as PDF (texts in `messages.FORM`)
 - `admin.py`: settings, donors, donations; `receipts.py`: receipts; `bank.py`: donations from bank rows

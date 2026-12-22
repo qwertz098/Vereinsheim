@@ -295,6 +295,42 @@ test("the coach's link on the phone: enter attendance, address book, message, st
   await phone.close();
 });
 
+test("a missing consent in the coach's list: asked in person, ticks stay", async ({ admin, api, browser }) => {
+  void admin;
+  const group = await api<{ id: number }>("POST", "/groups", { name: "Consent-Test" });
+  const join = (first: string, role: string, more: object = {}) => api<{ id: number }>("POST", "/members", { first_name: first,
+    last_name: "Zustimmung", joined_on: "2020-01-01", groups: [{ group_id: group.id, role, since: "2020-01-01" }], ...more });
+  const coach = await join("Conny", "coach");
+  const kid = await join("Kira", "participant", { birth_date: daysAgo(3000) });
+  const text = await api<{ topic: string }>("POST", "/consents/texts", { content: { en: { title: "Team photos", body: "Photos of the team on the website." } } });
+  const weekday = (new Date().getUTCDay() + 6) % 7;
+  for (const wd of [weekday, (weekday + 6) % 7])
+    await api("POST", "/attendance/schedules", { group_id: group.id, weekday: wd, start_time: "17:00", end_time: "18:30", place: "Halle", valid_from: daysAgo(30) });
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  const phone = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(phone, problems);
+  await phone.goto(link.path);
+  await phone.locator("button.session").first().click();
+  await phone.getByRole("button", { name: "Everybody else present" }).click(); // not saved yet
+  const mark = phone.getByRole("button", { name: "Consent missing: Kira Zustimmung" });
+  await mark.click();
+  const save = phone.getByRole("button", { name: "Save answer" });
+  await expect(save).toBeDisabled();
+  // other tests publish texts too: answer every one that is open
+  for (const yes of await phone.getByRole("radio", { name: "agrees", exact: true }).all()) await yes.check();
+  await phone.getByLabel("Parent or guardian who answered (name)").fill("Paula Zustimmung");
+  await expectNoOverflow(phone, "/coach (consent)");
+  await save.click();
+  await expect(mark).toHaveCount(0);
+  await expect(phone.getByRole("group", { name: "Kira Zustimmung" }).locator("[aria-pressed=true]")).toHaveAttribute("title", "Present");
+  const got = await api<{ items: { topic: string; agreed: boolean; via: string; recorded_by: string }[] }>("GET", `/members/${kid.id}/consents`);
+  expect(got.items.find((x) => x.topic === text.topic)).toMatchObject({ agreed: true, via: "coach", recorded_by: "Conny Zustimmung, answered by Paula Zustimmung" });
+  await api("POST", `/consents/texts/${text.topic}/retire`, { retired: true }); // the other tests go without it
+  expect(problems).toEqual([]);
+  await phone.close();
+});
+
 test("the coach's link stays on the device: a broken link, a second link, a blocked one, removing it", async ({ admin, api, browser }) => {
   void admin;
   const group = await api<{ id: number }>("POST", "/groups", { name: "U12 Link-Test" });

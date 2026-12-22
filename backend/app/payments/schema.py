@@ -1,5 +1,5 @@
-"""Tables of the payment status of fees (step 3b, module "fees"); appended to migration 1 until the first release, like
-the website's, the attendance lists' and the petty cash's (PLAN.md, checklist before 0.1.0). `models.py` mirrors them.
+"""Tables of the payment status of fees (step 3b, module "fees"), made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`. `models.py` mirrors them.
 
 Amounts are integers in the minor unit of the club's currency (cents). Payments are entries of the club's books, like
 the petty cash's: the database refuses to delete one or to change what it booked; a mistake is undone by a reversal

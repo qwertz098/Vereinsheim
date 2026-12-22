@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The consent texts of a public page, each with a yes/no choice; required ones must be agreed.
+// The consent texts of a public page, each with a yes/no choice; required ones must be agreed. `spoken`: a coach enters
+// what somebody says, and may leave texts open.
 import { useI18n } from "vue-i18n";
 
 export interface PublicText {
@@ -11,7 +12,7 @@ export interface PublicText {
   agreed: boolean | null;
 }
 
-defineProps<{ texts: PublicText[]; answers: Record<number, boolean | null> }>();
+defineProps<{ texts: PublicText[]; answers: Record<number, boolean | null>; spoken?: boolean }>();
 const { t } = useI18n();
 
 function termsLink(text: PublicText): string {
@@ -32,8 +33,8 @@ function termsLink(text: PublicText): string {
       <div class="body">{{ text.body }}</div>
     </details>
     <div class="choice" role="radiogroup" :aria-label="text.title">
-      <label class="check"><input v-model="answers[text.id]" type="radio" :name="`t${text.id}`" :value="true" required /> {{ t("consents.yes") }}</label>
-      <label v-if="!text.required" class="check"><input v-model="answers[text.id]" type="radio" :name="`t${text.id}`" :value="false" /> {{ t("consents.no") }}</label>
+      <label class="check"><input v-model="answers[text.id]" type="radio" :name="`t${text.id}`" :value="true" :required="!spoken" /> {{ t(spoken ? "coachApp.consent.yes" : "consents.yes") }}</label>
+      <label v-if="!text.required" class="check"><input v-model="answers[text.id]" type="radio" :name="`t${text.id}`" :value="false" /> {{ t(spoken ? "coachApp.consent.no" : "consents.no") }}</label>
     </div>
   </section>
 </template>

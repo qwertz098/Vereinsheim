@@ -38,10 +38,15 @@ def plain(text: str | None) -> str:
     return " ".join(fold(text).split())
 
 
-def _on_connect(dbapi_conn, _record) -> None:
+def register_functions(dbapi_conn) -> None:
+    """What the schema and the queries call beside SQLite's own (also for the comparison in migrations.py)."""
     dbapi_conn.create_function("vh_fold", 1, fold, deterministic=True)
     dbapi_conn.create_function("vh_plain", 1, plain, deterministic=True)
     dbapi_conn.create_collation("vh_fold", _collate_fold)
+
+
+def _on_connect(dbapi_conn, _record) -> None:
+    register_functions(dbapi_conn)
     # pysqlite would commit DDL on its own; Vereinsheim opens its transactions itself (_on_begin), so a migration and
     # every command are all or nothing (SQLAlchemy docs, "Serializable isolation / Savepoints / Transactional DDL").
     dbapi_conn.isolation_level = None

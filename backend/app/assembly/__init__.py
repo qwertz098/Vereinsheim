@@ -3,7 +3,7 @@ bodies with the rules of the statutes and their offices with holders and terms; 
 motions and invitations in time (outbox, letters, website); on the day the check-in list, quorum, votes and
 elections; minutes with the results inserted, signed by chair and minute taker and stored as PDF.
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `rules.py`: pure rules (invitation deadline with holidays, voting rights on the meeting's day, quorum, majorities,
   elections, terms)
 - `core.py`: the module check, who is entitled, votes present, the website's calendar, hooks of the archive

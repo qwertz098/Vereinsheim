@@ -2,7 +2,7 @@
 written off, recorded by hand or read from bank statements; open items, reminders, return fees, carrying open amounts
 into the next run, receipts for cash.
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `core.py`: settings, the state of a claim from its entries, booking, the daily "assume collected" of SEPA debits
 - `claims.py`: further claims (return fees) and what fee runs do with them and with carried-over amounts
 - `admin.py`: open items, a member's account, recording by hand, export, further claims

@@ -1,5 +1,5 @@
-"""Tables of the training plan (module "training"); appended to migration 1 until the first release, like the other
-modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them (tests/test_basics.py checks both agree).
+"""Tables of the training plan (module "training"), made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`. `models.py` mirrors them (tests/test_basics.py checks both agree).
 
 - `tr_exercise`: the exercise library (Markdown description, default minutes, intensity, equipment, ages, category,
   tags, department, optionally a discipline of competitions, links, a picture made anew by the image helper).

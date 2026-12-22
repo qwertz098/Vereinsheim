@@ -4,7 +4,7 @@ that members sign up for through a personal helper link (waiting list when full)
 confirmed by a task's lead (helper or coach link), and the year's close: missing hours times the rate become further
 claims that the payers' next fee run charges (`payments/claims.py`).
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `rules.py`: pure rules (what a member owes, accounts of members and families, the amount)
 - `core.py`: settings, the year's people and accounts, closed years, shifts and waiting lists, archive hooks
 - `admin.py`: the administration's commands; `years.py`: balances, closing, statements, files; `link.py`: the

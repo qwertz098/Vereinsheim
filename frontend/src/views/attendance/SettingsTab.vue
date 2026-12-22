@@ -17,6 +17,7 @@ interface Settings {
   coach_duty: boolean;
   helper_messages: boolean;
   member_absence: boolean;
+  coach_consents: boolean;
   contact_topic: string | null;
   contact_ok: boolean;
   choices: { topic: string; title: string }[];
@@ -34,8 +35,8 @@ const load = () =>
 const save = () =>
   run(async () => {
     if (!s.value) return;
-    const { back_days, coach_sessions, coach_sessions_per_day, coach_duty, helper_messages, member_absence } = s.value;
-    s.value = await api.patch<Settings>("/attendance/settings", { back_days, coach_sessions, coach_sessions_per_day, coach_duty, helper_messages, member_absence });
+    const { back_days, coach_sessions, coach_sessions_per_day, coach_duty, helper_messages, member_absence, coach_consents } = s.value;
+    s.value = await api.patch<Settings>("/attendance/settings", { back_days, coach_sessions, coach_sessions_per_day, coach_duty, helper_messages, member_absence, coach_consents });
   });
 const setTopic = (topic: string | null) =>
   run(async () => {
@@ -59,6 +60,7 @@ onMounted(load);
       <label class="check"><input v-model="s.coach_duty" type="checkbox" /> {{ t("attendance.coachDuty") }}</label>
       <label class="check"><input v-model="s.helper_messages" type="checkbox" /> {{ t("attendance.helperMessages") }}</label>
       <label class="check"><input v-model="s.member_absence" type="checkbox" /> {{ t("attendance.memberAbsence") }}</label>
+      <label class="check"><input v-model="s.coach_consents" type="checkbox" /> {{ t("attendance.coachConsents") }}</label>
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <span v-if="done" class="muted">{{ t("common.saved") }}</span>
