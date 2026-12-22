@@ -1782,3 +1782,4 @@ security by hand (Markdown, links of others, CSRF, throttles, production mode be
 | A member number with "/" went into the name of the confirmation's e-mail attachment | `test_membership_letter::test_the_attachments_name_is_a_files_name` |
 | The VPN's name server wrote the names a phone asked for into the container's log when a question failed, though the guide says it keeps none | `test_stacks::test_the_vpns_name_server_keeps_no_log` |
 | A damaged state file of the VPN's container ended the page and the blocking of an access in an error | `test_vpn::test_whatever_the_container_wrote_an_access_can_be_blocked` |
+| Without `VH_ADMIN_URL` the VPN's last step ended in a colon with nothing after it | `findings.test.ts` "ends the VPN's last step without a colon" |

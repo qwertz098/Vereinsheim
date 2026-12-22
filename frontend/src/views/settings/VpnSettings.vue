@@ -140,7 +140,7 @@ const stateOf = (x: Device) => (x.blocked ? "blocked" : x.account_disabled ? "ac
             <li>{{ t("settings.vpn.step2") }}</li>
             <li>{{ t("settings.vpn.step3") }}</li>
             <li>
-              {{ t("settings.vpn.step4") }}
+              {{ t(view.admin_url ? "settings.vpn.step4" : "settings.vpn.step4Plain") }}
               <strong v-if="view.admin_url" class="address">{{ view.admin_url }}</strong>
             </li>
           </ol>

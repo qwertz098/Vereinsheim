@@ -316,6 +316,7 @@
       "step2": "In der App auf „+“ tippen, das Hinzufügen per QR-Code wählen und diesen scannen. Der Name ist beliebig.",
       "step3": "Die neue Verbindung einschalten.",
       "step4": "Die Verwaltung im Browser öffnen und anmelden:",
+      "step4Plain": "Die Verwaltung im Browser öffnen und anmelden.",
       "fileHint": "Für einen Rechner: die Datei speichern, in WireGuard importieren (wireguard.com/install) und danach löschen.",
       "saveFile": "Als Datei speichern",
       "done": "Fertig",
