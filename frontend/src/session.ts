@@ -26,7 +26,7 @@ export type Role = (typeof ROLES)[number];
 export const me = ref<Me | null>(null);
 
 /** Whether the signed-in account may use what needs `right` (backend app/roles.py: club, members.read, members,
- * members.delete, bank, fees, messages, backup, exports, exports.iban, statistics, pettycash, pettycash.all, coachpay, competitions, donations,
+ * members.delete, bank, fees, messages, backup, exports, exports.iban, statistics, pettycash, pettycash.all, coachpay, competitions, donations, badges,
  * training, workhours, workhours.charge, honours, honours.birthdays, assembly, assembly.minutes, facilities,
  * qualifications, qualifications.certificates, memberarea). Only to hide what would be refused; the server decides. */
 export function can(right: string): boolean {

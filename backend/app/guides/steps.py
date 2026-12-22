@@ -410,7 +410,7 @@ def _board_accounts(c: Case) -> Fact:
     return Fact(False, _accounts_text(c)[1])
 
 
-COACH_LINK = ("attendance", "competitions", "training", "facilities")
+COACH_LINK = ("attendance", "competitions", "training", "facilities", "badges")
 
 STEPS: dict[str, list[Step]] = {
     "setup": [

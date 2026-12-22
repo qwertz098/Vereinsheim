@@ -404,7 +404,7 @@ Alles außer der Mitgliederliste ist ein Modul, das du ausschalten kannst, wenn 
 - **Entwurf:** zeigt die Erklärung in beiden Sprachen, wie sie jetzt ist. Der deutsche Text spricht die Leser so an wie der Verein (*Einstellungen › Texte*: Sie oder Du). *Fehlt noch* nennt, was eine Fassung braucht; auch Platzhalter und ein zu langer Text werden angezeigt. Sind Antworten nicht gespeichert, geht *Als Fassung speichern* erst nach dem Speichern.
 - **Formulierung mit einer KI verbessern:** *Prompt kopieren* kopiert einen Prompt mit den Fakten der App, deinen Angaben und dem Entwurf; er bittet einen KI-Assistenten, die Formulierung zu verbessern, nichts zu erfinden und offene Fragen aufzulisten. Er enthält keine Daten aus der Mitgliederliste, aber eure Angaben (z. B. die Namen im Feld *Vertreten durch*). Die Antwort unter *Text bearbeiten* einfügen; *Vorschau* zeigt sie wie auf der Seite.
 - **Fassungen:** *Als Fassung speichern* behält den Text (erzeugt oder bearbeitet, mit Notiz) und woraus er entstand. *Vergleichen* zeigt die hinzugekommenen und entfernten Zeilen zweier Fassungen in der oben gewählten Sprache. *Bearbeiten* öffnet eine Fassung, um sie als neue zu speichern. Eine nie veröffentlichte Fassung lässt sich löschen; veröffentlichte bleiben als Nachweis, worüber die Mitglieder informiert wurden.
-- **Veröffentlichen:** macht die Fassung zur Datenschutzerklärung des Vereins, als nächste Version des Datenschutz-Dokuments, das Aufnahmeportal, Übungsleiter-Seite und Website in ihrer Fußzeile verlinken. Sie steht dann unter *Einstellungen › Bedingungen* als veröffentlichte Datenschutzerklärung und öffnet unter */terms/privacy*. Höchstens 20.000 Zeichen je Sprache. Mit dem Haken, dass eine fachkundige Person sie geprüft hat, entfällt der Hinweis „Vorlage – keine Rechtsberatung“ in beiden Sprachen; ohne ihn bleibt er stehen. Eine Fassung mit Platzhaltern lässt sich nicht veröffentlichen, und jede Fassung nur einmal: Um eine frühere wieder zu veröffentlichen, *Bearbeiten* und als neue speichern.
+- **Veröffentlichen:** macht die Fassung zur Datenschutzerklärung des Vereins, als nächste Version des Datenschutz-Dokuments, das Aufnahmeportal, Übungsleiter-Seite und Website in ihrer Fußzeile verlinken. Sie steht dann unter *Einstellungen › Bedingungen* als veröffentlichte Datenschutzerklärung und öffnet unter */terms/privacy*. Höchstens 30.000 Zeichen je Sprache. Mit dem Haken, dass eine fachkundige Person sie geprüft hat, entfällt der Hinweis „Vorlage – keine Rechtsberatung“ in beiden Sprachen; ohne ihn bleibt er stehen. Eine Fassung mit Platzhaltern lässt sich nicht veröffentlichen, und jede Fassung nur einmal: Um eine frühere wieder zu veröffentlichen, *Bearbeiten* und als neue speichern.
 
 Gut zu wissen: Die Erklärung beschreibt, was die App tut. Mitglieder löscht sie nie von selbst: Nach der Aufbewahrungsfrist erinnert sie an archivierte Mitglieder, löschen muss der Vorstand. Archiviere deshalb, wer ausgetreten ist. Dass die Verwaltung nur aus dem Vereinsnetz oder über VPN erreichbar ist und der Server keine Zugriffsprotokolle führt, gilt für die mitgelieferte Installation; wer sie anders betreibt, ändert diese Sätze. Die Erklärung ändert sich, wenn du ein Modul ein- oder ausschaltest oder eine Einstellung änderst, die sie nennt; speichere und veröffentliche dann eine neue Fassung.
 
@@ -737,6 +737,10 @@ Am Handy öffnet der Übungsleiter den Link einmal und legt die Seite auf den St
 - **Statistik:** die eigenen Einheiten und Stunden je Monat und je Gruppe, wie oft jedes Mitglied der heutigen Liste da war, gezählt ab dem Tag, an dem der Übungsleiter die Gruppe übernahm.
 - **Website:** wenn die Person für die Website schreibt (siehe *Homepage › Übungsleiter schreiben mit*).
 
+### Ein Training vorab absagen
+
+Ist das Modul *Mitgliederbereich* an, sehen Mitglieder und Eltern dort die nächsten Trainings und tippen bis zum Beginn auf *Kann nicht kommen*; bis dahin lässt es sich auch zurücknehmen. Nach einem Grund wird nicht gefragt. In der Liste des Übungsleiters und im Monat steht dann **kommt nicht** bei der Person, und *Alle übrigen anwesend* trägt sie als entschuldigt ein. Eine Absage ist noch keine Anwesenheit: Wer da war, trägt weiter der Übungsleiter ein. Unter *Anwesenheit › Einstellungen* lässt sich das abschalten. Absagen werden 90 Tage nach dem Training gelöscht.
+
 ### Monat, Korrekturen und Export
 
 *Anwesenheit › Monat*: Gruppe und Monat wählen. Die Tabelle zeigt Personen mal Einheiten (✓ anwesend, e entschuldigt, ✗ gefehlt, · an dem Tag nicht in der Gruppe) mit Summen; *Excel* und *CSV* laden sie herunter. Eine Einheit antippen, um sie an jedem Tag zu korrigieren, Zeiten oder Ort zu ändern, sie abzusagen oder doch stattfinden zu lassen; *Einheit hinzufügen* legt eine einzelne an. Wird eine erfasste Einheit gelöscht, erscheint eine geplante wieder als geplant.
@@ -969,6 +973,38 @@ Im Übungsleiter-Link listet der Reiter *Training* die Einheiten der Gruppen, di
 - Wird eine Gruppe gelöscht, gehen ihre Pläne und ihre Saison mit; wird ein wöchentlicher Termin gelöscht, bleiben seine Pläne: die von Einheiten mit eingetragener Anwesenheit bei diesen (als einzelne Einheiten), die übrigen als Pläne einer freien Zeit. Ein Plan, dessen Termin auf einen anderen Tag verlegt wurde, bleibt an seinem Tag.
 - Jede Änderung steht im Prüfprotokoll mit dem, der sie gemacht hat, und den Namen der Felder, nie mit Texten oder Bewertungen; die anonymen Antworten der Teilnehmenden stehen nicht darin.
 - Notizen, Rückmeldungen und Kommentare bleiben, bis ihr Plan gelöscht wird: besser nichts über Verletzungen oder andere private Dinge einer Person schreiben.
+- Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
+
+## Sportabzeichen
+
+Das Modul *Sportabzeichen* (Einstellungen › Module, anfangs aus) begleitet Mitglieder zum **Deutschen Sportabzeichen**: wer dieses Jahr was geschafft hat, was noch fehlt und wie viele Abzeichen der Verein je Jahr vergeben hat. Prüfkarte, Leistungstabellen und die Bestätigung bleiben beim Sportbund und seinen Prüferinnen und Prüfern.
+
+### So funktioniert das Abzeichen
+
+- Es gibt vier Bereiche: **Ausdauer, Kraft, Schnelligkeit und Koordination**. Je Bereich reicht eine Übung. Die offizielle Leistungstabelle für Alter und Geschlecht sagt, ob ein Ergebnis Bronze (1 Punkt), Silber (2) oder Gold (3) ist.
+- Jeder Bereich braucht mindestens einen Punkt. Zusammen sind 4 bis 7 Punkte Bronze, 8 bis 10 Silber, 11 und 12 Gold.
+- Dazu kommt ein **Schwimmnachweis**. Bei Kindern gilt er bis Ende des Jahres, in dem sie 17 werden, bei Erwachsenen für sein Jahr und die vier danach. Beim ersten Abzeichen muss er aus demselben Jahr sein.
+- Möglich ist es ab dem Kalenderjahr, in dem jemand 6 wird. Es zählt das Alter, das in dem Jahr erreicht wird.
+
+### Eintragen
+
+*Sportabzeichen › Personen* zeigt alle mit einem Eintrag in dem Jahr oder eine ganze Gruppe. Ein Klick auf einen Namen öffnet die Person; *Person hinzufügen* findet alle anderen.
+
+- *Ergebnis eintragen*: Bereich, Übung (die offiziellen werden vorgeschlagen, freier Text geht auch), das Ergebnis so, wie es notiert wurde, und wofür es reicht. Die Leistungstabellen sind nicht in der App: Das Ergebnis dort nachsehen. Mehrere Versuche sind möglich, der beste je Bereich zählt; *reicht noch nicht* hält einen Versuch ohne Punkte fest.
+- *Schwimmen eintragen*: der Tag und womit es nachgewiesen wurde.
+- *Abzeichen eintragen*: sobald die Prüfkarte bestätigt ist. Auch Abzeichen früherer Jahre, selbst aus anderen Vereinen, lassen sich mit ihrem Jahr eintragen, damit die Zahl stimmt.
+
+**Übungsleiter** tragen im Übungsleiter-Link unter *Sportabzeichen* Ergebnisse und Schwimmen für die Gruppen ein, die sie heute leiten, für dieses und das letzte Jahr. Abzeichen tragen nur der Vorstand und die Rolle *Mitglieder* ein. Die Einstellung *Übungsleiter tragen … ein* schaltet den Teil der Übungsleiter ab.
+
+### Was Mitglieder sehen
+
+Im Mitgliederbereich erscheint der Reiter *Sportabzeichen*, sobald es einen Eintrag gibt: die Punkte je Bereich, was bis zum nächsten Abzeichen fehlt, wie lange das Schwimmen gilt und frühere Abzeichen. Eltern sehen das für ihre Kinder unter 18. Andere Personen sieht niemand, und veröffentlicht wird nichts.
+
+### Gut zu wissen
+
+- Nur Personen eintragen, die mitmachen möchten.
+- Übungsleiter sehen Stand und Alter aller Personen ihrer Gruppen, weil sich die Anforderungen nach dem Alter richten.
+- Archivierte Mitglieder bleiben, wie sie sind, und sind hier ausgeblendet; wird ein Mitglied endgültig gelöscht, gehen Ergebnisse, Nachweise und Abzeichen mit.
 - Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
 
 ## Spenden
@@ -1222,7 +1258,7 @@ Mit dem Modul *Nachrichten* und einem Mailserver schickt der tägliche Lauf jede
 
 ## Mitgliederbereich
 
-Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden sich Mitglieder und Eltern auf der öffentlichen Seite des Vereins unter `/my` an. Sie sehen ihre eigenen Daten, die ihrer Kinder und die Termine des Vereins, auch die nur für Mitglieder. Ändern lässt sich dort nichts; Bankdaten, Beiträge und Notizen erscheinen nicht. Jede öffentliche Seite führt dann unten zum Mitgliederbereich.
+Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden sich Mitglieder und Eltern auf der öffentlichen Seite des Vereins unter `/my` an. Sie sehen ihre eigenen Daten, die ihrer Kinder und die Termine des Vereins, auch die nur für Mitglieder. Eintragen lässt sich dort nur, dass jemand nicht zu einem Training kommt; Bankdaten, Beiträge und Notizen erscheinen nicht. Jede öffentliche Seite führt dann unten zum Mitgliederbereich.
 
 ### Wer was sieht
 
@@ -1231,6 +1267,15 @@ Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden
 - Von anderen Kontaktpersonen des Kindes sehen Eltern nur Name und Beziehung, nicht Telefon und E-Mail: Eltern leben manchmal getrennt.
 - Ein Kind ohne Geburtstag wird Eltern nicht gezeigt: bitte den Geburtstag eintragen.
 - Das alles wird jedes Mal neu bestimmt: Am 18. Geburtstag des Kindes, wenn eine Kontaktperson entfernt wird oder wenn eine Mitgliedschaft endet, endet der Zugang von selbst.
+
+### Training, Ergebnisse, Sportabzeichen
+
+Weitere Reiter erscheinen von selbst, wenn ihr Modul an ist und es für eine Person etwas zu zeigen gibt. Jeder zeigt nur diese Person, nie andere.
+
+- **Training** (Modul *Anwesenheitslisten*): die Trainings der eigenen Gruppen in den nächsten vier Wochen mit Ausfällen und Ferien, *Kann nicht kommen* bis zum Beginn, die letzten vier Wochen mit dem, was der Übungsleiter eingetragen hat, und wie oft jemand dieses und letztes Jahr dabei war. Das nächste Training steht auch auf der Startseite. Notizen zu einer Einheit sind nie zu sehen.
+- **Trainingsplan** (Modul *Trainingsplan*): Unter *Training* öffnet *Plan ansehen* den Plan eines Trainings, und zwar nur Pläne, die ein Übungsleiter oder der Vorstand mit *Teilnehmende dürfen diesen Plan im Mitgliederbereich sehen* freigegeben hat. Zu sehen sind Teile und Übungen, nie Notizen, Bewertungen oder Rückmeldungen.
+- **Wettkämpfe**: kommende Starts, Bestleistungen, alle Ergebnisse und ab zwei Ergebnissen in einer Disziplin eine Linie, die den Verlauf zeigt. Startgelder und Notizen sind nie zu sehen.
+- **Sportabzeichen**: siehe Kapitel *Sportabzeichen*.
 
 ### Wege zur Anmeldung
 

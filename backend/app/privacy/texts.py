@@ -19,6 +19,7 @@ import re
 from collections.abc import Callable
 from datetime import date
 
+from ..attendance.member import KEEP_DAYS as ABSENCE_DAYS
 from ..backup import MANUAL_DAYS
 from ..dates import shown
 from ..memberarea.access import IDLE_DAYS, SESSION_DAYS
@@ -130,17 +131,23 @@ def _attendance(f: Facts, a: Answers, lang: str) -> str:
                   "**Attendance lists.** We record who took part in which training. The purposes are supervision in "
                   "training, evidence for insurance and funding bodies and, where applicable, paying the coaches "
                   "(Art. 6(1)(b) and (f) GDPR; our legitimate interest is safe and orderly training).")
+    told = (" Im Mitgliederbereich lässt sich ein Training vorab absagen. Gespeichert wird nur, wer an welchem Tag "
+            f"nicht kommt, kein Grund; nach {ABSENCE_DAYS} Tagen wird die Absage gelöscht.",
+            " In the members' area somebody can say ahead that they will miss a training. Stored is only who will not "
+            f"come on which day, no reason; it is deleted after {ABSENCE_DAYS} days.") \
+        if f.absences else ("", "")
     return _l(lang,
               "**Anwesenheitslisten.** Übungsleiter führen über einen persönlichen Link (mit PIN, auch als App auf dem "
               "Telefon) die Anwesenheit ihrer Gruppen; sie sehen dabei die Namen der Teilnehmer und, soweit diese "
               "eingewilligt haben, deren Kontaktdaten. Zweck sind die Aufsicht im Training, Nachweise gegenüber "
               "Versicherung und Zuschussgebern und gegebenenfalls die Abrechnung der Übungsleiter (Art. 6 Abs. 1 "
-              "lit. b und f DSGVO; unser berechtigtes Interesse ist ein geordneter und sicherer Trainingsbetrieb).",
+              "lit. b und f DSGVO; unser berechtigtes Interesse ist ein geordneter und sicherer Trainingsbetrieb)."
+              + told[0],
               "**Attendance lists.** Coaches keep the attendance of their groups through a personal link (with a PIN, "
               "also as an app on their phone); they see the participants' names and, where these agreed, their "
               "contact details. The purposes are supervision in training, evidence for insurance and funding bodies "
               "and, where applicable, paying the coaches (Art. 6(1)(b) and (f) GDPR; our legitimate interest is "
-              "safe and orderly training).")
+              "safe and orderly training)." + told[1])
 
 
 def _messages(f: Facts, a: Answers, lang: str) -> str:
@@ -285,6 +292,23 @@ def _training(f: Facts, a: Answers, lang: str) -> str:
               "and that person's feedback (rating, text, minutes). Statistics on contents and ratings are made from "
               "them, also per coach. The purpose is planning and improving the training (Art. 6(1)(f) GDPR; this is "
               "also our legitimate interest)." + feedback)
+
+
+def _badges(f: Facts, a: Answers, lang: str) -> str:
+    link = _l(lang, " Übungsleiter tragen sie über ihren persönlichen Link für ihre Gruppen ein und sehen dort den "
+              "Stand und das Alter der Personen in ihren Gruppen, weil sich die Anforderungen danach richten.",
+              " Coaches enter them for their groups through their personal link and see there the "
+              "progress and the age of the people in their groups, since the requirements depend on it."
+              ) if f.badge_coaches else ""
+    return _l(lang,
+              "**Sportabzeichen.** Von Mitgliedern, die am Deutschen Sportabzeichen teilnehmen, speichern wir "
+              "Leistungen mit Tag und Punkten, den Nachweis der Schwimmfertigkeit und die erreichten Abzeichen." + link
+              + " Das Alter im Kalenderjahr ergibt sich aus dem Geburtsdatum. Zweck ist, die Teilnahme zu begleiten "
+              "und die Prüfung vorzubereiten (Art. 6 Abs. 1 lit. b DSGVO). Veröffentlicht wird davon nichts.",
+              "**Sports Badge.** Of members who take part in the German Sports Badge (Deutsches Sportabzeichen) we "
+              "store results with day and points, the proof of swimming and the badges gained." + link + " The age in "
+              "the calendar year follows from the date of birth. The purpose is accompanying them and preparing the "
+              "examination (Art. 6(1)(b) GDPR). None of it is published.")
 
 
 def _donations(f: Facts, a: Answers, lang: str) -> str:
@@ -433,6 +457,10 @@ def _qualifications(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _memberarea(f: Facts, a: Answers, lang: str) -> str:
+    more = "".join(", " + _l(lang, de, en) for key, de, en in (
+        ("attendance", "Trainingstermine und eigene Anwesenheit", "trainings and own attendance"),
+        ("competitions", "eigene Wettkampfergebnisse", "own competition results"),
+        ("badges", "eigener Stand beim Sportabzeichen", "own Sports Badge progress")) if f.modules.get(key))
     mail = _l(lang,
               " E-Mails mit Links stehen ohne den Link im Verzeichnis der gesendeten Nachrichten.",
               " E-mails with links stand in the log of sent messages without the link.") \
@@ -442,7 +470,7 @@ def _memberarea(f: Facts, a: Answers, lang: str) -> str:
               "können sich im Internet anmelden (persönlicher Link, Anmelde-Link per E-Mail oder Passwort). Eltern "
               "sind die eingetragenen Erziehungsberechtigten und wer für die Familie zahlt. Zu sehen sind die eigenen "
               "Daten und die der Kinder, bis sie 18 werden: Name, Anschrift, Geburtstag, Kontakt, Mitgliedschaft, "
-              "Abteilungen, Gruppen, Kontaktpersonen, keine Bankdaten; von anderen Kontaktpersonen des "
+              f"Abteilungen, Gruppen, Kontaktpersonen{more}, keine Bankdaten; von anderen Kontaktpersonen des "
               "Kindes sehen Eltern nur Name und Beziehung. Dafür speichern wir Name, E-Mail-Adresse, zugehörige "
               "Kinder, eine Sperre, Anmeldename, das Passwort nur als "
               "Prüfwert, angemeldete Geräte mit Art, Beginn und Ende, die letzte Nutzung und die Anmeldungen im "
@@ -452,7 +480,7 @@ def _memberarea(f: Facts, a: Answers, lang: str) -> str:
               "**Members' area.** Members from a set age and parents of members under 18 can sign in on the internet "
               "(personal link, sign-in link by e-mail or password). Parents are the guardians entered and whoever "
               "pays for the family. They see their own data and that of their children until these turn 18: name, "
-              "address, birth date, contact, membership, departments, groups, contact persons, no bank data; "
+              f"address, birth date, contact, membership, departments, groups, contact persons{more}, no bank data; "
               "of the child's other "
               "contact persons parents see only name and relation. For this we store name, e-mail address, the "
               "children concerned, a block, sign-in name, the password only as a check value, signed-in "
@@ -482,6 +510,7 @@ MODULE_TEXTS: dict[str, ModuleText] = {
     "facilities": _facilities,
     "qualifications": _qualifications,
     "memberarea": _memberarea,
+    "badges": _badges,
 }
 
 
@@ -617,7 +646,7 @@ def _online(f: Facts, lang: str) -> str:
     on = f.modules
     # what the coach's personal link opens (coachlinks.py)
     coach = any(on.get(m) for m in ("attendance", "homepage", "competitions", "training", "workhours", "facilities",
-                                    "qualifications"))
+                                    "qualifications", "badges"))
     pages = [_l(lang, "diese Erklärung", "this notice"),
              _l(lang, "Seiten persönlicher Links", "pages of personal links")]
     if on.get("portal"):
@@ -810,6 +839,9 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
     if on.get("honours"):
         out.append(_l(lang, "Ehrungen: bis das Mitglied gelöscht wird; dann werden sie mitgelöscht.",
                       "Honours: until the member is deleted; they are deleted with them."))
+    if on.get("badges"):
+        out.append(_l(lang, "Angaben zum Sportabzeichen: bis das Mitglied gelöscht wird; dann werden sie mitgelöscht.",
+                      "Sports Badge results and badges: until the member is deleted; they are deleted with them."))
     if on.get("assembly"):
         out.append(_l(lang,
                       "Protokolle, Anwesenheitslisten, Anträge, Wahlen und Amtszeiten: dauerhaft als Unterlagen des "

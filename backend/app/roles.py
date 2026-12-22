@@ -92,6 +92,9 @@ RIGHTS: dict[str, frozenset[str]] = {
     "qualifications.certificates": frozenset({"board", "childprotection"}),
     # the members' area (decisions 2026-12-22): who has an access, invitations, links, blocking, settings
     "memberarea": frozenset({"board", "members"}),
+    # the Sports Badge (decisions 2026-12-22): results, swimming, badges given, settings; coaches enter their groups'
+    # results through their link
+    "badges": frozenset({"board", "members"}),
 }
 
 # role -> rights it grants
@@ -128,6 +131,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "facilities": ("facilities", "facilities"),
     "qualifications": ("qualifications", "qualifications"),  # certificates need "qualifications.certificates"
     "memberarea": ("memberarea", "memberarea"),
+    "badges": ("badges", "badges"),
     "mail": ("club", "club"),  # the club's own mail server: addresses, mailboxes, DNS; board only
     "backup": ("backup", "backup"),
     "exports": ("exports", "exports"),

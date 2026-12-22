@@ -12,6 +12,7 @@ import { formatDay } from "../../dates";
 import { departmentOptions, groupOptions } from "../../structure";
 import type { Structure } from "../../types";
 import { seasonName } from "./labels";
+import ResultCurve from "./ResultCurve.vue";
 import type { CompetitionEvent, Entry, Ranked } from "./types";
 
 interface Evaluation {
@@ -149,6 +150,7 @@ watch([season, scope], load);
             <span class="muted"> · {{ formatDay(b.start_date, locale) }}, {{ b.event_name }} · {{ t("competitions.startsCount", b.starts) }}</span>
           </li>
         </ul>
+        <ResultCurve :items="history.items" />
         <h3>{{ t("competitions.history") }}</h3>
         <ul class="plainlist">
           <li v-for="h in history.items" :key="h.id">

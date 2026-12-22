@@ -19,6 +19,7 @@ from sqlalchemy import Engine
 from . import sqlitefile
 from .assembly import schema as assembly_schema
 from .attendance import schema as attendance_schema
+from .badges import schema as badges_schema
 from .coachpay import schema as coachpay_schema
 from .competitions import schema as competitions_schema
 from .donations import schema as donations_schema
@@ -456,7 +457,7 @@ MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pett
                          + donations_schema.SQL + workhours_schema.SQL + honours_schema.SQL
                          + assembly_schema.SQL + facilities_schema.SQL + qualifications_schema.SQL
                          + guides_schema.SQL
-                         + memberarea_schema.SQL]
+                         + memberarea_schema.SQL + badges_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:

@@ -1322,6 +1322,7 @@ def _merge_module_texts() -> None:
     """Texts of modules kept beside their code (one place per module, fewer clashes between branches)."""
     from .assembly.messages import MESSAGES as assembly
     from .attendance.messages import MESSAGES as attendance
+    from .badges.messages import MESSAGES as badges
     from .coachpay.messages import MESSAGES as coachpay
     from .competitions.messages import MESSAGES as competitions
     from .donations.messages import MESSAGES as donations
@@ -1342,7 +1343,7 @@ def _merge_module_texts() -> None:
                         *coachpay.items(), *competitions.items(), *training.items(), *privacy.items(),
                         *donations.items(), *workhours.items(), *honours.items(),
                         *assembly.items(), *facilities.items(), *qualifications.items(),
-                        *guides.items(), *memberarea.items(), *shared.items()]:
+                        *guides.items(), *memberarea.items(), *badges.items(), *shared.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts
@@ -1453,7 +1454,9 @@ MEMBER_FACING_CODES = frozenset({
     "mail_password_weak",
     # the members' area (memberarea/)
     "ma_sign_in", "ma_nothing_to_see", "ma_bad_login", "ma_link_off", "ma_login_off", "ma_login_taken",
-    "ma_login_foreign",
+    "ma_login_foreign", "att_absence_off", "att_absence_late", "att_absence_entered",
+    # the coach's part of the Sports Badge (badges/coach.py)
+    "bdg_not_own_group", "bdg_day_link", "bdg_day_future", "bdg_too_young",
 })
 
 

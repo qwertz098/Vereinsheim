@@ -347,6 +347,21 @@ def training_plan_delete(ctx: Context, p: ById) -> Ok:
     return Ok()
 
 
+class PlanShare(In):
+    id: int
+    shared: bool
+
+
+@command("training_plan_share", "Open a plan for the participants in the members' area (its parts and exercises, "
+         "never notes or feedback), or close it again.", input=PlanShare, output=core.PlanOut, method="PUT",
+         path="/training/plans/{id}/shared", tag=TAG)
+def training_plan_share(ctx: Context, p: PlanShare) -> core.PlanOut:
+    s = _require(ctx)
+    plan = core.plan_or_404(s, p.id)
+    plan.shared = p.shared
+    return core.plan_out(s, plan, lang=ctx.lang)
+
+
 class FeedbackSave(core.FeedbackIn):
     id: int
 

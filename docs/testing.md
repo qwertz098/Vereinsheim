@@ -888,7 +888,7 @@ Tests in `test_privacy.py`; rights (tag `privacy`, board only, in `test_decision
 |---|---|
 | Every module of `modules.MODULES` has a paragraph in both languages (a new module fails until it adds one) | `test_every_module_has_a_paragraph` |
 | A module's paragraph appears only while the module is on | `test_a_module_appears_only_when_it_is_on` |
-| With every module and answer the notice stays under the terms page's 20,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
+| With every module and answer the notice stays under the terms page's 30,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
 | Training plan: feedback is described only when the club asks for it, the coach page also with this module alone, plans without names after deleting | `test_the_training_plan_and_its_feedback` |
 | The 16 authorities match the questionnaire's states; Bavaria's private sector | `test_authorities_match_the_questionnaire` |
 | Answers are text: no link, script, heading, list or emphasis from what the board typed | `test_answers_are_text_never_markdown_or_html` |
@@ -922,7 +922,7 @@ All in `test_privacy.py`; browser: `frontend/e2e/app.spec.ts` ("privacy notice: 
 | 13 Template note and placeholders published | `test_13_published_without_the_note_and_never_with_placeholders`, `test_13_what_counts_as_a_placeholder` |
 | 14 Publishing again overwrote the earlier record | `test_14_a_version_is_published_once` |
 | 15 Version numbers used twice | `test_15_a_number_is_never_given_twice` |
-| 16 Limit: exactly 20,000 characters, hint for a draft too long | `test_versions_compare_and_publish`, `test_16_a_draft_too_long_is_reported` |
+| 16 Limit: exactly 30,000 characters, hint for a draft too long | `test_versions_compare_and_publish`, `test_16_a_draft_too_long_is_reported` |
 | 17 Unsaved answers ignored when saving a version | `frontend/e2e/app.spec.ts` |
 | 18 Facts, recipients and authorities untested | `test_18_the_other_facts_follow_their_settings`, `test_18_recipients`, `test_18_the_authority_of_each_state` |
 | 19 Host of the Git address (local paths, IPv6) | `test_19_the_host_of_the_backup_address` |
@@ -1544,3 +1544,33 @@ The rework after the first review was reviewed again: 29 findings, tests in `tes
 | 19. Links that ended piled up | `test_second_19_*` |
 | 27. The last day of a link | `test_second_27_*` |
 | 16, 17, 22, 23, 26, 28, 29. Texts, guide, privacy notice, demo | read again |
+
+## My training and the Sports Badge (2026-12-22)
+
+| What must hold | Tests |
+|---|---|
+| Trainings of the own groups only, with cancellations and breaks, inside the time in the group; no note of a session | `test_member_training.py`: `test_the_coming_trainings_with_cancellations_and_breaks`, `test_joining_and_leaving_a_group_bounds_the_trainings`, `test_the_own_attendance_of_the_last_weeks` |
+| An absence: own people, own groups, until the training begins; the coach sees it; it is no attendance; it goes after a while and with the member | `test_an_absence_*`, `test_a_cancelled_training_takes_no_absence_and_the_club_can_switch_it_off`, `test_absences_go_after_a_while_and_with_the_member` |
+| A plan shows only once opened, to people of the group, without notes | `test_a_plan_shows_only_once_opened_and_without_notes`, `test_the_coach_opens_a_plan_through_the_link`, `test_a_free_plan_opened_stands_among_the_trainings` |
+| Results without fees, notes and other people | `test_the_own_results_without_fees_and_notes` |
+| The badge's rules: points, levels, age, swimming | `test_badges.py`, first part |
+| Coaches enter for their groups, this and the last year; no badges | `test_a_coach_enters_for_the_own_groups_only`, `test_an_old_result_is_not_moved_into_this_year_through_the_link`, `test_the_club_can_keep_the_entering_to_itself` |
+| Parents see their child only; everything goes with a deleted member | `test_a_parent_sees_the_child_and_nobody_else`, `test_everything_goes_with_a_deleted_member` |
+| Lines: what is drawn, the best, the grid | `curves.test.ts` |
+| The whole way in the browser, phone and desktop, long names | `frontend/e2e/mytraining.spec.ts` |
+
+### Review of my training and the Sports Badge (Fable, 2026-12-22)
+
+11, 14 to 17 and 19 are texts, markup and code. 18 (times moved after an absence) stays: an absence is told for the day.
+
+| Finding | Test |
+|---|---|
+| 1. One early entry closed absences for everybody | `test_review_1_an_early_entry_for_another_child_leaves_absences_open` |
+| 2. Two groups of one name overwrote each other's counts | `test_review_2_two_groups_of_one_name_are_counted_apart` |
+| 3, 4. The badge offered was stale; days of another year vanished | `BadgeEditor.test.ts` |
+| 5. The permanent log kept absences | `test_review_5_an_absence_leaves_no_trace_in_the_log` |
+| 6, 7. A plan opened where nobody sees it, or left over from a deleted time | `test_review_6_*`, `test_review_7_*` |
+| 8. Coaches see ages: said in the privacy notice and the guide | `test_every_module_has_a_paragraph` |
+| 9, 10. Counted against today's list; no tab before the first group begins | `test_review_9_and_10_somebody_whose_group_begins_soon` |
+| 12. Archived members were not hidden | `test_an_archived_member_is_hidden_and_stays_as_it_is` |
+| 13. The rest present, told ones excused; the turn of the year | `CoachAttendance.test.ts`, `test_in_january_*`, `test_the_counts_of_this_and_the_last_year_at_the_turn_of_the_year` |

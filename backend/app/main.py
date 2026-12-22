@@ -71,13 +71,18 @@ def load_commands() -> None:
     from .assembly import settings as _asm_settings  # noqa: F401
     from .attendance import admin as _att_admin  # noqa: F401
     from .attendance import coach as _att_coach  # noqa: F401
+    from .attendance import member as _att_member  # noqa: F401
     from .attendance import settings as _att_settings  # noqa: F401
+    from .badges import admin as _bdg_admin  # noqa: F401
+    from .badges import coach as _bdg_coach  # noqa: F401
+    from .badges import member as _bdg_member  # noqa: F401
     from .coachpay import coach as _cp_coach  # noqa: F401
     from .coachpay import rates as _cp_rates  # noqa: F401
     from .coachpay import runs as _cp_runs  # noqa: F401
     from .competitions import admin as _comp_admin  # noqa: F401
     from .competitions import coach as _comp_coach  # noqa: F401
     from .competitions import evaluations as _comp_evaluations  # noqa: F401
+    from .competitions import member as _comp_member  # noqa: F401
     from .competitions import public as _comp_public  # noqa: F401
     from .competitions import settings as _comp_settings  # noqa: F401
     from .donations import admin as _don_admin  # noqa: F401
@@ -110,6 +115,7 @@ def load_commands() -> None:
     from .shared import admin as _shared_admin  # noqa: F401
     from .training import admin as _tr_admin  # noqa: F401
     from .training import coach as _tr_coach  # noqa: F401
+    from .training import member as _tr_member  # noqa: F401
     from .training import public as _tr_public  # noqa: F401
     from .training import settings as _tr_settings  # noqa: F401
     from .training import stats as _tr_stats  # noqa: F401

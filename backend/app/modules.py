@@ -43,6 +43,8 @@ MODULES: dict[str, bool] = {
     "qualifications": False,
     # members' area: members and parents sign in on the public site; off, so no club gets a sign-in there unasked
     "memberarea": False,
+    # the German Sports Badge: results, what is missing, badges given; off like the petty cash (decisions 2026-12-22)
+    "badges": False,
 }
 
 # These need a server that members and coaches reach from outside: always off in the desktop app (VH_LOCAL).

@@ -173,6 +173,15 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   `access="member"` under `/public/my/`, call `access.viewer(ctx)` first and take every member id through
   `viewer.person(id)`. A module adds its page with `@access.part("<module>")` on the server and an entry in
   `frontend/src/views/my/parts.ts` (page and a short block for the start; tab text `my.tabs.<module>`).
+- **Training in the members' area:** `attendance/member.py` (part "attendance": coming and last sessions, `att_absence` =
+  told ahead, no reason, no attendance; kept `KEEP_DAYS`), `training/member.py` (only plans with `tr_plan.shared`, never
+  notes or feedback), `competitions/member.py` (no fee, no note); pages in `frontend/src/views/my/`, `useWho`/`WhoSelect`
+  for the person; lines over time through `components/LineChart.vue` (`competitions/ResultCurve.vue`).
+- **Sports Badge:** module "badges" (off by default) in `backend/app/badges/` (tables `bdg_*` in `schema.py`, appended to
+  migration 1; pure rules in `rules.py`: points, levels, age in the year, how long swimming counts; right "badges": board
+  and membership). The DOSB's performance tables are not shipped: the club enters the points. Coaches enter results and
+  swimming on their link (`coach.py`, `coachlinks.Coach.badge_groups`, this and the last year); badges only the board.
+  Everything goes with the member (CASCADE).
 - **Layout:** the tabs of a page only through `frontend/src/components/SectionTabs.vue`; buttons of a table row in
   `<div class="row-actions">` inside the cell; a form opened from a list gets `v-reveal="key"` (`composables.ts`; a key
   that survives saving; `.edit` for a form that is always there); lists in a `.card`; shared rules in `styles.css`, not

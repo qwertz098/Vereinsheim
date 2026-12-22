@@ -55,7 +55,8 @@
     },
     "guides": "Procedures",
     "memberarea": "Members' area",
-    "my": "Members' area"
+    "my": "Members' area",
+    "badges": "Sports Badge"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -374,6 +375,10 @@
     "memberarea": {
       "name": "Members' area",
       "text": "Members and parents sign in on the club's public site, by personal link or with a password, and see their own data, their children's and the club's dates."
+    },
+    "badges": {
+      "name": "Sports Badge",
+      "text": "The German Sports Badge: who achieved what, what is still missing, badges per year. Coaches enter results, members see their own."
     }
   },
   "members": {
@@ -2317,7 +2322,8 @@
       "qualifications": "Qualifications",
       "facilities": "Halls",
       "workhours": "Shifts",
-      "training": "Training"
+      "training": "Training",
+      "badges": "Sports Badge"
     },
     "install": "Tip: add this page to your home screen; it then opens like an app. The link stays on this device.",
     "confirmForget": "Remove the link from this device? You need the link again to come back.",
@@ -2408,7 +2414,9 @@
     "offlineStart": "Without a connection the page cannot show your groups. Entries saved on this phone stay and are sent once there is a connection again.",
     "boardCancelled": "Cancelled by the board: only the board can hold it after all.",
     "addedByCoach": "added by a coach",
-    "notReachedByHand": "Not sent by WhatsApp from your phone (no consent to show their number to coaches): {0}."
+    "notReachedByHand": "Not sent by WhatsApp from your phone (no consent to show their number to coaches): {0}.",
+    "told": "will not come",
+    "toldCount": "· {n} will not come"
   },
   "attendance": {
     "tabs": {
@@ -2461,7 +2469,8 @@
     "helperMessages": "Helpers may send messages to their groups too",
     "addedByCoach": "added by a coach",
     "confirmDeleteWeekly": "Delete this weekly time? Its planned sessions go; sessions already recorded stay.",
-    "confirmDeleteBreak": "Delete this break? The weekly times count on its days again."
+    "confirmDeleteBreak": "Delete this break? The weekly times count on its days again.",
+    "memberAbsence": "Members and parents may say in the members' area that they will not come"
   },
   "coachLinks": {
     "title": "Coaches' links",
@@ -3213,8 +3222,8 @@
     "unit": "Unit",
     "decimals": "Decimals",
     "better": "Better is",
-    "lowerBetter": "lower (times)",
-    "higherBetter": "higher (points, distances)",
+    "lowerBetter": "lower is better",
+    "higherBetter": "higher is better",
     "sort": "Order",
     "teamDiscipline": "Team discipline (relay, match)",
     "active": "In use",
@@ -3253,7 +3262,10 @@
     "linkAnyway": "Link it anyway",
     "makeAnyway": "Make a new date anyway",
     "removeTeamSure": "Delete this team with its entries?",
-    "deleteDisciplineSure": "Delete this discipline? No entry uses it."
+    "deleteDisciplineSure": "Delete this discipline? No entry uses it.",
+    "curve": "Progress",
+    "curveUnit": "in {0}",
+    "curveLabel": "Results in {0} over time; the values are in the list"
   },
   "terms": {
     "read": "Read the terms of use",
@@ -4608,7 +4620,9 @@
     "statsRest": "With feedback: {0}; not held (cancelled or still ahead): {1}.",
     "ledByLabel": "Led by",
     "keepAsTemplate": "Keep as template",
-    "templateName": "Name of the template"
+    "templateName": "Name of the template",
+    "share": "Participants may see this plan in the members' area",
+    "shareHint": "They see the parts and exercises, never notes, ratings or feedback."
   },
   "feedbackPage": {
     "title": "How was training?",
@@ -5347,7 +5361,10 @@
       "start": "Start",
       "data": "My data",
       "dates": "Dates",
-      "access": "Access"
+      "access": "Access",
+      "attendance": "Training",
+      "competitions": "Competitions",
+      "badges": "Sports Badge"
     },
     "signInTitle": "Members' area",
     "off": "This club has no members' area.",
@@ -5423,7 +5440,36 @@
     "linkSecret": "Whoever has the link sees everything here. If it got into other hands, ask the club for a new one.",
     "others": "Signed in on {n} other device | Signed in on {n} other devices",
     "signOutOthers": "Sign out the others",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "training": {
+      "next": "Next training",
+      "all": "All trainings",
+      "coming": "The next four weeks",
+      "past": "The last four weeks",
+      "none": "No trainings in the next four weeks.",
+      "hint": "“Cannot come” tells the coach. No reason is needed, and it can be taken back until the training begins.",
+      "cannot": "Cannot come",
+      "comes": "Take it back",
+      "told": "Told: will not come",
+      "cancelled": "Cancelled",
+      "plan": "Show plan",
+      "planHide": "Hide plan",
+      "planEmpty": "This plan has no parts yet.",
+      "counts": "How often there",
+      "group": "Group",
+      "status": {
+        "present": "Present",
+        "excused": "Excused",
+        "absent": "Absent"
+      }
+    },
+    "results": {
+      "coming": "Coming competitions",
+      "all": "Results",
+      "none": "No results yet.",
+      "place": "Place {0}",
+      "pb": "Personal best"
+    }
   },
   "memberarea": {
     "tabs": {
@@ -5481,5 +5527,81 @@
       "contactEmail": "E-mail address for corrections",
       "contactHint": "Shown beside the data, for members who find a mistake. Empty: only a note to tell the club."
     }
+  },
+  "badges": {
+    "tabs": {
+      "people": "People",
+      "settings": "Settings"
+    },
+    "intro": "Enter who achieved what for the German Sports Badge. The points (1 bronze, 2 silver, 3 gold) stand in the official performance table. The examination itself is done by an examiner of the sports federation.",
+    "coachIntro": "Tap a name to enter results. The points stand in the official performance table.",
+    "year": "Year",
+    "group": "Group",
+    "everybody": "Everybody with an entry",
+    "pick": "Add somebody",
+    "people": "Sports Badge {0}",
+    "nobody": "Nobody has an entry for this year yet. Search for a person or choose a group to begin.",
+    "nobodyInGroup": "Nobody is in this group today.",
+    "perYear": "Badges per year",
+    "sum": "Total",
+    "name": "Name",
+    "stand": "Progress",
+    "age": "Age in {1}: {0}. The performance table for this age counts.",
+    "noBirthDate": "Without a birth date the rules for adults are used.",
+    "areas": {
+      "endurance": "Endurance",
+      "strength": "Strength",
+      "speed": "Speed",
+      "coordination": "Coordination"
+    },
+    "levels": {
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold"
+    },
+    "points": "{n} point | {n} points",
+    "open": "still open",
+    "notYet": "not enough yet",
+    "swimming": "Swimming",
+    "swim": {
+      "valid": "proven",
+      "first": "needed again",
+      "expired": "expired",
+      "missing": "still open"
+    },
+    "swimMissing": "The badge needs a proof that the person can swim.",
+    "swimFirst": "For the first badge the proof has to be from {0}.",
+    "swimUntil": "counts until the end of {0}",
+    "swimUntilPast": "counted until the end of {0}",
+    "given": "{0} {1} awarded",
+    "ready": "{0} reached",
+    "areasMissing": "One area is still missing for bronze. | {0} areas are still missing for bronze.",
+    "enoughFor": "The points are enough for {0} ({1} of 12).",
+    "moreFor": "One more point makes {1}. | {0} more points make {1}.",
+    "swimLeft": "The swimming is still missing.",
+    "tooYoung": "Possible from the year in which the person turns 6.",
+    "results": "Results",
+    "area": "Area",
+    "discipline": "What",
+    "result": "Result (e.g. 4:12 min)",
+    "reached": "Reached",
+    "day": "Day",
+    "tableHint": "Look up in the official performance table what the result is enough for at this age.",
+    "addResult": "Enter a result",
+    "deleteResult": "Delete the result “{0}”? It is gone then.",
+    "how": "How shown",
+    "howHint": "e.g. 200 m in at most 11 minutes",
+    "addSwim": "Enter swimming",
+    "deleteSwim": "Delete this proof of swimming? It is gone then.",
+    "awards": "Badges so far",
+    "badge": "Badge",
+    "awardHint": "Note a badge once the examination card is confirmed. Badges of earlier years count too: enter their year.",
+    "give": "Enter badge",
+    "deleteAward": "Delete the badge of {0}? It is gone then.",
+    "count": "{n} badge so far | {n} badges so far",
+    "standOf": "Progress in {0}",
+    "memberHint": "The club enters what was achieved. An examiner of the sports federation confirms the badge.",
+    "coachEntries": "Coaches enter results for their groups through their link",
+    "notReady": "By what is entered here, points or swimming are not enough for a badge in {0} yet."
   }
 }
