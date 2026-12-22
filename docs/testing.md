@@ -1315,3 +1315,11 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Fee run (also a period not ended), fee category, website page; a weekly time, a break and a sign-up link asked nothing | `frontend/e2e/confirm.spec.ts` "deleting asks in the page …" (phone, desktop) |
 | Buttons that turned into "really delete": cash box, category, competition, coach rate; a group | `frontend/e2e/confirm.spec.ts` "red buttons that turned into another button …" (phone, desktop) |
 | Outside the finding: long group names made the website's page list, the weekly times and the structure wider than a phone | `frontend/e2e/confirm.spec.ts` on the phone, in the full run (with the long names of the tests before it) |
+
+### Closing round (Fable, 2026-12-22)
+
+| Finding | Test |
+|---|---|
+| d 1 A database without a trigger, an index or a CHECK of this version passed as complete | `test_backup::test_final_d1_a_database_without_a_guard_is_refused` |
+| d 2 The demo's seed test failed when it was the first of its process | `test_demo::test_seed_works_on_any_day`, also alone (`-n 0 -k any_day`) |
+| Found by the full run: a new key opened before the page had its settings started without the usual deposit | browser "halls: what is there can be changed …" (slow answer) |

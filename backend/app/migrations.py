@@ -467,35 +467,48 @@ _COLUMNS = ("SELECT t.name, c.name FROM sqlite_master t JOIN pragma_table_info(t
             "WHERE t.type = 'table' AND t.name NOT LIKE 'sqlite_%'")
 
 
+# what else belongs to the schema: triggers and unique indexes guard the bookings, a table's text holds its CHECKs
+_OBJECTS = "SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'"
+
+
 @functools.cache
-def _expected() -> frozenset[tuple[str, str]]:
-    """Every column of the current schema: the migrations run on an empty database in memory (some milliseconds)."""
+def _expected() -> tuple[frozenset[tuple[str, str]], frozenset[tuple[str, str, str]]]:
+    """Every column and object of the current schema: the migrations run on an empty database in memory (some
+    milliseconds)."""
     conn = sqlite3.connect(":memory:")
     try:
         conn.create_collation("vh_fold", lambda a, b: (a > b) - (a < b))
         conn.create_function("vh_fold", 1, str, deterministic=True)
         for script in MIGRATIONS:
             conn.executescript(script)
-        return frozenset(conn.execute(_COLUMNS))
+        return frozenset(conn.execute(_COLUMNS)), _objects(conn.execute(_OBJECTS))
     finally:
         conn.close()
 
 
-def _missing(columns: Iterable[Any]) -> list[str]:
+def _objects(rows: Iterable[Any]) -> frozenset[tuple[str, str, str]]:
+    return frozenset((str(kind), str(name), " ".join(str(sql).split())) for kind, name, sql in rows)
+
+
+def _missing(columns: Iterable[Any], objects: Iterable[Any]) -> list[str]:
+    """Missing tables and columns; if there are none, the tables, indexes and triggers that are missing or differ."""
+    want_columns, want_objects = _expected()
     found = {(str(t), str(c)) for t, c in columns}
     tables = {t for t, _ in found}
-    return sorted({f"{t}.{c}" if t in tables else t for t, c in _expected() - found})
+    if lacking := want_columns - found:
+        return sorted({f"{t}.{c}" if t in tables else t for t, c in lacking})
+    return sorted(f"{kind} {name}" for kind, name, _ in want_objects - _objects(objects))
 
 
 def gaps(path: Path) -> list[str]:
-    """Tables ("fee_run") and columns ("member.name") that a database file (not open here) lacks although its version
-    says it is current: made by a development state before 0.1.0, when the schema grew inside migration 1. [] for
-    an older version, which is migrated."""
+    """Tables ("fee_run"), columns ("member.name") and other parts ("trigger …") that a database file (not open here)
+    lacks although its version says it is current: made by a development state before 0.1.0, when the schema grew
+    inside migration 1. [] for an older version, which is migrated."""
     conn = sqlite3.connect(f"file:{path}?mode=rw", uri=True)  # reads what is still in the WAL too
     try:
         if conn.execute("PRAGMA user_version").fetchone()[0] != len(MIGRATIONS):
             return []
-        return _missing(conn.execute(_COLUMNS))
+        return _missing(conn.execute(_COLUMNS), conn.execute(_OBJECTS))
     finally:
         conn.close()
 
@@ -503,7 +516,7 @@ def gaps(path: Path) -> list[str]:
 def check_complete(engine: Engine) -> None:
     """Refuse a database with gaps in one clear message, instead of failing on some pages only."""
     with engine.connect() as conn:
-        missing = _missing(conn.exec_driver_sql(_COLUMNS))
+        missing = _missing(conn.exec_driver_sql(_COLUMNS), conn.exec_driver_sql(_OBJECTS))
     if missing:
         shown = ", ".join(missing[:5]) + (f" and {len(missing) - 5} more" if len(missing) > 5 else "")
         raise SchemaError(

@@ -589,6 +589,24 @@ def test_final_c4_a_database_with_gaps_is_refused_at_the_start(keyed, tmp_path, 
     assert migrations.gaps(path) == ["member.prev_signed_on", "qual_reminder"]
 
 
+@pytest.mark.parametrize("kind", ["trigger", "index"])
+def test_final_d1_a_database_without_a_guard_is_refused(keyed, kind):
+    """Triggers and unique indexes came and went inside migration 1 too; without them bookings lose their guard."""
+    from app import migrations
+
+    path = settings().db_path
+    db.engine().dispose()
+    assert migrations.gaps(path) == []
+    with sqlite3.connect(path) as conn:
+        found = conn.execute("SELECT name FROM sqlite_master WHERE type = ? AND sql IS NOT NULL ORDER BY name", (kind,))
+        name = found.fetchone()[0]
+        conn.execute(f"DROP {kind} {name}")
+    conn.close()
+    assert migrations.gaps(path) == [f"{kind} {name}"]
+    with pytest.raises(SystemExit):
+        make_client()
+
+
 def test_final_c4_a_backup_of_an_earlier_state_is_refused(keyed, tmp_path):
     from app.commands import CommandError
 

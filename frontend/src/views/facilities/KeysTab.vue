@@ -24,6 +24,7 @@ const due = ref<DueKey[]>([]);
 const facilities = ref<Facility[]>([]);
 const currency = ref("EUR");
 const usualDeposit = ref<number | null>(null);
+const loaded = ref(false); // a new key starts with the usual deposit, so the form waits for it
 const amountWrong = ref(false);
 const form = ref<{ id: number | null; number: string; doors: string; facility_id: number | null; deposit: string; state: string; note: string } | null>(null);
 const issue = ref<{ key: Key; member: MemberHit | null; issued_on: string; deposit: string; deposit_paid: boolean; note: string; signature: Signature | null } | null>(null);
@@ -44,6 +45,7 @@ const load = () =>
     keys.value = k.items;
     currency.value = k.currency;
     usualDeposit.value = k.key_deposit;
+    loaded.value = true;
     due.value = d.items;
     facilities.value = f.items;
     await loadFacilityNotices();
@@ -146,7 +148,7 @@ onMounted(load);
       <p v-if="sent" class="note">{{ t("facilities.remindSent", [sent.emails, sent.without_email]) }}</p>
     </section>
     <div class="actions">
-      <button type="button" class="primary" @click="newKey">{{ t("facilities.newKey") }}</button>
+      <button type="button" class="primary" :disabled="!loaded" @click="newKey">{{ t("facilities.newKey") }}</button>
       <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'keys', format: 'pdf' }" :label="t('facilities.keyListPdf')" @error="error = $event" />
       <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'keys', format: 'xlsx' }" :label="t('facilities.asExcel')" @error="error = $event" />
     </div>

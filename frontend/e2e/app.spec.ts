@@ -1973,6 +1973,11 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await expect(admin.getByText(`Pumpe ${stamp}`)).toHaveCount(0);
 
     // a key: a new one starts with the usual deposit; an emptied deposit is none; nobody holds it: it can go
+    // a slow answer: the new key's form waits for the usual deposit instead of starting empty
+    await admin.route("**/api/v1/facilities/keys", async (route) => {
+      await new Promise((done) => setTimeout(done, 800));
+      await route.continue();
+    }, { times: 1 });
     await admin.goto("/admin/facilities/keys");
     await admin.getByRole("button", { name: "New key" }).click();
     await expect(admin.getByLabel(/^Deposit/)).toHaveValue("20.00");

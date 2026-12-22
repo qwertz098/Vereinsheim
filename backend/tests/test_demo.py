@@ -107,6 +107,7 @@ def test_seed_is_deterministic(tmp_path):
 @pytest.mark.parametrize("day", [date(2027, 1, 1), date(2027, 7, 1), date(2026, 12, 31)])
 def test_seed_works_on_any_day(tmp_path, monkeypatch, day):
     import app.dates
+    import app.db
     from app.main import load_commands
 
     load_commands()  # the seed runs through the commands; without this the test only passed after others
@@ -117,6 +118,7 @@ def test_seed_works_on_any_day(tmp_path, monkeypatch, day):
             return datetime.combine(day, datetime.min.time().replace(hour=12), tz)
 
     monkeypatch.setattr(app.dates, "datetime", Fixed)
+    app.db.open_db(tmp_path / "live.sqlite3")  # as in the server, where the club is built beside the open database
     demo.build(tmp_path / "club.sqlite3", "en")
 
 
