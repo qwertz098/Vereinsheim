@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from app import backup, backupfile, cli, crypto, db, docexport, fileencryption, filenames, filestore
 from app.config import settings
+from app.dates import local
 from app.models import AuditLog, StoredFile
 
 from .conftest import make_client
@@ -92,7 +93,7 @@ def test_documents_come_out_readable(keyed):  # noqa: F811
 
 def filenames_year() -> str:
     with db.session() as s:
-        return s.scalars(select(StoredFile.created_at)).first()[:4]
+        return str(local(s.scalars(select(StoredFile.created_at)).first()).year)
 
 
 def test_an_unreadable_file_is_named_and_keeps_nothing_back(keyed):  # noqa: F811
@@ -115,8 +116,9 @@ def test_an_unreadable_file_is_named_and_keeps_nothing_back(keyed):  # noqa: F81
 
 
 def filenames_day() -> str:
+    """The club's day, as the names use it: between midnight there and in UTC the stored one is the day before."""
     with db.session() as s:
-        return s.scalars(select(StoredFile.created_at)).first()[:10]
+        return local(s.scalars(select(StoredFile.created_at)).first()).date().isoformat()
 
 
 def test_only_the_backup_role_takes_documents_out(admin):
