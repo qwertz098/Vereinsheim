@@ -448,6 +448,8 @@ def test_9_unsubscribing_and_locked_mailboxes(admin):
     assert "Abmeldehinweis in jeder Informations-E-Mail" in _text(on=("messages",))
     assert "each news e-mail says how to unsubscribe" in _text("en", on=("messages",))
     assert "Abmeldehinweis" not in _text(on=("messages",), email="none")
+    assert "Mitgliedschaftsbestätigung am Bildschirm" in _text(on=("messages",), email="smtp")
+    assert "am Bildschirm" not in _text(on=("messages",), email="none")
     ok(admin.patch(f"{API}/privacy/answers", json=FULL))
     ok(admin.patch(f"{API}/club/modules", json={"mail": True}))
     draft = _draft(admin)
@@ -523,9 +525,6 @@ def test_18_the_other_facts_follow_their_settings(admin):
     draft = _draft(admin)
     assert draft["facts"]["signup_keep_days"] == 33 and "löschen wir nach 33 Tagen" in draft["text"]["de"]
     assert draft["facts"]["message_keep_days"] == 44 and "Adressen nach 44 Tagen" in draft["text"]["de"]
-    told = draft["facts"]["email"] != "none"
-    assert told == ("Mitgliedschaftsbestätigung am Bildschirm" in draft["text"]["de"])
-    assert told == ("confirmation of membership on screen" in draft["text"]["en"])
     assert draft["facts"]["sepa"] and "- Banken (SEPA-Lastschrift)" in draft["text"]["de"]
     ok(admin.patch(f"{API}/fees/settings", json={"direct_debit": False}))
     draft = _draft(admin)

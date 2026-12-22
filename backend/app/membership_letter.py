@@ -2,10 +2,10 @@
 letter for a health insurer's bonus programme, an employer or another club.
 
 Made anew each time from what the member list says today; the paper is never stored. The club downloads it or sends it
-by e-mail, signed on screen if it likes (a signature waits encrypted for its e-mail, for a day at most);
-members fetch it themselves in the members' area (memberarea/pages.py). It says who is a member since when, earlier memberships,
-departments, and also what a reader would otherwise get wrong: that the membership rests now or ends on a day already
-known. No fees, no groups, no reason for anything.
+by e-mail, signed on screen if it likes (a signature waits encrypted for its e-mail, for a day at most); members
+fetch it themselves in the members' area (memberarea/pages.py). It says who is a member since when, earlier
+memberships, departments, and also what a reader would otherwise get wrong: that the membership rests now or ends on a
+day already known. No fees, no groups, no reason for anything.
 """
 
 from datetime import date
