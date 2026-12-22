@@ -19,11 +19,16 @@ Rules (plan, "Beiträge und SEPA"; settings in `FeeSettings`):
   (base fee or department) there is nothing to compare (no cap, no hint). Admission fees are apart.
 - A member who leaves a department and comes back within a period pays each month once.
 - Members marked as exempt (honorary members) pay nothing.
+- While a membership rests (`MemberFacts.pauses`) a month costs `paused_percent` of the fee (setting, default 0: free;
+  Kristian, 2026-12-22). A month rests only when every day of membership in it does; a month begun or ended by a pause
+  is paid in full. With `proration = "period"` the lower rate applies only when all months of the period rest. In a
+  family a month rests only when it does for everybody who belongs then. Admission fees do not change.
 - Who left and joined again pays for the months of every membership in the period, each month once.
 - Admission fees (rates of kind "admission") are due once on joining the club or a department; their amount comes
   from the rates in force on that day (`admission_amount`), by the category on that day.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Literal
@@ -77,6 +82,39 @@ def months_in(p: Period, start: date | None, end: date | None) -> int:
     return len(month_set(p, start, end))
 
 
+Span = tuple[date, date | None]  # first and last day, inclusive; None: open
+
+
+def merged(spans: Iterable[Span]) -> list[Span]:
+    """The spans in order, those that overlap or follow each other without a gap joined."""
+    out: list[Span] = []
+    for start, end in sorted(spans, key=lambda x: x[0]):
+        if out:
+            first, last = out[-1]
+            if last is None or start <= last + timedelta(days=1):
+                out[-1] = (first, None if last is None or end is None else max(last, end))
+                continue
+        out.append((start, end))
+    return out
+
+
+def resting_months(p: Period, memberships: Iterable[Span], pauses: Iterable[Span]) -> frozenset[int]:
+    """The months of `p` (as in `month_set`) in which every day of membership lies in a pause."""
+    rests = merged(pauses)
+    if not rests:
+        return frozenset()
+    resting: set[int] = set()
+    awake: set[int] = set()
+    for start, end in memberships:
+        for month in month_set(p, start, end):
+            first = _month_start(month // 12, month % 12 + 1)
+            last = _month_start(month // 12, month % 12 + 2) - timedelta(days=1)
+            a, b = max(first, start or first), min(last, end or last)
+            covered = any(x <= a and (y is None or y >= b) for x, y in rests)
+            (resting if covered else awake).add(month)
+    return frozenset(resting - awake)
+
+
 def earliest_leaving(notice_on: date, months: int, notice_weeks: int, year_start_month: int = 1) -> date:
     """The last day of membership for a notice received on `notice_on`: the end of the period if the notice came
     at least `notice_weeks` before it, else the end of the next period (plan: 6 weeks before the half year's end)."""
@@ -115,6 +153,7 @@ class MemberFacts:
     family_id: int | None = None
     departments: tuple[tuple[int, date, date | None], ...] = ()  # (department, from, until)
     earlier: tuple[tuple[date, date], ...] = ()  # earlier memberships (from, until) of someone who joined again
+    pauses: tuple[tuple[date, date | None], ...] = ()  # when the membership rests (from, until; None: open)
 
 
 @dataclass(frozen=True)
@@ -125,7 +164,7 @@ class Charge:
     department_id: int | None
     kind: Literal["person", "family"]
     category_id: int | None
-    months: int
+    months: int  # those charged, with the resting ones when these cost something
     amount_cents: int
     # family charges: the family fee for its months, and what the members would pay alone (None: no person rate in
     # that scope); amount_cents is the lower one when `capped`
@@ -134,6 +173,8 @@ class Charge:
     capped: bool = False  # amount_cents is the individual sum (may be 0: a family capped to nothing)
     # the family fee is higher than the individual fees together, decided before rounding (capped or not)
     over_individual: bool = False
+    resting: int = 0  # how many of `months` rest and are charged at the lower rate
+    free: int = 0  # how many more months rest and cost nothing (not in `months`)
 
 
 @dataclass
@@ -187,72 +228,100 @@ def category_of(m: MemberFacts, categories: list[Category], day: date) -> int | 
     return None
 
 
-def _prorated(rate: int, months: int, period: Period, proration: Proration) -> int:
-    if months <= 0:
-        return 0
-    if proration == "period":
-        return rate
-    return (rate * months * 2 + period.months) // (period.months * 2)  # round half up, in cents
+@dataclass(frozen=True)
+class _Months:
+    """The months somebody pays for: in full, and those that rest (charged at `percent`; when that is 0 they are
+    `free` and only counted)."""
+
+    full: frozenset[int] = frozenset()
+    resting: frozenset[int] = frozenset()
+    free: frozenset[int] = frozenset()
+
+    def __or__(self, other: "_Months") -> "_Months":
+        full = self.full | other.full
+        return _Months(full, (self.resting | other.resting) - full, (self.free | other.free) - full)
+
+    def rested(self, proration: Proration) -> tuple[int, int]:
+        """What a charge says of its months: how many rest at the lower rate and how many for nothing. None of them
+        when one month awake makes the whole period cost in full."""
+        return (0, 0) if proration == "period" and self.full else (len(self.resting), len(self.free))
+
+    def __len__(self) -> int:
+        return len(self.full) + len(self.resting)
+
+    def weight(self, proration: Proration, percent: int) -> int:
+        """What they weigh, in hundredths of a month ("month") or of the period ("period")."""
+        if proration == "period":
+            return 100 if self.full else percent if self.resting else 0
+        return len(self.full) * 100 + len(self.resting) * percent
+
+
+def _prorated(rate: int, weight: int, period: Period, proration: Proration) -> int:
+    whole = 100 if proration == "period" else period.months * 100
+    return (rate * weight * 2 + whole) // (whole * 2)  # round half up, in cents
 
 
 def charges(members: list[MemberFacts], rates: list[Rate], categories: list[Category],
             payers: dict[int, int | None], period: Period, proration: Proration,
-            family_cap: bool = False) -> list[Charge]:
+            family_cap: bool = False, paused_percent: int = 0) -> list[Charge]:
     """Every fee of the period. `payers` maps a family to its paying member (None if not set). With `family_cap` a
-    family pays at most what its members would pay alone in each scope.
+    family pays at most what its members would pay alone in each scope. Resting months cost `paused_percent`.
 
     The rates in force on the first day of the period apply to the whole period."""
     table = Rates.on(rates, period.start)
     out: list[Charge] = []
-    family_months: dict[tuple[int, int | None], tuple[frozenset[int], list[int]]] = {}
-    # per family and scope: each member's own rate there (None: no person rate) and months
+    family_months: dict[tuple[int, int | None], tuple[_Months, list[int]]] = {}
+    # per family and scope: each member's own rate there (None: no person rate) and what their months weigh
     alone: dict[tuple[int, int | None], list[tuple[int | None, int]]] = {}
 
     for m in members:
         if m.exempt:
             continue
-        club = month_set(period, m.joined_on, m.left_on)
-        for began, ended in m.earlier:
-            club |= month_set(period, began, ended)
+        memberships: list[Span] = [(m.joined_on, m.left_on), *m.earlier]
+        club = frozenset[int]().union(*(month_set(period, began, ended) for began, ended in memberships))
         if not club:
             continue
+        rests = resting_months(period, memberships, m.pauses) if paused_percent < 100 else frozenset()
         category = category_of(m, categories, period.start)
         scopes: dict[int | None, frozenset[int]] = {None: club}
         for department, start, end in m.departments:
             stint = month_set(period, start, end) & club
             scopes[department] = scopes.get(department, frozenset()) | stint
-        for dep, months in scopes.items():
-            if not months:
+        for dep, belongs in scopes.items():
+            asleep = belongs & rests
+            months = _Months(belongs - rests, asleep) if paused_percent else _Months(belongs - rests, free=asleep)
+            if not len(months):
                 continue
+            weight = months.weight(proration, paused_percent)
+            resting, free = months.rested(proration)
             if m.family_id is not None and dep in table.family:
-                held, ids = family_months.get((m.family_id, dep), (frozenset(), []))
+                held, ids = family_months.get((m.family_id, dep), (_Months(), []))
                 family_months[(m.family_id, dep)] = (held | months, [*ids, m.id])
-                alone.setdefault((m.family_id, dep), []).append((table.for_person(dep, category), len(months)))
+                alone.setdefault((m.family_id, dep), []).append((table.for_person(dep, category), weight))
                 continue
             rate = table.for_person(dep, category)
             if not rate:
                 continue
             payer: int | None = payers.get(m.family_id) if m.family_id is not None else m.id
             out.append(Charge(payer, m.family_id, (m.id,), dep, "person", category, len(months),
-                              _prorated(rate, len(months), period, proration)))
+                              _prorated(rate, weight, period, proration), resting=resting, free=free))
 
     for (family_id, scope), (months, ids) in sorted(family_months.items(), key=lambda kv: (kv[0][0], kv[0][1] or 0)):
         rate = table.family[scope]
-        full = _prorated(rate, len(months), period, proration)
+        weight = months.weight(proration, paused_percent)
+        resting, free = months.rested(proration)
+        full = _prorated(rate, weight, period, proration)
         each = alone.get((family_id, scope), [])
         individual: int | None = None
         over = False
         if any(own is not None for own, _ in each):
-            individual = sum(_prorated(own or 0, n, period, proration) for own, n in each)
+            individual = sum(_prorated(own or 0, w, period, proration) for own, w in each)
             # compared before rounding (a family fee of 16.67 is not over 8.33 + 8.33 when both are a third of 50.00),
             # and only where the rounded amounts differ too
-            if proration == "period":
-                exact_family, exact_alone = rate, sum(own or 0 for own, _ in each)
-            else:
-                exact_family, exact_alone = rate * len(months), sum((own or 0) * n for own, n in each)
-            over = exact_alone < exact_family and individual < full
+            over = sum((own or 0) * w for own, w in each) < rate * weight and individual < full
         capped = family_cap and over
         out.append(Charge(payers.get(family_id), family_id, tuple(ids), scope, "family", None, len(months),
-                          individual if capped and individual is not None else full, full, individual, capped, over))
+                          individual if capped and individual is not None else full, full, individual, capped, over,
+                          resting, free))
     # a family capped to nothing stays in the list (amount 0), so the run can say so
     return [c for c in out if c.amount_cents > 0 or c.capped]

@@ -1341,7 +1341,7 @@ def clear_old_texts() -> None:
         now = utcnow()
         s.execute(delete(PersonalLink).where(PersonalLink.kind == "unsubscribe", PersonalLink.expires_at < now))
         # jobs whose message went while they waited (a sign-up deleted: automails.forget)
-        s.execute(delete(Job).where(Job.kind == "message", Job.finished_at.is_not(None),
+        s.execute(delete(Job).where(Job.kind == "message", Job.status == "done", Job.finished_at.is_not(None),
                                     Job.target_id.not_in(select(Message.id))))
         limit = (datetime.now(UTC) - timedelta(days=cfg.keep_days)).replace(microsecond=0).isoformat()
         busy = select(Job.target_id).where(Job.kind == "message", Job.finished_at.is_(None))

@@ -285,11 +285,11 @@ async function createUnknown(): Promise<void> {
         <div v-if="unknownDepartments.length || unknownGroups.length" class="note warn stack">
           <p v-if="unknownDepartments.length">
             {{ t("setup.import.unknownDepartments") }}
-            <span v-for="[name, n] in unknownDepartments" :key="name" class="pill">{{ t("setup.import.nameRows", [name, n]) }}</span>
+            <span v-for="[name, n] in unknownDepartments" :key="name" class="chip">{{ t("setup.import.nameRows", [name, n]) }}</span>
           </p>
           <p v-if="unknownGroups.length">
             {{ t("setup.import.unknownGroups") }}
-            <span v-for="[name, n] in unknownGroups" :key="name" class="pill">{{ t("setup.import.nameRows", [name, n]) }}</span>
+            <span v-for="[name, n] in unknownGroups" :key="name" class="chip">{{ t("setup.import.nameRows", [name, n]) }}</span>
           </p>
           <div class="row">
             <button type="button" :disabled="importing || createAction.busy.value" @click="createUnknown">{{ t("setup.import.createUnknown") }}</button>
@@ -408,7 +408,7 @@ async function createUnknown(): Promise<void> {
   margin-right: 10px;
   overflow-wrap: anywhere;
 }
-.pill {
+.chip {
   display: inline-block;
   margin: 2px 4px;
   padding: 0 8px;

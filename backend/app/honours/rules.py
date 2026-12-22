@@ -21,6 +21,24 @@ def same_day(day: date, year: int) -> date:
         return date(year, 2, 28)
 
 
+def without(periods: Periods, pauses: list[tuple[date, date | None]]) -> Periods:
+    """The memberships less the days on which they rested (setting `count_paused` off): a pause then moves an
+    anniversary on like a break between two memberships."""
+    out = list(periods)
+    for first, last in pauses:
+        parts: list[tuple[date, date | None]] = []
+        for start, until in out:
+            if (until is not None and until < first) or (last is not None and last < start):
+                parts.append((start, until))
+                continue
+            if start < first:
+                parts.append((start, first - timedelta(days=1)))
+            if last is not None and (until is None or until > last):
+                parts.append((last + timedelta(days=1), until))
+        out = parts
+    return tuple(sorted(out))
+
+
 def anniversary(periods: Periods, years: int) -> date | None:
     """The day membership reaches `years` years, all periods together; None when it ends before."""
     ordered = sorted(periods)

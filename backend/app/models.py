@@ -173,6 +173,8 @@ class Member(Base):
         cascade="all, delete-orphan", order_by="MemberDepartment.joined_on")
     earlier: Mapped[list["MemberPeriod"]] = relationship(
         cascade="all, delete-orphan", order_by="MemberPeriod.joined_on")
+    pauses: Mapped[list["MemberPause"]] = relationship(
+        cascade="all, delete-orphan", order_by="MemberPause.first_day")
     groups: Mapped[list["MemberGroup"]] = relationship(cascade="all, delete-orphan", order_by="MemberGroup.since")
     contacts: Mapped[list["MemberContact"]] = relationship(cascade="all, delete-orphan", order_by="MemberContact.sort")
 
@@ -186,6 +188,18 @@ class MemberPeriod(Base):
     joined_on: Mapped[str]
     notice_on: Mapped[str | None] = mapped_column(default=None)
     left_on: Mapped[str]
+
+
+class MemberPause(Base):
+    """A time the membership rests (a year abroad, parental leave …), first and last day included; without a last day
+    until further notice. The person stays a member; what rests is decided by the fees, assemblies, work hours … No
+    reason is stored: it would often be health data. Only the days within a membership count."""
+
+    __tablename__ = "member_pause"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"))
+    first_day: Mapped[str]
+    last_day: Mapped[str | None] = mapped_column(default=None)
 
 
 class MemberDepartment(Base):

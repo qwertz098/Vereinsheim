@@ -122,12 +122,14 @@ def _portal(f: Facts, a: Answers, lang: str) -> str:
 def _attendance(f: Facts, a: Answers, lang: str) -> str:
     return _l(lang,
               "**Anwesenheitslisten.** Übungsleiter führen über einen persönlichen Link (mit PIN, auch als App auf dem "
-              "Telefon) die Anwesenheit ihrer Gruppen; sie sehen dabei die Namen der Teilnehmer und, soweit diese "
-              "eingewilligt haben, deren Kontaktdaten. Zweck sind die Aufsicht im Training, Nachweise gegenüber "
+              "Telefon) die Anwesenheit ihrer Gruppen; sie sehen dabei die Namen der Teilnehmer, ob deren "
+              "Mitgliedschaft gerade ruht (ohne Grund), und, soweit diese eingewilligt haben, deren Kontaktdaten. "
+              "Zweck sind die Aufsicht im Training, Nachweise gegenüber "
               "Versicherung und Zuschussgebern und gegebenenfalls die Abrechnung der Übungsleiter (Art. 6 Abs. 1 "
               "lit. b und f DSGVO; unser berechtigtes Interesse ist ein geordneter und sicherer Trainingsbetrieb).",
               "**Attendance lists.** Coaches keep the attendance of their groups through a personal link (with a PIN, "
-              "also as an app on their phone); they see the participants' names and, where these agreed, their "
+              "also as an app on their phone); they see the participants' names, whether their "
+              "membership rests at the time (without a reason) and, where these agreed, their "
               "contact details. The purposes are supervision in training, evidence for insurance and funding bodies "
               "and, where applicable, paying the coaches (Art. 6(1)(b) and (f) GDPR; our legitimate interest is "
               "safe and orderly training).")
@@ -492,14 +494,16 @@ def _controller(f: Facts, a: Answers, lang: str) -> str:
 def _core(f: Facts, a: Answers, lang: str) -> list[str]:
     members = _l(lang,
                  "**Mitgliederverwaltung.** Wir verarbeiten Name, Anschrift, Geburtsdatum, Geschlecht, E-Mail-Adresse, "
-                 "Telefonnummer, Mitgliedsnummer, Ein- und Austritt, Familienzugehörigkeit, Abteilungen und Gruppen, "
+                 "Telefonnummer, Mitgliedsnummer, Ein- und Austritt, Zeiten einer ruhenden Mitgliedschaft (ohne "
+                 "Grund), Familienzugehörigkeit, Abteilungen und Gruppen, "
                  "Funktionen im Verein (z. B. Übungsleiter) sowie Dokumente zur Mitgliedschaft. Zweck ist die "
                  "Durchführung der Mitgliedschaft nach unserer Satzung (Art. 6 Abs. 1 lit. b DSGVO). Kontaktdaten von "
                  "Erziehungsberechtigten und Notfallkontakten erhalten wir meist vom Mitglied (Art. 14 DSGVO); wir "
                  "nutzen sie, um Eltern minderjähriger Mitglieder und im Notfall jemanden zu erreichen (Art. 6 Abs. 1 "
                  "lit. b und f DSGVO).",
                  "**Member records.** We process name, address, date of birth, gender, e-mail address, phone number, "
-                 "member number, joining and leaving, family, departments and groups, functions in the club (e.g. "
+                 "member number, joining and leaving, times in which the membership rests (without a reason), family, "
+                 "departments and groups, functions in the club (e.g. "
                  "coach) and documents of the membership. The purpose is the membership under our statutes "
                  "(Art. 6(1)(b) GDPR). Contact details of guardians and emergency contacts usually come from the "
                  "member (Art. 14 GDPR); we use them to reach the parents of minors and someone in an emergency "

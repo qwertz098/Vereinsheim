@@ -12,7 +12,7 @@ from .. import archive, fees, links, modules, money
 from .. import settings as club_settings
 from ..commands import CommandError, Context
 from ..dates import parse, today, wall_clock
-from ..models import Family, FeeCategory, Member, MemberFee, MemberPeriod
+from ..models import Family, FeeCategory, Member, MemberFee, MemberPause, MemberPeriod
 from . import rules
 from .models import WhBooking, WhCharge, WhChargePerson, WhClose, WhExemption, WhSignup, WhSlot, WhTask
 
@@ -30,6 +30,7 @@ class WorkSettings(BaseModel):
     fee_exempt_free: bool = True  # members exempt from fees (honorary members) owe no hours
     family: bool = True  # a family does its hours together
     family_cap: int | None = None  # minutes a family owes at most
+    paused_free: bool = True  # no hours for months in which the membership rests
     prorate: bool = True  # who joins or leaves within the year owes for their months
     rate: int = 1500  # per missing hour, minor units of the club's currency
     cancel_hours: int = 24  # members cancel through their link until this many hours before a shift
@@ -49,7 +50,7 @@ def rules_of(cfg: WorkSettings) -> rules.Rules:
     return rules.Rules(minutes=cfg.minutes, age_from=cfg.age_from, age_to=cfg.age_to,
                        category_minutes={int(k): v for k, v in cfg.category_minutes.items() if k.isdigit()},
                        fee_exempt_free=cfg.fee_exempt_free, family=cfg.family, family_cap=cfg.family_cap,
-                       prorate=cfg.prorate)
+                       prorate=cfg.prorate, paused_free=cfg.paused_free)
 
 
 def name(m: Member | None) -> str:
@@ -87,6 +88,10 @@ def people(s: Session, year: int, ids: Collection[int] | None = None) -> list[ru
                   for c in s.scalars(select(FeeCategory).order_by(FeeCategory.sort, FeeCategory.id))]
     exemptions = {e.member_id: e.minutes for e in s.scalars(select(WhExemption).where(
         WhExemption.year == year, WhExemption.member_id.in_(found)))}
+    pauses: dict[int, list[tuple[date, date | None]]] = {}
+    for mid, first_day, last_day in s.execute(select(MemberPause.member_id, MemberPause.first_day, MemberPause.last_day)
+                                              .where(MemberPause.member_id.in_(found))):
+        pauses.setdefault(mid, []).append((date.fromisoformat(first_day), parse(last_day)))
     out = []
     for m in [*current, *extra]:
         periods = list(earlier.get(m.id, []))
@@ -99,7 +104,8 @@ def people(s: Session, year: int, ids: Collection[int] | None = None) -> list[ru
                                  category_id=row.category_id if row else None)
         out.append(rules.Person(id=m.id, name=name(m), birth_date=birth, family_id=m.family_id,
                                 periods=tuple(sorted(periods)), category_id=fees.category_of(facts, categories, start),
-                                fee_exempt=bool(row and row.exempt), exemption=exemptions.get(m.id)))
+                                pauses=tuple(pauses.get(m.id, [])), fee_exempt=bool(row and row.exempt),
+                                exemption=exemptions.get(m.id)))
     return sorted(out, key=lambda p: p.id)
 
 

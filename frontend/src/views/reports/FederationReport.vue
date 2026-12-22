@@ -15,7 +15,7 @@ const report = ref<Report | null>(null);
 // the federations count members on 1 January
 const query = reactive({ as_of: `${todayIso().slice(0, 4)}-01-01` });
 const settings = ref<StatsSettings | null>(null);
-const form = reactive({ bands: "", basis: "year" as "year" | "day" });
+const form = reactive({ bands: "", basis: "year" as "year" | "day", paused: true });
 const bandsWrong = ref(false);
 const saved = ref(false);
 
@@ -31,6 +31,7 @@ onMounted(async () => {
     settings.value = await api.get<StatsSettings>("/statistics/settings");
     form.bands = settings.value.report_bands.join(", ");
     form.basis = settings.value.report_age_basis;
+    form.paused = settings.value.report_paused;
   }
 });
 
@@ -42,7 +43,7 @@ async function save(): Promise<void> {
   saved.value = false;
   if (bandsWrong.value || !bands) return;
   const r = await run(() =>
-    api.patch<StatsSettings>("/statistics/settings", { report_bands: bands, report_age_basis: form.basis }),
+    api.patch<StatsSettings>("/statistics/settings", { report_bands: bands, report_age_basis: form.basis, report_paused: form.paused }),
   );
   if (!r) return;
   settings.value = r;
@@ -121,6 +122,7 @@ async function save(): Promise<void> {
           <label class="check"><input v-model="form.basis" type="radio" value="year" /> {{ t("reports.report.basis_year") }}</label>
           <label class="check"><input v-model="form.basis" type="radio" value="day" /> {{ t("reports.report.basis_day") }}</label>
         </fieldset>
+        <label class="check"><input v-model="form.paused" type="checkbox" /> {{ t("reports.report.paused") }}</label>
         <div class="actions">
           <button type="submit" class="primary" :disabled="busy">{{ t("common.save") }}</button>
           <span v-if="saved" class="muted">{{ t("reports.saved") }}</span>

@@ -57,6 +57,10 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   `pc_entry.label`, never changed). Terms (`app/terms.py`): terms of use are the consent topic "terms", required at
   sign-up; per version the board chooses whether existing members are asked too (`consent_text.ask_members`); privacy
   notice and imprint are a setting; public page `/terms/<doc>`.
+- **Resting membership:** `member_pause` (first and last day, no reason: it would be health data), changed with the
+  member (`pauses`); `members.member_paused(day)` in SQL. The person stays a member (`member_current`), so every other
+  query is right without knowing of it; only fees (`fees.resting_months`, whole months, `paused_percent`), assemblies
+  (`paused_vote`), work hours, anniversaries, the federation report and attendance lists ask.
 - **Archive:** `app/archive.py`: former members archived (hidden everywhere, data kept, statistics of earlier days
   count them), the guard `check_not_archived` in every command that changes a member, retention marks by the daily
   job, final deletion (right `members.delete`, board, typed name) through the forget hooks; a module from another

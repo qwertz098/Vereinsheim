@@ -6,8 +6,9 @@ attendance is entered, the session is cancelled or changed. A session added by h
 coach's phone carries the phone's `client_key`, so sending it again (the offline queue) adds it once.
 
 Who is on a session's list: the members of the group on that day (`group_current` and `member_current` of the day,
-not of today), coaches and helpers first, and anyone already entered (a member who left the group later stays on the
-lists of the days they were there). A deleted member's rows stay without a name.
+not of today; participants whose membership rests that day are left out), coaches and helpers first, and anyone
+already entered (a member who left the group later stays on the lists of the days they were there). A deleted
+member's rows stay without a name.
 """
 
 from dataclasses import dataclass
@@ -21,7 +22,7 @@ from sqlalchemy.orm import Session
 from ..archive import check_not_archived, on_forget
 from ..commands import CommandError, NotFound
 from ..i18n import message
-from ..members import group_current, member_current
+from ..members import group_current, member_current, member_paused
 from ..models import Member, MemberGroup, SportGroup, utcnow
 from ..schemas import In, Out
 from . import plan
@@ -170,31 +171,41 @@ class PersonRow(Out):
     role: str  # participant | coach | helper
     status: str | None  # present | excused | absent | None (nothing entered)
     in_group: bool  # in the group on that day (False: entered earlier, no longer counted as member that day)
+    resting: bool = False  # the membership rests that day: listed last, not expected, marked by hand if they come
 
 
 def deleted_name(lang: str) -> str:
     return message("att_deleted_person", lang)
 
 
-def roster(s: Session, group_id: int, day: str) -> dict[int, str]:
-    """Member id -> role of the group's members on `day`."""
+def _roster(s: Session, group_id: int, day: str) -> tuple[dict[int, str], set[int]]:
+    """Member id -> role of the group's members on `day`, and those of them whose membership rests then."""
     out: dict[int, str] = {}
-    for mid, role in s.execute(select(MemberGroup.member_id, MemberGroup.role).join(Member).where(
-            MemberGroup.group_id == group_id, group_current(day), member_current(day))).all():
+    resting: set[int] = set()
+    for mid, role, rests in s.execute(select(MemberGroup.member_id, MemberGroup.role, member_paused(day)).join(
+            Member).where(MemberGroup.group_id == group_id, group_current(day), member_current(day))).all():
         if mid not in out or ROLE_ORDER[role] < ROLE_ORDER[out[mid]]:
             out[mid] = role
-    return out
+        if rests:
+            resting.add(mid)
+    return out, resting
+
+
+def roster(s: Session, group_id: int, day: str) -> dict[int, str]:
+    """Member id -> role of the group's members on `day`."""
+    return _roster(s, group_id, day)[0]
 
 
 def people(s: Session, group_id: int, day: str, rec: AttSession | None, lang: str) -> list[PersonRow]:
-    members = roster(s, group_id, day)
+    members, resting = _roster(s, group_id, day)
     entries = list(s.scalars(select(AttEntry).where(AttEntry.session_id == rec.id))) if rec else []
     ids = set(members) | {e.member_id for e in entries if e.member_id is not None}
     names = {m.id: (m.last_name, m.first_name) for m in s.scalars(select(Member).where(Member.id.in_(ids)))}
     rows: dict[int | None, PersonRow] = {}
     for mid, role in members.items():
         last, first = names[mid]
-        rows[mid] = PersonRow(member_id=mid, name=f"{first} {last}", role=role, status=None, in_group=True)
+        rows[mid] = PersonRow(member_id=mid, name=f"{first} {last}", role=role, status=None, in_group=True,
+                              resting=mid in resting)
     unnamed: list[PersonRow] = []
     for e in entries:
         if e.member_id is None:
@@ -207,9 +218,9 @@ def people(s: Session, group_id: int, day: str, rec: AttSession | None, lang: st
             rows[e.member_id] = PersonRow(member_id=e.member_id, name=f"{first} {last}", role=e.role,
                                           status=e.status, in_group=False)
 
-    def order(r: PersonRow) -> tuple[int, str, str]:
+    def order(r: PersonRow) -> tuple[int, bool, str, str]:
         last, first = names.get(r.member_id or 0, ("", ""))
-        return ROLE_ORDER.get(r.role, 3), last.casefold(), first.casefold()
+        return ROLE_ORDER.get(r.role, 3), r.resting, last.casefold(), first.casefold()
 
     return sorted(rows.values(), key=order) + unnamed
 

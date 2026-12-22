@@ -169,6 +169,15 @@ CREATE TABLE member_period (
 );
 CREATE INDEX ix_member_period_member ON member_period(member_id);
 
+CREATE TABLE member_pause (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+    first_day TEXT NOT NULL,
+    last_day TEXT,
+    CHECK (last_day IS NULL OR last_day >= first_day)
+);
+CREATE INDEX ix_member_pause_member ON member_pause(member_id);
+
 CREATE TABLE member_department (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,

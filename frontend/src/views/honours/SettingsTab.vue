@@ -14,13 +14,14 @@ const { t } = useI18n();
 const { error, busy, run } = useAction();
 const saved = ref(false);
 const current = ref<HonourSettings | null>(null);
-const form = ref({ milestones: "", birthdays: "", yearly_from: "" as number | "", certificate_title: "", certificate_text: "", certificate_text_birthday: "", certificate_text_other: "", signers: "", place: "" });
+const form = ref({ milestones: "", birthdays: "", yearly_from: "" as number | "", count_paused: true, certificate_title: "", certificate_text: "", certificate_text_birthday: "", certificate_text_other: "", signers: "", place: "" });
 const placeholders = computed(() => (current.value?.placeholders ?? []).map((p) => `{${p}}`).join(", "));
 
 function take(s: HonourSettings): void {
   current.value = s;
   form.value = {
     milestones: s.milestones.join(", "), birthdays: s.birthdays.join(", "), yearly_from: s.yearly_from ?? "",
+    count_paused: s.count_paused,
     certificate_title: s.certificate_title, certificate_text: s.certificate_text,
     certificate_text_birthday: s.certificate_text_birthday, certificate_text_other: s.certificate_text_other, signers: s.signers.join("\n"), place: s.place,
   };
@@ -31,6 +32,7 @@ const save = () =>
     const f = form.value;
     take(await api.patch<HonourSettings>("/honours/settings", {
       milestones: numbers(f.milestones), birthdays: numbers(f.birthdays), yearly_from: f.yearly_from === "" ? null : f.yearly_from,
+      count_paused: f.count_paused,
       certificate_title: f.certificate_title, certificate_text: f.certificate_text,
       certificate_text_birthday: f.certificate_text_birthday, certificate_text_other: f.certificate_text_other,
       signers: f.signers.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 4), place: f.place,
@@ -52,6 +54,7 @@ const fromTemplate = () => run(async () => take(await api.post<HonourSettings>("
         <label class="field"><span>{{ t("honours.settings.yearlyFrom") }}</span><input v-model.number="form.yearly_from" type="number" min="1" max="120" /></label>
       </div>
       <p class="muted small">{{ t("honours.settings.listsHint") }}</p>
+      <label class="check"><input v-model="form.count_paused" type="checkbox" /> {{ t("honours.settings.countPaused") }}</label>
       <h2>{{ t("honours.settings.certificate") }}</h2>
       <label class="field"><span>{{ t("honours.settings.title") }}</span><input v-model="form.certificate_title" maxlength="200" :placeholder="current.default_title" /></label>
       <label class="field">

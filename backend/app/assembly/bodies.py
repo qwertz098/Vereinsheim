@@ -71,6 +71,7 @@ class BodyOut(Out):
     max_age: int | None
     min_months: int
     active_only: bool
+    paused_vote: bool
     minors: str
     proxies: bool
     proxy_limit: int
@@ -136,9 +137,10 @@ def body_out(s: Session, b: AsmBody) -> BodyOut:
                    department_name=dep.name if dep else "", invite_days=b.invite_days,
                    invite_forms=core.forms_of(b.invite_forms), motion_days=b.motion_days, voters=b.voters,
                    min_age=b.min_age, max_age=b.max_age, min_months=b.min_months, active_only=b.active_only,
-                   minors=b.minors, proxies=b.proxies, proxy_limit=b.proxy_limit, quorum_kind=b.quorum_kind,
-                   quorum_value=b.quorum_value, abstentions_count=b.abstentions_count, calendar=b.calendar,
-                   active=b.active, sort=b.sort, offices=[_office_out(s, o) for o in offices], meetings=meetings)
+                   paused_vote=b.paused_vote, minors=b.minors, proxies=b.proxies, proxy_limit=b.proxy_limit,
+                   quorum_kind=b.quorum_kind, quorum_value=b.quorum_value,
+                   abstentions_count=b.abstentions_count, calendar=b.calendar, active=b.active, sort=b.sort,
+                   offices=[_office_out(s, o) for o in offices], meetings=meetings)
 
 
 def expiring(s: Session) -> list[TermOut]:
@@ -183,6 +185,7 @@ class BodyIn(In):
     max_age: int | None = Field(default=None, ge=0, le=120)
     min_months: int = Field(default=0, ge=0, le=600)
     active_only: bool = False
+    paused_vote: bool = False  # members whose membership rests on the day vote too (not asked for "offices")
     minors: Literal["none", "guardians_invited", "guardians_vote"] = "none"
     proxies: bool = False
     proxy_limit: int = Field(default=1, ge=1, le=50)
@@ -208,9 +211,9 @@ class BodyIn(In):
 
 
 @command("assembly_body_save", "Add or change a body: its kind, department, invitation (days, forms), motion "
-         "deadline, who may vote (circle, ages on the meeting's day, months of membership, active members, minors "
-         "through guardians; a new general assembly starts with 18 years), proxies, quorum, whether "
-         "abstentions count and whether its meetings go into the website's calendar.", input=BodyIn,
+         "deadline, who may vote (circle, ages on the meeting's day, months of membership, active members, "
+         "resting ones, minors through guardians; a new general assembly starts with 18 years), proxies, quorum, "
+         "whether abstentions count and whether its meetings go into the website's calendar.", input=BodyIn,
          output=BodyOut, method="POST", path="/assembly/bodies", tag=TAG)
 def assembly_body_save(ctx: Context, p: BodyIn) -> BodyOut:
     s = core.require(ctx)
@@ -223,8 +226,8 @@ def assembly_body_save(ctx: Context, p: BodyIn) -> BodyOut:
     if clash is not None:
         raise CommandError("asm_body_exists", 409, p.name)
     for key in ("name", "kind", "department_id", "invite_days", "motion_days", "voters", "min_age", "max_age",
-                "min_months", "active_only", "minors", "proxies", "proxy_limit", "quorum_kind", "quorum_value",
-                "abstentions_count", "active", "sort"):
+                "min_months", "active_only", "paused_vote", "minors", "proxies", "proxy_limit", "quorum_kind",
+                "quorum_value", "abstentions_count", "active", "sort"):
         setattr(b, key, getattr(p, key))
     b.invite_forms = json.dumps([f for f in core.FORMS if f in p.invite_forms])
     if p.calendar is not None:

@@ -20,8 +20,8 @@ Final deletion runs every forget hook: documents and their files (documents.py),
 (structure.py), the message log (messages.py), function addresses of the mail server (mailserver.py), prepared
 exports (exports.py), fee runs (feeforget.py: kept as bookkeeping, anonymised once their own retention period is
 over), and hooks of modules from other branches (`on_forget`). Tables that point at the member clear
-by their foreign keys (consents, sign-ups, links, contacts, departments, groups, earlier memberships, fee details,
-admission fees; payer of a family, contact persons of departments and groups, recipients of messages).
+by their foreign keys (consents, sign-ups, links, contacts, departments, groups, earlier memberships, times of rest,
+fee details, admission fees; payer of a family, contact persons of departments and groups, recipients of messages).
 """
 
 import logging

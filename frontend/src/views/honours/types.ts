@@ -50,6 +50,7 @@ export interface HonourSettings {
   milestones: number[];
   birthdays: number[];
   yearly_from: number | null;
+  count_paused: boolean;
   topic: string | null;
   topic_ok: boolean;
   choices: { topic: string; title: string }[];

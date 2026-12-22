@@ -191,8 +191,8 @@ def test_a_cancellation_is_confirmed_also_the_one_sent_through_the_link(admin):
     m = member(admin)
     left = ok(cancel_submit(make_client(), cancel_link(admin, m["id"])))["left_on"]
     (to, subject, body), = mails()
-    assert to == "jo@example.org" and "Kündigung bestätigt" in subject
-    assert "Guten Tag Jo Alt" in body and "Es geht um" not in body
+    assert to == "jo@example.org" and "Kündigung bestätigt" in subject and "Guten Tag Jo Alt" in body
+    assert "Es geht um" not in body
     assert str(int(left[:4])) in body and "wissen" in body
     # entered by the club: the guardian of a child, not the child, the grandfather or who gets no club messages
     kim = child(admin)

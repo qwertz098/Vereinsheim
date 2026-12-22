@@ -15,7 +15,7 @@ const { t } = useI18n();
 const { error, busy, run } = useAction();
 const saved = ref(false);
 const current = ref<WorkSettings | null>(null);
-const form = ref({ hours: "10:00", age_from: "" as string | number, age_to: "" as string | number, fee_exempt_free: true, family: true, cap: "", prorate: true, rate: "", cancel_hours: 24, report_hours: true, link_days: 365, categories: {} as Record<string, string> });
+const form = ref({ hours: "10:00", age_from: "" as string | number, age_to: "" as string | number, fee_exempt_free: true, paused_free: true, family: true, cap: "", prorate: true, rate: "", cancel_hours: 24, report_hours: true, link_days: 365, categories: {} as Record<string, string> });
 const minutes = computed(() => parseHours(form.value.hours));
 const cap = computed(() => (form.value.cap.trim() ? parseHours(form.value.cap) : undefined));
 const rate = computed(() => toMinor(form.value.rate));
@@ -24,7 +24,7 @@ const bad = computed(() => minutes.value === null || cap.value === null || rate.
 function take(s: WorkSettings): void {
   current.value = s;
   form.value = {
-    hours: hm(s.minutes), age_from: s.age_from ?? "", age_to: s.age_to ?? "", fee_exempt_free: s.fee_exempt_free, family: s.family,
+    hours: hm(s.minutes), age_from: s.age_from ?? "", age_to: s.age_to ?? "", fee_exempt_free: s.fee_exempt_free, paused_free: s.paused_free, family: s.family,
     cap: s.family_cap === null ? "" : hm(s.family_cap), prorate: s.prorate, rate: fromMinor(s.rate), cancel_hours: s.cancel_hours,
     report_hours: s.report_hours, link_days: s.link_days,
     categories: Object.fromEntries(s.categories.map((c) => [String(c.id), s.category_minutes[String(c.id)] === undefined ? "" : hm(s.category_minutes[String(c.id)] ?? 0)])),
@@ -37,7 +37,7 @@ const save = () =>
     const f = form.value;
     const categories = Object.fromEntries(Object.entries(f.categories).filter(([, v]) => v.trim() !== "").map(([k, v]) => [k, parseHours(v) ?? 0]));
     take(await api.patch<WorkSettings>("/workhours/settings", {
-      minutes: minutes.value, age_from: number(f.age_from), age_to: number(f.age_to), fee_exempt_free: f.fee_exempt_free, family: f.family,
+      minutes: minutes.value, age_from: number(f.age_from), age_to: number(f.age_to), fee_exempt_free: f.fee_exempt_free, paused_free: f.paused_free, family: f.family,
       family_cap: cap.value ?? null, prorate: f.prorate, rate: rate.value, cancel_hours: f.cancel_hours, report_hours: f.report_hours,
       link_days: f.link_days, category_minutes: categories,
     }));
@@ -65,6 +65,7 @@ const save = () =>
       </div>
     </div>
     <label class="check"><input v-model="form.fee_exempt_free" type="checkbox" /> {{ t("workhours.settings.feeExempt") }}</label>
+    <label class="check"><input v-model="form.paused_free" type="checkbox" /> {{ t("workhours.settings.paused") }}</label>
     <label class="check"><input v-model="form.prorate" type="checkbox" /> {{ t("workhours.settings.prorate") }}</label>
     <label class="check"><input v-model="form.family" type="checkbox" /> {{ t("workhours.settings.family") }}</label>
     <label v-if="form.family" class="field narrow">

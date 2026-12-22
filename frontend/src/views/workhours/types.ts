@@ -116,6 +116,7 @@ export interface WorkSettings {
   age_to: number | null;
   category_minutes: Record<string, number>;
   fee_exempt_free: boolean;
+  paused_free: boolean;
   family: boolean;
   family_cap: number | null;
   prorate: boolean;

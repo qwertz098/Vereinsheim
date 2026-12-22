@@ -13,7 +13,7 @@ joined or left between days, consent topics), with a choice of columns and saved
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator
@@ -33,6 +33,7 @@ from .members import (
     department_current,
     group_current,
     member_filter,
+    pause_on,
     status_of,
 )
 from .models import (
@@ -46,6 +47,7 @@ from .models import (
     MemberDepartment,
     MemberExport,
     MemberGroup,
+    MemberPause,
     SportGroup,
     StoredFile,
 )
@@ -86,6 +88,8 @@ COLUMNS: dict[str, Column] = {
     "notice_on": Column("date", width=12),
     "left_on": Column("date", width=12),
     "status": Column(width=12),
+    "paused_from": Column("date", width=12),
+    "paused_until": Column("date", width=12),
     "family": Column(width=18),
     "departments": Column(width=24),
     "groups": Column(width=24),
@@ -115,6 +119,8 @@ ColumnKey = Literal[
     "notice_on",
     "left_on",
     "status",
+    "paused_from",
+    "paused_until",
     "family",
     "departments",
     "groups",
@@ -185,7 +191,8 @@ def _presets_out(p: Presets, lang: str) -> list[PresetOut]:
 class ExportFilter(In):
     q: Annotated[str, StringConstraints(max_length=100)] = ""
     # "archived": archived members only (they show in no other status); needs the right "members"
-    status: Literal["current", "active", "leaving", "left", "upcoming", "withdrawn", "all", "archived"] = "current"
+    status: Literal["current", "active", "leaving", "paused", "left", "upcoming", "withdrawn", "all",
+                    "archived"] = "current"
     department_id: int | None = None
     group_id: int | None = None
     role: GroupRole | None = None
@@ -334,6 +341,16 @@ def _rows(s: Session, ids: list[int], p: ExportIn, lang: str) -> list[list[Any]]
             for mid, cid in s.execute(select(Member.id, category_expr(s, on)).where(Member.id.in_(ids))).all()
             if cid is not None
         }
+    pauses: dict[int, tuple[date, date | None]] = {}
+    if "paused_from" in cols or "paused_until" in cols:
+        pauses = {
+            mid: (date.fromisoformat(first), parse(last))
+            for mid, first, last in s.execute(
+                select(MemberPause.member_id, MemberPause.first_day, MemberPause.last_day).where(
+                    MemberPause.member_id.in_(ids), pause_on(on.isoformat())
+                )
+            ).all()
+        }
     out = []
     for mid in ids:
         m = members.get(mid)
@@ -354,6 +371,8 @@ def _rows(s: Session, ids: list[int], p: ExportIn, lang: str) -> list[list[Any]]
                 cells.append(parse(getattr(m, c)))
             elif c == "status":
                 cells.append(message(f"member_status_{status_of(m, on)}", lang))
+            elif c in ("paused_from", "paused_until"):
+                cells.append(pauses.get(mid, (None, None))[0 if c == "paused_from" else 1])
             elif c == "family":
                 cells.append(families.get(m.family_id or 0, ""))
             elif c == "departments":
