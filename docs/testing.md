@@ -1336,3 +1336,16 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | 17 copies of the tab bar, table cells turned into flex boxes, characters instead of icons, boxes without a frame | `frontend/src/layout.test.ts` |
 | An icon moves by at most half a device pixel | `frontend/src/layout.test.ts` "icons on whole pixels" |
 | Six buttons per office at once in the assemblies | browser "assemblies: a cancelled meeting's letters, holders corrected …" (they come with *Edit*) |
+
+### Members' area (2026-12-22)
+
+Backend tests in `test_memberarea.py` (pure rules at the top, then through the API as a browser), rights, module switch and public site in `test_registry.py`, the demo's sign-in in `test_demo.py`, browser tests in `frontend/e2e/memberarea.spec.ts` (phone and desktop, both address forms).
+
+| What must hold | Test |
+|---|---|
+| Nobody sees anybody but themselves and their children under 18; other ids answer like missing ones | `test_the_personal_link_opens_the_own_data_again_and_again`, `test_the_family_payer_sees_the_children_but_no_grown_up`, `test_a_parent_who_is_no_member_sees_all_their_children` |
+| Access ends by itself: 18th birthday, contact taken out, leaving, archiving, deleting | `test_at_18_the_parents_access_ends_by_itself`, `test_a_contact_taken_out_loses_the_child`, `test_leaving_archiving_and_deleting_end_the_access` |
+| New link, blocking and a way switched off end what is signed in | `test_a_new_link_stops_the_old_one_and_signs_its_devices_out`, `test_a_blocked_access_stays_shut_until_the_club_opens_it`, `test_the_club_chooses_link_or_login_or_both` |
+| No token in the database; the same answer for unknown addresses; a mailbox is not flooded | `test_a_sign_in_link_by_email_replaces_a_forgotten_password`, `test_a_mailbox_cannot_be_flooded` |
+| Guessing links and passwords is slowed down | `test_guessed_links_are_slowed_down`, `test_wrong_passwords_lock_the_login_for_a_while` |
+| The two sign-ins open nothing of each other; changes need the header | `test_a_member_is_no_administrator_and_an_administrator_no_member`, `test_changes_need_the_web_apps_header` |

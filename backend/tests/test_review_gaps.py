@@ -175,7 +175,7 @@ def test_prune_keeps_manual_backups_30_days_and_never_touches_copied_ones(monkey
 def test_production_scrypt_cost_is_unchanged():
     """The tests hash with a small scrypt cost (conftest.py); the server keeps N=2^15, r=8, p=1. The dummy hash is
     made when the module is imported, before the tests lower the cost, so it shows the server's parameters."""
-    kind, n, r, p, _salt, _digest = auth._DUMMY_HASH.split("$")
+    kind, n, r, p, _salt, _digest = auth.DUMMY_HASH.split("$")
     assert (kind, n, r, p) == ("scrypt", "32768", "8", "1")
     source = Path(auth.__file__).read_text(encoding="utf-8")
     assert '_SCRYPT = {"n": 2**15, "r": 8, "p": 1}' in source

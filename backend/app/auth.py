@@ -57,7 +57,7 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 # Checked against when the login does not exist, so a wrong login takes as long as a wrong password.
-_DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
+DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
 
 
 def check_new_password(password: str) -> None:
@@ -166,7 +166,7 @@ def check_password(password: str, stored: str, throttle_key: str, client_ip: str
 def sign_in(s: Session, login: str, password: str, client_ip: str) -> tuple[AdminUser, str]:
     """Check login and password and open a session; returns the user and the session token for the cookie."""
     user = s.scalar(select(AdminUser).where(AdminUser.login == login))
-    ok = check_password(password, user.password_hash if user else _DUMMY_HASH, login, client_ip)
+    ok = check_password(password, user.password_hash if user else DUMMY_HASH, login, client_ip)
     if not user or not ok or user.disabled:
         raise CommandError("bad_login", 401)
     return user, open_session(s, user)
