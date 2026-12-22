@@ -85,10 +85,4 @@ const block = (row: LinkRow) =>
 .wrap {
   overflow-wrap: anywhere;
 }
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-}
 </style>

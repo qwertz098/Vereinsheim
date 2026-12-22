@@ -158,11 +158,4 @@ const remove = (b: Booking) =>
 .wrap {
   overflow-wrap: anywhere;
 }
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-  align-items: center;
-}
 </style>

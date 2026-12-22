@@ -196,9 +196,11 @@ onMounted(() => run(load));
             <td>{{ l.label || "–" }}</td>
             <td class="num">{{ d(new Date(l.created_at), "date") }}</td>
             <td>{{ t(`portal.linkState.${linkState(l)}`) }}</td>
-            <td class="row-actions">
-              <DeleteButton v-if="linkState(l) === 'open'" :label="t('portal.revoke')" :question="t('portal.confirmRevoke', [l.label || '–'])" :busy="busy" @confirm="revoke(l)" />
-              <DeleteButton :label="t('common.delete')" :question="t('portal.confirmDeleteLink', [l.label || '–'])" :busy="busy" @confirm="forget(l)" />
+            <td>
+              <div class="row-actions">
+                <DeleteButton v-if="linkState(l) === 'open'" :label="t('portal.revoke')" :question="t('portal.confirmRevoke', [l.label || '–'])" :busy="busy" @confirm="revoke(l)" />
+                <DeleteButton :label="t('common.delete')" :question="t('portal.confirmDeleteLink', [l.label || '–'])" :busy="busy" @confirm="forget(l)" />
+              </div>
             </td>
           </tr>
         </tbody>
@@ -213,7 +215,7 @@ onMounted(() => run(load));
       <p v-if="settings.prefill_forced" class="muted">{{ t("portal.prefillForced") }}</p>
       <label class="check"><input v-model="settings.return_fee_clause" type="checkbox" /> {{ t("portal.returnFeeClause") }}</label>
       <label class="field narrow"><span>{{ t("portal.keepDays") }}</span><input v-model.number="settings.keep_days" type="number" min="7" max="3650" required /></label>
-      <div class="actions"><button type="submit" :disabled="busy">{{ t("common.save") }}</button></div>
+      <div class="actions"><button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button></div>
     </form>
   </div>
 </template>
@@ -262,11 +264,6 @@ onMounted(() => run(load));
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--accent-soft);
-}
-.row-actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
 }
 .tag.done {
   background: var(--panel2);

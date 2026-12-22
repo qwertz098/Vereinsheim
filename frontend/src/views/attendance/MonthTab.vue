@@ -7,10 +7,11 @@ import { useI18n } from "vue-i18n";
 import { api, download } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import type { SessionDetail, SessionOut, Status } from "../coach/types";
 import { loadGroups, shiftMonth, type GroupChoice } from "./groups";
+import WbIcon from "../../components/WbIcon.vue";
 
 interface Row {
   member_id: number | null;
@@ -39,7 +40,7 @@ const edit = reactive({ start_time: "", end_time: "", place: "", note: "" });
 const adding = ref<{ day: string; start_time: string; end_time: string; place: string } | null>(null);
 const { error, busy, run } = useAction();
 const STATUSES: Status[] = ["present", "excused", "absent"];
-const LETTER: Record<string, string> = { present: "✓", excused: "e", absent: "✗", "": "", "-": "·" };
+const LETTER: Record<string, string> = { present: "✓", excused: "e", absent: "✗", "": "", "-": "–" };
 
 const load = () =>
   run(async () => {
@@ -61,8 +62,10 @@ function show(d: SessionDetail): void {
   Object.assign(edit, { start_time: d.session.start_time, end_time: d.session.end_time, place: d.session.place, note: d.session.note });
 }
 
+const opened = ref(0); // counts up with every session opened: saving one does not move the page
 const choose = (s: SessionOut) =>
   run(async () => {
+    opened.value++;
     show(await api.get<SessionDetail>("/attendance/session", {
       group_id: s.group_id, day: s.day, session_id: s.session_id, schedule_id: s.session_id ? null : s.schedule_id,
     }));
@@ -131,13 +134,13 @@ onMounted(() =>
         <select v-model.number="groupId"><option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option></select>
       </label>
       <div class="month">
-        <button type="button" :aria-label="t('attendance.prevMonth')" @click="month = shiftMonth(month, -1)">‹</button>
+        <button type="button" :aria-label="t('attendance.prevMonth')" @click="month = shiftMonth(month, -1)"><WbIcon name="chevLeft" /></button>
         <strong>{{ monthLabel() }}</strong>
-        <button type="button" :aria-label="t('attendance.nextMonth')" @click="month = shiftMonth(month, 1)">›</button>
+        <button type="button" :aria-label="t('attendance.nextMonth')" @click="month = shiftMonth(month, 1)"><WbIcon name="chevRight" /></button>
       </div>
     </div>
 
-    <section v-if="open" class="card stack">
+    <section v-if="open" v-reveal="opened" class="card stack">
       <h2>{{ open.group_name }} · {{ formatDay(open.session.day, locale) }}</h2>
       <p v-if="open.session.added_by_coach" class="muted">{{ t("attendance.addedByCoach") }}</p>
       <p v-if="open.session.cancelled" class="note warn">{{ open.session.break_label ? t("coachApp.inBreak", [open.session.break_label]) : t("coachApp.cancelled") }}</p>
@@ -169,12 +172,13 @@ onMounted(() =>
         <button class="primary" type="button" :disabled="busy" @click="save()">{{ t("common.save") }}</button>
         <button v-if="open.session.cancelled" type="button" :disabled="busy" @click="save({ cancelled: false })">{{ t("coachApp.held") }}</button>
         <button v-else type="button" :disabled="busy" @click="save({ cancelled: true })">{{ t("coachApp.cancel") }}</button>
-        <DeleteButton :key="open.session.session_id" v-if="open.session.session_id" :label="t('common.delete')" :question="t('attendance.confirmDelete')" :busy="busy" @confirm="remove" />
         <button type="button" @click="open = null">{{ t("common.close") }}</button>
+        <span class="spacer" />
+        <DeleteButton :key="open.session.session_id" v-if="open.session.session_id" :label="t('common.delete')" :question="t('attendance.confirmDelete')" :busy="busy" @confirm="remove" />
       </div>
     </section>
 
-    <form v-else-if="adding" class="card stack" @submit.prevent="add">
+    <form v-else-if="adding" v-reveal class="card stack" @submit.prevent="add">
       <h2>{{ t("coachApp.addTitle") }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("attendance.day") }}</span><input v-model="adding.day" type="date" required /></label>
@@ -259,6 +263,7 @@ onMounted(() =>
   color: #b3261e;
 }
 .people {
+  max-width: 560px;
   list-style: none;
   margin: 0;
   padding: 0;

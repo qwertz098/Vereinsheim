@@ -11,6 +11,7 @@ import { useAction } from "../../composables";
 import type { MemberHit } from "../../types";
 import { useStructure } from "./structure";
 import type { FunctionAddress } from "./types";
+import WbIcon from "../../components/WbIcon.vue";
 
 interface Form {
   id: number | null;
@@ -26,6 +27,9 @@ interface Form {
 const { t } = useI18n();
 const items = ref<FunctionAddress[]>([]);
 const form = ref<Form | null>(null);
+// a warning that every address has stands once above the table; whom it is about stands in the row already
+const general = (a: FunctionAddress) => a.warnings.map((w) => w.replace(` (${a.external.join(", ")})`, ""));
+const shared = computed(() => (items.value.length > 1 ? general(items.value[0] as FunctionAddress).filter((w) => items.value.every((a) => general(a).includes(w))) : []));
 const formEl = ref<HTMLFormElement | null>(null);
 const { departments, groups, loadStructure } = useStructure();
 const { error, busy, run } = useAction();
@@ -103,7 +107,7 @@ function target(a: FunctionAddress): string {
         <span>{{ t("mail.address") }}</span>
         <input v-model="form.local" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" autocapitalize="off" />
       </label>
-      <label class="field">
+      <label class="field wide">
         <span>{{ t("mail.addresses.kind") }}</span>
         <select v-model="form.kind" :disabled="form.id !== null">
           <option value="function">{{ t("mail.level.function") }}</option>
@@ -135,7 +139,7 @@ function target(a: FunctionAddress): string {
       <div class="chips">
         <span v-for="(m, i) in form.members" :key="m.id" class="chip">
           {{ m.name }}
-          <button type="button" :aria-label="t('common.remove')" @click="form.members.splice(i, 1)">×</button>
+          <button type="button" :aria-label="t('common.remove')" @click="form.members.splice(i, 1)"><WbIcon name="close" /></button>
         </span>
       </div>
       <MemberPicker :label="t('mail.addresses.holders')" :exclude="form.members.map((m) => m.id)" @pick="pick" />
@@ -147,35 +151,40 @@ function target(a: FunctionAddress): string {
     </div>
   </form>
 
-  <table v-if="items.length" class="list">
-    <thead>
-      <tr>
-        <th>{{ t("mail.address") }}</th>
-        <th>{{ t("mail.addresses.reaches") }}</th>
-        <th>{{ t("mail.addresses.goesTo") }}</th>
-        <th />
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="a in items" :key="a.id">
-        <td :data-label="t('mail.address')">
-          <strong>{{ a.address }}</strong>
-          <span v-if="a.board" class="tag">{{ t("mail.addresses.boardTag") }}</span>
-          <div v-if="a.description" class="muted">{{ a.description }}</div>
-        </td>
-        <td :data-label="t('mail.addresses.reaches')">{{ target(a) }}</td>
-        <td :data-label="t('mail.addresses.goesTo')">
-          <span v-if="a.recipients.length">{{ a.recipients.join(", ") }}</span>
-          <span v-else class="bad">{{ t("mail.addresses.nobody") }}</span>
-          <p v-for="(w, i) in a.warnings" :key="i" class="warn">{{ w }}</p>
-        </td>
-        <td class="row-actions">
-          <button type="button" @click="edit(a)">{{ t("common.edit") }}</button>
-          <DeleteButton :label="t('common.delete')" :question="t('mail.addresses.confirmDelete', [a.address])" :busy="busy" @confirm="remove(a)" />
-        </td>
-      </tr>
-    </tbody>
-  </table>
+  <p v-for="w in shared" :key="w" class="note warn all">{{ w }}</p>
+  <div v-if="items.length" class="card">
+    <table class="list">
+      <thead>
+        <tr>
+          <th>{{ t("mail.address") }}</th>
+          <th>{{ t("mail.addresses.reaches") }}</th>
+          <th>{{ t("mail.addresses.goesTo") }}</th>
+          <th />
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="a in items" :key="a.id">
+          <td :data-label="t('mail.address')">
+            <strong>{{ a.address }}</strong>
+            <span v-if="a.board" class="tag">{{ t("mail.addresses.boardTag") }}</span>
+            <div v-if="a.description" class="muted">{{ a.description }}</div>
+          </td>
+          <td :data-label="t('mail.addresses.reaches')">{{ target(a) }}</td>
+          <td :data-label="t('mail.addresses.goesTo')">
+            <span v-if="a.recipients.length">{{ a.recipients.join(", ") }}</span>
+            <span v-else class="bad">{{ t("mail.addresses.nobody") }}</span>
+            <p v-for="(w, i) in a.warnings.filter((_, n) => !shared.includes(general(a)[n] as string))" :key="i" class="warn">{{ w }}</p>
+          </td>
+          <td>
+            <div class="row-actions">
+              <button type="button" @click="edit(a)">{{ t("common.edit") }}</button>
+              <DeleteButton :label="t('common.delete')" :question="t('mail.addresses.confirmDelete', [a.address])" :busy="busy" @confirm="remove(a)" />
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
   <p v-else class="muted">{{ t("mail.addresses.none") }}</p>
 </template>
 
@@ -206,6 +215,8 @@ form.card {
   background: transparent;
 }
 .tag {
+  display: inline-block;
+  white-space: nowrap;
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 4px;
@@ -215,16 +226,14 @@ form.card {
 .bad {
   color: var(--danger);
 }
+.note.all {
+  color: var(--fg);
+  font-size: inherit;
+  margin: 0 0 12px;
+}
 .warn {
   margin: 4px 0 0;
   font-size: 0.85rem;
   color: var(--warn);
-}
-.row-actions {
-  white-space: nowrap;
-  text-align: right;
-}
-.row-actions button + button {
-  margin-left: 6px;
 }
 </style>

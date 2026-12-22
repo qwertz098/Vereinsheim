@@ -103,9 +103,6 @@ const certificate = (id: number) => run(() => download(`/honours/${id}/certifica
 </template>
 
 <style scoped>
-.narrow {
-  max-width: 200px;
-}
 .rows {
   list-style: none;
   padding: 0;

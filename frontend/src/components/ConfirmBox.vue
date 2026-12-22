@@ -42,6 +42,8 @@ onUnmounted(() => {
 <style scoped>
 .confirm-box {
   flex: 1 1 100%;
+  order: 99; /* below all buttons of the row, not between them */
+  min-width: min(260px, 100%);
   /* like .note.warn, whose name some pages colour; readable on every page's own colours */
   background: color-mix(in srgb, var(--warn) 12%, var(--panel));
   color: var(--fg);
@@ -57,5 +59,9 @@ onUnmounted(() => {
 /* in a row of buttons the question gets a line of its own */
 :has(> .confirm-box) {
   flex-wrap: wrap;
+}
+/* in a narrow last column the question makes itself room */
+td:has(.confirm-box) {
+  min-width: 260px;
 }
 </style>

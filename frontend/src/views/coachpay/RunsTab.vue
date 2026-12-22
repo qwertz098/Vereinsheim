@@ -10,7 +10,7 @@ import { api, download } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { money, toMinor } from "../../money";
 import type { MemberHit } from "../../types";
@@ -245,7 +245,7 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
         <li v-if="!detail.items.length" class="card muted">{{ t("coachpay.runs.empty") }}</li>
       </ul>
 
-      <form v-if="fix" class="card stack" @submit.prevent="addFix">
+      <form v-if="fix" v-reveal="fix.name" class="card stack" @submit.prevent="addFix">
         <h3>{{ t("coachpay.runs.correctFor", [fix.name]) }}</h3>
         <div class="fields">
           <label class="field"><span>{{ t("coachpay.runs.fixAmount") }}</span><input v-model="fix.amount" inputmode="decimal" required /></label>
@@ -283,6 +283,7 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
         <div class="actions">
           <button type="button" class="primary" :disabled="busy || !ready || detail.notices.period_open" @click="finalize">{{ t("coachpay.runs.finalizeButton", [m(detail.total)]) }}</button>
           <button type="button" :disabled="busy" @click="recompute">{{ t("coachpay.runs.recompute") }}</button>
+          <span class="spacer" />
           <DeleteButton :key="detail.id" :label="t('coachpay.runs.delete')" :question="t('coachpay.runs.deleteConfirm')" :busy="busy" @confirm="remove" />
         </div>
       </div>
@@ -341,7 +342,7 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 6px;
+  gap: 12px;
 }
 .run,
 .item-head {
@@ -368,6 +369,18 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
 .run span:first-child {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+@media (max-width: 479px) {
+  /* two lines: the period and its state, then the sum and the people */
+  .run {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    justify-items: start;
+    padding-block: 8px;
+  }
+  .run .num {
+    margin-left: 0;
+  }
 }
 .item {
   min-width: 0;
@@ -404,9 +417,6 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
 }
 .warn {
   color: var(--warn);
-}
-.narrow {
-  max-width: 220px;
 }
 .grow {
   flex: 1;

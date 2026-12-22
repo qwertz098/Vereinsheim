@@ -740,11 +740,6 @@ button.link {
   max-width: 100%;
   white-space: normal;
 }
-.inline-box {
-  padding: 10px;
-  border-radius: var(--radius);
-  background: var(--panel2);
-}
 .auto-note {
   display: flex;
   gap: 12px;

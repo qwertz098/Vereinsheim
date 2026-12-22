@@ -53,7 +53,7 @@ onMounted(() => run(async () => take(await api.get<Settings>("/facilities/settin
 <template>
   <form v-if="cfg" class="card stack" @submit.prevent="save" @input="saved = false">
     <ErrorNote :error="error" />
-    <label class="field">
+    <label class="field narrow">
       <span>{{ t("facilities.stateSetting") }}</span>
       <input v-model="cfg.state" list="fac-states" maxlength="20" />
     </label>

@@ -118,9 +118,11 @@ onMounted(() => run(load));
               <span v-if="m.id === f.payer_member_id" class="muted"> ({{ t("families.payer") }})</span>{{ i < f.members.length - 1 ? ", " : "" }}
             </span>
           </td>
-          <td v-if="can('members')" class="row-actions">
-            <button type="button" @click="edit(f)">{{ t("common.edit") }}</button>
-            <DeleteButton :label="t('common.delete')" :question="t('families.confirmDelete', [f.name])" :busy="busy" @confirm="remove(f)" />
+          <td v-if="can('members')">
+            <div class="row-actions">
+              <button type="button" @click="edit(f)">{{ t("common.edit") }}</button>
+              <DeleteButton :label="t('common.delete')" :question="t('families.confirmDelete', [f.name])" :busy="busy" @confirm="remove(f)" />
+            </div>
           </td>
         </tr>
       </tbody>
@@ -146,10 +148,8 @@ onMounted(() => run(load));
 .member-line span {
   flex: 1;
 }
-.row-actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
+form.card {
+  margin-bottom: 12px;
 }
 .filter {
   margin: 12px 0;

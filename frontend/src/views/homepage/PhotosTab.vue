@@ -62,7 +62,7 @@ onMounted(load);
       <h2>{{ t("homepage.topics.title") }}</h2>
       <p class="muted">{{ t("homepage.topics.intro") }}</p>
       <div v-for="which in ['photos', 'contact'] as const" :key="which" class="topic">
-        <label class="field">
+        <label class="field narrow">
           <span>{{ t(`homepage.topics.${which}`) }}</span>
           <select :value="topics[`${which}_topic`] ?? ''" :disabled="!can('members')" @change="setTopic(`${which}_topic`, ($event.target as HTMLSelectElement).value)">
             <option value="">{{ t("homepage.topics.none") }}</option>

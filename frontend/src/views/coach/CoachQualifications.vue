@@ -63,6 +63,9 @@ onMounted(() =>
 </template>
 
 <style scoped>
+.tight > span.small {
+  display: block;
+}
 .plain {
   list-style: none;
   margin: 0;

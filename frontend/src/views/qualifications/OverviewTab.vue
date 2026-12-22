@@ -75,7 +75,6 @@ function proofLabel(p: NonNullable<PersonRow["proof"]>): string {
         </label>
         <label class="field"><span>{{ t("common.search") }}</span><input v-model="q" type="search" /></label>
       </div>
-      <MemberPicker :label="t('qualifications.addPerson')" :placeholder="t('qualifications.addPersonHint')" :search="search" @pick="(m) => open(m.id)" />
       <p v-if="!shown.length" class="muted">{{ t("qualifications.nobody") }}</p>
       <ul class="people">
         <li v-for="p in shown" :key="p.member_id">
@@ -94,6 +93,9 @@ function proofLabel(p: NonNullable<PersonRow["proof"]>): string {
           </button>
         </li>
       </ul>
+      <section class="card">
+        <MemberPicker :label="t('qualifications.addPerson')" :placeholder="t('qualifications.addPersonHint')" :search="search" @pick="(m) => open(m.id)" />
+      </section>
     </template>
   </div>
 </template>

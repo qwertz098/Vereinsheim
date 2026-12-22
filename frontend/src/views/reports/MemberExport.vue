@@ -289,6 +289,7 @@ const percent = computed(() => (job.value && job.value.total ? Math.round((job.v
           </select>
         </label>
       </div>
+      <p class="muted small">{{ t("reports.export.ageOnHint") }}</p>
       <p v-if="filter.import_batch" class="note">
         {{ t("members.importBatch", [filter.import_batch]) }}
         <button type="button" @click="filter.import_batch = ''">{{ t("members.importBatchClear") }}</button>
@@ -299,7 +300,7 @@ const percent = computed(() => (job.value && job.value.total ? Math.round((job.v
     <section class="card">
       <h2>{{ t("reports.export.columns") }}</h2>
       <div class="presets">
-        <label class="field">
+        <label class="field wide">
           <span>{{ t("reports.export.preset") }}</span>
           <select v-model="preset">
             <option value="">{{ t("reports.export.ownChoice") }}</option>
@@ -421,7 +422,7 @@ h2 {
 }
 .presets .field {
   flex: 1 1 260px;
-  max-width: 420px;
+  max-width: 600px;
 }
 fieldset {
   border: 0;

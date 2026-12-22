@@ -12,6 +12,7 @@ import { bookingDays, requestBody, type RequestForm } from "../facilities/forms"
 import OccupancyCalendar from "../facilities/OccupancyCalendar.vue";
 import { addDays, mondayOf, type Booking, type Check, type Facility, type Slot } from "../facilities/types";
 import type { CoachAuth, CoachStart } from "./types";
+import WbIcon from "../../components/WbIcon.vue";
 
 const props = defineProps<{ auth: CoachAuth; start: CoachStart }>();
 const { t, locale } = useI18n();
@@ -94,9 +95,9 @@ const when = (b: Booking) => bookingDays(b, (d) => formatDay(d, locale.value), t
         </select>
       </label>
       <div class="actions">
-        <button type="button" :aria-label="t('facilities.earlier')" @click="first = addDays(first, -7)">‹</button>
+        <button type="button" :aria-label="t('facilities.earlier')" @click="first = addDays(first, -7)"><WbIcon name="chevLeft" /></button>
         <span class="range">{{ formatDay(first, locale) }} – {{ formatDay(last, locale) }}</span>
-        <button type="button" :aria-label="t('facilities.later')" @click="first = addDays(first, 7)">›</button>
+        <button type="button" :aria-label="t('facilities.later')" @click="first = addDays(first, 7)"><WbIcon name="chevRight" /></button>
       </div>
       <OccupancyCalendar :slots="slots" :first="first" :last="last" mode="week" :names="names" :facility-id="facilityId" />
       <div class="actions"><button type="button" class="primary" @click="newRequest">{{ t("facilities.askForHall") }}</button></div>

@@ -9,7 +9,7 @@ import { api } from "../../api";
 import CopyLink from "../../components/CopyLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { publicBase } from "../../theme";
 import { facilityBody, facilityForm, NEW_WINDOW, type FacilityForm } from "./forms";
@@ -136,7 +136,7 @@ onMounted(load);
   <div class="stack">
     <ErrorNote :error="error" />
     <div class="actions"><button type="button" class="primary" @click="openForm(null)">{{ t("facilities.newFacility") }}</button></div>
-    <form v-if="form" class="card stack" @submit.prevent="save">
+    <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="save">
       <h2>{{ form.parent_id ? t("facilities.partOf", [name(form.parent_id)]) : t("facilities.facility") }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("facilities.name") }}</span><input v-model="form.name" required maxlength="120" /></label>
@@ -192,11 +192,6 @@ onMounted(load);
     <section v-for="m in mains" :key="m.id" class="card stack" :class="{ gone: !m.active }">
       <div class="head">
         <h2>{{ m.name }}</h2>
-        <div class="actions">
-          <button type="button" @click="openForm(m)">{{ t("common.edit") }}</button>
-          <button type="button" @click="openForm(null, m.id)">{{ t("facilities.addPart") }}</button>
-          <DeleteButton :label="t('common.delete')" :question="t('facilities.confirmDelete', [m.name])" :busy="busy" @confirm="remove(m)" />
-        </div>
       </div>
       <p class="muted">
         {{ t(`facilities.facilityKinds.${m.kind}`) }} · {{ t(`facilities.owners.${m.owner}`) }}<template v-if="m.capacity !== null"> · {{ t("facilities.capacityN", [m.capacity]) }}</template><template v-if="m.address"> · {{ m.address }}</template>
@@ -211,8 +206,12 @@ onMounted(load);
         <DeleteButton :label="t('common.delete')" :question="t('facilities.confirmDelete', [p.name])" :busy="busy" @confirm="remove(p)" />
       </div>
       <div class="actions">
+        <button type="button" @click="openForm(m)">{{ t("common.edit") }}</button>
+        <button type="button" @click="openForm(null, m.id)">{{ t("facilities.addPart") }}</button>
         <button type="button" @click="makeFeed(m)">{{ m.feed ? t("facilities.newFeed") : t("facilities.makeFeed") }}</button>
         <DeleteButton v-if="m.feed" :label="t('facilities.stopFeed')" :question="t('facilities.confirmStopFeed')" :busy="busy" @confirm="stopFeed(m)" />
+        <span class="spacer" />
+        <DeleteButton :label="t('common.delete')" :question="t('facilities.confirmDelete', [m.name])" :busy="busy" @confirm="remove(m)" />
       </div>
       <CopyLink v-if="feed?.id === m.id" :link="feed.path" :intro="t('facilities.feedShownOnce')" />
     </section>
@@ -225,7 +224,7 @@ onMounted(load);
         </div>
       </div>
       <p class="muted">{{ t("facilities.closuresIntro", [state || "–"]) }}</p>
-      <form v-if="closure" class="stack" @submit.prevent="saveClosure">
+      <form v-if="closure" v-reveal="closure" class="stack" @submit.prevent="saveClosure">
         <div class="fields">
           <label v-if="closure.kind === 'closure'" class="field">
             <span>{{ t("facilities.facility") }}</span>
@@ -299,6 +298,11 @@ onMounted(load);
   flex: 1;
   min-width: 200px;
   overflow-wrap: anywhere;
+}
+@media (max-width: 719px) {
+  .grow {
+    flex-basis: 100%; /* the buttons together below the text */
+  }
 }
 .gone {
   opacity: 0.7;

@@ -309,11 +309,6 @@ const owed = computed(() => !!claim.value && ["open", "part", "returned"].includ
 .warn {
   color: var(--warn);
 }
-.inline-box {
-  padding: 10px;
-  border-radius: var(--radius);
-  background: var(--panel2);
-}
 .field.wide {
   flex-basis: 100%;
 }

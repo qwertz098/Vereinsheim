@@ -1332,3 +1332,15 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | WhatsApp 7, 10 Part payments and paid claims | `test_payment_whatsapp::test_7_…`, `test_10_…` |
 | WhatsApp 8, 19 An old page, a refused tick, names of the buttons | `MessageDetail.test.ts` |
 | WhatsApp 11, 15 to 18 Counts, shared number, retention, demo | `test_payment_whatsapp::test_11_…` to `test_18_…` |
+
+### Layout and usability of every page (Fable, 2026-12-22)
+
+66 findings in the first look and 32 in the second, of three kinds; the tests cover the kinds, not single pages.
+
+| Finding | Test |
+|---|---|
+| Pages wider than the window, texts or fields over each other, the open tab scrolled out of sight (also after turning the phone), icons between two pixels | `frontend/e2e/layout.spec.ts` "every page and tab …" at 360, 768 and 1280 px; the pages come from the menu, new ones are covered by themselves |
+| A form opened from a long list appeared out of sight; one that is always there scrolled when the page opened | `frontend/e2e/layout.spec.ts` "a form opened from a long list …" |
+| 17 copies of the tab bar, table cells turned into flex boxes, characters instead of icons, boxes without a frame | `frontend/src/layout.test.ts` |
+| An icon moves by at most half a device pixel | `frontend/src/layout.test.ts` "icons on whole pixels" |
+| Six buttons per office at once in the assemblies | browser "assemblies: a cancelled meeting's letters, holders corrected …" (they come with *Edit*) |

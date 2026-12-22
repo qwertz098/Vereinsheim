@@ -41,6 +41,7 @@ const { t } = useI18n();
   min-width: 0;
   overflow-wrap: anywhere;
   hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 .crumbs {
   font-size: 0.9rem;

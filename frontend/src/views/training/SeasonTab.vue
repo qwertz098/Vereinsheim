@@ -6,7 +6,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { loadGroups, type GroupChoice } from "../attendance/groups";
 import DeleteButton from "../../components/DeleteButton.vue";
@@ -68,7 +68,7 @@ const span = (c: Cycle) => `${formatDay(c.first_day, locale.value)} – ${format
         <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
       </select>
     </label>
-    <form v-if="form" class="card stack" @submit.prevent="save">
+    <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="save">
       <h3>{{ t(`training.kinds.${form.kind}`) }}</h3>
       <div class="fields">
         <label class="field"><span>{{ t("training.name") }}</span><input v-model="form.name" required maxlength="200" /></label>

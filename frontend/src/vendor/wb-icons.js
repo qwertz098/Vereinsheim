@@ -147,11 +147,27 @@
     jumpBack: "<path d=\"M9.5 6.5L4 12l5.5 5.5M4.5 12H15a5 5 0 0 1 5 5v1\"/>",
     jumpForward: "<path d=\"M14.5 6.5L20 12l-5.5 5.5M19.5 12H9a5 5 0 0 0-5 5v1\"/>",
     expand: "<path d=\"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5\"/>",
-    shrink: "<path d=\"M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5\"/>"
+    shrink: "<path d=\"M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5\"/>",
+    // documents (Docs, 2026-12-17): status (stack, folder, trash), main menu and a document's actions
+    stack: "<rect class=\"t-blue\" x=\"5\" y=\"8.5\" width=\"14\" height=\"11.5\" rx=\"1.5\"/><rect x=\"5\" y=\"8.5\" width=\"14\" height=\"11.5\" rx=\"1.5\"/><path d=\"M6.5 6h11M8 3.5h8\"/>",
+    inbox: "<path class=\"t-blue\" d=\"M4 13h4l1.5 2.5h5L16 13h4v5.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z\"/><path d=\"M4 13h4l1.5 2.5h5L16 13h4M4 13l2.5-8h11l2.5 8v5.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z\"/>",
+    tasks: "<path class=\"t-green\" d=\"M4 5h4v4H4zM4 15h4v4H4z\"/><path d=\"M4 5h4v4H4zM4 15h4v4H4zM11 7h9M11 17h9M5 7l1 1 2.5-2.5\"/>",
+    mail: "<rect class=\"t-blue\" x=\"3.5\" y=\"5.5\" width=\"17\" height=\"13\" rx=\"1.5\"/><rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"13\" rx=\"1.5\"/><path d=\"M4 6.5l8 6 8-6\"/>",
+    download: "<path d=\"M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14\"/>",
+    upload: "<path d=\"M12 15V4M7.5 8.5 12 4l4.5 4.5M5 20h14\"/>",
+    reply: "<path class=\"t-blue\" d=\"M9.5 4.5 4 10l5.5 5.5V12H13a6.5 6.5 0 0 1 6.5 6.5v1A9 9 0 0 0 13 8H9.5z\"/><path d=\"M9.5 4.5 4 10l5.5 5.5V12H13a6.5 6.5 0 0 1 6.5 6.5v1A9 9 0 0 0 13 8H9.5z\"/>",
+    reload: "<path d=\"M19.5 12a7.5 7.5 0 1 1-2.2-5.3\"/><path d=\"M17.6 2.6v4.3h-4.3\"/>",
+    clock: "<circle class=\"t-orange\" cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7v5l3.5 2\"/>",
+    check: "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>",
+    fileIn: "<path class=\"t-orange\" d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><path d=\"M9 13l2 2 4-4\"/>",
+    split: "<circle cx=\"7\" cy=\"7\" r=\"2.5\"/><circle cx=\"7\" cy=\"17\" r=\"2.5\"/><path d=\"M9 8.5l11 8M9 15.5l11-8\"/>",
+    restore: "<path d=\"M4.5 4v5h5\"/><path d=\"M5 9a7.5 7.5 0 1 1 1.6 8.3\"/>",
+    scanDoc: "<rect class=\"t-blue\" x=\"8\" y=\"7\" width=\"8\" height=\"10\" rx=\"1\"/><path d=\"M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4\"/><rect x=\"8\" y=\"7\" width=\"8\" height=\"10\" rx=\"1\"/><path d=\"M10 10h4M10 13h3\"/>",
+    admin: "<path class=\"t-blue\" d=\"M12 3.5l7 3v5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5v-5z\"/><path d=\"M12 3.5l7 3v5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5v-5z\"/><path d=\"M9 12l2 2 4-4\"/>"
   };
   const STYLES = ["fine", "accent", "grey", "colour", "solid"];
   // The style each colour scheme prefers when the user leaves the choice on "automatic".
-  const PREFERRED = { "werkbank-light": "fine", "werkbank-dark": "fine" };
+  const PREFERRED = { "werkbank-light": "fine", "werkbank-dark": "fine", wbLight: "fine", wbDark: "fine" };  // SolveCraft env names and wb-themes ids
   // Sharp at 100 % (convention "Icons"): every horizontal and vertical line of the outline on a pixel middle (x.5),
   // half a unit towards the middle of the icon; every point with the same coordinate (arc, corner, circle centre, the
   // tone) moves with it. Diagonals, arcs and circles stay as drawn. Same mechanism as PlanQ crispicon.ts.

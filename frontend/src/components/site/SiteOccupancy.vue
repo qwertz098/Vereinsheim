@@ -10,6 +10,7 @@ import { formatDay, todayIso } from "../../dates";
 import { publicBase } from "../../theme";
 import OccupancyCalendar from "../../views/facilities/OccupancyCalendar.vue";
 import { addDays, mondayOf, type Slot } from "../../views/facilities/types";
+import WbIcon from "../WbIcon.vue";
 
 interface PublicSlot {
   facility_id: number;
@@ -60,9 +61,9 @@ onMounted(load);
         </select>
       </label>
       <div class="actions">
-        <button type="button" :aria-label="t('facilities.earlier')" @click="first = addDays(first, -7)">‹</button>
+        <button type="button" :aria-label="t('facilities.earlier')" @click="first = addDays(first, -7)"><WbIcon name="chevLeft" /></button>
         <span class="range">{{ formatDay(first, locale) }} – {{ formatDay(last, locale) }}</span>
-        <button type="button" :aria-label="t('facilities.later')" @click="first = addDays(first, 7)">›</button>
+        <button type="button" :aria-label="t('facilities.later')" @click="first = addDays(first, 7)"><WbIcon name="chevRight" /></button>
       </div>
     </div>
     <OccupancyCalendar :slots="slots" :first="first" :last="last" mode="week" :names="names" :facility-id="facilityId" anonymous />

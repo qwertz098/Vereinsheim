@@ -353,14 +353,16 @@ onBeforeUnmount(() => clearTimeout(timer));
                 <span v-if="!b.test" class="muted">–</span>
                 <span v-else :class="b.test.ok ? 'ok' : 'bad'" :title="b.test.text">{{ b.test.ok ? t("backup.list.passed") : b.test.text }}</span>
               </td>
-              <td class="row-actions">
-                <a class="button" :href="`/api/v1/backup/files/${encodeURIComponent(b.name)}`" download>{{ t("backup.list.download") }}</a>
-                <template v-if="b.encrypted">
-                  <button type="button" :disabled="busy || job?.running" @click="testBackup(b)">{{ t("backup.list.testNow") }}</button>
-                  <button type="button" class="danger" :disabled="job?.running" @click="openRow(b, 'restore')">{{ t("backup.list.restore") }}</button>
-                </template>
-                <button type="button" @click="keep(b)">{{ b.keep ? t("backup.list.unkeep") : t("backup.list.keep") }}</button>
-                <DeleteButton :label="t('common.delete')" :question="t('backup.list.confirmDelete', [b.name])" :busy="busy || job?.running" @confirm="remove(b)" />
+              <td>
+                <div class="row-actions">
+                  <a class="button" :href="`/api/v1/backup/files/${encodeURIComponent(b.name)}`" download>{{ t("backup.list.download") }}</a>
+                  <template v-if="b.encrypted">
+                    <button type="button" :disabled="busy || job?.running" @click="testBackup(b)">{{ t("backup.list.testNow") }}</button>
+                    <button type="button" class="danger" :disabled="job?.running" @click="openRow(b, 'restore')">{{ t("backup.list.restore") }}</button>
+                  </template>
+                  <button type="button" @click="keep(b)">{{ b.keep ? t("backup.list.unkeep") : t("backup.list.keep") }}</button>
+                  <DeleteButton :label="t('common.delete')" :question="t('backup.list.confirmDelete', [b.name])" :busy="busy || job?.running" @confirm="remove(b)" />
+                </div>
               </td>
             </tr>
             <tr v-if="rowForm?.name === b.name" class="row-form">
@@ -509,12 +511,6 @@ onBeforeUnmount(() => clearTimeout(timer));
   width: 100%;
   height: 10px;
 }
-.row-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
 .row-form td {
   background: var(--panel2, var(--bg));
 }
@@ -568,10 +564,5 @@ button.link {
   background: none;
   color: var(--accent-text);
   text-decoration: underline;
-}
-@media (max-width: 719px) {
-  .row-actions {
-    justify-content: flex-start;
-  }
 }
 </style>

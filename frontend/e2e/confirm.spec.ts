@@ -91,7 +91,7 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await expect(admin.locator("tbody tr")).toHaveCount(names.length);
     const category = admin.locator("tbody tr").nth(names.indexOf(`Zweck ${stamp}`));
     await ask(admin, category, "Delete", `Delete the category “Zweck ${stamp}” for good?`, "a petty cash category");
-    // the answer to the click may still be on its way
+    // the click only starts the request: ask until it is gone
     await expect.poll(async () => (await api<{ items: { name: string }[] }>("GET", "/pettycash/categories")).items.map((c) => c.name)).not.toContain(`Zweck ${stamp}`);
 
     const box = await api<{ name: string }>("POST", "/pettycash/boxes", { name: `Kasse ${stamp}` });

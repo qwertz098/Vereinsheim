@@ -104,10 +104,6 @@ async function saved(): Promise<void> {
   flex-wrap: wrap;
   gap: 12px;
   align-items: flex-end;
-  justify-content: space-between;
-}
-.narrow {
-  max-width: 200px;
 }
 .wrap {
   overflow-wrap: anywhere;
@@ -115,10 +111,9 @@ async function saved(): Promise<void> {
 .small {
   font-size: 0.88rem;
 }
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
+@media (min-width: 900px) {
+  td > .row-actions:not(:has(.confirm-box)) {
+    flex-wrap: nowrap;
+  }
 }
 </style>

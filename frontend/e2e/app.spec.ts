@@ -1456,10 +1456,10 @@ test("donations at 390 px: every tab, long names, a collective receipt and a ban
   const goods = await api<{ id: number }>("POST", "/donations/donors", { name: `Sachspender ${stamp}`, street: "Ring 7", postcode: "12345", city: "Musterstadt" });
   await api("POST", "/donations", { donor_id: goods.id, kind: "in_kind", origin: "private", description: "Tor, neu", amount: 45000, received_on: daysAgo(1) });
   await admin.goto("/admin/donations");
-  const inKind = admin.locator("section .item", { hasText: `Sachspender ${stamp}` });
+  const inKind = admin.locator("section .item", { hasText: `Sachspender ${stamp}` }).first(); // the list of donations follows
   await expect(inKind).toContainText("1 in kind (€450.00)");
   await expect(inKind).not.toContainText(/€0\.00|money donation/);
-  const open = admin.locator("section .item", { hasText: `Spender${LONG}${stamp}` });
+  const open = admin.locator("section .item", { hasText: `Spender${LONG}${stamp}` }).first();
   await expect(open).toContainText("€35.00");
   await open.getByRole("button", { name: "Collective receipt" }).click();
   await expectNoOverflow(admin, "the question before a collective receipt (phone)");
@@ -1778,6 +1778,8 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     const office = card.locator("ul.offices > li").filter({ has: admin.locator("strong", { hasText: "Speaker" }) });
     const holder = office.locator("ul.plain:not(.hist) > li").filter({ hasText: `Ina ${last}` });
     await office.getByRole("button", { name: "History" }).click();
+    await expect(holder.getByRole("button")).toHaveCount(0); // what changes a term comes with "Edit"
+    await office.getByRole("button", { name: "Edit" }).click();
     await holder.getByRole("button", { name: "End the term" }).click();
     await office.getByLabel("Last day").fill(daysAgo(1));
     await office.locator("form").getByRole("button", { name: "End the term" }).click();
@@ -1960,7 +1962,7 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await expect(pump).toContainText("Regal 7");
     await expect(pump).toContainText("€13.00");
     await pump.getByRole("button", { name: "Details" }).click();
-    const detail = admin.locator("section.card", { hasText: `Pumpe ${stamp}` });
+    const detail = admin.locator("section.card.stack", { hasText: `Pumpe ${stamp}` });
     await detail.getByRole("button", { name: "Take back" }).click();
     await admin.getByLabel(/Not given back/).check();
     await admin.locator("form").getByRole("button", { name: "Take back" }).click();

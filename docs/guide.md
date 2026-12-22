@@ -742,7 +742,7 @@ The module *Petty cash* (Settings › Modules, off by default) keeps simple cash
 
 - **Receipts:** a receipt is optional, but every entry without one (income too) is marked and counted in the report. Photos are made anew on the server (smaller, turned the right way, without location or camera data); PDFs are kept as they are, and only taken when they are a plain document: not password-protected, at most 50 pages, without scripts, actions or attached files. At most 10 MB. Receipts are stored encrypted. A receipt handed in later: tap the entry, *Add receipt*. A wrong photo can be replaced on the day of booking (*Other receipt …*); after that a receipt stays, and it is never removed.
 - **To another box:** *To another box* books the amount out of this box and into the other one, linked to each other. Keepers move cash only between boxes they keep; the board or the treasurer move it elsewhere.
-- **Bank:** cash paid into the club's account, or taken from it, is booked under *Bank*.
+- **Bank:** cash paid into the club's account, or taken from it, is booked under *To or from the bank*.
 - The list shows the month (or the whole year) with the balance before and after and the **running balance** after each entry; tap an entry for its actions. Below it, *Cash book as PDF* and *Cash book as Excel* make the book of this box for the period chosen (keepers too, for their own boxes).
 
 ### Correcting
@@ -1071,7 +1071,7 @@ The module *Assemblies* (Settings › Modules, off by default) runs the meetings
 - **Invitation:** days of notice, forms (e-mail, letter, website), the deadline for motions in days before the meeting.
 - **Proxies** allowed and how many one present member may carry; **quorum** (none, a number present, or a percent of those entitled, rounded up); whether **abstentions count** as votes cast (usually not); whether meetings go into the website's **calendar** (general and departments' meetings yes, the board's no).
 
-Each body has **offices** (chair, deputy, treasurer, secretary, youth warden, auditor …) with seats, the years of a term (0: open) and whether a holder **stays in office until a successor** is chosen. *Add a holder* records somebody by hand (appointed, co-opted, from before Vereinsheim); *End the term* when somebody resigns or is removed; *Correct* changes the days of a term, *Remove* takes one away that was entered by mistake; *History* shows who held the office when and why it ended (a term ended by mistake: *Take the end back*). **Terms ending soon** (within 90 days, setting) and terms past their end are listed on top.
+Each body has **offices** (chair, deputy, treasurer, secretary, youth warden, auditor …) with seats, the years of a term (0: open) and whether a holder **stays in office until a successor** is chosen. *Add a holder* records somebody by hand (appointed, co-opted, from before Vereinsheim); *Edit* shows what changes an office and its terms: *End the term* when somebody resigns or is removed; *Correct* changes the days of a term, *Remove* takes one away that was entered by mistake; *History* shows who held the office when and why it ended (a term ended by mistake: *Take the end back*). **Terms ending soon** (within 90 days, setting) and terms past their end are listed on top.
 
 ### A meeting and its invitation
 

@@ -748,7 +748,7 @@ Das Modul *Handkasse* (Einstellungen › Module, anfangs ausgeschaltet) führt e
 
 - **Belege:** Ein Beleg ist freiwillig, aber jede Buchung ohne Beleg (auch eine Einnahme) wird markiert und in der Auswertung gezählt. Fotos werden auf dem Server neu erzeugt (kleiner, richtig herum, ohne Ort und Kameradaten); PDFs bleiben, wie sie sind, und werden nur als schlichtes Dokument angenommen: ohne Passwort, höchstens 50 Seiten, ohne Skripte, Aktionen oder angehängte Dateien. Höchstens 10 MB. Belege werden verschlüsselt abgelegt. Ein später abgegebener Beleg: Buchung antippen, *Beleg hinzufügen*. Ein falsches Foto lässt sich am Tag des Buchens ersetzen (*Anderer Beleg …*); danach bleibt ein Beleg, und entfernt wird er nie.
 - **In andere Kasse:** *In andere Kasse* bucht den Betrag aus dieser Kasse aus und in die andere ein, miteinander verbunden. Die Kassenführung bewegt Geld nur zwischen Kassen, die sie führt; anderswohin bewegen es Vorstand oder Kasse.
-- **Bank:** Bargeld, das auf das Vereinskonto eingezahlt oder davon abgehoben wird, unter *Bank* buchen.
+- **Bank:** Bargeld, das auf das Vereinskonto eingezahlt oder davon abgehoben wird, unter *Zur oder von der Bank* buchen.
 - Die Liste zeigt den Monat (oder das ganze Jahr) mit dem Bestand davor und danach und dem **laufenden Bestand** nach jeder Buchung; eine Buchung antippen für ihre Aktionen. Darunter erstellen *Kassenbuch als PDF* und *Kassenbuch als Excel* das Buch dieser Kasse für den gewählten Zeitraum (auch die Kassenführung, für ihre eigenen Kassen).
 
 ### Korrigieren
@@ -1077,7 +1077,7 @@ Das Modul *Versammlungen* (Einstellungen › Module, anfangs aus) führt die Sit
 - **Einladung:** Tage der Frist, Formen (E-Mail, Brief, Website), die Frist für Anträge in Tagen vor der Sitzung.
 - **Vollmachten** erlaubt und wie viele ein anwesendes Mitglied tragen darf; **Beschlussfähigkeit** (keine, eine Zahl Anwesender oder Prozent der Stimmberechtigten, aufgerundet); ob **Enthaltungen** als abgegebene Stimmen **zählen** (meist nicht); ob die Sitzungen in den **Kalender** der Website kommen (Mitglieder- und Abteilungsversammlungen ja, Vorstand nein).
 
-Jedes Gremium hat **Ämter** (Vorsitz, Stellvertretung, Kasse, Schriftführung, Jugendwart, Kassenprüfung …) mit Sitzen, den Jahren einer Amtszeit (0: offen) und ob jemand **bis zur Nachfolge im Amt bleibt**. *Inhaber hinzufügen* trägt jemanden von Hand ein (bestellt, nachgewählt, aus der Zeit vor Vereinsheim); *Amtszeit beenden* bei Rücktritt oder Abberufung; *Berichtigen* ändert die Tage einer Amtszeit, *Entfernen* nimmt eine versehentlich eingetragene weg; *Verlauf* zeigt, wer das Amt wann hatte und warum es endete (versehentlich beendet: *Ende zurücknehmen*). **Bald endende Amtszeiten** (in 90 Tagen, Einstellung) und abgelaufene stehen oben.
+Jedes Gremium hat **Ämter** (Vorsitz, Stellvertretung, Kasse, Schriftführung, Jugendwart, Kassenprüfung …) mit Sitzen, den Jahren einer Amtszeit (0: offen) und ob jemand **bis zur Nachfolge im Amt bleibt**. *Inhaber hinzufügen* trägt jemanden von Hand ein (bestellt, nachgewählt, aus der Zeit vor Vereinsheim); *Bearbeiten* zeigt, was ein Amt und seine Amtszeiten ändert: *Amtszeit beenden* bei Rücktritt oder Abberufung; *Berichtigen* ändert die Tage einer Amtszeit, *Entfernen* nimmt eine versehentlich eingetragene weg; *Verlauf* zeigt, wer das Amt wann hatte und warum es endete (versehentlich beendet: *Ende zurücknehmen*). **Bald endende Amtszeiten** (in 90 Tagen, Einstellung) und abgelaufene stehen oben.
 
 ### Eine Sitzung und ihre Einladung
 

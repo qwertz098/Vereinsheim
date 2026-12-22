@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
+import SectionTabs from "../../components/SectionTabs.vue";
 import BlogTab from "./BlogTab.vue";
 import CalendarTab from "./CalendarTab.vue";
 import CoachesTab from "./CoachesTab.vue";
@@ -35,43 +36,6 @@ const tab = computed<Tab>(() => {
     <h1>{{ t("nav.homepage") }}</h1>
     <a href="/" target="_blank" rel="noopener" class="button">{{ t("homepage.open") }}</a>
   </div>
-  <nav class="tabs" :aria-label="t('nav.homepage')">
-    <RouterLink
-      v-for="(_, name) in tabs"
-      :key="name"
-      :to="{ name: 'homepage', params: { tab: name } }"
-      :aria-current="tab === name ? 'page' : undefined"
-      :class="{ active: tab === name }"
-    >
-      {{ t(`homepage.tabs.${name}`) }}
-    </RouterLink>
-  </nav>
+  <SectionTabs page="homepage" :tabs="Object.keys(tabs)" :active="tab" />
   <component :is="tabs[tab]" :key="tab" />
 </template>
-
-<style scoped>
-.title-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  justify-content: space-between;
-}
-.tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 16px;
-  overflow-x: auto;
-}
-.tabs a {
-  padding: 8px 12px;
-  color: var(--muted);
-  text-decoration: none;
-  border-bottom: 2px solid transparent;
-  white-space: nowrap;
-}
-.tabs a.active {
-  color: var(--fg);
-  border-bottom-color: var(--accent);
-}
-</style>

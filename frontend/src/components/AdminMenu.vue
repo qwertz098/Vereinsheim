@@ -246,6 +246,7 @@ a[aria-current],
 .opener {
   flex: 0 1 auto;
   min-width: 0;
+  max-width: calc(100% - 108px);
   margin-left: auto;
 }
 .opener .name {
