@@ -239,6 +239,15 @@ def test_off_by_default_and_refused(admin):
     assert code(admin.get(f"{API}/assembly/bodies")) == "module_off"
 
 
+def test_a_new_general_assembly_votes_from_18(club):
+    def new(**body):
+        return ok(club.a.post(f"{API}/assembly/bodies", json=body))["min_age"]
+
+    assert new(name="Members") == 18  # "general" is the kind left out
+    assert new(name="All ages", min_age=None) is None and new(name="From 16", min_age=16) == 16
+    assert new(name="Youth", kind="youth") is None
+
+
 def test_bodies_offices_and_terms(club):
     a = club.a
     bodies = ok(a.get(f"{API}/assembly/bodies"))["items"]

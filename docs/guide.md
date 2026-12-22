@@ -1064,7 +1064,7 @@ The module *Assemblies* (Settings › Modules, off by default) runs the meetings
 
 *Assemblies › Bodies and offices › New body*: name, kind, department, and the rules of the statutes:
 
-- **Who may vote:** the club's members, a department's members, or the holders of the body's own offices (the board). On top: **from age** and **up to age** (on the meeting's day: who turns 16 that day votes), **months of membership**, **only active members** (in a group on the day). Members without a birth date count as old enough; the invitation says how many.
+- **Who may vote:** the club's members, a department's members, or the holders of the body's own offices (the board). On top: **from age** and **up to age** (on the meeting's day: who turns 18 that day votes; a new general assembly starts with 18, other bodies with 16, empty means no limit), **months of membership**, **only active members** (in a group on the day). Members without a birth date count as old enough; the invitation says how many.
 - **Minors:** not invited, **guardians invited too** (a copy for the guardians of members under 18, no vote of their own), or **guardians vote for them** (members below the age vote through one guardian; the guardians get the invitation). Guardians are the member's contacts of the kind *guardian* who receive club messages.
 - **Invitation:** days of notice, forms (e-mail, letter, website), the deadline for motions in days before the meeting.
 - **Proxies** allowed and how many one present member may carry; **quorum** (none, a number present, or a percent of those entitled, rounded up); whether **abstentions count** as votes cast (usually not); whether meetings go into the website's **calendar** (general and departments' meetings yes, the board's no).
