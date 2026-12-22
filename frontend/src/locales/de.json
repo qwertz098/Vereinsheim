@@ -4959,7 +4959,7 @@
       "yes": "Ja, dieser gilt",
       "sureOwn": "Was im anderen Stand seit der Trennung eingegeben wurde, gilt dann nicht mehr.",
       "sureOther": "Was hier seitdem eingegeben wurde, gilt dann nicht mehr; an seine Stelle treten die Daten von {0}.",
-      "changes": "{n} Änderung seitdem, am {at} | {n} Änderungen seitdem, die letzte am {at}",
+      "changes": "{n} Änderung seit dem letzten gemeinsamen Stand, am {at} | {n} Änderungen seit dem letzten gemeinsamen Stand, die letzte am {at}",
       "useOwn": "Daten dieses Rechners verwenden",
       "key": "Sicherungsschlüssel des anderen Stands",
       "sureUnread": "Was {0} am {1} geschrieben hat und hier nicht lesbar ist, gilt dann nicht mehr. Auf jenem Rechner wird es gesichert, sobald er die Daten von hier übernimmt."

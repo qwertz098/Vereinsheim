@@ -4959,7 +4959,7 @@
       "yes": "Yes, this one counts",
       "sureOwn": "What was entered in the other version since they parted no longer counts.",
       "sureOther": "What was entered here since then no longer counts; the data of {0} takes its place.",
-      "changes": "{n} change since then, on {at} | {n} changes since then, the last on {at}",
+      "changes": "{n} change since the last common version, on {at} | {n} changes since the last common version, the newest on {at}",
       "useOwn": "Use the data of this computer",
       "key": "Backup key of the other version",
       "sureUnread": "What {0} wrote on {1} and cannot be read here no longer counts. It is backed up on that computer as soon as it takes over this one's data."

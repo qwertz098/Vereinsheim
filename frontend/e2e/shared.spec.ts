@@ -1,6 +1,7 @@
 // Two computers with one club (backend app/shared): two programs with their own data and one folder between them.
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -58,7 +59,7 @@ async function add(page: Page, name: string): Promise<number> {
 }
 
 test("one works, the other reads; handing over, taking over, two states", async ({ page, browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const other = await (await browser.newContext()).newPage();
 
   // the first computer shares its club
@@ -109,15 +110,36 @@ test("one works, the other reads; handing over, taking over, two states", async 
   await close("first"); // writes its state
   await close("second"); // sees it and writes none
   await other.goto(await open("second", 8791));
-  await expect(other.getByText("Two computers worked at the same time")).toBeVisible();
+  await expect(other.getByText("There are two versions of the data")).toBeVisible();
+  await expect(other.getByText(/1 change since the last common version, on /)).toHaveCount(2);
   await shot(other, "conflict");
   await other.setViewportSize(PHONE);
   await expect.poll(() => other.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width);
   await shot(other, "conflict-phone");
   await other.getByRole("button", { name: "Use this one" }).first().click();
   await other.getByRole("button", { name: "Yes, this one counts" }).click();
-  await expect(other.getByText("Two computers worked at the same time")).toHaveCount(0, { timeout: 30_000 });
+  await expect(other.getByText("There are two versions of the data")).toHaveCount(0, { timeout: 30_000 });
+  const task = (): Promise<string> => other.evaluate(async () => { const s = await (await fetch("/api/v1/shared")).json(); return s.busy || s.mode; });
+  await expect.poll(task, { timeout: 30_000 }).toBe("working");
   await other.goto(`${new URL(other.url()).origin}/admin/members`);
   await expect(other.getByText("Berta")).toBeVisible();
   await expect(other.getByText("Carla")).toHaveCount(0);
+
+  // a damaged file arrives: whoever works goes on and can decide that this computer's data counts
+  const states = join(folder, "Vereinsheim-Stand");
+  const newest = readdirSync(states).filter((f) => /^state-.*\.json$/.test(f)).toSorted().at(-1)!;
+  const told = JSON.parse(readFileSync(join(states, newest), "utf8")) as { id: string; number: number; ancestors: string[] };
+  const junk = Buffer.alloc(5000, 7);
+  const next = { ...told, id: "aaaaaaaaaaaa", number: told.number + 1, ancestors: [told.id, ...told.ancestors], computer: "Old laptop", sha256: createHash("sha256").update(junk).digest("hex"), size: junk.length };
+  const name = `state-${String(next.number).padStart(6, "0")}-${next.id}`;
+  writeFileSync(join(states, `${name}.vhbak`), junk);
+  writeFileSync(join(states, `${name}.json`), JSON.stringify(next));
+  await expect(other.getByText(/The newest data in the shared folder \(Old laptop\) is damaged/)).toBeVisible({ timeout: 90_000 });
+  await shot(other, "damaged");
+  await other.setViewportSize(PHONE);
+  await shot(other, "damaged-phone");
+  await other.getByRole("button", { name: "Use the data of this computer" }).click();
+  await other.getByRole("button", { name: "Yes, this one counts" }).click();
+  await expect(other.getByText("is damaged")).toHaveCount(0, { timeout: 30_000 });
+  await expect(other.getByText("Berta")).toBeVisible();
 });

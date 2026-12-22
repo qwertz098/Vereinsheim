@@ -1408,4 +1408,5 @@ and random steps, Fable read and measured it.
 | S9 An old failure stayed on the page | `test_a_failure_is_said_until_something_else_is_the_case` |
 | S10 Clocks that differ | `test_a_clock_that_is_ahead_is_named` |
 | S11 The choice showed no difference; "a backup is running" | `test_the_choice_says_how_much_was_changed`, `test_a_task_waits_for_a_backup_that_runs` |
+| Found when it was played through again: a note that somebody works, which had arrived only half was taken for none | `test_half_a_note_that_somebody_works_is_waited_for` |
 | Found while fixing: a computer told to stop lost the chance to hand its changes over | `test_an_overruled_computer_tries_again_to_hand_its_changes_over` |

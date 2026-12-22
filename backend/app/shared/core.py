@@ -51,6 +51,7 @@ LONGEST_MINUTES = 15  # … and at the latest so long after the last one
 STALE_MINUTES = 15  # a computer not heard of for so long was probably switched off
 CHECK_MINUTES = 60  # how often every document in the folder is looked at
 HALF_MINUTES = 30  # so long the rest of a half state is waited for; its computer may have given up on it
+NOTE_MINUTES = 2  # a note that somebody works is waited for so long when only half of it is there
 EAGER_MINUTES = 5  # so long after opening this computer begins to work by itself once the other one has finished
 SOON_SECONDS = 10.0  # how often the folder is looked at then
 BUSY_SECONDS = 60.0  # how long a task waits for a backup that runs
@@ -144,6 +145,7 @@ _seen_files: tuple[Any, ...] = ()  # size and time of the database files at the 
 _eager = ""  # opened then: begin to work as soon as nobody else does and the newest state is here
 _fetched = ""  # when this computer's own copies of the documents were last counted
 _halves: dict[str, str] = {}  # halves of states -> when they were first seen
+_notes: dict[str, str] = {}  # notes that cannot be read -> when they were first seen
 _unreadable: dict[tuple[Any, ...], Exception] = {}  # states that were tried in vain, so nobody tries every minute
 handed_over = True  # after closing: the last changes are in the folder (desktop.py tells the window)
 _owed = False  # this computer was told to stop before its last changes were in the folder
@@ -849,6 +851,14 @@ def _quiet() -> bool:
     return datetime.now(UTC).timestamp() - newest / 1e9 > QUIET_MINUTES * 60
 
 
+def _note_arriving() -> bool:
+    now = folder.now()
+    there = {n: _notes.get(n, now) for n in folder.unclear(_root()) if n != kept.computer_id}
+    _notes.clear()
+    _notes.update(there)
+    return any(not _ago(at, NOTE_MINUTES) for at in there.values())
+
+
 def _pay(seen: Seen) -> None:
     """This computer was told to stop: its last changes go into the folder before anything else."""
     global _owed
@@ -882,6 +892,8 @@ def _look_reading(seen: Seen, others: list[Worker]) -> None:
         _only_read("busy", other)
         if _ago(_eager, EAGER_MINUTES):
             _eager = ""
+    elif _eager and _note_arriving():
+        _only_read("arriving")
     elif _eager:
         _begin_work()
     else:
@@ -1051,6 +1063,7 @@ def _forget(*, left: bool = False) -> None:
     for name in ("shared-documents.json", "shared-checked.json"):
         _file(name).unlink(missing_ok=True)
     _halves.clear()
+    _notes.clear()
     _unreadable.clear()
     _owed = False
     view.mode, view.reason, view.held, view.other, view.choices = "off", "", "", None, []
@@ -1126,6 +1139,7 @@ def open_folder() -> None:
     _seen_files, _written, _checked, _fetched, _eager = (), "", "", "", ""
     _owed, _tries, _next_try, handed_over = False, 0, 0.0, True
     _halves.clear()
+    _notes.clear()
     _unreadable.clear()
     _stop.clear()
     picked = settings().shared_dir

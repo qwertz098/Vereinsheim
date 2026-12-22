@@ -388,7 +388,19 @@ def test_a_damaged_note_of_a_computer_blocks_nobody(two, shared, text):
     a, b = two
     a.close()
     (shared / folder.STATES / "working-aaaaaaaaaaaa.json").write_text(text)
-    assert b.open().state()["mode"] == "working"
+    assert b.open().state()["reason"] == "arriving"  # perhaps only half of it is there yet
+    core._notes["aaaaaaaaaaaa"] = (datetime.now(UTC) - timedelta(minutes=3)).isoformat()
+    assert b.look()["mode"] == "working"
+
+
+def test_half_a_note_that_somebody_works_is_waited_for(two, shared):
+    a, b = two
+    note = next((shared / folder.STATES).glob("working-*"))
+    whole = note.read_text()
+    note.write_text(whole[:20])
+    assert b.open().state()["mode"] == "reading"
+    note.write_text(whole)
+    assert b.look()["reason"] == "busy"
 
 
 def test_taking_part_does_not_begin_to_work(computers, shared):

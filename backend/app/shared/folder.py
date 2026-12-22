@@ -255,6 +255,13 @@ def workers(root: Path) -> list[Worker]:
     return sorted(found, key=lambda w: (w.since, w.computer_id), reverse=True)
 
 
+def unclear(root: Path) -> list[str]:
+    """Notes that cannot be read: half of one that is just arriving, or a damaged one."""
+    known = {w.computer_id for w in workers(root)}
+    there = [m[1] for p in (root / STATES).glob("working-*.json") if (m := _WORKER.match(p.name))]
+    return [n for n in there if n not in known]
+
+
 def _is_time(text: object) -> bool:
     try:
         return isinstance(text, str) and datetime.fromisoformat(text).tzinfo is not None
