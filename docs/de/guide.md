@@ -42,9 +42,9 @@
 - **Stimmrecht:** ruht mit, je Gremium einstellbar; ohne Stimmrecht kommt auch keine Einladung zur Versammlung. Wer ein Amt hat, behält dessen Stimme im Vorstand.
 - **Arbeitsstunden:** für solche Monate keine (Einstellung). **Jubiläen:** Die Zeit zählt mit (Einstellung).
 - **Statistik und Bestandserhebung:** Ruhende zählen als Mitglieder; die Statistik nennt ihre Zahl, die Bestandserhebung kann sie weglassen (Einstellung).
-- **Anwesenheit:** Wer ruht, steht am Ende der Liste mit dem Zeichen *ruht*; *Alle übrigen anwesend* lässt ihn aus. Nachrichten bekommen weiter alle.
+- **Anwesenheit:** Wer ruht, steht am Ende seiner Rolle auf der Liste mit dem Zeichen *ruht*; *Alle übrigen anwesend* lässt ihn aus. Nachrichten bekommen weiter alle.
 
-Ein Grund wird nicht gespeichert. Wer austritt und wieder eintritt, beginnt ohne Ruhezeit: Eine offene endet mit der alten Mitgliedschaft (den Wiedereintritt zurückzunehmen öffnet sie nicht wieder). An eine Ruhezeit bis auf Weiteres erinnert niemand: die Liste *Ruhend* ab und zu durchsehen.
+Ein Grund wird nicht gespeichert. Wer austritt und wieder eintritt, beginnt ohne Ruhezeit: Eine offene endet mit der alten Mitgliedschaft, eine für später geplante bleibt (den Wiedereintritt zurückzunehmen öffnet sie nicht wieder). An eine Ruhezeit bis auf Weiteres erinnert niemand: die Liste *Ruhend* ab und zu durchsehen.
 
 ### Das Archiv
 

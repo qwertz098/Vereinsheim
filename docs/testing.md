@@ -1377,3 +1377,4 @@ Findings of the review (Fable, 21; those without a test are texts, guide sentenc
 | 15 The treasurer reads the times, cannot change them | `test_pauses::test_treasurer_may_not`, `pauses.spec.ts` "the treasurer reads the times" |
 | 16 One query more per session | `test_pauses::test_review_16_the_list_needs_no_query_more` |
 | 21 Cases without a test | `test_pauses::test_review_21_*`, `pauses.spec.ts` "the settings of resting memberships" |
+| Second look (Fable): a long name of an honour left the card on a phone | `app.spec.ts` "anniversaries at phone size: a long name of an honour wraps inside the card" |

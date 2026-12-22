@@ -2265,3 +2265,16 @@ test("the treasurer changes bank data and only reads the rest of a member", asyn
   await expect(page.getByLabel("Place", { exact: true })).toBeDisabled();
   await expect(page.getByLabel("IBAN", { exact: true })).toBeEnabled();
 });
+
+test("anniversaries at phone size: a long name of an honour wraps inside the card", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { honours: true });
+  const year = new Date().getUTCFullYear();
+  const name = `Ehrennadel in Gold mit Brillanten für fünfzig Jahre Mitgliedschaft ${Date.now()}`;
+  const kind = await api<{ id: number }>("POST", "/honours/types", { name });
+  const m = await api<{ id: number }>("POST", "/members", { first_name: "Jo", last_name: "Jubel", joined_on: `${year - 50}-01-01` });
+  await api("POST", "/honours", { member_id: m.id, type_id: kind.id, years: 50, honoured_on: `${year}-01-01` });
+  await admin.setViewportSize(PHONE);
+  await admin.goto("/admin/honours");
+  await expect(admin.getByText(name)).toBeVisible();
+  await expectNoOverflow(admin, "/admin/honours (long name)");
+});

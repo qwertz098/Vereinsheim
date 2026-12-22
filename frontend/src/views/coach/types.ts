@@ -61,7 +61,7 @@ export interface PersonRow {
   role: string;
   status: Status | null;
   in_group: boolean;
-  resting?: boolean; // the membership rests that day (a list kept on the phone may not say it)
+  resting: boolean; // the membership rests that day: not expected
 }
 
 export interface SessionDetail {

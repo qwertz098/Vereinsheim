@@ -42,9 +42,9 @@
 - **Vote:** rests too, a setting of each body; without a vote there is no invitation to the assembly either. Who holds an office keeps its vote in the board.
 - **Work hours:** none for such months (setting). **Anniversaries:** the time counts (setting).
 - **Statistics and federation report:** resting members count as members; the statistics say how many they are, the federation report can leave them out (setting).
-- **Attendance:** who rests stands at the end of the list, marked *resting*; *Everybody else present* leaves them out. Everybody still gets messages.
+- **Attendance:** who rests stands at the end of their role on the list, marked *resting*; *Everybody else present* leaves them out. Everybody still gets messages.
 
-No reason is stored. Who leaves and joins again starts without a rest: an open one ends with the old membership (taking back the joining again does not reopen it). A rest until further notice reminds nobody: look through the list *Resting* from time to time.
+No reason is stored. Who leaves and joins again starts without a rest: an open one ends with the old membership, one planned for after the new start stays (taking back the joining again does not reopen it). A rest until further notice reminds nobody: look through the list *Resting* from time to time.
 
 ### The archive
 

@@ -103,6 +103,11 @@ const certificate = (id: number) => run(() => download(`/honours/${id}/certifica
 </template>
 
 <style scoped>
+/* a kind's name may be long */
+.pill {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .rows {
   list-style: none;
   padding: 0;
