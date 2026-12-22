@@ -129,7 +129,8 @@ def newest_that_fits(target: str) -> tuple[str, str, str]:
     for version, name, sha256 in newest_pythons(target):
         if tuple(map(int, version.split("."))) < minimum:
             break
-        done = packages(version, target, Path("not used"), "--dry-run")
+        with tempfile.TemporaryDirectory() as unused:  # uv puts a lock file there even on a dry run
+            done = packages(version, target, Path(unused), "--dry-run")
         if done.returncode == 0:
             return version, name, sha256
         log(f"not with Python {version}: {done.stderr.strip()}")
