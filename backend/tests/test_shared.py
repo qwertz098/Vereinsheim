@@ -3,165 +3,17 @@
 import json
 import re
 import shutil
-import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import select
 
-from app import backup, commands, config, db, filestore, local, localdata, worker
-from app.models import AuditLog, Job, Member, StoredFile
-from app.pettycash.models import PcBox, PcEntry
+from app import backup, commands, config, db, filestore, localdata, worker
+from app.models import AuditLog, Job, StoredFile
 from app.shared import core, documents, folder
 from tests.conftest import make_client
-
-KEY = "a key for both computers"
-PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
-
-
-class Computer:
-    """One computer. Only one process runs in the tests, so each switches to its own data (`on`)."""
-
-    def __init__(self, name: str, tmp: Path, monkeypatch, shared: Path):
-        self.name, self.data, self.patch, self.shared = name, tmp / name, monkeypatch, shared
-        self.client: TestClient | None = None
-        self.memory: dict = {}
-
-    def open(self) -> "Computer":
-        Computer.leave_current()
-        self._env()
-        from app.main import create_app
-
-        self.client = TestClient(create_app(), client=("127.0.0.1", 50000), base_url="http://127.0.0.1:8766")
-        self.client.headers["X-Vereinsheim"] = "1"
-        self.client.get(local.OPEN_PATH, params={"ticket": local.new_ticket()}, follow_redirects=False)
-        Computer.current = self
-        return self
-
-    def _env(self) -> None:
-        self.patch.setenv("VH_DATA_DIR", str(self.data))
-        self.patch.setenv("VH_SHARED_DIR", str(self.shared))
-        config.settings.cache_clear()
-
-    current: "Computer | None" = None
-    NAMES = ("kept", "view", "_since", "_said", "_written", "_checked", "_seen_files", "_eager")
-
-    @staticmethod
-    def leave_current() -> None:
-        c = Computer.current
-        if c:
-            c.memory = {n: getattr(core, n) for n in Computer.NAMES}
-            worker.shutdown()
-        Computer.current = None
-
-    def on(self) -> "Computer":
-        """Go on with this computer, whose app stayed open."""
-        if Computer.current is not self:
-            Computer.leave_current()
-            self._env()
-            db.open_db(config.settings().db_path)
-            for n, v in self.memory.items():
-                setattr(core, n, v)
-            if core.may_write():
-                worker.start()
-            Computer.current = self
-        return self
-
-    def close(self) -> None:
-        self.on()
-        worker.shutdown()
-        core.on_closing()
-        Computer.current = None
-
-    def crash(self) -> None:
-        self.on()
-        worker.shutdown()
-        Computer.current = None
-
-    def look(self, later: float = 0) -> dict:
-        """The next look at the folder; `later`: so many minutes later."""
-        self.on()
-        if later:
-            real = core._ago
-            self.patch.setattr(core, "_ago", lambda at, minutes: real(at, minutes - later))
-            self.patch.setattr(core, "_quiet", lambda: True)
-        with core._turn:
-            core.look()
-        if later:
-            self.patch.undo_ago()
-        return self.state()
-
-    def state(self) -> dict:
-        r = self.client.get("/api/v1/shared")
-        assert r.status_code == 200, r.text
-        return r.json()
-
-    def ask(self, what: str, **body) -> dict:
-        self.on()
-        method = "PUT" if what == "" else "POST"
-        r = self.client.request(method, f"/api/v1/shared{'/' + what if what else ''}", json=body)
-        assert r.status_code == 200, r.text
-        end = time.monotonic() + 60
-        while core.view.busy and time.monotonic() < end:
-            time.sleep(0.01)
-        return self.state()
-
-    def add(self, first: str) -> int:
-        self.on()
-        r = self.client.post("/api/v1/members", json={"first_name": first, "last_name": "Kern",
-                                                      "joined_on": "2026-01-01"})
-        assert r.status_code == 200, r.text
-        return r.json()["id"]
-
-    def names(self) -> set[str]:
-        self.on()
-        with db.session() as s:
-            return set(s.scalars(select(Member.first_name)))
-
-
-@pytest.fixture
-def shared(tmp_path) -> Path:
-    path = tmp_path / "OneDrive"
-    path.mkdir()
-    return path
-
-
-@pytest.fixture
-def computers(tmp_path, monkeypatch, shared):
-    for name in ("VH_DEV", "VH_DATA_KEY", "VH_ADMIN_LOGIN", "VH_ADMIN_PASSWORD"):
-        monkeypatch.delenv(name)
-    monkeypatch.setenv("VH_LOCAL", "1")
-    ago, quiet = core._ago, core._quiet
-
-    def undo() -> None:
-        monkeypatch.setattr(core, "_ago", ago)
-        monkeypatch.setattr(core, "_quiet", quiet)
-
-    monkeypatch.undo_ago = undo
-    a, b = Computer("Kasse", tmp_path, monkeypatch, shared), Computer("Vorstand", tmp_path, monkeypatch, shared)
-    yield a, b
-    if Computer.current:
-        worker.shutdown()
-    Computer.current = None
-    core.kept, core.view = core.Kept(), core.View()
-
-
-@pytest.fixture
-def two(computers) -> tuple[Computer, Computer]:
-    """Both take part; the second one is closed again, the first works."""
-    a, b = computers
-    a.open()
-    a.add("Anna")
-    got = a.ask("start", computer="Kasse", passphrase=KEY)
-    assert (got["mode"], got["problem"]) == ("working", "")
-    b.open()
-    got = b.ask("join", computer="Vorstand", passphrase=KEY)
-    assert (got["mode"], got["reason"], got["problem"]) == ("reading", "busy", ""), got
-    b.close()
-    return a.on(), b
-
+from tests.sharing import KEY, PDF, Computer, both_changed, cash_entry, files, state, store
 
 # --- setting up -------------------------------------------------------------------------------------------------------
 
@@ -250,6 +102,8 @@ def test_one_works_the_others_read_and_follow(two):
     assert b.on().names() == {"Anna"}
     got = b.look()
     assert b.names() == {"Anna", "Arno"} and got["replaced"] == 1
+    b.on()
+    core._eager = ""  # a while after opening
     a.close()
     got = b.look()
     assert (got["mode"], got["reason"]) == ("reading", "free")  # nobody works: it is offered, not done
@@ -343,20 +197,6 @@ def test_the_daily_jobs_wait_for_the_computer_that_works(two):
 
 # --- two states -------------------------------------------------------------------------------------------------------
 
-def both_changed(two) -> tuple[Computer, Computer]:
-    """The folder reached one of them late: both worked on the same state."""
-    a, b = two
-    a.look(later=70)
-    b.open()
-    b.ask("take")
-    b.add("Berta")
-    b.look(later=5)
-    a.add("Arno")
-    got = a.look(later=5)
-    assert (got["mode"], got["reason"]) == ("reading", "conflict"), got
-    assert [c["computer"] for c in got["choices"]] == ["Vorstand"] and got["own_choice"] and got["own_changed"]
-    return a, b
-
 
 def test_two_states_are_never_merged_and_the_person_chooses_this_one(two):
     a, b = both_changed(two)
@@ -412,10 +252,6 @@ def test_a_sent_message_counts_even_after_its_command(two):
         assert core.changed_here(s, core.kept) is True
 
 
-def state(id_: str, number: int, *ancestors: str) -> folder.State:
-    return folder.State(id_, number, ancestors, (), folder.now(), "C", "c", "", 0, 1)
-
-
 def seen(*states: folder.State, arriving: bool = False) -> folder.Seen:
     return folder.Seen({s.id: s for s in states}, arriving, max((s.number for s in states), default=0))
 
@@ -465,7 +301,7 @@ def test_working_on_while_the_folder_is_away(two, shared, tmp_path):
     b.add("Berta")
     got = b.look()
     assert got["mode"] == "working" and got["unreachable"]
-    assert "cannot be reached" in b.ask("release")["problem"] and core.view.mode == "working"
+    assert "could not be written" in b.ask("release")["problem"] and core.view.mode == "working"
     (tmp_path / "away").rename(shared)
     assert b.look(later=5)["unreachable"] is False
     b.close()
@@ -545,32 +381,6 @@ def test_cut_off_while_taking_a_state_over(two, monkeypatch):
 
 
 # --- documents --------------------------------------------------------------------------------------------------------
-
-def store(owner: str, name: str, data: bytes) -> str:
-    with db.session(write=True) as s:
-        row = filestore.store().save(s, name, "application/pdf", data, True, owner)
-        s.add(AuditLog(actor="admin:local", command="test_change"))
-        return row.location
-
-
-def files(root: Path) -> list[str]:
-    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()
-                  and folder.STATES not in p.parts and p.suffix != ".txt")
-
-
-def cash_entry(c: Computer, text: str = "Bälle: neu?") -> str:
-    c.on()
-    c.client.patch("/api/v1/club/modules", json={"pettycash": True})
-    with db.session(write=True) as s:
-        if s.get(PcBox, 1) is None:
-            s.add(PcBox(id=1, name="Kasse", opening_on="2026-01-01"))
-            s.flush()
-        number = (s.scalar(select(func.max(PcEntry.number))) or 0) + 1
-        row = PcEntry(box_id=1, number=number, label="0012", day="2026-03-12", direction="out", amount=100, text=text)
-        s.add(row)
-        s.flush()
-        entry = row.id
-    return store(f"pc_entry:{entry}", "scan.PDF", PDF)
 
 
 def test_receipts_lie_readable_and_reach_the_other_computer(two, shared):
@@ -659,7 +469,7 @@ def test_every_kind_of_file_has_a_place():
 
 def test_names_every_system_takes():
     assert documents._clean('a/b\\c:d*e?f"g<h>i|j\nk. ') == "a b c d e f g h i j k"
-    assert len(documents._clean("x" * 500)) == 110
+    assert len(documents._clean("x" * 500)) == 100 and len(documents._clean("防" * 100).encode()) <= 200
 
 
 def test_nothing_outside_the_folder(tmp_path):

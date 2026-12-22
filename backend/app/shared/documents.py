@@ -1,12 +1,14 @@
 """The club's files in the shared folder: each lies there once, new ones are sent, deleted ones go.
 
-What people want to read (receipts, minutes, letters) lies there as the normal file in a folder per year (Kristian,
-2026-12-22: „Lesbarkeit geht vor. Zumindest optional“): `2026/Barkasse/2026-03-12 Beleg 12 Bälle.pdf`. SEPA files and
-bank statements never do, nor the pictures of the website, which nobody looks for there; with the switch off, nothing
-does. Those lie encrypted with the club's data key under a name that says nothing.
+What people want to read (receipts, minutes, donation receipts) lies there as the normal file in a folder per year
+(Kristian, 2026-12-22: „Lesbarkeit geht vor. Zumindest optional“): `2026/Barkasse/2026-03-12 Beleg 12 Bälle.pdf`. SEPA
+files, bank statements and what members and coaches handed in (bank details, signatures) never do, nor the pictures of
+the website, which nobody looks for there; with the switch off, nothing does. Those lie encrypted with the club's data
+key under a name that says nothing.
 
 Which file lies where travels inside the encrypted state (`Documents`). Every computer keeps its own copy, encrypted
 like before, and the checksum in the database decides: a file somebody changed or deleted in the folder is put back.
+Copies of the club's documents that lie elsewhere in its folders go (`sweep`), a file that never was one stays.
 """
 
 import contextlib
@@ -15,6 +17,7 @@ import json
 import logging
 import re
 import sqlite3
+import time
 import unicodedata
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
@@ -28,33 +31,23 @@ log = logging.getLogger("vereinsheim.shared")
 
 SEALED_FOLDER = f"{folder.STATES}/documents"
 # What a file belongs to (StoredFile.owner before the colon). Every kind is in one of the two sets (a test asks).
-READABLE = {"pc_entry", "asm_meeting", "don_receipt", "member", "cp_declaration", "qual_record"}
-SEALED = {"fee_run", "cp_run", "payment_import", "hp_photo", "hp_event", "tr_exercise"}
+READABLE = {"pc_entry", "asm_meeting", "don_receipt"}
+SEALED = {"member", "cp_declaration", "qual_record", "fee_run", "cp_run", "payment_import", "hp_photo", "hp_event",
+          "tr_exercise"}
+GIVE_UP = 10  # so many files that cannot be written in one go: the rest waits for the next look
+KEEP_SUMS = 5000  # checksums of deleted documents that are remembered
 
 _NAMES = {
     "pc_entry": {"de": "Barkasse", "en": "Petty cash"},
     "asm_meeting": {"de": "Versammlungen", "en": "Assemblies"},
     "don_receipt": {"de": "Spenden", "en": "Donations"},
-    "member": {"de": "Mitglieder", "en": "Members"},
-    "cp_declaration": {"de": "Übungsleiter", "en": "Coaches"},
-    "qual_record": {"de": "Qualifikationen", "en": "Qualifications"},
     "receipt": {"de": "Beleg", "en": "Receipt"},
-    "application": {"de": "Aufnahmeantrag", "en": "Application"},
-    "cancellation": {"de": "Kündigung", "en": "Cancellation"},
-    "withdrawal": {"de": "Rücktritt", "en": "Withdrawal"},
-    "declaration": {"de": "Erklärung", "en": "Declaration"},
 }
 # day and words of a file's name, per kind; `f` is the row of stored_file, `:id` what it belongs to
 _WORDS = {
     "pc_entry": "SELECT day, 'receipt', label, text FROM pc_entry WHERE id = :id",
     "asm_meeting": "SELECT day, title, :stem FROM asm_meeting WHERE id = :id",
     "don_receipt": "SELECT issued_on, :stem, donor_name FROM don_receipt WHERE id = :id",
-    "member": "SELECT substr(d.created_at, 1, 10), d.kind, m.first_name, m.last_name FROM member_document d "
-              "JOIN member m ON m.id = d.member_id WHERE d.file_id = :file",
-    "cp_declaration": "SELECT d.declared_on, 'declaration', d.year, m.first_name, m.last_name FROM cp_declaration d "
-                      "LEFT JOIN member m ON m.id = d.member_id WHERE d.id = :id",
-    "qual_record": "SELECT q.obtained_on, t.name, m.first_name, m.last_name FROM qual_record q "
-                   "JOIN qual_type t ON t.id = q.type_id JOIN member m ON m.id = q.member_id WHERE q.id = :id",
 }
 
 
@@ -64,12 +57,20 @@ class Documents:
     lang: str = "de"  # of the names; the club's folder keeps the one it was set up with
     paths: dict[str, str] = field(default_factory=dict)  # location in the file store -> path in the shared folder
     gone: list[str] = field(default_factory=list)  # still to be removed from the folder
+    sums: dict[str, str] = field(default_factory=dict)  # location -> SHA-256 of the content
+    old: list[str] = field(default_factory=list)  # checksums of documents that were deleted
+
+    def forget_branch(self, other: "Documents") -> None:
+        """Another version of the data does not count: what only that one put into the folder goes."""
+        self.gone = [*self.gone, *other.gone, *other.paths.values()]
+        self.old = [*self.old, *other.old, *other.sums.values()]
 
     @classmethod
     def load(cls, path: Path) -> "Documents":
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-            return cls(bool(data["readable"]), str(data["lang"]), dict(data["paths"]), list(data["gone"]))
+            return cls(bool(data["readable"]), str(data["lang"]), dict(data["paths"]), list(data["gone"]),
+                       dict(data["sums"]), list(data["old"]))
         except (OSError, ValueError, KeyError, TypeError):
             return cls(readable=False)  # not known: rather nothing readable
 
@@ -101,7 +102,10 @@ def rows(conn: sqlite3.Connection) -> Iterator[Row]:
 def _clean(text: str) -> str:
     """A name every system takes: Windows allows the fewest characters, and no dot or space at the end."""
     text = unicodedata.normalize("NFC", re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]+', " ", text))
-    return " ".join(text.split())[:110].rstrip(". ")
+    text = " ".join(text.split())[:100]
+    while len(text.encode()) > 200:  # most systems count a name's bytes, and take 255
+        text = text[:-1]
+    return text.rstrip(". ")
 
 
 def _readable_path(conn: sqlite3.Connection, row: Row, lang: str) -> str:
@@ -129,15 +133,23 @@ def plan(conn: sqlite3.Connection, before: Documents) -> Documents:
             path = f"{SEALED_FOLDER}/{mark[:32]}"
         taken.add(path.casefold())
         after.paths[row.location] = path
+        after.sums[row.location] = row.sha256
+    now = set(after.sums.values())
+    after.old = [x for x in dict.fromkeys([*before.old, *before.sums.values()]) if x not in now][-KEEP_SUMS:]
     after.gone = sorted({p for p in [*before.gone, *before.paths.values()] if p.casefold() not in taken})
     return after
 
 
 def _inside(root: Path, path: str) -> Path:
-    full = root.joinpath(*path.split("/"))
-    if not full.resolve().is_relative_to(root.resolve()):
+    parts = path.split("/")
+    if not path or any(p in ("", ".", "..") or "\\" in p or ":" in p for p in parts):
         raise ValueError("outside the shared folder")
-    return full
+    folder_ = root
+    for part in parts[:-1]:
+        folder_ = folder_ / part
+        if folder_.is_symlink():
+            raise ValueError("outside the shared folder")
+    return folder_ / parts[-1]
 
 
 # --- sending and fetching ---------------------------------------------------------------------------------------------
@@ -192,13 +204,18 @@ class Checked:
 
 
 def send(root: Path, conn: sqlite3.Connection, docs: Documents, files: Path, checked: Checked,
-         skip: dict[str, str] | None = None) -> None:
+         skip: dict[str, str] | None = None) -> dict[str, str]:
     """Put every file into the folder that is not there as it should be. `skip`: where files lay at the last look, those
-    are not looked at again."""
+    are not looked at again. Returns the files that could not be written (location -> path): one name the drive does not
+    take must not keep back everything else."""
     store = filestore.FolderStore(files)
+    failed: dict[str, str] = {}
     for row in rows(conn):
         path = docs.paths[row.location]
         if skip is not None and skip.get(row.location) == path:
+            continue
+        if len(failed) >= GIVE_UP:
+            failed[row.location] = path
             continue
         full = _inside(root, path)
         if checked.right(path, row.location, full):
@@ -213,9 +230,17 @@ def send(root: Path, conn: sqlite3.Connection, docs: Documents, files: Path, che
             except (FileNotFoundError, crypto.InvalidToken):
                 log.warning("file %s cannot be read here, so it is not sent", row.id)
                 continue
-            folder.put(root, full, content)
+            try:
+                folder.put(root, full, content)
+            except OSError as exc:
+                if not root.is_dir():  # not this file's fault
+                    raise
+                log.warning("document %s could not be written into the shared folder: %s", row.id, exc)
+                failed[row.location] = path
+                continue
         checked.note(path, row.location, full)
     checked.save(set(docs.paths.values()))
+    return failed
 
 
 def fetch(root: Path, conn: sqlite3.Connection, docs: Documents, files: Path, checked: Checked | None = None) -> int:
@@ -260,3 +285,41 @@ def remove(root: Path, gone: list[str]) -> list[str]:
             except OSError:  # not empty
                 break
     return left
+
+
+def _same(path: str) -> str:
+    """Macs and some drives write ä as a and two dots, Windows ignores upper case."""
+    return unicodedata.normalize("NFC", path).casefold()
+
+
+def sweep(root: Path, docs: Documents, sums: set[str]) -> int:
+    """Remove copies of the club's documents that lie where none belongs: renamed by somebody, doubled by the cloud,
+    left by a version of the data that does not count. `sums`: the checksums that make a file one of the club's; any
+    other file somebody put there stays. Encrypted files nobody knows go after a while."""
+    known = {_same(p) for p in docs.paths.values()}
+    names = {_same(n) for words in _NAMES.values() for n in words.values()}
+    removed = 0
+    for year in root.iterdir() if root.is_dir() else ():
+        if not re.fullmatch(r"\d{4}", year.name) or year.is_symlink() or not year.is_dir():
+            continue
+        for kind in list(year.iterdir()):
+            if _same(kind.name) not in names or kind.is_symlink() or not kind.is_dir():
+                continue
+            for p in list(kind.iterdir()):
+                if _same(f"{year.name}/{kind.name}/{p.name}") in known or p.is_symlink() or not p.is_file():
+                    continue
+                with contextlib.suppress(OSError):
+                    if hashlib.sha256(p.read_bytes()).hexdigest() in sums:
+                        p.unlink()
+                        removed += 1
+            for empty in (kind, year):
+                with contextlib.suppress(OSError):
+                    empty.rmdir()
+    sealed = root / SEALED_FOLDER
+    for p in list(sealed.iterdir()) if sealed.is_dir() else ():
+        with contextlib.suppress(OSError):
+            if _same(f"{SEALED_FOLDER}/{p.name}") not in known and p.is_file() \
+                    and time.time() - p.stat().st_mtime > folder.KEEP_DAYS * 86400:
+                p.unlink()
+                removed += 1
+    return removed

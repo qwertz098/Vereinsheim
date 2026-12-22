@@ -27,10 +27,22 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Die neuesten Daten sind noch nicht vollständig im Ordner angekommen. Bitte erneut versuchen, sobald "
               "OneDrive, Nextcloud oder Ähnliches fertig ist."},
     "shared_wrong_key": {
-        "en": "This key does not open the club's data in the folder. It is the backup key of the computer that "
+        "en": "This key does not open the club's data in the folder. You need the backup key of the computer that "
               "wrote it.",
-        "de": "Dieser Schlüssel öffnet die Daten im Ordner nicht. Es ist der Sicherungsschlüssel des Rechners, der sie "
-              "geschrieben hat."},
+        "de": "Dieser Schlüssel öffnet die Daten im Ordner nicht. Nötig ist der Sicherungsschlüssel des Rechners, der "
+              "sie geschrieben hat."},
+    "shared_damaged": {
+        "en": "The newest data in the folder is damaged and cannot be read.",
+        "de": "Die neuesten Daten im Ordner sind beschädigt und lassen sich nicht lesen."},
+    "shared_replacing": {
+        "en": "Data from another computer is being taken over right now. Nothing was saved. Try again in a moment.",
+        "de": "Gerade werden Daten von einem anderen Rechner übernommen. Es wurde nichts gespeichert. Bitte gleich "
+              "noch einmal versuchen."},
+    "shared_not_left": {
+        "en": "The last changes could not be written into the folder. The others will not get them, and they go on "
+              "seeing this computer at work.",
+        "de": "Die letzten Änderungen konnten nicht in den Ordner geschrieben werden. Die anderen bekommen sie dann "
+              "nicht und sehen weiter, dass dieser Rechner arbeitet."},
     "shared_too_new": {
         "en": "{0} has a newer version of Vereinsheim. Install it on this computer too.",
         "de": "{0} hat eine neuere Version von Vereinsheim. Bitte auch auf diesem Rechner installieren."},
@@ -44,10 +56,13 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "This is still running. Please wait a moment.",
         "de": "Das läuft noch. Bitte einen Moment warten."},
     "shared_not_released": {
-        "en": "The folder cannot be reached, so the last changes are only on this computer. It keeps working.",
-        "de": "Der Ordner ist nicht erreichbar, deshalb sind die letzten Änderungen nur auf diesem Rechner. Er "
-              "arbeitet weiter."},
+        "en": "The last changes could not be written into the folder and are only on this computer. It "
+              "keeps working.",
+        "de": "Die letzten Änderungen konnten nicht in den Ordner geschrieben werden und sind nur auf diesem Rechner. "
+              "Er arbeitet weiter."},
     "shared_folder_failed": {
-        "en": "That did not work with the folder ({0}). Details are in the log.",
-        "de": "Das hat mit dem Ordner nicht geklappt ({0}). Einzelheiten stehen im Protokoll."},
+        "en": "That did not work with the folder ({0}). Details are in the file server.log in the folder with the "
+              "program's data.",
+        "de": "Das hat mit dem Ordner nicht geklappt ({0}). Einzelheiten stehen in der Datei server.log im Ordner mit "
+              "den Daten des Programms."},
 }

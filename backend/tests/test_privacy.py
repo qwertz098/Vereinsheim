@@ -118,7 +118,7 @@ def test_the_shared_folder_is_told():
         for way in ("sealed", "readable"):
             assert text[way].count("Wolke GmbH") == 2 and marks[0] in text[way] and marks[3] not in text[way]
         assert marks[1] in text["sealed"] and marks[2] not in text["sealed"]
-        assert marks[1] not in text["readable"] and marks[2] in text["readable"]
+        assert marks[1] in text["readable"] and marks[2] in text["readable"]
         own = a.model_copy(update={"shared_hosting": "own"})
         assert "Wolke" not in texts.generate(
             _facts(**on).model_copy(update={"local": True, "shared": "readable"}), own, lang, day)

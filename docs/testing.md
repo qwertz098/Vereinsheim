@@ -1367,3 +1367,45 @@ Findings of the review of the desktop app (Fable, 2026-12-22):
 | 16 Three copies of Python | `build_server.py`, the size it prints |
 | 19 The hall calendar gave out a link | `test_local::test_a_hall_gets_no_calendar_link` |
 | 21 Network paths | `cargo test` ("python_gets_a_path_it_understands"), `test_local::test_folder_names_of_any_kind_work` |
+
+### Shared folder for several computers (`app/shared`)
+
+The ways it goes when nothing is wrong are in `test_shared.py` and `e2e/shared.spec.ts` (two programs, one folder). What
+the reviews of 2026-12-22 found is in `test_shared_trouble.py`; Sonnet played it through with real programs, a slow cloud
+and random steps, Fable read and measured it.
+
+| Finding | Test (`test_shared_trouble.py` unless named) |
+|---|---|
+| F1 A change made while another state was taken over disappeared | `test_a_change_while_another_state_is_taken_over_is_not_lost`, `test_nobody_writes_while_the_data_is_replaced` |
+| F2, S1 Half a state stopped everybody for good, without a word | `test_a_state_whose_description_cannot_be_written_leaves_no_half`, `test_its_own_half_state_is_removed`, `test_a_half_state_is_waited_for_only_a_while`, `test_old_halves_are_removed` |
+| F3 The description beside a state could be forged: an old state came back | `test_an_old_state_under_a_new_number_is_refused` |
+| F4 One document that cannot be written held every state up; names over 255 bytes | `test_one_document_that_cannot_be_written_holds_nothing_up`, `test_shared::test_names_every_system_takes` |
+| F5 A state nobody can read stopped the computer that worked, and only its writer could help | `test_an_unreadable_state_stops_nobody_who_works`, `test_a_computer_that_reads_gets_out_of_an_unreadable_state_too`, `test_a_damaged_state_is_read_only_once`, `test_a_task_names_what_is_missing` |
+| F6 The background work went on after the computer was told to read | `test_the_worker_stops_also_when_a_change_takes_long` |
+| F7 The progress of a mailing was dropped, so members got it twice | `test_the_progress_of_a_mailing_counts_as_a_change` (and the note at *Continue*) |
+| F8 Missing documents were forgotten by a restart | `test_missing_documents_are_counted_again_after_a_start` |
+| F9 Leaving while the folder is away left the others in the dark | `test_leaving_while_the_folder_is_away_is_asked_twice` |
+| F10 A fault while opening the folder kept the app from starting | `test_whatever_is_wrong_with_the_folder_the_app_starts` |
+| F11 A damaged note of a computer | `test_a_damaged_note_of_a_computer_blocks_nobody` |
+| F12 Times of two clocks compared | `test_clocks_do_not_make_two_states` |
+| F13 A sign-in alone made a second state | `test_a_sign_in_alone_makes_no_second_state` |
+| F14 Two that began in the same second | `test_two_that_began_in_the_same_second` |
+| F15 A state that arrived while somebody chose was thrown away unseen | `test_a_state_that_came_later_is_not_thrown_away_unseen` |
+| F16 A later format looked like one that is still coming | `test_a_state_in_a_later_format_asks_for_the_update` |
+| F17 Applications with bank details lay readable in the folder | `test_what_members_handed_in_is_never_readable`, `test_privacy.py` |
+| F18 A lost list flipped the switch; a start that failed left files | `test_a_lost_list_changes_nothing_of_the_choice`, `test_a_start_that_failed_leaves_nothing` |
+| F19, S2 Documents of the version that does not count, renamed and doubled ones stayed readable | `test_documents_of_the_version_that_does_not_count_leave_the_folder`, `test_copies_of_documents_go_and_other_files_stay`, `test_a_copy_goes_when_everything_is_encrypted` |
+| F20 Two computers pushed to one backup repository | `test_only_the_computer_that_works_pushes_backups` |
+| F23–F25 Work for nothing | `test_only_a_look_costs_little`; the rest measured by hand |
+| F26–F30 Windows and Macs: files that are open, letters with accents, a drive that hangs | `test_after_a_failure_the_next_attempt_waits`, `test_an_own_file_that_is_open_is_deleted_later`, `test_names_are_compared_like_every_system_writes_them`, `test_a_chosen_folder_that_cannot_be_read`, `test_closing_says_when_the_last_changes_stay_here` |
+| F21, F22, F31–F35 Guide, wording, the page while somebody reads | `docs/ops/desktop.md`, `e2e/shared.spec.ts` |
+| S3 A version under another key could not be chosen | `test_choosing_a_version_under_another_key` |
+| S4 Taking part began to work at once | `test_taking_part_does_not_begin_to_work` |
+| S5 An empty folder ended sharing without a word | `test_a_folder_set_up_anew_that_is_still_empty` |
+| S6 Switched off while taking part | `test_switched_off_while_taking_part_for_the_first_time` |
+| S7 Opened just before the other one's note went | `test_opened_just_before_the_other_ones_note_goes` |
+| S8 No word when closing without the folder | `test_closing_says_when_the_last_changes_stay_here`, `cargo test` ("the_server_ends_when_its_input_closes") |
+| S9 An old failure stayed on the page | `test_a_failure_is_said_until_something_else_is_the_case` |
+| S10 Clocks that differ | `test_a_clock_that_is_ahead_is_named` |
+| S11 The choice showed no difference; "a backup is running" | `test_the_choice_says_how_much_was_changed`, `test_a_task_waits_for_a_backup_that_runs` |
+| Found while fixing: a computer told to stop lost the chance to hand its changes over | `test_an_overruled_computer_tries_again_to_hand_its_changes_over` |

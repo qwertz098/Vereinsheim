@@ -60,7 +60,7 @@ def collect(s: Session) -> Facts:
     cfg = backup.load_config(s)
     return Facts(
         local=settings().local,
-        shared="none" if shared.view.mode == "off" else "readable" if shared.documents().readable else "sealed",
+        shared="none" if shared.view.mode == "off" else "readable" if shared.kept.readable else "sealed",
         modules=on,
         club_name=club_settings.load(s, "look", club_settings.ClubLook).name,
         address_form="du" if address_form(s) == "du" else "sie",

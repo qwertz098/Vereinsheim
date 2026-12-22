@@ -186,6 +186,7 @@ const remove = () =>
           <button type="button" :disabled="busy" @click="resume('resend')">{{ t("messages.detail.unsureResend") }}</button>
         </div>
       </div>
+      <p v-if="canResume && job?.elsewhere" class="note warn">{{ t("messages.detail.elsewhere") }}</p>
       <h2>{{ t("messages.detail.text") }}</h2>
       <p v-if="message.body_cleared" class="muted">{{ t("messages.detail.textCleared") }}</p>
       <pre v-else class="body wrap">{{ message.body }}</pre>

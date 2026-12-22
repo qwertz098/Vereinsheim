@@ -7,18 +7,22 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
 /// Longer than the server needs: the current recipient of a mailing, then a running backup or restore, then the last
 /// state for the other computers, then the backup of what changed today (backend/app/backup.py, CLOSING_SECONDS).
-const STOP_LIMIT: Duration = Duration::from_secs(900);
+const STOP_LIMIT: Duration = Duration::from_secs(1200);
 
 #[derive(Deserialize, Debug, PartialEq)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum Said {
     Ready { url: String },
     Error { code: String, text: String },
+    /// On closing: the last changes could not be written into the shared folder.
+    NotShared,
 }
 
 #[derive(Debug, PartialEq)]
@@ -74,7 +78,10 @@ fn start_log(data: &Path) -> std::io::Result<File> {
     OpenOptions::new().create(true).write(true).truncate(true).open(folder.join("start.log"))
 }
 
-pub struct Server(Child);
+pub struct Server {
+    child: Child,
+    kept_back: Arc<AtomicBool>,
+}
 
 impl Server {
     /// Starts the server; `tell` is called from a thread of its own for everything it says and once when it ended.
@@ -82,29 +89,37 @@ impl Server {
         let log = start_log(&spec.data)?;
         let mut child = command(spec).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(log).spawn()?;
         let out = child.stdout.take().expect("piped");
+        let kept_back = Arc::new(AtomicBool::new(false));
+        let noted = kept_back.clone();
         thread::spawn(move || {
             for line in BufReader::new(out).lines().map_while(Result::ok) {
                 if let Ok(said) = serde_json::from_str(&line) {
+                    if said == Said::NotShared {
+                        noted.store(true, Ordering::SeqCst);
+                    }
                     tell(Event::Said(said));
                 }
             }
             tell(Event::Ended);
         });
-        Ok(Server(child))
+        Ok(Server { child, kept_back })
     }
 
-    /// Asks the server to end and waits for it; one that does not is ended.
-    pub fn stop(mut self) {
-        drop(self.0.stdin.take());
+    /// Asks the server to end and waits for it; one that does not is ended. Returns whether the last changes are only on
+    /// this computer although it shares a folder with others.
+    pub fn stop(mut self) -> bool {
+        drop(self.child.stdin.take());
         let until = Instant::now() + STOP_LIMIT;
         while Instant::now() < until {
-            if !matches!(self.0.try_wait(), Ok(None)) {
-                return;
+            if !matches!(self.child.try_wait(), Ok(None)) {
+                thread::sleep(Duration::from_millis(100)); // what it said last is still being read
+                return self.kept_back.load(Ordering::SeqCst);
             }
             thread::sleep(Duration::from_millis(50));
         }
-        let _ = self.0.kill();
-        let _ = self.0.wait();
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        self.kept_back.load(Ordering::SeqCst)
     }
 }
 
@@ -129,7 +144,7 @@ mod tests {
         let bin = root.join("python").join("bin");
         fs::create_dir_all(&bin).unwrap();
         // stands in for Python: says something else first, then that it is ready, and waits for its input to close
-        let script = "#!/bin/sh\necho noise\necho '{\"state\": \"ready\", \"url\": \"u\"}'\ncat > /dev/null\n";
+        let script = "#!/bin/sh\necho noise\necho '{\"state\": \"ready\", \"url\": \"u\"}'\ncat > /dev/null\necho '{\"state\": \"not_shared\"}'\n";
         fs::write(bin.join("python3"), script).unwrap();
         fs::set_permissions(bin.join("python3"), fs::Permissions::from_mode(0o755)).unwrap();
         let spec = Spec { root: root.clone(), data: root.join("data"), cache: root.join("cache"), backups: None, shared: None };
@@ -138,7 +153,8 @@ mod tests {
         let wait = Duration::from_secs(10);
         assert_eq!(rx.recv_timeout(wait).unwrap(), Event::Said(Said::Ready { url: "u".into() }));
         let started = Instant::now();
-        server.stop();
+        assert!(server.stop());
+        assert_eq!(rx.recv_timeout(wait).unwrap(), Event::Said(Said::NotShared));
         assert_eq!(rx.recv_timeout(wait).unwrap(), Event::Ended);
         assert!(started.elapsed() < Duration::from_secs(5));
         fs::remove_dir_all(root).unwrap();

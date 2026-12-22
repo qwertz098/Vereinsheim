@@ -47,31 +47,36 @@ Mehrere Rechner können mit demselben Verein arbeiten, über einen Ordner, den a
 
 1. Auf dem ersten Rechner den Ordner im Menü *Vereinsheim › Gemeinsamer Ordner …* wählen. Liegt schon anderes darin, legt Vereinsheim dort einen eigenen Ordner an. Bei einem Cloud-Dienst einstellen, dass der Ordner immer auf dem Rechner bleibt.
 2. Unter *Einstellungen › Mehrere Rechner* dem Rechner einen Namen geben und *Teilen* wählen. Die Daten werden mit dem **Sicherungsschlüssel** verschlüsselt; gibt es noch keinen, legst du ihn hier fest.
-3. Auf jedem weiteren Rechner Vereinsheim installieren, denselben Ordner wählen, unter *Einstellungen › Mehrere Rechner* den Sicherungsschlüssel eingeben und *Teilnehmen* wählen. Was auf diesem Rechner war, wird ersetzt; war dort schon etwas eingegeben, wird es vorher gesichert.
+3. Auf jedem weiteren Rechner Vereinsheim installieren, denselben Ordner wählen, unter *Einstellungen › Mehrere Rechner* den Sicherungsschlüssel eingeben und *Teilnehmen* wählen. Was auf diesem Rechner war, wird ersetzt; war dort schon etwas eingegeben, wird es vorher gesichert. Der Rechner liest zunächst nur; arbeitet sonst niemand, wähle *Jetzt hier arbeiten*.
 
 **Im Alltag**
 
 - Wer Vereinsheim zuerst öffnet, arbeitet. Die anderen sehen, wer arbeitet, und können alles ansehen, aber nichts ändern. Neue Daten bekommen sie nach wenigen Minuten.
 - Schließe Vereinsheim, wenn du fertig bist, oder wähle unter *Einstellungen › Mehrere Rechner* *Bearbeitung abgeben* und lies weiter. Warte dann, bis der Cloud-Dienst fertig ist, bevor du den Rechner ausschaltest.
+- Achte auf den Hinweis oben auf der Seite: Solange dort *Hier nur lesen* steht, wird nichts gespeichert, was du eingibst.
+- Ist der Ordner beim Schließen nicht erreichbar, sagt Vereinsheim das. Die letzten Änderungen sind dann nur auf diesem Rechner und kommen zu den anderen, wenn du ihn wieder öffnest.
 - Hat jemand vergessen zu schließen, wähle *Trotzdem hier arbeiten*. Was der andere Rechner bis dahin geschrieben hatte, ist da.
 - Änderungen kommen zwei Minuten nach der letzten in den Ordner, spätestens nach 15 Minuten, und beim Schließen.
 
-**Zwei Stände der Daten.** Haben zwei Rechner gleichzeitig gearbeitet, etwa weil der Cloud-Dienst langsam war oder einer offline, mischt Vereinsheim die Daten nie. Es zeigt beide Stände mit Rechner und Zeit und fragt, welcher gilt. Der andere bleibt als Sicherung auf dem Rechner, auf dem er entstanden ist, unter *Einstellungen › Sicherung*, zum Aufbewahren markiert.
+**Zwei Stände der Daten.** Haben zwei Rechner gleichzeitig gearbeitet, etwa weil der Cloud-Dienst langsam war oder einer offline, mischt Vereinsheim die Daten nie. Es zeigt beide Stände mit Rechner und Zahl der Änderungen und fragt, welcher gilt. Der andere wird auf dem Rechner gesichert, auf dem er entstanden ist, sobald dieser den gewählten Stand übernimmt: unter *Einstellungen › Sicherung*, zum Aufbewahren markiert.
+
+**Lassen sich die neuesten Daten nicht lesen** (anderer Sicherungsschlüssel, neuere Version von Vereinsheim, beschädigte Datei), steht das auf jeder Seite. Wer gerade arbeitet, kann weitermachen; die Änderungen bleiben so lange auf diesem Rechner. Gib den Schlüssel ein oder installiere das Update, oder wähle *Daten dieses Rechners verwenden*: Dann gilt nicht mehr, was sich nicht lesen ließ.
 
 **Was in dem Ordner liegt**
 
 | Wo | Was es ist |
 |---|---|
-| `2026/Barkasse`, `2026/Versammlungen`, `2026/Mitglieder` … | Belege, Protokolle, Schreiben, Anträge und Nachweise als normale Dateien, benannt nach Tag und Inhalt |
-| `Vereinsheim-Stand` | die verschlüsselten Daten; hier bitte nichts ändern |
+| `2026/Barkasse`, `2026/Versammlungen`, `2026/Spenden` … | Belege, Protokolle und Spendenbestätigungen als normale Dateien, benannt nach Tag und Inhalt |
+| `Vereinsheim-Stand` | die verschlüsselten Daten und alle übrigen Dokumente, ebenfalls verschlüsselt; hier bitte nichts ändern. Lesbar sind die Namen der Rechner und wann sie gearbeitet haben. |
 
-Die Dokumente sind zum Lesen da. Vereinsheim behält von jedem eine eigene Kopie: Eine im Ordner geänderte oder gelöschte Datei wird wiederhergestellt, und ein in Vereinsheim gelöschtes Dokument verschwindet auch aus dem Ordner. **Wer den Ordner öffnen kann, kann sie lesen**, also gib ihn nur denen frei, die sie sehen dürfen. *Dokumente lesbar im Ordner ablegen* schaltet das aus; dann ist alles verschlüsselt. Mitgliederdaten, SEPA-Dateien, Kontoauszüge und die Bilder der Homepage sind es immer.
+Die Dokumente sind zum Lesen da. Vereinsheim behält von jedem eine eigene Kopie: Eine im Ordner geänderte oder gelöschte Datei wird innerhalb einer Stunde wiederhergestellt, solange jemand arbeitet; was in sie hineingeschrieben wurde, ist dann weg. Ein in Vereinsheim gelöschtes Dokument verschwindet auch aus dem Ordner, samt Kopien in den Jahresordnern. Andere Dateien, die du dort ablegst, bleiben. **Wer den Ordner öffnen kann, kann sie lesen**, also gib ihn nur denen frei, die sie sehen dürfen. *Dokumente lesbar im Ordner ablegen* schaltet das aus; dann ist alles verschlüsselt. Mitgliederdaten, Anträge, Kündigungen, Erklärungen, Scans von Qualifikationen, SEPA-Dateien, Kontoauszüge und die Bilder der Homepage sind es immer: Darin stehen Bankverbindungen und Unterschriften. Du öffnest sie in Vereinsheim.
 
-- **Datenschutz:** Ein Cloud-Dienst wird Auftragsverarbeiter des Vereins. Schließe seinen Vertrag zur Auftragsverarbeitung ab und trage ihn unter *Einstellungen › Datenschutzerklärung* ein.
-- **Der Ordner ist keine Sicherung.** Er macht jeden Fehler mit. Lass die Sicherungen auf jedem Rechner an.
+- **Datenschutz:** Ein Cloud-Dienst wird Auftragsverarbeiter des Vereins. Schließe seinen Vertrag zur Auftragsverarbeitung ab und trage ihn unter *Einstellungen › Datenschutzerklärung* ein. Gelöschtes bleibt dort noch eine Weile im Papierkorb und im Versionsverlauf; wie lange, stellst du beim Anbieter ein.
+- **Der Ordner ist keine Sicherung.** Er macht jeden Fehler mit. Lass die Sicherungen an: Der Rechner, der arbeitet, macht sie.
+- **Ein Rechner ist verloren, oder jemand soll nicht mehr teilnehmen?** Nimm beim Cloud-Dienst den Zugang zum Ordner weg, setze unter *Einstellungen › Sicherung* einen neuen Sicherungsschlüssel und gib ihn auf den anderen Rechnern ein. Was auf dem verlorenen Rechner liegt, bleibt dort lesbar: Schütze jeden Rechner mit einem Passwort und verschlüsselter Festplatte.
 - **Ein neuer Sicherungsschlüssel** ist auf den anderen Rechnern einmal einzugeben.
-- **Updates:** Eine neue Version auf allen Rechnern installieren. Eine ältere liest nur noch, sobald eine neuere geschrieben hat.
-- **Ordner verschoben?** Im Menü neu wählen; Vereinsheim erkennt ihn wieder.
+- **Updates:** Eine neue Version auf allen Rechnern installieren. Eine ältere kann nicht lesen, was eine neuere geschrieben hat, und sagt das.
+- **Ordner verschoben?** Im Menü neu wählen; Vereinsheim erkennt ihn wieder. Ist der neue noch leer, weil seine Dateien unterwegs sind, warte, bis sie da sind.
 - *Nicht mehr teilen* lässt die Daten auf diesem Rechner und den Ordner für die anderen.
 
 ## Später auf einen Server umziehen

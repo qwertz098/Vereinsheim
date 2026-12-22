@@ -1,9 +1,11 @@
 """Commands of the shared folder: how it stands, setting it up, taking over, choosing between two states."""
 
 import contextlib
+import time
+from pathlib import Path
 from typing import Annotated
 
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 from sqlalchemy import event
 
 from .. import backup, crypto
@@ -17,6 +19,7 @@ from . import core, folder
 from .folder import State, Worker
 
 TAG = "shared"
+FOUND_SECONDS = 5.0
 
 
 class WorkerOut(Out):
@@ -24,12 +27,15 @@ class WorkerOut(Out):
     since: str
     seen: str
     stale: bool  # not heard of for a while: probably switched off
+    clock: bool  # its clock is ahead of this one: the times say little
 
 
 class ChoiceOut(Out):
     id: str
     computer: str
     at: str
+    changes: int | None  # how many changes people made there since this computer took data over; None: not known
+    changed_at: str  # the newest one
 
 
 class SharedOut(Out):
@@ -41,7 +47,9 @@ class SharedOut(Out):
     reason: core.Reason
     busy: str
     problem: str  # in the reader's language
+    problem_code: str
     unreachable: bool
+    held: core.Reason  # while working: why this computer's changes do not go into the folder although it is there
     computer: str
     other: WorkerOut | None
     number: int
@@ -50,18 +58,35 @@ class SharedOut(Out):
     choices: list[ChoiceOut]
     own_choice: bool
     own_changed: str  # when this computer's data was changed last, while there is a choice
-    waiting: int
+    own_changes: int
+    waiting: int  # documents that have not arrived in the folder yet
+    unsent: list[str]  # documents that cannot be written into it (some of them)
+    unsent_count: int
     replaced: int
     readable: bool
     has_key: bool
+    min_key: int  # letters of a new key
 
 
 def _choice(s: State) -> ChoiceOut:
-    return ChoiceOut(id=s.id, computer=s.computer, at=s.at)
+    known = core.kept.base and core.kept.base in s.ancestors
+    return ChoiceOut(id=s.id, computer=s.computer, at=s.at, changed_at=s.changed_at,
+                     changes=max(s.changes - core.kept.changes, 0) if known else None)
 
 
 def _worker(w: Worker | None) -> WorkerOut | None:
-    return WorkerOut(computer=w.computer, since=w.since, seen=w.seen, stale=core.stale(w)) if w else None
+    return WorkerOut(computer=w.computer, since=w.since, seen=w.seen, stale=core.stale(w),
+                     clock=core.clock_differs(w)) if w else None
+
+
+def _found(root: Path) -> ChoiceOut | None:
+    """The club in a folder that is not set up yet. The page asks often: a slow drive is asked every few seconds."""
+    view = core.view
+    if not view.found_at or time.monotonic() - view.found_at > FOUND_SECONDS:
+        view.found, view.found_at = None, time.monotonic()
+        with contextlib.suppress(OSError):
+            view.found = next(iter(folder.look(root).heads), None)
+    return _choice(view.found) if view.found else None
 
 
 def _state(ctx: Context) -> SharedOut:
@@ -71,20 +96,21 @@ def _state(ctx: Context) -> SharedOut:
         try:
             root = core.chosen()
             place = str(root)
-            with contextlib.suppress(OSError):
-                heads = folder.look(root).heads
-                found = _choice(heads[0]) if heads else None
+            found = _found(root)
         except CommandError as exc:
             place, trouble = str(picked), exc.text(ctx.lang)
     problem = view.failed or view.problem
-    changed = core.newest_entry(ctx.session)[1] if view.own_choice else ""
+    changes, changed = core.changes_since(ctx.session, kept) if view.own_choice else (0, "")
     return SharedOut(folder=place, folder_problem=trouble, found=found, left=bool(kept.left) and kept.left == place,
                      mode=view.mode, reason=view.reason, busy=view.busy,
                      problem=message(problem[0], ctx.lang, *problem[1]) if problem else "",
+                     problem_code=problem[0] if problem else "", held=view.held,
                      unreachable=view.unreachable, computer=core.computer_name(), other=_worker(view.other),
                      number=kept.number, at=kept.at, by=kept.by, choices=[_choice(c) for c in view.choices],
-                     own_choice=view.own_choice, own_changed=changed, waiting=view.waiting, replaced=view.replaced,
-                     readable=core.documents().readable, has_key=bool(backup.load_config(ctx.session).key_enc))
+                     own_choice=view.own_choice, own_changed=changed or kept.changed_at, own_changes=changes,
+                     waiting=view.waiting, unsent=sorted(view.unsent.values())[:5], unsent_count=len(view.unsent),
+                     replaced=view.replaced, readable=kept.readable, min_key=backup.MIN_KEY,
+                     has_key=bool(backup.load_config(ctx.session).key_enc))
 
 
 def _shared(ctx: Context, set_up: bool = True) -> None:
@@ -98,6 +124,7 @@ def _after(ctx: Context, what: str, work) -> SharedOut:  # noqa: ANN001
     """The task begins once this command's own entry in the audit log is written."""
     if core.view.busy:
         raise CommandError("shared_task_running", 409)
+    core.view.found_at = 0.0
     event.listen(ctx.session, "after_commit", lambda _s: core.in_background(what, work), once=True)
     out = _state(ctx)
     out.busy, out.problem = what, ""
@@ -113,7 +140,7 @@ def shared_state(ctx: Context, _: Empty) -> SharedOut:
 class StartIn(In):
     computer: Name
     readable: bool = True
-    """Receipts, minutes and letters lie in the folder as normal files anybody who reaches it can open."""
+    """Receipts, minutes and donation receipts lie in the folder as normal files anybody who reaches it can open."""
     passphrase: Password | None = None
     """The backup key, when none is set yet: it encrypts the data in the folder and opens it on other computers."""
 
@@ -168,16 +195,20 @@ def shared_release(ctx: Context, _: Empty) -> SharedOut:
 class ChooseIn(In):
     state: Annotated[str, StringConstraints(max_length=40)] = ""
     """The state that counts from now on; empty: this computer's data."""
+    shown: list[Annotated[str, StringConstraints(max_length=40)]] | None = Field(default=None, max_length=100)
+    """The states the page offered: when another one has arrived since, nothing is decided."""
+    passphrase: Password | None = None
+    """The backup key of that state, when it is not this computer's."""
 
 
-@command("shared_choose", "Desktop app: which of two states counts from now on. The other one is kept as a backup on "
-         "the computer that made it. In the background.", input=ChooseIn, output=SharedOut, method="POST",
-         path="/shared/choose", tag=TAG)
+@command("shared_choose", "Desktop app: which of two states counts from now on, or this computer's data instead of one "
+         "that cannot be read. The other one is backed up on the computer that made it. In the background.",
+         input=ChooseIn, output=SharedOut, method="POST", path="/shared/choose", tag=TAG)
 def shared_choose(ctx: Context, p: ChooseIn) -> SharedOut:
     _shared(ctx)
-    if core.view.reason != "conflict":
+    if core.view.reason not in ("conflict", *core.UNREADABLE) and core.view.held not in core.UNREADABLE:
         raise CommandError("shared_changed", 409)
-    return _after(ctx, "choose", lambda: core.choose(p.state))
+    return _after(ctx, "choose", lambda: core.choose(p.state, p.shown, p.passphrase or ""))
 
 
 class ChangeIn(In):
@@ -194,8 +225,13 @@ def shared_change(ctx: Context, p: ChangeIn) -> SharedOut:
     return _after(ctx, "documents", lambda: core.change(p.computer, p.readable))
 
 
+class LeaveIn(In):
+    anyway: bool = False
+    """Also when the folder cannot be reached: the others miss the last changes and go on seeing this one at work."""
+
+
 @command("shared_leave", "Desktop app: stop sharing on this computer; it keeps its data, the folder stays as it is.",
-         input=Empty, output=SharedOut, method="POST", path="/shared/leave", tag=TAG)
-def shared_leave(ctx: Context, _: Empty) -> SharedOut:
+         input=LeaveIn, output=SharedOut, method="POST", path="/shared/leave", tag=TAG)
+def shared_leave(ctx: Context, p: LeaveIn) -> SharedOut:
     _shared(ctx)
-    return _after(ctx, "leave", core.leave)
+    return _after(ctx, "leave", lambda: core.leave(p.anyway))

@@ -13,6 +13,7 @@ export interface Job {
   error: string;
   error_code: string;
   finished_at: string | null;
+  elsewhere: boolean; // cut off on another computer (desktop app with a shared folder)
 }
 
 export interface Person {

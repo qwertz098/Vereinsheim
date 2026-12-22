@@ -47,31 +47,36 @@ Several computers can work with the same club through a folder they all reach: i
 
 1. On the first computer choose the folder in the menu *Vereinsheim › Shared folder …*. If other things lie in it, Vereinsheim makes a folder of its own there. With a cloud service, set the folder to be kept on the computer always.
 2. Under *Settings › Several computers* give the computer a name and choose *Share*. The data is encrypted with the **backup key**; if there is none yet, you set it here.
-3. On every other computer install Vereinsheim, choose the same folder, enter the backup key under *Settings › Several computers* and choose *Take part*. What was on that computer is replaced; if anything had been entered there, it is backed up first.
+3. On every other computer install Vereinsheim, choose the same folder, enter the backup key under *Settings › Several computers* and choose *Take part*. What was on that computer is replaced; if anything had been entered there, it is backed up first. The computer only reads at first; when nobody else works, choose *Work here now*.
 
 **Every day**
 
 - Whoever opens Vereinsheim first works. The others see who is working and can look at everything, but change nothing. They get new data within a few minutes.
 - Close Vereinsheim when you are done, or choose *Let others work* under *Settings › Several computers* and go on reading. Then wait until the cloud service has finished before you switch the computer off.
+- Look at the note at the top of the page: while it says *Only reading here*, nothing you enter is saved.
+- If the folder cannot be reached when you close, Vereinsheim says so. The last changes are then only on this computer and reach the others once you open it again.
 - If somebody forgot to close, choose *Work here anyway*. What the other computer had written so far is there.
 - Changes reach the folder two minutes after the last one, at the latest after 15 minutes, and on closing.
 
-**Two versions of the data.** If two computers worked at the same time, for example because the cloud service was slow or one was offline, Vereinsheim never mixes the data. It shows both versions with computer and time and asks which one counts. The other one stays as a backup on the computer where it was made, under *Settings › Backup*, marked *keep*.
+**Two versions of the data.** If two computers worked at the same time, for example because the cloud service was slow or one was offline, Vereinsheim never mixes the data. It shows both versions with the computer and the number of changes, and asks which one counts. The other one is backed up on the computer where it was made, as soon as that computer takes over the chosen version: under *Settings › Backup*, marked *keep*.
+
+**When the newest data cannot be read** (another backup key, a newer version of Vereinsheim, a damaged file), a note says so on every page. Whoever is working can go on; the changes stay on that computer meanwhile. Enter the key or install the update, or choose *Use the data of this computer*: then what could not be read no longer counts.
 
 **What lies in the folder**
 
 | Where | What it is |
 |---|---|
-| `2026/Petty cash`, `2026/Assemblies`, `2026/Members` … | receipts, minutes, letters, applications and certificates as normal files, named by day and content |
-| `Vereinsheim-Stand` | the encrypted data; do not change anything here |
+| `2026/Petty cash`, `2026/Assemblies`, `2026/Donations` … | receipts, minutes and donation receipts as normal files, named by day and content |
+| `Vereinsheim-Stand` | the encrypted data and all other documents, also encrypted; do not change anything here. The names of the computers and when they worked can be read. |
 
-The documents are for reading. Vereinsheim keeps its own copy of each: a file changed or deleted in the folder is put back, and a document deleted in Vereinsheim also goes from the folder. **Whoever can open the folder can read them**, so share it only with those who may see them. *Documents readable in the folder* switches that off; then everything is encrypted. The member data, SEPA files, bank statements and the pictures of the website always are.
+The documents are for reading. Vereinsheim keeps its own copy of each: a file changed or deleted in the folder is put back within an hour while somebody works, and what was written into it is lost. A document deleted in Vereinsheim also goes from the folder, together with copies of it in the folders of the years. Other files you put there stay. **Whoever can open the folder can read them**, so share it only with those who may see them. *Documents readable in the folder* switches that off; then everything is encrypted. The member data, applications, cancellations, declarations, scans of qualifications, SEPA files, bank statements and the pictures of the website always are: they hold bank details and signatures. You open them in Vereinsheim.
 
-- **Privacy:** a cloud service becomes a processor of the club. Conclude its data processing agreement and enter it under *Settings › Privacy notice*.
-- **The folder is no backup.** It follows every mistake. Keep the backups of every computer on.
+- **Privacy:** a cloud service becomes a processor of the club. Conclude its data processing agreement and enter it under *Settings › Privacy notice*. What was deleted stays in its recycle bin and version history for a while; set there how long.
+- **The folder is no backup.** It follows every mistake. Keep the backups on: the computer that works makes them.
+- **A computer was lost, or somebody is to be shut out?** Take away their access to the folder at the cloud service, set a new backup key under *Settings › Backup* and enter it on the other computers. What lies on the lost computer stays readable there: protect every computer with a password and an encrypted disk.
 - **A new backup key** has to be entered once on the other computers.
-- **Updates:** install a new version on all computers. An older one only reads once a newer one has written.
-- **Moved the folder?** Choose it again in the menu; Vereinsheim recognises it.
+- **Updates:** install a new version on all computers. An older one cannot read what a newer one has written and says so.
+- **Moved the folder?** Choose it again in the menu; Vereinsheim recognises it. If the new one is still empty because its files are on their way, wait until they are there.
 - *Stop sharing* leaves the data on this computer and the folder for the others.
 
 ## Moving to a server later

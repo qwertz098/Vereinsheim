@@ -1412,7 +1412,8 @@
       "askYes": "Yes, tick off",
       "askNo": "Not yet",
       "noLinkText": "The text is too long for a link: copy it first (button below), then paste it in each chat.",
-      "goOn": "Go on sending"
+      "goOn": "Go on sending",
+      "elsewhere": "This was cut off on another computer. Whoever got the message there after its last note to the others gets it a second time."
     },
     "settings": {
       "email": "E-mail (SMTP)",
@@ -4875,7 +4876,7 @@
     "computerHint": "The others see it while you work.",
     "key": "Backup key",
     "readable": "Documents readable in the folder",
-    "readableOn": "Receipts, minutes, letters, applications and certificates lie in folders by year as normal files. Whoever can open the folder can read them. The member data, SEPA files and bank statements are always encrypted.",
+    "readableOn": "Receipts, minutes and donation receipts lie in folders by year as normal files. Whoever can open the folder can read them. The member data, applications, proofs, SEPA files and bank statements are always encrypted.",
     "readableOff": "Everything in the folder is encrypted. Documents can only be opened in Vereinsheim.",
     "take": "Work here now",
     "takeAnyway": "Work here anyway",
@@ -4891,7 +4892,7 @@
     "start": {
       "title": "Share this club",
       "text": "The folder holds no club yet. The data of this computer goes into it; the other computers take part afterwards.",
-      "newKey": "New backup key (at least 12 characters)",
+      "newKey": "New backup key (at least {0} characters)",
       "repeat": "Repeat the key",
       "keyHint": "It encrypts the data in the folder and your backups. Write it down: without it nobody can open them.",
       "hasKey": "The data is encrypted with your backup key. You need it on the other computers.",
@@ -4913,8 +4914,8 @@
       "waiting": "{n} document has not arrived in the folder yet. | {n} documents have not arrived in the folder yet."
     },
     "newKey": {
-      "title": "The backup key was changed",
-      "text": "Another computer has a new backup key since. Enter it here.",
+      "title": "The backup key does not fit",
+      "text": "The data in the folder was written with another backup key than the one on this computer, for example because it was changed on another computer. Enter that key here.",
       "do": "Open the data"
     },
     "change": {
@@ -4924,7 +4925,8 @@
       "title": "Stop sharing",
       "text": "This computer keeps its data and goes on alone. The folder stays as it is for the others.",
       "do": "Stop sharing",
-      "sure": "What you change here afterwards no longer reaches the others."
+      "sure": "What you change here afterwards no longer reaches the others.",
+      "sureUnwritten": "The last changes are not in the folder. The others will not get them, and they go on seeing this computer at work until one of them takes over."
     },
     "note": {
       "setUp": "A shared folder is chosen but not set up yet.",
@@ -4932,13 +4934,16 @@
       "stale": "Only reading here: {0} began to work on {1} and was last heard of on {2}. Perhaps it was switched off without closing Vereinsheim.",
       "free": "Only reading here. Nobody else is working at the moment.",
       "offline": "Only reading here: the shared folder cannot be reached. Is the network drive connected?",
-      "arriving": "Only reading here: newer data is still on its way into the folder. It continues by itself once it is there.",
-      "conflict": "Two computers worked at the same time, so there are two versions of the data. Choose which one counts. The other is kept as a backup on the computer where it was made.",
-      "key": "Only reading here: the backup key was changed on another computer.",
-      "too_new": "Only reading here: another computer has a newer version of Vereinsheim. Install it here too.",
+      "arriving": "Only reading here: newer data is still on its way into the folder. It continues by itself once it is there. If nothing arrives for half an hour, Vereinsheim stops waiting.",
+      "conflict": "There are two versions of the data, because two computers changed something without knowing of each other. Choose which one counts. The other is backed up on the computer where it was made, as soon as that one takes over the chosen version.",
+      "key": "Only reading here: the newest data in the folder does not open with the backup key of this computer.",
+      "too_new": "Only reading here: the newest data in the folder comes from a newer version of Vereinsheim. Install it here too.",
       "empty": "Only reading here: the club's data is no longer in the shared folder.",
       "unreachable": "The shared folder cannot be reached. You can go on working; the changes go there once it is back.",
-      "replaced": "Newer data from {0} was taken over."
+      "replaced": "Newer data from {0} was taken over.",
+      "clock": "The clocks of the two computers differ, so the times are not exact.",
+      "damaged": "Only reading here: the newest data in the folder is damaged. Open Vereinsheim on the computer that wrote it: it writes the data again after the next change. Or use the data of this computer.",
+      "unsent": "{n} document cannot be written into the folder. The other computers do not have it: | {n} documents cannot be written into the folder. The other computers do not have them:"
     },
     "ask": {
       "busy": "If somebody is entering something on {0} right now, there will be two versions of the data, and only one of them can count.",
@@ -4952,8 +4957,12 @@
       "written": "Written on {0}",
       "use": "Use this one",
       "yes": "Yes, this one counts",
-      "sureOwn": "What was entered on the other computer after they parted no longer counts.",
-      "sureOther": "What was entered here since then no longer counts; the data of {0} takes its place."
+      "sureOwn": "What was entered in the other version since they parted no longer counts.",
+      "sureOther": "What was entered here since then no longer counts; the data of {0} takes its place.",
+      "changes": "{n} change since then, on {at} | {n} changes since then, the last on {at}",
+      "useOwn": "Use the data of this computer",
+      "key": "Backup key of the other version",
+      "sureUnread": "What {0} wrote on {1} and cannot be read here no longer counts. It is backed up on that computer as soon as it takes over this one's data."
     },
     "running": {
       "start": "The data goes into the folder. This may take a while …",
@@ -4963,6 +4972,12 @@
       "choose": "The chosen data is being taken over …",
       "documents": "The documents in the folder are being written anew …",
       "leave": "The last changes go into the folder …"
+    },
+    "held": {
+      "arriving": "Something new is arriving in the shared folder. Your changes go there once it is complete.",
+      "key": "The newest data in the shared folder ({0}) does not open with the backup key of this computer. You can go on working, but your changes stay on this computer for now.",
+      "too_new": "The newest data in the shared folder ({0}) comes from a newer version of Vereinsheim. Install it here too. Until then your changes stay on this computer.",
+      "damaged": "The newest data in the shared folder ({0}) is damaged. You can go on working, but your changes stay on this computer for now."
     }
   }
 }

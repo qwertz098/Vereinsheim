@@ -17,7 +17,9 @@ CLUB = "Vereinsheim"  # made inside a chosen folder that holds other things too
 FORMAT = 1
 KEEP_STATES = 10  # the newest ones
 KEEP_DAYS = 30  # older ones go in any case, so deleted people are gone from the folder by then
+KEEP_REST = 7  # days for halves of states: what a deletion or a broken transfer left
 ANCESTORS = 500  # how far back a state names the ones it comes from
+UNKNOWN = 10**6  # schema version of a state this version cannot even describe
 _STATE = re.compile(r"^state-(\d{6,})-([0-9a-f]{12})\.(vhbak|json)$")
 _WORKER = re.compile(r"^working-([0-9a-f]{12})\.json$")
 
@@ -42,6 +44,14 @@ class State:
     sha256: str
     size: int
     schema_version: int
+    changes: int = 0  # how many changes people had made in this data since it was shared
+    changed_at: str = ""  # the newest of them
+
+    @property
+    def inside(self) -> dict[str, Any]:
+        """What the encrypted part repeats: the description beside it could be anybody's (`core.adopt`)."""
+        return {k: list(v) if isinstance(v, tuple) else v for k, v in asdict(self).items()
+                if k not in ("sha256", "size")}
 
     @property
     def stem(self) -> str:
@@ -52,6 +62,7 @@ class State:
 class Seen:
     states: dict[str, State] = field(default_factory=dict)  # whole ones
     arriving: bool = False  # the newest one is not here completely yet
+    halves: tuple[str, ...] = ()  # names (without ending) of all that are not whole
     top: int = 0  # the highest number of all, also of those
 
     @property
@@ -85,7 +96,7 @@ def root_of(picked: Path) -> Path:
 
 # --- reading and writing ----------------------------------------------------------------------------------------------
 
-def patiently[T](work: Callable[[], T], attempts: int = 5) -> T:
+def patiently[T](work: Callable[[], T], attempts: int = 8) -> T:
     """On Windows the cloud's program or a virus scanner holds a new file for a moment."""
     for n in range(1, attempts):
         try:
@@ -124,19 +135,28 @@ def _json(path: Path) -> dict[str, Any] | None:
 def _state(path: Path) -> State | None:
     data = _json(path)
     try:
-        if data is None or data["format"] != FORMAT:
+        if data is None or not isinstance(data["format"], int):
             return None
+        if data["format"] > FORMAT:  # of a newer version: what can be read of it, never its data
+            m = _STATE.match(path.name)
+            before = data["ancestors"] if isinstance(data.get("ancestors"), list) else []
+            return State(id=m[2], number=int(m[1]), ancestors=tuple(map(str, before)), discarded=(),
+                         at=str(data.get("at", "")), computer=str(data.get("computer", "")),
+                         computer_id=str(data.get("computer_id", "")), sha256="", size=-1,
+                         schema_version=UNKNOWN) if m else None
         s = State(id=str(data["id"]), number=int(data["number"]), ancestors=tuple(map(str, data["ancestors"])),
                   discarded=tuple(map(str, data["discarded"])), at=str(data["at"]), computer=str(data["computer"]),
                   computer_id=str(data["computer_id"]), sha256=str(data["sha256"]), size=int(data["size"]),
-                  schema_version=int(data["schema_version"]))
+                  schema_version=int(data["schema_version"]), changes=int(data.get("changes", 0)),
+                  changed_at=str(data.get("changed_at", "")))
     except (KeyError, TypeError, ValueError):
         return None
     return s if s.stem == path.stem else None
 
 
-def look(root: Path) -> Seen:
-    """What states lie in the folder. Raises OSError when it cannot be reached."""
+def look(root: Path, given_up: frozenset[str] = frozenset()) -> Seen:
+    """What states lie in the folder. `given_up`: halves nobody waits for any more. Raises OSError when the folder
+    cannot be reached."""
     if not root.is_dir():
         raise FileNotFoundError(str(root))
     seen = Seen()
@@ -148,19 +168,22 @@ def look(root: Path) -> Seen:
         if m := _STATE.match(p.name):
             parts.setdefault(p.stem, set()).add(m[3])
             seen.top = max(seen.top, int(m[1]))
-    unfinished = 0
-    for stem in parts:
+    halves = []
+    for stem in sorted(parts):
         state = _state(folder / f"{stem}.json")
         try:
-            whole = state is not None and (folder / f"{stem}.vhbak").stat().st_size == state.size
+            size = (folder / f"{stem}.vhbak").stat().st_size
+            whole = state is not None and state.size in (size, -1)
         except OSError:
             whole = False
         if state is not None and whole:
             seen.states[state.id] = state
         else:
-            unfinished = max(unfinished, int(stem.split("-")[1]))
-    # an unfinished one below the newest is a deletion that has not arrived completely
-    seen.arriving = unfinished > 0 and unfinished >= max((s.number for s in seen.states.values()), default=0)
+            halves.append(stem)
+    # one below the newest is a deletion that has not arrived completely
+    newest = max((s.number for s in seen.states.values()), default=0)
+    seen.halves = tuple(halves)
+    seen.arriving = any(int(h.split("-")[1]) >= newest for h in halves if h not in given_up)
     return seen
 
 
@@ -179,7 +202,17 @@ def write_state(root: Path, state: State, archive: Path) -> None:
     finally:
         with contextlib.suppress(OSError):
             tmp.unlink(missing_ok=True)
-    put(root, folder / f"{state.stem}.json", json.dumps({"format": FORMAT, **asdict(state)}, indent=1).encode())
+    try:
+        put(root, folder / f"{state.stem}.json", json.dumps({"format": FORMAT, **asdict(state)}, indent=1).encode())
+    except BaseException:  # alone it would look like a state that is still coming
+        drop_state(root, state.stem)
+        raise
+
+
+def drop_state(root: Path, stem: str) -> None:
+    for ending in ("json", "vhbak"):
+        with contextlib.suppress(OSError):
+            (root / STATES / f"{stem}.{ending}").unlink(missing_ok=True)
 
 
 def archive_of(root: Path, state: State) -> Path:
@@ -193,13 +226,18 @@ def prune(root: Path, seen: Seen) -> None:
     old = (datetime.now(UTC) - timedelta(days=KEEP_DAYS)).isoformat()
     for n, s in enumerate(ordered):
         if s.id not in heads and (n >= KEEP_STATES or s.at < old):
-            for ending in ("json", "vhbak"):
-                with contextlib.suppress(OSError):
-                    (root / STATES / f"{s.stem}.{ending}").unlink(missing_ok=True)
+            drop_state(root, s.stem)
+    for stem in seen.halves:
+        for ending in ("json", "vhbak"):
+            _drop_old(root / STATES / f"{stem}.{ending}", KEEP_REST)
     for p in (root / STATES).glob(".*.partial"):  # left by a computer that was switched off
-        with contextlib.suppress(OSError):
-            if time.time() - p.stat().st_mtime > 86400:
-                p.unlink(missing_ok=True)
+        _drop_old(p, 1)
+
+
+def _drop_old(path: Path, days: int) -> None:
+    with contextlib.suppress(OSError):
+        if time.time() - path.stat().st_mtime > days * 86400:
+            path.unlink(missing_ok=True)
 
 
 # --- who is working ---------------------------------------------------------------------------------------------------
@@ -212,10 +250,16 @@ def workers(root: Path) -> list[Worker]:
         for p in folder.iterdir():
             m = _WORKER.match(p.name)
             data = _json(p) if m else None
-            if m and data:
-                found.append(Worker(str(data.get("computer", "")), m[1], str(data.get("since", "")),
-                                    str(data.get("seen", ""))))
-    return sorted(found, key=lambda w: w.since, reverse=True)
+            if m and data and _is_time(data.get("since")):  # else damaged: nobody could ever take over from it
+                found.append(Worker(str(data.get("computer", "")), m[1], data["since"], str(data.get("seen", ""))))
+    return sorted(found, key=lambda w: (w.since, w.computer_id), reverse=True)
+
+
+def _is_time(text: object) -> bool:
+    try:
+        return isinstance(text, str) and datetime.fromisoformat(text).tzinfo is not None
+    except ValueError:
+        return False
 
 
 def _worker(root: Path, computer_id: str) -> Path:

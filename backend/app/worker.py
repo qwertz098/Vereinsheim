@@ -343,6 +343,7 @@ class JobOut(Out):
     created_at: str
     started_at: str | None
     finished_at: str | None
+    elsewhere: bool  # cut off on another computer (app/shared): it may have got further than is known here
 
 
 def error_of(job: Job, lang: str) -> tuple[str, str]:
@@ -358,10 +359,13 @@ def error_of(job: Job, lang: str) -> tuple[str, str]:
 
 
 def job_out(job: Job, lang: str = "en") -> JobOut:
+    from .shared import core as shared
+
     code, text = error_of(job, lang)
     return JobOut(id=job.id, kind=job.kind, target_id=job.target_id, status=job.status, total=job.total,
                   done=job.done, failed=job.failed, error=text, error_code=code, created_at=job.created_at,
-                  started_at=job.started_at, finished_at=job.finished_at)
+                  started_at=job.started_at, finished_at=job.finished_at,
+                  elsewhere=job.id in shared.kept.elsewhere)
 
 
 # The module a job kind belongs to: reading a job needs that module switched on.

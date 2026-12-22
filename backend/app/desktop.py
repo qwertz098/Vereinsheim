@@ -114,6 +114,10 @@ def serve(data: Path, port: int) -> int:
 
     threading.Thread(target=until_closed, daemon=True, name="stdin").start()
     server.run(sockets=[sock])
+    from .shared import core as shared
+
+    if not shared.handed_over:
+        say(state="not_shared")  # the last changes could not be written into the shared folder
     return 0
 
 

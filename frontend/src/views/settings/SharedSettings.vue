@@ -27,6 +27,8 @@ watch(
 );
 const s = computed(() => shared.value);
 const time = (at: string): string => (at ? d(new Date(at), "datetime") : "–");
+/** the last changes cannot be written into the folder now, or that was tried in vain: leaving is asked with that in mind */
+const unwritten = computed(() => s.value?.mode === "working" && (s.value.unreachable || !!s.value.held || s.value.problem_code === "shared_not_left"));
 const waits = computed(() => busy.value || !!s.value?.busy);
 
 async function start(): Promise<void> {
@@ -42,7 +44,7 @@ async function join(): Promise<void> {
 }
 async function leave(): Promise<void> {
   asking.value = "";
-  await run(() => ask("leave"));
+  await run(() => ask("leave", { anyway: unwritten.value }));
 }
 </script>
 
@@ -92,8 +94,8 @@ async function leave(): Promise<void> {
         </label>
         <template v-if="!s.has_key">
           <label class="field">
-            <span>{{ t("shared.start.newKey") }}</span>
-            <input v-model="form.passphrase" type="password" autocomplete="new-password" minlength="12" required />
+            <span>{{ t("shared.start.newKey", [s.min_key]) }}</span>
+            <input v-model="form.passphrase" type="password" autocomplete="new-password" :minlength="s.min_key" required />
             <small>{{ t("shared.start.keyHint") }}</small>
           </label>
           <label class="field">
@@ -148,7 +150,7 @@ async function leave(): Promise<void> {
         <p>{{ t("shared.leave.text") }}</p>
         <div class="actions">
           <button v-if="asking !== 'leave'" type="button" :disabled="waits" @click="asking = 'leave'">{{ t("shared.leave.do") }}</button>
-          <ConfirmBox v-else :text="t('shared.leave.sure')" :yes="t('shared.leave.do')" danger @yes="leave" @no="asking = ''" />
+          <ConfirmBox v-else :text="t(unwritten ? 'shared.leave.sureUnwritten' : 'shared.leave.sure')" :yes="t('shared.leave.do')" danger @yes="leave" @no="asking = ''" />
         </div>
       </section>
     </template>

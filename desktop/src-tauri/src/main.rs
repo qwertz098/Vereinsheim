@@ -247,6 +247,7 @@ fn heard(app: &AppHandle, run: u64, event: Event) {
             }
             return;
         }
+        Event::Said(Said::NotShared) => return, // `close` asks for it
         Event::Said(Said::Error { code, text }) => (if code == "in_use" { "in_use" } else { "failed" }, text),
         Event::Ended => {
             let logs = data_folder(app).map(|d| d.join("logs").display().to_string()).unwrap_or_default();
@@ -259,16 +260,15 @@ fn heard(app: &AppHandle, run: u64, event: Event) {
     show_own_page(app, page, &detail);
 }
 
-fn stop(app: &AppHandle) {
+/// Returns whether the last changes could not be written into the shared folder.
+fn stop(app: &AppHandle) -> bool {
     let server = {
         let state = app.state::<Shared>();
         let mut state = state.lock().unwrap();
         state.run += 1;
         state.server.take()
     };
-    if let Some(server) = server {
-        server.stop();
-    }
+    server.is_some_and(Server::stop)
 }
 
 /// Ends the program: the page says so while the server finishes (it may back up what was entered today). Asked a
@@ -282,7 +282,15 @@ fn close(app: &AppHandle) {
     show_own_page(app, "closing", "");
     let app = app.clone();
     thread::spawn(move || {
-        stop(&app);
+        if stop(&app) {
+            let text = say(
+                "The shared folder could not be reached. Your last changes are only on this computer for now. They reach \
+                 the others when Vereinsheim is opened here again while the folder is there.",
+                "Der gemeinsame Ordner war nicht erreichbar. Deine letzten Änderungen sind vorerst nur auf diesem Rechner. \
+                 Die anderen bekommen sie, wenn du Vereinsheim hier wieder öffnest und der Ordner da ist.",
+            );
+            app.dialog().message(text).title("Vereinsheim").blocking_show();
+        }
         app.exit(0);
     });
 }

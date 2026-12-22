@@ -638,6 +638,8 @@ def push_repo(cfg: BackupConfig, force: bool = False) -> dict[str, Any]:
 def run_backup(kind: str, push: bool) -> dict[str, Any]:
     """A backup into the folder, its test restore, the clean-up (only after a passed test) and, if wanted and set,
     the push. Every outcome is recorded in the state; a night counts as done only when the backup passed."""
+    from .shared import core as shared
+
     cfg = BackupConfig()
     last_change = 0
     try:
@@ -670,7 +672,7 @@ def run_backup(kind: str, push: bool) -> dict[str, Any]:
         if kind == "nightly":
             changes["last_success_day"] = datetime.now(ZoneInfo(settings().timezone)).date().isoformat()
     _update_state(**changes)
-    if result["ok"] and push and cfg.repo_url and cfg.repo_nightly:
+    if result["ok"] and push and cfg.repo_url and cfg.repo_nightly and shared.may_write():  # one computer pushes
         push_repo(cfg)
     return result
 
