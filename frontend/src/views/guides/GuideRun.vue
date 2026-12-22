@@ -313,6 +313,10 @@ watch(() => route.params.id, () => route.name === "guide" && void run(load));
 .steps {
   padding: 8px;
 }
+/* beside the steps a table has less room than the window tells: its buttons stand under each other if they must */
+.guide :deep(table.list .row-actions) {
+  flex-wrap: wrap;
+}
 .steps ol {
   list-style: none;
   margin: 0;

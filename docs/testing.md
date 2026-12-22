@@ -1485,6 +1485,7 @@ and random steps, Fable read and measured it.
 | "Afterwards helper" took over the end of a planned time; a participant's own end was lost by a correction | `test_afterwards_does_not_take_over_the_end_of_a_planned_time`, `test_a_correction_gives_an_earlier_time_only_the_end_it_had` |
 | A finished run with its last day ahead let a second one hand over the same group | `test_a_finished_run_with_its_last_day_ahead_keeps_the_group` |
 | A helper's groups were shown like a coach's | `test_leads_of_a_helper_say_so` |
+| Found by the full run: the list of accounts in a step was wider than the page with a long e-mail address | `guides.spec.ts` "every step …" (with such an account) |
 
 ### Members' area (2026-12-22)
 

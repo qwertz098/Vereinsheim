@@ -15,7 +15,7 @@ sind zusammengeführt. Alles ist von Fable geprüft, auch die Korrekturen und da
 behoben. Stand der Tests am 22.12.2026: 1435 Backend-, 131 Frontend- und 78 Browser-Tests. Das Image startet, Haupt-Stack,
 Demo und Mailserver liefen mit echten Containern.
 
-Die geführten Abläufe liegen auf `claude/project-thread-lfz1z2` (von Fable geprüft, von Sonnet durchgespielt), noch ohne PR.
+Die geführten Abläufe (*Verein › Abläufe*) sind dabei: zweimal von Fable geprüft, von Sonnet durchgespielt.
 
 ## Vor dem ersten Einsatz (macht ein Mensch)
 
