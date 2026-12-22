@@ -33,6 +33,7 @@ CREATE TABLE asm_body (
     max_age INTEGER CHECK (max_age IS NULL OR max_age BETWEEN 0 AND 120),
     min_months INTEGER NOT NULL DEFAULT 0 CHECK (min_months BETWEEN 0 AND 600),
     active_only INTEGER NOT NULL DEFAULT 0,
+    paused_vote INTEGER NOT NULL DEFAULT 0,
     minors TEXT NOT NULL DEFAULT 'none' CHECK (minors IN ('none', 'guardians_invited', 'guardians_vote')),
     proxies INTEGER NOT NULL DEFAULT 0,
     proxy_limit INTEGER NOT NULL DEFAULT 1 CHECK (proxy_limit BETWEEN 1 AND 50),

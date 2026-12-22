@@ -283,7 +283,7 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
             {{ p.name }}
             <span v-if="p.about.length" class="muted"> · {{ t("messages.contactOf", { names: p.about.join(", ") }) }}</span>
           </td>
-          <td v-if="usesEmail" :data-label="t('messages.channels.email')">{{ p.email || "–" }}</td>
+          <td v-if="usesEmail" class="wrap" :data-label="t('messages.channels.email')">{{ p.email || "–" }}</td>
           <td v-if="usesWhatsapp" :data-label="t('messages.channels.whatsapp')" class="num">{{ p.whatsapp || "–" }}</td>
           <td :data-label="p.missing.length ? t('messages.gaps') : undefined" class="muted" :class="{ none: !p.missing.length }">{{ missingText(p.missing) }}</td>
         </tr>
@@ -333,6 +333,9 @@ textarea {
 }
 .preview {
   margin-top: 16px;
+}
+.wrap {
+  overflow-wrap: anywhere; /* a long address breaks instead of making the page wider */
 }
 tr.unreachable td:first-child {
   color: var(--muted);

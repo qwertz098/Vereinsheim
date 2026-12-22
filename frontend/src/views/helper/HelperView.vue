@@ -265,13 +265,6 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
     flex: none;
   }
 }
-.pill {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
 .wrap {
   overflow-wrap: anywhere;
 }

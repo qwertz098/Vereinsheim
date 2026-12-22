@@ -17,7 +17,7 @@ from ..commands import CommandError, Context, FileResult, NotFound, command, run
 from ..dates import parse, shown
 from ..db import fold
 from ..i18n import message
-from ..models import ConsentText, Member, MemberPeriod
+from ..models import ConsentText, Member, MemberPause, MemberPeriod
 from ..schemas import ById, Empty, In, Line, Ok, Out
 from . import rules
 from .models import HoHonour, HoType
@@ -39,6 +39,7 @@ class HonourSettings(BaseModel):
     milestones: list[int] = Field(default_factory=lambda: [10, 25, 40, 50, 60, 70])
     birthdays: list[int] = Field(default_factory=lambda: [50, 60, 70, 75, 80, 85, 90, 95, 100])
     yearly_from: int | None = None  # every birthday from this age on
+    count_paused: bool = True  # times in which the membership rests count as years of membership
     topic: str | None = None  # consent topic for congratulations in public
     certificate_title: str = ""  # "" = "Certificate" in the reader's language
     # "" = the shipped text in the reader's language; placeholders {name} …; one text per occasion
@@ -69,6 +70,7 @@ class SettingsOut(Out):
     milestones: list[int]
     birthdays: list[int]
     yearly_from: int | None
+    count_paused: bool
     topic: str | None
     topic_ok: bool
     choices: list[TopicChoice]
@@ -120,6 +122,7 @@ class SettingsUpdate(In):
     milestones: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(default=None, max_length=30)
     birthdays: list[Annotated[int, Field(ge=1, le=120)]] | None = Field(default=None, max_length=40)
     yearly_from: int | None = Field(default=None, ge=1, le=120)
+    count_paused: bool | None = None
     certificate_title: Line | None = None
     certificate_text: Text | None = None
     certificate_text_birthday: Text | None = None
@@ -299,6 +302,12 @@ def _periods(s: Session, members: list[Member]) -> dict[int, rules.Periods]:
     for m in members:
         if m.withdrawn_on is None:
             out[m.id].append((date.fromisoformat(m.joined_on), parse(m.left_on)))
+    if not load(s).count_paused:
+        rests: dict[int, list[tuple[date, date | None]]] = {}
+        for mid, first, last in s.execute(select(MemberPause.member_id, MemberPause.first_day, MemberPause.last_day)
+                                          .where(MemberPause.member_id.in_(ids))):
+            rests.setdefault(mid, []).append((date.fromisoformat(first), parse(last)))
+        return {k: rules.without(tuple(sorted(v)), rests.get(k, [])) for k, v in out.items()}
     return {k: tuple(sorted(v)) for k, v in out.items()}
 
 

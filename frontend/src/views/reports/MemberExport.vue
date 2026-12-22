@@ -193,6 +193,7 @@ const percent = computed(() => (job.value && job.value.total ? Math.round((job.v
             <option value="current">{{ t("members.statusCurrent") }}</option>
             <option value="active">{{ t("members.statusActive") }}</option>
             <option value="leaving">{{ t("members.statusLeaving") }}</option>
+            <option value="paused">{{ t("members.statusPaused") }}</option>
             <option value="upcoming">{{ t("members.statusUpcoming") }}</option>
             <option value="left">{{ t("members.statusLeft") }}</option>
             <option value="withdrawn">{{ t("members.statusWithdrawn") }}</option>

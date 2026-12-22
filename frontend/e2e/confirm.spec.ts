@@ -124,7 +124,7 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
 test("a message is sent after the question in the page", async ({ admin, api }) => {
   await api("PATCH", "/club/modules", { messages: true });
   await api("PATCH", "/messages/settings", { smtp_host: "127.0.0.1", smtp_port: 1, smtp_security: "none", sender_address: "club@example.org" });
-  await api("POST", "/members", { first_name: "Mia", last_name: `Post${Date.now()}`, joined_on: "2020-01-01", email: "mia@example.org" });
+  await api("POST", "/members", { first_name: "Mia", last_name: `Post${Date.now()}`, joined_on: "2020-01-01", email: `${"mia.".repeat(15)}post@${"verein".repeat(8)}.example.org` }); // breaks in the list
   await admin.goto("/admin/messages/new");
   await admin.getByLabel("Whole club").check();
   await admin.getByLabel("Subject").fill("Summer party");

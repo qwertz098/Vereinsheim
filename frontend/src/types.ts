@@ -19,6 +19,7 @@ export interface MemberRow {
   phone: string;
   email: string;
   status: Status;
+  paused: boolean; // the membership rests today
   family: FamilyRef | null;
   departments: string[];
   iban_masked: string;
@@ -63,6 +64,8 @@ export interface Member {
   status: Status;
   cancellation_id: number | null; // the signed cancellation behind notice_on/left_on/withdrawn_on
   earlier: { id: number; joined_on: string; notice_on: string | null; left_on: string }[];
+  pauses: { id: number; first_day: string; last_day: string | null }[]; // when the membership rests (null: open)
+  paused: boolean; // it rests today
   family: FamilyRef | null;
   account_holder: string;
   iban_masked: string;

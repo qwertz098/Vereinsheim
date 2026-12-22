@@ -91,7 +91,8 @@ const changedEntries = computed(() => {
 });
 
 function allPresent(): void {
-  for (const p of open.value?.people ?? []) if (p.member_id !== null && !marks.get(p.member_id)) marks.set(p.member_id, "present");
+  // whose membership rests is not expected: only marked by hand
+  for (const p of open.value?.people ?? []) if (p.member_id !== null && !p.resting && !marks.get(p.member_id)) marks.set(p.member_id, "present");
 }
 
 async function send(item: QueuedSave): Promise<void> {
@@ -168,7 +169,7 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
         <div v-if="open.editable" class="actions"><button type="button" @click="allPresent">{{ t("coachApp.allPresent") }}</button></div>
         <ul class="people">
           <li v-for="p in open.people" :key="p.member_id ?? p.name">
-            <span class="who">{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small></span>
+            <span class="who">{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small> <span v-if="p.resting" class="pill">{{ t("coachApp.resting") }}</span></span>
             <span v-if="p.member_id !== null" class="marks" role="group" :aria-label="p.name">
               <button
                 v-for="st in STATUSES"

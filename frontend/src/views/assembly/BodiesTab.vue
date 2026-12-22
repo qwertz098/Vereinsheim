@@ -57,7 +57,7 @@ function setKind(kind: BodyForm["kind"]): void {
 }
 const freshBody = (): BodyForm => ({
   name: "", kind: "general", department_id: null, invite_days: 14, invite_forms: ["email", "post"], motion_days: 7, voters: "members", min_age: presetAge("general"),
-  max_age: null, min_months: 0, active_only: false, minors: "none", proxies: false, proxy_limit: 1, quorum_kind: "none", quorum_value: 0,
+  max_age: null, min_months: 0, active_only: false, paused_vote: false, minors: "none", proxies: false, proxy_limit: 1, quorum_kind: "none", quorum_value: 0,
   abstentions_count: false, calendar: true, active: true, sort: 0,
 });
 const editBody = (b: Body) => {
@@ -144,6 +144,7 @@ const rules = (b: Body) =>
     b.max_age !== null ? t("assembly.toAge", [b.max_age]) : "",
     b.min_months ? t("assembly.afterMonths", [b.min_months]) : "",
     b.active_only ? t("assembly.onlyActive") : "",
+    b.paused_vote && b.voters !== "offices" ? t("assembly.pausedVoteShort") : "",
     b.minors !== "none" ? t(`assembly.minors.${b.minors}`) : "",
     t("assembly.inviteDays", [b.invite_days]),
     b.invite_forms.map((f) => t(`assembly.forms.${f}`)).join("/"),
@@ -202,6 +203,7 @@ const rules = (b: Body) =>
         <label v-for="f in FORMS" :key="f" class="check"><input v-model="bodyForm.invite_forms" type="checkbox" :value="f" /> {{ t(`assembly.forms.${f}`) }}</label>
       </fieldset>
       <label class="check"><input v-model="bodyForm.active_only" type="checkbox" /> {{ t("assembly.activeOnly") }}</label>
+      <label v-if="bodyForm.voters !== 'offices'" class="check"><input v-model="bodyForm.paused_vote" type="checkbox" /> {{ t("assembly.pausedVote") }}</label>
       <label class="check"><input v-model="bodyForm.proxies" type="checkbox" /> {{ t("assembly.proxiesAllowed") }}</label>
       <label class="check"><input v-model="bodyForm.abstentions_count" type="checkbox" /> {{ t("assembly.abstentionsCountBody") }}</label>
       <label class="check"><input v-model="bodyForm.calendar" type="checkbox" /> {{ t("assembly.inCalendar") }}</label>

@@ -90,6 +90,7 @@ async function saveBands(): Promise<void> {
       <div class="tile card">
         <span class="muted">{{ t("reports.membersOn", [formatDay(stats.as_of, locale)]) }}</span>
         <strong>{{ stats.total }}</strong>
+        <span v-if="stats.paused" class="muted">{{ t("reports.pausedOf", [stats.paused]) }}</span>
       </div>
       <div class="tile card">
         <span class="muted">{{ t("reports.averageAge") }}</span>

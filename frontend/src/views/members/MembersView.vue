@@ -115,6 +115,7 @@ onMounted(() =>
       <option value="current">{{ t("members.statusCurrent") }}</option>
       <option value="active">{{ t("members.statusActive") }}</option>
       <option value="leaving">{{ t("members.statusLeaving") }}</option>
+      <option value="paused">{{ t("members.statusPaused") }}</option>
       <option value="upcoming">{{ t("members.statusUpcoming") }}</option>
       <option value="left">{{ t("members.statusLeft") }}</option>
       <option value="withdrawn">{{ t("members.statusWithdrawn") }}</option>
@@ -161,7 +162,8 @@ onMounted(() =>
           <td :data-label="t('members.no')" class="num">{{ m.member_no }}</td>
           <td>
             <RouterLink :to="{ name: 'member', params: { id: m.id } }">{{ m.last_name }}, {{ m.first_name }}</RouterLink>
-            <span v-if="m.status !== 'active'" class="tag" :class="m.status">{{ t(`members.badge.${m.status}`) }}</span>
+            <span v-if="m.status !== 'active'" class="pill" :class="m.status">{{ t(`members.badge.${m.status}`) }}</span>
+            <span v-if="m.paused" class="pill paused">{{ t("members.badge.paused") }}</span>
             <span v-if="m.family" class="muted"> · {{ m.family.name }}</span>
           </td>
           <td :data-label="t('members.born')" class="num">
@@ -183,6 +185,9 @@ onMounted(() =>
 </template>
 
 <style scoped>
+.pill {
+  margin-left: 6px;
+}
 .head {
   display: flex;
   justify-content: space-between;
@@ -218,14 +223,7 @@ onMounted(() =>
   margin: 10px 2px;
   font-size: 0.85rem;
 }
-.tag {
-  margin-left: 6px;
-  font-size: 0.75rem;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-}
-.tag.left {
+.pill.left {
   background: var(--panel2);
   color: var(--muted);
 }

@@ -103,6 +103,11 @@ const certificate = (id: number) => run(() => download(`/honours/${id}/certifica
 </template>
 
 <style scoped>
+/* a kind's name may be long */
+.pill {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .rows {
   list-style: none;
   padding: 0;
@@ -130,12 +135,6 @@ const certificate = (id: number) => run(() => download(`/honours/${id}/certifica
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-}
-.pill {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  font-size: 0.85rem;
 }
 .wrap {
   overflow-wrap: anywhere;

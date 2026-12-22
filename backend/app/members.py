@@ -36,6 +36,7 @@ from .models import (
     MemberDepartment,
     MemberDocument,
     MemberGroup,
+    MemberPause,
     MemberPeriod,
     SportGroup,
     utcnow,
@@ -82,6 +83,23 @@ def group_current(day: str) -> ColumnElement[bool]:
     return and_(MemberGroup.since <= day, or_(MemberGroup.until.is_(None), MemberGroup.until >= day))
 
 
+def pause_on(day: str) -> ColumnElement[bool]:
+    """A pause that covers `day` (rows of member_pause)."""
+    return and_(MemberPause.first_day <= day, or_(MemberPause.last_day.is_(None), MemberPause.last_day >= day))
+
+
+def member_paused(day: str) -> ColumnElement[bool]:
+    """The membership rests on `day`. Whether the person is a member then is `member_current`'s question."""
+    return exists().where(MemberPause.member_id == Member.id, pause_on(day))
+
+
+def paused_on(m: Member, day: date) -> bool:
+    """A member on `day` whose membership rests then."""
+    d = day.isoformat()
+    return status_of(m, day) in ("active", "leaving") and any(
+        x.first_day <= d and (x.last_day is None or x.last_day >= d) for x in m.pauses)
+
+
 def status_of(m: Member, day: date) -> Status:
     d = day.isoformat()
     if m.withdrawn_on is not None:
@@ -116,6 +134,18 @@ class GroupMembershipIn(In):
     role: GroupRole = "participant"
     since: Day | None = None  # default: the joining day for a new member, else today (not before joining)
     until: Day | None = None  # the last day in the group; leaving it out keeps the membership open
+
+
+class PauseIn(In):
+    id: int | None = None  # an existing pause to keep and change
+    first_day: Day
+    last_day: Day | None = None  # the last day it rests; null: until further notice
+
+    @model_validator(mode="after")
+    def _order(self) -> "PauseIn":
+        if self.last_day and self.last_day < self.first_day:
+            raise ValueError("last_day is before first_day")
+        return self
 
 
 class ContactIn(In):
@@ -163,6 +193,9 @@ class MemberFields(In):
     departments: list[DepartmentMembershipIn] | None = Field(default=None, max_length=50)
     groups: list[GroupMembershipIn] | None = Field(default=None, max_length=100)
     contacts: list[ContactIn] | None = Field(default=None, max_length=20)
+    pauses: list[PauseIn] | None = Field(default=None, max_length=50, description=(
+        "When the membership rests (first and last day included). The person stays a member; fees, votes and work "
+        "hours follow the club's settings."))
 
 
 class MemberCreate(MemberFields):
@@ -237,6 +270,12 @@ class PeriodOut(Out):
     left_on: date
 
 
+class PauseOut(Out):
+    id: int
+    first_day: date
+    last_day: date | None
+
+
 class FamilyRef(Out):
     id: int
     name: str
@@ -268,6 +307,8 @@ class MemberOut(Out):
     status: Status
     cancellation_id: int | None  # the signed cancellation (or withdrawal) behind notice_on/left_on/withdrawn_on
     earlier: list[PeriodOut]  # earlier memberships of someone who joined again, oldest first
+    pauses: list[PauseOut]  # when the membership rests, oldest first
+    paused: bool  # it rests today
     family: FamilyRef | None
     account_holder: str
     iban_masked: str
@@ -298,6 +339,7 @@ class MemberRow(Out):
     phone: str
     email: str
     status: Status
+    paused: bool  # the membership rests today
     family: FamilyRef | None
     departments: list[str]
     iban_masked: str  # the IBAN masked, else the masked account details
@@ -331,6 +373,9 @@ def member_out(s: Session, m: Member) -> MemberOut:
         status=status_of(m, day), cancellation_id=cancellation_on_file(s, m),
         earlier=[PeriodOut(id=e.id, joined_on=date.fromisoformat(e.joined_on), notice_on=parse(e.notice_on),
                            left_on=date.fromisoformat(e.left_on)) for e in m.earlier],
+        pauses=[PauseOut(id=x.id, first_day=date.fromisoformat(x.first_day), last_day=parse(x.last_day))
+                for x in m.pauses],
+        paused=paused_on(m, day),
         family=FamilyRef(id=family.id, name=family.name) if family else None,
         account_holder=m.account_holder, iban_masked=m.iban_hint, has_iban=bool(m.iban_enc), bic=m.bic,
         mandate_ref=m.mandate_ref, mandate_signed_on=parse(m.mandate_signed_on),
@@ -493,6 +538,8 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
         _set_groups(s, m, p.groups, new=isinstance(p, MemberCreate))
     if p.contacts is not None:
         _set_contacts(m, p.contacts)
+    if p.pauses is not None:
+        _set_pauses(m, p.pauses)
 
 
 def account_text(text: str) -> str:
@@ -591,6 +638,30 @@ def _set_contacts(m: Member, rows: list[ContactIn]) -> None:
     m.contacts = kept
 
 
+def _set_pauses(m: Member, rows: list[PauseIn]) -> None:
+    old = {x.id: x for x in m.pauses}
+    kept = []
+    for r in rows:
+        row = (old.pop(r.id, None) if r.id is not None else None) or MemberPause()
+        row.first_day, row.last_day = r.first_day.isoformat(), iso(r.last_day)
+        kept.append(row)
+    m.pauses = sorted(kept, key=lambda x: x.first_day)
+
+
+def _spans(m: Member) -> set[tuple[str, str | None]]:
+    return {(x.first_day, x.last_day) for x in m.pauses}
+
+
+def _check_new_pauses(m: Member, before: set[tuple[str, str | None]]) -> None:
+    """A pause entered now covers at least one day of a membership. One entered before is left alone: a planned pause
+    may fall behind a later leaving day, and that is no reason to refuse other changes."""
+    memberships = [(m.joined_on, m.left_on), *((e.joined_on, e.left_on) for e in m.earlier)]
+    for first, last in _spans(m) - before:
+        if not any((last is None or last >= began) and (ended is None or first <= ended)
+                   for began, ended in memberships):
+            raise CommandError("pause_outside_member", 400)
+
+
 def _check(m: Member) -> None:
     if m.left_on and m.left_on < m.joined_on:
         raise CommandError("left_before_joined", 400)
@@ -610,6 +681,11 @@ def _check(m: Member) -> None:
     for before, after in zip(m.earlier, m.earlier[1:], strict=False):
         if before.left_on >= after.joined_on:
             raise CommandError("earlier_overlap", 400)
+    if m.pauses and m.pauses[0].first_day < min([m.joined_on, *(e.joined_on for e in m.earlier)]):
+        raise CommandError("pause_before_member", 400)
+    for rest, later in zip(m.pauses, m.pauses[1:], strict=False):
+        if rest.last_day is None or rest.last_day >= later.first_day:
+            raise CommandError("pause_overlap", 400)
     by_department: dict[int, list[MemberDepartment]] = {}
     for d in m.departments:
         earlier = next((e for e in m.earlier if e.joined_on <= d.joined_on <= e.left_on), None)
@@ -662,7 +738,7 @@ def search_condition(q: str) -> ColumnElement[bool] | None:
 
 class MemberQuery(In):
     q: Annotated[str, StringConstraints(max_length=100)] = ""
-    status: Literal["current", "active", "leaving", "left", "upcoming", "withdrawn", "all"] = "current"
+    status: Literal["current", "active", "leaving", "paused", "left", "upcoming", "withdrawn", "all"] = "current"
     department_id: int | None = None
     group_id: int | None = None
     role: GroupRole | None = None  # with group_id: only participants, coaches or helpers of that group
@@ -688,6 +764,8 @@ def member_filter(p: MemberQuery, day: str, archived: bool = False) -> Select[An
         query = query.where(member_current(day), Member.left_on.is_(None), Member.notice_on.is_(None))
     elif p.status == "leaving":
         query = query.where(member_current(day), or_(Member.left_on.is_not(None), Member.notice_on.is_not(None)))
+    elif p.status == "paused":
+        query = query.where(member_current(day), member_paused(day))
     elif p.status == "left":
         query = query.where(Member.left_on < day)
     elif p.status == "upcoming":
@@ -724,7 +802,8 @@ def _families_by_id(s: Session, members: list[Member]) -> dict[int, str]:
 
 
 @command("member_list", "Members, filtered and paged. Status \"current\" (default) are today's members including "
-         "those who gave notice; \"left\" former members; \"upcoming\" those who join later. `q` searches every "
+         "those who gave notice; \"paused\" those whose membership rests "
+         "today; \"left\" former members; \"upcoming\" those who join later. `q` searches every "
          "word in name, number, place, e-mail, phone and contacts.", input=MemberQuery, output=MemberPage,
          method="GET", path="/members", tag="members")
 def member_list(ctx: Context, p: MemberQuery) -> MemberPage:
@@ -734,6 +813,8 @@ def member_list(ctx: Context, p: MemberQuery) -> MemberPage:
     total = s.scalar(select(func.count()).select_from(query.subquery())) or 0
     members = list(s.scalars(query.order_by(*ORDER[p.sort], Member.id).limit(p.limit).offset(p.offset)))
     families = _families_by_id(s, members)
+    paused = set(s.scalars(select(MemberPause.member_id).where(
+        MemberPause.member_id.in_([m.id for m in members]), pause_on(day.isoformat()))))
     deps: dict[int, list[str]] = {}
     for member_id, name in s.execute(
             select(MemberDepartment.member_id, Department.name).join(Department)
@@ -743,6 +824,7 @@ def member_list(ctx: Context, p: MemberQuery) -> MemberPage:
     items = [MemberRow(id=m.id, member_no=m.member_no, first_name=m.first_name, last_name=m.last_name,
                        birth_date=parse(m.birth_date), age=_age(m, day), city=m.city, phone=m.phone, email=m.email,
                        status=status_of(m, day),
+                       paused=m.id in paused and status_of(m, day) in ("active", "leaving"),
                        family=FamilyRef(id=m.family_id, name=families[m.family_id]) if m.family_id in families
                        else None,
                        departments=deps.get(m.id, []), iban_masked=m.iban_hint or m.account_hint) for m in members]
@@ -812,6 +894,7 @@ def member_create(ctx: Context, p: MemberCreate) -> MemberOut:
     s.flush()
     _default_mandate_ref(s, m)
     _check(m)
+    _check_new_pauses(m, set())
     s.flush()
     return member_out(s, m)
 
@@ -831,6 +914,7 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
     departments = {d.id: (d.department_id, d.joined_on) for d in m.departments}
     before = (m.notice_on, m.left_on)
     had_mandate = bool(m.mandate_ref)
+    rests = _spans(m)
     _apply(s, m, p)
     if (m.notice_on, m.left_on) != before:
         if cancellation_on_file(s, m, before[1]) is not None:  # one way only: take the cancellation back first
@@ -843,6 +927,7 @@ def member_update(ctx: Context, p: MemberUpdate) -> MemberOut:
     if m.mandate_ref and not had_mandate and p.mandate_change is None:
         amendments.mandate_entered(s, m, "mandate_signed_on" in p.model_fields_set)
     _check(m)
+    _check_new_pauses(m, rests)
     _follow_admissions(s, m, joined, departments)
     s.flush()
     if m.birth_date != birth:
@@ -960,6 +1045,13 @@ def member_rejoin(ctx: Context, p: RejoinIn) -> MemberOut:
     if p.joined_on.isoformat() <= m.left_on:
         raise CommandError("joined_before_left", 400, m.left_on)
     m.earlier.append(MemberPeriod(joined_on=m.joined_on, notice_on=m.notice_on, left_on=m.left_on))
+    # a pause belongs to the membership it began in: one still running ended with it, one planned for after the new
+    # start stays, one that would have begun in between goes
+    left, again = m.left_on, p.joined_on.isoformat()
+    m.pauses = [x for x in m.pauses if x.first_day <= left or x.first_day >= again]
+    for pause in m.pauses:
+        if pause.first_day <= left:
+            pause.last_day = min(pause.last_day or left, left)
     m.joined_on, m.notice_on, m.left_on = p.joined_on.isoformat(), None, None
     m.archived_on, m.retention_due_on = None, None  # joining again brings an archived member back
     _check(m)
@@ -984,6 +1076,7 @@ def member_rejoin_undo(ctx: Context, p: ById) -> MemberOut:
         s.delete(row)  # open ones only: a charged one was refused above
     last = m.earlier.pop()
     m.departments = [d for d in m.departments if d.joined_on < m.joined_on]
+    m.pauses = [x for x in m.pauses if x.first_day < m.joined_on]
     m.joined_on, m.notice_on, m.left_on = last.joined_on, last.notice_on, last.left_on
     _check(m)
     s.flush()

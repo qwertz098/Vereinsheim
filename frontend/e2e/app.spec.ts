@@ -1310,13 +1310,15 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await admin.getByRole("button", { name: "Back to the generated text" }).click();
     await admin.getByRole("alertdialog").getByRole("button", { name: "Back to the generated text" }).click();
     await expect(box).toHaveCount(0);
-    // more than the terms page takes is said before saving
-    await api("PATCH", "/privacy/answers", { extra: "x".repeat(5000), federations: "*".repeat(1000), other_recipients: "*".repeat(1000) });
-    await api("PATCH", "/club/modules", { competitions: true, coachpay: true, mail: true, homepage: true });
+    // more than the terms page takes is said before saving (the server finds out which: test_privacy, finding 16)
+    await admin.route("**/privacy/draft", async (r) => {
+      const res = await r.fetch();
+      await r.fulfill({ response: res, json: { ...(await res.json()), too_long: ["de"] } });
+    });
     await admin.reload();
     await expect(admin.getByText(/^\s*Too long to save/)).toBeVisible();
-    await api("PATCH", "/club/modules", { competitions: false, coachpay: false, mail: false, homepage: false });
-    await api("PATCH", "/privacy/answers", { hosting_third_country: false, extra: "", federations: "", other_recipients: "" });
+    await admin.unroute("**/privacy/draft");
+    await api("PATCH", "/privacy/answers", { hosting_third_country: false });
     await api("POST", "/club/terms/remove", { doc: "privacy" });
     await api("PATCH", "/club/modules", { pettycash: false });
   });
@@ -2265,4 +2267,17 @@ test("the treasurer changes bank data and only reads the rest of a member", asyn
   await expect(page.getByLabel("First name", { exact: true })).toBeDisabled();
   await expect(page.getByLabel("Place", { exact: true })).toBeDisabled();
   await expect(page.getByLabel("IBAN", { exact: true })).toBeEnabled();
+});
+
+test("anniversaries at phone size: a long name of an honour wraps inside the card", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { honours: true });
+  const year = new Date().getUTCFullYear();
+  const name = `Ehrennadel in Gold mit Brillanten für fünfzig Jahre Mitgliedschaft ${Date.now()}`;
+  const kind = await api<{ id: number }>("POST", "/honours/types", { name });
+  const m = await api<{ id: number }>("POST", "/members", { first_name: "Jo", last_name: "Jubel", joined_on: `${year - 50}-01-01` });
+  await api("POST", "/honours", { member_id: m.id, type_id: kind.id, years: 50, honoured_on: `${year}-01-01` });
+  await admin.setViewportSize(PHONE);
+  await admin.goto("/admin/honours");
+  await expect(admin.getByText(name)).toBeVisible();
+  await expectNoOverflow(admin, "/admin/honours (long name)");
 });

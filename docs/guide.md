@@ -36,6 +36,16 @@
 
 **Joining again:** open a former member, enter *Joins again on* (after the last leaving day) and *Join again*. The member keeps their record and member number and gets a new membership; the earlier ones are listed under the dates, with their fees, admission fees and consents. Add the departments again in the form. An archived member comes out of the archive when they join again. Entered by mistake? *Take back the joining again* shows what goes (the new membership's departments and open admission fees) and, once confirmed, makes the last membership current again; this is refused once a final fee run charged anything for the new membership (cancel that run first). A new membership can start the day after the leaving day at the earliest. Dates of an earlier membership are corrected with *Correct* beside the list, then *Save*.
 
+**Resting membership:** for a year abroad, parental leave or a long break, press *Let the membership rest* on the member's page, enter *Resting from* and *Resting until* and save (empty: until further notice; both days count). The person stays a member, is marked *resting* in the list and can be found there with the status *Resting*. During that time:
+
+- **Fee:** months in which the membership rests throughout are free; begun ones cost the full fee (the share is a setting, see *Fees and SEPA*). It applies to the base fee and the department fees alike, and the payment request names the months that rested. A fee run pays nothing back, so enter the time before the period is collected; a rest that ends earlier than entered is charged by a supplementary run.
+- **Vote:** rests too, a setting of each body; without a vote there is no invitation to the assembly either. Who holds an office keeps its vote in the board.
+- **Work hours:** none for such months (setting). **Anniversaries:** the time counts (setting).
+- **Statistics and federation report:** resting members count as members; the statistics say how many they are, the federation report can leave them out (setting).
+- **Attendance:** who rests stands at the end of their role on the list, marked *resting*; *Everybody else present* leaves them out. Everybody still gets messages.
+
+No reason is stored. Who leaves and joins again starts without a rest: an open one ends with the old membership, one planned for after the new start stays (taking back the joining again does not reopen it). A rest until further notice reminds nobody: look through the list *Resting* from time to time.
+
 ### The archive
 
 *Members* › *Archive* keeps former members out of sight: they appear in no list, count, search, picker (also on the website), family, message, mail list or export. Their data stays, with documents, consents and fee history, and statistics and the federation report of earlier days still count them, because they were members then. Only a member after their leaving day, or one who withdrew before the start, can be archived: *Archive* at the bottom of their page. *Take out of the archive* brings them back unchanged; *Join again* on their page does that too. The page of an archived member can still be opened (from the archive), but not changed. The archive has a search and filters (left or withdrawn, the day the membership ended, only those past retention) and works on the phone as well. The board and the membership role archive and take out; the member export offers the status *Archived* to them only.
@@ -63,6 +73,7 @@ Departments and groups are optional: a club can use both, only groups, only depa
 - **Periods:** month, quarter, half year or year, and the month the fee year starts. Fees are collected after a period, when joinings and leavings are known.
 - **Notice:** weeks before the end of a period. On a member, *Work out the leaving date from the notice* fills in *Member until*: the end of the period if the notice came in time, else the end of the next one.
 - **Joining or leaving during a period:** pay per month (a started month in full) or the whole period.
+- **Fee while a membership rests:** the percentage a month costs in which the membership rests throughout (0 by default: nothing). Where whole periods are charged, it must rest for the whole period. In a family a month rests only when it does for everybody. Admission fees do not change. A changed percentage applies, like changed rates, to supplementary runs of earlier periods too.
 - **Family fee at most the members' fees alone:** off by default; see *Family fees* below.
 - **Currency and payment:** the club's currency (euro, Swiss franc, pound, US dollar or any other ISO 4217 code), whether fees are collected by **SEPA direct debit** (euro only; can be switched off), and how many days payment requests give to pay. See *Currencies and payment requests* below.
 - **Creditor** (with direct debit) or **the club's account** (without): the club's name, IBAN, BIC, address, and with direct debit the creditor identifier (from the Deutsche Bundesbank) and the purpose on the statement. Without an IBAN (a US account, say) enter the account as text; it is printed on the payment requests.
@@ -703,7 +714,7 @@ Under **Attendance** (module *Attendance lists*, on by default) the club keeps w
 
 ### Who is on a list
 
-The list of a session holds the members of the group **on that day**: coaches and helpers first, then the participants. Someone who joins the group on the 10th is on the lists from the 10th; someone whose group membership ended is no longer on later lists, but stays on the lists of the days they were there. Members who left the club are on lists only until their last day.
+The list of a session holds the members of the group **on that day**: coaches and helpers first, then the participants. Someone who joins the group on the 10th is on the lists from the 10th; someone whose group membership ended is no longer on later lists, but stays on the lists of the days they were there. Members who left the club are on lists only until their last day. Members whose membership rests that day stand at the end of their role, marked *resting*: *Everybody else present* does not mark them, but who comes all the same is marked by hand.
 
 ### The coach link
 
@@ -1008,7 +1019,7 @@ The module *Work hours* (Settings › Modules, off by default) keeps the hours m
 
 ### What members owe
 
-*Work hours › Settings*: the hours per member and year (10 by default), the ages (the age reached in the year counts: year minus year of birth, so whoever turns 18 owes the whole year; without a birth date a member owes hours, and the year's overview says so), hours of their own per fee category (0 for none), whether members exempt from fees (honorary members) owe nothing, and whether a member who joins or leaves within the year owes only for their months (each begun month counts, like the fees). **Families** do their hours together by default: the family owes what its members owe together, at most the *limit per family*, and every hour any of them did counts, a child's too. *Exemptions* (tab *Year*) set what one member owes in one year instead of the rules (0 for exempt), with a reason: illness, an office in the club. Archived members are left out.
+*Work hours › Settings*: the hours per member and year (10 by default), the ages (the age reached in the year counts: year minus year of birth, so whoever turns 18 owes the whole year; without a birth date a member owes hours, and the year's overview says so), hours of their own per fee category (0 for none), whether members exempt from fees (honorary members) owe nothing, and whether a member who joins or leaves within the year owes only for their months (each begun month counts, like the fees). **Families** do their hours together by default: the family owes what its members owe together, at most the *limit per family*, and every hour any of them did counts, a child's too. *Exemptions* (tab *Year*) set what one member owes in one year instead of the rules (0 for exempt), with a reason: illness, an office in the club. Archived members are left out. Months in which a membership rests throughout do not count (can be switched off).
 
 ### Tasks and shift lists
 
@@ -1056,7 +1067,7 @@ The module *Honours* (Settings › Modules, off by default) lists the year's **a
 
 ### Anniversaries and birthdays
 
-*Honours › Anniversaries* lists, per year, the members who reach one of the settings' anniversaries (10, 25, 40, 50, 60, 70 by default). **All memberships count together**, like the statistics: a member who left for a year and joined again celebrates a year later (the anniversary moves on by the days away); the membership must still run on that day. Joined on 29 February: the anniversary is on 28 February in other years. Each row says whether the member agreed to congratulations in public (the consent topic of the settings). *Honour* opens the form with the anniversary and the suggested kind; an anniversary of the same years is honoured once.
+*Honours › Anniversaries* lists, per year, the members who reach one of the settings' anniversaries (10, 25, 40, 50, 60, 70 by default). **All memberships count together**, like the statistics: a member who left for a year and joined again celebrates a year later (the anniversary moves on by the days away); the membership must still run on that day. Joined on 29 February: the anniversary is on 28 February in other years. Each row says whether the member agreed to congratulations in public (the consent topic of the settings). *Honour* opens the form with the anniversary and the suggested kind; an anniversary of the same years is honoured once. Times in which a membership rests count; with that setting off they move the anniversary on like a break. The statistics count that time in any case.
 
 The **board** also sees the year's **round birthdays** (the settings' ages, and with *Every birthday from age* each one after; born on 29 February: on 28 February in other years) of today's members, with the honour given; a birthday, too, is honoured once.
 
@@ -1082,7 +1093,7 @@ The module *Assemblies* (Settings › Modules, off by default) runs the meetings
 
 *Assemblies › Bodies and offices › New body*: name, kind, department, and the rules of the statutes:
 
-- **Who may vote:** the club's members, a department's members, or the holders of the body's own offices (the board). On top: **from age** and **up to age** (on the meeting's day: who turns 18 that day votes; a new general assembly starts with 18, other bodies with 16, empty means no limit), **months of membership**, **only active members** (in a group on the day). Members without a birth date count as old enough; the invitation says how many.
+- **Who may vote:** the club's members, a department's members, or the holders of the body's own offices (the board). On top: **from age** and **up to age** (on the meeting's day: who turns 18 that day votes; a new general assembly starts with 18, other bodies with 16, empty means no limit), **months of membership**, **only active members** (in a group on the day). Members without a birth date count as old enough; the invitation says how many. Members whose membership rests on the day neither vote nor get the invitation, unless *Members whose membership rests vote too* is ticked; please compare with your statutes.
 - **Minors:** not invited, **guardians invited too** (a copy for the guardians of members under 18, no vote of their own), or **guardians vote for them** (members below the age vote through one guardian; the guardians get the invitation). Guardians are the member's contacts of the kind *guardian* who receive club messages.
 - **Invitation:** days of notice, forms (e-mail, letter, website), the deadline for motions in days before the meeting.
 - **Proxies** allowed and how many one present member may carry; **quorum** (none, a number present, or a percent of those entitled, rounded up); whether **abstentions count** as votes cast (usually not); whether meetings go into the website's **calendar** (general and departments' meetings yes, the board's no).
