@@ -18,7 +18,7 @@ async function save(): Promise<void> {
   const user = await run(() => api.patch<Me>("/me", form));
   if (user) {
     me.value = user;
-    if (user.language) setLocale(user.language as Locale);
+    if (user.language) await setLocale(user.language as Locale);
   }
 }
 

@@ -2,7 +2,8 @@
 import { ref } from "vue";
 
 import { api, ApiError, whenSignedOut } from "./api";
-import { type Locale, LOCALES, setLocale } from "./i18n";
+import { currentLocale, type Locale, LOCALES, setLocale } from "./i18n";
+import { loadModules } from "./modules";
 
 export interface Me {
   id: number;
@@ -39,13 +40,17 @@ whenSignedOut(() => {
 });
 
 /** The account's language counts at sign-in; after that the switch at the top decides (and saves to the account). */
-function useAccountLanguage(user: Me): void {
-  if (user.language && user.language in LOCALES) setLocale(user.language as Locale);
+async function useAccountLanguage(user: Me): Promise<void> {
+  if (user.language && user.language in LOCALES) await setLocale(user.language as Locale);
 }
 
+/** Who is signed in, with the club's modules: both decide what the menu and the first page show. */
 export async function loadMe(): Promise<Me | null> {
+  const modulesLoaded = loadModules().catch(() => undefined); // without them the core pages still work
   try {
-    me.value = await api.get<Me>("/me");
+    const user = await api.get<Me>("/me");
+    await modulesLoaded;
+    me.value = user;
     access.value = "ok";
   } catch (err) {
     me.value = null;
@@ -56,7 +61,7 @@ export async function loadMe(): Promise<Me | null> {
 
 export async function signIn(login: string, password: string): Promise<void> {
   const user = await api.post<Me>("/auth/login", { login, password });
-  useAccountLanguage(user);
+  await useAccountLanguage(user);
   await loadMe(); // with the rights of this sign-in
 }
 
@@ -75,7 +80,8 @@ export async function signOut(): Promise<void> {
 }
 
 export async function chooseLanguage(locale: Locale): Promise<void> {
-  setLocale(locale);
+  await setLocale(locale);
+  if (currentLocale() !== locale) return; // its texts did not load, or another choice followed
   if (me.value && me.value.language !== locale) {
     me.value = await api.patch<Me>("/me", { language: locale });
   }

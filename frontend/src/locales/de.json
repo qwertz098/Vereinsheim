@@ -44,7 +44,15 @@
     "workhours": "Arbeitsstunden",
     "honours": "Ehrungen",
     "training": "Trainingsplan",
-    "donations": "Spenden"
+    "donations": "Spenden",
+    "menu": "Menü",
+    "groups": {
+      "members": "Mitglieder",
+      "money": "Geld",
+      "sport": "Sport",
+      "club": "Verein",
+      "communication": "Kommunikation"
+    }
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -267,7 +275,8 @@
     "offline": "Der Server ist nicht erreichbar. Verbindung prüfen und erneut versuchen.",
     "internal": "Auf dem Server ist etwas schiefgegangen.",
     "logo_too_large": "Das Logo darf höchstens {0} groß sein.",
-    "bad_logo": "Das Logo lässt sich nicht als Bild lesen."
+    "bad_logo": "Das Logo lässt sich nicht als Bild lesen.",
+    "module_off": "Das Modul „{0}“ ist ausgeschaltet (Einstellungen › Module)."
   },
   "modules": {
     "fees": {
@@ -309,6 +318,10 @@
     "competitions": {
       "name": "Wettkämpfe",
       "text": "Meldungen und Ergebnisse von Wettkämpfen, persönliche Bestleistungen, Vereinsrekorde und Auswertungen; Übungsleiter tragen Ergebnisse über ihren Link ein."
+    },
+    "training": {
+      "name": "Trainingsplan",
+      "text": "Übungssammlung, Vorlagen und Stundenpläne, Rückmeldungen von Übungsleitern und Teilnehmenden, Saison und Auswertung."
     },
     "qualifications": {
       "name": "Qualifikationen",

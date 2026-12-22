@@ -12,6 +12,8 @@
 
 **Passwort vergessen?** Ein anderer Verwaltungsnutzer setzt ein neues (*Bearbeiten* in deiner Zeile). Bist du der einzige, führt der Betreiber des Servers `docker compose exec app python -m app.cli set-password <Benutzername>` aus.
 
+**Eine Seite finden:** Das Menü oben zeigt die Seiten, die dein Konto öffnen darf, für die Teile, die dein Verein nutzt (*Einstellungen › Module*). Bis zu sechs Seiten stehen nebeneinander; sind es mehr, stehen sie in Gruppen: *Mitglieder*, *Geld*, *Sport*, *Verein* und *Kommunikation* (eine Gruppe mit nur einer Seite ist diese Seite selbst). Auf dem Handy oder in einem schmalen Fenster nennt ein Knopf die offene Seite und öffnet das ganze Menü, darunter Hilfe, Sprache und *Abmelden*. Eine Zahl sagt, dass dort etwas wartet. Das Symbol mit den Schiebereglern öffnet die *Einstellungen*.
+
 **Sprache:** Der Umschalter oben wechselt die Sprache sofort und merkt sie sich für dein Konto.
 
 ## Mitglieder

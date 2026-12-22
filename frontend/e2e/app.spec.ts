@@ -37,6 +37,7 @@ test("sign in, switch the language, sign out", async ({ admin, browser, api }) =
   await page.getByLabel("Passwort").fill(ADMIN.password);
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(page).toHaveURL(/\/admin\/members$/);
+  await page.getByRole("navigation", { name: "Menü" }).getByRole("button", { name: "Mitglieder" }).click();
   await expect(page.getByRole("link", { name: "Mitglieder" }).first()).toBeVisible();
   await page.getByLabel("Language").or(page.getByLabel("Sprache")).first().selectOption("en");
   await expect(page.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
@@ -1295,7 +1296,8 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await admin.getByLabel("The server is outside the EU/EEA").check();
     await expect(admin.getByLabel(/What transfers to third countries rest on/)).toBeVisible();
     await admin.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(admin.getByText(/^To fill in before publishing:/)).toBeVisible();
+    // in the draft: a version of the phone's run has the same line
+    await expect(admin.getByRole("region", { name: "Draft" }).getByText(/^To fill in before publishing:/)).toBeVisible();
     await admin.getByRole("button", { name: "Save as version" }).click();
     await expect(versions).toHaveCount(before + 3);
     await expect(versions.first().getByRole("button", { name: "Publish" })).toBeDisabled();

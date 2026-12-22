@@ -288,6 +288,7 @@ table.list th {
     display: block;
     border: 0;
     padding: 2px 8px;
+    overflow-wrap: anywhere; /* a long name without spaces */
   }
 }
 

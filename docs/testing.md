@@ -373,7 +373,7 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Review 4/5: no deletion while fees are open, in a draft, or as a family's payer; no archiving of a payer; a missing payer stops finalising | `test_archive::test_delete_refused_while_fees_are_open_or_in_a_draft`, `test_family_payer_is_neither_archived_nor_deleted`, `test_admission::test_member_deleted_while_draft_waits` |
 | Review 7: the message log forgets by stored id, also an old name; a message to the person alone loses its text | `test_archive::test_message_log_forgets_by_id_also_an_old_name` |
 | Review 11/12: archive list with mailbox and one department query; duplicates of archived members marked | `test_archive::test_archive_list_shows_the_mailbox_and_one_query_for_departments`, `test_duplicates_of_archived_members_are_marked` |
-| Review 8: header one row from 1000 px; archive page on the phone | `frontend/e2e/app.spec.ts` ("no sideways scrolling …", archive page) |
+| Review 8: header one row (since 2026-12-22 on every width); archive page on the phone | `frontend/e2e/app.spec.ts` ("no sideways scrolling …", archive page) |
 
 ### Attendance lists (step 5)
 
@@ -1293,3 +1293,14 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | c 4 A backup of such a state: refused when tested and restored | `test_backup::test_final_c4_a_backup_of_an_earlier_state_is_refused` |
 | c 13 A step left out of the mail sync is explained in the reader's language | `test_mailserver::test_the_relay_is_used_only_when_route_and_encryption_are_there` |
 | Found on the way: the hooks of all modules were lost for the later tests of a process that began with `test_archive.py` | fixture `no_extra_hooks` in `test_archive.py` |
+
+### Final review C (Fable, 2026-12-22): menu, first page, coach page, texts
+
+| Finding | Test |
+|---|---|
+| 5 The menu with every module: one row on every width, every page reachable, keyboard, Escape, focus; a small club without groups | `frontend/e2e/menu.spec.ts` ("the menu with every module …", "the menu of a small club …"), `frontend/src/menu.test.ts` ("the menu") |
+| 7 Accounts start on a page they can use (right and module; role homepage) | `frontend/src/menu.test.ts` ("the first page"), `frontend/e2e/menu.spec.ts` ("accounts with one role …") |
+| 8 A switched-off module named as in the settings; every module has a name there (the training plan had none) | `frontend/src/menu.test.ts` ("names a switched-off module …", "asks for the same right …"), `frontend/e2e/menu.spec.ts` ("accounts with one role …") |
+| Found on the way: a member with a very long name pushed the member list wider than the phone | `frontend/e2e/menu.spec.ts` ("the menu with every module on a phone …") |
+| 9, 10 The coach's sections all in sight at 390 px, sessions from the left | `frontend/e2e/menu.spec.ts` ("the coach's page with every module …") |
+| 11 Only the chosen language's texts are loaded, English for a missing text, du over Sie; size of the first load | `frontend/src/i18n.test.ts`, `frontend/e2e/menu.spec.ts` ("a visitor loads …"), `frontend/scripts/check-bundle.mjs` (part of `npm run build`) |

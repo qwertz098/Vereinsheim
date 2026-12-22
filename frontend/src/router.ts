@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteLocationRaw } from "vue-router";
 
 import { whenSignedOut } from "./api";
+import { visibleEntries } from "./menu";
 import { can, loadMe, me } from "./session";
 
 export const router = createRouter({
@@ -66,16 +67,12 @@ export const router = createRouter({
   ],
 });
 
-/** The first page this account may open (a treasurer without member rights starts at the fees, and so on). */
+/** The first page this account may open: the first one its menu shows (a treasurer's, a website editor's, and so on),
+ * else the backups for the backup role, else its own account. */
 export function startPage(): RouteLocationRaw {
-  if (can("members.read")) return { name: "members" };
-  if (can("fees")) return { name: "fees" };
-  if (can("pettycash")) return { name: "pettycash" };
-  if (can("assembly.minutes")) return { name: "assembly" };
-  if (can("facilities")) return { name: "facilities" };
-  if (can("qualifications")) return { name: "qualifications" };
-  if (can("backup")) return { name: "settings", params: { tab: "backup" } };
-  return { name: "settings", params: { tab: "account" } };
+  const first = visibleEntries()[0];
+  if (first) return { name: first.key };
+  return { name: "settings", params: { tab: can("backup") ? "backup" : "account" } };
 }
 
 router.beforeEach(async (to) => {

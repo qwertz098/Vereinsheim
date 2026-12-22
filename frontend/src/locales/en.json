@@ -44,7 +44,15 @@
     "workhours": "Work hours",
     "honours": "Honours",
     "training": "Training plan",
-    "donations": "Donations"
+    "donations": "Donations",
+    "menu": "Menu",
+    "groups": {
+      "members": "Members",
+      "money": "Money",
+      "sport": "Sport",
+      "club": "Club",
+      "communication": "Communication"
+    }
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -267,7 +275,8 @@
     "offline": "The server cannot be reached. Check the connection and try again.",
     "internal": "Something went wrong on the server.",
     "logo_too_large": "The logo may be at most {0}.",
-    "bad_logo": "The logo cannot be read as a picture."
+    "bad_logo": "The logo cannot be read as a picture.",
+    "module_off": "The module “{0}” is switched off (Settings › Modules)."
   },
   "modules": {
     "fees": {
@@ -309,6 +318,10 @@
     "competitions": {
       "name": "Competitions",
       "text": "Entries and results of competitions, personal bests, club records and evaluations; coaches enter results through their link."
+    },
+    "training": {
+      "name": "Training plan",
+      "text": "Exercise library, templates and session plans, feedback from coaches and participants, the season and its statistics."
     },
     "qualifications": {
       "name": "Qualifications",

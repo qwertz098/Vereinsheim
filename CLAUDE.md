@@ -39,6 +39,9 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   (`app/settings.py`), not code.
 - **Modules:** everything but the member list is an optional module (`app/modules.py`); a module's commands call
   `modules.require(ctx, "<module>")` first, the app hides switched-off modules.
+- **Menu:** a new administration page gets its route in `frontend/src/router.ts` and its entry (right, module, group) in
+  `frontend/src/menu.ts`; the menu and the first page after signing in follow that list. The web app loads only the
+  chosen language's texts (`i18n.ts`); `scripts/check-bundle.mjs` limits the entry script.
 - **Website:** module "homepage" in `backend/app/homepage/` (its tables in `schema.py`, appended to migration 1;
   its server texts in `messages.py`; right "homepage" in `roles.py`). Addresses come from the page structure
   (`paths.py`: resolve, redirects of old addresses, short links `/p/<code>`, reserved names); public pages are one

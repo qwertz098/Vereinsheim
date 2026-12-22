@@ -251,6 +251,7 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
 }
 .session {
   display: grid;
+  justify-content: start; /* the general button centres its content */
   justify-items: start;
   gap: 2px;
   width: 100%;

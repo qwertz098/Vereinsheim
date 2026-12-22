@@ -8,11 +8,13 @@
 
 **The very first time** the page asks for the first administrator: username, name and password (at least 10 characters, twice). More administrators are added later under *Settings › Administrators*.
 
-**Sign in** with your username and password. You stay signed in on this device for 30 days or until you sign out (top right). After five wrong passwords for a username, sign-in for it pauses for 15 minutes.
+**Sign in** with your username and password. You stay signed in on this device for 30 days or until you sign out (top right; on a phone in the menu). After five wrong passwords for a username, sign-in for it pauses for 15 minutes.
 
 **Password forgotten?** Another administrator sets a new one (*Edit* in your row). If you are the only one, the server's operator runs `docker compose exec app python -m app.cli set-password <username>`.
 
-**Language:** the switch at the top changes the language at once and keeps it for your account.
+**Finding a page:** the menu at the top shows the pages your account may open, for the parts your club uses (*Settings › Modules*). Up to six pages stand side by side; with more they are in groups: *Members*, *Money*, *Sport*, *Club* and *Communication* (a group with only one page is that page itself). On a phone or a narrow window one button names the open page and opens the whole menu, with help, language and *Sign out* below it. A number says that something waits there. The slider symbol opens the *Settings*.
+
+**Language:** the switch at the top (on a phone in the menu) changes the language at once and keeps it for your account.
 
 ## Members
 

@@ -14,7 +14,6 @@ export default defineConfig({
   },
   build: {
     sourcemap: false,
-    chunkSizeWarningLimit: 600,
     // Fonts stay files: the CSP allows fonts from this site only (no data: URLs), and the website's fonts load
     // only when chosen.
     assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),

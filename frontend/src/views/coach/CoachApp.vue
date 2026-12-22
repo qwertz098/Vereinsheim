@@ -256,23 +256,23 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* rows, not one that scrolls sideways: with many modules a coach would not see that there is more */
 .coach-tabs {
   display: flex;
-  gap: 4px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding-bottom: 4px;
   border-bottom: 1px solid var(--line);
 }
 .coach-tabs button {
+  padding: 0 10px;
   border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
   background: none;
-  white-space: nowrap;
   color: var(--muted);
 }
 .coach-tabs button.active {
+  background: var(--accent-soft);
   color: var(--fg);
-  border-bottom-color: var(--accent);
 }
 .small {
   font-size: 0.85rem;
