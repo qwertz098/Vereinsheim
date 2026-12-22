@@ -97,7 +97,7 @@ OWN_MESSAGES: dict[str, dict[str, str]] = {
     "proof_mail_subject": {"en": "{0}: confirmation of membership", "de": "{0}: Mitgliedschaftsbestätigung"},
     "proof_mail": {
         "en": "the confirmation of membership is attached as a PDF. It is valid without a signature.",
-        "de": "die Mitgliedschaftsbestätigung liegt als PDF bei. Sie ist ohne Unterschrift gültig.",
+        "de": "die Mitgliedschaftsbestätigung liegt als PDF bei, gültig ohne Unterschrift.",
     },
     "proof_title": {"en": "Confirmation of membership", "de": "Mitgliedschaftsbestätigung"},
     "proof_file": {"en": "membership", "de": "mitgliedschaft"},
@@ -117,7 +117,7 @@ OWN_MESSAGES: dict[str, dict[str, str]] = {
     "proof_no_signature": {"en": "Made by computer and valid without a signature.",
                            "de": "Maschinell erstellt und ohne Unterschrift gültig."},
     "proof_no_member": {"en": "There is no membership to confirm: it has not begun, or it never did.",
-                        "de": "Es gibt keine Mitgliedschaft zu bestätigen: Sie hat noch nicht oder nie begonnen."},
+                        "de": "Es gibt nichts zu bestätigen: Die Mitgliedschaft hat noch nicht oder nie begonnen."},
     "proof_nobody": {
         "en": "It cannot be sent by e-mail: no mail server, no address (for minors a guardian's), or no member today.",
         "de": "Per E-Mail geht es nicht: Es fehlt ein Mailserver oder eine Adresse (bei Minderjährigen die einer "
