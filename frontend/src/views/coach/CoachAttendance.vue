@@ -54,7 +54,7 @@ async function flush(): Promise<void> {
   }, statusOf);
   await storeQueue(result.left);
   waiting.value = result.left.length;
-  if (result.sent) info.value = t("coachApp.queueSent", [result.sent]);
+  if (result.sent) info.value = t("coachApp.queueSent", [result.sent], result.sent);
   if (result.refused.length) info.value = t("coachApp.queueRefused", [result.refused.length]);
   if (result.stopped && statusOf(result.stopped) !== 0) error.value = result.stopped; // say why it still waits
   if (result.sent) await load();
@@ -156,7 +156,7 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
   <div class="stack">
     <ErrorNote :error="error" />
     <p v-if="info" class="note ok" role="status">{{ info }}</p>
-    <p v-if="waiting" class="note warn">{{ t("coachApp.waiting", [waiting]) }} <button type="button" @click="flush">{{ t("common.retry") }}</button></p>
+    <p v-if="waiting" class="note warn">{{ t("coachApp.waiting", [waiting], waiting) }} <button type="button" @click="flush">{{ t("common.retry") }}</button></p>
 
     <section v-if="open" class="card stack">
       <h2>{{ open.group_name }}</h2>

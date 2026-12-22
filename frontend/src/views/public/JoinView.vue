@@ -223,7 +223,9 @@ async function send(): Promise<void> {
         <p v-if="draft.holderIsSigner" class="muted small">{{ t("join.holderIsSignerHint", [signerName || "…"]) }}</p>
         <label v-else class="field"><span>{{ t("members.accountHolder") }}</span><input v-model="draft.bank.account_holder" :required="!!draft.bank.iban" maxlength="200" /></label>
         <p class="mandate">{{ page.mandate.mandate_text }}</p>
-        <p class="mandate">{{ t("join.creditor", [page.mandate.creditor_name, page.mandate.creditor_address || "–", page.mandate.creditor_id]) }}</p>
+        <p class="mandate">{{ page.mandate.creditor_address
+              ? t("join.creditor", [page.mandate.creditor_name, page.mandate.creditor_address, page.mandate.creditor_id])
+              : t("join.creditorNoAddress", [page.mandate.creditor_name, page.mandate.creditor_id]) }}</p>
         <label class="check"><input v-model="draft.bank.mandate_agreed" type="checkbox" :required="!!draft.bank.iban" /> {{ t(isChild() ? "join.mandateAgreeGuardian" : "join.mandateAgree") }}</label>
         <div v-if="draft.bank.iban && !draft.holderIsSigner" class="stack">
           <SignaturePad v-model="draft.holderSignature" :label="t('join.holderSign')" :name="draft.bank.account_holder" />

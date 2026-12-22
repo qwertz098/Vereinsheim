@@ -1,7 +1,8 @@
 // What the layout tests look for on a page (layout.spec.ts, guides.spec.ts).
 import type { Page } from "@playwright/test";
 
-const SIZES = [{ width: 360, height: 780 }, { width: 768, height: 1024 }, { width: 1280, height: 900 }];
+// 1100 px: the narrowest with the whole menu
+const SIZES = [{ width: 360, height: 780 }, { width: 768, height: 1024 }, { width: 1100, height: 800 }, { width: 1280, height: 900 }];
 
 /** What is wrong with the layout of the page as it stands, in words. */
 export function faults(page: Page): Promise<string[]> {

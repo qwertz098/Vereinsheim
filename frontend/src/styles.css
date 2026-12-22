@@ -53,6 +53,7 @@ h2,
 h3 {
   line-height: 1.25;
   margin: 0 0 10px;
+  overflow-wrap: anywhere; /* a name without a place to break */
 }
 h1 {
   font-size: 1.45rem;
@@ -258,11 +259,6 @@ button:disabled {
 .card > :is(h2, h3):first-child,
 .card > form:first-child > :is(h2, h3):first-child {
   margin-top: 0;
-}
-h1,
-h2,
-h3 {
-  overflow-wrap: anywhere;
 }
 .title-row {
   display: flex;

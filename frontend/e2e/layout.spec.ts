@@ -1,14 +1,25 @@
-// The layout of every administration page and all its tabs, at phone, tablet and desktop size: nothing is wider than
-// the window, no text or control lies over another, the open tab is in sight, icons stand on whole pixels. The pages
-// come from the menu, so a new page or tab is covered by itself.
+// The layout of every administration page and all its tabs, at phone, tablet and desktop size (1100 px: the narrowest
+// with the whole menu): nothing is wider than the window, no text or control lies over another, the open tab is in
+// sight, icons stand on whole pixels. The pages come from the menu, so a new page or tab is covered by itself.
 import { faultsAtSizes } from "./faults";
 import { expect, test } from "./fixtures";
 
 test("every page and tab: nothing too wide, nothing over another, the open tab in sight, icons sharp", async ({ admin, api }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
+  // names without a place to break, in the lists, tables, headings and statistics
+  const long = `Wolfeschlegelsteinhausenbergerdorffvoralternwarengewissenhaft${Date.now()}`;
+  const day = new Date().toISOString().slice(0, 10);
   const before = await api<Record<string, boolean>>("GET", "/public/club/modules");
   await api("PATCH", "/club/modules", Object.fromEntries(Object.keys(before).map((key) => [key, true])));
   try {
+    const department = await api<{ id: number }>("POST", "/departments", { name: `Bereich${long}` });
+    const group = await api<{ id: number }>("POST", "/groups", { name: `Gruppe${long}`, department_id: department.id });
+    const roles = ["coach", "participant"].map((role) => ({ group_id: group.id, role, since: "2020-01-01" }));
+    for (const [n, role] of roles.entries()) {
+      await api("POST", "/members", { first_name: `Vorname${n}`, last_name: `Name${long}`, city: `Ort${long}`, email: `${long}@example.org`,
+        birth_date: "2012-02-02", joined_on: "2020-01-01", groups: [role] });
+    }
+    await api("POST", "/attendance/session", { group_id: group.id, day, start_time: "10:00", end_time: "11:00" });
     await admin.setViewportSize({ width: 360, height: 780 });
     await admin.goto("/admin/members");
     await admin.locator("button.opener").click();

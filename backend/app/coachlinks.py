@@ -184,8 +184,12 @@ def _modules_on(ctx: Context) -> dict[str, bool]:
 def resolve(ctx: Context, token: str, pin: str) -> Coach:
     """The coach behind a link, or 404 `link_invalid` (unknown, blocked, expired; member gone; no role any more);
     401 when the PIN is missing or wrong; 429 after too many wrong guesses."""
-    check_pin(token, pin)  # first: its own short write transaction (see check_pin)
     s = ctx.session
+    # The PIN count has a short write transaction of its own (see check_pin). Commands have read by now (is the module
+    # on?), and a writing command's session holds the write lock from its first statement: end that transaction, or
+    # the count waits for this very request and fails with "database is locked". Nothing is written before this.
+    s.commit()
+    check_pin(token, pin)
     on = modules.enabled(ctx.session)
     if not (on.get("attendance") or on.get("homepage") or on.get("coachpay") or on.get("competitions")
             or on.get("training") or on.get("workhours") or on.get("facilities")
