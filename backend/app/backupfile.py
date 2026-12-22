@@ -191,7 +191,7 @@ def snapshot(db_path: Path, target: Path) -> None:
     """A consistent copy of the live database at `target` (SQLite's online backup in one step: one read
     transaction, so concurrent writers neither block it for long nor show half a transaction)."""
     private_file(target).close()
-    src = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30)
+    src = sqlite3.connect(f"{db_path.absolute().as_uri()}?mode=ro", uri=True, timeout=30)
     dst = sqlite3.connect(target)
     try:
         src.backup(dst)
@@ -203,7 +203,7 @@ def snapshot(db_path: Path, target: Path) -> None:
 
 def check_database(path: Path) -> tuple[int, str]:
     """(schema version, "ok" or the integrity problem) of a database file, opened read-only."""
-    conn = sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
+    conn = sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro&immutable=1", uri=True)
     try:
         version = int(conn.execute("PRAGMA user_version").fetchone()[0])
         result = conn.execute("PRAGMA integrity_check").fetchone()[0]

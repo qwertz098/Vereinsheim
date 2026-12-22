@@ -16,7 +16,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "deb"],
+    "targets": ["nsis", "deb", "dmg"],
     "publisher": "Kristian Krause",
     "copyright": "Copyright Kristian Krause. AGPL-3.0-or-later.",
     "license": "AGPL-3.0-or-later",
@@ -27,6 +27,10 @@
     "resources": {
       "../../LICENSE": "LICENSE",
       "server/": "server/"
+    },
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "signingIdentity": "-"
     },
     "windows": {
       "nsis": {

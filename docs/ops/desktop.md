@@ -4,8 +4,8 @@ For a small club with one computer there is Vereinsheim as an ordinary program: 
 
 ## Installing and starting
 
-1. Run the installer (`Vereinsheim_…-setup.exe` for Windows 10 and 11). It needs no administrator rights. The program is not signed: Windows may say “Windows protected your PC”; then choose *More info › Run anyway*. On Debian and Ubuntu install the `.deb`.
-2. Open *Vereinsheim* from the start menu. The first start takes a little longer.
+1. Run the installer (`Vereinsheim_…-setup.exe` for Windows 10 and 11). It needs no administrator rights. The program is not signed: Windows may say “Windows protected your PC”; then choose *More info › Run anyway*. On a Mac with an Apple chip (M1 or newer, macOS 13 or newer) open the `.dmg` and drag Vereinsheim into *Applications*; the first start is refused, then choose *System Settings › Privacy & Security › Open Anyway*. Older Macs with an Intel chip are not supported. On Debian and Ubuntu install the `.deb`.
+2. Open *Vereinsheim* from the start menu or *Applications*. The first start takes a little longer.
 3. Enter the club's name, colours and logo under *Settings › Club look*.
 
 About 230 MB on the disk and 400 to 600 MB of memory are needed. Closing the window ends the program.
@@ -31,7 +31,7 @@ The encrypted backup of this program also holds the key of the bank data, so eve
 
 The program opens without a password: whoever uses the computer under your account sees all member data. *Settings › Password and data* switches a password on; then the program asks for it every time it opens. The password protects the program, not the files: for that, encrypt the disk (BitLocker, FileVault, LUKS).
 
-**Forgotten?** Close Vereinsheim and delete the file `password.json` in the data folder (`%LOCALAPPDATA%\Vereinsheim-Daten` on Windows, `~/.local/share/Vereinsheim-Daten` on Linux). Then it opens without a password again.
+**Forgotten?** Close Vereinsheim and delete the file `password.json` in the data folder (`%LOCALAPPDATA%\Vereinsheim-Daten` on Windows, `~/Library/Application Support/Vereinsheim-Daten` on a Mac, `~/.local/share/Vereinsheim-Daten` on Linux). Then it opens without a password again.
 
 ## What it does not have
 

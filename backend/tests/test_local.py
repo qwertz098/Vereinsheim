@@ -2,18 +2,19 @@
 the data key that travels in the backup, and the process itself."""
 
 import json
+import re
 import subprocess
 import sys
 import urllib.error
 import urllib.request
 from http.cookiejar import CookieJar
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 
-from app import backup, backupfile, config, crypto, db, keyrotation, local, localdata
+from app import backup, backupfile, config, crypto, db, filestore, keyrotation, local, localdata, migrations
 from app.models import Member
 from tests.conftest import ADMIN, make_client
 
@@ -205,6 +206,29 @@ def test_a_server_takes_a_desktop_backup_with_its_own_key(window, tmp_path, monk
     assert iban_of_eva() == IBAN  # encrypted with the server's own key now
     # the desktop's account has no password: the person who restored keeps their own, else nobody could sign in
     assert server.get("/api/v1/me").json()["login"] == ADMIN["login"]
+
+
+def test_folder_names_of_any_kind_work(tmp_path):
+    """People have accounts named "Jörg #1": the data folder's path must not be read as an address."""
+    folder = tmp_path / "Jörg #1 100%25?x"
+    folder.mkdir()
+    db.make_engine(folder / "club.sqlite3").dispose()
+    backupfile.snapshot(folder / "club.sqlite3", folder / "copy.sqlite3")
+    assert backupfile.check_database(folder / "copy.sqlite3")[1] == "ok"
+    assert not migrations.gaps(folder / "copy.sqlite3")
+    assert [p.name for p in tmp_path.iterdir()] == [folder.name]
+
+
+def test_stored_paths_are_the_same_on_every_system(window, monkeypatch):
+    """A backup made on Windows is restored on a server: the paths in it never hold a backslash."""
+    monkeypatch.setattr(filestore, "Path", PureWindowsPath)
+    monkeypatch.setattr(filestore.FolderStore, "_write", lambda *a: None)
+    store = filestore.FolderStore(PureWindowsPath("C:/club/files"))
+    with db.session(write=True) as s:
+        row = store.save(s, "a.pdf", "application/pdf", b"x", encrypt=False, owner="test")
+        assert re.fullmatch(r"\d{4}/[0-9a-f]{32}-a\.pdf", row.location)
+        s.info.clear()
+        s.rollback()
 
 
 def test_rotation_reaches_every_encrypted_column(admin, monkeypatch):

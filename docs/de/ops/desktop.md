@@ -4,8 +4,8 @@ Für kleine Vereine mit nur einem Rechner gibt es Vereinsheim als gewöhnliches 
 
 ## Installieren und starten
 
-1. Den Installer ausführen (`Vereinsheim_…-setup.exe` für Windows 10 und 11). Administratorrechte braucht er nicht. Das Programm ist nicht signiert: Windows meldet vielleicht „Der Computer wurde durch Windows geschützt“; dann *Weitere Informationen › Trotzdem ausführen* wählen. Unter Debian und Ubuntu das `.deb` installieren.
-2. *Vereinsheim* im Startmenü öffnen. Der erste Start dauert etwas länger.
+1. Den Installer ausführen (`Vereinsheim_…-setup.exe` für Windows 10 und 11). Administratorrechte braucht er nicht. Das Programm ist nicht signiert: Windows meldet vielleicht „Der Computer wurde durch Windows geschützt“; dann *Weitere Informationen › Trotzdem ausführen* wählen. Auf einem Mac mit Apple-Chip (M1 oder neuer, ab macOS 13) das `.dmg` öffnen und Vereinsheim in *Programme* ziehen; den ersten Start lehnt der Mac ab, dann *Systemeinstellungen › Datenschutz & Sicherheit › Dennoch öffnen* wählen. Ältere Macs mit Intel-Chip gehen nicht. Unter Debian und Ubuntu das `.deb` installieren.
+2. *Vereinsheim* im Startmenü oder unter *Programme* öffnen. Der erste Start dauert etwas länger.
 3. Name, Farben und Logo des Vereins unter *Einstellungen › Aussehen* eintragen.
 
 Gebraucht werden etwa 230 MB auf der Festplatte und 400 bis 600 MB Arbeitsspeicher. Wer das Fenster schließt, beendet das Programm.
@@ -31,7 +31,7 @@ Die verschlüsselte Sicherung dieses Programms enthält auch den Schlüssel der 
 
 Das Programm öffnet ohne Passwort: Wer den Rechner unter deinem Konto benutzt, sieht alle Mitgliederdaten. *Einstellungen › Passwort und Daten* schaltet ein Passwort ein; dann fragt das Programm bei jedem Öffnen danach. Das Passwort schützt das Programm, nicht die Dateien: Dafür die Festplatte verschlüsseln (BitLocker, FileVault, LUKS).
 
-**Vergessen?** Vereinsheim schließen und im Datenordner die Datei `password.json` löschen (`%LOCALAPPDATA%\Vereinsheim-Daten` unter Windows, `~/.local/share/Vereinsheim-Daten` unter Linux). Danach öffnet es wieder ohne Passwort.
+**Vergessen?** Vereinsheim schließen und im Datenordner die Datei `password.json` löschen (`%LOCALAPPDATA%\Vereinsheim-Daten` unter Windows, `~/Library/Application Support/Vereinsheim-Daten` auf dem Mac, `~/.local/share/Vereinsheim-Daten` unter Linux). Danach öffnet es wieder ohne Passwort.
 
 ## Was fehlt
 

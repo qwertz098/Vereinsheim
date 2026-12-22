@@ -522,7 +522,7 @@ def _tree_size(root: Path) -> int:
 
 def _missing_files(snap: Path, files_root: Path) -> list[str]:
     """Files the database names (folder store) that are not on disk: reported, so nobody trusts a backup blindly."""
-    conn = sqlite3.connect(f"file:{snap}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"{snap.absolute().as_uri()}?mode=ro", uri=True)
     try:
         rows = conn.execute("SELECT location FROM stored_file WHERE store = 'folder'").fetchall()
     except sqlite3.DatabaseError:
@@ -669,7 +669,7 @@ def _carry_over(live: Path, new: Path, since: str, keep_session: str | None) -> 
     Returns whether the sign-in was kept."""
     if not live.exists():
         return False
-    src = sqlite3.connect(f"file:{live}?mode=ro", uri=True, timeout=30)
+    src = sqlite3.connect(f"{live.absolute().as_uri()}?mode=ro", uri=True, timeout=30)
     dst = sqlite3.connect(new)
     kept = False
     try:
@@ -789,7 +789,7 @@ def _adopt_key(manifest: backupfile.Manifest) -> bool | None:
 
 def _copy_db(source: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
-    src = sqlite3.connect(f"file:{source}?mode=ro", uri=True)
+    src = sqlite3.connect(f"{source.absolute().as_uri()}?mode=ro", uri=True)
     dst = sqlite3.connect(target, timeout=60)
     try:
         dst.execute("PRAGMA busy_timeout = 60000")
@@ -814,7 +814,7 @@ def write_export(out_path: Path, lang: str, progress: Callable[[int], None] | No
     delimiter = ";" if lang == "de" else ","
     try:
         backupfile.snapshot(settings().db_path, snap)
-        conn = sqlite3.connect(f"file:{snap}?mode=ro", uri=True)
+        conn = sqlite3.connect(f"{snap.absolute().as_uri()}?mode=ro", uri=True)
         try:
             tables = [r[0] for r in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]

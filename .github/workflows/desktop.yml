@@ -1,9 +1,10 @@
 # The installers of the desktop app (desktop/): with every published release, whose files they become (Kristian,
 # 2026-12-22: automatic from the first release on, not before), or by hand (Actions › Desktop app › Run workflow), then
-# they are only files of the run. Pushes build nothing. The Windows job starts the bundled server and runs the tests of the desktop
-# part there, because nothing else here runs on Windows.
+# they are only files of the run. Pushes build nothing. Each job starts the bundled server and runs the tests of the desktop
+# part, because nothing else here runs on Windows or macOS.
 #
-# Unsigned: Windows asks once ("Unknown publisher"). To sign, add a certificate (tauri.conf.json, bundle.windows).
+# Not signed by a known publisher: Windows and macOS ask once. Signing needs a certificate (tauri.conf.json,
+# bundle.windows) and for macOS an Apple developer account.
 name: Desktop app
 
 on:
@@ -22,6 +23,7 @@ jobs:
         include:
           - { os: windows-latest, bundle: nsis, file: nsis/*.exe }
           - { os: ubuntu-latest, bundle: deb, file: deb/*.deb }
+          - { os: macos-latest, bundle: dmg, file: dmg/*.dmg } # Apple silicon only (desktop/scripts/build_server.py)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:

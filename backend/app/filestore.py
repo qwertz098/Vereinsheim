@@ -68,7 +68,7 @@ class FolderStore:
         self._write(target, crypto.encrypt_bytes(data) if encrypt else data)
         s.info.setdefault(_WRITTEN, []).append(target)
         row = StoredFile(store=self.name, owner=owner, name=name, media_type=media_type, size=len(data),
-                         sha256=hashlib.sha256(data).hexdigest(), location=str(relative), encrypted=encrypt)
+                         sha256=hashlib.sha256(data).hexdigest(), location=relative.as_posix(), encrypted=encrypt)
         s.add(row)
         s.flush()
         return row

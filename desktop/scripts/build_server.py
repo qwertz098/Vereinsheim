@@ -8,9 +8,9 @@
 
     python3 desktop/scripts/build_server.py [--target x86_64-pc-windows-msvc]
 
-Needs uv and cargo, and the web app built before (cd frontend && npm ci && npm run build). The target may be another system than
-this one: only ready-made wheels are installed. The Python is the newest one of the newest python-build-standalone
-release (no pins, conventions section 2); its SHA-256 is checked against the release's own list.
+Needs uv and cargo, and the web app built before (cd frontend && npm ci && npm run build). The target may be another
+system than this one: only ready-made wheels are installed. The Python is the newest one of the newest
+python-build-standalone release (no pins, conventions section 2); its SHA-256 is checked against the release's own list.
 
 Licences: the packages are those of the image (scripts/check_licenses.py runs over them). From the Python distribution
 the modules go that link libraries outside the allowed licences or that a server does not need (REMOVE)."""
@@ -35,7 +35,18 @@ LATEST = "https://raw.githubusercontent.com/astral-sh/python-build-standalone/la
 TARGETS = {
     "x86_64-pc-windows-msvc": "x86_64-pc-windows-msvc",
     "x86_64-unknown-linux-gnu": "x86_64-manylinux_2_28",
-}
+    "aarch64-apple-darwin": "aarch64-apple-darwin",
+}  # no Intel Mac: cryptography has no wheels for it any more
+
+
+def this_system() -> str:
+    if os.name == "nt":
+        return "x86_64-pc-windows-msvc"
+    if sys.platform == "darwin":
+        return "aarch64-apple-darwin"
+    return "x86_64-unknown-linux-gnu"
+
+
 # extension modules: Tcl/Tk, ncurses, readline (GPL where it is GNU's), Berkeley DB/gdbm, bzip2 (licence not listed)
 REMOVE = ("_tkinter", "_curses", "_curses_panel", "readline", "_dbm", "_gdbm", "_bz2", "_test", "_xxtest", "xx")
 REMOVE_FOLDERS = ("test", "idlelib", "tkinter", "turtledemo", "ensurepip", "lib2to3", "pydoc_data")
@@ -111,8 +122,7 @@ def install(python: Path, version: str, target: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--target", choices=TARGETS,
-                        default="x86_64-pc-windows-msvc" if os.name == "nt" else "x86_64-unknown-linux-gnu")
+    parser.add_argument("--target", choices=TARGETS, default=this_system())
     a = parser.parse_args()
     web = ROOT / "frontend" / "dist"
     if not (web / "index.html").is_file():

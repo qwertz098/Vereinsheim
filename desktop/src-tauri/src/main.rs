@@ -122,7 +122,8 @@ fn free_name(folder: &Path, name: &Path) -> PathBuf {
 fn window(app: &AppHandle, label: &str, url: WebviewUrl) -> tauri::Result<WebviewWindow> {
     let (navigating, opening) = (app.clone(), app.clone());
     let mut builder = WebviewWindowBuilder::new(app, label, url);
-    if label == MAIN {
+    // on a Mac the menu belongs to the app, not to a window (main)
+    if label == MAIN && !cfg!(target_os = "macos") {
         builder = builder.menu(menu(app)?);
     }
     builder
@@ -300,10 +301,28 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &item("backups", say("Backup folder …", "Sicherungsordner …"))?,
             &item("data", say("Show the data folder", "Datenordner zeigen"))?,
             &PredefinedMenuItem::separator(app)?,
-            &item("quit", say("Quit", "Beenden"))?,
+            &MenuItem::with_id(app, "quit", say("Quit", "Beenden"), true, Some("CmdOrCtrl+Q"))?,
         ],
     )?;
-    Menu::with_items(app, &[&main])
+    if !cfg!(target_os = "macos") {
+        return Menu::with_items(app, &[&main]);
+    }
+    // a Mac takes the shortcuts for copying and pasting from this menu; without it they do nothing
+    let edit = Submenu::with_items(
+        app,
+        say("Edit", "Bearbeiten"),
+        true,
+        &[
+            &PredefinedMenuItem::undo(app, Some(say("Undo", "Widerrufen")))?,
+            &PredefinedMenuItem::redo(app, Some(say("Redo", "Wiederholen")))?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::cut(app, Some(say("Cut", "Ausschneiden")))?,
+            &PredefinedMenuItem::copy(app, Some(say("Copy", "Kopieren")))?,
+            &PredefinedMenuItem::paste(app, Some(say("Paste", "Einsetzen")))?,
+            &PredefinedMenuItem::select_all(app, Some(say("Select all", "Alles auswählen")))?,
+        ],
+    )?;
+    Menu::with_items(app, &[&main, &edit])
 }
 
 fn main() {
@@ -330,6 +349,9 @@ fn main() {
         })
         .setup(|app| {
             let handle = app.handle().clone();
+            if cfg!(target_os = "macos") {
+                app.set_menu(menu(&handle)?)?;
+            }
             window(&handle, MAIN, WebviewUrl::App(own_page("starting", "").into()))?;
             thread::spawn(move || start(&handle));
             Ok(())
