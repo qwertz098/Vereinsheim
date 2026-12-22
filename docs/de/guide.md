@@ -714,7 +714,7 @@ Am Handy öffnet der Übungsleiter den Link einmal und legt die Seite auf den St
 
 - **Wird ein Mitglied endgültig gelöscht**, bleibt seine Anwesenheit ohne Namen („(gelöschte Person)“), damit Zählungen und Stunden vergangener Einheiten stimmen. **Archivieren** beendet den Übungsleiter-Link und die Website-Abteilungen des Mitglieds; Anwesenheit archivierter Mitglieder lässt sich weder eintragen noch ändern (erst aus dem Archiv holen). **Eine Gruppe mit Anwesenheit** lässt sich nicht löschen; beendet stattdessen die Gruppenzugehörigkeiten ihrer Mitglieder.
 - Jeder Eintrag steht im Prüfprotokoll mit dem, der ihn gemacht hat (Verwaltung oder Übungsleiter-Link), nie mit Namen.
-- Das Modul lässt sich unter *Einstellungen › Module* ausschalten; seine Daten bleiben. Ist es aus, öffnen Übungsleiter-Links nur den Website- und den Wettkampfteil (wenn diese Module an sind).
+- Das Modul lässt sich unter *Einstellungen › Module* ausschalten; seine Daten bleiben. Ist es aus, öffnen Übungsleiter-Links nur die Teile der anderen Module, die an sind (Website, Wettkämpfe, Hallen).
 
 ## Handkasse
 
@@ -1094,4 +1094,55 @@ Jedes Gremium hat **Ämter** (Vorsitz, Stellvertretung, Kasse, Schriftführung, 
 - Mitglieder, die **austreten**, beenden ihre Amtszeiten an ihrem letzten Tag (nachts), **archivierte** am Tag der Archivierung. Endgültiges Löschen eines Mitglieds behält seinen Namen in Ämtern, Kandidaturen, Anträgen und der Anwesenheit abgehaltener Sitzungen: Das sind Unterlagen des Vereins; Einladungen gehen.
 - Eine Sitzung mit Einladungen oder eine abgehaltene bleibt: absagen (mit Grund); wartende Einladungen einer abgesagten Sitzung gehen nicht mehr raus.
 - Das Prüfprotokoll nennt Befehl und Felder, nie Namen, Texte oder Ergebnisse.
+- Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
+
+## Hallen und Inventar
+
+Das Modul *Hallen und Inventar* (Einstellungen › Module, anfangs aus) führt die Hallen, Plätze und Räume des Vereins mit ihrer Belegung, Buchungen von Spielen, Veranstaltungen und Fremdmietern, Anfragen der Übungsleiter, das Inventar mit Ausleihe und die Schlüssel mit ihren Inhabern. Alles macht der **Vorstand** und die neue Rolle **Hallen und Material** (Hallenwart, Materialwart); diese Rolle sieht Namen von Mitgliedern nur zum Verleihen und für Schlüssel.
+
+### Hallen und ihre Teile
+
+*Hallen › Hallen › Neue Halle/Fläche*: Name, Art (Halle, Platz, Raum, Bahn), Eigentümer (vereinseigen oder kommunal), Kapazität, Adresse und die **Öffnungszeiten** je Wochentag (oder *Immer offen*; für Mitternacht 00:00 als Ende eingeben, **+** fügt eine zweite Öffnungszeit nach der Mittagspause hinzu). *Teil hinzufügen* teilt eine Halle, z. B. in *Drittel A*, *Drittel B* und *Drittel C*. Ein Teil kann andere Teile **umfassen** (*Drittel A+B*) und überschneidet sich dann mit ihnen. Zwei Buchungen stehen sich im Weg, wenn ihre Flächen einen Teil teilen: die ganze Halle und jedes Drittel, zwei Drittel und das Drittel, das sie umfassen; zwei verschiedene Drittel nicht. Teile folgen den Öffnungszeiten und Schließungen der Halle. Eine Halle mit Buchungen wird nicht gelöscht: stattdessen *In Gebrauch* abwählen. Sie nimmt dann keine neuen Buchungen an und ihr Kalender-Link ruht; was gebucht ist, bleibt und lässt sich noch ändern oder stornieren. Ein Teil, den ein anderer Teil umfasst, lässt sich nicht in eine andere Halle verschieben.
+
+### Schließungen und Schulferien
+
+*Schließungen* schließen eine Halle (mit ihren Teilen) oder alle an einigen Tagen (Boden wird versiegelt, kommunale Schließung). **Schulferien** sind eine änderbare Liste je Bundesland: jeden Ferienzeitraum mit seinem Bundesland (BW, BY, BE … oder ein eigenes Kürzel) eintragen. Sie schließen die Hallen mit *In den Schulferien geschlossen*, solange unter *Hallen › Einstellungen* dieses Bundesland gewählt ist. Vereinsheim bringt keine Ferientermine mit: einmal im Jahr vom Kultusministerium des Landes übernehmen.
+
+### Trainings der Gruppen
+
+Die wöchentlichen Trainings der Gruppen kommen aus dem **Trainingsplan** (Modul *Anwesenheit*), mit abgesagten Einheiten und Pausen. Ihre Halle wird über den Ort im Plan gefunden (*Halle Schulstraße* findet die Halle dieses Namens, Groß- und Kleinschreibung und Akzente zählen nicht; ein Teil über seinen vollen Namen *Halle Schulstraße – Drittel A* oder den eigenen, wenn kein anderer Teil ihn hat). Unter *Hallen › Trainings der Gruppen* lässt sich jedes Training stattdessen mit einer Halle oder einem Teil **verknüpfen**; der Ort bleibt für die Anwesenheitslisten. *Nach Ort gefundene verknüpfen* verknüpft alle auf einmal, wenn das Modul neu ist.
+
+### Belegung
+
+*Hallen › Belegung* zeigt eine **Woche** (sieben Spalten auf breitem Bildschirm, die Tage untereinander auf dem Telefon) oder einen **Monat** (einen Tag antippen für seine Liste) für eine Halle, mit den Teilen und Hallen, die einen Teil mit ihr teilen, oder für alle. Gezeigt werden Trainings, Buchungen, Anfragen (gestrichelt) und Schließungen; ein **Konflikt** (⚠) ist derselbe Teil zur selben Zeit, ein geschlossener Tag oder eine Zeit außerhalb der Öffnungszeiten.
+
+### Buchungen
+
+*Hallen › Buchungen › Neue Buchung*: Halle, Art (Spiel, Veranstaltung, Vermietung, Zusatztraining), Titel, Gruppe, ein Fremdmieter mit Kontakt, der Tag (oder mehrere Tage), die Zeiten und **Wiederholung** jede Woche oder alle zwei Wochen bis zu einem letzten Tag (höchstens etwa zwei Jahre; eine einmalige Buchung höchstens 31 Tage). Die Zeiten sind die Uhrzeit des Vereins: eine Buchung um 18:00 bleibt um 18:00, wenn die Sommerzeit beginnt oder endet. Eine wiederkehrende Buchung lässt geschlossene Tage (Ferien, Schließungen) aus, außer man wählt das ab; *Prüfen* zeigt die Tage, an denen sie stattfindet, und was im Weg ist. Speichern wird abgelehnt, solange etwas im Weg ist; *Trotzdem speichern* anhaken, wenn eine gemeinsame Nutzung abgesprochen ist. *Tag herausnehmen* gibt einen einzelnen Tag einer wiederkehrenden Buchung frei (den Tag unter *Herausgenommene Tage* antippen, um ihn wieder aufzunehmen). *Buchung stornieren* fragt nach und lässt sie als storniert in der Liste; das lässt sich nicht zurücknehmen.
+
+### Anfragen der Übungsleiter
+
+Im Übungsleiter-Link sehen Übungsleiter unter *Hallen* die Woche einer Halle (Gruppen, Buchungen und Schließungen; die eigenen Gruppen und Anfragen markiert) und **fragen eine Halle an** für eine der Gruppen, die sie heute leiten: einmal oder wöchentlich, ab heute bis zu den Tagen der Einstellungen im Voraus (Vorgabe 180; das gilt auch für den letzten Tag einer wöchentlichen Anfrage), höchstens 20 offene Anfragen. *Prüfen* zeigt, was im Weg ist. Die Anfrage wartet unter *Hallen › Buchungen › Anfragen der Übungsleiter* (und als Zahl an *Hallen* im Menü); *Entscheiden …* zeigt die Konflikte, dann *Zusagen* (abgelehnt, solange etwas im Weg ist, außer mit *Trotzdem speichern*) oder *Ablehnen* mit einem Grund, den der Übungsleiter sieht. Übungsleiter können offene Anfragen zurückziehen. *Übungsleiter dürfen über ihren Link Hallen anfragen* in den Einstellungen abzuwählen blendet den Teil aus. Ist das Modul *Anwesenheit* aus, macht der Vorstand die Links der Übungsleiter unter *Hallen › Übungsleiter-Links*.
+
+### Kalender und Website
+
+*Kalender-Link* bei jeder Halle macht einen Link zum Abonnieren in einem Kalenderprogramm (Buchungen und Trainings mit Titel, Schließungen; 30 Tage zurück bis ein Jahr voraus). Er wird einmal gezeigt und nur als Prüfwert gespeichert; ein neuer Link beendet den alten, *Kalender-Link beenden* beendet ihn. Der Link führt auf die öffentliche Adresse, so erreichen ihn auch Telefone außerhalb des Vereinsnetzes; eine Änderung erscheint dort nach einigen Minuten, sobald das Kalenderprogramm wieder fragt.
+
+Mit dem Modul *Website* eingeschaltet bei einer Halle *Belegung auf der Website zeigen* anhaken: Die Kalenderseite der Website zeigt dann ihre Woche (und die ihrer Teile) nur mit **belegt** und **geschlossen**, nie wer sie nutzt, dazu ein Kalender-Abo derselben.
+
+### Inventar und Ausleihe
+
+*Hallen › Inventar*: ein **Einzelstück** mit Inventarnummer (eindeutig) oder ein **Bestand** mit Anzahl (Bälle, Leibchen), mit Kategorie, Halle und Ort, Bereich, Wert je Stück, Kaufdatum und Zustand. *Verleihen* gibt Stücke an ein Mitglied von heute (nicht archiviert; über den Namen gesucht) oder eine Gruppe, zurück nach den Ausleihtagen der Einstellungen (14), außer man wählt einen Tag. *Zurücknehmen* schließt eine Ausleihe ab: fehlende Stücke (beim Einzelstück: *Nicht zurückgegeben*) werden ein Verlust (der Bestand wird kleiner, ein Einzelstück verloren), ein Schaden wird notiert (ein Einzelstück ist dann beschädigt). *Details* zeigen Ausleihen und Notizen eines Gegenstands; dort Schaden, Verlust, Reparatur oder Notizen eintragen. **Überfällige** Ausleihen stehen oben; *Per E-Mail erinnern* schickt je überfälliger Ausleihe eine E-Mail an das Mitglied (Modul *Nachrichten* mit Mailserver; Gruppen und Mitglieder ohne Adresse persönlich erinnern, sie zählen nicht als erinnert). Ein versehentlich angelegter Gegenstand verschwindet mit *Bearbeiten › Gegenstand löschen* (mit Ausleihen und Notizen, nur solange nichts verliehen ist); sonst besser auf *ausgemustert* setzen, dann bleibt der Verlauf. *Excel*, *CSV* und *PDF* (mit dem Briefkopf des Vereins) erstellen die Inventarliste im Hintergrund; der Knopf speichert sie dann einmal.
+
+### Schlüssel
+
+*Hallen › Schlüssel*: jeder Schlüssel mit Nummer, den Türen, die er schließt, einer Halle und dem üblichen **Pfand** (nur zur Information; es wird nichts gebucht). Ein neuer Schlüssel beginnt mit dem üblichen Pfand der Einstellungen. *Ausgeben* gibt einen Schlüssel an ein Mitglied von heute, das **auf dem Bildschirm unterschreibt** (oder seinen Namen tippt und bestätigt); Pfand und ob es bezahlt wurde werden notiert (leeres Feld: kein Pfand). *Zurücknehmen* wird wieder unterschrieben und notiert, ob das Pfand zurückgezahlt wurde. *Als verloren melden* beendet die Ausgabe und markiert den Schlüssel als verloren, auch auf der Quittung (wieder *in Gebrauch* setzen, wenn er auftaucht). *Bearbeiten › Schlüssel löschen* entfernt einen Schlüssel, den niemand hat, mit seinem Verlauf; sonst besser auf *ausgemustert* setzen. *Verlauf* zeigt jeden, der einen Schlüssel hatte, mit einer **Quittung als PDF** (Bedingungen und Unterschriften). *Liste als PDF* oder Excel zeigt, wer welchen Schlüssel hat.
+
+**Mitglieder, die austreten:** Schlüssel von Mitgliedern, die gekündigt haben, ausgetreten, zurückgetreten oder archiviert sind, stehen unter *Schlüssel einsammeln* (und zählen an *Hallen* im Menü); *Per E-Mail um Rückgabe bitten* schreibt ihnen (archivierte Mitglieder bekommen keine E-Mails: persönlich fragen). Ein Mitglied, das noch einen Schlüssel hat, **lässt sich nicht endgültig löschen**: erst den Schlüssel zurücknehmen oder als verloren melden.
+
+### Gut zu wissen
+
+- Endgültiges Löschen eines Mitglieds lässt seine Ausleihen und Schlüsseleinträge als „(gelöschte Person)“ stehen; Unterschriften und Notizen verschwinden.
+- Die Währung ist die des Vereins (*Beiträge › Einstellungen*). Wechselt sie, behalten Werte und Pfand ihren Betrag (20,00 bleibt 20,00, in Yen wird daraus 20).
+- Jede Änderung steht im Prüfprotokoll mit den Namen der Felder, nie mit Titeln, Mietern, Nummern oder Namen.
 - Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.

@@ -9,7 +9,9 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import EventCard from "../../components/site/EventCard.vue";
 import QrCode from "../../components/site/QrCode.vue";
+import SiteOccupancy from "../../components/site/SiteOccupancy.vue";
 import { todayIso } from "../../dates";
+import { modules } from "../../modules";
 import { iso, lastDay, monthTitle, weekdays } from "../../site/dates";
 import { site } from "../../site/state";
 import type { PublicEvent, PublicPage } from "../../site/types";
@@ -131,6 +133,7 @@ watch([view, year, month, department], load, { immediate: true });
     <EventCard v-for="e in chosenDay ? dayEvents : events" :key="e.id" :event="e" :open="e.id === opened" />
     <p v-if="!events.length" class="muted">{{ t("site.noDatesMonth") }}</p>
   </template>
+  <SiteOccupancy v-if="modules.facilities" />
 </template>
 
 <style scoped>

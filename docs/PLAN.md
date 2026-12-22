@@ -114,6 +114,11 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Mitgliederversammlung & Gremien (Kristian, 21.12.2026, „Als module“): fristgerechte Einladung nach Satzung, Tagesordnung, Anwesenheit/Stimmrecht, Wahlen, Beschlüsse, Protokoll als PDF, Vorstandsämter mit Amtszeiten.
 - Umgesetzt 21.12.2026 als Modul „Versammlungen“ (`backend/app/assembly/`, Seite *Versammlungen*, anfangs aus): Gremien mit den Regeln der Satzung (Kreis der Stimmberechtigten, Alter am Tag, Monate, aktive Mitglieder, Minderjährige über Erziehungsberechtigte, Frist und Formen der Einladung, Antragsfrist, Vollmachten mit Grenze, Beschlussfähigkeit, Enthaltungen), Ämter mit Sitzen, Amtszeiten und Verlauf, bald endende oben; Sitzungen mit Tagesordnung, Anhängen, Anträgen, Einladung per E-Mail (Pflicht), Brief und Website mit Fristwarnung (Wochenende, Feiertage, Postlaufzeit), Anwesenheit fürs Handy, Abstimmungen und Wahlen mit Mehrheiten, Gleichstand und weiterem Wahlgang, Übernehmen ins Amt; Protokoll mit eingefügten Ergebnissen, Unterschriften, gesperrtem PDF, Versand und Website-Zusammenfassung; neue Rolle „Schriftführung“. Entscheidungen in `docs/decisions.md`.
 
+### Hallen und Inventar
+
+- Hallen & Inventar (Kristian, 21.12.2026, Karte „Als module“): „Hallen-/Platzbelegung, Raumbuchung, Material- und Schlüsselverwaltung mit Ausgabe/Rückgabe“.
+- Umgesetzt 21.12.2026 als Modul „Hallen und Inventar“ (`backend/app/facilities/`, Seite *Hallen*, anfangs aus): Hallen, Plätze, Räume und Bahnen mit Teilen (Drittel, auch übergreifende Teile), Eigentümer, Kapazität, Öffnungszeiten, Schließungen und Schulferien je Bundesland als änderbare Liste; Belegung aus dem Trainingsplan der Anwesenheit (Ort über den Namen gefunden oder verknüpft) und aus Buchungen (einmal, wöchentlich, alle zwei Wochen; Spiele, Veranstaltungen, Fremdmieter) mit Konfliktprüfung über überlappende Teile, Schließungen und Öffnungszeiten; Woche/Monat am Telefon und am Desktop; Anfragen der Übungsleiter über ihren Link mit Zusage/Absage; Kalender-Link je Halle (iCalendar) und auf der Website die Belegung ohne Namen; Inventar mit Einzelstücken und Beständen, Ausleihe an Mitglieder oder Gruppen mit Rückgabetag, Rückgabe mit Verlust und Schaden, Erinnerungen per E-Mail, Liste als Excel/CSV/PDF; Schlüssel mit Türen, Ausgabe und Rückgabe mit Unterschrift, Pfand zur Information, verlorene Schlüssel, Quittung als PDF, Schlüssel ausscheidender Mitglieder mit Erinnerung, endgültiges Löschen gesperrt, solange ein Schlüssel aussteht; neue Rolle „Hallen und Material“; Demo mit Halle in Dritteln, Platz, Spiel, Fremdmieter, Anfrage, Inventar und Schlüsseln. Offen: mitgelieferte Ferientermine, Erinnerungen an Gruppen (Übungsleiter).
+
 ### Exporte und Statistik
 
 - Mitgliederlisten exportieren, gefiltert nach Gruppen, Bereichen usw., für Meldungen an Verbände und andere Stellen.
@@ -231,13 +236,13 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 **Version 1:** Mitglieder und Familien, Gruppen, Beiträge mit SEPA-Datei, Mitgliederportal, Anwesenheitslisten.
 
-**Danach:** Übungsleiter-Abrechnung, Handkasse, Exporte, Statistik, Homepage, Datenschutz-Generator, Foto-Einwilligung, Wettkampfteilnahmen und Auswertungen (umgesetzt 21.12.2026, Modul „Wettkämpfe“), Arbeitsstunden und Ehrungen (umgesetzt 21.12.2026, Module „Arbeitsstunden“ und „Ehrungen“), Versammlungen und Gremien (umgesetzt 21.12.2026, Modul „Versammlungen“), Trainingsplan mit Feedback und Statistik (umgesetzt 21.12.2026, Modul „Trainingsplan“), Spendenquittungen (umgesetzt 21.12.2026, Modul „Spenden“).
+**Danach:** Übungsleiter-Abrechnung, Handkasse, Exporte, Statistik, Homepage, Datenschutz-Generator, Foto-Einwilligung, Wettkampfteilnahmen und Auswertungen (umgesetzt 21.12.2026, Modul „Wettkämpfe“), Arbeitsstunden und Ehrungen (umgesetzt 21.12.2026, Module „Arbeitsstunden“ und „Ehrungen“), Versammlungen und Gremien (umgesetzt 21.12.2026, Modul „Versammlungen“), Hallen und Inventar (umgesetzt 21.12.2026, Modul „Hallen und Inventar“), Trainingsplan mit Feedback und Statistik (umgesetzt 21.12.2026, Modul „Trainingsplan“), Spendenquittungen (umgesetzt 21.12.2026, Modul „Spenden“).
 
 **Alle Pakete optional** (ergänzt 20.12.2026): Kern ist die Mitgliederverwaltung; jedes andere Paket ist ein Modul, das sich in den Einstellungen ausschalten lässt. Eingabefelder suchen beim Tippen, wo es passt.
 
 **Vor der ersten Version (0.1.0), Checkliste** (ergänzt 21.12.2026):
 
-- Die Tabellen der Homepage (`backend/app/homepage/schema.py`), der Anwesenheit (`backend/app/attendance/schema.py`), der Handkasse, der Übungsleiter-Abrechnung (`backend/app/coachpay/schema.py`), der Wettkämpfe (`backend/app/competitions/schema.py`), des Trainingsplans (`backend/app/training/schema.py`), des Datenschutz-Generators (`backend/app/privacy/schema.py`), der Spenden (`backend/app/donations/schema.py`), der Arbeitsstunden (`backend/app/workhours/schema.py`), der Ehrungen (`backend/app/honours/schema.py`) und der Versammlungen (`backend/app/assembly/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
+- Die Tabellen der Module (`backend/app/<modul>/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
 
 ## Noch offen
 

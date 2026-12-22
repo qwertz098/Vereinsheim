@@ -39,7 +39,8 @@ MARK = {"fees": ("**Beiträge und Zahlungen.**", "**Fees and payments.**"),
         "donations": ("**Spenden.**", "**Donations.**"),
         "workhours": ("**Arbeitsstunden.**", "**Work hours.**"),
         "honours": ("**Jubiläen und Ehrungen.**", "**Anniversaries and honours.**"),
-        "assembly": ("**Versammlungen und Gremien.**", "**Assemblies and bodies.**")}
+        "assembly": ("**Versammlungen und Gremien.**", "**Assemblies and bodies.**"),
+        "facilities": ("**Hallen und Inventar.**", "**Halls and inventory.**")}
 
 
 def ok(r, status=200):

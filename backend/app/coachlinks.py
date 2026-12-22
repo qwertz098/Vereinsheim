@@ -9,7 +9,9 @@ an account (plan, "Anwesenheitslisten"; decisions 2026-12-21):
   "competitions", `app/competitions/coach.py`),
 - the training plans of the groups they lead: planning, feedback after a session, the participants' link (module
   "training", `app/training/coach.py`),
-- the shifts of tasks they lead, to confirm who helped (module "workhours", `app/workhours/link.py`).
+- the shifts of tasks they lead, to confirm who helped (module "workhours", `app/workhours/link.py`),
+- the halls: occupancy of the facilities and booking requests for the groups they lead (module "facilities",
+  `app/facilities/coach.py`).
 
 What a link covers is worked out again on every use: the groups where the member is coach or helper today
 (`group_current`), and the website departments still held. A member who left the club, or holds none of these roles
@@ -161,11 +163,14 @@ class Coach:
     competition_groups: dict[int, str] = field(default_factory=dict)  # led today, with the module "competitions" on
     training_groups: dict[int, str] = field(default_factory=dict)  # led today, with the module "training" on
     workhours: bool = False  # leads shifts of tasks to confirm (module "workhours")
+    # led today, with the module "facilities" on and coaches' requests allowed
+    facility_groups: dict[int, str] = field(default_factory=dict)
 
 
 def _modules_on(ctx: Context) -> dict[str, bool]:
     on = modules.enabled(ctx.session)
-    if not (on.get("attendance") or on.get("homepage") or on.get("competitions") or on.get("training")):
+    if not (on.get("attendance") or on.get("homepage") or on.get("competitions") or on.get("training")
+            or on.get("facilities")):
         raise CommandError("module_off", 409, "attendance")
     return on
 
@@ -177,7 +182,7 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     s = ctx.session
     on = modules.enabled(ctx.session)
     if not (on.get("attendance") or on.get("homepage") or on.get("coachpay") or on.get("competitions")
-            or on.get("training") or on.get("workhours")):
+            or on.get("training") or on.get("workhours") or on.get("facilities")):
         raise CommandError("module_off", 409, "attendance")
     link = links.resolve(s, KIND, token, ctx.client_ip)
     day = today().isoformat()
@@ -186,25 +191,33 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
         raise CommandError("link_invalid", 404)
     current = s.scalar(select(Member.id).where(Member.id == member.id, member_current(day))) is not None
     led = led_groups(s, member.id, day) if current and (
-        on.get("attendance") or on.get("competitions") or on.get("training")) else {}
+        on.get("attendance") or on.get("competitions") or on.get("training") or on.get("facilities")) else {}
     groups = led if on.get("attendance") else {}
     competition_groups = led if on.get("competitions") else {}
     training_groups = led if on.get("training") else {}
+    facility_groups = led if on.get("facilities") and _facility_requests(s) else {}
     website = current and bool(on.get("homepage")) and _website(s, member.id)
     # a former coach (no group any more, or no longer a member) keeps the own payments while there are sessions or
     # runs of this or last year (review of the coach payments): the link then opens that part only
     payments = bool(on.get("coachpay")) and (bool(groups) or _has_payments(s, member.id))
     workhours = current and bool(on.get("workhours")) and _leads_shifts(s, member.id)
-    if not (groups or website or payments or competition_groups or training_groups or workhours):
+    if not (groups or website or payments or competition_groups or training_groups or workhours or facility_groups):
         raise CommandError("link_invalid", 404)
     ctx.actor = links.actor(link)
-    return Coach(link, member, groups, website, payments, competition_groups, training_groups, workhours)
+    return Coach(link, member, groups, website, payments, competition_groups, training_groups, workhours,
+                 facility_groups)
 
 
 def _leads_shifts(s: Session, member_id: int) -> bool:
     from .workhours.core import leads
 
     return bool(leads(s, member_id))
+
+
+def _facility_requests(s: Session) -> bool:
+    from .facilities.core import load_settings
+
+    return load_settings(s).coach_requests
 
 
 def _has_payments(s: Session, member_id: int) -> bool:
@@ -232,7 +245,8 @@ class CoachStart(Out):
     website: bool  # the website part
     competitions: bool  # the competitions of the groups led today
     training: bool  # the training plans of the groups led today
-    groups: list[GroupRef]  # led today (attendance, competitions or training)
+    facilities: bool  # the halls: occupancy and booking requests for the groups led today
+    groups: list[GroupRef]  # led today (attendance, competitions, training or facilities)
     back_days: int  # attendance may be entered for today and this many days back
     own_sessions: bool  # the coach may add sessions that are not in the plan
     payments: bool  # the own coach payments (module "coachpay", read only)
@@ -278,8 +292,9 @@ def coach_start(ctx: Context, p: CoachIn) -> CoachStart:
                       message_groups=sendable, message_duty=bool(sendable) and cfg.coach_duty, website=coach.website,
                       competitions=bool(coach.competition_groups) and _competition_entries(ctx.session),
                       training=bool(coach.training_groups) and _training_access(ctx.session),
+                      facilities=bool(coach.facility_groups),
                       groups=group_refs(ctx.session, coach.groups or coach.competition_groups
-                                        or coach.training_groups),
+                                        or coach.training_groups or coach.facility_groups),
                       back_days=cfg.back_days, own_sessions=cfg.coach_sessions,
                       payments=coach.payments, workhours=coach.workhours)
 
@@ -336,7 +351,8 @@ def _rows(s: Session, on: dict[str, bool]) -> list[CoachRow]:
         link = newest.get(m.id)
         out.append(CoachRow(
             member_id=m.id, name=f"{m.first_name} {m.last_name}", groups=group_refs(s, groups), website=m.id in site,
-            candidate=bool(groups and (on.get("attendance") or on.get("competitions") or on.get("training")))
+            candidate=bool(groups and (on.get("attendance") or on.get("competitions") or on.get("training")
+                                       or on.get("facilities")))
             or bool(website and on.get("homepage")),
             link=LinkState(id=link.id, state=_state(link), created_at=link.created_at, expires_at=link.expires_at,
                            pin=bool(link.pin_hash), pin_failures=link.pin_failures) if link else None))

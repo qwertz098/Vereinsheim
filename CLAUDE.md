@@ -118,6 +118,14 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   `core.keep_rules`): read them with `core.meeting_body`, never from the body. Every other change of what the minutes
   say calls `core.unsign` (takes the first signature back); both signatures store the PDF and lock the meeting. Invitations by e-mail through
   `messages.MAIL_BUILDERS`, letters and minutes in `papers.py`; terms end through the archive hooks (`core.py`).
+- **Halls and inventory:** module "facilities" (off by default) in `backend/app/facilities/` (tables in `schema.py`,
+  appended to migration 1; pure rules in `rules.py`: parts that overlap (`footprint`), days of recurring bookings,
+  opening hours; texts in `messages.py` with "de@du" for member texts; right and role "facilities"). Trainings come
+  from the attendance plan without changing it (`fac_schedule_link`, else the place text matched by name,
+  `core.trainings`); bookings and coaches' requests (`coach.py`, `coachlinks.Coach.facility_groups`) are checked by
+  `core.check`; calendar link and the website's anonymous occupancy in `public.py`; inventory with lending and
+  reminders (`inventory.py`, `messages.MAIL_BUILDERS`), keys with signatures (`keys.py`; `archive.on_deletable` refuses
+  deleting a holder, `on_forget` leaves "(deleted person)"); renters' data ends with the retention (`keys.daily`).
 - **Files:** what people upload is checked once in `app/filecheck.py` (PDF kept, picture made anew; pettycash,
   assembly); generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.

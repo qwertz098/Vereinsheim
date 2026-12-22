@@ -57,7 +57,7 @@ COOLDOWN_SECONDS = 300  # visitors reset at most this often (all together)
 CREDITOR_ID = "DE98ZZZ09999999999"  # Deutsche Bundesbank's creditor ID for tests
 # Modules that add their part of the demo club with `demo_seed(ctx, lang)` (others may join from other branches).
 OPTIONAL_SEEDS = ("homepage", "attendance", "pettycash", "payments", "coachpay", "competitions", "training",
-                  "donations", "workhours", "honours", "assembly")
+                  "donations", "workhours", "honours", "assembly", "facilities")
 
 
 # --- the club --------------------------------------------------------------------------------------------------------

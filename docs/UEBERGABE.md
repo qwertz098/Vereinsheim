@@ -17,7 +17,8 @@ Lauf von `./ci.sh` auf dem Code-Stand `ce1ae24`: 966 Backend-, 66 Frontend- und 
 der Durchsicht des individuellen Touch hat Fable nicht noch einmal angesehen (so wie bei den anderen Modulen auch).
 
 Seitdem dazugekommen, jeweils von Fable geprüft und mit behobenen Befunden: SEPA-Änderungsangaben, Trainingsplan,
-Datenschutzerklärung (Generator), Spenden, Arbeitsstunden und Ehrungen, Versammlungen und Gremien.
+Datenschutzerklärung (Generator), Spenden, Arbeitsstunden und Ehrungen, Versammlungen und Gremien,
+Hallen und Inventar.
 Zusammengeführt wird im Zweig `int/v1`.
 
 Die übrigen Zweige sind **gebaut, aber nicht von Fable geprüft** oder in Arbeit; sie standen auf dem älteren Stand `c596d88` (vor dem
@@ -25,8 +26,7 @@ individuellen Touch und den neuen Paketständen). Je Zweig gibt es einen Entwurf
 
 | Reihenfolge | Zweig | Inhalt | Zustand |
 |---|---|---|---|
-| 1 | `wip/facilities` | Hallen, Inventar, Schlüssel | Browser-Test war rot, Währungswechsel fehlt |
-| 2 | `wip/qualifications` | Lizenzen, Führungszeugnis | **WIP:** Oberfläche nie gebaut, zwei unbekannte Testfehler |
+| 1 | `wip/qualifications` | Lizenzen, Führungszeugnis | **WIP:** Oberfläche nie gebaut, zwei unbekannte Testfehler |
 
 Die Reihenfolge ist ein Vorschlag: das Fertigste zuerst. **Jedes Modul braucht beim Zusammenführen** einen Absatz in
 `backend/app/privacy/texts.py` (Sie, Du, Englisch; nur was das Modul wirklich speichert), Zeilen zur Speicherdauer dort und
@@ -47,11 +47,6 @@ einen Eintrag in `MARK` (`tests/test_privacy.py`); seine Seiten gehören in `ADM
 4. Ins Hauptzweig-Ende einreihen (`git merge --ff-only`), pushen. GitHub baut dann das Image `:v1`.
 
 ## Je Zweig: was fehlt
-
-**`wip/facilities`**: `npx playwright test -g "halls"`; Währungswechsel für Werte und Pfand
-(`settings.on_currency_change`, Vorbild `competitions/core.py`) mit Test; alle Seiten einmal bei 390 px und am Rechner
-ansehen. Offen: Schulferien mitliefern? Blockiert ein nicht zurückgegebener Schlüssel auch das Archivieren? Erinnerungen
-ohne Recht „Nachrichten“? Erinnerung bei Ausleihen an Gruppen? Grenzen für Anfragen (20 offene, 180 Tage)?
 
 **`wip/qualifications`**: zuerst `uv run pytest tests/test_registry.py tests/test_demo.py tests/test_basics.py
 tests/test_qualifications.py` (zwei unbekannte Fehler, am ehesten der Demo-Test), dann `npx vue-tsc -b` (vermutlich fehlt
@@ -95,6 +90,10 @@ Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md`
   Protokoll nie mehr änderbar; (g) Regeln stehen ab dem Eröffnen fest, die weiteren Punkte A ff. der Durchsicht;
   (h) wer gewählt ist, steht im weiteren Wahlgang nicht mehr zur Wahl. Nicht gebaut: Online-Abstimmung, Stimmzettel,
   Satzung als Dokument, Vereinsregister-Anmeldung.
+- **Hallen und Inventar:** (a) Schulferien mitliefern? (b) Ein nicht zurückgegebener Schlüssel verhindert nur das
+  endgültige Löschen, nicht das Archivieren; so lassen? (c) Erinnerungen auch ohne Recht „Nachrichten“? (d) Erinnerung
+  bei Ausleihen an Gruppen? (e) Grenzen für Anfragen (20 offene, 180 Tage)? (f) Daten externer Mieter werden nach der
+  Aufbewahrungsfrist des Archivs automatisch gelöscht.
 
 ## Danach
 

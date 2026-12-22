@@ -82,6 +82,11 @@ def load_commands() -> None:
     from .donations import admin as _don_admin  # noqa: F401
     from .donations import bank as _don_bank  # noqa: F401
     from .donations import receipts as _don_receipts  # noqa: F401
+    from .facilities import admin as _fac_admin  # noqa: F401
+    from .facilities import coach as _fac_coach  # noqa: F401
+    from .facilities import inventory as _fac_inventory  # noqa: F401
+    from .facilities import keys as _fac_keys  # noqa: F401
+    from .facilities import public as _fac_public  # noqa: F401
     from .homepage import admin as _hp_admin  # noqa: F401
     from .homepage import coach as _hp_coach  # noqa: F401
     from .homepage import design as _hp_design  # noqa: F401

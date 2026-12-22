@@ -344,6 +344,26 @@ def _assembly(f: Facts, a: Answers, lang: str) -> str:
               "attendance list." + website)
 
 
+def _facilities(f: Facts, a: Answers, lang: str) -> str:
+    website = _l(lang,
+                 " Auf unserer Website steht höchstens, wann eine Halle belegt ist, ohne Namen.",
+                 " Our website shows at most when a hall is occupied, without names.") \
+        if f.modules.get("homepage") else ""
+    return _l(lang,
+              "**Hallen und Inventar.** Für die Belegung der Hallen und Plätze verarbeiten wir Buchungen, bei externen "
+              "Mietern Name, Kontaktdaten und Notizen, und Anfragen der Übungsleiter (Art. 6 Abs. 1 lit. b DSGVO). Bei "
+              "Leihgaben und Schlüsseln speichern wir, wer was von wann bis wann hat, Schäden und Verlust, das Pfand "
+              "und die Unterschriften bei Ausgabe und Rückgabe eines Schlüssels; an die Rückgabe erinnern wir, soweit "
+              "eingerichtet, per E-Mail. Zweck ist es, unser Eigentum und fremde Hallen ordentlich zu verwalten "
+              "(Art. 6 Abs. 1 lit. b und f DSGVO; das ist auch unser berechtigtes Interesse)." + website,
+              "**Halls and inventory.** For the occupancy of halls and pitches we process bookings, for external "
+              "renters name, contact details and notes, and requests of the coaches (Art. 6(1)(b) GDPR). Of items lent "
+              "and keys we store who has what from when to when, damage and loss, the deposit and the signatures when "
+              "a key is handed out and returned; where set up, we send reminders by e-mail to return them. The purpose "
+              "is taking proper care of our property and of halls that belong to others (Art. 6(1)(b) and (f) GDPR; "
+              "this is also our legitimate interest)." + website)
+
+
 ModuleText = Callable[[Facts, Answers, str], str]
 MODULE_TEXTS: dict[str, ModuleText] = {
     "fees": _fees,
@@ -361,6 +381,7 @@ MODULE_TEXTS: dict[str, ModuleText] = {
     "workhours": _workhours,
     "honours": _honours,
     "assembly": _assembly,
+    "facilities": _facilities,
 }
 
 
@@ -446,7 +467,7 @@ def _online(f: Facts, lang: str) -> str:
     FeedbackView.vue)."""
     on = f.modules
     # what the coach's personal link opens (coachlinks.py)
-    coach = any(on.get(m) for m in ("attendance", "homepage", "competitions", "training", "workhours"))
+    coach = any(on.get(m) for m in ("attendance", "homepage", "competitions", "training", "workhours", "facilities"))
     pages = [_l(lang, "diese Erklärung", "this notice"),
              _l(lang, "Seiten persönlicher Links", "pages of personal links")]
     if on.get("portal"):
@@ -617,6 +638,16 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
                       "Minutes, attendance lists, motions, elections and terms of office: permanently as records of "
                       "the association, with names also when the person is deleted otherwise. Records of invitations "
                       "are deleted with the member."))
+    if on.get("facilities"):
+        out.append(_l(lang,
+                      "Leihgaben und Schlüssel: mit Namen, bis das Mitglied gelöscht wird; danach ohne Namen, "
+                      "Unterschriften und Notizen. Name, Kontakt und Notizen externer Mieter: bis "
+                      f"{f.retention_years} Jahre nach Ende des Kalenderjahres der Buchung vergangen sind; dann werden "
+                      "sie automatisch gelöscht.",
+                      "Items lent and keys: with names until the member is deleted; after that without names, "
+                      "signatures and notes. Name, contact and notes of external renters: until "
+                      f"{f.retention_years} years after the end of the calendar year of the booking; then they are "
+                      "deleted automatically."))
     if f.modules.get("portal"):
         out.append(_l(lang, f"Nicht angenommene Aufnahmeanträge: {f.signup_keep_days} Tage.",
                       f"Applications not accepted: {f.signup_keep_days} days."))

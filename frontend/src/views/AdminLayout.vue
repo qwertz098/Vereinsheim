@@ -11,6 +11,7 @@ import WbIcon from "../components/WbIcon.vue";
 import { demo } from "../demo";
 import { loadModules, modules } from "../modules";
 import { loadFeeNotices, waitingDrafts } from "../notices";
+import { facilityNotices, loadFacilityNotices } from "./facilities/notices";
 import { can, me, signOut } from "../session";
 import { shownName } from "../theme";
 
@@ -19,7 +20,9 @@ const { t, d, locale } = useI18n();
 const helpUrl = computed(() => (locale.value === "de" ? "/help/de/" : "/help/"));
 const router = useRouter();
 const wide = ref(false);
-const feeNotices = () => (can("fees") ? loadFeeNotices() : Promise.resolve());
+const feeNotices = () =>
+  Promise.all([can("fees") ? loadFeeNotices() : undefined, can("facilities") ? loadFacilityNotices() : undefined]);
+const hallsWaiting = computed(() => facilityNotices.requests + facilityNotices.overdue + facilityNotices.keys_to_collect);
 onMounted(() => void loadModules().then(feeNotices).catch(() => undefined));
 // refresh the badge on every page change (a run made, finalized or deleted elsewhere)
 const stopRefresh = router.afterEach(() => void feeNotices().catch(() => undefined));
@@ -72,6 +75,10 @@ async function logout(): Promise<void> {
         <RouterLink v-if="modules.workhours && can('workhours')" :to="{ name: 'workhours' }">{{ t("nav.workhours") }}</RouterLink>
         <RouterLink v-if="modules.honours && can('honours')" :to="{ name: 'honours' }">{{ t("nav.honours") }}</RouterLink>
         <RouterLink v-if="modules.assembly && can('assembly.minutes')" :to="{ name: 'assembly' }">{{ t("nav.assembly") }}</RouterLink>
+        <RouterLink v-if="modules.facilities && can('facilities')" :to="{ name: 'facilities' }">
+          {{ t("nav.facilities") }}
+          <span v-if="hallsWaiting" class="badge" :title="t('facilities.waiting', [hallsWaiting])">{{ hallsWaiting }}</span>
+        </RouterLink>
         <RouterLink v-if="modules.messages && can('messages')" :to="{ name: 'messages' }">{{ t("nav.messages") }}</RouterLink>
         <RouterLink v-if="modules.exports && can('statistics')" :to="{ name: 'reports' }">{{ t("nav.reports") }}</RouterLink>
         <RouterLink v-if="can('members')" :to="{ name: 'consents' }">{{ t("nav.consents") }}</RouterLink>

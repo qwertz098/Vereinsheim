@@ -21,6 +21,7 @@ export interface CoachStart {
   website: boolean;
   competitions: boolean;
   training: boolean;
+  facilities: boolean;
   groups: GroupRef[];
   back_days: number;
   own_sessions: boolean;

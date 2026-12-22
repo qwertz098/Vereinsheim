@@ -1088,3 +1088,75 @@ Found when merging (2026-12-22):
 | Several seats: who is elected already stood in the further ballot with the old votes (they counted against the others in a majority of the votes cast; left out, the seat was lost) | `test_who_is_elected_does_not_stand_in_a_further_ballot`; vitest "offers the further ballot between those tied …", "a further ballot ticked in the form …" |
 | *Take back* of an election answered "votes: Field required" | `test_who_is_elected_does_not_stand_in_a_further_ballot` |
 | A second body or office with the same name and an umlaut ("Öffentlichkeit") ended in a 500 | `test_the_same_name_with_an_umlaut_is_one_body_and_one_office` |
+
+### Halls and inventory (2026-12-21)
+
+The module's own tests are in `test_facilities.py` (pure rules without a database at the top, then through the API, the coach's link and the public site); rights, module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`, `test_decisions_about_roles_hold`: right `facilities` for the board and the role "facilities" only; `facility_booking_check` in `NOT_AUDITED`). Browser: `frontend/e2e/app.spec.ts` ("halls: …" at phone size and on the desktop, "halls on the coach's phone") and the halls' pages in the sideways-scrolling test.
+
+| Rule | Test |
+|---|---|
+| Parts overlap by the plain parts they take up (hall and third, two thirds and their third; not two thirds side by side); parts follow the hall's hours | `test_parts_overlap_by_what_they_take_up`, through the API `test_conflicts_between_parts_of_a_hall` |
+| Days of single, weekly and fortnightly bookings, windows keep the rhythm, skipped days | `test_days_of_single_weekly_and_fortnightly_bookings` |
+| Times overlap (back to back is fine, past midnight), opening hours with a break, closed weekdays, invalid hours | `test_times_and_opening_hours` |
+| Conflicts refused unless allowed; the check lists them; the occupancy marks both and shows only overlapping facilities | `test_conflicts_between_parts_of_a_hall` |
+| Trainings from the attendance plan by place text (case-insensitive) or link; the link frees other thirds; place text kept; none with attendance off; matching once | `test_trainings_come_from_the_attendance_plan_by_place_or_link`, `test_schedules_matched_once_by_their_place_text` |
+| Weekly booking across the change to summer time: same local time, UTC moves; school holidays of the club's state only close facilities marked so; left out or listed as conflicts; a day taken out | `test_recurring_booking_over_summer_time_and_school_holidays` |
+| Calendar link: escaping, folding to 75 octets, whole-day closures, a new link stops the old, stopping ends it | `test_recurring_booking_over_summer_time_and_school_holidays` |
+| Closures of a part close the hall's bookings, closures for all, outside opening hours, bad input (hours, parts of parts, spans), span limits, deleting a facility in use | `test_closures_and_opening_hours` |
+| Coach requests: own groups only, window, check, approval refused on conflict, decline with reason, approved request occupies, withdraw only own open ones, switched off by the setting | `test_coach_requests_and_their_approval` |
+| Coach link with only the halls on; attendance stays closed | `test_coach_link_with_only_the_halls_on` |
+| Website: only with the website on and facilities marked public; no titles or renters; public feed "Occupied"; other facilities 404 | `test_public_occupancy_shows_no_names` |
+| Lending: availability, default due day, one borrower, overdue, quantity not below what is lent, return with missing pieces and damage, single items damaged/repaired/lost, former members refused | `test_lending_due_overdue_and_losses` |
+| Reminders of overdue items by e-mail (needs messages), counted, nothing left after return | `test_reminders_of_items_overdue_by_e_mail` |
+| Inventory and key lists as XLSX, CSV (defused) and PDF, fetched once | `test_inventory_and_key_lists_as_files` |
+| Keys: signature required (a dot is none), typed name allowed, one holder at a time, receipt PDF with deposit, lost keys not issued until active again, unique numbers | `test_keys_issued_and_returned_with_signatures` |
+| Member leaving with a key: listed and counted, reminded by e-mail, final deletion refused while the key is out, afterwards "(deleted person)" without signatures, lendings kept | `test_member_who_leaves_with_a_key` |
+| Archived holder stays on the list to collect | `test_archived_holder_stays_on_the_list` |
+| A change of the club's currency converts item values, usual deposits (keys, setting) and the deposits of issues; same digits change nothing | `test_currency_change_converts_values_and_deposits` |
+| Amounts have one limit; one grown above it by a currency change can be saved unchanged, not raised | `test_amounts_grown_by_a_currency_change_can_be_saved_unchanged` |
+| Lists and key receipt with the club's letterhead, footer columns and page numbers | `test_lists_and_receipt_carry_the_letterhead` |
+| Reminders and errors on the coach's link in the club's form (Sie/Du) | `test_the_club_s_address_form_in_reminders_and_on_the_coach_s_link`, `test_owntexts::test_every_member_facing_text_has_both_forms_or_is_neutral` |
+| Screenshots at 390 px and desktop: the open tab is in sight, the settings do not say "Saved" on opening, days of the month stand at the left edge of their cell | `frontend/e2e/app.spec.ts` ("halls: a booking with a conflict of thirds …") |
+| A key cannot be lost before it was handed out | `test_key_lost_before_it_was_handed_out_is_refused` |
+| Module off; audit without values; every text in every language, informal German without "Sie" | `test_module_off`, `test_audit_without_values`, `test_every_text_has_every_language` |
+| Demo: hall in thirds, trainings found, match, request, overdue item, keys issued and lost | `test_demo::test_the_demo_has_halls_with_bookings_inventory_and_keys` |
+
+### Review of halls and inventory (Fable, 2026-12-22)
+
+Server tests in `test_facilities_review.py`, the forms in `frontend/src/views/facilities/forms.test.ts`, the page in `frontend/e2e/app.spec.ts` ("halls: what is there can be changed …" at phone size and on the desktop, called *halls, changing* below). Findings 20, 26 and 27 (guide and button texts), 30 and 35 (wording), 33 (public names in `homepage/ics.py`) and 34 (theme colours) are without a test of their own.
+
+| Finding | Test |
+|---|---|
+| 1, 2, 3 Changing a booking, an item, a facility in the page sends only fields the server knows | *halls, changing*; `forms.test.ts` ("sends only the fields the server knows …") |
+| 4 An emptied deposit is none, a deposit left out is the key's usual one; the receipt too | `test_4_no_deposit_is_not_the_usual_deposit`, *halls, changing* |
+| 5 The calendar link leads to the public address, without the administration's port | *halls, changing* |
+| 6 Feeds: no conflicts worked out, a stamp that does not follow the clock (304), kept for minutes; who may read is checked every time | `test_6_feeds_are_cheap_and_answer_304`, `test_6_a_feed_s_stamp_does_not_follow_the_clock` |
+| 7 A public part is occupied when its hall is, a public hall when a part switched off is; no other name | `test_7_a_public_part_is_occupied_with_its_hall`, `test_7_a_part_switched_off_still_occupies_its_public_hall` |
+| 8 Only who got an e-mail counts as reminded (items and keys) | `test_8_only_who_got_an_e_mail_counts_as_reminded` |
+| 9 The last day of a coach's request lies within the days ahead too | `test_9_a_coach_s_request_ends_within_the_window` |
+| 10 A coach's single request sends no last day; every day of a booking is shown | `forms.test.ts` |
+| 11 A part that another spans does not leave its hall | `test_11_a_part_others_span_does_not_leave_its_hall` |
+| 12 A closure is one entry (hall, all facilities, feed, website) | `test_12_a_closure_is_shown_once` |
+| 13 A new key starts with the usual deposit | `test_13_the_keys_name_the_usual_deposit`, *halls, changing* |
+| 14 Text that is no amount is refused with a message, not saved as empty | `forms.test.ts` ("tells an amount left out …"), *halls, changing* |
+| 15 A single item not given back is lost | `test_15_a_single_item_not_given_back_is_lost`, *halls, changing* |
+| 16, 17 Red buttons ask in the page; items and keys can be deleted there | *halls, changing* |
+| 18 What is declined or cancelled is not cancelled again and loses no days | `test_18_what_ended_is_not_cancelled_again` |
+| 19 Coach links on the halls' page when attendance is off | `frontend/e2e/app.spec.ts` ("halls alone: …") |
+| 21 The receipt of a lost key says so | `test_21_the_receipt_of_a_lost_key_says_so` |
+| 22 Days in the key list like in the other lists | `test_22_the_key_list_writes_days_like_the_others` |
+| 23 A facility not in use takes no new bookings, its calendar link rests | `test_23_a_facility_not_in_use_takes_no_new_bookings` |
+| 24, 25 No days ahead for lending, returning, losing; its own text for a day before the hand-out | `test_24_25_days_ahead_or_before_the_hand_out_are_refused` |
+| 28 No leading dot before the deposit | *halls, changing* |
+| 29 Two slots that meet are one conflict | `forms.test.ts` ("counts two slots …") |
+| 31 The days taken out are asked for once per list | `test_31_the_list_of_bookings_asks_once_for_the_days_taken_out` |
+| 32 A second opening window is kept and can be added | `forms.test.ts` ("keeps every opening window …"), *halls, changing* |
+| 36 The website asks once for its first week | `test_36_the_website_s_first_answer_holds_the_first_facility`, `frontend/e2e/app.spec.ts` ("halls on the website: …") |
+| 37 A withdrawn request says when | `test_37_a_withdrawn_request_says_when` |
+
+Found when merging (2026-12-22), tests in `test_facilities_review.py`:
+
+| Finding | Test |
+|---|---|
+| A key "k1" beside "K1" ended in a 500; an item's number with an umlaut was not found taken | `test_the_same_number_in_other_letters_is_refused` |
+| Name, contact and note of external renters were kept for ever (bookings are only cancelled) | `test_renters_are_forgotten_after_the_retention` |

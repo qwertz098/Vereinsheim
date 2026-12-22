@@ -1311,6 +1311,7 @@ def _merge_module_texts() -> None:
     from .coachpay.messages import MESSAGES as coachpay
     from .competitions.messages import MESSAGES as competitions
     from .donations.messages import MESSAGES as donations
+    from .facilities.messages import MESSAGES as facilities
     from .homepage.messages import MESSAGES as homepage
     from .honours.messages import MESSAGES as honours
     from .payments.messages import MESSAGES as payments
@@ -1322,7 +1323,7 @@ def _merge_module_texts() -> None:
     for code, texts in [*homepage.items(), *attendance.items(), *pettycash.items(), *payments.items(),
                         *coachpay.items(), *competitions.items(), *training.items(), *privacy.items(),
                         *donations.items(), *workhours.items(), *honours.items(),
-                        *assembly.items()]:
+                        *assembly.items(), *facilities.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts
@@ -1416,7 +1417,7 @@ MEMBER_FACING_PREFIXES = ("doc_", "pr_", "prenotice", "receipt_", "qrb_", "cp_ma
                           "mail_footer_", "mail_unsubscribe", "own_", "terms_", "voucher_", "lh_",
                           "comp_coach_", "tr_", "wh_pdf_", "wh_why_", "asm_mail_", "asm_pdf_", "asm_minutes_",
                           "asm_post_", "asm_when_", "asm_item_", "asm_kind_", "asm_count_", "asm_majority_",
-                          "asm_outcome_")
+                          "asm_outcome_", "fac_mail_", "fac_lending_mail_", "fac_key_mail_", "fac_pdf_key_")
 MEMBER_FACING_CODES = frozenset({
     "consent_required", "consent_required_member", "consent_outdated", "nothing_answered", "guardian_required",
     "link_invalid", "signature_required", "signer_required", "mandate_required", "payment_consent_required",
@@ -1426,6 +1427,9 @@ MEMBER_FACING_CODES = frozenset({
     "wh_signed_already", "wh_unknown_signup", "wh_not_family", "wh_shift_closed", "wh_shift_begun", "wh_cancel_late",
     "wh_report_off", "wh_report_day", "wh_not_lead", "wh_shift_ahead", "wh_year_closed_link", "wh_claim_note",
     "wh_report_many", "wh_not_member",
+    # what the coach's part of the halls can answer (facilities/coach.py)
+    "fac_not_own_group", "fac_request_window", "fac_too_many_requests", "fac_not_requested", "fac_no_days",
+    "fac_bad_days", "fac_too_long", "fac_repeat_needs_end", "fac_bad_times",
 })
 
 

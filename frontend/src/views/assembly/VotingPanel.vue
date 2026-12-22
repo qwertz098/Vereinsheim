@@ -76,7 +76,7 @@ const elect = (i: Item, clear = false) => {
   const body = clear ? { clear: true } : {
     no: number(b.no), abstain: number(b.abstain), invalid: number(b.invalid), new_round: b.new_round, quorum_ok: unsure.value === i.id,
     // a further ballot counts those present now, unless told otherwise
-    present_votes: b.new_round && b.present === i.present_votes ? null : optional(b.present), ballots: optional(b.ballots), 
+    present_votes: b.new_round && b.present === i.present_votes ? null : optional(b.present), ballots: optional(b.ballots),
     votes: Object.fromEntries(i.candidates.filter((c) => !seated(i, c)).map((c) => [c.id, number(b.votes[c.id])])),
   };
   return apply(i, () => api.post<Meeting>(`/assembly/items/${i.id}/election`, body));
