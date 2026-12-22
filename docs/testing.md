@@ -1694,3 +1694,18 @@ Findings of the review (Fable, 21; those without a test are texts, guide sentenc
 | 16 One query more per session | `test_pauses::test_review_16_the_list_needs_no_query_more` |
 | 21 Cases without a test | `test_pauses::test_review_21_*`, `pauses.spec.ts` "the settings of resting memberships" |
 | Second look (Fable): a long name of an honour left the card on a phone | `app.spec.ts` "anniversaries at phone size: a long name of an honour wraps inside the card" |
+
+## VPN (2026-12-22)
+
+Server tests in `test_vpn.py`, the compose file in `test_stacks.py`, the page in `frontend/e2e/vpn.spec.ts` (both play the
+container through its state file). `scripts/smoke-vpn.sh` starts the real containers, invites a device on the command
+line, connects through a real tunnel and checks what can be reached; it runs with `./ci.sh image` and before images are
+published. Not tried: the WireGuard apps on real phones, a router's port forwarding, arm64.
+
+| Behaviour | Test |
+|---|---|
+| Both ends of an invitation fit; only the server goes through the tunnel | `test_vpn::test_an_invitation_fits_the_servers_side` |
+| The private key is stored nowhere | `test_vpn::test_no_private_key_stays_behind` |
+| Blocking, a new code, a disabled or deleted account cut off | `test_vpn::test_blocking_and_letting_in_again`, `test_a_new_code_ends_the_one_before`, `test_an_access_goes_with_its_account`; real: `smoke-vpn.sh` |
+| An older backup shuts nobody out and lets nobody back in | `test_vpn::test_a_restore_keeps_this_servers_accesses`, `test_a_new_server_takes_the_backups_accesses` |
+| The club's name never leads past the VPN (also not by IPv6); other containers and networks stay closed | `smoke-vpn.sh` |

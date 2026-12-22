@@ -217,6 +217,11 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   through a group that Docs' administrators gave the right (`client.let_groups_read`). After a restore the link is paused
   (`core.after_restore`). `compose.docs.yaml` is the shared network; the value of `VH_UNTRUSTED_NETS` there and in
   `compose.mail.yaml` stays the same line.
+- **VPN:** `backend/app/vpn/` (optional, no module; tag "vpn", board only; table `vpn_device`, a migration of its own),
+  `vpn/` the container (WireGuard, CoreDNS, nftables), `compose.vpn.yaml`. The app writes `/vpn/config/wg0.conf`, the container
+  applies it and answers in `/vpn/state/status`; they share no network. The file follows every committed change of
+  `VpnDevice` and `AdminUser` made through the ORM (`core._note_change`); a bulk UPDATE needs `core.try_apply()`. Private keys
+  are only in the answer, never stored or logged. `scripts/smoke-vpn.sh` tries it with a real tunnel (`./ci.sh image`, image.yml).
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
   `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests). A changed mandate or creditor: `app/amendments.py`
   (`member.prev_*`: what the bank last saw; carried by the next final run; a new mandate is the member's explicit choice).
@@ -267,4 +272,4 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   findings to tests. CI runs by hand only, with two exceptions: published releases
   build the desktop installers (`desktop.yml`, Kristian, 2026-12-22), and (Kristian, 2026-12-21) `.github/workflows/image.yml`
   runs `./ci.sh` on every push to `claude/v1` and `main` and then publishes `ghcr.io/qwertz098/vereinsheim-app`
-  (amd64 and arm64, after a smoke start of the amd64 image; tags `v1`, `latest`, `branch-<name>`, `sha-<commit>`).
+  and `vereinsheim-vpn` (amd64 and arm64, after a smoke start of the amd64 images; tags `v1`, `latest`, `branch-<name>`, `sha-<commit>`).

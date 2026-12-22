@@ -41,11 +41,13 @@ def test_nobody_takes_caddys_fixed_address(name):
 
 def test_the_networks_do_not_collide():
     """The club's stack with its mail server and a demo run on one machine."""
-    nets = [ipaddress.ip_network(cfg["subnet"]) for name in (*STACKS, "compose.mail.yaml", "compose.docs.yaml")
+    nets = [ipaddress.ip_network(cfg["subnet"])
+            for name in (*STACKS, "compose.mail.yaml", "compose.docs.yaml", "compose.vpn.yaml")
             for cfg in networks(name).values()]
-    assert len(nets) == 4
+    assert len(nets) == 5
     assert not any(a.overlaps(b) for i, a in enumerate(nets) for b in nets[i + 1:])
-    for key, file, net in (("VH_MAIL_NET", "compose.mail.yaml", "mail"), ("VH_DOCS_NET", "compose.docs.yaml", "docs")):
+    for key, file, net in (("VH_MAIL_NET", "compose.mail.yaml", "mail"), ("VH_DOCS_NET", "compose.docs.yaml", "docs"),
+                           ("VH_VPN_NET", "compose.vpn.yaml", "vpn")):
         assert f"{key}={str(networks(file)[net]['subnet']).removesuffix('.0/24')}" in \
             (ROOT / ".env.example").read_text()
 
@@ -72,18 +74,38 @@ def test_caddy_reaches_the_app_through_the_edge_network_only():
 
 
 def test_every_container_is_hardened():
-    for name in (*STACKS, "compose.mail.yaml"):
+    for name in (*STACKS, "compose.mail.yaml", "compose.vpn.yaml"):
         for service, cfg in compose(name)["services"].items():
             if "image" not in cfg:
                 continue  # additions to a service of compose.yaml
             assert cfg["cap_drop"] == ["ALL"], (name, service)
             assert cfg["read_only"] is True and cfg["tmpfs"], (name, service)
             assert "no-new-privileges:true" in cfg["security_opt"], (name, service)
-            assert set(cfg.get("cap_add", [])) <= {"NET_BIND_SERVICE"}, (name, service)
+            # the VPN's container makes a tunnel in its own network and runs its name server as "nobody"
+            allowed = {"NET_ADMIN", "SETUID", "SETGID"} if service == "vpn" else {"NET_BIND_SERVICE"}
+            assert set(cfg.get("cap_add", [])) <= allowed, (name, service)
             if service != "caddy":
                 assert cfg["mem_limit"], (name, service)
     # Stalwart's program file carries this capability: without it the container does not start
     assert compose("compose.mail.yaml")["services"]["mail"]["cap_add"] == ["NET_BIND_SERVICE"]
+
+
+def test_the_vpn_reaches_caddy_only():
+    """Its container shares a network with Caddy (at the fixed address its rules name) and none with the app; the app
+    writes who may connect, the container cannot change it. Both images make the shared folder alike."""
+    vpn = compose("compose.vpn.yaml")
+    service = vpn["services"]["vpn"]
+    assert list(service["networks"]) == ["vpn"] and "networks" not in vpn["services"]["app"]
+    caddy = vpn["services"]["caddy"]["networks"]["vpn"]["ipv4_address"]
+    assert service["environment"]["VH_VPN_CADDY"] == caddy
+    net = networks("compose.vpn.yaml")["vpn"]
+    assert ipaddress.ip_address(caddy) not in ipaddress.ip_network(net["ip_range"])
+    assert "vpn-config:/vpn/config:ro" in service["volumes"]
+    assert "vpn-state:/vpn/state:ro" in vpn["services"]["app"]["volumes"]
+    assert [p.rsplit("/", 1)[1] for p in service["ports"]] == ["udp"]
+    for name, owner in (("Dockerfile", "vereinsheim:0"), ("vpn/Dockerfile", "10001:0")):
+        assert f"chown {owner} /vpn/config && chmod 2750 /vpn/config" in (ROOT / name).read_text(), name
+    assert "--uid 10001" in (ROOT / "Dockerfile").read_text()
 
 
 def test_the_demos_caddy_does_not_get_the_key():

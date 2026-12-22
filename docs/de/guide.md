@@ -589,6 +589,24 @@ Jede verschlüsselte Datei ist ein [Fernet](https://cryptography.io/en/latest/fe
 
 **Datenschutzerklärung:** Ist Docs verbunden, nennt die erzeugte Erklärung die Ablage und die Arten. Bitte eine neue Fassung veröffentlichen. Läuft Docs bei einem Anbieter und nicht auf dem eigenen Server des Vereins, den Anbieter bei den weiteren Empfängern nennen.
 
+### VPN
+
+*Einstellungen › VPN* (nur Vorstand) lässt Leute die Verwaltung von überall erreichen. Wegen der Bankdaten lässt sie sich aus dem Internet nicht öffnen; das VPN ist der geschlossene Weg dorthin für alle, die du einlädst. Wer den Server betreut, schaltet es einmal ein ([VPN](../ops/vpn.md) unter Betrieb). Die Desktop-App braucht es nicht.
+
+**Jemanden einladen:**
+
+1. Konto wählen, das Gerät benennen („Annas Handy“), *QR-Code erstellen*. Das Konto muss es schon geben (*Einstellungen › Verwaltungsnutzer*).
+2. Auf dem Handy: die kostenlose App **WireGuard** installieren, auf „+“ tippen, den QR-Code wählen, scannen, die Verbindung einschalten.
+3. Die Adresse der Verwaltung im Browser öffnen und wie gewohnt anmelden. Die Seite sagt *Verbunden*, sobald das Handy das VPN erreicht hat.
+
+Für einen Rechner gibt *Als Datei speichern* dasselbe als Datei für WireGuard unter Windows, macOS oder Linux. Die Datei nach dem Importieren löschen.
+
+**Ein Code je Gerät,** nur einmal gezeigt und nirgends gespeichert. Wer ihn hat, kommt ins VPN, aber noch in kein Konto: Anmelden muss man sich trotzdem. Lass die Person ihn deshalb von deinem Bildschirm scannen und verschicke kein Foto davon. Ging er verloren oder gibt es ein neues Handy, erstellt *Neuer QR-Code* einen anderen, und der alte gilt nicht mehr.
+
+**Sperren.** *Sperren* trennt das Gerät nach wenigen Sekunden, zum Beispiel, wenn ein Handy verloren ging; *Wieder zulassen* nimmt das zurück, mit demselben QR-Code. *Löschen* ist endgültig. Ein deaktiviertes Konto nimmt seine Zugänge mit, ein gelöschtes auch. Sperrst du den Zugang, über den du gerade verbunden bist, verlierst du selbst die Verbindung.
+
+**Gut zu wissen:** Das VPN darf eingeschaltet bleiben: Nur Vereinsheim geht hindurch, alles andere auf dem Handy nimmt seinen gewohnten Weg. Die Liste zeigt nur dem Vorstand, wann jedes Gerät zuletzt verbunden war; was jemand tut, wird dort nicht festgehalten.
+
 ### Mein Konto
 
 Dein Name, deine E-Mail, deine Sprache und dein Passwort (zum Ändern wird das aktuelle gebraucht, das neue zweimal). Ein neues Passwort meldet dich auf deinen anderen Geräten ab.

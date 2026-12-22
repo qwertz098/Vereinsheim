@@ -34,6 +34,7 @@ from .pettycash import schema as pettycash_schema
 from .privacy import schema as privacy_schema
 from .qualifications import schema as qualifications_schema
 from .training import schema as training_schema
+from .vpn import schema as vpn_schema
 from .workhours import schema as workhours_schema
 
 V1 = """
@@ -467,7 +468,8 @@ MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pett
                          + donations_schema.SQL + workhours_schema.SQL + honours_schema.SQL
                          + assembly_schema.SQL + facilities_schema.SQL + qualifications_schema.SQL
                          + guides_schema.SQL
-                         + memberarea_schema.SQL + badges_schema.SQL + docslink_schema.SQL]
+                         + memberarea_schema.SQL + badges_schema.SQL + docslink_schema.SQL,
+                         vpn_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:

@@ -39,7 +39,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends openssh-client \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --home /data vereinsheim \
- && mkdir -p /data && chown vereinsheim /data
+ && mkdir -p /data && chown vereinsheim /data \
+ # shared with the VPN's container (compose.vpn.yaml): written by this user, read there by the folder's group (0)
+ && mkdir -p /vpn/config /vpn/state && chown vereinsheim:0 /vpn/config && chmod 2750 /vpn/config
 COPY --from=build /opt/venv /opt/venv
 COPY LICENSE /usr/share/doc/vereinsheim/
 COPY backend/app /app/app

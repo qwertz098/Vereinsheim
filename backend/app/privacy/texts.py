@@ -632,6 +632,12 @@ def _core(f: Facts, a: Answers, lang: str) -> list[str]:
                  "be reached only from the club's network or through a VPN; everyone works with their own account and "
                  f"role, changes are logged without their contents, {sealed_en} are stored encrypted "
                  f"(Art. 32 GDPR).{backups}{pushed}")
+    if f.vpn:
+        hosting += _l(lang,
+                      " Für das VPN speichern wir je Zugang die Person, den Namen des Geräts, seinen öffentlichen "
+                      "Schlüssel und den Zeitpunkt der letzten Verbindung, bis der Zugang gelöscht wird.",
+                      " For the VPN we store per access the person, the device's name, its public key and the time of "
+                      "the last connection, until the access is deleted.")
     archive = [_docs(f, lang)] if f.docs_kinds else []
     return [members, consent, hosting, *archive, _online(f, lang)]
 

@@ -48,6 +48,9 @@ Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Ze
 
 ## Noch nie getestet
 
+- Das VPN mit der WireGuard-App auf echten Handys und einem Router mit Portweiterleitung (der Tunnel selbst ist mit echten
+  Containern geprüft, `scripts/smoke-vpn.sh`).
+
 - Die drei Stacks (Caddy 2, Stalwart 1.3.2) liefen am 2026-12-22 mit echten Containern, auch das Update einer
   Installation des älteren Stands und alle Browser-Tests gegen den Container durch Caddy (Entscheidungen,
   `tests/test_stacks.py`). Offen bleibt, was das Internet oder andere Rechner braucht: Zertifikate von Let's Encrypt (Caddy

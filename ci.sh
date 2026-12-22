@@ -3,7 +3,7 @@
 #   ./ci.sh          backend, docs, frontend and the browser tests (e2e)
 #   ./ci.sh e2e      only the browser tests (builds the web app first)
 #   ./ci.sh update   raise every dependency to its newest version, then run everything
-#   ./ci.sh image    everything, then build the image and check it (starts, health, no compiler inside)
+#   ./ci.sh image    everything, then build the images and check them (starts, health, no compiler inside; the VPN)
 # The browser tests use the installed Google Chrome (E2E_CHROME names another one); about 20 s.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -77,6 +77,9 @@ if [[ "${1:-}" == "image" ]]; then
   echo "== image"
   docker build --pull -t vereinsheim-ci .
   scripts/smoke-image.sh vereinsheim-ci
+  docker tag vereinsheim-ci local/vereinsheim-app:latest
+  docker build --pull -t local/vereinsheim-vpn:latest vpn
+  scripts/smoke-vpn.sh
 fi
 
 echo "== newest versions?"   # only a note: a release of today must not block a push

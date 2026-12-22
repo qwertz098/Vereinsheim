@@ -589,6 +589,24 @@ Each encrypted file is a [Fernet](https://cryptography.io/en/latest/fernet/) tok
 
 **Privacy notice:** once connected, the generated notice names the archive and the kinds. Publish a new version. If Docs runs at a provider and not on the club's own server, name the provider under the other recipients.
 
+### VPN
+
+*Settings › VPN* (board only) lets people reach the administration from anywhere. Because of the bank data it cannot be opened from the internet; the VPN is the closed way there for those you invite. Whoever looks after the server switches it on once ([VPN](../ops/vpn.md) under Operations). The desktop app does not need it.
+
+**Inviting someone:**
+
+1. Choose the account, name the device (“Anna's phone”), *Make QR code*. The account must exist already (*Settings › Administrators*).
+2. On the phone: install the free app **WireGuard**, tap “+”, choose the QR code, scan it, switch the connection on.
+3. Open the administration's address in the browser and sign in as usual. The page says *Connected* as soon as the phone has reached the VPN.
+
+For a computer, *Save as file* gives the same as a file for WireGuard on Windows, macOS or Linux. Delete the file after importing it.
+
+**One code per device,** shown only once and stored nowhere. Whoever has it gets into the VPN, though not into an account: signing in is still needed. So let the person scan it from your screen and send no photo of it. If it got lost, or there is a new phone, *New QR code* makes another and the old one stops working.
+
+**Blocking.** *Block* cuts the device off within seconds, for example when a phone is lost; *Let in again* takes that back, with the same QR code. *Delete* is for good. An account that is disabled takes its accesses along, a deleted one too. If you block the access you are using at that moment, you lose the connection yourself.
+
+**Good to know:** the VPN can stay switched on: only Vereinsheim goes through it, everything else on the phone takes its usual way. The list shows when each device last connected, for the board only; what somebody does is not recorded there.
+
 ### My account
 
 Your name, e-mail and language, and your password (the current one is needed to set a new one; the new one twice). A new password signs you out on your other devices.

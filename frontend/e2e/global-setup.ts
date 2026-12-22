@@ -3,7 +3,7 @@
 // in E2E_URL (workers inherit the environment set here).
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -27,6 +27,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   if (!existsSync(join(dist, "index.html"))) throw new Error("frontend/dist is missing: run `npm run build` first");
   const port = await freePort();
   const data = mkdtempSync(join(tmpdir(), "vh-e2e-"));
+  const vpn = join(data, "vpn"); // the volumes shared with the VPN's container, which vpn.spec.ts plays
+  for (const name of ["config", "state"]) mkdirSync(join(vpn, name), { recursive: true });
+  process.env.E2E_VPN_DIR = vpn;
   const server = spawn(
     "uv",
     ["run", "--frozen", "uvicorn", "app.main:create_app", "--factory", "--host", "127.0.0.1", "--port", String(port)],
@@ -41,6 +44,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
         VH_ADMIN_PASSWORD: ADMIN.password,
         VH_WEB_DIR: dist,
         VH_MAIL_WORKER: "0",
+        VH_VPN_DIR: vpn,
+        VH_VPN_ENDPOINT: "verein.example.org:51820",
+        VH_ADMIN_URL: "https://verein.example.org:8443/admin",
         VH_PUBLIC_URL: "http://127.0.0.1", // links in e-mails need it; no port, as the app makes the address by itself
       },
       stdio: ["ignore", "pipe", "pipe"],
