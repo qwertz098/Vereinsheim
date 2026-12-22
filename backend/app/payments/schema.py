@@ -89,7 +89,7 @@ CREATE TABLE payment_reminder (
     level INTEGER NOT NULL CHECK (level IN (1, 2)),
     due_on TEXT NOT NULL,
     open_cents INTEGER NOT NULL,
-    way TEXT NOT NULL CHECK (way IN ('print', 'email')),
+    way TEXT NOT NULL CHECK (way IN ('print', 'email', 'whatsapp')),
     message_id INTEGER REFERENCES message(id) ON DELETE SET NULL,
     file_id INTEGER REFERENCES payment_file(id) ON DELETE SET NULL,
     actor TEXT NOT NULL DEFAULT '',

@@ -3,8 +3,9 @@ pre-notification of debits whose amount changed, and the background files (remin
 
 A reminder is the payment request of the claim (payrequests.py) titled "Reminder" or "Second reminder", asking for
 what is still open by a new day; by e-mail it goes through the messages' outbox as kind "duty" (obligatory: opting
-out of information does not stop it), each recipient with their own amount, reference and PDF. A reminder counts
-(level, date) only once it went out: the e-mail was sent, or the PDF to print was fetched. Level 2 follows a level 1
+out of information does not stop it), each recipient with their own amount, reference and PDF; by WhatsApp likewise as
+a text without the PDF. A reminder counts (level, date) only once it went out: the e-mail or WhatsApp message was sent
+(from one's own phone: ticked off), or the PDF to print was fetched. Level 2 follows a level 1
 that went out. Files made in the background are fetched once by who asked, at the latest within an hour.
 """
 
@@ -25,7 +26,7 @@ from ..feeruns import MODULE, fee_settings
 from ..i18n import LANGUAGES
 from ..i18n import message as text_of
 from ..models import AdminUser, FeeItem, FeeRun, Job, Member, Message, MessageRecipient, StoredFile, utcnow
-from ..payrequests import build, document, letterhead, positions, postal_address
+from ..payrequests import add_recipients, build, check_way, document, letterhead, positions, postal_address
 from ..schemas import In, Out
 from . import core
 from .claims import changed_debits
@@ -150,27 +151,25 @@ def _check_owed(state: core.ClaimState) -> None:
 class RemindIn(In):
     item_ids: Annotated[list[int], Field(min_length=1, max_length=2000)]
     level: Level = 1
-    way: Literal["email", "print"] = "email"
+    way: Literal["email", "whatsapp", "print"] = "email"
     due_on: date | None = None  # default: today + reminder_days of the settings
 
 
 class RemindOut(Out):
     reminded: int  # claims a reminder is on its way for
     without_email: int  # e-mail: payers nobody can be reached for (print theirs)
-    message_id: int | None  # e-mail: follow it under Messages › Sent
+    skipped_waiting: int  # left out: a reminder of this level waits to go out already, or is listed to send by hand
+    without_whatsapp: int  # WhatsApp: payers nobody can be reached for
+    message_id: int | None  # e-mail and WhatsApp: follow it under Messages › Sent
     job_id: int | None  # print: follow the job, then fetch the file (payment_file_get with its target_id)
-
-
-def _may_send(ctx: Context) -> bool:
-    from .. import roles
-
-    return ctx.rights is None or roles.allows(ctx.rights, "messages")
 
 
 @command("payment_remind", "Remind payers of owed claims (dunning level 1 or 2; level 2 only after a level 1 went "
          "out): by e-mail in the background (kind \"duty\", the PDF attached; needs the module Messages with a mail "
-         "server and the right to send messages), or as one PDF to print (in the background). A reminder counts once "
-         "it went out: the e-mail sent, the PDF fetched.", input=RemindIn, output=RemindOut, method="POST",
+         "server and the right to send messages), by WhatsApp as a text to those who agreed to it (over the club's "
+         "number, else listed in the message to send from one's own phone), or as one PDF to print (in the "
+         "background). A reminder counts once it went out: the message sent (by hand: ticked off), the PDF "
+         "fetched.", input=RemindIn, output=RemindOut, method="POST",
          path="/payments/reminders", tag=TAG)
 def payment_remind(ctx: Context, p: RemindIn) -> RemindOut:
     modules.require(ctx, MODULE)
@@ -189,46 +188,34 @@ def payment_remind(ctx: Context, p: RemindIn) -> RemindOut:
     due = p.due_on or today() + timedelta(days=core.payment_settings(s).reminder_days)
     if due < today():
         raise CommandError("due_date_past", 400, today().isoformat())
+    waiting = _on_its_way(s, ids, p.level) if p.way != "print" else set()
+    states = [st for st in states if st.item.id not in waiting]
+    if not states:
+        raise CommandError("reminder_waiting", 409)
     message_id = job_id = None
     without = 0
-    if p.way == "email":
-        if not _may_send(ctx):
-            raise CommandError("forbidden", 403)
-        cfg = messages.sending_settings(s)
-        if not modules.enabled(s).get("messages") or not messages.email_ready(cfg):
-            raise CommandError("requests_need_messages", 409)
+    if p.way != "print":
+        cfg = check_way(s, ctx, p.way)
         head = letterhead(s)
         periods = sorted({period_text(st.run, ctx.lang) for st in states})
         period = periods[0] if len(periods) == 1 else text_of("reminder_periods", ctx.lang, len(periods))
         m = Message(created_by=ctx.actor, audience_kind="members",
                     **messages.named((st.item.payer_member_id, st.item.payer_name) for st in states),
-                    channels="email", subject=text_of(f"pr_mail_subject_reminder{p.level}", ctx.lang, head.short,
+                    channels=p.way, whatsapp_mode=cfg.whatsapp_mode if p.way == "whatsapp" else "",
+                    subject=text_of(f"pr_mail_subject_reminder{p.level}", ctx.lang, head.short,
                                                       period),
-                    body=text_of("reminder_mail_body", ctx.lang, p.level, len(states)), reply_to=cfg.reply_to,
-                    lang=ctx.lang, kind="duty", route="email", reminder_level=p.level)
+                    body=text_of("reminder_mail_body" if p.way == "email" else "reminder_whatsapp_body",
+                                 ctx.lang, p.level, len(states)), reply_to=cfg.reply_to,
+                    lang=ctx.lang, kind="duty", route=p.way, reminder_level=p.level)
         s.add(m)
         s.flush()
-        emails = 0
         for st in states:
-            people, _ = messages.resolve(s, messages.Audience(kind="members", ids=[st.item.payer_member_id or 0]),
-                                         "email", "duty", ctx.lang)
-            people = [x for x in people if x.email]
-            if not people:
+            if not add_recipients(s, m, st.item, p.way, ctx.lang):
                 without += 1
                 continue
-            seen: set[str] = set()
-            for x in people:
-                if x.email.lower() in seen:
-                    continue
-                seen.add(x.email.lower())
-                s.add(MessageRecipient(message_id=m.id, member_id=x.member_id, contact_id=x.contact_id, name=x.name,
-                                       channel="email", address=x.email, lang=x.lang, status="pending",
-                                       people=json.dumps([x.key]), as_member=x.contact_id is None,
-                                       about=", ".join(x.about) if x.contact_id else "", fee_item_id=st.item.id))
-                emails += 1
             s.add(PaymentReminder(item_id=st.item.id, level=p.level, due_on=due.isoformat(),
-                                  open_cents=st.open_cents, way="email", message_id=m.id, actor=ctx.actor))
-        if not emails:
+                                  open_cents=st.open_cents, way=p.way, message_id=m.id, actor=ctx.actor))
+        if without == len(states):
             raise CommandError("no_recipients", 400)
         s.flush()
         messages.start_job(ctx, m)
@@ -242,14 +229,46 @@ def payment_remind(ctx: Context, p: RemindIn) -> RemindOut:
             s.add(PaymentReminder(item_id=st.item.id, level=p.level, due_on=due.isoformat(),
                                   open_cents=st.open_cents, way="print", file_id=row.id, actor=ctx.actor))
         job_id = worker.create(ctx, "payment_reminders", row.id, len(ids)).id
-    return RemindOut(reminded=len(states) - without, without_email=without, message_id=message_id, job_id=job_id)
+    return RemindOut(reminded=len(states) - without, without_email=without if p.way == "email" else 0,
+                     skipped_waiting=len(waiting),
+                     without_whatsapp=without if p.way == "whatsapp" else 0, message_id=message_id, job_id=job_id)
 
 
 def reminder_sent(s: Session, message_id: int, item_id: int) -> None:
-    """An e-mail of a reminder went out (messages.py): the reminder counts from now."""
+    """An e-mail or WhatsApp message of a reminder went out (messages.py): the reminder counts from now."""
     s.execute(update(PaymentReminder).where(PaymentReminder.message_id == message_id,
                                             PaymentReminder.item_id == item_id, PaymentReminder.sent_at.is_(None))
               .values(sent_at=utcnow()))
+
+
+def reminded_again(s: Session, message_id: int, item_id: int) -> bool:
+    """Whether a higher reminder than the one of this message went out or still waits to (one whose message was deleted
+    unsent does not count)."""
+    mine = select(PaymentReminder.level).where(PaymentReminder.message_id == message_id,
+                                               PaymentReminder.item_id == item_id).scalar_subquery()
+    return s.scalar(select(PaymentReminder.id).where(PaymentReminder.item_id == item_id,
+                                                     PaymentReminder.level > mine,
+                                                     PaymentReminder.sent_at.is_not(None)
+                                                     | PaymentReminder.message_id.is_not(None)
+                                                     | PaymentReminder.file_id.is_not(None)).limit(1)) is not None
+
+
+def _on_its_way(s: Session, ids: list[int], level: int) -> set[int]:
+    """The claims with a reminder of this level waiting to go out, or listed to send by hand, as long as the person
+    may still get it."""
+    rows = s.scalars(select(MessageRecipient).join(Message).where(
+        MessageRecipient.fee_item_id.in_(ids), Message.reminder_level == level,
+        MessageRecipient.status.in_(("pending", "sending", "open", "opened"))))
+    return {r.fee_item_id for r in rows if r.fee_item_id is not None and not messages.still_reaches(s, r, "duty")}
+
+
+def reminder_unsent(s: Session, message_id: int, item_id: int) -> None:
+    """The tick of a reminder sent by hand was taken back: unless somebody else got it, it does not count."""
+    if s.scalar(select(MessageRecipient.id).where(
+            MessageRecipient.message_id == message_id, MessageRecipient.fee_item_id == item_id,
+            MessageRecipient.status.in_(("sent", "demo", "done"))).limit(1)) is None:
+        s.execute(update(PaymentReminder).where(PaymentReminder.message_id == message_id,
+                                                PaymentReminder.item_id == item_id).values(sent_at=None))
 
 
 def _progress(job_id: int, done: int) -> None:
