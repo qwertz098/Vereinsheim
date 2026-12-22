@@ -151,6 +151,13 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   received, accepted), `consents.py` (requests by hand and by the daily round `ask_about_new_texts`), `cancellation.py`.
   Register a kind with `automails.register` (its switch, builder, reason not to send); `send_left` sends at every start
   and night what a job left. Links are made when the e-mail goes out. What is written to somebody who is no member goes with the sign-up (`forget`).
+- **Guided procedures:** `backend/app/guides/` (always there, no module; tables in `schema.py`, appended to migration 1; tag
+  "guides", right "members", set-up and change of the board also "club"): `steps.STEPS` lists the steps of each kind with
+  their check, module and right; a step's state is computed from the data, only people, ticks and skips are stored.
+  `POST /guides/{id}/groups` changes both coaches at once. Web app `frontend/src/views/guides/`: the tools of a step
+  (`tools.ts`) are the existing pages' components (prop `embedded`) or links; texts under `guides.steps.<kind>.<step>`
+  (`title`, `text`, optional `points`, one per line). `guides.ts` keeps the way back shown by `AdminLayout.vue`. A new
+  module that a new coach or board has to think of gets a step here.
 - **Members' area:** module "memberarea" (off by default) in `backend/app/memberarea/` (tables `ma_*` in `schema.py`,
   appended to migration 1; pure rules in `rules.py`: ages, one parent behind several contacts; texts in `messages.py`;
   right "memberarea": board and membership). Members and guardians sign in at `/my` (`signin.py`: personal link, link

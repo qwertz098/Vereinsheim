@@ -80,12 +80,12 @@ onMounted(() => run(load));
         </thead>
         <tbody>
           <tr v-for="u in users" :key="u.id" :class="{ muted: u.disabled }">
-            <td :data-label="t('settings.admins.login')">
+            <td :data-label="t('settings.admins.login')" class="long">
               {{ u.login }}
               <span v-if="u.disabled">({{ t("settings.admins.disabled") }})</span>
             </td>
             <td :data-label="t('settings.admins.name')">{{ u.name }}</td>
-            <td :data-label="t('settings.admins.email')">{{ u.email }}</td>
+            <td :data-label="t('settings.admins.email')" class="long">{{ u.email }}</td>
             <td :data-label="t('roles.title')">{{ roleNames(u.roles) }}</td>
             <td :data-label="t('settings.admins.since')" class="num">{{ d(new Date(u.created_at), "date") }}</td>
             <td>
@@ -165,6 +165,11 @@ onMounted(() => run(load));
 </template>
 
 <style scoped>
+/* addresses have no place to break: they give way in a narrow place, but not down to single letters */
+.long {
+  overflow-wrap: anywhere;
+  min-width: 13ch;
+}
 .roles {
   border: 0;
   padding: 0;

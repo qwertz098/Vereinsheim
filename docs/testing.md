@@ -887,7 +887,7 @@ Tests in `test_privacy.py`; rights (tag `privacy`, board only, in `test_decision
 |---|---|
 | Every module of `modules.MODULES` has a paragraph in both languages (a new module fails until it adds one) | `test_every_module_has_a_paragraph` |
 | A module's paragraph appears only while the module is on | `test_a_module_appears_only_when_it_is_on` |
-| With every module and answer the notice stays under the terms page's 40,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
+| With every module and answer the notice stays under the terms page's 30,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
 | Training plan: feedback is described only when the club asks for it, the coach page also with this module alone, plans without names after deleting | `test_the_training_plan_and_its_feedback` |
 | The 16 authorities match the questionnaire's states; Bavaria's private sector | `test_authorities_match_the_questionnaire` |
 | Answers are text: no link, script, heading, list or emphasis from what the board typed | `test_answers_are_text_never_markdown_or_html` |
@@ -921,7 +921,7 @@ All in `test_privacy.py`; browser: `frontend/e2e/app.spec.ts` ("privacy notice: 
 | 13 Template note and placeholders published | `test_13_published_without_the_note_and_never_with_placeholders`, `test_13_what_counts_as_a_placeholder` |
 | 14 Publishing again overwrote the earlier record | `test_14_a_version_is_published_once` |
 | 15 Version numbers used twice | `test_15_a_number_is_never_given_twice` |
-| 16 Limit: exactly 40,000 characters, hint for a draft too long | `test_versions_compare_and_publish`, `test_16_a_draft_too_long_is_reported` |
+| 16 Limit: exactly 30,000 characters, hint for a draft too long | `test_versions_compare_and_publish`, `test_16_a_draft_too_long_is_reported` |
 | 17 Unsaved answers ignored when saving a version | `frontend/e2e/app.spec.ts` |
 | 18 Facts, recipients and authorities untested | `test_18_the_other_facts_follow_their_settings`, `test_18_recipients`, `test_18_the_authority_of_each_state` |
 | 19 Host of the Git address (local paths, IPv6) | `test_19_the_host_of_the_backup_address` |
@@ -1358,6 +1358,60 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | A choice field did not open again on a second click; an error above a long form was out of sight on the phone (training plan) | `frontend/src/components/fields.test.ts` |
 | The settings of training and competitions listed internal names (warmup, league) | `frontend/src/nameList.test.ts` |
 
+### Guided procedures (2026-12-22)
+
+| What | Test |
+|---|---|
+| Step states from the data, own ticks, rights per kind and step, people, handing over groups together or not at all, retention, forgetting deleted members | `backend/tests/test_guides.py` |
+| A new coach on the phone from start to finish, a change of coach with the way back from another page, unsaved input asked about, a change of the board, ticks taken back, deleting | `frontend/e2e/guides.spec.ts` |
+| Every step of all four procedures at 360, 768 and 1280 px with long names | `frontend/e2e/guides.spec.ts` "every step of every procedure …" |
+
+### Review of the guided procedures (Fable, 2026-12-22)
+
+| Finding | Test |
+|---|---|
+| A new coach replaced the contact person a group already had | `test_guides.py` `test_a_contact_person_already_there_stays` |
+| Saving in a step threw the page into the next one, "Saved." was never seen | `guides.spec.ts` "a change of coach …" |
+| After giving up groups to nobody no successor could be added | `test_handover_to_nobody_yet_then_a_successor` |
+| Days of a handover could not be corrected; a planned end was ignored; a time as participant planned for later was dropped | `test_days_of_a_handover_are_corrected_in_the_run`, `test_handover_moves_a_planned_end_and_keeps_a_planned_time_as_participant` |
+| Two runs handed over the same group | `test_a_group_is_handed_over_in_one_run_only` |
+| Archived members stayed in the runs | `test_archived_members_leave_the_runs` |
+| Details showed keys and payments to accounts without that right; ticking steps of others is allowed on purpose | `test_details_only_for_who_may_see_them_but_everybody_ticks` |
+| Days after leaving the club; somebody who left changing to the joining side | `test_nobody_leads_or_joins_after_leaving_the_club`, `test_somebody_changing_sides_must_be_a_member` |
+| Groups led before counted as done for a new coach | `test_groups_led_before_do_not_count_for_a_new_coach` |
+| Unsaved input lost on a reload or when another form of the step was saved | `guides.spec.ts` "input not saved …", "another form's save …" |
+| The set-up opening after the first account was not tested | `guides.spec.ts` "after the first account …" |
+| Found by the long names of these tests: group names cut off or over the edge in statistics, attendance and the member list | `layout.spec.ts` "every page and tab …", `menu.spec.ts` at 1100 px |
+
+### The guided procedures played through (Sonnet, 2026-12-22)
+
+| Finding | Test |
+|---|---|
+| Contact persons and the old link were ticked before the handover; a link that opens nothing counted as open | `test_guides.py` `test_what_follows_the_handover_waits_for_it` |
+| The offices stayed open on the day of the election; a term with its last day today counted as overdue | `test_board_change_follows_offices_and_contacts` |
+| A second run showed the handover as done | `test_a_second_run_says_that_the_groups_go_elsewhere` |
+| The proof step did not look at the groups to come and did not say who enters the proof | `test_proof_step_looks_at_the_groups_to_come` |
+| Asked about input that was saved, or typed only for a test e-mail; the imprint published with gaps of the template | `guides.spec.ts` "what is saved, or typed only for a test …" |
+| The focus was lost after "Stay here" when a link had asked | `guides.spec.ts` "input not saved …" |
+| Words and dates broken apart in the accounts of the set-up | `guides.spec.ts` "every step …" (looked at in the browser) |
+
+### Second review of the guided procedures (Fable, 2026-12-22)
+
+| Finding | Test |
+|---|---|
+| "The link opens nothing any more" was said of a link that still opens payments, qualifications or shifts; the step was missing with only those modules on | `test_guides.py` `test_the_old_link_says_what_it_still_opens`, `test_the_old_link_step_is_there_with_any_module_the_link_opens` |
+| Input typed in a step was forgotten without a question after a tick or a change of the people; the back button after the question led forward; the focus was lost when a button below had asked; signing out was held up; choosing the prompt's language counted as input | `guides.spec.ts` "input not saved survives a tick …" |
+| A deleted successor could not be replaced | `test_a_successor_who_is_deleted_can_be_replaced` |
+| The proof step measured helpers by what coaches need | `test_proof_step_asks_a_helper_for_what_helpers_need` |
+| Correcting a handover showed a wrong first day, and mixed groups with different days | `guides.spec.ts` "a handover is corrected with the days …" |
+| Days changed on the member's page blocked a correction, or it did nothing | `test_days_changed_on_the_members_page_can_still_be_corrected`, `test_a_correction_keeps_a_lead_that_was_there_before` |
+| A term with its last day today was still listed as ending soon | `test_assembly.py` `test_a_term_ending_today_is_settled_and_neither_overdue_nor_ending_soon` |
+| Afterwards nothing after "participant" was not tested | `test_days_of_a_handover_are_corrected_in_the_run` |
+| "Afterwards helper" took over the end of a planned time; a participant's own end was lost by a correction | `test_afterwards_does_not_take_over_the_end_of_a_planned_time`, `test_a_correction_gives_an_earlier_time_only_the_end_it_had` |
+| A finished run with its last day ahead let a second one hand over the same group | `test_a_finished_run_with_its_last_day_ahead_keeps_the_group` |
+| A helper's groups were shown like a coach's | `test_leads_of_a_helper_say_so` |
+| Found by the full run: the list of accounts in a step was wider than the page with a long e-mail address | `guides.spec.ts` "every step …" (with such an account) |
+
 ### Members' area (2026-12-22)
 
 Backend tests in `test_memberarea.py` (pure rules at the top, then through the API as a browser), rights, module switch and public site in `test_registry.py`, the demo's sign-in in `test_demo.py`, browser tests in `frontend/e2e/memberarea.spec.ts` (phone and desktop, both address forms).
@@ -1393,6 +1447,39 @@ In `test_memberarea.py`, named after the finding. 20 and 22-33 (privacy notice, 
 | 19. The earlier person's sign-in stayed alive | `test_review_19_signing_in_as_another_ends_the_first` |
 | 21. Accounts with nothing to show stayed for ever | `test_review_21_accounts_with_nothing_to_show_go_after_a_while` |
 | 34. Deleting, expired links, attachments | `test_review_34_*` |
+| 35. Comments and names in the code | (no test) |
+
+### Second review of the members' area (Fable, 2026-12-22)
+
+The rework after the first review was reviewed again: 29 findings, tests in `test_memberarea.py` named after them (`test_second_*`).
+
+| Finding | Test |
+|---|---|
+| 1. Correcting a blocked guardian's name lifted the block and lost the password | `test_second_1_*` |
+| 2. A block went with archiving, or after 90 idle days | `test_second_2_*` |
+| 3. A son with his father's name and the family mailbox fell into the father's access | `test_second_3_*` |
+| 4. Every request read all guardian contacts of the club | `Club` filters in the database; 2000 members measured by hand |
+| 5, 18. Checks that no test noticed when taken out | `test_second_5_*`, `test_second_18_*`, `test_review_8_*` |
+| 6. A stranger used up a member's sign-in links for the day | `test_second_6_*` |
+| 7. "＠" as sign-in name | `test_second_7_*` |
+| 8, 10, 11. Try again kept a once-link's device for 90 days; the hour after a link passed with the form open; a used link hid that one is signed in | browser "a used link and an hour gone by" |
+| 9. The server's end of a short sign-in | `test_review_10_*` |
+| 12. Who asked for a link counted as invited | `test_second_12_*` |
+| 13. The account outlived the last child | `test_second_13_*` |
+| 14. One IPv6 customer locked the member out | `test_second_14_*` |
+| 15. A new link left the other's sign-in name | `test_second_15_*` |
+| 19. Links that ended piled up | `test_second_19_*` |
+| 27. The last day of a link | `test_second_27_*` |
+| 16, 17, 22, 23, 26, 28, 29. Texts, guide, privacy notice, demo | read again |
+
+A third look at these fixes found two more ways for accounts to reach somebody of the same name:
+
+| Finding | Test |
+|---|---|
+| 1. "Klein Eva" or "Dr. Eva Klein": the other parent got the account or the block | `test_third_1_*` |
+| 2. A son whose own record does not name the father of the same name and mailbox | `test_third_2_*` |
+| 5. Accounts of unrelated people of the same name | `test_third_5_*` |
+| 6. Changes no test held | `test_third_6_*` |
 
 ### Automatic e-mails (2026-12-22)
 

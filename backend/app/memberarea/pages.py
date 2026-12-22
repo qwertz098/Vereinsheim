@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from .. import demoguard, modules
 from ..auth import MIN_PASSWORD, THROTTLE, check_new_password, check_password, hash_password, network
 from ..commands import CommandError, Context, FileResult, NotFound, command
-from ..dates import today
+from ..dates import local, today
 from ..homepage import content
 from ..homepage import public as website
 from ..homepage.models import HpEvent
@@ -28,7 +28,7 @@ from .models import MaAccount, MaSession
 
 MAILS_PER_MAILBOX = 3  # sign-in links to one address within the throttle's window (15 minutes)
 ASKS_PER_ADDRESS = 20  # and asked for from one address of the internet (a club's Wi-Fi is one address)
-MAILS_PER_DAY = 20  # sign-in links to one address within 24 hours
+MAILS_PER_DAY = 20  # sign-in links to one address within 24 hours; then one an hour, so nobody can lock another out
 PEOPLE_PER_MAILBOX = 10
 NAMES_TRIED = 20  # sign-in names one account may try within the throttle's window: no looking up who has which
 DATES_AHEAD = 366  # days
@@ -76,10 +76,12 @@ def my_mail_link(ctx: Context, p: MailLinkIn) -> Ok:
     people = []
     for h in found[:PEOPLE_PER_MAILBOX]:
         account = club.account(h)
-        if account.disabled if account else not every:
+        # an account alone is no invitation: it is made for everybody who asked while everybody could
+        if (account is not None and account.disabled) or not (
+                every or (account is not None and (account.invited_at or account.last_used_at))):
             continue
         people.append((h, access.account_for(s, club, h)))
-    if people and mails.sent_today(s, p.email) < MAILS_PER_DAY:
+    if people and (mails.sent(s, p.email, 24) < MAILS_PER_DAY or not mails.sent(s, p.email, 1)):
         mails.queue(ctx, mails.SIGN_IN, people, ctx.lang)
     return Ok()
 
@@ -260,6 +262,7 @@ class AccessOut(Out):
     password: bool  # a password is set
     can_login: bool  # the club offers passwords
     needs_old: bool  # the old password is needed to choose a new one
+    mail: bool  # a forgotten password is replaced through a sign-in link by e-mail
     via: str  # link | password | mail: how this device signed in
     link_until: str | None  # signed in through the personal link: its last day
     others: int  # other devices signed in
@@ -283,11 +286,11 @@ def _access(s: Session, v: access.Viewer) -> AccessOut:
     live = s.scalar(select(func.count()).select_from(MaSession).where(
         MaSession.account_id == v.account.id, MaSession.id != v.session.id, MaSession.expires_at >= utcnow())) or 0
     has = bool(v.account.password_hash)
+    until = local(link.expires_at).date().isoformat() if link and link.expires_at else None
     return AccessOut(login=v.account.login or _suggested(s, v), password=has,
                      can_login=access.load(s).login and not demoguard.serving(),
-                     needs_old=has and not _fresh(v.session),
-                     via=v.session.via, link_until=(link.expires_at or "")[:10] or None if link else None, others=live,
-                     min_password=MIN_PASSWORD)
+                     needs_old=has and not _fresh(v.session), mail=access.mail_ready(s),
+                     via=v.session.via, link_until=until, others=live, min_password=MIN_PASSWORD)
 
 
 @command("my_access", "The own access: sign-in name, whether a password is set, how this device signed in.",
@@ -311,13 +314,16 @@ def my_password(ctx: Context, p: PasswordIn) -> AccessOut:
     s = ctx.session
     if not access.load(s).login or demoguard.serving():
         raise CommandError("ma_login_off", 409)
-    if v.account.password_hash and not _fresh(v.session) and not check_password(
+    old_needed = bool(v.account.password_hash) and not _fresh(v.session)
+    if old_needed and not p.old_password:  # no guess: the hour after the link by e-mail ended with the form open
+        raise CommandError("ma_old_password", 400)
+    if old_needed and not check_password(
             p.old_password or "", v.account.password_hash, f"member:{v.account.login_key}", ctx.client_ip, public=True):
         raise CommandError("wrong_password", 400)
     check_new_password(p.new_password)
     key = rules.login_key(p.login)
     kept = key == v.account.login_key
-    if "@" in p.login and not kept and rules.mailbox(p.login) != rules.mailbox(v.holder.email):
+    if "@" in key and not kept and key != rules.login_key(v.holder.email):
         raise CommandError("ma_login_foreign", 400)  # nobody takes the address of somebody else for their name
     if not kept and (wait := THROTTLE.attempt({f"my-names:{v.account.id}": NAMES_TRIED})):
         raise CommandError("too_many_attempts", 429, (wait + 59) // 60, retry_after=wait)

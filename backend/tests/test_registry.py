@@ -23,7 +23,8 @@ PW = "long enough pass"
 
 # A value for each path parameter that names nothing (so allowed calls end in 404/409/422, not in a change).
 PATH_VALUES = {"id": "999999", "member_id": "999999", "document_id": "999999", "recipient_id": "999999",
-               "name": "nothing.vhbak", "topic": "nothing", "item_id": "999999", "token": "x" * 43}
+               "name": "nothing.vhbak", "topic": "nothing", "item_id": "999999", "token": "x" * 43,
+               "step": "nothing"}
 
 
 def url(cmd, **values: str) -> str:
@@ -551,7 +552,7 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  "facilities": "facilities", "qualifications": "qualifications",
                  "memberarea": "memberarea"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
-             "system", "jobs", "backup", "privacy"}
+             "system", "jobs", "backup", "privacy", "guides"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far
 # While its module is off, a public command answers 404 (strangers learn nothing about the module), a link command
 # module_off or "invalid link", an administration command 409 module_off. Exceptions, with the reason:

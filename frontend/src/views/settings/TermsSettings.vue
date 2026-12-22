@@ -52,8 +52,12 @@ function take(list: DocOut[]): void {
 
 onMounted(() => loading.run(async () => take((await api.get<{ items: DocOut[] }>("/club/terms")).items)));
 
-async function publish(doc: Doc): Promise<void> {
+// a text with gaps of the template still in it ("[Street]") is asked about first
+const gaps = ref<Doc | null>(null);
+async function publish(doc: Doc, sure = false): Promise<void> {
   const d = drafts[doc];
+  gaps.value = !sure && d.mode === "text" && Object.values(d.text).some((x) => /\[[^\]\n]+\](?!\()/.test(x ?? "")) ? doc : null;
+  if (gaps.value) return;
   const out = await actions[doc].run(() => api.post<{ items: DocOut[] }>("/club/terms", {
     doc, mode: d.mode, url: d.mode === "link" ? d.url : "", text: d.mode === "text" ? d.text : {}, editorial: doc === "terms" && d.editorial,
     ask_members: doc === "terms" && d.ask,
@@ -112,7 +116,7 @@ async function loadTemplate(doc: Doc): Promise<void> {
         <p v-if="templateFor === doc" class="note warn">{{ t("settings.terms.templateLoaded") }}</p>
         <label class="field wide">
           <span>{{ t("settings.terms.text") }}</span>
-          <textarea v-model="drafts[doc].text[drafts[doc].lang]" rows="12" maxlength="40000" />
+          <textarea v-model="drafts[doc].text[drafts[doc].lang]" rows="12" maxlength="30000" />
         </label>
       </template>
       <label v-if="doc === 'terms' && items[doc].version" class="check">
@@ -142,6 +146,7 @@ async function loadTemplate(doc: Doc): Promise<void> {
           </li>
         </ul>
       </details>
+      <ConfirmBox v-if="gaps === doc" :text="t('settings.terms.confirmGaps')" :yes="t('settings.terms.publish')" @yes="publish(doc, true)" @no="gaps = null" />
       <ConfirmBox v-if="removing === doc" :text="t('settings.terms.confirmRemove')" :yes="t('settings.terms.remove')" danger @yes="remove(doc)" @no="removing = null" />
     </section>
   </div>

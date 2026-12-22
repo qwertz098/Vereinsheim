@@ -167,6 +167,11 @@ class Coach:
     facility_groups: dict[int, str] = field(default_factory=dict)
     qualifications: bool = False  # the own qualifications (module "qualifications", read only)
 
+    @property
+    def opens(self) -> bool:
+        return bool(self.groups or self.website or self.payments or self.competition_groups or self.training_groups
+                    or self.workhours or self.facility_groups or self.qualifications)
+
 
 def _modules_on(ctx: Context) -> dict[str, bool]:
     on = modules.enabled(ctx.session)
@@ -191,10 +196,19 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
             or on.get("qualifications")):
         raise CommandError("module_off", 409, "attendance")
     link = links.resolve(s, KIND, token, ctx.client_ip)
-    day = today().isoformat()
     member = s.get(Member, link.member_id) if link.member_id else None
     if member is None or member.archived_on is not None:
         raise CommandError("link_invalid", 404)
+    coach = opened(s, link, member, on)
+    if not coach.opens:
+        raise CommandError("link_invalid", 404)
+    ctx.actor = links.actor(link)
+    return coach
+
+
+def opened(s: Session, link: PersonalLink, member: Member, on: dict[str, bool]) -> Coach:
+    """What a member's link opens today; also asked by the guided change of coach (guides/steps.py)."""
+    day = today().isoformat()
     current = s.scalar(select(Member.id).where(Member.id == member.id, member_current(day))) is not None
     led = led_groups(s, member.id, day) if current and (
         on.get("attendance") or on.get("competitions") or on.get("training") or on.get("facilities")
@@ -210,10 +224,6 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     workhours = current and bool(on.get("workhours")) and _leads_shifts(s, member.id)
     # the own qualifications: whoever leads a group today, or holds one (module "qualifications")
     quals = current and bool(on.get("qualifications")) and (bool(led) or _has_qualifications(s, member.id))
-    if not (groups or website or payments or competition_groups or training_groups or workhours or facility_groups
-            or quals):
-        raise CommandError("link_invalid", 404)
-    ctx.actor = links.actor(link)
     return Coach(link, member, groups, website, payments, competition_groups, training_groups, workhours,
                  facility_groups, quals)
 

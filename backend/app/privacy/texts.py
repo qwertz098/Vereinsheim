@@ -438,19 +438,24 @@ def _memberarea(f: Facts, a: Answers, lang: str) -> str:
               "können sich im Internet anmelden (persönlicher Link, Anmelde-Link per E-Mail oder Passwort). Eltern "
               "sind die eingetragenen Erziehungsberechtigten und wer für die Familie zahlt. Zu sehen sind die eigenen "
               "Daten und die der Kinder, bis sie 18 werden: Name, Anschrift, Geburtstag, Kontakt, Mitgliedschaft, "
-              "Gruppen, Kontaktpersonen, keine Bankdaten; von anderen Kontaktpersonen des Kindes sehen Eltern nur "
-              "Name und Beziehung. Dafür speichern wir Name, E-Mail-Adresse, Anmeldename, das Passwort nur als "
+              "Abteilungen, Gruppen, Kontaktpersonen, keine Bankdaten; von anderen Kontaktpersonen des "
+              "Kindes sehen Eltern nur Name und Beziehung. Dafür speichern wir Name, E-Mail-Adresse, zugehörige "
+              "Kinder, eine Sperre, Anmeldename, das Passwort nur als "
               "Prüfwert, angemeldete Geräte mit Art, Beginn und Ende, die letzte Nutzung und die Anmeldungen im "
-              "Änderungsprotokoll." + mail + " Fehlversuche zählt der Server je IP-Adresse 15 Minuten im "
-              "Arbeitsspeicher. Zweck ist die Information der Mitglieder (Art. 6 Abs. 1 lit. b DSGVO).",
+              "Änderungsprotokoll." + mail + " Versuche zählt der Server 15 Minuten im Arbeitsspeicher, "
+              "je Anschluss (IP-Adresse) und eingegebenem Anmeldenamen oder "
+              "E-Mail-Adresse. Zweck ist die Information der Mitglieder (Art. 6 Abs. 1 lit. b DSGVO).",
               "**Members' area.** Members from a set age and parents of members under 18 can sign in on the internet "
               "(personal link, sign-in link by e-mail or password). Parents are the guardians entered and whoever "
               "pays for the family. They see their own data and that of their children until these turn 18: name, "
-              "address, birth date, contact, membership, groups, contact persons, no bank data; of the child's other "
-              "contact persons parents see only name and relation. For this we store name, e-mail address, sign-in "
-              "name, the password only as a check value, signed-in devices with kind, start and end, the last use and "
-              "the sign-ins in the log of changes." + mail + " Failed attempts are counted per IP address for 15 "
-              "minutes in working memory. The purpose is informing the members (Art. 6(1)(b) GDPR).")
+              "address, birth date, contact, membership, departments, groups, contact persons, no bank data; "
+              "of the child's other "
+              "contact persons parents see only name and relation. For this we store name, e-mail address, the "
+              "children concerned, a block, sign-in name, the password only as a check value, signed-in "
+              "devices with kind, start and end, the last use and "
+              "the sign-ins in the log of changes." + mail + " Attempts are counted for 15 minutes in working "
+              "memory, per connection (IP address) and sign-in name or e-mail address typed. "
+              "The purpose is informing the members (Art. 6(1)(b) GDPR).")
 
 
 ModuleText = Callable[[Facts, Answers, str], str]
@@ -695,7 +700,12 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
               "board checks and deletes their data by hand, it is not deleted automatically."),
            _l(lang, "Nachweise über Einwilligungen bewahren wir auf, solange die Einwilligung gilt und wir sie "
                     "nachweisen müssen.",
-              "Records of consents are kept as long as the consent applies and we must be able to prove it.")]
+              "Records of consents are kept as long as the consent applies and we must be able to prove it."),
+           _l(lang, "Wer Aufgaben als Übungsleitung oder im Vorstand übernimmt oder abgibt, steht in einer Liste der "
+                    "Schritte dafür; sie wird ein Jahr nach dem Abschluss gelöscht, spätestens zwei Jahre nach der "
+                    "letzten Änderung.",
+              "Whoever takes on or hands over tasks as a coach or on the board is named in a list of the steps for it; "
+              "it is deleted a year after it is finished, at the latest two years after its last change.")]
     on = f.modules
     books = [_l(lang, de, en) for key, de, en in (("fees", "Beitragsläufe und Zahlungen", "fee runs and payments"),
                                                   ("coachpay", "Übungsleiter-Abrechnungen", "coach payments"))

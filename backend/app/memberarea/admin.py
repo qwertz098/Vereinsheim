@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound, command
 from ..db import fold
+from ..models import utcnow
 from ..schemas import ById, Email, Empty, In, Ok, Out
 from . import access, mails
 from .access import TAG
@@ -97,7 +98,7 @@ def _state(account: MaAccount | None) -> State:
         return "none"
     if account.disabled:
         return "blocked"
-    return "active" if account.last_used_at else "invited"
+    return "active" if account.last_used_at else "invited" if account.invited_at else "none"
 
 
 def _row(h: access.Holder, account: MaAccount | None) -> AccessRow:
@@ -158,12 +159,14 @@ def memberarea_invite(ctx: Context, p: InviteIn) -> Invited:
     skipped = []
     for h in club.holders():
         account = club.account(h)
-        if (account is not None) if p.everybody else (h.key not in wanted):
+        if (_state(account) != "none") if p.everybody else (h.key not in wanted):
             continue
         if not h.email or (account is not None and account.disabled):
             skipped.append(h.name)
             continue
-        chosen.append((h, access.account_for(s, club, h)))
+        account = access.account_for(s, club, h)
+        account.invited_at = utcnow()
+        chosen.append((h, account))
     if not chosen:
         raise CommandError("ma_nobody_to_invite", 409)
     return Invited(sent=mails.queue(ctx, mails.INVITE, chosen, ctx.lang), skipped=[] if p.everybody else skipped)
@@ -194,6 +197,7 @@ def memberarea_link(ctx: Context, p: LinkIn) -> LinkMade:
         raise CommandError("ma_blocked", 409)
     ctx.audit_target = str(account.id)
     access.shut_out(s, account)
+    account.invited_at = utcnow()
     once = not access.load(s).link
     link, path = access.make_link(s, account, once=once)
     return LinkMade(name=h.name, path=path, expires_at=link.expires_at, once=once)

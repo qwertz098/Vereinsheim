@@ -14,7 +14,7 @@ import { me } from "../../session";
 import StateChip from "./StateChip.vue";
 import { LEVELS, readFile, type PersonDetail, type QualRecord, type QualType } from "./types";
 
-const props = defineProps<{ memberId: number }>();
+const props = defineProps<{ memberId: number; embedded?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 const { t, locale } = useI18n();
 const { error, busy, run } = useAction();
@@ -138,7 +138,7 @@ function recordLabel(r: QualRecord): string {
 
 <template>
   <div class="stack">
-    <div><button type="button" @click="emit('close')">{{ t("qualifications.back") }}</button></div>
+    <div v-if="!embedded"><button type="button" @click="emit('close')">{{ t("qualifications.back") }}</button></div>
     <ErrorNote :error="error" />
     <template v-if="data">
       <h2 class="name">{{ data.name }}</h2>
@@ -260,7 +260,7 @@ function recordLabel(r: QualRecord): string {
           </div>
         </form>
         <div v-if="!data.archived" class="stack tight">
-          <label class="check"><input v-model="volunteer" type="checkbox" /> {{ t("qualifications.volunteer") }}</label>
+          <label class="check"><input v-model="volunteer" type="checkbox" data-not-saved /> {{ t("qualifications.volunteer") }}</label>
           <div class="actions">
             <button type="button" :disabled="busy" @click="letter">{{ t("qualifications.letter") }}</button>
             <span v-if="data.proof.invited_on" class="muted small">{{ t("qualifications.invitedOn", [day(data.proof.invited_on)]) }}</span>

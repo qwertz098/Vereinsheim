@@ -50,6 +50,7 @@ export interface Access {
   password: boolean;
   can_login: boolean;
   needs_old: boolean;
+  mail: boolean;
   via: "link" | "password" | "mail";
   link_until: string | null;
   others: number;

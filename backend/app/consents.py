@@ -58,7 +58,7 @@ def prefill_answers(s: Session) -> bool:
 class Wording(BaseModel):
     title: Annotated[str, StringConstraints(min_length=1, max_length=200)]
     # plain text, blank lines separate paragraphs; as long as terms.MAX_TEXT
-    body: Annotated[str, StringConstraints(max_length=40000)]
+    body: Annotated[str, StringConstraints(max_length=30000)]
 
 
 class TextOut(Out):

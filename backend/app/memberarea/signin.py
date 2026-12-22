@@ -108,12 +108,12 @@ def _login(p: LoginIn, ip: str, before: str) -> tuple[SignedInOut, str]:
     raise CommandError("ma_bad_login", 401)
 
 
-def _demo() -> tuple[SignedInOut, str]:
+def _demo(before: str) -> tuple[SignedInOut, str]:
     with db.session(write=True) as s:
         account = demo_account(s)
         if account is None:
             raise NotFound()
-        return _enter(s, account, "mail", stay=False)
+        return _enter(s, account, "mail", before=before, stay=False)
 
 
 def router() -> APIRouter:
@@ -134,10 +134,10 @@ def router() -> APIRouter:
         return out
 
     @r.post("/demo", response_model=SignedInOut, summary="Public demo only: look around as one of its members.")
-    async def my_demo(response: Response, ip: Ip) -> SignedInOut:
+    async def my_demo(request: Request, response: Response, ip: Ip) -> SignedInOut:
         if not demoguard.serving():
             raise NotFound()
-        out, token = await run_in_threadpool(_demo)
+        out, token = await run_in_threadpool(_demo, _cookie(request))
         _set_cookie(response, token, False)
         return out
 

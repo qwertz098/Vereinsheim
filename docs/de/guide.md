@@ -16,6 +16,35 @@
 
 **Sprache:** Der Umschalter oben wechselt die Sprache sofort und merkt sie sich für dein Konto.
 
+## Abläufe
+
+*Verein › Abläufe* führt Schritt für Schritt durch vier größere Aufgaben: **Ersteinrichtung**, **Neue Übungsleitung**, **Übungsleiterwechsel** und **Vorstandswechsel**. Der Vorstand kann alle vier starten, die Mitgliederverwaltung die beiden für Übungsleiter. Ist das erste Konto im Browser angelegt, öffnet sich die Ersteinrichtung von selbst.
+
+### So funktioniert es
+
+- Jeder Schritt sagt, worum es geht, was noch fehlt und woran außerhalb der App zu denken ist. Das passende Formular steht im Schritt oder ist einen Link entfernt; auf der anderen Seite führt eine Leiste oben zurück.
+- Viele Schritte sind **von selbst abgehakt**, weil die App sieht, dass sie erledigt sind (eine Gruppe ist zugeordnet, die Schlüssel sind zurück, der alte Link gilt nicht mehr). Für die anderen gibt es *Erledigt, weiter*. *Nicht nötig* überspringt einen Schritt, *Später* lässt ihn offen, *Zurücknehmen* entfernt ein Häkchen, gleich von wem.
+- Die Reihenfolge ist frei: In der Liste lässt sich jeder Schritt öffnen. Ist etwas Eingetipptes noch nicht gespeichert, fragt die Seite, bevor es weitergeht.
+- Ein Ablauf lässt sich jederzeit verlassen. Er bleibt mit allen Häkchen unter *In Arbeit*, und wer dieselben Rechte hat, kann ihn weiterführen. Darf dein Konto einen Schritt nicht ausführen, steht das dort, ohne Einzelheiten; hat ihn jemand mit der passenden Rolle erledigt, kannst du ihn abhaken.
+- Schritte zu ausgeschalteten Modulen erscheinen nicht.
+- *Ablauf abschließen* ist der letzte Schritt, auch wenn noch etwas offen ist; *Wieder öffnen* nimmt das zurück. Abgeschlossene Abläufe werden nach einem Jahr gelöscht, zwei Jahre lang unberührte ebenso. Archivierte und gelöschte Mitglieder verschwinden aus den Abläufen; ein Ablauf, in dem es nur um diese Person geht (neu oder abgebend), wird mit gelöscht. Das Löschen eines Ablaufs macht nie rückgängig, was in den Schritten erledigt wurde.
+
+### Ersteinrichtung
+
+Einrichtungsdatei (siehe *Umstieg auf Vereinsheim*), Name und Aussehen, Module, Briefkopf, Bereiche und Gruppen, Mitglieder, Beiträge, E-Mail, Impressum und Datenschutz, Konten, Sicherung. Bei *Konten* werden zwei Personen mit der Rolle *Vorstand* erwartet, damit sich niemand aussperrt.
+
+### Neue Übungsleitung
+
+Das Mitglied wählen oder jemanden, der noch keines ist, mit wenigen Angaben anlegen; die Person ist dann sofort gewöhnliches Mitglied. Danach: Kontaktdaten, Nachweise und Lizenzen, Gruppen, Vergütung, Schlüssel und Material, persönlicher Link und eine Liste, was zu besprechen ist. *Gruppen zuordnen* trägt die Person ab dem ersten Tag ein und als Ansprechpartner dort, wo eine Gruppe noch keine hat. Der persönliche Link lässt sich ab dem ersten Tag erstellen.
+
+### Übungsleiterwechsel
+
+Wählen, wer abgibt und, wenn schon bekannt, wer übernimmt; die Nachfolge lässt sich später ergänzen. *Gruppen übergeben* setzt für die angehakten Gruppen den letzten Tag der einen und den ersten Tag der anderen Person zusammen. Bis zum letzten Tag behält die bisherige Übungsleitung die Listen. Danach kann sie als Teilnehmer oder Helfer in der Gruppe bleiben. Die weiteren Schritte: Ansprechpartner, Vergütung, die letzten Stunden, Schlüssel, neuer und alter Link, Nachricht an die Gruppe und das Gespräch zwischen beiden. Ohne Nachfolge werden die Gruppen erst einmal nur abgegeben; die Nachfolge unter *Personen ändern* ergänzen und die Gruppen noch einmal anhaken. Noch einmal anhaken berichtigt auch die Tage (Gruppen mit verschiedenen Tagen nacheinander). Sind Gruppen bei einer Nachfolge, bleiben die Personen fest: Für ein anderes Paar einen eigenen Ablauf starten.
+
+### Vorstandswechsel
+
+Wählen, wer ausscheidet und wer neu dazukommt; eine Seite darf leer bleiben. Die Schritte: Ämter, Vereinsregister (jede Änderung des vertretungsberechtigten Vorstands, mit öffentlich beglaubigten Unterschriften, in der Regel beim Notariat), Konten und Rollen, Sicherungsschlüssel, Bank, Handkasse, Ansprechpartner, Briefkopf und Impressum, Mail-Adressen, Schlüssel und alle, die es noch wissen müssen. Die Hinweise zum Register sind allgemein und keine Rechtsberatung. Konten sind nicht mit Mitgliedern verknüpft, deshalb lässt sich dieser Schritt nur von Hand abhaken.
+
 ## Mitglieder
 
 ### Die Mitgliederliste
@@ -402,7 +431,7 @@ Alles außer der Mitgliederliste ist ein Modul, das du ausschalten kannst, wenn 
 - **Entwurf:** zeigt die Erklärung in beiden Sprachen, wie sie jetzt ist. Der deutsche Text spricht die Leser so an wie der Verein (*Einstellungen › Texte*: Sie oder Du). *Fehlt noch* nennt, was eine Fassung braucht; auch Platzhalter und ein zu langer Text werden angezeigt. Sind Antworten nicht gespeichert, geht *Als Fassung speichern* erst nach dem Speichern.
 - **Formulierung mit einer KI verbessern:** *Prompt kopieren* kopiert einen Prompt mit den Fakten der App, deinen Angaben und dem Entwurf; er bittet einen KI-Assistenten, die Formulierung zu verbessern, nichts zu erfinden und offene Fragen aufzulisten. Er enthält keine Daten aus der Mitgliederliste, aber eure Angaben (z. B. die Namen im Feld *Vertreten durch*). Die Antwort unter *Text bearbeiten* einfügen; *Vorschau* zeigt sie wie auf der Seite.
 - **Fassungen:** *Als Fassung speichern* behält den Text (erzeugt oder bearbeitet, mit Notiz) und woraus er entstand. *Vergleichen* zeigt die hinzugekommenen und entfernten Zeilen zweier Fassungen in der oben gewählten Sprache. *Bearbeiten* öffnet eine Fassung, um sie als neue zu speichern. Eine nie veröffentlichte Fassung lässt sich löschen; veröffentlichte bleiben als Nachweis, worüber die Mitglieder informiert wurden.
-- **Veröffentlichen:** macht die Fassung zur Datenschutzerklärung des Vereins, als nächste Version des Datenschutz-Dokuments, das Aufnahmeportal, Übungsleiter-Seite und Website in ihrer Fußzeile verlinken. Sie steht dann unter *Einstellungen › Bedingungen* als veröffentlichte Datenschutzerklärung und öffnet unter */terms/privacy*. Höchstens 40.000 Zeichen je Sprache. Mit dem Haken, dass eine fachkundige Person sie geprüft hat, entfällt der Hinweis „Vorlage – keine Rechtsberatung“ in beiden Sprachen; ohne ihn bleibt er stehen. Eine Fassung mit Platzhaltern lässt sich nicht veröffentlichen, und jede Fassung nur einmal: Um eine frühere wieder zu veröffentlichen, *Bearbeiten* und als neue speichern.
+- **Veröffentlichen:** macht die Fassung zur Datenschutzerklärung des Vereins, als nächste Version des Datenschutz-Dokuments, das Aufnahmeportal, Übungsleiter-Seite und Website in ihrer Fußzeile verlinken. Sie steht dann unter *Einstellungen › Bedingungen* als veröffentlichte Datenschutzerklärung und öffnet unter */terms/privacy*. Höchstens 30.000 Zeichen je Sprache. Mit dem Haken, dass eine fachkundige Person sie geprüft hat, entfällt der Hinweis „Vorlage – keine Rechtsberatung“ in beiden Sprachen; ohne ihn bleibt er stehen. Eine Fassung mit Platzhaltern lässt sich nicht veröffentlichen, und jede Fassung nur einmal: Um eine frühere wieder zu veröffentlichen, *Bearbeiten* und als neue speichern.
 
 Gut zu wissen: Die Erklärung beschreibt, was die App tut. Mitglieder löscht sie nie von selbst: Nach der Aufbewahrungsfrist erinnert sie an archivierte Mitglieder, löschen muss der Vorstand. Archiviere deshalb, wer ausgetreten ist. Dass die Verwaltung nur aus dem Vereinsnetz oder über VPN erreichbar ist und der Server keine Zugriffsprotokolle führt, gilt für die mitgelieferte Installation; wer sie anders betreibt, ändert diese Sätze. Die Erklärung ändert sich, wenn du ein Modul ein- oder ausschaltest oder eine Einstellung änderst, die sie nennt; speichere und veröffentliche dann eine neue Fassung.
 
@@ -1225,7 +1254,7 @@ Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden
 ### Wer was sieht
 
 - **Mitglieder** ab einem einstellbaren Alter (Vorgabe 14 Jahre) sehen ihre eigenen Daten.
-- **Eltern** sehen die Daten ihrer Kinder **unter 18**. Eltern sind die Kontaktpersonen der Art *Erziehungsberechtigt* auf der Mitgliedsseite des Kindes und das Mitglied, das für die Familie zahlt. Wer mit gleichem Namen und gleicher E-Mail-Adresse (oder in derselben Familie) bei mehreren Kindern steht, hat einen Zugang für alle. Wer selbst Mitglied ist, hat einen Zugang für sich und die Kinder, wenn an beiden Stellen dieselbe E-Mail-Adresse steht; der Name allein zählt nicht, weil Vater und Sohn gleich heißen können.
+- **Eltern** sehen die Daten ihrer Kinder **unter 18**. Eltern sind die Kontaktpersonen der Art *Erziehungsberechtigt* auf der Mitgliedsseite des Kindes und das Mitglied, das für die Familie zahlt. Wer mit gleichem Namen und gleicher E-Mail-Adresse (oder in derselben Familie) bei mehreren Kindern steht, hat einen Zugang für alle. Wer selbst Mitglied ist, hat einen Zugang für sich und die Kinder, wenn an beiden Stellen dieselbe E-Mail-Adresse steht und man mindestens 16 Jahre älter ist als das Kind; der Name allein zählt nicht, weil Vater und Sohn gleich heißen können. Wird der Name eines Elternteils berichtigt oder ändert er sich durch Heirat, bleibt der Zugang, solange Vorname, E-Mail-Adresse und Kind gleich bleiben.
 - Von anderen Kontaktpersonen des Kindes sehen Eltern nur Name und Beziehung, nicht Telefon und E-Mail: Eltern leben manchmal getrennt.
 - Ein Kind ohne Geburtstag wird Eltern nicht gezeigt: bitte den Geburtstag eintragen.
 - Das alles wird jedes Mal neu bestimmt: Am 18. Geburtstag des Kindes, wenn eine Kontaktperson entfernt wird oder wenn eine Mitgliedschaft endet, endet der Zugang von selbst.
@@ -1236,7 +1265,7 @@ Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden
 
 - **Persönlicher Link:** öffnet den Bereich ohne Passwort, immer wieder, so viele Tage wie eingestellt (365). Gut für alle, die kein Passwort möchten. Wer den Link hat, sieht die Daten; er gehört nur in die Hände der Person.
 - **Passwort:** Nach der ersten Anmeldung wählen Mitglieder unter *Zugang* selbst Anmeldename und Passwort. Ohne persönliche Links enthält die Einladung dafür einen einmaligen Link.
-- **Anmelde-Link per E-Mail:** Mit dem Modul *Nachrichten*, einem E-Mail-Konto und der öffentlichen Adresse des Vereins schickt die Anmeldeseite auch einen Link, der einmal und eine Stunde lang gilt, an die Adresse, die der Verein hat. So geht es auch nach einem vergessenen Passwort weiter. Anfangs darf ihn jeder anfordern, dessen Adresse der Verein hat; abgeschaltet kommen nur Eingeladene hinein. Die Seite verrät nie, ob eine Adresse bekannt ist.
+- **Anmelde-Link per E-Mail:** Mit dem Modul *Nachrichten*, einem E-Mail-Konto und der öffentlichen Adresse des Vereins schickt die Anmeldeseite auch einen Link, der einmal und eine Stunde lang gilt, an die Adresse, die der Verein hat. So geht es auch nach einem vergessenen Passwort weiter. Anfangs darf ihn jeder anfordern, dessen Adresse der Verein hat; abgeschaltet nur noch, wer eingeladen wurde, einen Link bekommen hat oder den Bereich schon nutzt. Nach 20 solchen E-Mails an eine Adresse an einem Tag gibt es nur noch eine je Stunde. Die Seite verrät nie, ob eine Adresse bekannt ist.
 
 ### Einladungen, Links, Sperren
 
@@ -1244,6 +1273,6 @@ Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden
 
 - *Alle ohne Zugang einladen* schickt jeder Person eine E-Mail mit ihrem eigenen Link; *Einladen* macht es für eine. Links, die jemand schon hat, gelten weiter.
 - *Link erstellen* zeigt einen Link einmal, zum Ausdrucken oder selbst Verschicken. Bisherige Links funktionieren dann nicht mehr, alle Geräte werden abgemeldet, und ein gewähltes Passwort gilt nicht mehr: Das ist der Weg, wenn ein Link in falsche Hände geraten ist.
-- *Sperren* meldet alle Geräte ab und beendet Link und Passwort; auch ein neuer Link lässt sich nicht anfordern. *Wieder erlauben* hebt das auf; die Person braucht dann einen neuen Link.
+- *Sperren* meldet alle Geräte ab und beendet Link und Passwort; auch ein neuer Link lässt sich nicht anfordern. *Wieder erlauben* hebt das auf; die Person braucht dann einen neuen Link. Eine Sperre bleibt, auch wenn ein Mitglied archiviert wird und zurückkommt.
 
 Vorstand und die Rolle *Mitgliederverwaltung* verwalten den Bereich. Wer archiviert oder gelöscht wird, verliert den Zugang; ein Zugang, der seit 90 Tagen nichts mehr zeigt, wird entfernt. Nach fünf falschen Passwörtern von einem Anschluss wartet die Anmeldung bis zu 15 Minuten; der Link per E-Mail geht währenddessen weiter.

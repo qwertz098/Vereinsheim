@@ -271,7 +271,6 @@ button:disabled {
 .card > form:first-child > :is(h2, h3):first-child {
   margin-top: 0;
 }
-/* buttons of a table row or a list entry (the cell itself stays a table cell) */
 .title-row {
   display: flex;
   flex-wrap: wrap;
@@ -289,6 +288,7 @@ button:disabled {
   border-radius: var(--radius);
   background: var(--panel2);
 }
+/* buttons of a table row or a list entry (the cell itself stays a table cell) */
 .row-actions {
   display: flex;
   flex-wrap: wrap;
@@ -340,6 +340,10 @@ table.plain .num {
 table.list {
   width: 100%;
   border-collapse: collapse;
+}
+/* a long name without spaces gives way, dates and numbers do not */
+table.list td > a {
+  overflow-wrap: anywhere;
 }
 table.list th,
 table.list td {
