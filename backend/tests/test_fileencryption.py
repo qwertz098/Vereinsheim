@@ -1,14 +1,19 @@
 """A server may keep the club's files without encryption (app/fileencryption.py); the rest stays encrypted."""
 
 
+import errno
+import threading
+import time
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from sqlalchemy import select
 
-from app import backup, backupfile, db, fileencryption, filestore, worker
+from app import backup, backupfile, crypto, db, fileencryption, filestore, keyrotation, worker
 from app import settings as club_settings
 from app.config import settings
+from app.homepage.content import file_loader
 from app.models import AuditLog, StoredFile
 from app.privacy import facts
 
@@ -160,3 +165,148 @@ def test_the_privacy_notice_follows(admin, asked):
 
 def test_the_setting_is_on_by_default():
     assert club_settings.FileSettings().encrypted
+
+
+def on_disk() -> list[Path]:
+    root = settings().data_dir / "files"
+    return sorted(p for p in root.rglob("*") if p.is_file())
+
+
+class Stopped(BaseException):
+    """The server is killed here."""
+
+
+@pytest.mark.parametrize("when", ["before the commit", "after the commit"])
+@pytest.mark.parametrize("encrypted", [True, False])
+def test_a_stop_half_way_leaves_no_copy_behind(admin, asked, monkeypatch, when, encrypted):
+    switch(admin, not encrypted)
+    file_id = stored("asm_meeting:1", "a.pdf")
+    switch(admin, encrypted)
+    with monkeypatch.context() as m:
+        # killed: neither the clean-up after a rollback nor the one after the commit runs
+        m.setattr(Path, "unlink", lambda *a, **k: None)
+        if when == "before the commit":
+            m.setattr(filestore, "_to_disk", lambda folder: (_ for _ in ()).throw(Stopped()))
+            with pytest.raises(Stopped):
+                fileencryption.follow_setting()
+        else:
+            fileencryption.follow_setting()
+    assert len(on_disk()) == 2 and content(file_id) == PDF  # one too many
+    fileencryption.follow_setting()
+    assert len(on_disk()) == 1 and content(file_id) == PDF
+    assert raw(file_id).startswith(b"gAAAA") is encrypted
+    assert not (settings().data_dir / filestore.JOURNAL).exists()
+
+
+def test_a_backup_gets_its_turn_while_files_are_turned(keyed, asked, monkeypatch):  # noqa: F811
+    for i in range(12):
+        stored(f"asm_meeting:{i}", "a.pdf")
+    switch(keyed, False)
+    monkeypatch.setattr(fileencryption, "TURN", 0.05)
+    real = fileencryption._turn
+    monkeypatch.setattr(fileencryption, "_turn", lambda i: (time.sleep(0.05), real(i)))
+    run = threading.Thread(target=fileencryption.follow_setting)
+    run.start()
+    time.sleep(0.1)
+    keyed.post("/api/v1/backup/run", json={})
+    job = backup.wait_for_job()
+    run.join()
+    assert job.ok, job.code
+    fileencryption.follow_setting()  # what the backup kept back
+    assert keyed.get(PATH).json()["waiting"] == 0
+
+
+def test_a_file_read_while_it_moves_is_found(admin, asked):
+    file_id = stored("hp_photo:1", "a.jpg")
+    with db.session() as s:
+        row = s.get(StoredFile, file_id)
+        later = file_loader(row)
+    switch(admin, False)
+    fileencryption.follow_setting()
+    assert later() == PDF and filestore.read(row) == PDF
+    on_disk()[0].unlink()  # really gone: still an error
+    with pytest.raises(FileNotFoundError):
+        later()
+
+
+def test_a_busy_database_only_delays(admin, asked, monkeypatch):
+    file_id = stored("asm_meeting:1", "a.pdf")
+    switch(admin, False)
+    monkeypatch.setattr(fileencryption, "REST", 0.01)
+    real, calls = fileencryption._turn, []
+
+    def turn(i: int) -> None:
+        calls.append(i)
+        if len(calls) < 3:
+            raise fileencryption.OperationalError("BEGIN IMMEDIATE", {}, Exception("database is locked"))
+        real(i)
+
+    monkeypatch.setattr(fileencryption, "_turn", turn)
+    fileencryption.follow_setting()
+    assert len(calls) == 3 and raw(file_id) == PDF
+
+
+def test_a_full_disk_stops_at_once_and_leaves_no_halves(admin, asked, monkeypatch):
+    ids = [stored("asm_meeting:1", f"{i}.pdf") for i in range(3)]
+    switch(admin, False)
+    tries = []
+
+    def full(self, target) -> None:
+        tries.append(target)
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    with monkeypatch.context() as m:
+        m.setattr(Path, "replace", full)
+        fileencryption.follow_setting()
+    assert len(tries) == 1 and len(on_disk()) == 3 and all(content(i) == PDF for i in ids)
+    fileencryption.follow_setting()
+    assert [raw(i) for i in ids] == [PDF] * 3 and len(on_disk()) == 3
+
+
+def test_after_a_backup_or_restore_the_worker_is_asked(keyed, asked, monkeypatch):  # noqa: F811
+    stored("asm_meeting:1", "a.pdf")
+    monkeypatch.setattr(worker, "running", lambda: True)
+    keyed.post("/api/v1/backup/run", json={})
+    backup.wait_for_job()
+    time.sleep(0.2)
+    assert asked == []  # nothing waits
+    switch(keyed, False)
+    asked.clear()
+    keyed.post("/api/v1/backup/run", json={})
+    backup.wait_for_job()
+    end = time.monotonic() + 5
+    while not asked and time.monotonic() < end:
+        time.sleep(0.02)
+    assert asked == [worker._HOUSEKEEP]
+
+
+def test_the_real_worker_turns_them_over(admin):
+    file_id = stored("asm_meeting:1", "a.pdf")
+    switch(admin, False)
+    assert worker.wait()
+    assert raw(file_id) == PDF
+    worker.shutdown()
+
+
+def test_the_notice_says_encrypted_only_after_the_last_file(admin, asked):
+    switch(admin, False)
+    stored("asm_meeting:1", "a.pdf")
+    switch(admin, True)
+    with db.session() as s:
+        assert not facts.collect(s).files_encrypted
+    fileencryption.follow_setting()
+    with db.session() as s:
+        assert facts.collect(s).files_encrypted
+
+
+def test_key_rotation_and_deletion_with_files_of_both_kinds(admin, asked):
+    sealed = stored("asm_meeting:1", "a.pdf")
+    switch(admin, False)
+    lying_open, gone = stored("asm_meeting:1", "b.pdf"), stored("asm_meeting:1", "c.pdf")
+    keyrotation.rotate()
+    assert crypto.decrypt_bytes(raw(sealed)) == PDF and raw(lying_open) == PDF
+    with db.session(write=True) as s:
+        filestore.delete(s, s.get(StoredFile, gone))
+        filestore.delete(s, s.get(StoredFile, sealed))
+    fileencryption.follow_setting()
+    assert len(on_disk()) == 1

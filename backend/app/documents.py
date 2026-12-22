@@ -1,6 +1,6 @@
 """Signed documents of a member (step 4c): the application with the SEPA mandate, and the cancellation (or the
-withdrawal before the membership began). This module renders them as PDF and stores them in the file store (encrypted:
-they hold personal data); the membership changes are in members.py, the cancellation commands in cancellation.py.
+withdrawal before the membership began). This module renders them as PDF and stores them in the file store (which
+encrypts them); the membership changes are in members.py, the cancellation commands in cancellation.py.
 
 The club always starts them (Kristian, 2026-12-20: "Anträge, Kündigungen ... Werden immer vom Verein ausgelöst"):
 by a personal link the member opens (sign-up portal, cancellation link) or by entering it itself.

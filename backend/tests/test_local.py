@@ -7,6 +7,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 from http.cookiejar import CookieJar
 from pathlib import Path, PureWindowsPath
@@ -438,3 +439,9 @@ def test_a_start_that_fails_says_why(tmp_path):
     said = json.loads(p.stdout.readline())
     assert said["state"] == "error" and localdata.KEY_FILE in said["text"]
     p.communicate(timeout=20)
+
+
+def test_two_threads_at_the_first_start_get_the_same_key(tmp_path):
+    with ThreadPoolExecutor(8) as pool:
+        found = set(pool.map(lambda _: localdata.keys(tmp_path / "data", tmp_path / "data" / "x.sqlite3"), range(16)))
+    assert found == {localdata.read_keys(tmp_path / "data")}

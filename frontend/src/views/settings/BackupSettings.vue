@@ -93,6 +93,7 @@ const rowInput = reactive({ confirm: "", passphrase: "" });
 const rowFirst = ref<HTMLInputElement[]>([]);
 let timer: ReturnType<typeof setTimeout> | undefined;
 let filesTimer: ReturnType<typeof setTimeout> | undefined;
+let left = false; // the page: an answer that comes later starts no timer
 
 const hours = Array.from({ length: 24 }, (_, h) => h);
 // the way of access follows the address (backend backupgit.url_kind)
@@ -142,8 +143,10 @@ const plainHint = computed(() => {
 });
 
 async function loadFiles(): Promise<void> {
+  const chosen = files.value !== null && keepEncrypted.value !== files.value.encrypted; // not saved yet: keep it
   files.value = await api.get<FileState>("/backup/file-encryption");
-  keepEncrypted.value = files.value.encrypted;
+  if (!chosen) keepEncrypted.value = files.value.encrypted;
+  watchFiles(files.value.waiting);
 }
 
 const saveFiles = () =>
@@ -155,7 +158,7 @@ const saveFiles = () =>
 /** Follow the files being turned over while their number falls; what cannot be turned over now waits for the next hour. */
 function watchFiles(before: number, idle = 0): void {
   clearTimeout(filesTimer);
-  if (!before || idle > 10) return;
+  if (left || !before || idle > 10) return;
   filesTimer = setTimeout(async () => {
     try {
       files.value = await api.get<FileState>("/backup/file-encryption");
@@ -188,6 +191,7 @@ async function finished(j: Job): Promise<void> {
     fetchDownload();
   }
   await run(load);
+  if (!look.local) await run(loadFiles); // a restore brings files that are to be turned over
 }
 
 function started(j: Job | undefined): void {
@@ -280,6 +284,7 @@ onMounted(() => {
   });
 });
 onBeforeUnmount(() => {
+  left = true;
   clearTimeout(timer);
   clearTimeout(filesTimer);
 });

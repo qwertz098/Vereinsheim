@@ -2081,9 +2081,9 @@
     "files": {
       "title": "Unterlagen auf dem Server",
       "keep": "Unterlagen verschlüsselt ablegen",
-      "hint": "Anträge, Belege, Protokolle, SEPA-Dateien und Bilder liegen mit dem Datenschlüssel (VH_DATA_KEY) verschlüsselt auf dem Server. Bankdaten und Passwörter in der Datenbank sowie die Sicherungen selbst sind in jedem Fall verschlüsselt.",
+      "hint": "Mit dem Häkchen werden Anträge, Belege, Protokolle, SEPA-Dateien und Bilder auf dem Server mit dem Datenschlüssel (VH_DATA_KEY) verschlüsselt. Bankdaten und Passwörter in der Datenbank sind in jedem Fall verschlüsselt.",
       "warning": "Ohne Verschlüsselung kann jeder, der an die Festplatte des Servers, eine Kopie davon oder eine unverschlüsselte Sicherung kommt, diese Unterlagen lesen, auch Bankdaten und Unterschriften darin. Sie sind dann ohne Vereinsheim und ohne Datenschlüssel lesbar.",
-      "waiting": "Noch umzustellende Dateien: {0}. Das läuft im Hintergrund; was sich jetzt nicht umstellen lässt, wird jede Stunde wieder versucht."
+      "waiting": "Noch umzustellende Dateien: {0}. Das läuft im Hintergrund. Eine fehlende oder beschädigte Datei bleibt hier mitgezählt; das Protokoll des Servers nennt sie."
     },
     "schedule": {
       "title": "Zeitplan und Aufbewahrung",
@@ -3351,7 +3351,7 @@
     "note": "Notiz",
     "scanFile": "Scan (Foto oder PDF, freiwillig)",
     "removeScan": "Scan entfernen",
-    "scanHint": "Fotos werden ohne ihre Metadaten neu erzeugt; PDFs werden geprüft und unverändert behalten. Scans werden verschlüsselt gespeichert.",
+    "scanHint": "Fotos werden ohne ihre Metadaten neu erzeugt; PDFs werden geprüft und unverändert behalten.",
     "certificateTitle": "Erweitertes Führungszeugnis",
     "countsUntil": "gilt bis {0}",
     "needs": {

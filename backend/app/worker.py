@@ -129,6 +129,18 @@ def start() -> None:
     _put(_HOUSEKEEP)
 
 
+def housekeep_if_running() -> None:
+    """Do the housekeeping now where this process has a worker (not on the command line, nor on a computer that only
+    reads)."""
+    if running():
+        _put(_HOUSEKEEP)
+
+
+def pause(seconds: float) -> bool:
+    """For long housekeeping: let others have their turn; True once the server is stopping."""
+    return _stop.wait(seconds)
+
+
 def housekeep_after_commit(s: Session) -> None:
     """Do the housekeeping now, not within the hour: a setting it follows has changed."""
 
