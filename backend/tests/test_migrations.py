@@ -172,3 +172,127 @@ def test_the_demo_of_a_complete_development_state_stays(filled):
     _set_back(filled)
     demoguard.drop_outdated(filled)
     assert filled.exists()
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_the_demo_with_gaps_is_dropped(filled, version):
+    conn = sqlite3.connect(filled)
+    conn.execute("DROP TABLE qual_reminder")
+    conn.execute(f"PRAGMA user_version = {version}")
+    conn.commit()
+    conn.close()
+    demoguard.drop_outdated(filled)
+    assert filled.exists()  # a real club stays, and is refused
+    conn = sqlite3.connect(filled)
+    conn.execute("INSERT INTO setting (key, value) VALUES (?, '{\"kind\": \"demo\"}')", (demoguard.MARKER,))
+    conn.commit()
+    conn.close()
+    demoguard.drop_outdated(filled)
+    assert not filled.exists()
+
+
+def _rebuilt(table: str) -> str:
+    """The way SQLite's documentation gives for a change that ALTER TABLE cannot make."""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(migrations.V1)
+    sql = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone()[0]
+    indexes = [r[0] for r in conn.execute("SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? "
+                                          "AND sql IS NOT NULL", (table,))]
+    conn.close()
+    new = sql.replace(f"CREATE TABLE {table} (", f"CREATE TABLE {table}_new (", 1)
+    return ";\n".join([new, f"INSERT INTO {table}_new SELECT * FROM {table}",  # noqa: S608 (a name from the test)
+                       f"DROP TABLE {table}",
+                       f"ALTER TABLE {table}_new RENAME TO {table}", *indexes]) + ";\n"
+
+
+@pytest.fixture
+def next_migration(monkeypatch):
+    def add(script: str) -> int:
+        monkeypatch.setattr(migrations, "MIGRATIONS", [*migrations.MIGRATIONS, script])
+        migrations._expected.cache_clear()
+        return len(migrations.MIGRATIONS)
+
+    yield add
+    migrations._expected.cache_clear()
+
+
+def test_a_migration_may_rebuild_a_table(filled, next_migration):
+    """Rows that refer to the rebuilt table's stay (with foreign keys on, dropping it would delete them)."""
+    conn = sqlite3.connect(filled)
+    conn.execute("INSERT INTO member_contact (member_id, kind, name) SELECT id, 'guardian', 'Ida' FROM member")
+    conn.commit()
+    conn.close()
+    version = next_migration(_rebuilt("member"))
+    engine = db.make_engine(filled)
+    with engine.connect() as c:
+        assert c.exec_driver_sql("SELECT count(*) FROM member_contact").scalar() == 1
+        assert c.exec_driver_sql("PRAGMA foreign_keys").scalar() == 1
+    engine.dispose()
+    assert _version(filled) == version
+    db.make_engine(filled).dispose()  # and it starts again
+
+
+def test_a_migration_that_loses_rows_others_refer_to_changes_nothing(filled, next_migration):
+    conn = sqlite3.connect(filled)
+    conn.execute("INSERT INTO member_contact (member_id, kind, name) SELECT id, 'guardian', 'Ida' FROM member")
+    conn.commit()
+    conn.close()
+    before, version = _content(filled), _version(filled)
+    next_migration("DELETE FROM member;\n")
+    with pytest.raises(migrations.SchemaError, match="member_contact"):
+        db.make_engine(filled)
+    assert (_content(filled), _version(filled)) == (before, version)
+
+
+def test_a_migration_may_use_the_apps_own_functions(filled, next_migration):
+    next_migration("CREATE INDEX ix_x ON member(vh_plain(last_name), vh_fold(first_name));\n")
+    db.make_engine(filled).dispose()
+    db.make_engine(filled).dispose()
+    assert migrations.gaps(filled) == []
+
+
+def test_a_development_database_goes_on_to_later_migrations_once(filled, next_migration, monkeypatch):
+    """Also when a second program was faster between looking and renumbering: a step never runs twice."""
+    version = next_migration("ALTER TABLE member ADD COLUMN extra TEXT;\n")
+    _set_back(filled)
+    check = migrations.check_complete
+
+    def slower(engine):
+        reached = check(engine)
+        monkeypatch.setattr(migrations, "check_complete", check)
+        db.make_engine(filled).dispose()
+        return reached
+
+    monkeypatch.setattr(migrations, "check_complete", slower)
+    db.make_engine(filled).dispose()
+    assert _version(filled) == version
+    assert migrations.gaps(filled) == []
+
+
+def test_tables_without_a_version_are_refused(filled):
+    conn = sqlite3.connect(filled)
+    conn.execute("PRAGMA user_version = 0")
+    conn.close()
+    assert migrations.gaps(filled)
+    with pytest.raises(migrations.SchemaError, match="damaged"):
+        db.make_engine(filled)
+
+
+def test_the_refusal_says_what_fits(filled, monkeypatch):
+    """A gap in a later version is damage, not a development state; the desktop app has no image and no volume."""
+    from dataclasses import replace
+
+    _set_back(filled, "DROP TABLE qual_reminder")
+    with pytest.raises(migrations.SchemaError, match="empty data volume"):
+        db.make_engine(filled)
+    local = replace(settings(), local=True)
+    monkeypatch.setattr(migrations, "settings", lambda: local)
+    with pytest.raises(migrations.SchemaError, match="rename the data folder") as exc:
+        db.make_engine(filled)
+    assert "image" not in str(exc.value)
+    conn = sqlite3.connect(filled)
+    conn.execute("PRAGMA user_version = 2")
+    conn.close()
+    with pytest.raises(migrations.SchemaError, match="newest backup") as exc:
+        db.make_engine(filled)
+    assert "development" not in str(exc.value)

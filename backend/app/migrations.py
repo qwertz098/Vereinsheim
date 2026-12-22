@@ -8,6 +8,9 @@ migration 2 those of the modules; every change since is a migration of its own (
 Development states before that had all tables in migration 1. Such a database, when complete, is taken as version 2
 (`_reached`); one with gaps is refused (`check_complete`).
 
+Foreign keys are off while a migration runs and checked before it is committed (`_run`), so one may rebuild a table
+(make the new one, copy, drop the old one, rename) without deleting what refers to its rows.
+
 Every table with its own id uses AUTOINCREMENT: an id is never handed out twice, so a reference kept somewhere (a
 setting, the audit log, a fee line) can never point at another person after a deletion.
 """
@@ -26,6 +29,7 @@ from .attendance import schema as attendance_schema
 from .badges import schema as badges_schema
 from .coachpay import schema as coachpay_schema
 from .competitions import schema as competitions_schema
+from .config import settings
 from .docslink import schema as docslink_schema
 from .donations import schema as donations_schema
 from .facilities import schema as facilities_schema
@@ -494,10 +498,11 @@ _OBJECTS = "SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND 
 def _expected(version: int) -> tuple[frozenset[tuple[str, str]], frozenset[tuple[str, str, str]]]:
     """Every column and object of the schema at a version: its migrations run on an empty database in memory (some
     milliseconds)."""
+    from . import db
+
     conn = sqlite3.connect(":memory:")
     try:
-        conn.create_collation("vh_fold", lambda a, b: (a > b) - (a < b))
-        conn.create_function("vh_fold", 1, str, deterministic=True)
+        db.register_functions(conn)
         for script in MIGRATIONS[:version]:
             conn.executescript(script)
         return frozenset(conn.execute(_COLUMNS)), _objects(conn.execute(_OBJECTS))
@@ -523,6 +528,8 @@ def _missing(version: int, columns: Iterable[tuple[str, str]], objects: Iterable
     that are missing or differ."""
     want_columns, want_objects = _expected(version)
     found = set(columns)
+    if version == 0 and found:
+        return ["its version number"]  # tables, but no migration made them
     tables = {t for t, _ in found}
     if lacking := want_columns - found:
         return sorted({f"{t}.{c}" if t in tables else t for t, c in lacking})
@@ -548,24 +555,63 @@ def gaps(path: Path) -> list[str]:
         conn.close()
 
 
+def _refusal(database: str, missing: str, *, development: bool) -> str:
+    local = settings().local
+    if not development:
+        return (f"{database} is damaged or was changed by another program: it lacks parts that its version has "
+                f"({missing}). Vereinsheim does not start; nothing was changed. What to do: put the newest backup in "
+                "its place. See " + ("docs/ops/desktop.md." if local else "docs/ops/data.md."))
+    return (f"{database} was made by an earlier development version of Vereinsheim and lacks parts of this version "
+            f"({missing}). Such databases from before 0.1.0 are not converted, so Vereinsheim does not start; nothing "
+            "was changed. What to do: " + (
+                "1. install the version used so far again; 2. there make a backup and an export of the member list; "
+                "3. close Vereinsheim, rename the data folder, install this version and import the list. "
+                'See docs/ops/desktop.md, "Updates".' if local else
+                "1. start the version used so far again (image tag sha-<commit>); 2. there make a backup and an export "
+                "of the member list; 3. start this version with a new, empty data volume and import the list. "
+                'See docs/ops/updates.md, "When the new version refuses the database".'))
+
+
 def check_complete(engine: Engine) -> int:
     """The version a database is at (`_reached`). One with gaps is refused in one clear message, instead of failing in
     a migration or on some pages only."""
     with engine.connect() as conn:
-        version = int(conn.exec_driver_sql("PRAGMA user_version").scalar() or 0)
+        stored = int(conn.exec_driver_sql("PRAGMA user_version").scalar() or 0)
         columns = _pairs(conn.exec_driver_sql(_COLUMNS))
-        version = _reached(version, columns)
+        version = _reached(stored, columns)
         missing = _missing(version, columns, conn.exec_driver_sql(_OBJECTS))
     if missing:
         shown = ", ".join(missing[:5]) + (f" and {len(missing) - 5} more" if len(missing) > 5 else "")
-        raise SchemaError(
-            f"The database {engine.url.database} was made by an earlier development version of Vereinsheim and lacks "
-            f"parts of this version ({shown}). Such databases from before 0.1.0 are not converted, so Vereinsheim does "
-            "not start; nothing was changed. What to do: 1. start the version used so far again (image tag "
-            "sha-<commit>); 2. there make a backup and an export of the member list; 3. start this version with a new, "
-            "empty data volume and import the list. See docs/ops/updates.md, \"When the new version refuses the "
-            "database\".")
+        raise SchemaError(_refusal(f"The database {engine.url.database}", shown, development=stored == 1))
     return version
+
+
+def _run(engine: Engine, target: int, script: str) -> None:
+    """One migration in its own transaction. Foreign keys can only be switched outside of it: with them on, dropping a
+    table to rebuild it would delete or empty the rows that refer to it."""
+    raw = engine.raw_connection()
+    try:
+        cur = raw.cursor()
+        cur.execute("PRAGMA query_only = OFF")
+        cur.execute("PRAGMA foreign_keys = OFF")
+        cur.execute("BEGIN IMMEDIATE")
+        try:
+            if cur.execute("PRAGMA user_version").fetchone()[0] < target:  # else another process was faster
+                before = set(cur.execute("PRAGMA foreign_key_check").fetchall())
+                for statement in statements(script):
+                    cur.execute(statement)
+                if broken := set(cur.execute("PRAGMA foreign_key_check").fetchall()) - before:
+                    raise SchemaError(f"Migration {target} would leave references without their row "
+                                      f"({', '.join(sorted({str(b[0]) for b in broken}))}); nothing was changed.")
+                cur.execute(f"PRAGMA user_version = {target}")
+            cur.execute("COMMIT")
+        except BaseException:
+            raw.rollback()
+            raise
+        finally:
+            cur.execute("PRAGMA foreign_keys = ON")
+    finally:
+        raw.close()
 
 
 def migrate(engine: Engine) -> int:
@@ -583,12 +629,7 @@ def migrate(engine: Engine) -> int:
             if conn.exec_driver_sql("PRAGMA user_version").scalar() == stored:
                 conn.exec_driver_sql(f"PRAGMA user_version = {version}")
     for target, script in enumerate(MIGRATIONS[version:], start=version + 1):
-        with engine.execution_options(sqlite_begin="IMMEDIATE").begin() as conn:
-            if int(conn.exec_driver_sql("PRAGMA user_version").scalar() or 0) >= target:
-                continue  # another process (the command line beside the app) was faster
-            for statement in statements(script):
-                conn.exec_driver_sql(statement)
-            conn.exec_driver_sql(f"PRAGMA user_version = {target}")
+        _run(engine, target, script)
     return len(MIGRATIONS)
 
 

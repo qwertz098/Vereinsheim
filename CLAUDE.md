@@ -36,7 +36,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   strangers may call (`access="public"` or `"link"`) live under `/public/`, administration commands never do;
   Caddy's public site passes only `/api/v1/public/*`. Schema changes: always a new entry in `app/migrations.py`
   plus the ORM class in `app/models.py` or the module's (a test checks both agree). Migrations 1 (core) and 2 (the
-  modules' `schema.py`) never change, before 0.1.0 too (`tests/test_migrations.py` holds them). Settings that a club changes are stored settings
+  modules' `schema.py`) never change, before 0.1.0 too (`tests/test_migrations.py` holds them). A migration may
+  rebuild a table: foreign keys are off while it runs and checked before it is committed. Settings that a club changes are stored settings
   (`app/settings.py`), not code.
 - **Modules:** everything but the member list is an optional module (`app/modules.py`); a module's commands call
   `modules.require(ctx, "<module>")` first, the app hides switched-off modules.

@@ -1,6 +1,6 @@
 # Updates and rollback
 
-**Before every update** make a backup ([Data, keys and backups](data.md)): migrations bring the database to the new version by themselves and cannot be undone. The exception is an image from before 23 December 2026: its database is taken over only if it is complete (it already has all the tables of that day); an older one is not converted: see [When the new version refuses the database](#when-the-new-version-refuses-the-database).
+**Before every update** make a backup ([Data, keys and backups](data.md)): migrations bring the database to the new version by themselves and cannot be undone. The exception is databases of images older than `sha-943af29` (22 December 2026, 18:14 UTC): they are not converted, see [When the new version refuses the database](#when-the-new-version-refuses-the-database).
 
 After the update the new app starts, checks and migrates the database (each step in its own transaction) and answers `/health`; Caddy waits for it. Background jobs cut off by the restart (sending messages) are shown in the app and continued by hand, so nobody gets a message twice.
 
@@ -54,7 +54,7 @@ docker compose pull && docker compose up -d --force-recreate
 
 ## When the new version refuses the database
 
-Until 22 December 2026 the database changed with the images without a migration. A database from before that lacks parts of today's, and the app does not start with it; its log (`docker compose logs app`) says "The database … was made by an earlier development version of Vereinsheim" and names what is missing. Nothing was changed. The way on:
+Until the image `sha-943af29` (22 December 2026, 18:14 UTC) the database changed without a migration. A database of an older image lacks parts of today's, and the app does not start with it; its log (`docker compose logs app`) says "The database … was made by an earlier development version of Vereinsheim" and names what is missing. Nothing was changed. The way on:
 
 1. Go back to the version used so far (*Going back* above, with its commit; without it, the package's page on GitHub lists the images by day).
 2. There make a backup (*Settings › Backup*, or `docker compose exec app python -m app.cli backup`), and with every column you need an export of the member list (*Reports*) as well as the readable export (*Settings › Backup*).
@@ -64,7 +64,7 @@ A backup of such an earlier state is refused with the same reason when it is tes
 
 ## When the older version refuses the database
 
-An older version refuses a database that a newer one has already migrated ("database newer than this program"). Then restore the backup made before the update, or go forward again.
+An older version refuses a database that a newer one has already migrated (its log says "The database has schema version …, this program knows up to …"). This also holds for `sha-943af29` and the first image after it, although their tables are the same: only the number of the database changes. Then restore the backup made before the update, or go forward again.
 
 ## Base images
 

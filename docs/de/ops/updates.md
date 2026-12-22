@@ -1,6 +1,6 @@
 # Aktualisieren und zurückgehen
 
-**Vor jedem Update** eine Sicherung machen ([Daten, Schlüssel und Sicherungen](data.md)): Migrationen bringen die Datenbank von selbst auf die neue Version; sie lassen sich nicht zurücknehmen. Die Ausnahme sind Images von vor dem 23. Dezember 2026: Ihre Datenbank wird nur übernommen, wenn sie vollständig ist (also schon alle Tabellen dieses Tages hat); eine ältere wird nicht umgewandelt: siehe [Wenn die neue Version die Datenbank verweigert](#wenn-die-neue-version-die-datenbank-verweigert).
+**Vor jedem Update** eine Sicherung machen ([Daten, Schlüssel und Sicherungen](data.md)): Migrationen bringen die Datenbank von selbst auf die neue Version; sie lassen sich nicht zurücknehmen. Die Ausnahme sind Datenbanken von Images, die älter sind als `sha-943af29` (22. Dezember 2026, 19:14 Uhr): Sie werden nicht umgewandelt, siehe [Wenn die neue Version die Datenbank verweigert](#wenn-die-neue-version-die-datenbank-verweigert).
 
 Nach dem Update startet die neue App, prüft und migriert die Datenbank (jeder Schritt in einer eigenen Transaktion) und antwortet auf `/health`; Caddy wartet auf sie. Hintergrundaufträge, die der Neustart unterbrochen hat (Nachrichtenversand), zeigt die App an; sie werden von Hand fortgesetzt, damit niemand eine Nachricht doppelt bekommt.
 
@@ -54,7 +54,7 @@ docker compose pull && docker compose up -d --force-recreate
 
 ## Wenn die neue Version die Datenbank verweigert
 
-Bis zum 22. Dezember 2026 änderte sich die Datenbank mit den Images ohne Migration. Einer Datenbank aus der Zeit davor fehlen Teile der heutigen, und die App startet mit ihr nicht; ihr Protokoll (`docker compose logs app`) sagt auf Englisch „The database … was made by an earlier development version of Vereinsheim“ und nennt, was fehlt. Geändert wurde nichts. So geht es weiter:
+Bis zum Image `sha-943af29` (22. Dezember 2026, 19:14 Uhr) änderte sich die Datenbank ohne Migration. Der Datenbank eines älteren Images fehlen Teile der heutigen, und die App startet mit ihr nicht; ihr Protokoll (`docker compose logs app`) sagt auf Englisch „The database … was made by an earlier development version of Vereinsheim“ und nennt, was fehlt. Geändert wurde nichts. So geht es weiter:
 
 1. Zurück zur bisher genutzten Version (*Zurückgehen* oben, mit ihrem Commit; ist er nicht bekannt, führt die Seite des Pakets bei GitHub die Images nach Tagen auf).
 2. Dort eine Sicherung machen (*Einstellungen › Sicherung* oder `docker compose exec app python -m app.cli backup`) und die Mitgliederliste mit allen nötigen Spalten exportieren (*Auswertungen*), dazu den lesbaren Export (*Einstellungen › Sicherung*).
@@ -64,7 +64,7 @@ Die Sicherung eines solchen früheren Stands wird beim Testen und Zurückspielen
 
 ## Wenn die ältere Version die Datenbank verweigert
 
-Eine ältere Version verweigert eine Datenbank, die eine neuere schon migriert hat („Datenbank neuer als dieses Programm“). Dann die Sicherung von vor dem Update zurückspielen oder wieder nach vorn gehen.
+Eine ältere Version verweigert eine Datenbank, die eine neuere schon migriert hat (ihr Protokoll sagt „The database has schema version …, this program knows up to …“). Das gilt auch für `sha-943af29` und das erste Image danach, obwohl ihre Tabellen gleich sind: Nur die Nummer der Datenbank ändert sich. Dann die Sicherung von vor dem Update zurückspielen oder wieder nach vorn gehen.
 
 ## Basis-Images
 

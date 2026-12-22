@@ -1704,3 +1704,14 @@ Findings of the review (Fable, 21; those without a test are texts, guide sentenc
 | A complete database of a development state (all tables in version 1) starts, only its number changes; its backup is restored, its demo stays | `test_migrations::test_a_complete_development_database_starts`, `test_a_backup_of_a_development_state_is_restored`, `test_the_demo_of_a_complete_development_state_stays` |
 | One with gaps is refused before anything changes, also when it has only the core | `test_migrations::test_a_development_database_with_gaps_is_refused_unchanged`, `test_a_core_database_with_gaps_is_refused` |
 | App and command line starting at once: the second finds the migrations done | `test_migrations::test_two_programs_starting_at_once` |
+
+Findings of the review (Fable, 10; two are guide texts, one was settled by checking the installers' data):
+
+| Finding | Test |
+|---|---|
+| A later migration that rebuilds a table would delete the rows that refer to it | `test_migrations::test_a_migration_may_rebuild_a_table`, `test_a_migration_that_loses_rows_others_refer_to_changes_nothing` |
+| One that uses `vh_plain` would break every start after it | `test_migrations::test_a_migration_may_use_the_apps_own_functions` |
+| Renumbering beside a faster second program | `test_migrations::test_a_development_database_goes_on_to_later_migrations_once` |
+| The refusal named images and volumes in the desktop app, and called damage a development state | `test_migrations::test_the_refusal_says_what_fits` |
+| Tables without a version ended in a raw error | `test_migrations::test_tables_without_a_version_are_refused` |
+| Demo with gaps, state of an earlier installer in the shared folder | `test_migrations::test_the_demo_with_gaps_is_dropped`, `test_shared::test_a_state_from_before_the_modules_had_their_migration` |

@@ -122,6 +122,22 @@ def test_closing_hands_the_last_changes_over(two):
     assert b.names() == {"Anna", "Arno"}
 
 
+def test_a_state_from_before_the_modules_had_their_migration(two, shared):
+    """A computer with an earlier installer wrote it: every table, and version 1."""
+    from app import db, migrations
+
+    a, b = two
+    a.add("Arno")
+    with db.engine().execution_options(sqlite_begin="IMMEDIATE").begin() as conn:
+        conn.exec_driver_sql("PRAGMA user_version = 1")
+    a.close()
+    newest = max((shared / folder.STATES).glob("state-*.json"))
+    assert json.loads(newest.read_text())["schema_version"] == 1
+    assert b.open().state()["mode"] == "working"
+    assert b.names() == {"Anna", "Arno"}
+    assert migrations.current_version(db.engine()) == len(migrations.MIGRATIONS)
+
+
 def test_an_unchanged_database_writes_no_state(two, shared):
     a, b = two
     a.look(later=70)
