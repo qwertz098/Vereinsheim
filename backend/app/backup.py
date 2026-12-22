@@ -60,6 +60,7 @@ from . import (
     migrations,
     sheets,
     sqlitefile,
+    worker,
 )
 from . import settings as club_settings
 from .backupfile import BackupFileError
@@ -368,22 +369,24 @@ def _lock_path() -> Path:
 
 
 _IN_PROCESS = threading.Lock()
+PATIENCE = 5.0  # seconds to wait for the folder: files being turned over give it free every second
 
 
 @contextlib.contextmanager
-def _folder_lock() -> Iterator[None]:
+def _folder_lock(patience: float | None = None) -> Iterator[None]:
     """One at a time, also of what is no job (app/shared), and also where the system has no file locks."""
-    if not _IN_PROCESS.acquire(blocking=False):
+    end = time.monotonic() + (PATIENCE if patience is None else patience)
+    if not _IN_PROCESS.acquire(timeout=max(end - time.monotonic(), 0)):
         raise CommandError("backup_busy", 409)
     try:
-        with _file_lock():
+        with _file_lock(end):
             yield
     finally:
         _IN_PROCESS.release()
 
 
 @contextlib.contextmanager
-def _file_lock() -> Iterator[None]:
+def _file_lock(end: float = 0.0) -> Iterator[None]:
     """Keeps a command-line run and the app (or two app processes) from working at once. The lock file lives in the
     data folder (an unmounted NAS must not stop the lock). Only "would block" means busy."""
     path = _lock_path()
@@ -394,12 +397,16 @@ def _file_lock() -> Iterator[None]:
         except ImportError:  # not on Linux: only the in-process lock
             yield
             return
-        try:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as exc:
-            if exc.errno in (errno.EWOULDBLOCK, errno.EAGAIN, errno.EACCES):
-                raise CommandError("backup_busy", 409) from exc
-            raise
+        while True:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError as exc:
+                if exc.errno not in (errno.EWOULDBLOCK, errno.EAGAIN, errno.EACCES):
+                    raise
+                if time.monotonic() >= end:
+                    raise CommandError("backup_busy", 409) from exc
+            time.sleep(0.05)
         try:
             yield
         finally:
@@ -460,12 +467,24 @@ def start_job(kind: str, work: Callable[[], dict[str, Any]], wait: bool = False)
         job.download = str(result.get("download", ""))
         job.finished_at = utcnow()
         job.running = False
+        _follow_files()
 
     thread = threading.Thread(target=body, name=f"vh-backup-{kind}", daemon=True)
     thread.start()
     if wait:
         thread.join()
     return job.model_copy()
+
+
+def _follow_files() -> None:
+    """After a job: turn over the files that could not be while it ran, or that a restore brought the other way."""
+    try:
+        with db.session() as s:
+            waiting = filestore.waiting(s)
+        if waiting:
+            worker.housekeep_if_running()
+    except Exception:
+        log.exception("could not look for files to turn over")
 
 
 def wait_for_job(timeout: float = 120.0) -> Job:
@@ -970,7 +989,7 @@ def _clean_scratch() -> None:
     if _JOB.running:
         return
     try:
-        with _folder_lock():
+        with _folder_lock(patience=0):
             now = time.time()
             root = settings().data_dir / ".tmp"
             if root.is_dir():
@@ -1398,7 +1417,7 @@ class DownloadIn(In):
 
 
 @command("backup_download_prepare", "Build a download in the background: a fresh backup encrypted with the backup "
-         "key, an UNENCRYPTED backup (tar.gz; the documents in it stay encrypted with the data key), a readable "
+         "key, an UNENCRYPTED backup (tar.gz; the documents in it as they lie on the server), a readable "
          "export (CSV per table, IBANs in plain text) or all documents, decrypted (zip). The job's `download` "
          "names the file for backup_download_get. Written to the audit log.", input=DownloadIn,
          output=JobOut, method="POST", path="/backup/downloads", tag=TAG, audit=False)

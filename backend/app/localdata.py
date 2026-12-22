@@ -9,6 +9,7 @@ password. Both live in the data folder of the computer's user, never in the data
 
 import json
 import os
+import threading
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from cryptography.fernet import Fernet
 KEY_FILE = "data.key"
 NO_PASSWORD = "!"  # the password hash of the desktop app's account: nobody signs in with it  # noqa: S105
 PASSWORD_FILE = "password.json"  # noqa: S105 (a file name)
+_FIRST_KEY = threading.Lock()  # two threads at the first start must not each make one: the loser's data were lost
 
 
 class KeyMissing(Exception):
@@ -43,15 +45,16 @@ def read_keys(data_dir: Path) -> tuple[str, ...]:
 
 def keys(data_dir: Path, db_path: Path) -> tuple[str, ...]:
     """The data keys; at the first start (no database yet) a new one is made."""
-    found = read_keys(data_dir)
-    if found:
-        return found
-    if db_path.exists():
-        raise KeyMissing(str(data_dir / KEY_FILE))
-    data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-    key = Fernet.generate_key().decode()
-    write_private(data_dir / KEY_FILE, key + "\n")
-    return (key,)
+    with _FIRST_KEY:
+        found = read_keys(data_dir)
+        if found:
+            return found
+        if db_path.exists():
+            raise KeyMissing(str(data_dir / KEY_FILE))
+        data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        key = Fernet.generate_key().decode()
+        write_private(data_dir / KEY_FILE, key + "\n")
+        return (key,)
 
 
 def add_keys(data_dir: Path, more: Iterable[str]) -> None:

@@ -2070,9 +2070,9 @@
     "files": {
       "title": "Documents on the server",
       "keep": "Keep documents encrypted",
-      "hint": "Applications, receipts, minutes, SEPA files and pictures lie on the server encrypted with the data key (VH_DATA_KEY). Bank details and passwords in the database and the backups themselves are encrypted in any case.",
+      "hint": "With the tick, applications, receipts, minutes, SEPA files and pictures are encrypted on the server with the data key (VH_DATA_KEY). Bank details and passwords in the database are encrypted in any case.",
       "warning": "Without encryption, anybody who gets at the server's disk, a copy of it or an unencrypted backup can read these documents, bank details and signatures in them included. They are then readable without Vereinsheim and without the data key.",
-      "waiting": "Files still to be converted: {0}. This runs in the background; what cannot be converted now is tried again every hour."
+      "waiting": "Files still to be converted: {0}. This runs in the background. A missing or damaged file stays counted here; the server's log names it."
     },
     "schedule": {
       "title": "Schedule and retention",
@@ -3337,7 +3337,7 @@
     "note": "Note",
     "scanFile": "Scan (photo or PDF, optional)",
     "removeScan": "Remove the scan",
-    "scanHint": "Photos are made anew without their metadata; PDFs are checked and kept as they are. Scans are stored encrypted.",
+    "scanHint": "Photos are made anew without their metadata; PDFs are checked and kept as they are.",
     "certificateTitle": "Extended police certificate",
     "countsUntil": "counts until {0}",
     "needs": {

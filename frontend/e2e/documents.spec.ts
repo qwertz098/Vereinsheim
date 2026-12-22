@@ -1,18 +1,22 @@
 // All documents, decrypted, as a zip (Settings › Backup › Unencrypted downloads).
 import { readFileSync } from "node:fs";
 
+import type { Page } from "@playwright/test";
+
 import { DESKTOP, expect, expectNoOverflow, PHONE, test } from "./fixtures";
+
+const picture = (page: Page) =>
+  page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 40;
+    c.getContext("2d")?.fillRect(0, 0, 20, 20);
+    return c.toDataURL("image/jpeg");
+  });
 
 for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
   test(`take out all documents (${label})`, async ({ admin, api }) => {
     await api("PATCH", "/club/modules", { homepage: true });
-    const picture = await admin.evaluate(() => {
-      const c = document.createElement("canvas");
-      c.width = c.height = 40;
-      c.getContext("2d")?.fillRect(0, 0, 20, 20);
-      return c.toDataURL("image/jpeg");
-    });
-    await api("POST", "/homepage/photos", { large: picture, caption: `Fest ${label}` });
+    await api("POST", "/homepage/photos", { large: await picture(admin), caption: `Fest ${label}` });
     await admin.setViewportSize(size);
     await admin.goto("/admin/settings/backup");
     await admin.getByText("Unencrypted downloads").click();
@@ -30,7 +34,9 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await expect(admin.getByText("The documents are ready")).toBeVisible();
   });
 
-  test(`switch the encryption of documents off and on (${label})`, async ({ admin }) => {
+  test(`switch the encryption of documents off and on (${label})`, async ({ admin, api }) => {
+    await api("PATCH", "/club/modules", { homepage: true });
+    await api("POST", "/homepage/photos", { large: await picture(admin), caption: "Umzustellen" });
     await admin.setViewportSize(size);
     await admin.goto("/admin/settings/backup");
     const form = admin.locator("form", { hasText: "Documents on the server" });

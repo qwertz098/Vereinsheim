@@ -4,7 +4,8 @@
 Content: a tar archive, gzip-compressed, with
 - `db/vereinsheim.sqlite3`: a consistent snapshot of the database (SQLite's backup API; works while the app writes,
   WAL included); stored settings and the logo are in it
-- `files/…`: the file store as it is on disk (SEPA files and other personal files stay encrypted with the data key)
+- `files/…`: the file store as it is on disk (encrypted with the data key, unless the server's club
+  switched that off, app/fileencryption.py)
 - `manifest.json` (last): format, app and schema version, time, size and SHA-256 of every part, files the database
   names but the folder lacks, and a probe that tells at restore whether VH_DATA_KEY fits.
 The data key (VH_DATA_KEY) is never inside: without it the IBANs and encrypted files of a backup cannot be read.

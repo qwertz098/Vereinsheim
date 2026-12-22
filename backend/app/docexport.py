@@ -1,7 +1,8 @@
 """All documents of the club in one zip, readable without Vereinsheim (Kristian, 2026-12-22: „Unterlagen bei
 Serverbetrieb verschlüsseln. Backup bzw. Export ermöglichen unverschlüsselt.“).
 
-In the data volume every file is encrypted with VH_DATA_KEY; the zip holds them decrypted, in a folder per year and
+In the data volume the files are encrypted with VH_DATA_KEY (unless switched off, `fileencryption.py`); the zip
+holds them decrypted, in a folder per year and
 kind with names people can read (`filenames.py`), a table of contents (`index.csv`) and a note. Built like the other
 unencrypted downloads by a background job of `backup.py` (backup role only, asked for with "understood", audited) or
 on the server with `python -m app.cli export-documents <file.zip>`.

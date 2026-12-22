@@ -293,7 +293,7 @@ def photo_file(s: Session, photo: HpPhoto, size: str) -> StoredFile:
 
 def file_loader(f: StoredFile) -> Callable[[], bytes]:
     """Reads the file later (after the database session), only when the answer is not "unchanged" (304)."""
-    copy = StoredFile(store=f.store, location=f.location, encrypted=f.encrypted, name=f.name,
+    copy = StoredFile(id=f.id, store=f.store, location=f.location, encrypted=f.encrypted, name=f.name,
                       media_type=f.media_type, size=f.size, sha256=f.sha256)
     return lambda: filestore.read(copy)
 
