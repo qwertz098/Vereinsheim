@@ -638,7 +638,7 @@ def apply(client: Client, p: Plan, progress: Callable[[Change, bool], None] | No
             return True
         try:
             if any(f is n for f, _ in result.failed for n in change.needs):
-                raise MailServerError("mail_refused", "left as it is, because a step before it failed")
+                raise MailServerError("mail_step_skipped")
             change.run(client)
             result.done.append(change)
             ok = True

@@ -967,7 +967,7 @@ def coachpay_send(ctx: Context, p: SendIn) -> SendOut:
     look = club_settings.load(s, "look", club_settings.ClubLook)
     period = f"{shown(run.period_start, ctx.lang)} – {shown(run.period_end, ctx.lang)}"
     m = Message(created_by=ctx.actor, audience_kind="members",
-                audience_names=json.dumps([i.name for i in items], ensure_ascii=False), channels="email",
+                **messages.named((i.member_id, i.name) for i in items), channels="email",
                 subject=message("cp_mail_subject", ctx.lang, look.short_name or look.name, period),
                 body=message("cp_mail_log", ctx.lang, run.id, period), reply_to=cfg.reply_to, lang=ctx.lang,
                 kind="duty", route="email")

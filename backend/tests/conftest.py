@@ -1,13 +1,16 @@
 """Test setup: every test gets its own data folder and database, in development mode with a fresh data key."""
 
 import functools
+import json
 
 import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 
 from app import api, auth, config, db
 from app.auth import THROTTLE
+from app.models import Message
 
 ADMIN = {"login": "anna", "password": "correct horse battery"}
 
@@ -64,3 +67,12 @@ def delete_member(client: TestClient, member_id: int):
     m = client.get(f"/api/v1/members/{member_id}").json()
     return client.request("DELETE", f"/api/v1/members/{member_id}",
                           json={"confirm": f"{m['first_name']} {m['last_name']}"})
+
+
+@event.listens_for(Message, "after_insert")
+@event.listens_for(Message, "after_update")
+def _names_have_their_ids(_mapper, _conn, msg: Message) -> None:
+    """Whatever a test sends: a message that names members names their ids too (`messages.named`), or the log could
+    not forget somebody deleted for good (final review c 3)."""
+    if msg.audience_kind == "members":
+        assert len(json.loads(msg.audience_ids)) == len(json.loads(msg.audience_names)), "use messages.named"

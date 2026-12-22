@@ -1,8 +1,8 @@
 # Updates and rollback
 
-**Before every update** make a backup ([Data, keys and backups](data.md)): migrations bring the database to the new version by themselves and cannot be undone.
+**Before every update** make a backup ([Data, keys and backups](data.md)): from version 0.1.0 on, migrations bring the database to the new version by themselves and cannot be undone. **Before 0.1.0** (every image until then) the database of an earlier state is not converted: see [When the new version refuses the database](#when-the-new-version-refuses-the-database).
 
-After the update the new app starts, migrates the database (each step in its own transaction) and answers `/health`; Caddy waits for it. Background jobs cut off by the restart (sending messages) are shown in the app and continued by hand, so nobody gets a message twice.
+After the update the new app starts, checks and (from 0.1.0 on) migrates the database (each step in its own transaction) and answers `/health`; Caddy waits for it. Background jobs cut off by the restart (sending messages) are shown in the app and continued by hand, so nobody gets a message twice.
 
 The files on the server belong to the version too: whoever does not use Git fetches `compose.yaml` and `caddy/Caddyfile` (with the mail server also `compose.mail.yaml` and `caddy/mail.caddy`) again together with a new image, always all of them.
 
@@ -51,6 +51,16 @@ docker compose pull && docker compose up -d --force-recreate
 ```
 
 **Going back:** set `TAG=<commit>` in `.env` (the hash that `deploy.bat` printed), then `docker compose pull && docker compose up -d --force-recreate`. Remove `TAG` again to follow `latest`.
+
+## When the new version refuses the database
+
+Until version 0.1.0 the database can change with every image without a migration. The app then does not start; its log (`docker compose logs app`) says "The database … was made by an earlier development version of Vereinsheim" and names what is missing. Nothing was changed. The way on:
+
+1. Go back to the version used so far (*Going back* above, with its commit; without it, the package's page on GitHub lists the images by day).
+2. There make a backup (*Settings › Backup*, or `docker compose exec app python -m app.cli backup`), and with every column you need an export of the member list (*Reports*) as well as the readable export (*Settings › Backup*).
+3. Start the new version with a new, empty data volume (for example another project name: `docker compose -p vereinsheim-new …`), and take the members over with the list import (*Settings › Setup*). Settings, fees and everything else are entered again. Keep the old volume and the backup until everything is in place.
+
+A backup of such an earlier state is refused with the same reason when it is tested or restored; it fits the version that made it. The public demo makes its club anew by itself.
 
 ## When the older version refuses the database
 

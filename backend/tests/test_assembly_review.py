@@ -470,6 +470,42 @@ def test_who_is_elected_does_not_stand_in_a_further_ballot(club):
     assert "elected, accepted (in ballot 1)" in text
 
 
+def test_final_b1_b2_an_open_further_ballot_and_a_term_made_again(club):
+    """A further ballot is open: the minutes and the terms know whom the earlier one elected. A term removed and made
+    again brings nobody back whose own term has ended since."""
+    a = club.a
+    mid = club.meeting(day=today())["id"]
+    m = club.item(mid, "Deputies", kind="election", office_id=club.deputy["id"], seats=2)
+    el = items(m)["Deputies"]["id"]
+    url = f"{API}/assembly/items/{el}"
+    ok(a.post(f"{API}/assembly/meetings/{mid}/open"))
+    present(club, mid, club.ann, club.ben, club.cem)
+    m = ok(a.post(f"{url}/candidates", json={"candidates": [{"member_id": x} for x in (club.ann, club.ben,
+                                                                                       club.cem)]}))
+    ids = {c["name"]: str(c["id"]) for c in items(m)["Deputies"]["candidates"]}
+    assert code(a.post(f"{url}/apply", json={})) == "asm_nobody_elected"
+    ok(a.post(f"{url}/election", json={"votes": {ids["Ann Adult"]: 3, ids["Ben Bauer"]: 1, ids["Cem Cetin"]: 1}}))
+    ok(a.post(f"{API}/assembly/candidates/{ids['Ann Adult']}/accept", json={"accepted": True}))
+    m = ok(a.post(f"{url}/candidates", json={"new_round": True, "candidates": [{"member_id": club.ben},
+                                                                             {"member_id": club.cem}]}))
+    assert items(m)["Deputies"]["voted_at"] is None
+    text = " ".join(pdf_text(a.get(f"{API}/assembly/meetings/{mid}/minutes.pdf").content).split())
+    assert "elected, accepted (in ballot 1)" in text and text.count("Ben Bauer") == 2  # present, earlier ballot
+    assert ok(a.post(f"{url}/apply", json={}))["new_terms"] == ["Ann Adult"]
+    # Ben gets the other seat, both are applied
+    ids = {c["name"]: str(c["id"]) for c in items(m)["Deputies"]["candidates"]}
+    ok(a.post(f"{url}/election", json={"votes": {ids["Ben Bauer"]: 2, ids["Cem Cetin"]: 1}}))
+    ok(a.post(f"{API}/assembly/candidates/{ids['Ben Bauer']}/accept", json={"accepted": True}))
+    assert len(ok(a.post(f"{url}/apply", json={"confirm": True}))["new_terms"]) == 2
+    terms = {t["name"]: t["id"] for t in ok(a.get(f"{API}/assembly/terms"))["items"]}
+    ok(a.post(f"{API}/assembly/terms/{terms['Ann Adult']}/end", json={"ended_on": iso(today())}))
+    ok(a.post(f"{API}/assembly/terms", json={"office_id": club.deputy["id"], "member_id": club.cem,
+                                             "start_on": iso(today())}))  # took Ann's seat
+    ok(a.delete(f"{API}/assembly/terms/{terms['Ben Bauer']}"))
+    again = ok(a.post(f"{url}/apply", json={}))
+    assert again["new_terms"] == ["Ben Bauer"] and again["must_end"] == 0  # Ann's seat is Cem's, not Ann's
+
+
 def test_the_same_name_with_an_umlaut_is_one_body_and_one_office(club):
     """SQLite's lower() leaves "Ö" as it is, so the check missed it and the table's own rule answered with a 500."""
     a = club.a

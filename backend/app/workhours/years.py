@@ -82,7 +82,9 @@ def _titles(s: Session, accounts: list[rules.Account]) -> dict[str, str]:
             for a in accounts}
 
 
-def balances(s: Session, year: int) -> Balances:
+def balances(s: Session, year: int, lang: str) -> Balances:
+    """The year's accounts. Archived former members are in a closed year only (as in every list), and without their
+    name: it shows again when they are taken out of the archive."""
     cfg = core.load(s)
     done_close = core.closed(s, year)
     proposed = s.scalar(select(func.sum(WhBooking.minutes)).where(WhBooking.year == year,
@@ -93,15 +95,27 @@ def balances(s: Session, year: int) -> Balances:
 
         claims = {c.id: c for c in s.scalars(select(FeeClaim).where(FeeClaim.id.in_(
             [c.claim_id for c in charges if c.claim_id])))}
-        names = _names(s, {c.member_id or 0 for c in charges})
+        people = list(s.scalars(select(WhChargePerson).join(WhCharge).where(WhCharge.year == year)
+                                .order_by(WhChargePerson.id)))
+        names = _names(s, {c.member_id or 0 for c in charges} | {x.member_id or 0 for x in people}, archived=False)
+        former = message("wh_former", lang)
+
+        def hidden(member_id: int | None) -> bool:
+            return member_id is not None and member_id not in names
+
+        def title(c: WhCharge) -> str:
+            """A family's name stays as long as one of its people is no archived former member."""
+            ids = {x.member_id for x in people if x.charge_id == c.id} or {c.member_id}
+            return former if any(hidden(i) for i in ids) and not ids & names.keys() else c.name
+
         lines: dict[int, list[PersonLine]] = {}
-        for x in s.scalars(select(WhChargePerson).join(WhCharge).where(WhCharge.year == year)
-                           .order_by(WhChargePerson.id)):
+        for x in people:
             lines.setdefault(x.charge_id, []).append(PersonLine(
-                member_id=x.member_id, name=x.name, owed=x.owed, why=x.why, months=x.months, done=x.done,
-                no_birth_date=x.no_birth_date))
-        accounts = [AccountOut(key=f"c{c.id}", family_id=c.family_id, name=c.name,
-                               payer_id=c.member_id, payer_name=names.get(c.member_id or 0, ""), owed=c.owed,
+                member_id=x.member_id, name=former if hidden(x.member_id) else x.name, owed=x.owed, why=x.why,
+                months=x.months, done=x.done, no_birth_date=x.no_birth_date))
+        accounts = [AccountOut(key=f"c{c.id}", family_id=c.family_id, name=title(c), payer_id=c.member_id,
+                               payer_name=former if hidden(c.member_id) else names.get(c.member_id or 0, ""),
+                               owed=c.owed,
                                done=c.done, missing=c.missing, amount=c.amount, capped=c.capped,
                                people=lines.get(c.id, []),
                                charged=c.claim_id is not None,
@@ -136,7 +150,7 @@ def balances(s: Session, year: int) -> Balances:
          path="/workhours/balances", tag=TAG)
 def workhours_balances(ctx: Context, p: YearIn) -> Balances:
     core.require(ctx)
-    return balances(ctx.session, p.year)
+    return balances(ctx.session, p.year, ctx.lang)
 
 
 class CloseIn(In):
@@ -263,10 +277,10 @@ def statement(s: Session, b: Balances, account: AccountOut, lang: str, head: pdf
     rows_b = list(s.scalars(select(WhBooking).where(WhBooking.year == year, WhBooking.state == "booked",
                                                     WhBooking.member_id.in_(ids)).order_by(WhBooking.day)))
     table = pdfs.Table(_columns(), [message(f"wh_pdf_col_{c}", lang) for c in ("day", "who", "what", "time")])
+    whose = {p.member_id: p.name for p in account.people}
     for bk in bookings_out(s, rows_b):
-        table.rows.append(pdfs.TableRow([shown(bk.day, lang), bk.name, " · ".join(x for x in (bk.task_name, bk.note)
-                                                                                  if x) or "–",
-                                         core.hours(bk.minutes)]))
+        what = " · ".join(x for x in (bk.task_name, bk.note) if x) or "–"
+        table.rows.append(pdfs.TableRow([shown(bk.day, lang), whose[bk.member_id], what, core.hours(bk.minutes)]))
     # a closed year: hours of people deleted since are gone, their sum was kept
     table.rows += [pdfs.TableRow(["", message("wh_deleted", lang), "–", core.hours(p.done)])
                    for p in account.people if p.member_id is None and p.done]
@@ -291,7 +305,7 @@ class StatementIn(In):
 def workhours_statement(ctx: Context, p: StatementIn) -> FileResult:
     core.require(ctx)
     s = ctx.session
-    b = balances(s, p.year)
+    b = balances(s, p.year, ctx.lang)
     accounts = b.accounts
     one = p.account or p.member_id
     ctx.audit_target = f"{p.year}/{one}" if one is not None else str(p.year)
@@ -309,8 +323,8 @@ def workhours_statement(ctx: Context, p: StatementIn) -> FileResult:
 
 
 def _decimal(minutes: int) -> float:
-    """Hours as a number a spreadsheet adds up (1.5 for 1:30)."""
-    return round(minutes / 60, 2)
+    """Hours as a number a spreadsheet adds up (1.5 for 1:30); not rounded, so its sums are the app's."""
+    return minutes / 60
 
 
 class ExportIn(In):
@@ -326,7 +340,7 @@ def workhours_export(ctx: Context, p: ExportIn) -> FileResult:
     s = ctx.session
     lang = ctx.lang
     ctx.audit_target = str(p.year)
-    b = balances(s, p.year)
+    b = balances(s, p.year, ctx.lang)
     head = [message(f"wh_col_{c}", lang) for c in ("name", "payer", "owed", "done", "missing", "amount")]
     stem = f"{message('wh_file_year', lang)}-{p.year}"
     if p.format == "csv":

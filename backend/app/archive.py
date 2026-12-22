@@ -33,7 +33,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import ColumnElement, func, select, text
 from sqlalchemy.orm import Session
 
-from . import amendments
+from . import amendments, jobs
 from . import settings as club_settings
 from .commands import CommandError, Context, NotFound, command
 from .dates import parse, today
@@ -170,23 +170,28 @@ def mark_due(s: Session, members: list[Member] | None = None) -> int:
     return s.scalar(select(func.count()).select_from(Member).where(Member.retention_due_on.is_not(None))) or 0
 
 
-def run_daily(s: Session) -> int:
-    """The daily job (jobs.py): marks archived members past retention (never deletes them) and anonymises fee runs
-    past their own retention that still hold members deleted for good (feeforget.py), and runs the modules' daily
-    hooks (`on_daily`: coach payments). Returns how many are marked."""
+def run_daily(failed: set[str] | None = None) -> int:
+    """The daily job's part of the archive (jobs.py): marks archived members past retention (never deletes them),
+    anonymises fee runs past their own retention that still hold members deleted for good (feeforget.py), and runs the
+    modules' daily hooks (`on_daily`: coach payments …). Each in its own transaction: a failing one is logged, its
+    part added to `failed`, and the others still run. Returns how many are marked."""
     from . import feeforget
 
-    due = mark_due(s)
-    years = load(s).retention_years
-    feeforget.anonymise_due(s, years, today())
-    for hook in _DAILY:
-        hook(s, years, today())
+    failed = set() if failed is None else failed
+    due = jobs.step(failed, "archive", "retention marks", mark_due) or 0
+    hooks: list[DailyHook] = [feeforget.anonymise_due, *_DAILY]
+    for hook in hooks:
+        def work(s: Session, hook: DailyHook = hook) -> None:
+            hook(s, load(s).retention_years, today())
+
+        module = hook.__module__.split(".")[1]  # app.coachpay.core -> coachpay
+        jobs.step(failed, "fees" if hook is feeforget.anonymise_due else module, "daily work", work)
     return due
 
 
 # What a module anonymises past its own retention (`on_daily`): called with the session, the archive's retention
 # years and today (the coach payments: app/coachpay/core.py).
-DailyHook = Callable[[Session, int, date], None]
+DailyHook = Callable[[Session, int, date], Any]
 _DAILY: list[DailyHook] = []
 
 
@@ -456,14 +461,18 @@ def member_archive_list(ctx: Context, p: ArchiveQuery) -> ArchivePage:
 
 class DueOut(Out):
     due: int  # archived members whose retention period is over
+    # for the board: parts of the nightly job that failed at the last run (a module's key, or "archive") -> since when
+    failed_jobs: dict[str, date]
 
 
-@command("member_archive_due", "How many archived members can be deleted for good (their retention period is over): "
-         "the notice on the start page.", input=Empty, output=DueOut, method="GET", path="/members/archive/due",
+@command("member_archive_due", "The notices on the start page: how many archived members can be deleted for good "
+         "(their retention period is over), and for the board which parts of the nightly job failed.",
+         input=Empty, output=DueOut, method="GET", path="/members/archive/due",
          tag="members", right="members")
 def member_archive_due(ctx: Context, _: Empty) -> DueOut:
+    board = ctx.rights is None or "club" in ctx.rights
     return DueOut(due=ctx.session.scalar(select(func.count()).select_from(Member).where(
-        Member.retention_due_on.is_not(None))) or 0)
+        Member.retention_due_on.is_not(None))) or 0, failed_jobs=jobs.failures(ctx.session) if board else {})
 
 
 @command("archive_settings", "The archive settings: always archive instead of deleting, retention years.",

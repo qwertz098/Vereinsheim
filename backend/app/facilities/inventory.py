@@ -492,13 +492,13 @@ def start_reminders(ctx: Context, refs: list[tuple[int, int, str]], subject: str
     cfg = messages.sending_settings(s)
     if not modules.enabled(s).get("messages") or not messages.email_ready(cfg):
         raise CommandError("fac_need_messages", 409)
-    m = Message(created_by=ctx.actor, audience_kind="members", audience_names="[]", channels="email",
+    m = Message(created_by=ctx.actor, audience_kind="members", channels="email",
                 subject=subject, body=log, reply_to=cfg.reply_to, lang=ctx.lang, kind="duty", route="email")
     s.add(m)
     s.flush()
     without = 0
     written: set[int] = set()
-    names: list[str] = []
+    named: list[tuple[int | None, str]] = []
     archived = set(s.scalars(select(Member.id).where(Member.id.in_({r[0] for r in refs}),
                                                      Member.archived_on.is_not(None))))
     for member_id, ident, ref in refs:
@@ -511,7 +511,7 @@ def start_reminders(ctx: Context, refs: list[tuple[int, int, str]], subject: str
             without += 1
             continue
         x = own[0]
-        names.append(x.name)
+        named.append((x.member_id, x.name))
         s.add(MessageRecipient(message_id=m.id, member_id=x.member_id, name=x.name, channel="email", address=x.email,
                                lang=x.lang, status="pending", people=json.dumps([x.key]), as_member=True,
                                mail_ref=f"{ref}:{ident}"))
@@ -520,7 +520,8 @@ def start_reminders(ctx: Context, refs: list[tuple[int, int, str]], subject: str
         s.delete(m)
         s.flush()
         return RemindOut(message_id=None, emails=0, without_email=without), written
-    m.audience_names = json.dumps(names, ensure_ascii=False)
+    for column, value in messages.named(named).items():
+        setattr(m, column, value)
     s.flush()
     messages.start_job(ctx, m)
     return RemindOut(message_id=m.id, emails=len(written), without_email=without), written

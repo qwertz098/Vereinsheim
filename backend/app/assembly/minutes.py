@@ -195,7 +195,7 @@ def assembly_minutes_send(ctx: Context, p: SendIn) -> SendOut:
             going.append(x)
     if not going:
         raise CommandError("no_recipients", 400)
-    msg = outbox_message(ctx, cfg, [x.name for x in going], _subject(s, m, ctx.lang),
+    msg = outbox_message(ctx, cfg, going, _subject(s, m, ctx.lang),
                          message("asm_minutes_log", ctx.lang, m.title, shown(m.day, ctx.lang)), "info")
     s.add_all([recipient(msg, x, f"assembly_minutes:{m.id}") for x in going])
     m.minutes_sent_at = utcnow()

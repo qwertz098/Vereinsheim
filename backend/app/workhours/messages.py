@@ -77,6 +77,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "wh_why_prorated": {"en": "for the months of membership", "de": "für die Monate der Mitgliedschaft"},
     "wh_why_full": {"en": "the whole year", "de": "das ganze Jahr"},
     # PDFs
+    "wh_former": {"en": "(former member)", "de": "(ehemaliges Mitglied)"},
     "wh_deleted": {"en": "(deleted person)", "de": "(gelöschte Person)"},
     "wh_pdf_title": {"en": "Work hours {0}", "de": "Arbeitsstunden {0}"},
     "wh_pdf_head": {"en": "Account", "de": "Konto"},

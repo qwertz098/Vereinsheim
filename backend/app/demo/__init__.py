@@ -51,7 +51,7 @@ log = logging.getLogger("vereinsheim.demo")
 
 Lang = Literal["de", "en"]
 Kind = Literal["demo", "sample"]  # see "marker" below
-MARKER = "demo"  # stored setting: this database holds the demo club
+MARKER = demoguard.MARKER
 DEMO_LOGIN = auth.DEMO_LOGIN
 COOLDOWN_SECONDS = 300  # visitors reset at most this often (all together)
 CREDITOR_ID = "DE98ZZZ09999999999"  # Deutsche Bundesbank's creditor ID for tests

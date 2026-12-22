@@ -481,7 +481,7 @@ def _apply(s: Session, m: Member, p: MemberFields) -> None:
                 raise CommandError("new_mandate_signed", 400)
             amendments.new_mandate(s, m, old_ref)
         else:
-            if old_ref and old_signed and not (m.mandate_ref and m.mandate_signed_on):  # removed
+            if old_ref and old_signed and not m.mandate_ref:  # removed (a day alone is corrected, not removed)
                 m.prev_signed_on = max(old_signed, m.prev_signed_on or "")
             if touched:
                 amendments.mandate_changed(s, m, old_ref, old_iban)

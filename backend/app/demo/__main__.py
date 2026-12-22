@@ -16,6 +16,7 @@ from typing import cast
 from .. import db, demoguard
 from ..commands import CommandError
 from ..config import ConfigError, settings
+from ..migrations import SchemaError
 from . import Kind, Lang, is_demo, is_empty, replace, reset
 
 
@@ -30,6 +31,8 @@ def main(argv: list[str]) -> int:
     try:
         cfg = settings()
         demoguard.install()
+        if cfg.demo:
+            demoguard.drop_outdated(cfg.db_path)
         db.open_db(cfg.db_path)
         from ..main import load_commands
 
@@ -48,7 +51,7 @@ def main(argv: list[str]) -> int:
             replace(lang, kind)
         else:
             reset(lang)
-    except ConfigError as exc:
+    except (ConfigError, SchemaError) as exc:
         print(exc, file=sys.stderr)
         return 2
     except CommandError as exc:

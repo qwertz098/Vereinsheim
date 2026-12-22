@@ -854,7 +854,7 @@ def assembly_invite(ctx: Context, p: InviteIn) -> InviteOut:
         return inv
 
     if mail:
-        msg = outbox_message(ctx, cfg, [x.name for x, _ in mail], papers.subject(m, ctx.lang, papers.club_name(s)),
+        msg = outbox_message(ctx, cfg, [x for x, _ in mail], papers.subject(m, ctx.lang, papers.club_name(s)),
                              message("asm_mail_log", ctx.lang, m.title, shown(m.day, ctx.lang)))
         for x, inv in mail:
             inv = invitation(x, inv, "email")
@@ -884,11 +884,11 @@ def _undelivered(s: Session, rows: list[AsmInvitation]) -> dict[int, str]:
         MessageRecipient.mail_ref.in_(refs)).order_by(MessageRecipient.id))}
 
 
-def outbox_message(ctx: Context, cfg: messages.MessageSettings, names: list[str], subject: str, log: str,
+def outbox_message(ctx: Context, cfg: messages.MessageSettings, people: list[Planned], subject: str, log: str,
                    kind: str = "duty") -> Message:
     """A message of the outbox whose e-mails the module makes itself (`recipient` adds who gets one)."""
     msg = Message(created_by=ctx.actor, audience_kind="members",
-                  audience_names=json.dumps(names[:500], ensure_ascii=False), channels="email", subject=subject,
+                  **messages.named((x.member_id, x.name) for x in people[:500]), channels="email", subject=subject,
                   body=log, reply_to=cfg.reply_to, lang=ctx.lang, kind=kind, route="email")
     ctx.session.add(msg)
     ctx.session.flush()
@@ -930,7 +930,7 @@ def assembly_meeting_tell(ctx: Context, p: ById) -> TellOut:
         ctx.lang) if x.contact_id == i.contact_id and x.email]
     if not people:
         raise CommandError("no_recipients", 400)
-    msg = outbox_message(ctx, cfg, [x.name for x, _ in people],
+    msg = outbox_message(ctx, cfg, [x for x, _ in people],
                          papers.cancelled_subject(m, ctx.lang, papers.club_name(s)),
                          message("asm_mail_cancelled_log", ctx.lang, m.title, shown(m.day, ctx.lang)))
     s.add_all([recipient(msg, x, f"assembly_cancelled:{i.id}") for x, i in people])

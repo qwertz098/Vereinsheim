@@ -186,6 +186,20 @@ def _counts(i: AsmItem, lang: str) -> str:
     return ", ".join(parts)
 
 
+def _by_votes(s: Session, i: AsmItem) -> list[AsmCandidate]:
+    return list(s.scalars(select(AsmCandidate).where(AsmCandidate.item_id == i.id).order_by(
+        AsmCandidate.votes.desc(), AsmCandidate.sort, AsmCandidate.id)))
+
+
+def _candidate(c: AsmCandidate, lang: str) -> pdfs.Row:
+    state = ""
+    if c.elected:
+        state = message("asm_pdf_elected_accepted" if c.accepted else "asm_pdf_elected", lang)
+        if c.elected_in is not None:
+            state += " " + message("asm_pdf_elected_in", lang, c.elected_in)
+    return c.name, f"{message('asm_count_votes', lang, c.votes or 0)} {state}".strip()
+
+
 def item_result(s: Session, m: AsmMeeting, i: AsmItem, b: AsmBody, lang: str) -> list[pdfs.Row]:
     """The result of an item as lines of the minutes."""
     rows: list[pdfs.Row] = []
@@ -208,6 +222,8 @@ def item_result(s: Session, m: AsmMeeting, i: AsmItem, b: AsmBody, lang: str) ->
                 if r.get(key):
                     rows.append((message(label, lang), str(r[key])))
     if i.voted_at is None:
+        if i.kind == "election":  # a further ballot is open: whoever an earlier one elected is elected
+            rows += [_candidate(c, lang) for c in _by_votes(s, i) if c.elected]
         return rows
     majority = message(f"asm_majority_{i.majority}", lang)
     counted = b.abstentions_count if i.abstentions_count is None else i.abstentions_count
@@ -218,14 +234,7 @@ def item_result(s: Session, m: AsmMeeting, i: AsmItem, b: AsmBody, lang: str) ->
     if i.kind == "election":
         if i.office_name:
             rows.append((message("asm_pdf_office", lang), f"{i.office_name} ({i.seats})"))
-        for c in s.scalars(select(AsmCandidate).where(AsmCandidate.item_id == i.id).order_by(
-                AsmCandidate.votes.desc(), AsmCandidate.sort, AsmCandidate.id)):
-            state = ""
-            if c.elected:
-                state = message("asm_pdf_elected_accepted" if c.accepted else "asm_pdf_elected", lang)
-                if c.elected_in is not None:
-                    state += " " + message("asm_pdf_elected_in", lang, c.elected_in)
-            rows.append((c.name, f"{message('asm_count_votes', lang, c.votes or 0)} {state}".strip()))
+        rows += [_candidate(c, lang) for c in _by_votes(s, i)]
         if i.no:
             rows.append((message("asm_pdf_against", lang), str(i.no)))
         if i.abstain:

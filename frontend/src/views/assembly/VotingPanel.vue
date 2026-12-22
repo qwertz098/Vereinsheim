@@ -193,7 +193,7 @@ async function confirmApply(i: Item): Promise<void> {
             <button v-if="i.voted_at" type="button" :disabled="busy" @click="elect(i, true)">{{ t("assembly.takeBack") }}</button>
           </div>
         </form>
-        <template v-if="can('assembly') && i.voted_at && !i.applied_at && i.candidates.some((c) => c.elected)">
+        <template v-if="can('assembly') && !i.applied_at && i.candidates.some((c) => c.elected)">
           <div v-if="!plan[i.id]" class="actions"><button type="button" :disabled="busy" @click="preview(i)">{{ t("assembly.applyPreview") }}</button></div>
           <div v-else class="inline-box stack">
             <p>{{ t("assembly.applyNew", [plan[i.id]!.new_terms.join(", "), formatDay(plan[i.id]!.start_on, locale), plan[i.id]!.end_on ? formatDay(plan[i.id]!.end_on, locale) : t("assembly.open")]) }}</p>

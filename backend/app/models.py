@@ -454,7 +454,8 @@ class Message(Base):
     created_by: Mapped[str] = mapped_column(default="")
     audience_kind: Mapped[str]  # members | group | department | club
     audience_names: Mapped[str] = mapped_column(default="[]")  # JSON: names of the members, groups or departments
-    audience_ids: Mapped[str] = mapped_column(default="[]")  # JSON: kind "members": ids, in the order of the names
+    # JSON: kind "members": ids, in the order of the names (0: no member)
+    audience_ids: Mapped[str] = mapped_column(default="[]")
     channels: Mapped[str]  # comma-separated: email, whatsapp
     whatsapp_mode: Mapped[str] = mapped_column(default="")  # "" | links (by hand) | api (club number)
     subject: Mapped[str] = mapped_column(default="")

@@ -19,8 +19,8 @@ MESSAGES: dict[str, dict[str, str]] = {
                             "de": "Das Mitglied wurde für {0} Jahre schon geehrt."},
     "ho_birthday_already": {"en": "The member was honoured for the birthday ({0}) already.",
                             "de": "Das Mitglied wurde zum {0}. Geburtstag schon geehrt."},
-    "ho_no_years": {"en": "“{{years}}” is empty for other occasions: leave it out of this text.",
-                    "de": "„{{years}}“ ist bei sonstigen Anlässen leer: in diesem Text weglassen."},
+    "ho_no_years": {"en": "“{years}” is empty for other occasions: leave it out of this text.",
+                    "de": "„{years}“ ist bei sonstigen Anlässen leer: in diesem Text weglassen."},
     "ho_no_exempt": {"en": "This kind of honour does not exempt from fees.",
                      "de": "Diese Ehrung stellt nicht beitragsfrei."},
     # certificate: a text per occasion; a paragraph that stays empty (no reason given) is left out

@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import __version__, api, auth, brand, db, demoguard, jobs
+from . import __version__, api, auth, brand, db, demoguard, jobs, migrations
 from .commands import CommandError
 from .config import ConfigError, settings
 
@@ -123,7 +123,12 @@ def create_app() -> FastAPI:
     if cfg.demo:
         demoguard.install()  # before anything could open a connection
         log.warning("VH_DEMO=1: public demo, the administration opens without password; nothing is sent")
-    db.open_db(cfg.db_path)
+        demoguard.drop_outdated(cfg.db_path)
+    try:
+        db.open_db(cfg.db_path)
+    except migrations.SchemaError as exc:
+        log.error("%s", exc)
+        raise SystemExit(2) from exc
     with db.session(write=True) as s:
         try:
             # the demo has its own board (demo.seed); an administrator from .env would make it real data

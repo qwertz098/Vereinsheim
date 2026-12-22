@@ -2177,6 +2177,8 @@
     "notDueWarning": "The retention period runs until {0}. Fee records may have to be kept until then.",
     "dueCount": "No archived member can be deleted for good yet. | One archived member is past the retention period and can be deleted for good. | {n} archived members are past the retention period and can be deleted for good.",
     "showDue": "Show them",
+    "failedJobs": "The nightly job failed for: {0}. Deadlines (deleting, anonymising, reminders) wait until it works again; it tries again every night. Please tell whoever runs the server: the reason is in the app's log (docker compose logs app).",
+    "failedSince": "{0} (since {1})",
     "dueTag": "may be deleted",
     "kind": "Kind",
     "kindAll": "All archived",

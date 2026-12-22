@@ -27,9 +27,12 @@ from . import cache, design
 from .markdown import photo_ids
 from .models import HpEvent, HpPage, HpPhoto, HpPost, HpRedirect, HpShortCode
 
+# The app's own pages: the first part of their addresses in frontend/src/router.ts (a test compares them) and the
+# help. The server answers them with the app, whatever the website holds (seo.py).
+APP_PAGES = {"admin", "coach", "join", "consent", "cancel", "mail-password", "unsubscribe", "terms", "feedback",
+             "helper", "help"}
 # The app's own addresses (and "p" for short links): never a top-level page.
-RESERVED = {"p", "admin", "api", "assets", "icons", "coach", "join", "consent", "cancel", "mail-password",
-            "unsubscribe", "health", "favicon", "static", "public", "help", "terms", "feedback", "helper"}
+RESERVED = APP_PAGES | {"p", "api", "assets", "icons", "health", "favicon", "static", "public"}
 CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"  # no 0/o, 1/l/i
 CODE_LENGTH = 5
 

@@ -12,17 +12,23 @@
 """
 
 import ipaddress
+import json
+import logging
+import sqlite3
 import sys
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 from .config import settings
 
+log = logging.getLogger("vereinsheim")
 _local = threading.local()
 _installed = False
 _enforce = False
+MARKER = "demo"  # stored setting: this database holds the demo club (demo.marker)
 LOCAL_NAMES = frozenset({"", "localhost", "localhost.localdomain"})
 
 # Invented IBANs of the demo club: bank code 00000000 (German bank codes begin with their clearing area 1–8), valid
@@ -145,6 +151,26 @@ def _hook(event: str, args: tuple[Any, ...]) -> None:
             raise Blocked("demo mode: no connections leave the server")
     elif event in _PROGRAMS:
         raise Blocked("demo mode: no other programs are started")
+
+
+def drop_outdated(path: Path) -> None:
+    """The demo server's club is invented and made anew every night: one that an earlier development state made
+    (migrations.gaps) goes at the start instead of stopping the server. Any other database stays (and is refused)."""
+    from . import migrations
+
+    if not path.exists() or not migrations.gaps(path):
+        return
+    conn = sqlite3.connect(f"file:{path}?mode=rw", uri=True)
+    try:
+        row = conn.execute("SELECT value FROM setting WHERE key = ?", (MARKER,)).fetchone()
+    except sqlite3.DatabaseError:
+        return
+    finally:
+        conn.close()
+    if row is not None and json.loads(row[0]).get("kind", "demo") == "demo":
+        log.warning("the demo club was made by an earlier version: it is made anew")
+        for suffix in ("", "-wal", "-shm"):
+            path.with_name(path.name + suffix).unlink(missing_ok=True)
 
 
 def install() -> None:

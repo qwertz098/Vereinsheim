@@ -220,7 +220,7 @@ def _check_chain(s: Session, r: QualRecord, t: QualType, obtained: date) -> None
     if before is not None and obtained < date.fromisoformat(before.obtained_on):
         raise CommandError("qual_renewal_before", 400)
     if after is not None and obtained > date.fromisoformat(after.obtained_on):
-        raise CommandError("qual_obtained_after_renewal", 400, date.fromisoformat(after.obtained_on))
+        raise CommandError("qual_obtained_after_renewal", 400, after.obtained_on)
 
 
 @command("qualification_record_save", "Add or change a person's qualification: obtained, valid until (left out: "

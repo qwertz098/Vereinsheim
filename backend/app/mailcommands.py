@@ -22,7 +22,7 @@ from . import settings as club_settings
 from .archive import check_not_archived
 from .commands import CommandError, Context, FileResult, NotFound, command
 from .dates import today
-from .i18n import message
+from .i18n import MESSAGES, message
 from .models import Department, Job, Member, SportGroup, utcnow
 from .schemas import ById, Empty, In, Ok, Out, Password, ShortText
 
@@ -1111,6 +1111,11 @@ class SyncEntryOut(Out):
     error: str  # the reason in the reader's language ("" none)
 
 
+def _why(error: str, lang: str) -> str:
+    """Why a change failed: the server's own words, or a text of Vereinsheim stored as its code."""
+    return message(error, lang, "–") if error in MESSAGES else error
+
+
 class SyncLog(Out):
     items: list[SyncEntryOut]
 
@@ -1122,6 +1127,6 @@ def mail_sync_log(ctx: Context, _: Empty) -> SyncLog:
     return SyncLog(items=[SyncEntryOut(
         **e.model_dump(exclude={"error", "error_detail", "changes", "failed"}),
         changes=[ChangeRecOut(**c.model_dump()) for c in e.changes],
-        failed=[ChangeRecOut(**c.model_dump()) for c in e.failed],
+        failed=[ChangeRecOut(**c.model_dump(exclude={"error"}), error=_why(c.error, ctx.lang)) for c in e.failed],
         error=message(e.error, ctx.lang, e.error_detail) if e.error else "")
         for e in ms.load_state(ctx.session).log])

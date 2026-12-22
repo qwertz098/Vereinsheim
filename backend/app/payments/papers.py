@@ -201,7 +201,7 @@ def payment_remind(ctx: Context, p: RemindIn) -> RemindOut:
         periods = sorted({period_text(st.run, ctx.lang) for st in states})
         period = periods[0] if len(periods) == 1 else text_of("reminder_periods", ctx.lang, len(periods))
         m = Message(created_by=ctx.actor, audience_kind="members",
-                    audience_names=json.dumps([st.item.payer_name for st in states], ensure_ascii=False),
+                    **messages.named((st.item.payer_member_id, st.item.payer_name) for st in states),
                     channels="email", subject=text_of(f"pr_mail_subject_reminder{p.level}", ctx.lang, head.short,
                                                       period),
                     body=text_of("reminder_mail_body", ctx.lang, p.level, len(states)), reply_to=cfg.reply_to,
@@ -421,7 +421,7 @@ def prenotify(ctx: Context, run: FeeRun) -> PrenoticeOut:
     if not items or not (modules.enabled(s).get("messages") and messages.email_ready(cfg)):
         return PrenoticeOut(message_id=None, emails=0, without_email=len(items))
     m = Message(created_by=ctx.actor, audience_kind="members",
-                audience_names=json.dumps([i.payer_name for i in items], ensure_ascii=False), channels="email",
+                **messages.named((i.payer_member_id, i.payer_name) for i in items), channels="email",
                 subject=text_of("prenotice_subject", ctx.lang, letterhead(s).short,
                                 shown(run.collection_date, ctx.lang)),
                 body=text_of("prenotice_body", ctx.lang, len(items)), reply_to=cfg.reply_to, lang=ctx.lang,

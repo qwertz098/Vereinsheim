@@ -9,6 +9,8 @@ from sqlalchemy import func, select
 
 from app import archive, db, jobs, mailserver, statistics
 from app.dates import today
+from app.main import load_commands
+from app.messages import named
 from app.models import (
     AuditLog,
     Consent,
@@ -33,9 +35,12 @@ API = "/api/v1"
 @pytest.fixture(autouse=True)
 def no_extra_hooks():
     """Hooks registered by a test (archive.on_forget) end with it; those of the modules (registered on import) stay."""
-    kept = list(archive._EXTRA)
+    load_commands()  # the modules' own hooks are there before they are counted, also in the first test of a process
+    lists = (archive._EXTRA, archive._DAILY)
+    kept = [list(x) for x in lists]
     yield
-    archive._EXTRA[:] = kept
+    for hooks, before in zip(lists, kept, strict=True):
+        hooks[:] = before
 
 
 def day(offset: int) -> str:
@@ -299,7 +304,7 @@ def test_final_deletion_runs_every_hook(admin):
     archive.on_forget(lambda s, mid: seen.append(mid))  # a module of another branch (the website)
     with db.session(write=True) as s:
         s.add(Consent(member_id=child["id"], text_id=privacy["id"], agreed=True, via="paper"))
-        msg = Message(audience_kind="members", audience_names=json.dumps(["Kim Kind", "Ole Anders"]),
+        msg = Message(audience_kind="members", **named([(child["id"], "Kim Kind"), (other["id"], "Ole Anders")]),
                       channels="email", subject="S")
         s.add(msg)
         s.flush()
@@ -356,15 +361,14 @@ def test_retention_boundary_day(admin, monkeypatch):
     m = former(admin, left="2015-06-30")
     archive_it(admin, m["id"])
     _with_today(monkeypatch, date(2025, 12, 31))  # the last day of the 10 years after the end of 2015
-    with db.session(write=True) as s:
-        assert archive.run_daily(s) == 0
+    assert archive.run_daily() == 0
     page = admin.get(f"{API}/members/archive").json()
     assert page["items"][0]["retention_until"] == "2025-12-31" and page["items"][0]["due"] is False
     _with_today(monkeypatch, date(2026, 1, 1))
-    with db.session(write=True) as s:
-        assert archive.run_daily(s) == 1
+    assert archive.run_daily() == 1
+    with db.session() as s:
         assert s.get(Member, m["id"]).retention_due_on == "2026-01-01"
-    assert admin.get(f"{API}/members/archive/due").json() == {"due": 1}
+    assert admin.get(f"{API}/members/archive/due").json() == {"due": 1, "failed_jobs": {}}
     assert admin.get(f"{API}/members/archive", params={"due": True}).json()["total"] == 1
     assert admin.get(f"{API}/members/{m['id']}").json()["retention_due"] is True
     # nothing is deleted by itself
@@ -383,8 +387,7 @@ def test_retention_counts_from_a_later_fee_run(admin, monkeypatch):
                       lines=json.dumps([{"member_id": m["id"], "name": "Fritz"}])))
     archive_it(admin, m["id"])
     _with_today(monkeypatch, date(2026, 1, 1))
-    with db.session(write=True) as s:
-        assert archive.run_daily(s) == 0
+    assert archive.run_daily() == 0
     assert admin.get(f"{API}/members/archive").json()["items"][0]["retention_until"] == "2026-12-31"
 
 
@@ -529,12 +532,10 @@ def test_fee_runs_are_anonymised_after_their_retention(admin, monkeypatch):
     until = feeforget.run_retention_until(db_run, 10)
     assert until == date(int(max(db_run.period_end, db_run.finalized_at[:10])[:4]) + 10, 12, 31)
     _with_today(monkeypatch, until)  # the last day: nothing yet
-    with db.session(write=True) as s:
-        archive.run_daily(s)
+    archive.run_daily()
     assert admin.get(f"{API}/fees/runs/{run['id']}").json()["items"] == detail["items"]
     _with_today(monkeypatch, until + timedelta(days=1))
-    with db.session(write=True) as s:
-        archive.run_daily(s)
+    archive.run_daily()
     after = admin.get(f"{API}/fees/runs/{run['id']}").json()
     items = {i["id"]: i for i in after["items"]}
     gone = items[eva["id"]]
@@ -817,3 +818,58 @@ def test_a_failing_hook_keeps_member_and_files(admin):
     with db.session() as s:
         assert s.get(Member, m["id"]) is not None and s.scalars(select(MemberDocument)).one() is not None
     assert path.exists()
+
+
+# --- final review ----------------------------------------------------------------------------------------------------
+
+def test_final_c2_a_failing_daily_hook_stops_no_other_and_is_shown(admin, monkeypatch, caplog):
+    m = former(admin, left="2001-01-31")
+    archive_it(admin, m["id"])
+    with db.session(write=True) as s:
+        s.get(Member, m["id"]).retention_due_on = None
+    ran: list[str] = []
+    broken = True
+
+    def first(s, years, today_):
+        ran.append("first")
+
+    def failing(s, years, today_):
+        s.add(FeeRun(period_start="2020-01-01", period_end="2020-12-31"))  # goes back with the failure
+        s.flush()
+        if broken:
+            raise RuntimeError("fault")
+
+    def last(s, years, today_):
+        ran.append("last")
+
+    failing.__module__ = "app.donations.core"
+    for hook in (first, failing, last):
+        archive.on_daily(hook)
+    jobs.run_daily()
+    assert ran == ["first", "last"] and "donations" in caplog.text
+    with db.session() as s:
+        assert s.get(Member, m["id"]).retention_due_on == day(0)
+        assert s.scalar(select(func.count()).select_from(FeeRun)) == 0
+    assert admin.get(f"{API}/members/archive/due").json() == {"due": 1, "failed_jobs": {"donations": day(0)}}
+    # the day it began stays; only the board sees it; it goes once the job works again
+    tomorrow = jobs._now() + timedelta(days=1)
+    monkeypatch.setattr(jobs, "_now", lambda: tomorrow)
+    jobs.run_daily()
+    assert admin.get(f"{API}/members/archive/due").json()["failed_jobs"] == {"donations": day(0)}
+    office = _account(admin, "maria", ["members"])[1]
+    assert office.get(f"{API}/members/archive/due").json() == {"due": 1, "failed_jobs": {}}
+    broken = False
+    jobs.run_daily()
+    assert admin.get(f"{API}/members/archive/due").json()["failed_jobs"] == {}
+
+
+def test_final_c3_the_log_forgets_every_place_of_the_name(admin):
+    """A payer named for two claims, beside an account of the board (no member): both places go, the others stay."""
+    kim, ole = former(admin, "Kim", "Kind"), member(admin, "Ole", "Anders")
+    archive_it(admin, kim["id"])
+    with db.session(write=True) as s:
+        s.add(Message(audience_kind="members", channels="email", subject="S", **named(
+            [(kim["id"], "Kim Kind"), (None, "Anna Admin"), (kim["id"], "Kind, Kim"), (ole["id"], "Ole Anders")])))
+    assert purge(admin, kim["id"], "Kim Kind").status_code == 200
+    names = admin.get(f"{API}/messages").json()["items"][0]["audience_names"]
+    assert names == ["(deleted person)", "Anna Admin", "(deleted person)", "Ole Anders"]

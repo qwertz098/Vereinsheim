@@ -452,7 +452,7 @@ def remind(s: Session, day: date) -> int:
     if not recipients:
         return 0
     msg = Message(created_by="system", audience_kind="members",
-                  audience_names=json.dumps(sorted({r.name for r in recipients}), ensure_ascii=False),
+                  **messages.named(sorted({(r.member_id, r.name) for r in recipients}, key=lambda x: x[1])),
                   channels="email", subject=message("qual_mail_log_subject", lang, club),
                   body=message("qual_mail_log_body", lang, shown(day, lang)), reply_to=sending.reply_to, lang=lang,
                   kind="duty", route="email")

@@ -2177,6 +2177,8 @@
     "notDueWarning": "Die Aufbewahrungsfrist läuft bis {0}. Beitragsunterlagen müssen eventuell bis dahin bleiben.",
     "dueCount": "Noch kein archiviertes Mitglied kann endgültig gelöscht werden. | Ein archiviertes Mitglied ist über die Aufbewahrungsfrist hinaus und kann endgültig gelöscht werden. | {n} archivierte Mitglieder sind über die Aufbewahrungsfrist hinaus und können endgültig gelöscht werden.",
     "showDue": "Anzeigen",
+    "failedJobs": "Der nächtliche Lauf ist fehlgeschlagen für: {0}. Fristen (Löschen, Anonymisieren, Erinnerungen) warten, bis er wieder gelingt; er versucht es jede Nacht neu. Bitte der Person Bescheid geben, die den Server betreut: Der Grund steht im Protokoll der App (docker compose logs app).",
+    "failedSince": "{0} (seit {1})",
     "dueTag": "darf gelöscht werden",
     "kind": "Art",
     "kindAll": "Alle archivierten",

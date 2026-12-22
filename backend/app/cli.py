@@ -28,6 +28,7 @@ from . import auth, crypto, db
 from .commands import CommandError
 from .config import ConfigError, settings
 from .i18n import message
+from .migrations import SchemaError
 from .models import AdminUser
 
 
@@ -169,7 +170,7 @@ def main(argv: list[str]) -> int:
             return test_restore(argv[1])
         if len(argv) in (2, 3) and argv[0] == "restore" and argv[2:] in ([], ["--replace"]):
             return restore(argv[1], replace=argv[2:] == ["--replace"])
-    except ConfigError as exc:
+    except (ConfigError, SchemaError) as exc:
         print(exc, file=sys.stderr)
         return 2
     print(__doc__, file=sys.stderr)

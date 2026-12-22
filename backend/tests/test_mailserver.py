@@ -617,6 +617,8 @@ def test_the_relay_is_used_only_when_route_and_encryption_are_there(mail, fake, 
     fake.refuse.add(kind)
     entry = sync(mail)
     assert not entry["ok"] and any("step before" in f["error"] for f in entry["failed"])
+    german = mail.get("/api/v1/mail/sync/log", headers={"Accept-Language": "de"}).json()["items"][0]["failed"]
+    assert any(f["error"].startswith("unverändert, weil ein Schritt") for f in german)  # final review c 13
     out = lambda: fake.singletons["MtaOutboundStrategy"]  # noqa: E731
     assert out() == {"route": stalwart.DEFAULT_ROUTE, "tls": stalwart.DEFAULT_TLS_EXPR}
     fake.refuse.clear()

@@ -1,6 +1,8 @@
 """SEPA amendment details (amendments.py): every variant in the pain.008 file and against the schema, delivered by a
 final run, pending again after a cancelled one, a new mandate is no amendment and alone lifts a return stop."""
 
+from datetime import timedelta
+
 import pytest
 from sqlalchemy import select
 
@@ -440,8 +442,6 @@ def pending_of(admin, member_id):
 @pytest.mark.parametrize("signed", ["not given", "before the return", "today"])
 def test_1_a_return_stop_needs_a_new_signature(admin, signed):
     """The reference removed and another entered is a new mandate only with a signature day on or after the return."""
-    from datetime import timedelta
-
     from .test_feeruns import setup_club
 
     mum, kid, single, *_ = setup_club(admin)
@@ -466,6 +466,38 @@ def test_1_the_signature_day_of_a_removed_mandate_counts(admin):
     r = admin.patch(f"{API}/members/{mum['id']}", json=body | {"mandate_change": "new"})
     assert r.json()["code"] == "new_mandate_signed"
     assert "mandate_ref" in patch(admin, mum["id"], **body)["mandate_amendment"]  # signed earlier: the old mandate
+
+
+def test_final_a2_a_corrected_signature_day_leaves_nothing_behind(admin):
+    """The day mistyped, emptied and entered again: the wrong day no longer counts against a later new mandate."""
+    run, mum, *_ = club_with_run(admin)
+    wrong, right, new = ((today() - timedelta(days=n)).isoformat() for n in (10, 400, 100))
+    for day in (wrong, None, right):
+        patch(admin, mum["id"], mandate_signed_on=day)
+    patch(admin, mum["id"], mandate_ref="NEU-EVA", mandate_signed_on=new, mandate_change="new")
+    # the same through a removed mandate that is entered again with its right day
+    patch(admin, mum["id"], mandate_signed_on=wrong)
+    patch(admin, mum["id"], mandate_ref=None, iban=None, mandate_signed_on=None)
+    patch(admin, mum["id"], mandate_ref="NEU-EVA", iban=EVA_IBAN, mandate_signed_on=right)
+    patch(admin, mum["id"], mandate_ref="NEU-EVA-2", mandate_signed_on=new, mandate_change="new")
+
+
+def test_final_a5_the_imports_preview_knows_references_used_before(admin):
+    from .test_member_import import b64, preview
+
+    run, mum, kid, single, ida = club_with_run(admin)
+    old = mum["mandate_ref"]
+    patch(admin, mum["id"], mandate_ref="EVA-2")  # an earlier reference of the mandate
+
+    def problems(ref: str, name: str = "Neu"):
+        text = f"Vorname;Nachname;Eintritt;IBAN;Mandatsreferenz;Mandatsdatum\nNora;{name};01.01.2026;{JO_IBAN};{ref};" \
+               "01.01.2026\n"
+        row = preview(admin, {"file": b64(text.encode())})["rows"][0]
+        return row["texts"] if row["status"] == "problem" else []
+
+    assert any(old.lower() in x for x in problems(old.lower())) and problems("NORA-1") == []
+    patch(admin, mum["id"], mandate_ref="EVA-3", mandate_signed_on=today().isoformat(), mandate_change="new")
+    assert problems(old)  # only a final run's debit still holds it
 
 
 def test_2_account_details_instead_of_the_iban_keep_the_change(admin):

@@ -27,6 +27,10 @@ MAIL_MESSAGES: dict[str, dict[str, str]] = {
         "en": "The mail server refused the change: {0}",
         "de": "Der Mailserver hat die Änderung abgelehnt: {0}",
     },
+    "mail_step_skipped": {
+        "en": "left as it is, because a step before it failed",
+        "de": "unverändert, weil ein Schritt davor fehlgeschlagen ist",
+    },
     "mail_rights_old": MAIL_RIGHTS_OLD,
     "mail_recovery_refused": {
         "en": "This needs the mail server's recovery administrator, and the server does not accept it. Set "

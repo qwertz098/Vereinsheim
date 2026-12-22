@@ -1267,3 +1267,29 @@ Caddy (`E2E_URL`, read-only containers). Without a test, as nothing changes for 
 | 12 The relay's encryption has a name of its own in the sync list | `test_mailserver::test_relay_and_its_encryption_are_one_decision` |
 | 13 The server's role ids read from an object or a list | `test_mailserver::test_wire_encoding` |
 | Outside the diff: Caddy read-only; the demo's Caddy without the data key | `test_stacks::test_every_container_is_hardened`, `test_the_demos_caddy_does_not_get_the_key` |
+
+### Final review of the whole (Fable, 2026-12-22)
+
+Three reviews (a: the fixes of SEPA, training plan, privacy notice, donations; b: work hours, honours, assemblies, halls,
+qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 and 13 are listed here.
+
+| Finding | Test |
+|---|---|
+| a 1 `/feedback` and `/helper` answered 404 with the website on; every page of `router.ts` is one of the app's | `test_homepage::test_every_page_of_the_app_answers_beside_the_website` |
+| a 2 A signature day emptied and corrected no longer blocks a new mandate | `test_amendments::test_final_a2_a_corrected_signature_day_leaves_nothing_behind` |
+| a 3, 6 Privacy notice: members' donations stay with the member; "attendance not sent" only with the attendance lists | `test_privacy::test_final_a3_a6_members_donations_and_the_coachs_device` |
+| a 4 Brackets in the board's own text do not block publishing | `test_privacy::test_final_a4_brackets_in_the_boards_own_notes_do_not_block_publishing`, `test_13_what_counts_as_a_placeholder` |
+| a 5 The import's preview knows earlier references and those of final runs | `test_amendments::test_final_a5_the_imports_preview_knows_references_used_before` |
+| b 1 An open further ballot: the minutes name whom the earlier one elected, the term can be made | `test_assembly_review::test_final_b1_b2_an_open_further_ballot_and_a_term_made_again` |
+| b 2 A term made again brings nobody back whose own has ended, and ends nobody who took that seat | the same |
+| b 3, c 12 No hash, token or secret in the readable export | `test_backup::test_final_b3_c12_no_hash_or_secret_in_the_export` |
+| b 4 The error names `{years}` with single braces | `test_volunteering_review::test_3_the_certificate_fits_the_occasion` |
+| b 5 A closed year names no archived former member (page, statement, export) | `test_volunteering_review::test_final_b5_a_closed_year_names_no_archived_former_member` |
+| b 6 The day in the error follows the language | `test_qualifications::test_review_5_a_changed_record_still_fits_its_history` |
+| b 7 Hours in the Excel file add up to the app's sums | `test_volunteering_review::test_final_b7_the_sheets_hours_add_up` |
+| c 2 A failing daily hook stops no other and takes nothing back; the board sees it on the start page | `test_archive::test_final_c2_a_failing_daily_hook_stops_no_other_and_is_shown`, browser "the start page tells the board …" |
+| c 3 The message log forgets a deleted member wherever a module wrote the name | `test_archive::test_final_c3_the_log_forgets_every_place_of_the_name`; `conftest._names_have_their_ids` checks every message any test sends |
+| c 4 A database of an earlier state without migration: refused at the start and on the command line with what to do; the demo starts anew | `test_backup::test_final_c4_a_database_with_gaps_is_refused_at_the_start`, `test_demo::test_the_demo_of_an_earlier_state_is_made_anew` |
+| c 4 A backup of such a state: refused when tested and restored | `test_backup::test_final_c4_a_backup_of_an_earlier_state_is_refused` |
+| c 13 A step left out of the mail sync is explained in the reader's language | `test_mailserver::test_the_relay_is_used_only_when_route_and_encryption_are_there` |
+| Found on the way: the hooks of all modules were lost for the later tests of a process that began with `test_archive.py` | fixture `no_extra_hooks` in `test_archive.py` |

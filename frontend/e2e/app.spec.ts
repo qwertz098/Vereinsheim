@@ -2232,3 +2232,15 @@ test("the mailbox password page names a password that is too long instead of cut
   await expectNoOverflow(page, "the mailbox password page");
   expect(problems).toEqual([]);
 });
+
+test("the start page tells the board which part of the nightly job failed (phone)", async ({ admin }) => {
+  await admin.route("**/api/v1/members/archive/due", (route) =>
+    route.fulfill({ json: { due: 0, failed_jobs: { archive: "2026-12-20", donations: "2026-12-21" } } }));
+  await admin.setViewportSize(PHONE);
+  await admin.goto("/admin/members");
+  const note = admin.locator(".failed-jobs");
+  await expect(note).toContainText("Archive (since");
+  await expect(note).toContainText("Donations");
+  await expect(admin.locator(".archive-due")).toHaveCount(0);
+  await expectNoOverflow(admin, "the start page with a failed nightly job");
+});

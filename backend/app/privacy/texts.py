@@ -29,8 +29,13 @@ LANGS = ("de", "en")
 INFORMAL = "de@du"  # German for clubs that address their members informally (only inside this module)
 _SPECIAL = re.compile(r"([\\`*_\[\]#!|<>~&])")
 _LINE_START = re.compile(r"^(\d+)([.)])|^([-+=])")
-# "[… to add]" left in a text: an unescaped bracket that is no link ("[text](…)", "[text][ref]", "[ref]: …")
-_PLACEHOLDER = re.compile(r"(?<![\\\]])\[[^\[\]\n]+\](?![\[(:])")
+# What the text leaves for the board to fill in (German, English). Only these exact words count as open: the board's
+# own notes may hold brackets ("[1]", "- [ ] …"), and an AI is told to keep them (prompt.py).
+TRANSFER_BASIS = ("[Angemessenheitsbeschluss oder Standardvertragsklauseln ergänzen]",
+                  "[add: adequacy decision or standard contractual clauses]")
+AUTHORITY = ("[Aufsichtsbehörde des Bundeslandes ergänzen, in dem der Verein seinen Sitz hat]",
+             "[add the supervisory authority of the federal state where the club has its seat]")
+PLACEHOLDERS = (*TRANSFER_BASIS, *AUTHORITY)
 _QUOTE = re.compile(r"^>[^\n]*(?:\n>[^\n]*)*\n*", re.MULTILINE)
 
 
@@ -44,8 +49,8 @@ def esc(text: str, inline: bool = False) -> str:
 
 
 def placeholders(markdown: str) -> list[str]:
-    """What is still to be filled in: "[…]" as the generated text (or an AI) leaves it."""
-    return list(dict.fromkeys(_PLACEHOLDER.findall(markdown)))
+    """What is still to be filled in, as the generated text leaves it (in the text's order)."""
+    return sorted((x for x in PLACEHOLDERS if x in markdown), key=markdown.index)
 
 
 def without_note(markdown: str) -> str:
@@ -523,11 +528,19 @@ def _online(f: Facts, lang: str) -> str:
         pages.append("Website" if lang != "en" else "website")
     draft = _l(lang, " und der Entwurf des Aufnahmeantrags", " and the draft of the membership application") \
         if on.get("portal") else ""
-    coaches = _l(lang,
-                 " Auf dem Gerät von Übungsleitern bleiben außerdem ihr persönlicher Link, die Dateien der App und "
-                 "noch nicht gesendete Anwesenheiten (ohne Namen).",
-                 " On coaches' devices their personal link, the app's files and attendance not sent yet (without "
-                 "names) are kept as well.") if coach else ""
+    if not coach:
+        coaches = ""
+    elif on.get("attendance"):
+        coaches = _l(lang,
+                     " Auf dem Gerät von Übungsleitern bleiben außerdem ihr persönlicher Link, die Dateien der App "
+                     "und noch nicht gesendete Anwesenheiten (ohne Namen).",
+                     " On coaches' devices their personal link, the app's files and attendance not sent yet (without "
+                     "names) are kept as well.")
+    else:
+        coaches = _l(lang,
+                     " Auf dem Gerät von Übungsleitern bleiben außerdem ihr persönlicher Link und die Dateien der "
+                     "App.",
+                     " On coaches' devices their personal link and the app's files are kept as well.")
     feedback = _l(lang, "; auf der Rückmeldeseite des Trainings ein zufälliger Gerätekennwert",
                   "; on the training feedback page a random device value") if f.training_feedback else ""
     return _l(lang,
@@ -595,8 +608,7 @@ def _third_countries(f: Facts, a: Answers, lang: str) -> str:
         (a.other_third_country, _l(lang, "weitere oben genannte Empfänger", "other recipients named above"))) if on]
     if outside:
         basis = esc(a.third_country_basis, True) or _l(
-            lang, "[Angemessenheitsbeschluss oder Standardvertragsklauseln ergänzen]",
-            "[add: adequacy decision or standard contractual clauses]")
+            lang, *TRANSFER_BASIS)
         parts.append(_l(lang,
                         f"Außerhalb der EU bzw. des EWR werden Daten verarbeitet für: {', '.join(outside)}. Die "
                         f"Übermittlung stützen wir auf: {basis}.",
@@ -649,12 +661,14 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
                       f"Spenden und Zuwendungsbestätigungen: bis {f.retention_years} Jahre nach Ende des "
                       "Kalenderjahres der Spende bzw. der Ausstellung vergangen sind, auch wenn die Person vorher "
                       "gelöscht wird. Dann werden das Doppel der Bestätigung und Name und Anschrift darauf "
-                      "automatisch gelöscht, ebenso Spender, die nicht (mehr) Mitglied sind; Beträge bleiben ohne "
-                      "Namen.",
+                      "automatisch gelöscht, ebenso die Angaben von Spendern, die keine Mitglieder (mehr) sind; ihre "
+                      "Beträge bleiben ohne Namen. Tag, Betrag und Art der Spenden von Mitgliedern bleiben ihnen "
+                      "zugeordnet, bis das Mitglied gelöscht wird.",
                       f"Donations and donation receipts: until {f.retention_years} years after the end of the calendar "
                       "year of the donation or the issue, also when the person is deleted earlier. Then the receipt's "
-                      "copy with the name and address on it is deleted automatically, and so are donors who are no "
-                      "(longer) members; amounts stay without names."))
+                      "copy with the name and address on it is deleted automatically, and so are the details of "
+                      "donors who are no (longer) members; their amounts stay without names. Day, amount and kind of "
+                      "members' donations stay with the member until the member is deleted."))
     nameless = [_l(lang, de, en) for key, de, en in (("attendance", "Anwesenheitslisten", "attendance lists"),
                                                      ("competitions", "Wettkampfergebnisse", "competition results"),
                                                      ("training", "Trainingspläne", "training plans"))
@@ -732,8 +746,7 @@ def _authority(a: Answers, lang: str) -> str:
         auth = AUTHORITIES[a.state]
         who = f"{esc(auth.name, True)}, <{auth.url}>"
     else:
-        who = _l(lang, "[Aufsichtsbehörde des Bundeslandes ergänzen, in dem der Verein seinen Sitz hat]",
-                 "[add the supervisory authority of the federal state where the club has its seat]")
+        who = _l(lang, *AUTHORITY)
     extra = f"  \n{esc(a.authority_extra)}" if a.authority_extra else ""
     return _l(lang,
               "Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Für uns zuständig "

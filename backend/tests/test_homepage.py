@@ -4,6 +4,7 @@ the calendar feed, the club's own CSS."""
 
 import base64
 import io
+import re
 import struct
 import zlib
 from datetime import date
@@ -678,6 +679,22 @@ def test_automatic_slugs_avoid_every_collision(site):
     assert clash["slug"] == f"{e['slug']}-2"
     r = site.post("/api/v1/homepage/pages", json={"title": "x", "slug": e["slug"], "parent_id": cal["id"]})
     assert r.json()["code"] == "hp_slug_taken"
+
+
+def test_every_page_of_the_app_answers_beside_the_website(site):
+    """Every address of frontend/src/router.ts outside the website's catch-all is one of the app's own: answered with
+    200 and never given to a page of the website. A page added there and not in `paths.APP_PAGES` fails here."""
+    from pathlib import Path
+
+    from app.homepage import paths, seo
+
+    router = (Path(__file__).parents[2] / "frontend/src/router.ts").read_text(encoding="utf-8")
+    pages = set(re.findall(r'path: "/([a-z][a-z0-9-]*)', router))
+    assert {"admin", "feedback", "helper", "terms"} <= pages
+    assert pages | {"help"} == paths.APP_PAGES and pages <= paths.RESERVED
+    for name in pages - {"coach"}:  # the coach's page takes the club's name from the request (pwa.py)
+        assert seo.respond(None, f"{name}/x", lambda: "page").status_code == 200, name
+    assert seo.respond(None, "nowhere", lambda: "page").status_code == 404
 
 
 def test_homepage_role_cannot_choose_consents(site):

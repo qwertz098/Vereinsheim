@@ -1,8 +1,8 @@
 # Aktualisieren und zurückgehen
 
-**Vor jedem Update** eine Sicherung machen ([Daten, Schlüssel und Sicherungen](data.md)): Migrationen bringen die Datenbank von selbst auf die neue Version und lassen sich nicht zurücknehmen.
+**Vor jedem Update** eine Sicherung machen ([Daten, Schlüssel und Sicherungen](data.md)): Ab Version 0.1.0 bringen Migrationen die Datenbank von selbst auf die neue Version; sie lassen sich nicht zurücknehmen. **Vor 0.1.0** (alle Images bis dahin) wird die Datenbank eines früheren Stands nicht umgewandelt: siehe [Wenn die neue Version die Datenbank verweigert](#wenn-die-neue-version-die-datenbank-verweigert).
 
-Nach dem Update startet die neue App, migriert die Datenbank (jeder Schritt in einer eigenen Transaktion) und antwortet auf `/health`; Caddy wartet auf sie. Hintergrundaufträge, die der Neustart unterbrochen hat (Nachrichtenversand), zeigt die App an; sie werden von Hand fortgesetzt, damit niemand eine Nachricht doppelt bekommt.
+Nach dem Update startet die neue App, prüft und (ab 0.1.0) migriert die Datenbank (jeder Schritt in einer eigenen Transaktion) und antwortet auf `/health`; Caddy wartet auf sie. Hintergrundaufträge, die der Neustart unterbrochen hat (Nachrichtenversand), zeigt die App an; sie werden von Hand fortgesetzt, damit niemand eine Nachricht doppelt bekommt.
 
 Auch die Dateien auf dem Server gehören zur Version: Wer kein Git nutzt, holt mit einem neuen Image auch `compose.yaml` und `caddy/Caddyfile` neu (mit dem Mailserver auch `compose.mail.yaml` und `caddy/mail.caddy`), immer alle zusammen.
 
@@ -51,6 +51,16 @@ docker compose pull && docker compose up -d --force-recreate
 ```
 
 **Zurückgehen:** `TAG=<commit>` in die `.env` schreiben (den Hash, den `deploy.bat` ausgegeben hat), dann `docker compose pull && docker compose up -d --force-recreate`. `TAG` wieder entfernen, um `latest` zu folgen.
+
+## Wenn die neue Version die Datenbank verweigert
+
+Bis Version 0.1.0 kann sich die Datenbank mit jedem Image ohne Migration ändern. Die App startet dann nicht; ihr Protokoll (`docker compose logs app`) sagt auf Englisch „The database … was made by an earlier development version of Vereinsheim“ und nennt, was fehlt. Geändert wurde nichts. So geht es weiter:
+
+1. Zurück zur bisher genutzten Version (*Zurückgehen* oben, mit ihrem Commit; ist er nicht bekannt, führt die Seite des Pakets bei GitHub die Images nach Tagen auf).
+2. Dort eine Sicherung machen (*Einstellungen › Sicherung* oder `docker compose exec app python -m app.cli backup`) und die Mitgliederliste mit allen nötigen Spalten exportieren (*Auswertungen*), dazu den lesbaren Export (*Einstellungen › Sicherung*).
+3. Die neue Version mit einem neuen, leeren Datenvolume starten (zum Beispiel unter einem anderen Projektnamen: `docker compose -p vereinsheim-neu …`) und die Mitglieder mit dem Listenimport übernehmen (*Einstellungen › Einrichten*). Einstellungen, Beiträge und alles Weitere werden neu eingegeben. Das alte Volume und die Sicherung aufheben, bis alles stimmt.
+
+Die Sicherung eines solchen früheren Stands wird beim Testen und Zurückspielen aus demselben Grund abgelehnt; sie passt zu der Version, die sie erstellt hat. Die öffentliche Demo legt ihren Verein von selbst neu an.
 
 ## Wenn die ältere Version die Datenbank verweigert
 

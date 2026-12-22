@@ -719,8 +719,7 @@ def test_review_14_the_daily_job_anonymises(admin, monkeypatch):
     rec = ok(issue(admin, donation_id=d["id"]))
     for day, name in ((date(T.year + 10, 12, 31), "Erika Extern"), (date(T.year + 11, 1, 1), "")):
         monkeypatch.setattr(archive, "today", lambda day=day: day)
-        with db.session(write=True) as s:
-            archive.run_daily(s)
+        archive.run_daily()
         assert ok(admin.get(f"{API}/donations/receipts/{rec['id']}"))["donor_name"] == name
 
 

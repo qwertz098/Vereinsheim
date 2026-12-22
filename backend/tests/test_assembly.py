@@ -577,8 +577,7 @@ def test_terms_end_on_leaving_archive_and_deletion_keeps_the_name(club):
                                                    "start_on": "2024-01-01"}))
     left = iso(today() - timedelta(days=3))
     ok(a.patch(f"{API}/members/{club.ben}", json={"left_on": left}))
-    with db.session(write=True) as s:
-        archive.run_daily(s)
+    archive.run_daily()
     terms = {t["name"]: t for t in ok(a.get(f"{API}/assembly/terms"))["items"]}
     assert (terms["Ben Bauer"]["ended_on"], terms["Ben Bauer"]["end_reason"]) == (left, "left")
     ok(a.post(f"{API}/members/{club.ben}/archive"))
@@ -603,8 +602,7 @@ def test_terms_past_their_end_last_until_a_successor_unless_the_office_says_othe
     short = club.office(club.board["id"], "Auditor", "auditor", until_successor=False, term_years=1)
     ok(a.post(f"{API}/assembly/terms", json={"office_id": short["id"], "member_id": club.ben,
                                                "start_on": "2020-01-01"}))
-    with db.session(write=True) as s:
-        archive.run_daily(s)
+    archive.run_daily()
     terms = {t["name"]: t for t in ok(a.get(f"{API}/assembly/terms"))["items"]}
     assert terms["Ann Adult"]["state"] == "overdue" and terms["Ann Adult"]["ended_on"] is None
     assert terms["Ben Bauer"]["ended_on"] == "2020-12-31" and terms["Ben Bauer"]["end_reason"] == "term"

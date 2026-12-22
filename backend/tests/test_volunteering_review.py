@@ -1,6 +1,7 @@
 """Review of work hours and honours (Fable, 2026-12-22): one test per finding, each seen failing without its fix; the
 map of findings to tests is in docs/testing.md."""
 
+import json
 from datetime import date, datetime, timedelta
 from io import BytesIO
 
@@ -405,6 +406,39 @@ def test_12_archived_members_are_named_nowhere(admin):
     assert shown["slots"][0]["signups"] == [] and shown["slots"][0]["signed"] == 1  # the place was taken
 
 
+def test_final_b5_a_closed_year_names_no_archived_former_member(admin):
+    dad = member(admin, "Papa", "Jahr")
+    mum = leaver(admin, "Mama")
+    family(admin, mum, dad, payer=dad, name="Familie Jahr")
+    alone = leaver(admin, "Gone")
+    for mid in (mum, alone):
+        book(admin, mid, f"{LAST}-06-30", 60)
+    ok(admin.patch(f"{API}/workhours/settings", json={"rate": 0}))
+    close(admin)
+    before = pdf_text(statement(admin))
+    assert before.count("Gone") >= 2 and "Mama" in before
+    for mid in (mum, alone):
+        ok(admin.post(f"{API}/members/{mid}/archive"))
+    page = balances(admin)
+    shown = json.dumps(page) + pdf_text(statement(admin)) + admin.get(
+        f"{API}/workhours/export", params={"year": LAST, "format": "csv"}).content.decode()
+    assert "Gone" not in shown and "Mama" not in shown and "(former member)" in shown
+    assert {a["name"] for a in page["accounts"]} == {"Familie Jahr", "(former member)"}  # Papa is still there
+    assert page["done"] == 120
+    ok(admin.post(f"{API}/members/{alone}/unarchive"))
+    assert "Gone" in json.dumps(balances(admin))
+
+
+def test_final_b7_the_sheets_hours_add_up(admin):
+    mid = member(admin, "Drei")
+    for d in (1, 2, 3):
+        book(admin, mid, f"{LAST}-06-0{d}", 20)
+    r = admin.get(f"{API}/workhours/export", params={"year": LAST})
+    accounts, hours = load_workbook(BytesIO(r.content)).worksheets
+    assert sum(row[4] for row in hours.iter_rows(min_row=2, values_only=True)) == 1
+    assert next(accounts.iter_rows(min_row=2, values_only=True))[3] == 1
+
+
 def certificate(admin, mid: int, kind: int, lang: str = "de", **kw) -> str:
     h = ok(admin.post(f"{API}/honours", json={"member_id": mid, "type_id": kind, "honoured_on": iso(today()), **kw}))
     r = admin.get(f"{API}/honours/{h['id']}/certificate", headers={"Accept-Language": lang})
@@ -428,6 +462,9 @@ def test_3_the_certificate_fits_the_occasion(admin):
     assert "treue Mitgliedschaft" in certificate(admin, mid, kind, years=26)
     assert code(admin.patch(f"{API}/honours/settings", json={"certificate_text_other": "{years} Jahre"})) == \
         "ho_no_years"
+    text = admin.patch(f"{API}/honours/settings", json={"certificate_text_other": "{years} Jahre"},
+                       headers={"Accept-Language": "de"}).json()["detail"]
+    assert "„{years}“" in text and "{{" not in text  # final review b 4
 
 
 def test_18_a_birthday_is_honoured_once(admin):

@@ -26,7 +26,7 @@ The log keeps recipients and their status; the body, the addresses and the error
 
 import json
 import re
-from collections.abc import Callable, Iterator, Set
+from collections.abc import Callable, Iterable, Iterator, Set
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
@@ -609,6 +609,14 @@ class MessagePage(Out):
     items: list[MessageOut]
 
 
+def named(people: Iterable[tuple[int | None, str]]) -> dict[str, str]:
+    """The names a message's log entry shows with the member each belongs to (a contact: their child; None: nobody of
+    the member list), as the columns of `Message`: `forget_member` finds the names by the ids."""
+    rows = list(people)
+    return {"audience_names": json.dumps([name for _, name in rows], ensure_ascii=False),
+            "audience_ids": json.dumps([mid or 0 for mid, _ in rows])}
+
+
 def forget_member(s: Session, member_id: int) -> None:
     """A member is deleted for good (archive.py): the log forgets them. Recipient rows of the member or of their
     contacts lose name, "for whom" and address (shown as "deleted person"); a name among the chosen members of a
@@ -632,7 +640,7 @@ def forget_member(s: Session, member_id: int) -> None:
     for msg in chosen:
         ids, names = json.loads(msg.audience_ids), json.loads(msg.audience_names)
         if member_id in ids and len(ids) == len(names):
-            names[ids.index(member_id)] = ""
+            names = ["" if i == member_id else name for i, name in zip(ids, names, strict=True)]
             msg.audience_names = json.dumps(names, ensure_ascii=False)
             touched.add(msg.id)
     # a message to nobody else: its subject and text were about this person alone

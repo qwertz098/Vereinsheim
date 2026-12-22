@@ -28,8 +28,6 @@ from . import design, paths
 from .models import HpPhoto
 
 log = logging.getLogger("vereinsheim")
-APP_PAGES = {"admin", "join", "consent", "cancel", "coach", "mail-password", "unsubscribe", "terms", "help",
-             "index.html"}
 NO_CACHE = {"Cache-Control": "no-cache"}
 
 
@@ -40,7 +38,7 @@ def respond(request: Request, path: str, page: Callable[[], str]) -> Response:
         from .. import pwa
 
         return HTMLResponse(pwa.with_manifest(page()), headers=NO_CACHE)
-    if first in APP_PAGES:
+    if first in paths.APP_PAGES or first == "index.html":
         return HTMLResponse(page(), headers=NO_CACHE)
     try:
         return _website(path, page)

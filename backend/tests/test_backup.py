@@ -561,3 +561,61 @@ def test_repo_guards_foreign_head_shrinking_and_passwords(keyed, tmp_path):
 def test_scrypt_parameters_from_a_file_are_bounded():
     with pytest.raises(backupfile.BackupFileError):
         backupfile.derive_key("x", b"s" * 16, log2_n=20, r=32, p=16)
+
+
+# --- final review: databases of earlier development states, hashes in the export ------------------------------------
+
+def _older_state() -> None:
+    """The database as an image before the qualifications made it: the version says it is current, a table and a column
+    are missing."""
+    with db.engine().execution_options(sqlite_begin="IMMEDIATE").begin() as conn:
+        conn.exec_driver_sql("DROP TABLE qual_reminder")
+        conn.exec_driver_sql("ALTER TABLE member DROP COLUMN prev_signed_on")
+
+
+def test_final_c4_a_database_with_gaps_is_refused_at_the_start(keyed, tmp_path, caplog, capsys):
+    from app import cli, migrations
+
+    _member(keyed)
+    _older_state()
+    with pytest.raises(SystemExit):
+        make_client()
+    assert "member.prev_signed_on, qual_reminder" in caplog.text and "docs/ops/updates.md" in caplog.text
+    assert cli.main(["backup"]) == 2
+    assert "earlier development version" in capsys.readouterr().err
+    path = settings().db_path
+    assert sqlite3.connect(path).execute("SELECT count(*) FROM member").fetchone() == (1,)  # nothing was changed
+    db.engine().dispose()
+    assert migrations.gaps(path) == ["member.prev_signed_on", "qual_reminder"]
+
+
+def test_final_c4_a_backup_of_an_earlier_state_is_refused(keyed, tmp_path):
+    from app.commands import CommandError
+
+    _member(keyed)
+    old = tmp_path / "old.vhbak"
+    good = tmp_path / "good.vhbak"
+    backup.write_backup(good, KEY)
+    _older_state()
+    backup.write_backup(old, KEY)
+    assert backup.test_restore(good, KEY)["ok"]
+    result = backup.test_restore(old, KEY)
+    assert not result["ok"] and result["code"] == "backup_too_old"
+    with pytest.raises(CommandError) as exc:
+        backup.restore(old, KEY, KEY)
+    assert exc.value.code == "backup_too_old"
+    count = sqlite3.connect(settings().db_path).execute("SELECT count(*) FROM member").fetchone()
+    assert count == (1,) and [p.name for p in settings().data_dir.glob(".restore*")] == []  # nothing was replaced
+
+
+def test_final_b3_c12_no_hash_or_secret_in_the_export(keyed):
+    """Every column named after a hash, token or secret is left out, or listed here as harmless or encrypted for the
+    club itself; tables left out as a whole do not count."""
+    harmless = {"asm_item.secret"}  # a secret ballot
+    export = _download(keyed, "export", understood=True)
+    with zipfile.ZipFile(io.BytesIO(export.content)) as z:
+        heads = {n.removesuffix(".csv"): z.read(n).decode("utf-8-sig").split("\r\n")[0].split(",")
+                 for n in z.namelist() if n.endswith(".csv")}
+    found = {f"{t}.{c}" for t, columns in heads.items() for c in columns
+             if any(w in c for w in ("hash", "token", "secret", "password"))}
+    assert found == harmless and "fac_facility" in heads

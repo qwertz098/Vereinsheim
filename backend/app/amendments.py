@@ -61,6 +61,19 @@ def ref_taken(s: Session, ref: str, own_id: int | None) -> bool:
         or_(FeeItem.payer_member_id.is_(None), FeeItem.payer_member_id != own)).limit(1)) is not None
 
 
+def refs_taken(s: Session) -> dict[str, set[int]]:
+    """Every reference `ref_taken` knows (lower case) with the members it is or was of, 0 for a deleted person: for
+    checking many rows at once (the import's preview)."""
+    out: dict[str, set[int]] = {}
+    for m in s.scalars(select(Member).where(or_(Member.mandate_ref.is_not(None), Member.mandate_aliases != "[]"))):
+        for ref in _refs(m):
+            out.setdefault(ref, set()).add(m.id)
+    for pid, ref in s.execute(select(FeeItem.payer_member_id, func.lower(FeeItem.mandate_ref)).join(FeeRun).where(
+            FeeItem.mandate_ref.is_not(None), FeeItem.end_to_end_id != "", FeeRun.status == "final").distinct()):
+        out.setdefault(ref, set()).add(pid or 0)
+    return out
+
+
 def ref_replaced(s: Session, m: Member, ref: str) -> bool:
     """The bank saw the reference on a mandate of the member that a new one has replaced since."""
     return m.id is not None and ref.lower() in known_refs(s, [m.id]).get(m.id, set()) - _refs(m)
@@ -178,7 +191,11 @@ def mandate_entered(s: Session, m: Member, signed: bool) -> None:
     from .payments.claims import stop_days  # imports this module
 
     earlier = {r.lower() for r in aliases(m)}
-    if not earlier or (m.mandate_ref or "").lower() in earlier:
+    if (m.mandate_ref or "").lower() in earlier:
+        if signed and m.mandate_signed_on:
+            m.prev_signed_on = None  # the mandate again, with a day of its own: that one counts
+        return
+    if not earlier:
         return
     since = max(m.prev_signed_on or "", stop_days(s, [m]).get(m.id, ""))
     if signed and m.mandate_signed_on and m.mandate_signed_on >= since:

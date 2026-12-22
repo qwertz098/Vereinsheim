@@ -68,11 +68,21 @@ const more = () =>
 
 // archived members past their retention period: a notice on this start page (nothing is deleted by itself)
 const archiveDue = ref(0);
+// for the board: parts of the nightly job that failed ("archive" or a module) since a day
+const failedJobs = ref<Record<string, string>>({});
+const failedParts = () =>
+  Object.entries(failedJobs.value)
+    .map(([part, day]) => t("archive.failedSince", [part === "archive" ? t("archive.title") : t(`modules.${part}.name`), formatDay(day, locale.value)]))
+    .join(", ");
 onMounted(() =>
   run(async () => {
     structure.value = await api.get<Structure>("/departments");
     await search.now();
-    if (can("members")) archiveDue.value = (await api.get<{ due: number }>("/members/archive/due")).due;
+    if (can("members")) {
+      const notices = await api.get<{ due: number; failed_jobs: Record<string, string> }>("/members/archive/due");
+      archiveDue.value = notices.due;
+      failedJobs.value = notices.failed_jobs;
+    }
   }),
 );
 </script>
@@ -90,6 +100,7 @@ onMounted(() =>
       <RouterLink v-if="can('members')" class="button primary" :to="{ name: 'member', params: { id: 'new' } }">{{ t("members.new") }}</RouterLink>
     </span>
   </div>
+  <p v-if="Object.keys(failedJobs).length" class="note warn failed-jobs" role="status">{{ t("archive.failedJobs", [failedParts()]) }}</p>
   <p v-if="archiveDue" class="note warn archive-due" role="status">
     {{ t("archive.dueCount", archiveDue) }}
     <RouterLink :to="{ name: 'member-archive', query: { due: 'true' } }">{{ t("archive.showDue") }}</RouterLink>

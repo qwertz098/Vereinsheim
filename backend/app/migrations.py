@@ -8,7 +8,11 @@ Every table with its own id uses AUTOINCREMENT: an id is never handed out twice,
 setting, the audit log, a fee line) can never point at another person after a deletion.
 """
 
+import functools
 import sqlite3
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
 
 from sqlalchemy import Engine
 
@@ -455,14 +459,72 @@ def current_version(engine: Engine) -> int:
         return int(conn.exec_driver_sql("PRAGMA user_version").scalar() or 0)
 
 
+class SchemaError(RuntimeError):
+    """This program cannot work with the database; the text says why and what to do (English, for the operator)."""
+
+
+_COLUMNS = ("SELECT t.name, c.name FROM sqlite_master t JOIN pragma_table_info(t.name) c "
+            "WHERE t.type = 'table' AND t.name NOT LIKE 'sqlite_%'")
+
+
+@functools.cache
+def _expected() -> frozenset[tuple[str, str]]:
+    """Every column of the current schema: the migrations run on an empty database in memory (some milliseconds)."""
+    conn = sqlite3.connect(":memory:")
+    try:
+        conn.create_collation("vh_fold", lambda a, b: (a > b) - (a < b))
+        conn.create_function("vh_fold", 1, str, deterministic=True)
+        for script in MIGRATIONS:
+            conn.executescript(script)
+        return frozenset(conn.execute(_COLUMNS))
+    finally:
+        conn.close()
+
+
+def _missing(columns: Iterable[Any]) -> list[str]:
+    found = {(str(t), str(c)) for t, c in columns}
+    tables = {t for t, _ in found}
+    return sorted({f"{t}.{c}" if t in tables else t for t, c in _expected() - found})
+
+
+def gaps(path: Path) -> list[str]:
+    """Tables ("fee_run") and columns ("member.name") that a database file (not open here) lacks although its version
+    says it is current: made by a development state before 0.1.0, when the schema grew inside migration 1. [] for
+    an older version, which is migrated."""
+    conn = sqlite3.connect(f"file:{path}?mode=rw", uri=True)  # reads what is still in the WAL too
+    try:
+        if conn.execute("PRAGMA user_version").fetchone()[0] != len(MIGRATIONS):
+            return []
+        return _missing(conn.execute(_COLUMNS))
+    finally:
+        conn.close()
+
+
+def check_complete(engine: Engine) -> None:
+    """Refuse a database with gaps in one clear message, instead of failing on some pages only."""
+    with engine.connect() as conn:
+        missing = _missing(conn.exec_driver_sql(_COLUMNS))
+    if missing:
+        shown = ", ".join(missing[:5]) + (f" and {len(missing) - 5} more" if len(missing) > 5 else "")
+        raise SchemaError(
+            f"The database {engine.url.database} was made by an earlier development version of Vereinsheim and lacks "
+            f"parts of this version ({shown}). Before 0.1.0 databases are not converted, so Vereinsheim does not "
+            "start; nothing was changed. What to do: 1. start the version used so far again (image tag sha-<commit>); "
+            "2. there make a backup and an export of the member list; 3. start this version with a new, empty data "
+            "volume and import the list. See docs/ops/updates.md, \"When the new version refuses the database\".")
+
+
 def migrate(engine: Engine) -> int:
-    """Run the missing migrations; returns the version reached. A database newer than this program is refused."""
+    """Run the missing migrations; returns the version reached. A database newer than this program is refused, and one
+    that says it is current but is not complete (`check_complete`)."""
     version = current_version(engine)
     if version > len(MIGRATIONS):
-        raise RuntimeError(
+        raise SchemaError(
             f"The database has schema version {version}, this program knows up to {len(MIGRATIONS)}. "
             "Start the newer version of Vereinsheim or restore a backup."
         )
+    if version == len(MIGRATIONS):
+        check_complete(engine)
     for target, script in enumerate(MIGRATIONS[version:], start=version + 1):
         with engine.execution_options(sqlite_begin="IMMEDIATE").begin() as conn:
             for statement in statements(script):

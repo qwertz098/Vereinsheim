@@ -729,7 +729,7 @@ def fee_run_requests_send(ctx: Context, p: SendIn) -> SendOut:
             raise CommandError("requests_all_sent", 409)
     period = _period(run, ctx.lang)
     m = Message(created_by=ctx.actor, audience_kind="members",
-                audience_names=json.dumps([i.payer_name for i in items], ensure_ascii=False), channels="email",
+                **messages.named((i.payer_member_id, i.payer_name) for i in items), channels="email",
                 subject=text_of("pr_mail_subject", ctx.lang, letterhead(s).short, period),
                 body=text_of("pr_mail_body", ctx.lang, run.id, period), reply_to=cfg.reply_to, lang=ctx.lang,
                 kind="duty", route="email", fee_run_id=run.id)

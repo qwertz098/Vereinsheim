@@ -57,7 +57,9 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Archive:** `app/archive.py`: former members archived (hidden everywhere, data kept, statistics of earlier days
   count them), the guard `check_not_archived` in every command that changes a member, retention marks by the daily
   job, final deletion (right `members.delete`, board, typed name) through the forget hooks; a module from another
-  branch registers its own with `archive.on_forget`. Fee runs keep deleted people until their own retention ends
+  branch registers its own with `archive.on_forget`. Daily hooks (`archive.on_daily`) run each in its own
+  transaction (`jobs.step`); a failure is logged and shown to the board on the start page. A message that names members
+  stores their ids too (`messages.named`), so the log can forget them. Fee runs keep deleted people until their own retention ends
   (`app/feeforget.py`).
 - **Attendance:** module "attendance" in `backend/app/attendance/` (tables in `schema.py`, appended to migration 1;
   pure plan rules in `plan.py`; texts in `messages.py`; right "attendance"). The coach's personal link is general

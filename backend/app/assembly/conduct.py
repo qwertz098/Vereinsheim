@@ -508,19 +508,20 @@ def _apply_plan(s: Session, item: AsmItem, m: AsmMeeting, start: date, end_terms
     office = s.get(AsmOffice, item.office_id) if item.office_id else None
     if office is None:
         raise CommandError("asm_election_office", 409)
-    if item.voted_at is None:
-        raise CommandError("asm_nobody_elected", 409)
     held_on = date.fromisoformat(m.day)
     if not held_on <= start <= held_on + timedelta(days=366):
         raise CommandError("asm_bad_start", 400)
+    # also while a further ballot is open: whoever an earlier one elected holds the seat already
     chosen = [c for c in _candidates(s, item) if c.elected]
     if any(not c.accepted for c in chosen):
         raise CommandError("asm_not_accepted", 409)
     if not chosen:
         raise CommandError("asm_nobody_elected", 409)
     day = start.isoformat()
-    # applied before and one of the terms removed since: only that one is made again
-    have = set(s.scalars(select(AsmTerm.member_id).where(AsmTerm.item_id == item.id, AsmTerm.ended_on.is_(None))))
+    # applied before and one of the terms removed since: only that one is made again, not one that has ended
+    terms = s.execute(select(AsmTerm.member_id, AsmTerm.ended_on).where(AsmTerm.item_id == item.id)).all()
+    have = {mid for mid, _ in terms}
+    ended = have - {mid for mid, end in terms if end is None}
     new = [c for c in chosen if c.member_id is None or c.member_id not in have]
     for c in new:
         member = s.get(Member, c.member_id) if c.member_id is not None else None
@@ -532,10 +533,10 @@ def _apply_plan(s: Session, item: AsmItem, m: AsmMeeting, start: date, end_terms
     if not new:
         raise CommandError("asm_applied", 409)
     running = core.holders(s, office.id, day)
-    chosen_ids, new_ids = {c.member_id for c in chosen}, {c.member_id for c in new}
+    chosen_ids, new_ids = {c.member_id for c in chosen} - ended, {c.member_id for c in new}
     # the new holders take seats; others give theirs up, the longest-serving unless named (re-elected holders continue)
-    others = [t for t in running if t.member_id not in chosen_ids]
-    over = max(len(others) + len(chosen) - office.seats, 0)
+    others = [t for t in running if t.member_id not in chosen_ids and t.item_id != item.id]
+    over = max(len(others) + len(chosen_ids) - office.seats, 0)
     leaving = others[:over]
     if end_terms is not None:
         leaving = [t for t in others if t.id in end_terms]

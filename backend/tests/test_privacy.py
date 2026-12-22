@@ -565,8 +565,9 @@ def test_13_published_without_the_note_and_never_with_placeholders(admin):
 
 
 def test_13_what_counts_as_a_placeholder():
-    assert texts.placeholders("Von [Name] am [Tag]\n[Name]") == ["[Name]", "[Tag]"]
-    assert texts.placeholders("[Seite](https://x.example) \\[kein\\] [Text][1]\n\n[1]: https://x.example") == []
+    authority, basis = texts.AUTHORITY[0], texts.TRANSFER_BASIS[0]
+    assert texts.placeholders(f"Von {authority} und {basis}, {authority}") == [authority, basis]
+    assert texts.placeholders("- [ ] Aushang prüfen, siehe Satzung [1], Kontakt [Vorstand]") == []
     assert texts.without_note("# T\n\n> Zitat\n\n> **Vorlage –\n> keine Rechtsberatung**\n\nText") == \
         "# T\n\n> Zitat\n\nText"
 
@@ -631,3 +632,19 @@ def test_the_notice_is_no_missing_page_of_the_website(admin):
     ok(admin.patch(f"{API}/club/modules", json={"homepage": True}))
     assert seo.respond(None, "terms/privacy", lambda: "page").status_code == 200
     assert seo.respond(None, "nowhere", lambda: "page").status_code == 404
+
+
+def test_final_a4_brackets_in_the_boards_own_notes_do_not_block_publishing(admin):
+    ok(admin.patch(f"{API}/privacy/answers", json={**FULL, "extra": "- [ ] Aushang prüfen, siehe Satzung [1]"}))
+    assert _draft(admin)["placeholders"] == []
+    item = ok(admin.post(f"{API}/privacy/versions", json={}))["item"]
+    ok(admin.post(f"{API}/privacy/versions/{item['id']}/publish", json={}))
+
+
+def test_final_a3_a6_members_donations_and_the_coachs_device():
+    de, en = " ".join(_text(on=("donations",)).split()), " ".join(_text("en", on=("donations",)).split())
+    assert "Spenden von Mitgliedern bleiben ihnen zugeordnet, bis das Mitglied gelöscht wird" in de
+    assert "members' donations stay with the member until the member is deleted" in en
+    only_training = _text(on=("training",))
+    assert "Auf dem Gerät von Übungsleitern" in only_training and "gesendete Anwesenheiten" not in only_training
+    assert "gesendete Anwesenheiten" in _text(on=("training", "attendance"))

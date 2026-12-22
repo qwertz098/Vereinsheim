@@ -1146,6 +1146,14 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Die Sicherung stammt von einem neueren Vereinsheim. Erst Vereinsheim aktualisieren, dann "
               "zurückspielen.",
     },
+    "backup_too_old": {
+        "en": "The backup comes from an earlier development version of Vereinsheim (before 0.1.0) whose database this "
+              "version cannot take over. Restore it with the version that made it and move the data by export and "
+              "import (Updates and rollback in the operations guide).",
+        "de": "Die Sicherung stammt von einem früheren Entwicklungsstand von Vereinsheim (vor 0.1.0), dessen "
+              "Datenbank diese Version nicht übernehmen kann. Mit der Version zurückspielen, die sie erstellt hat, "
+              "und die Daten über Export und Import übernehmen (Betriebsanleitung, Aktualisieren und zurückgehen).",
+    },
     "backup_wrong_key": {
         "en": "The backup key does not fit this backup. It may have been made with an earlier key.",
         "de": "Der Sicherungsschlüssel passt nicht zu dieser Sicherung. Vielleicht wurde sie mit einem früheren "

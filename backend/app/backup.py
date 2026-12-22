@@ -571,6 +571,8 @@ def test_restore(path: Path, passphrase: str | None, require_encrypted: bool = T
             return _result("backup_test_bad_db", integrity[:200], ok=False)
         if version > len(migrations.MIGRATIONS):
             return _result("backup_too_new", ok=False)
+        if migrations.gaps(scratch / backupfile.DB_NAME):
+            return _result("backup_too_old", ok=False)
         if probe_fits(manifest.data_key_probe) is False:
             return _result("backup_test_key_mismatch", ok=False)
         if manifest.missing_files:
@@ -718,6 +720,8 @@ def restore(path: Path, passphrase: str | None, before_passphrase: str | None, *
             raise BackupFileError("backup_damaged", integrity)
         if version > len(migrations.MIGRATIONS):
             raise CommandError("backup_too_new", 409)
+        if migrations.gaps(new_db):  # made before 0.1.0 by a state without today's tables
+            raise CommandError("backup_too_old", 409)
         db.make_engine(new_db).dispose()  # migrated like the app would at its next start
         _, integrity = backupfile.check_database(new_db)
         if integrity != "ok":
@@ -771,7 +775,7 @@ def _copy_db(source: Path, target: Path) -> None:
 
 SKIP_TABLES = {"admin_session", "api_token", "personal_link", "sqlite_sequence", "job", "member_export",
                "fee_request_file"}
-SKIP_COLUMNS = {"password_hash", "token_hash", "submit_hash", "device_hash"}
+SKIP_SUFFIX = "_hash"  # columns with the hash of a password or token; no other column is named so (a test asks)
 
 
 def write_export(out_path: Path, lang: str, progress: Callable[[int], None] | None = None, note: str = "") -> None:
@@ -792,7 +796,7 @@ def write_export(out_path: Path, lang: str, progress: Callable[[int], None] | No
                         continue
                     cur = conn.execute(f'SELECT * FROM "{table}"')  # noqa: S608 (names from sqlite_master)
                     columns = [c[0] for c in cur.description]
-                    shown = [i for i, c in enumerate(columns) if c not in SKIP_COLUMNS]
+                    shown = [i for i, c in enumerate(columns) if not c.endswith(SKIP_SUFFIX)]
                     buf = io.StringIO()
                     buf.write("\ufeff")
                     writer = csv.writer(buf, delimiter=delimiter, lineterminator="\r\n")

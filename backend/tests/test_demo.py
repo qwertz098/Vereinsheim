@@ -4,6 +4,7 @@ its reset."""
 import importlib.resources
 import json
 import socket
+import sqlite3
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -250,6 +251,20 @@ def test_demo_refuses_a_real_database(admin, monkeypatch):
     config.settings.cache_clear()
     with pytest.raises(SystemExit):
         make_client()
+
+
+def test_the_demo_of_an_earlier_state_is_made_anew(demo_env):
+    """Its club is invented: an update does not stop the demo server (final review c 4)."""
+    _client()
+    db.engine().dispose()
+    path = config.settings().db_path
+    conn = sqlite3.connect(path)
+    conn.execute("DROP TABLE qual_reminder")
+    conn.commit()
+    conn.close()
+    assert _client().get("/api/v1/public/demo").json()["demo"] is True
+    with db.session() as s:
+        assert demo.is_demo(s) and s.scalar(select(func.count()).select_from(Member)) > 0
 
 
 def test_an_empty_database_has_no_rows_at_all(tmp_path):

@@ -36,7 +36,7 @@ from pydantic import Field, StringConstraints, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import demoguard, iban
+from . import amendments, demoguard, iban
 from . import settings as club_settings
 from .commands import CommandError, Context, FileResult, command, run
 from .db import fold
@@ -416,20 +416,18 @@ class Lookup:
             self.groups.setdefault(fold(name), []).append(gid)
         self.by_name: dict[tuple[str, str], list[Known]] = {}
         self.by_no: dict[str, Known] = {}
-        self.by_ref: dict[str, int] = {}
+        self.refs = amendments.refs_taken(s)  # also earlier ones and those of final runs
         self.by_line: dict[int, int] = {}
         self.archived: set[int] = set()
-        for mid, no, first, last, birth, ref, their_batch, line, archived in s.execute(
+        for mid, no, first, last, birth, their_batch, line, archived in s.execute(
                 select(Member.id, Member.member_no, Member.first_name, Member.last_name, Member.birth_date,
-                       Member.mandate_ref, Member.import_batch, Member.import_line, Member.archived_on)).all():
+                       Member.import_batch, Member.import_line, Member.archived_on)).all():
             known = Known(mid, birth, no, fold(first), fold(last), archived is not None)
             if archived is not None:
                 self.archived.add(mid)
             self.by_name.setdefault((known.first, known.last), []).append(known)
             if no:
                 self.by_no[no.lower()] = known
-            if ref:
-                self.by_ref[ref.lower()] = mid
             if batch and their_batch == batch and line is not None:
                 self.by_line[line] = mid
 
@@ -659,8 +657,7 @@ def parse_row(line: int, cells: list[Any], columns: list[str], lookup: Lookup, l
             row.confirmed = bool(p.get("birth_date") and p.get("birth_date") == known.birth) or same_no
             row.exact = same_no and p.get("birth_date") == known.birth
         ref = p.get("mandate_ref")
-        owner = lookup.by_ref.get(ref.lower()) if ref else None
-        if owner is not None and owner != row.duplicate_of:
+        if ref and lookup.refs.get(ref.lower(), set()) - {row.duplicate_of}:
             row.problems.append(message("mandate_ref_taken", lang, ref))
     return row
 

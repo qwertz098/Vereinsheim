@@ -535,15 +535,13 @@ def test_daily_job_runs_reminders_and_retention(club):
     with db.session(write=True) as s:
         s.add(QualCertificate(member_id=club.adam, issued_on=iso(rules.add_years(today(), -1)),
                               seen_on=iso(rules.add_years(today(), -1)), seen_by="B"))
-    with db.session(write=True) as s:
-        archive.run_daily(s)
+    archive.run_daily()
     with db.session() as s:
         kept = set(s.scalars(select(QualCertificate.member_id)))
     assert kept == {club.carla, club.hank, club.adam}  # Lea and Sam gone; Adam set by hand keeps his
     assert worker.wait(10)
     ok(club.a.patch(f"{API}/qualifications/settings", json={"retention_months": 3}))
-    with db.session(write=True) as s:
-        archive.run_daily(s)
+    archive.run_daily()
     with db.session() as s:
         assert club.hank not in set(s.scalars(select(QualCertificate.member_id)))
     assert code(club.a.patch(f"{API}/qualifications/settings", json={"retention_months": 7})) == "invalid_input"
@@ -560,8 +558,7 @@ def test_certificate_notes_go_after_leaving_the_club_and_with_the_module_off(clu
             s.add(QualCertificate(member_id=mid, issued_on=long_ago, seen_on=long_ago, seen_by="B"))
             s.get(Member, mid).left_on = left
     ok(club.a.patch(f"{API}/club/modules", json={"qualifications": False}))
-    with db.session(write=True) as s:
-        archive.run_daily(s)
+    archive.run_daily()
     with db.session() as s:
         assert set(s.scalars(select(QualCertificate.member_id))) == {club.hank}
 
@@ -772,8 +769,7 @@ def test_review_2_kinds_differ_by_more_than_the_case_of_an_umlaut(club):
 
 def test_review_3_a_fresh_note_of_somebody_coming_back_stays(club):
     def daily():
-        with db.session(write=True) as s:
-            archive.run_daily(s)
+        archive.run_daily()
 
     long_ago = iso(rules.add_months(today(), -9))
     with db.session(write=True) as s:
@@ -821,6 +817,9 @@ def test_review_5_a_changed_record_still_fits_its_history(club):
         assert code(club.record(club.carla, club.c_licence, obtained, id=rec["id"])) == "qual_renewed_kind"
     late = club.record(club.carla, club.first_aid, today() - timedelta(days=99), id=first["id"])
     assert code(late) == "qual_obtained_after_renewal" and "{" not in late.json()["detail"]
+    german = club.a.post(f"{API}/qualifications/records", headers={"Accept-Language": "de"}, json={
+        "member_id": club.carla, "type_id": club.first_aid, "obtained_on": iso(today()), "id": first["id"]})
+    assert (today() - timedelta(days=100)).strftime("%d.%m.%Y") in german.json()["detail"]  # final review b 6
     early = club.record(club.carla, club.first_aid, today() - timedelta(days=701), id=second["id"])
     assert code(early) == "qual_renewal_before"
     ok(club.record(club.carla, club.first_aid, today() - timedelta(days=100), id=first["id"], number="N-1"))
