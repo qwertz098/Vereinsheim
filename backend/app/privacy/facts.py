@@ -63,6 +63,7 @@ class Facts(BaseModel):
     results_consent: bool  # competition results with names only with a chosen consent topic
     certificate_keep_months: int  # notes on police certificates go this long after the activity ended
     docs_kinds: list[str]  # kinds of documents with readable copies in the club's archive Docs (docslink/kinds.py)
+    docs_reads_receipts: bool  # Docs reads a new receipt while it is booked (docslink/reading.py)
     coach_consents: bool  # coaches see who has not answered a consent text, and record the answer
     vpn: bool  # the club's own VPN has accesses (app/vpn)
     absences: bool  # members say in the members' area that they will not come to a training
@@ -111,6 +112,7 @@ def collect(s: Session) -> Facts:
         results_consent=bool(on.get("competitions") and on.get("homepage") and comp_settings.results_topic(s)),
         certificate_keep_months=qual_core.load_settings(s).retention_months,
         docs_kinds=_docs_kinds(s, on),
+        docs_reads_receipts=_docs_reads_receipts(s, on),
         coach_consents=att_settings.load(s).coach_consents,
         vpn=not settings().local and s.scalar(select(VpnDevice.id).limit(1)) is not None,
         absences=on.get("memberarea", False) and att_settings.load(s).member_absence,
@@ -119,6 +121,12 @@ def collect(s: Session) -> Facts:
         training_feedback=not settings().local and on.get("training", False)
         and training_settings.load(s).participant_feedback,
     )
+
+
+def _docs_reads_receipts(s: Session, on: dict[str, bool]) -> bool:
+    """New receipts are read while they are booked (docslink/reading.py), not only where copies remain."""
+    cfg = docs_core.load(s)
+    return bool(cfg.url and cfg.on("receipt") and on.get("pettycash"))
 
 
 def _docs_kinds(s: Session, on: dict[str, bool]) -> list[str]:

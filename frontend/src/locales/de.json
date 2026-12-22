@@ -316,6 +316,7 @@
       "step2": "In der App auf „+“ tippen, das Hinzufügen per QR-Code wählen und diesen scannen. Der Name ist beliebig.",
       "step3": "Die neue Verbindung einschalten.",
       "step4": "Die Verwaltung im Browser öffnen und anmelden:",
+      "step4Plain": "Die Verwaltung im Browser öffnen und anmelden.",
       "fileHint": "Für einen Rechner: die Datei speichern, in WireGuard importieren (wireguard.com/install) und danach löschen.",
       "saveFile": "Als Datei speichern",
       "done": "Fertig",
@@ -328,6 +329,9 @@
       "blocked": "gesperrt",
       "accountOff": "ruht: Konto deaktiviert",
       "commandLine": "ohne Konto (auf dem Server erstellt)",
+      "noRole": "ruht: Konto ohne Rolle",
+      "assign": "Konto für „{name}“",
+      "assignHint": "Ein Zugang hat noch kein Konto. Bitte in der Liste zuordnen: Erst dann endet er mit, wenn das Konto deaktiviert oder gelöscht wird.",
       "block": "Sperren",
       "unblock": "Wieder zulassen",
       "blockAsk": "„{name}“ sperren? Das Gerät ist nach wenigen Sekunden getrennt. Bist du gerade selbst darüber verbunden, verlierst du die Verbindung. Du kannst es später wieder zulassen.",
@@ -586,6 +590,7 @@
     "accountHolder": "Kontoinhaber",
     "iban": "IBAN",
     "mandateRef": "Mandatsreferenz",
+    "mandateRefHint": "Nur Buchstaben ohne Umlaute, Ziffern und + ? / : ( ) . , ' -, ohne Leerzeichen",
     "mandateAuto": "aus der Mitgliedsnummer",
     "mandateSigned": "Mandat erteilt am",
     "ibanHint": "Die IBAN wird verschlüsselt gespeichert und verdeckt angezeigt. Zum Ersetzen eine neue eintippen.",
@@ -871,7 +876,7 @@
       "problems": "{0} nicht einziehbar",
       "payer": "Zahler",
       "for": "Für",
-      "months": "{0} Monate",
+      "months": "{0} Monat | {0} Monate",
       "problem": {
         "no_mandate": "Kein vollständiges SEPA-Mandat (IBAN, Referenz, Datum): anders kassieren oder Mandat ergänzen und neu berechnen.",
         "no_payer": "Die Familie hat keinen Zahler: unter Familien einen wählen und neu berechnen.",
@@ -2752,6 +2757,10 @@
       "otherReceipt": "Anderer Beleg …",
       "addReceipt": "Beleg hinzufügen …",
       "receiptHint": "Foto oder PDF des Belegs",
+      "reading": "Der Beleg wird gelesen …",
+      "readFound": "Aus dem Beleg eingetragen: {0}. Bitte prüfen.",
+      "readNothing": "Auf dem Beleg wurde nichts zum Eintragen gefunden.",
+      "readFailed": "Der Beleg ließ sich gerade nicht lesen. Bitte die Felder selbst ausfüllen.",
       "bookIncome": "Einnahme buchen",
       "bookExpense": "Ausgabe buchen",
       "transfer": "In andere Kasse",
@@ -4514,6 +4523,9 @@
     "signUp": "Eintragen",
     "wait": "Auf die Warteliste",
     "mine": "Ihre Eintragungen",
+    "cancelWhat": "Für {0} absagen: {1}",
+    "confirmCancel": "{0}: „{1}“ absagen? Der Platz wird wieder frei; wartet jemand, rückt er nach.",
+    "confirmLeave": "{0}: von der Warteliste für „{1}“ streichen?",
     "cancelHint": "Hier lässt sich bis {0} Stunden vor einer Schicht absagen; danach bitte dem Verein Bescheid geben. Von der Warteliste geht es bis zum Beginn der Schicht.",
     "leads": "Schichten, die Sie leiten",
     "hours": "Stunden {0}",
@@ -4526,8 +4538,7 @@
     "what": "Was wurde gemacht",
     "reported": "Danke! Die Stunden zählen, sobald der Verein sie bestätigt.",
     "send": "Melden",
-    "until": "Dieser Link gilt bis {0}.",
-    "cancelWhat": "Absagen für {0}: {1}"
+    "until": "Dieser Link gilt bis {0}."
   },
   "honours": {
     "tabs": {
@@ -5537,7 +5548,7 @@
         "accounts": {
           "title": "Konten und Rollen",
           "text": "Konten für den neuen Vorstand anlegen, danach den Ausgeschiedenen Rollen entziehen oder ihre Konten abschalten.",
-          "points": "Erst die neuen Konten, dann die alten: Jemand muss immer die Rolle „Vorstand“ haben.\nAuch API-Tokens und gemeinsam genutzte Passwörter prüfen."
+          "points": "Erst die neuen Konten, dann die alten: Jemand muss immer die Rolle „Vorstand“ haben.\nAuch API-Tokens und gemeinsam genutzte Passwörter prüfen.\nZugänge zum VPN (Einstellungen › VPN) ruhen, sobald ein Konto deaktiviert ist oder keine Rolle mehr hat. Behält jemand eine Rolle, dort selbst sperren."
         },
         "backup_access": {
           "title": "Sicherung",

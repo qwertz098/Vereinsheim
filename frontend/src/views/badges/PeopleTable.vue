@@ -50,6 +50,7 @@ const { t } = useI18n();
   text-decoration: underline;
   white-space: normal;
   text-align: left;
-  overflow-wrap: anywhere;
+  /* whole words stay whole: the table scrolls sideways, so a name need not shrink to single letters */
+  overflow-wrap: break-word;
 }
 </style>

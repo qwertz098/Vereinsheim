@@ -150,6 +150,50 @@ def test_an_access_goes_with_its_account(board, folder):
     assert peers(folder) == {} and ok(board.get(f"{API}/vpn"))["devices"] == []
 
 
+def test_an_account_without_a_role_keeps_no_access(board, folder):
+    """Who left the board: roles taken away, the account still there (the guided change of the board says so)."""
+    other = second_account(board)
+    invite(board, "Berts Handy", other)
+    ok(board.patch(f"{API}/admin-users/{other}", json={"roles": []}))
+    assert peers(folder) == {}
+    assert ok(board.get(f"{API}/vpn"))["devices"][0]["account_without_role"]
+    ok(board.patch(f"{API}/admin-users/{other}", json={"roles": ["treasurer"]}))
+    assert len(peers(folder)) == 1
+
+
+def test_the_first_access_gets_its_account_and_ends_with_it(board, folder):
+    assert cli.main(["vpn-invite", "Berts Handy"]) == 0
+    device = ok(board.get(f"{API}/vpn"))["devices"][0]
+    other = second_account(board)
+    url = f"{API}/vpn/devices/{device['id']}"
+    assert board.patch(url, json={"user_id": 999}).status_code == 404
+    ok(board.patch(url, json={"user_id": other}))
+    assert len(peers(folder)) == 1
+    assert board.patch(url, json={"user_id": 1}).json()["code"] == "vpn_has_account"
+    ok(board.patch(f"{API}/admin-users/{other}", json={"disabled": True}))
+    assert peers(folder) == {}
+
+
+def test_a_new_code_for_a_blocked_access_works(board, folder):
+    """The lost phone was blocked; the new one must get in."""
+    lost = invite(board)
+    ok(board.patch(f"{API}/vpn/devices/{lost['id']}", json={"blocked": True}))
+    new = ok(board.post(f"{API}/vpn/devices/{lost['id']}/renew"))
+    assert list(peers(folder)) == [core.public_key(value(new["config"], "PrivateKey"))]
+
+
+def test_a_restore_does_not_let_in_who_left_since(board, folder, tmp_path):
+    other = second_account(board)
+    old = tmp_path / "old.sqlite3"
+    with sqlite3.connect(config.settings().db_path) as live, sqlite3.connect(old) as copy:
+        live.backup(copy)
+    invite(board, "Berts Handy", other)
+    ok(board.patch(f"{API}/admin-users/{other}", json={"disabled": True}))
+    with sqlite3.connect(config.settings().db_path) as live, sqlite3.connect(old) as copy:
+        core.carry_over(live, copy)
+        assert copy.execute("SELECT user_id, blocked FROM vpn_device").fetchall() == [(other, 1)]
+
+
 def test_a_refused_change_changes_nothing(board, folder):
     invite(board)
     before = conf(folder)
@@ -171,6 +215,20 @@ def test_the_page_knows_what_is_in_effect(board, folder):
     assert not ok(board.get(f"{API}/vpn"))["running"]
     (folder / "state" / "status").write_text("at x\npeer\nconf\n\x00")  # half written, damaged
     assert not ok(board.get(f"{API}/vpn"))["running"]
+
+
+def test_whatever_the_container_wrote_an_access_can_be_blocked(board, folder):
+    """Walk through the whole app (Fable, 2026-12-22): a time no computer knows, or bytes that are no text, in the
+    container's file ended the page and the blocking in an error."""
+    first = invite(board)
+    key = core.public_key(value(first["config"], "PrivateKey"))
+    for damaged in (f"at {int(time.time())}\npeer {key} 99999999999999999999\npeer a b c d\n".encode(),
+                    f"at {int(time.time())}\npeer {key} ٣٣\n".encode(), b"at 1\npeer \xff\xfe 12\n\x00"):
+        (folder / "state" / "status").write_bytes(damaged)
+        assert ok(board.get(f"{API}/vpn"))["devices"][0]["last_seen_at"] is None
+        ok(board.patch(f"{API}/vpn/devices/{first['id']}", json={"blocked": True}))
+        assert peers(folder) == {}
+        ok(board.patch(f"{API}/vpn/devices/{first['id']}", json={"blocked": False}))
 
 
 def test_a_file_that_could_not_be_written_is_written_later(board, folder):

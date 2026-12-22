@@ -11,5 +11,6 @@ files, bank statements, pictures and prepared downloads are never sent.
 - `client.py`: the calls to Docs with this app's service token
 - `sync.py`: the thread that sends new documents and removes copies whose document is gone or whose kind is off now
 - `search.py`: searching the documents by their text, with Docs' help and by the rights here
+- `reading.py`: the date and amount on a receipt, suggested while it is booked; nothing is stored for it
 - `admin.py`: connecting, choosing the kinds, disconnecting (Settings › Docs)
 """

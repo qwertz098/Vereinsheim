@@ -98,7 +98,9 @@ def render(s: Session, m: Member, lang: str, *, sign: bool, signed: Signed | Non
 
 
 def file_name(m: Member, lang: str) -> str:
-    return f"{message('proof_file', lang)}-{m.member_no or m.id}.pdf"
+    """Also the name of the e-mail's attachment: a member number may hold "/", a file's name must not."""
+    number = "".join(c if c.isalnum() or c in "._-" else "_" for c in m.member_no or str(m.id))
+    return f"{message('proof_file', lang)}-{number}.pdf"
 
 
 def result(s: Session, m: Member, lang: str, *, sign: bool, signed: Signed | None = None) -> FileResult:

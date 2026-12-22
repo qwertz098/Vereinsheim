@@ -26,7 +26,7 @@ Optional: das eigene VPN des Vereins (WireGuard) als Container neben Vereinsheim
     ```
 
     zeigt den QR-Code im Terminal (das Fenster groß genug ziehen) und dasselbe als Text für einen Rechner. Mit einem Benutzernamen dahinter gehört der Zugang zu diesem Konto.
-4. Den Code mit der WireGuard-App scannen, die Verbindung einschalten, `VH_ADMIN_URL` öffnen, den ersten Verwaltungsnutzer anlegen. Alle anderen werden in der App eingeladen.
+4. Den Code mit der WireGuard-App scannen, die Verbindung einschalten, `VH_ADMIN_URL` öffnen, den ersten Verwaltungsnutzer anlegen. Alle anderen werden in der App eingeladen. Dort unter *Einstellungen › VPN* auch dem ersten Zugang sein Konto geben, damit er mit ihm endet.
 
 ## Was durch den Tunnel geht
 
@@ -37,7 +37,7 @@ Optional: das eigene VPN des Vereins (WireGuard) als Container neben Vereinsheim
 | Namen | Solange das VPN an ist, fragt das Gerät den Namensdienst des VPN. Er beantwortet `VH_SITE` mit der Adresse im VPN und reicht jede andere Frage an die Namensserver des Servers weiter. Er führt kein Protokoll |
 | Was gespeichert wird | je Zugang das Konto, der Name des Geräts, sein öffentlicher Schlüssel und wann es zuletzt verbunden war. Der private Schlüssel steht nur im QR-Code |
 
-Die App schreibt in das Volume `vpn-config`, wer sich verbinden darf; der Container übernimmt eine Änderung in etwa zwei Sekunden und meldet sich in `vpn-state`. Ein Zugang ruht auch, solange sein Konto deaktiviert ist, und geht mit dem Konto.
+Die App schreibt in das Volume `vpn-config`, wer sich verbinden darf; der Container übernimmt eine Änderung in etwa zwei Sekunden und meldet sich in `vpn-state`. Ein Zugang ruht auch, solange sein Konto deaktiviert ist oder keine Rolle hat, und geht mit dem Konto.
 
 ## Einstellungen
 

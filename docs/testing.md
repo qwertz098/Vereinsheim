@@ -1393,6 +1393,13 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Docs search 2 A slow Docs could hold many connections for minutes | `test_docslink::test_a_slow_docs_does_not_block_the_server` |
 | Docs search 3 Hits behind the best 500 were missing without a word | `test_docslink::test_more_hits_than_are_looked_through_are_named` |
 | Docs search 4 Signs alone listed everything one may open | `test_docslink::test_signs_alone_are_no_search` |
+| Docs receipts 1 A late answer of Docs must not reach the next entry, and what somebody typed stays | page: `frontend/e2e/docs.spec.ts` ("a receipt fills in amount and day") |
+| Docs receipts 2 Only what the box can book is suggested (its days, the club's currency, a sensible amount) | `test_docslink::test_only_what_can_be_booked_is_suggested` |
+| Docs receipts 3 Receipts are read only where the board lets them go to Docs, and only for one's own box | `test_docslink::test_receipts_are_read_only_where_they_may_go_to_docs`, `…::test_a_keeper_reads_for_their_own_box_only` |
+| Docs receipts review 1, 2, 3, 6, 7, 8, 9 Errors and suggestions that stayed beside the wrong receipt, a day somebody chose, switched off meanwhile | page: `frontend/e2e/docs.spec.ts` ("a receipt fills in amount and day"); two photos overtaking each other and the change of the box: by reading, no test |
+| Docs receipts review 4, 5 The privacy notice said receipts are read although that was switched off | `test_docslink::test_the_privacy_notice_names_what_goes_to_docs` |
+| Docs receipts review 10, 12 Which box is in the audit log, a slow or busy Docs, the demo | `test_docslink::test_a_slow_reading_blocks_nobody`, `…::test_the_demo_reads_no_receipts` |
+| Docs receipts review 13 A date Docs is unsure of was suggested | `test_docslink::test_what_docs_is_unsure_of_is_not_suggested` |
 
 ### Desktop app (2026-12-22)
 
@@ -1764,3 +1771,32 @@ published. Not tried: the WireGuard apps on real phones, a router's port forward
 | Blocking, a new code, a disabled or deleted account cut off | `test_vpn::test_blocking_and_letting_in_again`, `test_a_new_code_ends_the_one_before`, `test_an_access_goes_with_its_account`; real: `smoke-vpn.sh` |
 | An older backup shuts nobody out and lets nobody back in | `test_vpn::test_a_restore_keeps_this_servers_accesses`, `test_a_new_server_takes_the_backups_accesses` |
 | The club's name never leads past the VPN (also not by IPv6); other containers and networks stay closed | `smoke-vpn.sh` |
+
+Review of the VPN over the whole cycle (Opus): dead ends, and accesses that stayed after somebody left.
+
+| Finding | Test |
+|---|---|
+| The first access, made on the server, belonged to nobody and stayed when the person left | `test_vpn::test_the_first_access_gets_its_account_and_ends_with_it`, `vpn.spec.ts` "the first access gets its account" |
+| Roles taken away (as the change of the board says), the access stayed | `test_vpn::test_an_account_without_a_role_keeps_no_access` |
+| A new code for a blocked access never connected | `test_vpn::test_a_new_code_for_a_blocked_access_works` |
+| Restoring a backup from before let somebody in whose account was disabled since | `test_vpn::test_a_restore_does_not_let_in_who_left_since` |
+
+## The walk through the whole app (Fable, 2026-12-22)
+
+Every page and tab of the administration at 1280 and 390 px, every opening button at phone size, the public pages,
+the join form, the coach, helper and members' pages, each role's menu, a first start and a fee run in the browser;
+security by hand (Markdown, links of others, CSRF, throttles, production mode behind the admin site). What it found:
+
+| Finding | Test |
+| --- | --- |
+| Names in the badge table broke letter by letter on a phone | `findings.test.ts` "breaks a name in the badge table between words" |
+| A fee run's line said "1 Monate" | `findings.test.ts` "says one month in the singular in a fee run's lines" |
+| The coach page still said "Saved." with new ticks that were not saved | `CoachAttendance.test.ts` "says that ticks are not saved yet, and no longer that it saved" |
+| The coach page started offline only from the second visit | `coachSw.test.ts` "keeps the shell of the first visit when the page asks, and nothing else of the site" |
+| A tap on "Cancel" on the helper page gave the place away at once | `volunteering.spec.ts` "a member signs up for a festival shift on the phone" (asks first, "Close" keeps the place) |
+| A wrong phone number, e-mail address or mandate reference of a member was answered with the server's regular expression | `patterns.test.ts` "patterns at the field" |
+| With a key just set, the backup page still said beside "Back up now" that there is none | `BackupSettings.test.ts` "no longer says that the key is missing once there is one" |
+| A member number with "/" went into the name of the confirmation's e-mail attachment | `test_membership_letter::test_the_attachments_name_is_a_files_name` |
+| The VPN's name server wrote the names a phone asked for into the container's log when a question failed, though the guide says it keeps none | `test_stacks::test_the_vpns_name_server_keeps_no_log` |
+| A damaged state file of the VPN's container ended the page and the blocking of an access in an error | `test_vpn::test_whatever_the_container_wrote_an_access_can_be_blocked` |
+| Without `VH_ADMIN_URL` the VPN's last step ended in a colon with nothing after it | `findings.test.ts` "ends the VPN's last step without a colon" |

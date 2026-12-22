@@ -218,9 +218,10 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   original always stays in `filestore`. No module knows of it: a thread (`sync.py`) compares the tables named in
   `kinds.py` with `docs_copy`. **A new module that stores documents people look for gets a `Kind` there** (its download
   command decides who finds it, `search.py`, and gives the path; the web app's name for it, `privacy/texts.DOCS_KINDS`).
-  Never SEPA files or statements. Only Vereinsheim calls Docs, never the other way round; people read in Docs itself only
-  through a group that Docs' administrators gave the right (`client.let_groups_read`). After a restore the link is paused
-  (`core.after_restore`). `compose.docs.yaml` is the shared network; the value of `VH_UNTRUSTED_NETS` there and in
+  Never SEPA files or statements. `reading.py` lets Docs read a receipt before it is booked (`/files/inspect`, stores
+  nothing; right "receipts.read" in `/me` only): suggestions, never values taken unseen. Only Vereinsheim calls
+  Docs, never the other way round; people read in Docs itself only through a group that Docs' administrators gave the
+  right (`client.let_groups_read`). After a restore the link is paused (`core.after_restore`). `compose.docs.yaml` is the shared network; the value of `VH_UNTRUSTED_NETS` there and in
   `compose.mail.yaml` stays the same line.
 - **VPN:** `backend/app/vpn/` (optional, no module; tag "vpn", board only; table `vpn_device`, a migration of its own),
   `vpn/` the container (WireGuard, CoreDNS, nftables), `compose.vpn.yaml`. The app writes `/vpn/config/wg0.conf`, the container

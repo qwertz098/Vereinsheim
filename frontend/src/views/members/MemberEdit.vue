@@ -16,6 +16,7 @@ import { formatDay, todayIso } from "../../dates";
 import { LOCALES } from "../../i18n";
 import { modules } from "../../modules";
 import { fromMinor, money, toMinor } from "../../money";
+import { EMAIL_PATTERN, PHONE_PATTERN } from "../../publicLink";
 import { can, me } from "../../session";
 import { groupOptions } from "../../structure";
 import { look, publicBase } from "../../theme";
@@ -641,8 +642,8 @@ watch(
         <label class="field"><span>{{ t("members.postcode") }}</span><input v-model="form.postcode" maxlength="12" autocomplete="off" /></label>
         <label class="field"><span>{{ t("members.city") }}</span><input v-model="form.city" maxlength="200" autocomplete="off" /></label>
         <label class="field"><span>{{ t("members.country") }}</span><input v-model="form.country" maxlength="2" autocomplete="off" /></label>
-        <label class="field"><span>{{ t("members.phone") }}</span><input v-model="form.phone" type="tel" maxlength="40" autocomplete="off" /></label>
-        <label class="field"><span>{{ t("members.email") }}</span><input v-model="form.email" type="email" autocomplete="off" /></label>
+        <label class="field"><span>{{ t("members.phone") }}</span><input v-model="form.phone" type="tel" maxlength="40" :pattern="PHONE_PATTERN" :title="t('join.phoneHint')" autocomplete="off" /></label>
+        <label class="field"><span>{{ t("members.email") }}</span><input v-model="form.email" type="email" :pattern="EMAIL_PATTERN" autocomplete="off" /></label>
         <label class="field">
           <span>{{ t("common.language") }}</span>
           <select v-model="form.language">
@@ -884,8 +885,8 @@ watch(
           </label>
           <label class="field"><span>{{ t("members.name") }}</span><input v-model="c.name" required maxlength="200" autocomplete="off" /></label>
           <label class="field"><span>{{ t("members.relation") }}</span><input v-model="c.relation" maxlength="200" :placeholder="t('members.relationHint')" /></label>
-          <label class="field"><span>{{ t("members.phone") }}</span><input v-model="c.phone" type="tel" maxlength="40" autocomplete="off" /></label>
-          <label class="field"><span>{{ t("members.email") }}</span><input v-model="c.email" type="email" autocomplete="off" /></label>
+          <label class="field"><span>{{ t("members.phone") }}</span><input v-model="c.phone" type="tel" maxlength="40" :pattern="PHONE_PATTERN" :title="t('join.phoneHint')" autocomplete="off" /></label>
+          <label class="field"><span>{{ t("members.email") }}</span><input v-model="c.email" type="email" :pattern="EMAIL_PATTERN" autocomplete="off" /></label>
           <label class="field"><span>{{ t("members.notes") }}</span><input v-model="c.notes" maxlength="4000" /></label>
         </div>
         <div class="contact-actions">
@@ -920,7 +921,7 @@ watch(
         </label>
         <label class="field"><span>BIC</span><input v-model="form.bic" maxlength="11" autocomplete="off" /></label>
         <template v-if="look.sepa || loaded?.mandate_signed_on">
-          <label class="field"><span>{{ t("members.mandateRef") }}</span><input v-model="form.mandate_ref" maxlength="35" :placeholder="t('members.mandateAuto')" /></label>
+          <label class="field"><span>{{ t("members.mandateRef") }}</span><input v-model="form.mandate_ref" maxlength="35" pattern="[A-Za-z0-9+?\/:\(\).,'\-]+" :title="t('members.mandateRefHint')" :placeholder="t('members.mandateAuto')" /></label>
           <label class="field"><span>{{ t("members.mandateSigned") }}</span><input v-model="form.mandate_signed_on" type="date" :disabled="!look.sepa" /></label>
         </template>
       </div>

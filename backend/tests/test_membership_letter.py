@@ -166,6 +166,16 @@ def test_by_mail_to_the_member_or_a_guardian(admin):
     assert {x["subject"] for x in logged} == {"Mitgliedschaftsbestätigung"}
 
 
+def test_the_attachments_name_is_a_files_name(admin):
+    """Walk through the whole app (Fable, 2026-12-22): a member number with "/" made the attachment "…-A/7.pdf"."""
+    mail_on(admin)
+    m = add(admin, email="jo@example.org", member_no="A/7.b")
+    ok(admin.post(f"{API}/members/{m}/proof/mail"))
+    assert worker.wait(10)
+    assert [f.get_filename() for f in FakeSmtp.sent[0].iter_attachments()] == ["mitgliedschaft-A_7.b.pdf"]
+    assert "mitgliedschaft-A_7.b.pdf" in proof(admin, m).headers["content-disposition"]
+
+
 def test_no_mail_without_an_address_or_a_membership(admin):
     mail_on(admin)
     for m in (add(admin), add(admin, email="ex@example.org", left_on="2019-12-31"),

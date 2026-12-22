@@ -53,11 +53,11 @@ RULES
 # The club's name leads into the VPN, whatever kind of address is asked for: with the server's public IPv6 address as
 # well, browsers would go past the VPN and find no administration there. Names below it (mail.…, www.…) and all others
 # come from the server's name servers; names without a dot are the server's own containers and nobody's business.
+# No "errors" and no "log": a failed question would stand in the container's log with the name the phone asked for.
 name=$(echo "$VH_SITE" | sed 's/\./\\./g')
 cat > /run/Corefile <<DNS
 . {
   bind $server
-  errors
   template IN A . {
     match "(?i)^$name\.\$"
     answer "{{ .Name }} 5 IN A $server"

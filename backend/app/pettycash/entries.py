@@ -17,7 +17,8 @@ from . import core
 from .boxes import BoxOut, CountOut, box_out, count_out
 from .models import PcBox, PcCategory, PcCount, PcEntry, PcEntryChange
 
-Amount = Annotated[int, Field(ge=1, le=100_000_000)]  # minor units; up to a million in one entry
+HIGHEST_AMOUNT = 100_000_000  # minor units; up to a million in one entry
+Amount = Annotated[int, Field(ge=1, le=HIGHEST_AMOUNT)]
 Text = Annotated[Line, StringConstraints(min_length=1)]
 DataUrl = Annotated[str, StringConstraints(max_length=core.MAX_RECEIPT * 4 // 3 + 200)]
 Direction = Literal["in", "out"]

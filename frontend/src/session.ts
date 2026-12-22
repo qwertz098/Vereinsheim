@@ -28,7 +28,8 @@ export const me = ref<Me | null>(null);
 /** Whether the signed-in account may use what needs `right` (backend app/roles.py: club, members.read, members,
  * members.delete, bank, fees, messages, backup, exports, exports.iban, statistics, pettycash, pettycash.all, coachpay, competitions, donations, badges,
  * training, workhours, workhours.charge, honours, honours.birthdays, assembly, assembly.minutes, facilities,
- * qualifications, qualifications.certificates, memberarea, documents.search). Only to hide what would be refused; the server decides. */
+ * qualifications, qualifications.certificates, memberarea, documents.search,
+ * receipts.read). Only to hide what would be refused; the server decides. */
 export function can(right: string): boolean {
   return right === "any" || (me.value?.rights ?? []).includes(right);
 }

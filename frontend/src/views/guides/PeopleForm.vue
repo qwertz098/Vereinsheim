@@ -9,6 +9,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
 import { todayIso } from "../../dates";
+import { EMAIL_PATTERN, PHONE_PATTERN } from "../../publicLink";
 import type { MemberHit } from "../../types";
 import type { Kind, Person } from "./types";
 
@@ -75,8 +76,8 @@ const save = () => emit("save", { leaving: chosen.leaving.map((p) => p.member_id
         <label class="field"><span>{{ t("members.lastName") }}</span><input v-model="fresh.last_name" required maxlength="200" /></label>
         <label class="field"><span>{{ t("members.joinedOn") }}</span><input v-model="fresh.joined_on" type="date" required /></label>
         <label class="field"><span>{{ t("members.birthDate") }}</span><input v-model="fresh.birth_date" type="date" /></label>
-        <label class="field"><span>{{ t("members.email") }}</span><input v-model="fresh.email" type="email" maxlength="254" /></label>
-        <label class="field"><span>{{ t("members.phone") }}</span><input v-model="fresh.phone" type="tel" maxlength="40" /></label>
+        <label class="field"><span>{{ t("members.email") }}</span><input v-model="fresh.email" type="email" :pattern="EMAIL_PATTERN" maxlength="254" /></label>
+        <label class="field"><span>{{ t("members.phone") }}</span><input v-model="fresh.phone" type="tel" maxlength="40" :pattern="PHONE_PATTERN" :title="t('join.phoneHint')" /></label>
       </div>
       <ErrorNote :error="error" />
       <div class="actions">
