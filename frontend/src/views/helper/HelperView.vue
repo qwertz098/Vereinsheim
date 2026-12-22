@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
 import { api, ApiError } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import PublicFrame from "../../components/PublicFrame.vue";
 import { useAction } from "../../composables";
@@ -92,6 +93,10 @@ const send = () =>
     reported.value = true;
   });
 const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, locale.value) + (x.end_day ? ` – ${formatDay(x.end_day, locale.value)}` : "");
+// The question before a place is given up: it names the person and the shift, as two of a family may stand here.
+function ask(s: MySignup): string {
+  return t(s.state === "signed" ? "helper.confirmCancel" : "helper.confirmLeave", [names.value[s.member_id] ?? "", s.what]);
+}
 </script>
 
 <template>
@@ -145,7 +150,7 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
             <div class="slot-act">
               <template v-if="mine(s.id)">
                 <span class="pill">{{ mine(s.id)?.state === "signed" ? t("helper.signed") : t("helper.waiting") }}</span>
-                <button v-if="mine(s.id)?.cancellable" type="button" :disabled="busy" @click="cancel(mine(s.id)!)">{{ t("helper.cancel") }}</button>
+                <DeleteButton v-if="mine(s.id)?.cancellable" :key="mine(s.id)!.id" :label="t('helper.cancel')" :question="ask(mine(s.id)!)" :no="t('common.close')" tone="" :busy="busy" @confirm="cancel(mine(s.id)!)" />
               </template>
               <button v-else type="button" class="primary" :disabled="busy" @click="signUp(s)">
                 {{ s.signed >= s.needed ? t("helper.wait") : t("helper.signUp") }}
@@ -163,7 +168,7 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
               {{ names[s.member_id] }}: {{ s.what }}
               <span class="muted"> · {{ formatDay(s.day, locale) }} {{ s.start_time }} · {{ s.state === "signed" ? t("helper.signed") : t("helper.waiting") }}</span>
             </span>
-            <button v-if="s.cancellable && !s.outcome" type="button" :disabled="busy" :aria-label="t('helper.cancelWhat', [names[s.member_id] ?? '', s.what])" @click="cancel(s)">{{ t("helper.cancel") }}</button>
+            <DeleteButton v-if="s.cancellable && !s.outcome" :key="s.id" :label="t('helper.cancel')" :question="ask(s)" :no="t('common.close')" tone="" :busy="busy" :spoken="t('helper.cancelWhat', [names[s.member_id] ?? '', s.what])" @confirm="cancel(s)" />
           </li>
         </ul>
         <p class="muted small">{{ t("helper.cancelHint", [page.cancel_hours]) }}</p>

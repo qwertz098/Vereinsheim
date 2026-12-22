@@ -41,7 +41,8 @@ function worker(page: string) {
     skipWaiting: () => undefined,
     clients: { claim: async () => undefined },
   };
-  const fetch = async () => new Response(page, { status: 200 });
+  const fetch = async (what: string | { url: string }) =>
+    new Response(typeof what === "string" && what !== "/coach" ? `file ${what}` : page, { status: 200 });
   new Function("self", "caches", "fetch", "Response", code)(self, caches, fetch, Response);
   async function navigate(path: string): Promise<boolean> {
     const waits: Promise<unknown>[] = [];
@@ -55,7 +56,12 @@ function worker(page: string) {
     await Promise.all(waits);
     return answered !== null;
   }
-  return { cache, navigate };
+  async function tell(data: unknown): Promise<void> {
+    const waits: Promise<unknown>[] = [];
+    handlers.message!({ data, waitUntil: (p: Promise<unknown>) => waits.push(p) });
+    await Promise.all(waits);
+  }
+  return { cache, navigate, tell };
 }
 
 describe("coach service worker", () => {
@@ -81,5 +87,19 @@ describe("coach service worker", () => {
       "https://club.example/coach",
       "https://club.example/icons/icon.png",
     ]);
+  });
+
+  // walk-through of the whole app (Fable, 2026-12-22): after one visit the page did not start offline
+  it("keeps the shell of the first visit when the page asks, and nothing else of the site", async () => {
+    const w = worker('<script src="/assets/index-new.js"></script>');
+    await w.tell({ type: "keep-shell", paths: ["/assets/index-new.js", "/assets/CoachApp-new.js", "/icons/icon.png", "/api/v1/public/club/look", "/admin", 7] });
+    expect([...w.cache.entries.keys()].toSorted()).toEqual([
+      "https://club.example/assets/CoachApp-new.js",
+      "https://club.example/assets/index-new.js",
+      "https://club.example/coach",
+      "https://club.example/icons/icon.png",
+    ]);
+    await w.tell({ type: "something else", paths: ["/assets/other.js"] });
+    expect(w.cache.entries.has("https://club.example/assets/other.js")).toBe(false);
   });
 });

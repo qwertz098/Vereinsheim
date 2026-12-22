@@ -544,6 +544,7 @@
     "accountHolder": "Account holder",
     "iban": "IBAN",
     "mandateRef": "Mandate reference",
+    "mandateRefHint": "Only unaccented letters, digits and + ? / : ( ) . , ' -, no spaces",
     "mandateAuto": "set from the member number",
     "mandateSigned": "Mandate signed on",
     "ibanHint": "The IBAN is stored encrypted and shown masked. Type a new one to replace it.",
@@ -819,7 +820,7 @@
       "problems": "{0} cannot be collected",
       "payer": "Payer",
       "for": "For",
-      "months": "{0} months",
+      "months": "{0} month | {0} months",
       "problem": {
         "no_mandate": "No complete SEPA mandate (IBAN, reference, date): collect otherwise or complete the mandate and compute again.",
         "no_payer": "The family has no payer: choose one under Families and compute again.",
@@ -4450,6 +4451,9 @@
     "signUp": "Sign up",
     "wait": "Join the waiting list",
     "mine": "Your sign-ups",
+    "cancelWhat": "Cancel for {0}: {1}",
+    "confirmCancel": "{0}: cancel “{1}”? The place becomes free again; whoever waits moves up.",
+    "confirmLeave": "{0}: leave the waiting list for “{1}”?",
     "cancelHint": "Cancelling here works until {0} hours before a shift; later please tell the club. The waiting list can be left until the shift begins.",
     "leads": "Shifts you lead",
     "hours": "Hours {0}",
@@ -4462,8 +4466,7 @@
     "what": "What was done",
     "reported": "Thank you! The hours count once the club confirms them.",
     "send": "Report",
-    "until": "This link works until {0}.",
-    "cancelWhat": "Cancel for {0}: {1}"
+    "until": "This link works until {0}."
   },
   "honours": {
     "tabs": {

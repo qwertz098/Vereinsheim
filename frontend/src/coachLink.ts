@@ -131,7 +131,15 @@ export async function forgetCoach(): Promise<void> {
 /** The service worker of the installed app (scope /coach): it keeps the app shell only (public/coach-sw.js). */
 export function registerCoachWorker(): void {
   if (!("serviceWorker" in navigator) || import.meta.env.DEV) return;
-  navigator.serviceWorker.register("/coach-sw.js", { scope: "/coach" }).catch(() => {
+  // a page that no worker serves yet (the first visit) was loaded past it: the worker keeps the shell when asked
+  const first = !navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("/coach-sw.js", { scope: "/coach" }).then(async () => {
+    if (!first) return;
+    const ready = await navigator.serviceWorker.ready;
+    const paths = performance.getEntriesByType("resource").map((e) => new URL(e.name, location.origin))
+      .filter((u) => u.origin === location.origin).map((u) => u.pathname);
+    ready.active?.postMessage({ type: "keep-shell", paths: [...new Set(paths)] });
+  }).catch(() => {
     // without it the page works the same, it only does not start offline
   });
 }

@@ -1694,3 +1694,19 @@ Findings of the review (Fable, 21; those without a test are texts, guide sentenc
 | 16 One query more per session | `test_pauses::test_review_16_the_list_needs_no_query_more` |
 | 21 Cases without a test | `test_pauses::test_review_21_*`, `pauses.spec.ts` "the settings of resting memberships" |
 | Second look (Fable): a long name of an honour left the card on a phone | `app.spec.ts` "anniversaries at phone size: a long name of an honour wraps inside the card" |
+
+## The walk through the whole app (Fable, 2026-12-22)
+
+Every page and tab of the administration at 1280 and 390 px, every opening button at phone size, the public pages,
+the join form, the coach, helper and members' pages, each role's menu, a first start and a fee run in the browser;
+security by hand (Markdown, links of others, CSRF, throttles, production mode behind the admin site). What it found:
+
+| Finding | Test |
+| --- | --- |
+| Names in the badge table broke letter by letter on a phone | `findings.test.ts` "breaks a name in the badge table between words" |
+| A fee run's line said "1 Monate" | `findings.test.ts` "says one month in the singular in a fee run's lines" |
+| The coach page still said "Saved." with new ticks that were not saved | `CoachAttendance.test.ts` "says that ticks are not saved yet, and no longer that it saved" |
+| The coach page started offline only from the second visit | `coachSw.test.ts` "keeps the shell of the first visit when the page asks, and nothing else of the site" |
+| A tap on "Cancel" on the helper page gave the place away at once | `volunteering.spec.ts` "a member signs up for a festival shift on the phone" (asks first, "Close" keeps the place) |
+| A wrong phone number, e-mail address or mandate reference of a member was answered with the server's regular expression | `patterns.test.ts` "patterns at the field" |
+| With a key just set, the backup page still said beside "Back up now" that there is none | `BackupSettings.test.ts` "no longer says that the key is missing once there is one" |

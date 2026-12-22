@@ -472,7 +472,7 @@ onMounted(async () => {
                   <template v-else-if="line.kind === 'carry' || line.kind === 'claim' || line.kind === 'credit'">{{ line.name || t("fees.runs.deletedPerson") }} · {{ lineText(line) }}</template>
                   <template v-else>{{ line.name || t("fees.runs.deletedPerson") }} · {{ line.department || t("fees.rates.base") }}</template>
                   <span v-if="line.kind === 'family'" class="muted">({{ t("fees.rates.kinds.family") }})</span>
-                  <span v-if="line.months" class="muted"> · {{ t("fees.runs.months", [line.months]) }}<template v-if="line.resting">, {{ t("fees.runs.resting", [line.resting]) }}</template><template v-if="line.rest_free">, {{ t("fees.runs.restFree", [line.rest_free]) }}</template></span>
+                  <span v-if="line.months" class="muted"> · {{ t("fees.runs.months", [line.months], line.months) }}<template v-if="line.resting">, {{ t("fees.runs.resting", [line.resting]) }}</template><template v-if="line.rest_free">, {{ t("fees.runs.restFree", [line.rest_free]) }}</template></span>
                 </span>
                 <span v-if="line.amount_cents" class="num muted">{{ money(line.amount_cents, locale) }}</span>
                 <span v-if="line.capped && line.family_cents != null" class="muted family-note">{{ t("fees.runs.familyCapped", [money(line.family_cents, locale)]) }}</span>
