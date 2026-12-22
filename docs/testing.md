@@ -1383,6 +1383,13 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Docs search 2 A slow Docs could hold many connections for minutes | `test_docslink::test_a_slow_docs_does_not_block_the_server` |
 | Docs search 3 Hits behind the best 500 were missing without a word | `test_docslink::test_more_hits_than_are_looked_through_are_named` |
 | Docs search 4 Signs alone listed everything one may open | `test_docslink::test_signs_alone_are_no_search` |
+| Docs receipts 1 A late answer of Docs must not reach the next entry, and what somebody typed stays | page: `frontend/e2e/docs.spec.ts` ("a receipt fills in amount and day") |
+| Docs receipts 2 Only what the box can book is suggested (its days, the club's currency, a sensible amount) | `test_docslink::test_only_what_can_be_booked_is_suggested` |
+| Docs receipts 3 Receipts are read only where the board lets them go to Docs, and only for one's own box | `test_docslink::test_receipts_are_read_only_where_they_may_go_to_docs`, `…::test_a_keeper_reads_for_their_own_box_only` |
+| Docs receipts review 1, 2, 3, 6, 7, 8, 9 Errors and suggestions that stayed beside the wrong receipt, a day somebody chose, switched off meanwhile | page: `frontend/e2e/docs.spec.ts` ("a receipt fills in amount and day"); two photos overtaking each other and the change of the box: by reading, no test |
+| Docs receipts review 4, 5 The privacy notice said receipts are read although that was switched off | `test_docslink::test_the_privacy_notice_names_what_goes_to_docs` |
+| Docs receipts review 10, 12 Which box is in the audit log, a slow or busy Docs, the demo | `test_docslink::test_a_slow_reading_blocks_nobody`, `…::test_the_demo_reads_no_receipts` |
+| Docs receipts review 13 A date Docs is unsure of was suggested | `test_docslink::test_what_docs_is_unsure_of_is_not_suggested` |
 
 ### Desktop app (2026-12-22)
 

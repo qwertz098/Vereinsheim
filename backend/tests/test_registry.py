@@ -121,7 +121,9 @@ def test_decisions_about_roles_hold():
                # keepers get the cash book of their own boxes as a file (decisions 2026-12-21)
                "pettycash_export", "pettycash_book_pdf", "pettycash_download",
                # a voucher of an entry of their own boxes (decisions 2026-12-21, "Individueller Touch")
-               "pettycash_entry_voucher"}
+               "pettycash_entry_voucher",
+               # what Docs reads on a receipt before it is booked, own boxes only (decisions 2026-12-22)
+               "pettycash_receipt_read"}
     assert {c.name for c in REGISTRY.values() if c.tags[0] == "pettycash"} == manages | keepers
     for name in manages:
         assert REGISTRY[name].right == "pettycash.all", name

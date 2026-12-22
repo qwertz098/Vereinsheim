@@ -59,7 +59,7 @@ def _facts(form="sie", **on: bool) -> facts.Facts:
                        backups=True, backups_nightly=True, backup_keep_daily=14, backup_keep_monthly=12,
                        backup_host="github.com", photos_consent=True, results_consent=True, training_feedback=True,
                        badge_coaches=True, absences=True, certificate_keep_months=6,
-                       docs_kinds=list(texts.DOCS_KINDS))
+                       docs_kinds=list(texts.DOCS_KINDS), docs_reads_receipts=True)
 
 
 def test_every_module_has_a_paragraph():
@@ -101,7 +101,7 @@ def test_the_german_text_keeps_one_address_form():
     for more in ({}, {"whatsapp": "links", "photos_consent": False, "results_consent": False,
                       "training_feedback": False, "sepa": False, "email": "own", "backup_host": "",
                       "backups_nightly": False, "mail_relay_host": "",
-                      "mail_lock_when_left": False, "docs_kinds": []},
+                      "mail_lock_when_left": False, "docs_kinds": [], "docs_reads_receipts": False},
                  {"local": True, "shared": "readable"}, {"local": True, "shared": "sealed"}):
         formal, informal = _facts(**on).model_copy(update=more), _facts("du", **on).model_copy(update=more)
         sie, du = texts.generate(formal, a, "de", day), texts.generate(informal, a, "de", day)

@@ -51,6 +51,15 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Es gibt keine Unterlagen zum Durchsuchen: Der Verein ist nicht mit Docs verbunden, oder dieses Konto "
               "darf keine der Arten öffnen, die dorthin gehen.",
     },
+    "docs_read_off": {
+        "en": "Receipts are not read here: the club is not connected to Docs, or receipts do not go there.",
+        "de": "Belege werden hier nicht ausgelesen: Der Verein ist nicht mit Docs verbunden, oder Kassenbelege gehen "
+              "nicht dorthin.",
+    },
+    "docs_read_busy": {
+        "en": "Several receipts are being read at the moment. Please try again shortly.",
+        "de": "Gerade werden mehrere Belege ausgelesen. Bitte gleich noch einmal versuchen.",
+    },
     "docs_internal": {
         "en": "The run stopped at an unexpected error ({0}); the server's log says more.",
         "de": "Der Durchlauf brach mit einem unerwarteten Fehler ab ({0}); mehr steht im Protokoll des Servers.",
