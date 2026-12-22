@@ -1744,3 +1744,4 @@ security by hand (Markdown, links of others, CSRF, throttles, production mode be
 | A tap on "Cancel" on the helper page gave the place away at once | `volunteering.spec.ts` "a member signs up for a festival shift on the phone" (asks first, "Close" keeps the place) |
 | A wrong phone number, e-mail address or mandate reference of a member was answered with the server's regular expression | `patterns.test.ts` "patterns at the field" |
 | With a key just set, the backup page still said beside "Back up now" that there is none | `BackupSettings.test.ts` "no longer says that the key is missing once there is one" |
+| A member number with "/" went into the name of the confirmation's e-mail attachment | `test_membership_letter::test_the_attachments_name_is_a_files_name` |
