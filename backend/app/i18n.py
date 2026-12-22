@@ -504,6 +504,15 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "A department membership cannot start before the member joined the club.",
         "de": "Eine Bereichsmitgliedschaft kann nicht vor dem Vereinseintritt beginnen.",
     },
+    "pause_before_member": {
+        "en": "The membership cannot rest before the member joined the club.",
+        "de": "Die Mitgliedschaft kann nicht vor dem Vereinseintritt ruhen.",
+    },
+    "pause_overlap": {
+        "en": "Two times in which the membership rests overlap; end the first before the second starts.",
+        "de": "Zwei Zeiten, in denen die Mitgliedschaft ruht, überschneiden sich; die erste vor Beginn der zweiten "
+              "beenden.",
+    },
     "department_after_member": {
         "en": "A department membership cannot start after the member left the club.",
         "de": "Eine Bereichsmitgliedschaft kann nicht nach dem Vereinsaustritt beginnen.",

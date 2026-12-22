@@ -450,14 +450,16 @@ def _controller(f: Facts, a: Answers, lang: str) -> str:
 def _core(f: Facts, a: Answers, lang: str) -> list[str]:
     members = _l(lang,
                  "**Mitgliederverwaltung.** Wir verarbeiten Name, Anschrift, Geburtsdatum, Geschlecht, E-Mail-Adresse, "
-                 "Telefonnummer, Mitgliedsnummer, Ein- und Austritt, Familienzugehörigkeit, Abteilungen und Gruppen, "
+                 "Telefonnummer, Mitgliedsnummer, Ein- und Austritt, Zeiten einer ruhenden Mitgliedschaft (ohne "
+                 "Grund), Familienzugehörigkeit, Abteilungen und Gruppen, "
                  "Funktionen im Verein (z. B. Übungsleiter) sowie Dokumente zur Mitgliedschaft. Zweck ist die "
                  "Durchführung der Mitgliedschaft nach unserer Satzung (Art. 6 Abs. 1 lit. b DSGVO). Kontaktdaten von "
                  "Erziehungsberechtigten und Notfallkontakten erhalten wir meist vom Mitglied (Art. 14 DSGVO); wir "
                  "nutzen sie, um Eltern minderjähriger Mitglieder und im Notfall jemanden zu erreichen (Art. 6 Abs. 1 "
                  "lit. b und f DSGVO).",
                  "**Member records.** We process name, address, date of birth, gender, e-mail address, phone number, "
-                 "member number, joining and leaving, family, departments and groups, functions in the club (e.g. "
+                 "member number, joining and leaving, times in which the membership rests (without a reason), family, "
+                 "departments and groups, functions in the club (e.g. "
                  "coach) and documents of the membership. The purpose is the membership under our statutes "
                  "(Art. 6(1)(b) GDPR). Contact details of guardians and emergency contacts usually come from the "
                  "member (Art. 14 GDPR); we use them to reach the parents of minors and someone in an emergency "

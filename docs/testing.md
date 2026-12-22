@@ -1339,3 +1339,15 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | After the merge: long names over the statistics' bars, wide headings, the menu's page 1 px too wide at 1100 px (found only by the full run, whose other tests leave long names behind) | `frontend/e2e/layout.spec.ts` "every page and tab …" makes such names itself and looks at 1100 px too |
 | A choice field did not open again on a second click; an error above a long form was out of sight on the phone (training plan) | `frontend/src/components/fields.test.ts` |
 | The settings of training and competitions listed internal names (warmup, league) | `frontend/src/nameList.test.ts` |
+
+## Resting memberships (2026-12-22)
+
+Server tests in `test_pauses.py`, browser tests in `frontend/e2e/pauses.spec.ts`.
+
+| Behaviour | Test |
+|---|---|
+| Only whole months of membership rest; times without a gap are one | `test_pauses::test_only_whole_months_rest`, `test_only_days_of_membership_count` |
+| Free, a share or the full fee; whole periods; a family rests only together | `test_pauses::test_fee_free_share_full`, `test_whole_periods`, `test_family_rests_only_together`, `test_fee_run` |
+| The vote rests on the meeting's day, a setting of the body; an office keeps its vote | `test_pauses::test_votes` |
+| Work hours, anniversaries, statistics, federation report, export, attendance lists | `test_pauses::test_work_hours` and the tests after it |
+| Joining again starts awake | `test_pauses::test_joining_again_starts_awake` |

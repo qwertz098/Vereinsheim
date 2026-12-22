@@ -90,7 +90,7 @@ def motion_deadline(meeting: date, days: int) -> date | None:
 
 # --- who may vote ----------------------------------------------------------------------------------------------------
 
-Right = Literal["vote", "guardian", "too_young", "too_old", "too_new", "inactive"]
+Right = Literal["vote", "guardian", "too_young", "too_old", "too_new", "inactive", "paused"]
 
 
 @dataclass(frozen=True)
@@ -99,6 +99,7 @@ class Rules:
     max_age: int | None = None
     min_months: int = 0
     active_only: bool = False
+    paused_vote: bool = False
     minors: Literal["none", "guardians_invited", "guardians_vote"] = "none"
 
 
@@ -114,9 +115,12 @@ def _last_of_month(day: date) -> bool:
     return (day + timedelta(days=1)).month != day.month
 
 
-def voting_right(rules: Rules, day: date, *, birth: date | None, joined: date, active: bool) -> Right:
+def voting_right(rules: Rules, day: date, *, birth: date | None, joined: date, active: bool,
+                 paused: bool = False) -> Right:
     """The right of one member of the body's circle on the meeting's day. Without a birth date the age is unknown:
     the member counts as old enough (and too young for nothing); the list shows who lacks one."""
+    if paused and not rules.paused_vote:
+        return "paused"
     if rules.active_only and not active:
         return "inactive"
     if rules.min_months and months_between(joined, day) < rules.min_months:

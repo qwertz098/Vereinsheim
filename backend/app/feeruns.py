@@ -59,6 +59,8 @@ class FeeSettings(BaseModel):
     # a family pays at most what its members would pay alone, per scope (decisions 2026-12-21: "Familienbeitrag zur
     # deckelung vorschlagen"; fees.charges); off by default, a draft run proposes it where a family fee is higher
     family_cap: bool = False
+    # what a month costs in which the membership rests, in percent (Kristian, 2026-12-22: nothing; fees.charges)
+    paused_percent: int = Field(default=0, ge=0, le=100)
     creditor_name: str = ""
     creditor_iban: str = ""
     creditor_bic: str = ""
@@ -100,6 +102,7 @@ class FeeSettingsUpdate(In):
     notice_weeks: int | None = Field(default=None, ge=0, le=52)
     proration: fees.Proration | None = None
     family_cap: bool | None = None
+    paused_percent: int | None = Field(default=None, ge=0, le=100)
     creditor_name: Annotated[str, StringConstraints(max_length=70)] | None = None
     creditor_iban: Annotated[str, StringConstraints(max_length=42)] | None = None
     creditor_bic: Annotated[str, StringConstraints(max_length=11)] | None = None
@@ -802,10 +805,11 @@ class Line(BaseModel):
     # the family fee differs from the previous period's because of the family cap (first capped run of the family, or
     # capped then and another amount now): the debit changes, so its payer gets a pre-notification
     cap_changed: bool = False
+    resting: int | None = None  # how many of the months the membership rested (charged at the lower rate)
 
 
 # Line fields stored only when set (older lines keep the same text, so a draft does not count as changed)
-_OPTIONAL = ("due_on", "note", "family_cents", "individual_cents", "capped", "cap_changed")
+_OPTIONAL = ("due_on", "note", "family_cents", "individual_cents", "capped", "cap_changed", "resting")
 # line kinds that make a debit differ from the fees alone (payments/claims.py); a cap_changed line does too
 CHANGES_DEBIT = ("carry", "credit", "claim")
 
@@ -955,7 +959,7 @@ def _facts(s: Session, period: fees.Period) -> tuple[list[fees.MemberFacts], dic
         | Member.id.in_(earlier))
         # an archived member counts only in periods begun before the archiving (they had left by then anyway)
         .where(or_(Member.archived_on.is_(None), Member.archived_on > start))
-        .options(selectinload(Member.earlier))))
+        .options(selectinload(Member.earlier), selectinload(Member.pauses))))
     ids = [m.id for m in members]
     deps: dict[int, list[tuple[int, date, date | None]]] = {}
     for md in s.scalars(select(MemberDepartment).where(MemberDepartment.member_id.in_(ids))):
@@ -970,7 +974,8 @@ def _facts(s: Session, period: fees.Period) -> tuple[list[fees.MemberFacts], dic
         category_id=extra[m.id].category_id if m.id in extra else None,
         exempt=bool(m.id in extra and extra[m.id].exempt), family_id=m.family_id,
         departments=tuple(deps.get(m.id, [])),
-        earlier=tuple((date.fromisoformat(e.joined_on), date.fromisoformat(e.left_on)) for e in m.earlier))
+        earlier=tuple((date.fromisoformat(e.joined_on), date.fromisoformat(e.left_on)) for e in m.earlier),
+        pauses=tuple((date.fromisoformat(x.first_day), parse(x.last_day)) for x in m.pauses))
         for m in members]
     return facts, {m.id: m for m in members}
 
@@ -1127,7 +1132,8 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> tuple[list[_Item], list
             department=_department_name(names, due.department_id), kind="admission", months=0,
             amount_cents=due.to_pay, due_on=due.due_on))
         members.setdefault(m.id, m)
-    for c in fees.charges(facts, rates, _categories(s), payers, period, f.proration, f.family_cap):
+    for c in fees.charges(facts, rates, _categories(s), payers, period, f.proration, f.family_cap,
+                          f.paused_percent):
         key = _key(c, c.member_ids[0])
         amount = c.amount_cents
         if key in capped_before and c.individual_cents is not None:
@@ -1151,7 +1157,7 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> tuple[list[_Item], list
                  kind=c.kind, months=c.months, amount_cents=amount if i == 0 else 0,
                  **({"family_cents": c.family_cents, "individual_cents": c.individual_cents, "capped": c.capped}
                     if i == 0 and c.over_individual else {}),
-                 cap_changed=i == 0 and cap_changed)
+                 cap_changed=i == 0 and cap_changed, resting=c.resting or None)
             for i, mid in enumerate(c.member_ids))
     from .payments import claims as further  # imports this module
 

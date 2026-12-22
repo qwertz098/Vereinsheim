@@ -34,6 +34,7 @@ interface Line {
   individual_cents?: number | null;
   capped?: boolean;
   cap_changed?: boolean;
+  resting?: number | null; // how many of the months the membership rested (charged at the lower rate)
 }
 interface Item {
   id: number;
@@ -459,7 +460,7 @@ onMounted(async () => {
                   <template v-else-if="line.kind === 'carry' || line.kind === 'claim' || line.kind === 'credit'">{{ line.name || t("fees.runs.deletedPerson") }} · {{ lineText(line) }}</template>
                   <template v-else>{{ line.name || t("fees.runs.deletedPerson") }} · {{ line.department || t("fees.rates.base") }}</template>
                   <span v-if="line.kind === 'family'" class="muted">({{ t("fees.rates.kinds.family") }})</span>
-                  <span v-if="line.months" class="muted"> · {{ t("fees.runs.months", [line.months]) }}</span>
+                  <span v-if="line.months" class="muted"> · {{ t("fees.runs.months", [line.months]) }}<template v-if="line.resting">, {{ t("fees.runs.resting", [line.resting]) }}</template></span>
                 </span>
                 <span v-if="line.amount_cents" class="num muted">{{ money(line.amount_cents, locale) }}</span>
                 <span v-if="line.capped && line.family_cents != null" class="muted family-note">{{ t("fees.runs.familyCapped", [money(line.family_cents, locale)]) }}</span>

@@ -56,6 +56,7 @@ class SettingsOut(Out):
     fee_exempt_free: bool
     family: bool
     family_cap: int | None
+    paused_free: bool
     prorate: bool
     rate: int
     cancel_hours: int
@@ -92,6 +93,7 @@ class SettingsUpdate(In):
     fee_exempt_free: bool | None = None
     family: bool | None = None
     family_cap: int | None = Field(default=None, ge=0, le=500 * 60)
+    paused_free: bool | None = None
     prorate: bool | None = None
     rate: int | None = Field(default=None, ge=0, le=1_000_000)
     cancel_hours: int | None = Field(default=None, ge=0, le=24 * 30)
@@ -106,8 +108,8 @@ def workhours_settings_update(ctx: Context, p: SettingsUpdate) -> SettingsOut:
     core.require(ctx)
     s = ctx.session
     changes = {k: getattr(p, k) for k in p.model_fields_set}
-    for k in ("minutes", "fee_exempt_free", "family", "prorate", "rate", "cancel_hours", "report_hours", "link_days",
-              "category_minutes"):
+    for k in ("minutes", "fee_exempt_free", "family", "paused_free", "prorate", "rate", "cancel_hours", "report_hours",
+              "link_days", "category_minutes"):
         if k in changes and changes[k] is None:
             del changes[k]
     if "category_minutes" in changes:

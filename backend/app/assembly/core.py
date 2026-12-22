@@ -13,7 +13,7 @@ from .. import archive, modules
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound
 from ..dates import parse, today
-from ..members import department_current, group_current, member_current
+from ..members import department_current, group_current, member_current, member_paused
 from ..models import Member, MemberDepartment, MemberGroup
 from . import rules
 from .models import (
@@ -65,8 +65,8 @@ def body_for(s: Session, body_id: int) -> AsmBody:
 
 
 # the rules of a body that are fixed on a meeting when it is opened
-HELD = ("name", "voters", "department_id", "min_age", "max_age", "min_months", "active_only", "minors", "proxies",
-        "proxy_limit", "quorum_kind", "quorum_value", "abstentions_count", "motion_days")
+HELD = ("name", "voters", "department_id", "min_age", "max_age", "min_months", "active_only", "paused_vote", "minors",
+        "proxies", "proxy_limit", "quorum_kind", "quorum_value", "abstentions_count", "motion_days")
 
 
 def keep_rules(m: AsmMeeting, b: AsmBody) -> None:
@@ -234,14 +234,14 @@ class Voter:
 class Circle:
     voters: list[Voter]  # entitled to vote (themselves or through a guardian)
     copies: list[Voter]  # members whose guardians get the invitation as well (no vote of the guardian)
-    excluded: dict[str, int]  # too_young, too_old, too_new, inactive: how many
+    excluded: dict[str, int]  # too_young, too_old, too_new, inactive, paused: how many
     no_birth_date: int  # counted as old enough
 
 
 def rules_of(b: AsmBody) -> rules.Rules:
     minors = b.minors if b.minors in ("none", "guardians_invited", "guardians_vote") else "none"
     return rules.Rules(min_age=b.min_age, max_age=b.max_age, min_months=b.min_months, active_only=b.active_only,
-                       minors=minors)  # type: ignore[arg-type]
+                       paused_vote=bool(b.paused_vote),                       minors=minors)  # type: ignore[arg-type]
 
 
 def guardians_of(m: Member) -> list[Guardian]:
@@ -261,18 +261,20 @@ def circle(s: Session, b: AsmBody, day: str) -> Circle:
     elif b.voters == "offices":
         query = query.where(Member.id.in_(select(AsmTerm.member_id).join(AsmOffice).where(
             AsmOffice.body_id == b.id, term_current(day))))
-    members = list(s.scalars(query.order_by(Member.last_name.collate("vh_fold"), Member.first_name.collate("vh_fold"),
-                                            Member.id)))
+    # the vote of an office goes with the office, also while its holder's membership rests
+    asks_paused = b.voters != "offices"
+    rows = list(s.execute(query.add_columns(member_paused(day)).order_by(
+        Member.last_name.collate("vh_fold"), Member.first_name.collate("vh_fold"), Member.id)))
     active: set[int] = set()
-    if b.active_only and members:
+    if b.active_only and rows:
         active = set(s.scalars(select(MemberGroup.member_id).where(group_current(day))))
     r = rules_of(b)
     on = date.fromisoformat(day)
     out = Circle([], [], {}, 0)
-    for m in members:
+    for m, paused in rows:
         birth = parse(m.birth_date)
         right = rules.voting_right(r, on, birth=birth, joined=date.fromisoformat(m.joined_on),
-                                   active=m.id in active)
+                                   active=m.id in active, paused=asks_paused and paused)
         guardians = guardians_of(m)
         if right in ("vote", "guardian"):
             if birth is None:

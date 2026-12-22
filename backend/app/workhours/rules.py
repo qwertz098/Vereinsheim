@@ -10,6 +10,8 @@ What a member owes in a year (`obligation`), in this order:
 5. The minutes of their fee category (`category_minutes`, 0 = none), else the club's `minutes`.
 6. With `prorate`, only for the months of the year they were a member: each begun month counts, like the fees
    (who pays for a month helps for it), rounded down to whole minutes.
+7. With `paused_free`, months in which the membership rests (every day of it, `fees.resting_months`) do not count as
+   months of membership: with `prorate` they lower the hours, and who rests all their months of the year owes nothing.
 
 Accounts (`balances`): with `family` on, the members of a family do their hours together: the family owes the sum of
 its members' obligations (at most `family_cap`), and every hour any of them did counts. Without a family (or with
@@ -19,6 +21,8 @@ minor unit, is what the account pays; more hours than owed carry nothing over (d
 
 from dataclasses import dataclass, field
 from datetime import date
+
+from .. import fees
 
 
 @dataclass(frozen=True)
@@ -31,6 +35,7 @@ class Rules:
     family: bool = True
     family_cap: int | None = None  # minutes a family owes at most
     prorate: bool = True
+    paused_free: bool = True
 
 
 @dataclass(frozen=True)
@@ -41,6 +46,7 @@ class Person:
     family_id: int | None = None
     periods: tuple[tuple[date, date | None], ...] = ()  # memberships (from, until inclusive; None: open)
     category_id: int | None = None
+    pauses: tuple[tuple[date, date | None], ...] = ()  # when the membership rests
     fee_exempt: bool = False
     exemption: int | None = None  # minutes set by the board for the year
 
@@ -48,7 +54,7 @@ class Person:
 @dataclass(frozen=True)
 class Owed:
     minutes: int
-    why: str  # set | none | fee_exempt | age | category | prorated | full
+    why: str  # set | none | paused | fee_exempt | age | category | prorated | full
     months: int  # months of the year as a member
 
 
@@ -81,6 +87,10 @@ def obligation(p: Person, year: int, r: Rules) -> Owed:
         age = age_in(p.birth_date, year)
         if (r.age_from is not None and age < r.age_from) or (r.age_to is not None and age > r.age_to):
             return Owed(0, "age", months)
+    if r.paused_free:
+        months -= len(fees.resting_months(fees.Period(date(year, 1, 1), date(year, 12, 31)), p.periods, p.pauses))
+        if months == 0:
+            return Owed(0, "paused", 0)
     base = r.category_minutes.get(p.category_id, r.minutes) if p.category_id is not None else r.minutes
     if base <= 0:
         return Owed(0, "category", months)

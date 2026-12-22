@@ -30,7 +30,7 @@ class PersonLine(Out):
     member_id: int | None  # a closed year: None once the person is deleted
     name: str
     owed: int
-    why: str  # set | none | fee_exempt | age | category | prorated | full
+    why: str  # set | none | paused | fee_exempt | age | category | prorated | full
     months: int
     done: int
     no_birth_date: bool  # the age rule took them as within the range

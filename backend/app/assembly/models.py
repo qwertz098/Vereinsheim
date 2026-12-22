@@ -23,6 +23,7 @@ class AsmBody(Base):
     max_age: Mapped[int | None] = mapped_column(default=None)  # youth assemblies
     min_months: Mapped[int] = mapped_column(default=0)  # months of membership on the meeting's day
     active_only: Mapped[bool] = mapped_column(default=False)  # only members in a group on the meeting's day
+    paused_vote: Mapped[bool] = mapped_column(default=False)  # members whose membership rests that day vote too
     minors: Mapped[str] = mapped_column(default="none")  # none | guardians_invited | guardians_vote
     proxies: Mapped[bool] = mapped_column(default=False)
     proxy_limit: Mapped[int] = mapped_column(default=1)  # proxies one present member may carry

@@ -52,6 +52,7 @@ export interface Body {
   max_age: number | null;
   min_months: number;
   active_only: boolean;
+  paused_vote: boolean;
   minors: "none" | "guardians_invited" | "guardians_vote";
   proxies: boolean;
   proxy_limit: number;

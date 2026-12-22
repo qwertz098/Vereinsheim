@@ -142,6 +142,7 @@ PAY_MESSAGES: dict[str, dict[str, str]] = {
     "pr_admission": {"en": "admission fee", "de": "Aufnahmegebühr"},
     "pr_months": {"en": "{0} months", "de": "{0} Monate"},
     "pr_one_month": {"en": "1 month", "de": "1 Monat"},
+    "pr_resting": {"en": "{0} of them resting at the lower rate", "de": "davon {0} ruhend zum ermäßigten Satz"},
     "pr_base": {"en": "membership fee", "de": "Mitgliedsbeitrag"},
     "pr_family": {"en": "family fee", "de": "Familienbeitrag"},
     "pr_capped": {"en": "capped at the members' individual fees", "de": "gedeckelt auf die Summe der Einzelbeiträge"},

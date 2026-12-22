@@ -19,6 +19,7 @@ interface Settings {
   notice_weeks: number;
   proration: "month" | "period";
   family_cap: boolean;
+  paused_percent: number;
   creditor_name: string;
   creditor_iban: string;
   creditor_bic: string;
@@ -160,7 +161,12 @@ const save = () =>
             <option value="period">{{ t("fees.settings.prorationPeriod") }}</option>
           </select>
         </label>
+        <label class="field">
+          <span>{{ t("fees.settings.pausedPercent") }}</span>
+          <input v-model.number="form.paused_percent" type="number" min="0" max="100" required />
+        </label>
       </div>
+      <p class="muted">{{ t("fees.settings.pausedPercentHint") }}</p>
       <label class="check"><input v-model="form.family_cap" type="checkbox" /> {{ t("fees.settings.familyCap") }}</label>
       <p class="muted">{{ t("fees.settings.familyCapHint") }}</p>
     </section>

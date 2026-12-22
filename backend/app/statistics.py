@@ -10,6 +10,8 @@ Counting rules:
 - A member on a day: one of their membership periods covers it (the current one on `member`, earlier ones in
   `member_period`); withdrawn memberships (cancelled before they began) never count. So counts on an earlier day are
   right for people who left and joined again.
+- A membership that rests is one: those members count everywhere, and apart as `paused`. The federation report leaves
+  them out only with the setting `report_paused` off.
 - Departments and groups by their own dates (member_department, member_group since/until).
 - Years of membership with all periods together (Kristian, 2026-12-21: "Alle Zeiten zusammen"), and apart the years of
   the current period.
@@ -33,7 +35,7 @@ from . import settings as club_settings
 from .commands import Context, FileResult, command
 from .dates import today
 from .i18n import message
-from .members import Day, department_current, group_current
+from .members import Day, department_current, group_current, member_paused
 from .models import (
     Department,
     FeeCategory,
@@ -74,6 +76,7 @@ class StatsSettings(BaseModel):
     age_bands: Bands = DSB_BANDS
     report_bands: Bands = DSB_BANDS
     report_age_basis: AgeBasis = "year"
+    report_paused: bool = True  # members whose membership rests are reported too
 
 
 def load_settings(s: Session) -> StatsSettings:
@@ -184,6 +187,7 @@ class YearRow(Out):
 class StatsOut(Out):
     as_of: date
     total: int
+    paused: int  # of them, whose membership rests on the day
     by_gender: list[Count]
     by_department: list[Count]  # a member in two departments counts in both; "none": without department
     by_group: list[Count]  # members on the day who were in the group that day
@@ -222,6 +226,8 @@ def compute(s: Session, as_of: date, years: int, lang: str) -> StatsOut:
     on = on_day(as_of)
     base = select(on.c.member_id).subquery()
     total = s.scalar(select(func.count()).select_from(base)) or 0
+    paused = s.scalar(select(func.count()).select_from(on).join(Member, Member.id == on.c.member_id)
+                      .where(member_paused(as_of.isoformat()))) or 0
 
     def grouped(dim: Any) -> list[tuple[Any, int]]:
         q = select(dim, func.count()).select_from(on).join(Member, Member.id == on.c.member_id).group_by(dim)
@@ -342,6 +348,7 @@ def compute(s: Session, as_of: date, years: int, lang: str) -> StatsOut:
     return StatsOut(
         as_of=as_of,
         total=total,
+        paused=paused,
         by_gender=by_gender,
         by_department=by_department,
         by_group=by_group,
@@ -431,6 +438,9 @@ class ReportQuery(In):
 def report(s: Session, as_of: date, lang: str) -> ReportOut:
     cfg = load_settings(s)
     on = on_day(as_of)
+    if not cfg.report_paused:
+        on = (select(on).join(Member, Member.id == on.c.member_id).where(~member_paused(as_of.isoformat()))
+              .subquery("reported"))
     band = band_expr(age_expr(as_of, cfg.report_age_basis), cfg.report_bands)
     labels = band_labels(cfg.report_bands)
 
@@ -515,6 +525,7 @@ def _tables_of_stats(st: StatsOut, lang: str) -> list[tuple[str, list[str], list
             [
                 [message("stats_as_of", lang), st.as_of],
                 [message("stats_total", lang), st.total],
+                [message("stats_paused", lang), st.paused],
                 [message("stats_average_age", lang), st.average_age],
                 [message("stats_average_years", lang), st.average_years],
                 [message("stats_average_years_current", lang), st.average_years_current],
@@ -663,6 +674,7 @@ class StatsSettingsUpdate(In):
     age_bands: Bands | None = None
     report_bands: Bands | None = None
     report_age_basis: AgeBasis | None = None
+    report_paused: bool | None = None
 
 
 def _settings_out(cfg: StatsSettings) -> StatsSettingsOut:

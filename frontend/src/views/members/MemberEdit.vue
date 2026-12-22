@@ -39,6 +39,7 @@ type Form = Record<(typeof DATES)[number] | (typeof TEXTS)[number], string> & {
   mandate_change: "" | "amend" | "new";
   departments: { id: number | null; department_id: number | null; joined_on: string; left_on: string }[];
   earlier: { id: number; joined_on: string; notice_on: string; left_on: string }[];
+  pauses: { id: number | null; first_day: string; last_day: string }[];
   groups: { id: number | null; group_id: number; role: GroupRole; since: string; until: string }[];
   contacts: ContactForm[];
 };
@@ -125,6 +126,7 @@ function toForm(m: Member | null): Form {
   f.mandate_change = "";
   f.departments = (m?.departments ?? []).map((x) => ({ id: x.id, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on ?? "" }));
   f.earlier = (m?.earlier ?? []).map((e) => ({ id: e.id, joined_on: e.joined_on, notice_on: e.notice_on ?? "", left_on: e.left_on }));
+  f.pauses = (m?.pauses ?? []).map((x) => ({ id: x.id, first_day: x.first_day, last_day: x.last_day ?? "" }));
   // the groups now and planned ones; ended ones are the history (shown, sent back unchanged by leaving them out)
   f.groups = (m?.groups ?? [])
     .filter((g) => !g.until || g.until >= todayIso())
@@ -283,6 +285,8 @@ function body(): Record<string, unknown> {
     out.departments = f.departments.map((x) => ({ id: x.id ?? undefined, department_id: x.department_id, joined_on: x.joined_on, left_on: x.left_on || null }));
   if (before && changed("earlier")) // earlier memberships exist only on a saved member (made by rejoining)
     out.earlier = f.earlier.map((e) => ({ id: e.id, joined_on: e.joined_on, notice_on: e.notice_on || null, left_on: e.left_on }));
+  if (changed("pauses"))
+    out.pauses = f.pauses.map((x) => ({ id: x.id ?? undefined, first_day: x.first_day, last_day: x.last_day || null }));
   if (changed("groups"))
     out.groups = f.groups.map((g) => ({
       ...(g.id ? { id: g.id } : {}),
@@ -549,6 +553,7 @@ watch(
     <h1>
       <template v-if="isNew">{{ t("members.new") }}</template>
       <template v-else-if="loaded">{{ loaded.first_name }} {{ loaded.last_name }}</template>
+      <span v-if="loaded?.paused" class="tag">{{ t("members.badge.paused") }}</span>
     </h1>
     <RouterLink :to="{ name: 'members' }">{{ t("members.back") }}</RouterLink>
   </div>
@@ -738,6 +743,19 @@ watch(
             <span v-if="d.transliterated" class="warn-text"> · {{ t("members.docTransliterated") }}</span>
           </li>
         </ul>
+      </template>
+
+      <template v-if="form.pauses.length || !readOnly">
+        <h3>{{ t("members.pauses") }}</h3>
+        <p class="muted small">{{ t("members.pausesHint") }}</p>
+        <div v-for="(x, i) in form.pauses" :key="x.id ?? `new-${i}`" class="fields row-line">
+          <label class="field"><span>{{ t("members.pauseFrom") }}</span><input v-model="x.first_day" type="date" required /></label>
+          <label class="field"><span>{{ t("members.pauseUntil") }}</span><input v-model="x.last_day" type="date" :min="x.first_day" /></label>
+          <button type="button" class="danger" @click="form.pauses.splice(i, 1)">{{ t("common.remove") }}</button>
+        </div>
+        <div v-if="!readOnly">
+          <button type="button" @click="form.pauses.push({ id: null, first_day: '', last_day: '' })">{{ t("members.pauseAdd") }}</button>
+        </div>
       </template>
 
       <template v-if="structure?.items.length">
@@ -1038,6 +1056,15 @@ watch(
 }
 .rejoin {
   align-items: flex-end;
+}
+.tag {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 0.85rem;
+  font-weight: normal;
+  vertical-align: middle;
 }
 .earlier {
   display: flex;

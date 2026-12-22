@@ -373,7 +373,8 @@
       "leaving": "gekündigt",
       "left": "ehemalig",
       "upcoming": "tritt später ein",
-      "withdrawn": "zurückgetreten"
+      "withdrawn": "zurückgetreten",
+      "paused": "ruht"
     },
     "person": "Person",
     "firstName": "Vorname",
@@ -532,7 +533,13 @@
     "mandateSameDayConfirm": "Auch das neue Mandat wurde am {0} unterschrieben",
     "mandateChoose": "Bitte wählen, ob das Mandat gleich bleibt oder ein neues unterschrieben wurde.",
     "mandateAmendmentPending": "Die nächste Lastschrift teilt der Bank die Änderung mit: {what}.",
-    "cancelLinkRevokeAsk": "Diesen Link sperren? Er funktioniert dann nicht mehr; ein neuer lässt sich erstellen."
+    "cancelLinkRevokeAsk": "Diesen Link sperren? Er funktioniert dann nicht mehr; ein neuer lässt sich erstellen.",
+    "statusPaused": "Ruhend",
+    "pauses": "Ruhende Mitgliedschaft",
+    "pausesHint": "Etwa für ein Auslandsjahr oder eine Elternzeit. Das Mitglied bleibt im Verein; was Beitrag, Stimmrecht und Arbeitsstunden angeht, steht in deren Einstellungen. Schon eingezogene Beiträge ändern sich nicht. Einen Grund bitte nicht notieren, schon gar keinen gesundheitlichen.",
+    "pauseFrom": "Ruht ab",
+    "pauseUntil": "Ruht bis (leer: bis auf Weiteres)",
+    "pauseAdd": "Mitgliedschaft ruhen lassen"
   },
   "families": {
     "family": "Familie",
@@ -635,7 +642,9 @@
       "accountIntro": "Steht auf den Zahlungsaufforderungen. Mit Schweizer IBAN und vollständiger Anschrift tragen Zahlungsaufforderungen in Franken eine Schweizer QR-Rechnung (eine QR-IBAN gibt QR-Referenzen).",
       "accountDetails": "Konto ohne IBAN (z. B. Konto- und Routing-Nummer)",
       "accountAddressHint": "Die Anschrift steht auf den Zahlungsaufforderungen (und der Schweizer QR-Rechnung) und als Empfänger von Kündigungen.",
-      "qrPrefix": "Kunden-ID für QR-Referenzen (nur QR-IBAN, von der Bank)"
+      "qrPrefix": "Kunden-ID für QR-Referenzen (nur QR-IBAN, von der Bank)",
+      "pausedPercent": "Beitrag bei ruhender Mitgliedschaft (Prozent)",
+      "pausedPercentHint": "0: beitragsfrei, 100: voller Beitrag. Es zählen nur Monate, in denen die Mitgliedschaft durchgehend ruht; angebrochene kosten den vollen Beitrag. Wird je Zeitraum voll berechnet, muss der ganze Zeitraum ruhen."
     },
     "rates": {
       "title": "Beitragssätze je Zeitraum",
@@ -801,7 +810,8 @@
       "prenoticePdf": "Vorabankündigungen als PDF",
       "amendment": "Änderungsangaben: {what}",
       "amendedDraft": "{n} Lastschrift teilt der Bank ein geändertes Mandat mit (SEPA-Änderungsangaben). | {n} Lastschriften teilen der Bank ein geändertes Mandat mit (SEPA-Änderungsangaben).",
-      "amended": "{n} Lastschrift hat der Bank ein geändertes Mandat mitgeteilt (SEPA-Änderungsangaben). | {n} Lastschriften haben der Bank ein geändertes Mandat mitgeteilt (SEPA-Änderungsangaben)."
+      "amended": "{n} Lastschrift hat der Bank ein geändertes Mandat mitgeteilt (SEPA-Änderungsangaben). | {n} Lastschriften haben der Bank ein geändertes Mandat mitgeteilt (SEPA-Änderungsangaben).",
+      "resting": "davon {0} ruhend"
     },
     "amendment": {
       "mandate_ref": "frühere Mandatsreferenz",
@@ -2123,7 +2133,8 @@
       "basis_day": "genaues Alter am Stichtag",
       "age": "Alter",
       "settings": "Altersgruppen und Alterszählung der Bestandserhebung",
-      "basisTitle": "Wie das Alter gezählt wird"
+      "basisTitle": "Wie das Alter gezählt wird",
+      "paused": "Mitglieder mit ruhender Mitgliedschaft mitmelden"
     },
     "export": {
       "filters": "Wer",
@@ -2178,7 +2189,8 @@
       "sortNo": "nach Mitgliedsnummer",
       "sortJoined": "nach Eintritt (neueste zuerst)",
       "sortBirth": "nach Geburtsdatum"
-    }
+    },
+    "pausedOf": "davon {0} ruhend"
   },
   "archive": {
     "title": "Archiv",
@@ -3739,7 +3751,8 @@
       "too_young": "zu jung",
       "too_old": "zu alt",
       "too_new": "zu kurz Mitglied",
-      "inactive": "nicht aktiv"
+      "inactive": "nicht aktiv",
+      "paused": "Mitgliedschaft ruht"
     },
     "noMail": "E-Mails brauchen das Modul Nachrichten mit einem Mailserver; ohne bekommen alle einen Brief.",
     "noWebsite": "Die Website ist aus: Der Termin erscheint dort nicht.",
@@ -4008,7 +4021,9 @@
       "office": "Das Amt „{0}“ löschen?",
       "term": "Die Amtszeit von {0} als versehentlich eingetragen entfernen? Eine abgelaufene wird stattdessen beendet.",
       "attachment": "Die Datei „{0}“ entfernen?"
-    }
+    },
+    "pausedVote": "Auch Mitglieder mit ruhender Mitgliedschaft stimmen ab",
+    "pausedVoteShort": "auch ruhende"
   },
   "workhours": {
     "tabs": {
@@ -4129,7 +4144,8 @@
       "age": "außerhalb des Alters",
       "category": "Beitragsgruppe ohne Stunden",
       "prorated": "für die Monate der Mitgliedschaft",
-      "full": "das ganze Jahr"
+      "full": "das ganze Jahr",
+      "paused": "Mitgliedschaft ruht"
     },
     "exemptions": {
       "title": "Befreiungen",
@@ -4179,7 +4195,8 @@
       "link": "Helfer-Link",
       "cancelHours": "Absagen bis … Stunden vor der Schicht",
       "linkDays": "Ein neuer Link gilt … Tage",
-      "report": "Mitglieder melden geleistete Stunden (Vorstand oder Leitung bestätigt)"
+      "report": "Mitglieder melden geleistete Stunden (Vorstand oder Leitung bestätigt)",
+      "paused": "Für Monate, in denen die Mitgliedschaft ruht, sind keine Stunden fällig"
     },
     "yearLabel": "Jahr"
   },
@@ -4320,7 +4337,8 @@
       "noTopic": "keines",
       "fromTemplate": "Mitgelieferten Text veröffentlichen",
       "textBirthday": "Text für Geburtstage",
-      "textOther": "Text für sonstige Anlässe"
+      "textOther": "Text für sonstige Anlässe",
+      "countPaused": "Zeiten einer ruhenden Mitgliedschaft zählen für Jubiläen mit"
     }
   },
   "training": {

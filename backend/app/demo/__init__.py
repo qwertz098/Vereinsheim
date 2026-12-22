@@ -136,7 +136,7 @@ class Person(NamedTuple):
     departments: list[str]
     groups: list[tuple[str, str]]  # group key, role
     family: str
-    extra: frozenset[str]  # exempt, cash, no_mandate, notice, former, archived, no_consent
+    extra: frozenset[str]  # exempt, cash, paused, no_mandate, notice, former, archived, no_consent
 
 
 def _p(key: str, de: tuple[str, str], en: tuple[str, str], age: int, gender: str, iban_no: int | None, whatsapp: bool,
@@ -172,7 +172,7 @@ PEOPLE: list[Person] = [
     _p("eva", ("Eva", "Kuierung"), ("Anita", "Bath"), 56, "f", 10, False, ["gym"], [("fit", "participant")], "",
      {"notice"}),
     _p("lasse", ("Lasse", "Reden"), ("Ray", "Gun"), 24, "m", None, False, ["chess"], [("chessclub", "participant")], "",
-     {"cash"}),
+     {"cash", "paused"}),
     _p("theo", ("Theo", "Retisch"), ("Al", "Beback"), 78, "m", None, False, ["chess"], [("chessclub", "participant")],
      "", {"exempt"}),
     _p("ali", ("Ali", "Bi"), ("Barry", "Cade"), 30, "m", 11, False, ["ball"], [("volley", "participant")], "",
@@ -300,6 +300,9 @@ def seed(ctx: Context, lang: Lang, kind: Kind = "demo", currency: str = "EUR") -
             if "no_mandate" not in extra and sepa_on:
                 # a mandate unused for 36 months expires (SEPA rules): renewed within the last two years
                 payload["mandate_signed_on"] = max(joined, t - timedelta(days=700)).isoformat()
+        if "paused" in extra:  # a year abroad
+            payload["pauses"] = [{"first_day": current.start.isoformat(),
+                                  "last_day": (current.start + timedelta(days=364)).isoformat()}]
         if "former" in extra:
             payload["notice_on"] = (previous.start - timedelta(days=60)).isoformat()
             payload["left_on"] = (previous.start - timedelta(days=1)).isoformat()

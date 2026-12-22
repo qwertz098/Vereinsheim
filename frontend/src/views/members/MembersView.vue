@@ -111,6 +111,7 @@ onMounted(() =>
       <option value="current">{{ t("members.statusCurrent") }}</option>
       <option value="active">{{ t("members.statusActive") }}</option>
       <option value="leaving">{{ t("members.statusLeaving") }}</option>
+      <option value="paused">{{ t("members.statusPaused") }}</option>
       <option value="upcoming">{{ t("members.statusUpcoming") }}</option>
       <option value="left">{{ t("members.statusLeft") }}</option>
       <option value="withdrawn">{{ t("members.statusWithdrawn") }}</option>
@@ -158,6 +159,7 @@ onMounted(() =>
           <td>
             <RouterLink :to="{ name: 'member', params: { id: m.id } }">{{ m.last_name }}, {{ m.first_name }}</RouterLink>
             <span v-if="m.status !== 'active'" class="tag" :class="m.status">{{ t(`members.badge.${m.status}`) }}</span>
+            <span v-if="m.paused" class="tag paused">{{ t("members.badge.paused") }}</span>
             <span v-if="m.family" class="muted"> · {{ m.family.name }}</span>
           </td>
           <td :data-label="t('members.born')" class="num">

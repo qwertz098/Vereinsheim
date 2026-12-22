@@ -6,8 +6,9 @@ attendance is entered, the session is cancelled or changed. A session added by h
 coach's phone carries the phone's `client_key`, so sending it again (the offline queue) adds it once.
 
 Who is on a session's list: the members of the group on that day (`group_current` and `member_current` of the day,
-not of today), coaches and helpers first, and anyone already entered (a member who left the group later stays on the
-lists of the days they were there). A deleted member's rows stay without a name.
+not of today; participants whose membership rests that day are left out), coaches and helpers first, and anyone
+already entered (a member who left the group later stays on the lists of the days they were there). A deleted
+member's rows stay without a name.
 """
 
 from dataclasses import dataclass
@@ -21,7 +22,7 @@ from sqlalchemy.orm import Session
 from ..archive import check_not_archived, on_forget
 from ..commands import CommandError, NotFound
 from ..i18n import message
-from ..members import group_current, member_current
+from ..members import group_current, member_current, member_paused
 from ..models import Member, MemberGroup, SportGroup, utcnow
 from ..schemas import In, Out
 from . import plan
@@ -191,8 +192,13 @@ def people(s: Session, group_id: int, day: str, rec: AttSession | None, lang: st
     entries = list(s.scalars(select(AttEntry).where(AttEntry.session_id == rec.id))) if rec else []
     ids = set(members) | {e.member_id for e in entries if e.member_id is not None}
     names = {m.id: (m.last_name, m.first_name) for m in s.scalars(select(Member).where(Member.id.in_(ids)))}
+    # participants whose membership rests are not expected: they show only once something is entered for them
+    entered = {e.member_id for e in entries}
+    resting = set(s.scalars(select(Member.id).where(Member.id.in_(members), member_paused(day)))) - entered
     rows: dict[int | None, PersonRow] = {}
     for mid, role in members.items():
+        if role == "participant" and mid in resting:
+            continue
         last, first = names[mid]
         rows[mid] = PersonRow(member_id=mid, name=f"{first} {last}", role=role, status=None, in_group=True)
     unnamed: list[PersonRow] = []

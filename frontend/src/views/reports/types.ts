@@ -4,6 +4,7 @@ import type { CountItem } from "../../components/HBarTable.vue";
 export interface Stats {
   as_of: string;
   total: number;
+  paused: number; // of them, whose membership rests
   by_gender: CountItem[];
   by_department: CountItem[];
   by_group: CountItem[];
@@ -38,6 +39,7 @@ export interface StatsSettings {
   age_bands: number[];
   report_bands: number[];
   report_age_basis: "year" | "day";
+  report_paused: boolean;
   age_band_labels: string[];
   report_band_labels: string[];
 }

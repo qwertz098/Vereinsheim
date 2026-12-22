@@ -373,7 +373,8 @@
       "leaving": "gave notice",
       "left": "former",
       "upcoming": "joins later",
-      "withdrawn": "withdrawn"
+      "withdrawn": "withdrawn",
+      "paused": "resting"
     },
     "person": "Person",
     "firstName": "First name",
@@ -532,7 +533,13 @@
     "mandateSameDayConfirm": "The new mandate was signed on {0} too",
     "mandateChoose": "Choose whether the mandate stays the same or a new one was signed.",
     "mandateAmendmentPending": "The next direct debit tells the bank what changed: {what}.",
-    "cancelLinkRevokeAsk": "Stop this link? It no longer works; a new one can be made."
+    "cancelLinkRevokeAsk": "Stop this link? It no longer works; a new one can be made.",
+    "statusPaused": "Resting",
+    "pauses": "Resting membership",
+    "pausesHint": "For example a year abroad or parental leave. The person stays a member; fees, votes and work hours follow their settings. Fees already collected do not change. Please note no reason, least of all one of health.",
+    "pauseFrom": "Resting from",
+    "pauseUntil": "Resting until (empty: until further notice)",
+    "pauseAdd": "Let the membership rest"
   },
   "families": {
     "family": "Family",
@@ -635,7 +642,9 @@
       "accountIntro": "Printed on payment requests. With a Swiss IBAN and the full address, payment requests in francs carry a Swiss QR-bill (a QR-IBAN gives QR references).",
       "accountDetails": "Account without IBAN (e.g. account and routing number)",
       "accountAddressHint": "The address is printed on payment requests (and on the Swiss QR-bill) and as the addressee of cancellations.",
-      "qrPrefix": "Customer id for QR references (QR-IBAN only, from the bank)"
+      "qrPrefix": "Customer id for QR references (QR-IBAN only, from the bank)",
+      "pausedPercent": "Fee while a membership rests (percent)",
+      "pausedPercentHint": "0: free, 100: the full fee. Only months in which the membership rests throughout count; begun ones cost the full fee. Where every period is charged in full, the whole period must rest."
     },
     "rates": {
       "title": "Rates per period",
@@ -801,7 +810,8 @@
       "prenoticePdf": "Pre-notifications as PDF",
       "amendment": "Amendment details: {what}",
       "amendedDraft": "{n} direct debit will tell the bank about a changed mandate (SEPA amendment details). | {n} direct debits will tell the bank about a changed mandate (SEPA amendment details).",
-      "amended": "{n} direct debit told the bank about a changed mandate (SEPA amendment details). | {n} direct debits told the bank about a changed mandate (SEPA amendment details)."
+      "amended": "{n} direct debit told the bank about a changed mandate (SEPA amendment details). | {n} direct debits told the bank about a changed mandate (SEPA amendment details).",
+      "resting": "{0} of them resting"
     },
     "amendment": {
       "mandate_ref": "earlier mandate reference",
@@ -2123,7 +2133,8 @@
       "basis_day": "exact age on the day",
       "age": "Age",
       "settings": "Age bands and age counting of the report",
-      "basisTitle": "How age is counted"
+      "basisTitle": "How age is counted",
+      "paused": "Report members whose membership rests"
     },
     "export": {
       "filters": "Who",
@@ -2178,7 +2189,8 @@
       "sortNo": "by member number",
       "sortJoined": "by joining (newest first)",
       "sortBirth": "by birth date"
-    }
+    },
+    "pausedOf": "{0} of them resting"
   },
   "archive": {
     "title": "Archive",
@@ -3739,7 +3751,8 @@
       "too_young": "too young",
       "too_old": "too old",
       "too_new": "member too short",
-      "inactive": "not active"
+      "inactive": "not active",
+      "paused": "membership rests"
     },
     "noMail": "E-mail needs the module Messages with a mail server; without it everybody gets a letter.",
     "noWebsite": "The website is off: the date does not appear there.",
@@ -4008,7 +4021,9 @@
       "office": "Delete the office “{0}”?",
       "term": "Remove the term of {0} as entered by mistake? A term that is over is ended instead.",
       "attachment": "Remove the file “{0}”?"
-    }
+    },
+    "pausedVote": "Members whose membership rests vote too",
+    "pausedVoteShort": "resting ones too"
   },
   "workhours": {
     "tabs": {
@@ -4129,7 +4144,8 @@
       "age": "outside the age",
       "category": "fee category without hours",
       "prorated": "for the months of membership",
-      "full": "the whole year"
+      "full": "the whole year",
+      "paused": "membership rests"
     },
     "exemptions": {
       "title": "Exemptions",
@@ -4179,7 +4195,8 @@
       "link": "Helper link",
       "cancelHours": "Cancel up to … hours before a shift",
       "linkDays": "A new link works for … days",
-      "report": "Members report hours they did (the board or the lead confirms them)"
+      "report": "Members report hours they did (the board or the lead confirms them)",
+      "paused": "No hours are owed for months in which the membership rests"
     },
     "yearLabel": "Year"
   },
@@ -4320,7 +4337,8 @@
       "noTopic": "none",
       "fromTemplate": "Publish the shipped text",
       "textBirthday": "Text for birthdays",
-      "textOther": "Text for other occasions"
+      "textOther": "Text for other occasions",
+      "countPaused": "Times in which a membership rests count for anniversaries"
     }
   },
   "training": {

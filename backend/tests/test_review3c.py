@@ -234,5 +234,6 @@ def test_run_computation_query_count(admin):
             member(admin, f"P{i}", **kw)
     # the same for 6 members; before, one or more per member and payer (lazy loads); +5 since the payment status
     # (pending further claims, the claims with their sums for credits, the payments settings, stopped payers); +1 for
-    # the family cap (the latest earlier period with final runs; its family fees take two more when there is one)
-    assert _statements() <= 26
+    # the family cap (the latest earlier period with final runs; its family fees take two more when there is one);
+    # +1 for the times a membership rests
+    assert _statements() <= 27
