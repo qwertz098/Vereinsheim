@@ -1763,3 +1763,12 @@ published. Not tried: the WireGuard apps on real phones, a router's port forward
 | Blocking, a new code, a disabled or deleted account cut off | `test_vpn::test_blocking_and_letting_in_again`, `test_a_new_code_ends_the_one_before`, `test_an_access_goes_with_its_account`; real: `smoke-vpn.sh` |
 | An older backup shuts nobody out and lets nobody back in | `test_vpn::test_a_restore_keeps_this_servers_accesses`, `test_a_new_server_takes_the_backups_accesses` |
 | The club's name never leads past the VPN (also not by IPv6); other containers and networks stay closed | `smoke-vpn.sh` |
+
+Review of the VPN over the whole cycle (Opus): dead ends, and accesses that stayed after somebody left.
+
+| Finding | Test |
+|---|---|
+| The first access, made on the server, belonged to nobody and stayed when the person left | `test_vpn::test_the_first_access_gets_its_account_and_ends_with_it`, `vpn.spec.ts` "the first access gets its account" |
+| Roles taken away (as the change of the board says), the access stayed | `test_vpn::test_an_account_without_a_role_keeps_no_access` |
+| A new code for a blocked access never connected | `test_vpn::test_a_new_code_for_a_blocked_access_works` |
+| Restoring a backup from before let somebody in whose account was disabled since | `test_vpn::test_a_restore_does_not_let_in_who_left_since` |

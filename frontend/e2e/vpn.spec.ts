@@ -75,3 +75,20 @@ test("VPN: a server without it says how to switch it on", async ({ admin }) => {
   await expect(admin.getByText("compose.vpn.yaml")).toBeVisible();
   await expect(admin.getByRole("button", { name: "Make QR code" })).toHaveCount(0);
 });
+
+test("VPN: the first access gets its account", async ({ admin }) => {
+  const device = { id: 1, name: "Anna's phone", user_id: null as number | null, user_name: "", blocked: false, account_disabled: false, account_without_role: false, last_seen_at: null, created_at: "2026-12-22T10:00:00+00:00" };
+  await admin.route("**/api/v1/vpn", (route) =>
+    route.fulfill({ json: { set_up: true, running: true, in_effect: true, endpoint: "verein.example.org:51820", local_only: false, admin_url: "", devices: [device] } }));
+  await admin.route("**/api/v1/vpn/devices/1", (route) => {
+    Object.assign(device, { user_id: route.request().postDataJSON().user_id, user_name: "Anna" });
+    return route.fulfill({ json: { ok: true } });
+  });
+  await admin.setViewportSize(PHONE);
+  await admin.goto("/admin/settings/vpn");
+  await expect(admin.getByText("An access has no account yet.")).toBeVisible();
+  await expectNoOverflow(admin, "Settings › VPN, an access without account");
+  await admin.getByLabel("Account for “Anna's phone”").selectOption({ index: 1 });
+  await expect(admin.locator("td").getByText("Anna", { exact: true })).toBeVisible();
+  await expect(admin.getByText("An access has no account yet.")).toHaveCount(0);
+});

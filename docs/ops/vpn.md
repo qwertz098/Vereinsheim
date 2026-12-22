@@ -26,7 +26,7 @@ Optional: the club's own VPN (WireGuard) as a container beside Vereinsheim. With
     ```
 
     shows the QR code in the terminal (make the window large enough) and the same as text, for a computer. With a login behind the name the access belongs to that account.
-4. Scan the code with the WireGuard app, switch the connection on, open `VH_ADMIN_URL`, create the first administrator. Everybody else is invited in the app.
+4. Scan the code with the WireGuard app, switch the connection on, open `VH_ADMIN_URL`, create the first administrator. Everybody else is invited in the app. Give the first access its account there too (*Settings › VPN*), so that it ends with it.
 
 ## What goes through the tunnel
 
@@ -37,7 +37,7 @@ Optional: the club's own VPN (WireGuard) as a container beside Vereinsheim. With
 | Names | while the VPN is on, the device asks the VPN's name server. It answers `VH_SITE` with the address inside the VPN and passes every other question on to the server's name servers. It keeps no log |
 | What is stored | per access the account, the device's name, its public key, and when it last connected. The private key is only in the QR code |
 
-The app writes who may connect into the volume `vpn-config`; the container applies a change within about two seconds and reports into `vpn-state`. An access also rests while its account is disabled, and goes with the account.
+The app writes who may connect into the volume `vpn-config`; the container applies a change within about two seconds and reports into `vpn-state`. An access also rests while its account is disabled or has no role, and goes with the account.
 
 ## Settings
 
