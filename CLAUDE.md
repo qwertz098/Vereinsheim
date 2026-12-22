@@ -154,7 +154,14 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   unsaved input asks with the browser's dialog, as the browser does itself on a reload.
 - **Files:** what people upload is checked once in `app/filecheck.py` (PDF kept, picture made anew; pettycash,
   assembly, coachpay, qualifications); generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
-  `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
+  `data/files`, encrypted when they hold personal data.
+- **Docs:** `backend/app/docslink/` (optional; tag "docs", board only; table `docs_copy` in `schema.py`, appended to
+  migration 1): readable copies of chosen kinds of documents in Docs (qwertz098/Docs, app link); the original always
+  stays in `filestore`. No module knows of it: a thread (`sync.py`) compares the tables named in `kinds.py` with
+  `docs_copy`. **A new module that stores documents people look for gets a `Kind` there** (its download command decides
+  who may read it in Docs, `ask.py`; the web app's name for it, `privacy/texts.DOCS_KINDS`). Never SEPA files or
+  statements. After a restore the link is paused (`core.after_restore`). `compose.docs.yaml` is the shared network; the
+  value of `VH_UNTRUSTED_NETS` there and in `compose.mail.yaml` stays the same line.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
   `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests). A changed mandate or creditor: `app/amendments.py`
   (`member.prev_*`: what the bank last saw; carried by the next final run; a new mandate is the member's explicit choice).

@@ -20,6 +20,7 @@ class DocsConfig(BaseModel):
 
     url: str = ""  # "" not connected
     own_url: str = ""  # where Docs reaches Vereinsheim
+    web_url: str = ""  # Docs in the browser, for a link on the page ("" none; never called from here)
     token_enc: str = ""  # the service token Docs gave us
     read_token_hash: str = ""  # SHA-256 of the token Docs shows when it asks who may read (ask.py)
     kinds: dict[str, bool] = {}  # only what differs from the kinds' own default

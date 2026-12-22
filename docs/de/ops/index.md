@@ -10,6 +10,7 @@ Wie Vereinsheim auf einem Server läuft: was es braucht, wie es eingerichtet wir
 - [Aktualisieren und zurückgehen](updates.md) – neue Versionen, zurück zu einer früheren.
 - [Daten, Schlüssel und Sicherungen](data.md) – was sicher aufbewahrt werden muss, der Datenschlüssel, Passwörter.
 - [Mailserver](mail.md) – E-Mails versenden.
+- [Docs](docs.md) – lesbare Kopien ausgewählter Unterlagen in der Dokumentenablage des Vereins.
 - [Öffentliche Demo](demo.md) – der erfundene Demo-Verein, offen für alle, jede Nacht zurückgesetzt.
 
 ## Auf einen Blick

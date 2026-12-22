@@ -30,7 +30,7 @@ Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Ze
   auf der Website.
 - **Versammlungen:** Online-Abstimmung, Stimmzettel, Satzung als Dokument, Vereinsregister-Anmeldung.
 - **Hallen:** mitgelieferte Schulferien, Erinnerung bei Ausleihen an Gruppen.
-- **Qualifikationen:** Nachweis je Gruppe von Hand, Fortbildungen als eigene Einträge, Scans über Docs.
+- **Qualifikationen:** Nachweis je Gruppe von Hand, Fortbildungen als eigene Einträge.
 
 ## Danach
 
@@ -42,6 +42,9 @@ Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Ze
 - Vor Version 0.1.0: Checkliste in `docs/PLAN.md` (eigene Migration für die Modultabellen). Bis dahin ändert sich
   Migration 1; bestehende Testdatenbanken müssen neu angelegt werden.
 - Doku-Werkzeug auf Zensical umstellen, sobald es stabil ist (Material endet am 5.5.2027).
+
+- Anbindung an Docs: Sie braucht in Docs den Zweig `claude/general-app-link` (Anbindung für beliebige Apps). Bis er in
+  Docs zusammengeführt ist, meldet *Einstellungen › Docs* „Dieses Docs ist zu alt“.
 
 ## Noch nie getestet
 

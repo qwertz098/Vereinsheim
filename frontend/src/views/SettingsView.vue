@@ -11,6 +11,7 @@ import AdminUsers from "./settings/AdminUsers.vue";
 import ApiReference from "./settings/ApiReference.vue";
 import ApiTokens from "./settings/ApiTokens.vue";
 import BackupSettings from "./settings/BackupSettings.vue";
+import DocsSettings from "./settings/DocsSettings.vue";
 import LetterheadSettings from "./settings/LetterheadSettings.vue";
 import LookSettings from "./settings/LookSettings.vue";
 import ModuleSettings from "./settings/ModuleSettings.vue";
@@ -31,6 +32,7 @@ const tabs = {
   privacy: PrivacySettings,
   admins: AdminUsers,
   backup: BackupSettings,
+  docs: DocsSettings,
   tokens: ApiTokens,
   api: ApiReference,
   account: AccountSettings,
@@ -47,6 +49,7 @@ const needs: Partial<Record<Tab, string>> = {
   privacy: "club",
   admins: "club",
   backup: "backup",
+  docs: "club",
 };
 const shown = computed(() => (Object.keys(tabs) as Tab[]).filter((name) => can(needs[name] ?? "any")));
 const tab = computed<Tab>(() => {

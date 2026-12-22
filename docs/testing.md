@@ -54,7 +54,8 @@ a run); both only make the suite faster.
 - **The stacks as files** (`test_stacks.py`): the compose files and Caddy's configuration are read, no container is
   started; `./ci.sh image` starts the image alone.
 - **Fakes instead of the outside world**: SMTP (`FakeSmtp` in `test_messages.py`), WhatsApp's Graph API, Stalwart's
-  JMAP API (`FakeStalwart` in `test_mailserver.py`), a bare Git repository for backups. Nothing leaves the machine.
+  JMAP API (`FakeStalwart` in `test_mailserver.py`), Docs (`FakeDocs` in `test_docslink.py`, a small HTTP server in
+  `frontend/e2e/docs.spec.ts`), a bare Git repository for backups. Nothing leaves the machine.
 
 **Frontend** (`frontend/src/*.test.ts`, vitest): money, colours, the mark, the signature rules, input patterns.
 

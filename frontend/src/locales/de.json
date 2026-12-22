@@ -84,7 +84,8 @@
       "texts": "Texte",
       "letterhead": "Briefkopf",
       "terms": "Bedingungen",
-      "privacy": "Datenschutzerklärung"
+      "privacy": "Datenschutzerklärung",
+      "docs": "Docs"
     },
     "look": {
       "intro": "Name, Farben und Logo erscheinen im Aufnahmeportal, in den Anwesenheitslisten, in E-Mails und auf der Homepage.",
@@ -269,6 +270,80 @@
       "askNew": "Nur neue Anmeldungen",
       "askAll": "Auch bestehende Mitglieder fragen",
       "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Das Veröffentlichen verschickt nichts. Sonst ist niemand offen, frühere Zustimmungen gelten weiter."
+    },
+    "docs": {
+      "intro": "Vereinsheim kann lesbare Kopien von Unterlagen des Vereins in Docs ablegen, der eigenen Dokumentenablage des Vereins: per Volltext zu finden, im Browser zu öffnen. Das verschlüsselte Original bleibt immer hier, und alles läuft auch ohne Docs.",
+      "readable": "Kopien liegen in Docs lesbar (nicht verschlüsselt), damit man sie durchsuchen kann. Schalte nur ein, wofür das in Ordnung ist.",
+      "rights": "Wer eine Kopie öffnen darf, wird hier entschieden: Docs fragt jedes Mal Vereinsheim. Dafür braucht jede Person in beiden ein Konto mit demselben Anmeldenamen.",
+      "never": "SEPA-Dateien, Kontoauszüge, Mitgliederlisten und Fotos für die Website gehen nie an Docs.",
+      "connect": "Docs verbinden",
+      "change": "Verbindung ändern",
+      "steps": "In Docs unter Administration › Apps ein Dienst-Token für die App „vereinsheim“ erstellen und hier einfügen.",
+      "url": "Adresse von Docs, wie dieser Server es erreicht",
+      "ownUrl": "Adresse von Vereinsheim, wie Docs es erreicht",
+      "webUrl": "Adresse von Docs im Browser (freiwillig, für einen Link hier)",
+      "token": "Dienst-Token aus Docs",
+      "tokenKept": "Leer: Das gespeicherte bleibt",
+      "readToken": "Lese-Token (nur wenn der Server von Docs die Anbindung selbst festlegt)",
+      "more": "Mehr",
+      "open": "Unterlagen des Vereins in Docs öffnen",
+      "state": "Verbunden mit {url}",
+      "lastOk": "Letzter Durchlauf: {at}",
+      "never_ran": "Der erste Durchlauf beginnt gleich.",
+      "asked": "Docs hat zuletzt gefragt, wer lesen darf: {at}",
+      "failed": "{error} Nächster Versuch: {at}",
+      "paused": "Angehalten, weil eine Sicherung eingespielt wurde. Bis du fortsetzt, geht nichts an Docs, und niemand kann die Kopien dort öffnen.",
+      "continue": "Fortsetzen",
+      "runNow": "Jetzt abgleichen und senden",
+      "kindsTitle": "Was an Docs geht",
+      "kindsIntro": "Eingeschaltet gehen auch die schon vorhandenen Unterlagen mit. Ausgeschaltet kommen die Kopien in den Papierkorb von Docs, der sich nach 30 Tagen selbst leert.",
+      "stored": "{n} in Docs",
+      "waiting": "{n} warten",
+      "refused": "{n} abgelehnt",
+      "moduleOff": "Modul ausgeschaltet: Niemand kann diese Kopien in Docs öffnen.",
+      "refusedTitle": "Von Docs nicht angenommen",
+      "refusedIntro": "Diese Unterlagen bleiben nur hier. „Jetzt abgleichen und senden“ versucht es noch einmal.",
+      "refusedMore": "Gezeigt werden die neuesten {n}.",
+      "unknown": "In Docs liegt eine Unterlage von Vereinsheim, die hier nicht bekannt ist. | In Docs liegen {n} Unterlagen von Vereinsheim, die hier nicht bekannt sind.",
+      "unknownHint": "Das passiert nach dem Einspielen einer älteren Sicherung oder wenn eine andere Installation dasselbe Docs nutzt. Beim Fortsetzen kommen sie in den Papierkorb von Docs (30 Tage).",
+      "unknownYes": "In den Papierkorb und fortsetzen",
+      "disconnect": "Trennen",
+      "disconnectAsk": "Von Docs trennen? Die Kopien kommen dort in den Papierkorb, der sich nach 30 Tagen selbst leert. Die Unterlagen hier bleiben.",
+      "leaving": "Wird getrennt: Eine Kopie muss noch aus Docs entfernt werden. | Wird getrennt: {n} Kopien müssen noch aus Docs entfernt werden.",
+      "forget": "Docs gibt es nicht mehr",
+      "forgetAsk": "Die Verbindung vergessen, ohne die Kopien zu entfernen? Kopien in Docs bleiben dann dort liegen; öffnen kann sie niemand, gelöscht sind sie nicht.",
+      "forgetYes": "Verbindung vergessen",
+      "kinds": {
+        "receipt": {
+          "name": "Kassenbelege",
+          "text": "Fotos und PDFs der Belege aus der Barkasse, mit Kasse, Nummer, Tag und Text."
+        },
+        "minutes": {
+          "name": "Protokolle",
+          "text": "Die unterschriebenen Protokolle von Sitzungen und Versammlungen."
+        },
+        "donation": {
+          "name": "Zuwendungsbestätigungen",
+          "text": "Die Exemplare des Vereins, mit Name, Anschrift und Betrag der Spende."
+        },
+        "attachment": {
+          "name": "Anhänge von Sitzungen",
+          "text": "Was zu Tagesordnungen und Protokollen hochgeladen wurde; kann persönliche Daten enthalten."
+        },
+        "membership": {
+          "name": "Aufnahmeanträge und andere Unterlagen der Mitglieder",
+          "text": "Enthalten Anschrift und meist die Bankverbindung."
+        },
+        "declaration": {
+          "name": "Erklärungen der Übungsleiter",
+          "text": "Unterschriebene Erklärungen zum Übungsleiterfreibetrag."
+        },
+        "qualification": {
+          "name": "Nachweise und Lizenzen",
+          "text": "Scans von Lizenzen und Lehrgängen der Übungsleiter."
+        }
+      },
+      "demo": "Die öffentliche Demo ist nicht mit Docs verbunden. Im eigenen Vereinsheim verbindest du hier die Dokumentenablage des Vereins."
     }
   },
   "errors": {

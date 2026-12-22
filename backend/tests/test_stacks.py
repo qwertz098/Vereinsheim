@@ -41,12 +41,23 @@ def test_nobody_takes_caddys_fixed_address(name):
 
 def test_the_networks_do_not_collide():
     """The club's stack with its mail server and a demo run on one machine."""
-    nets = [ipaddress.ip_network(cfg["subnet"]) for name in (*STACKS, "compose.mail.yaml")
+    nets = [ipaddress.ip_network(cfg["subnet"]) for name in (*STACKS, "compose.mail.yaml", "compose.docs.yaml")
             for cfg in networks(name).values()]
-    assert len(nets) == 3
+    assert len(nets) == 4
     assert not any(a.overlaps(b) for i, a in enumerate(nets) for b in nets[i + 1:])
-    assert f"VH_MAIL_NET={str(networks('compose.mail.yaml')['mail']['subnet']).removesuffix('.0/24')}" in \
-        (ROOT / ".env.example").read_text()
+    for key, file, net in (("VH_MAIL_NET", "compose.mail.yaml", "mail"), ("VH_DOCS_NET", "compose.docs.yaml", "docs")):
+        assert f"{key}={str(networks(file)[net]['subnet']).removesuffix('.0/24')}" in \
+            (ROOT / ".env.example").read_text()
+
+
+def test_the_optional_networks_never_reach_the_administration():
+    """The mail server's and Docs' networks, whichever of the files is named last in COMPOSE_FILE."""
+    lines = {compose(f)["services"]["app"]["environment"]["VH_UNTRUSTED_NETS"]
+             for f in ("compose.mail.yaml", "compose.docs.yaml")}
+    assert lines == {",".join(networks(f)[n]["subnet"] for f, n in (("compose.mail.yaml", "mail"),
+                                                                    ("compose.docs.yaml", "docs")))}
+    docs = compose("compose.docs.yaml")
+    assert docs["networks"]["docs"]["internal"] is True and list(docs["services"]) == ["app"]  # never Caddy
 
 
 def test_caddy_reaches_the_app_through_the_edge_network_only():

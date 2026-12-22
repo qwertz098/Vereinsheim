@@ -1,0 +1,25 @@
+# Optional: the link to Docs, the club's document archive (qwertz098/docs, its own stack; docs/ops/docs.md). Needed only
+# when Docs runs on the same server; a Docs elsewhere is reached under its https address without this file.
+# Switch it on by naming the file, e.g. in .env (with the mail server: compose.mail.yaml in between, any order works):
+#   COMPOSE_FILE=compose.yaml:compose.docs.yaml        (Windows: COMPOSE_FILE=compose.yaml;compose.docs.yaml)
+# then `docker compose up -d` here, let the container of Docs join the network "vereinsheim-docs" (docs/ops/docs.md has
+# the few lines), and connect in the app: Settings > Docs. Without this file everything works as before.
+#
+# Only the app and Docs are on this network. Docs reaches the app there as http://vereinsheim:8000 and gets an answer to
+# one question only (who may read a document); the administration is refused to the whole network (VH_UNTRUSTED_NETS).
+services:
+  app:
+    environment:
+      # Both optional networks, here and in compose.mail.yaml: the file named last decides.
+      VH_UNTRUSTED_NETS: ${VH_MAIL_NET:-172.31.251}.0/24,${VH_DOCS_NET:-172.31.253}.0/24
+    networks:
+      docs:
+        aliases: [vereinsheim]
+
+networks:
+  docs:
+    name: vereinsheim-docs
+    internal: true
+    ipam:
+      config:
+        - subnet: ${VH_DOCS_NET:-172.31.253}.0/24

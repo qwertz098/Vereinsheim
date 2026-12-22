@@ -55,7 +55,7 @@ def _facts(form="sie", **on: bool) -> facts.Facts:
                        mail_relay_host="relay.example.org", mail_lock_when_left=True, whatsapp="api", sepa=True,
                        backups=True, backups_nightly=True, backup_keep_daily=14, backup_keep_monthly=12,
                        backup_host="github.com", photos_consent=True, results_consent=True, training_feedback=True,
-                       certificate_keep_months=6)
+                       certificate_keep_months=6, docs_kinds=list(texts.DOCS_KINDS))
 
 
 def test_every_module_has_a_paragraph():
@@ -97,7 +97,7 @@ def test_the_german_text_keeps_one_address_form():
     for more in ({}, {"whatsapp": "links", "photos_consent": False, "results_consent": False,
                       "training_feedback": False, "sepa": False, "email": "own", "backup_host": "",
                       "backups_nightly": False, "mail_relay_host": "",
-                      "mail_lock_when_left": False}):
+                      "mail_lock_when_left": False, "docs_kinds": []}):
         formal, informal = _facts(**on).model_copy(update=more), _facts("du", **on).model_copy(update=more)
         sie, du = texts.generate(formal, a, "de", day), texts.generate(informal, a, "de", day)
         assert SIE.search(sie) and not DU.search(sie), DU.search(sie)

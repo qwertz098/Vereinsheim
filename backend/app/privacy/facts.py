@@ -5,12 +5,16 @@ club, never member data (the AI prompt carries these facts; a test checks that n
 from typing import Literal
 
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import archive, backup, backupgit, consents, feeruns, mailserver, messages, modules, money
 from .. import settings as club_settings
 from ..commands import address_form
 from ..competitions import settings as comp_settings
+from ..docslink import core as docs_core
+from ..docslink.kinds import KINDS
+from ..docslink.models import DocsCopy
 from ..homepage import topics as hp_topics
 from ..qualifications import core as qual_core
 from ..training import settings as training_settings
@@ -36,6 +40,7 @@ class Facts(BaseModel):
     photos_consent: bool  # the website shows photos only with a chosen consent topic
     results_consent: bool  # competition results with names only with a chosen consent topic
     certificate_keep_months: int  # notes on police certificates go this long after the activity ended
+    docs_kinds: list[str]  # kinds of documents with readable copies in the club's archive Docs (docslink/kinds.py)
     training_feedback: bool  # participants are asked for anonymous feedback on training sessions
 
 
@@ -74,5 +79,15 @@ def collect(s: Session) -> Facts:
         photos_consent=bool(on.get("homepage") and hp_topics.photos_topic(s)),
         results_consent=bool(on.get("competitions") and on.get("homepage") and comp_settings.results_topic(s)),
         certificate_keep_months=qual_core.load_settings(s).retention_months,
+        docs_kinds=_docs_kinds(s, on),
         training_feedback=on.get("training", False) and training_settings.load(s).participant_feedback,
     )
+
+
+def _docs_kinds(s: Session, on: dict[str, bool]) -> list[str]:
+    """Kinds switched on whose module is on, and any with copies still in Docs (module or kind switched off since)."""
+    cfg = docs_core.load(s)
+    if not cfg.url:
+        return []
+    there = set(s.scalars(select(DocsCopy.kind).distinct()))
+    return [k.key for k in KINDS.values() if k.key in there or (cfg.on(k.key) and (not k.module or on.get(k.module)))]

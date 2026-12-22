@@ -23,6 +23,7 @@ from app.docslink.models import DocsCopy
 from app.donations.models import DonDonor, DonReceipt
 from app.models import AdminUser, AuditLog, Member, MemberDocument, StoredFile
 from app.pettycash.models import PcBox, PcEntry, PcKeeper
+from app.privacy import texts
 from app.qualifications.models import QualRecord, QualType
 
 from .conftest import make_client
@@ -184,7 +185,8 @@ def one_of_each() -> dict[str, tuple[str, int]]:
                              donor_name="Erika Extern", issued_on="2026-03-01", period_start="2026-03-01",
                              period_end="2026-03-01", total=5000, currency="EUR", file_id=file(s, "z.pdf"))
         paper = MemberDocument(member_id=m.id, kind="application", file_id=file(s, "application.pdf"))
-        declaration = CpDeclaration(member_id=m.id, year=2026, declared_on="2026-01-05", recorded_by="anna", file_id=file(s, "d.pdf"))
+        declaration = CpDeclaration(member_id=m.id, year=2026, declared_on="2026-01-05", recorded_by="anna",
+                                    file_id=file(s, "d.pdf"))
         proof = QualRecord(member_id=m.id, type_id=kind.id, obtained_on="2026-01-05", scan_file_id=file(s, "q.pdf"))
         s.add_all([attachment, receipt, paper, declaration, proof])
         s.flush()
@@ -448,6 +450,12 @@ def test_another_docs_only_after_disconnecting(club, docs):
     assert docs.link["url"] == "http://renamed:8000"
 
 
+def test_the_address_for_the_browser_is_only_a_link(club, docs):
+    assert connect(club, web_url="javascript:alert(1)").json()["code"] == "docs_bad_url"
+    ok(connect(club, web_url="http://docs.example.org/"))  # never called, so no rule about encryption
+    assert link(club)["web_url"] == "http://docs.example.org"
+
+
 # --- who may read -----------------------------------------------------------------------------------------------------
 
 def test_docs_lets_everyone_read_exactly_what_they_may_download_here(club, docs):
@@ -480,7 +488,8 @@ def test_a_keeper_reads_the_receipts_of_their_own_box_only(club, docs):
         own, other = kiosk(s), PcBox(name="Fest", opening_on="2026-01-01")
         s.add(other)
         s.flush()
-        s.add(PcKeeper(box_id=own.id, admin_user_id=s.scalars(select(AdminUser.id).where(AdminUser.login == "kim")).one()))
+        kim = s.scalars(select(AdminUser).where(AdminUser.login == "kim")).one()
+        s.add(PcKeeper(box_id=own.id, admin_user_id=kim.id))
         entry(s, own, 1, b"%PDF own")
         entry(s, other, 2, b"%PDF other")
     ok(connect(club))
@@ -534,6 +543,24 @@ def test_unknown_people_references_and_apps_get_no(club, docs):
     who = next(u for u in people["items"] if u["login"] == "gone")
     ok(club.patch(f"{API}/admin-users/{who['id']}", json={"disabled": True}))
     assert ask(docs, "gone", [ref]) == {key: False}
+
+
+def test_docs_network_reaches_the_question_and_nothing_else(club, docs, monkeypatch):
+    """compose.docs.yaml: Docs' network is one the administration never answers to."""
+    from fastapi.testclient import TestClient
+
+    from app import config
+    from app.main import create_app
+
+    monkeypatch.setenv("VH_UNTRUSTED_NETS", "172.31.253.0/24")
+    config.settings.cache_clear()
+    ok(connect(club))
+    c = TestClient(create_app(), client=("172.31.253.3", 50000))
+    r = c.post(f"{API}/docs/can-read", json={"user": "anna", "refs": []},
+               headers={"Authorization": f"Bearer {docs.link['token']}"})
+    assert r.status_code == 200
+    assert c.post(f"{API}/auth/login", json={"login": "anna", "password": "correct horse battery"}).status_code in (
+        403, 404)
 
 
 def test_the_question_needs_its_own_token_and_not_the_public_site(club, docs):
@@ -606,3 +633,19 @@ def test_a_backup_tried_out_elsewhere_does_not_know_the_link():
     own = core.after_restore(link_, core.DocsConfig(url="http://own").model_dump_json(), had_database=True)
     assert '"http://own"' in own and '"paused":true' in own
     assert '"paused":true' in core.after_restore(link_, None, had_database=False)
+
+
+# --- the privacy notice -----------------------------------------------------------------------------------------------
+
+def test_the_privacy_notice_names_what_goes_to_docs(club, docs):
+    def text(lang: str) -> str:
+        return ok(club.get(f"{API}/privacy/draft"))["text"][lang]
+
+    assert "Dokumentenablage" not in text("de")
+    ok(connect(club))
+    assert "(Software Docs): Kassenbelege, Protokolle, Zuwendungsbestätigungen." in text("de")
+    everything_on(club)
+    assert "membership applications and other papers of the membership" in text("en")
+    ok(club.patch(f"{API}/club/modules", json={"donations": False}))
+    assert "Zuwendungsbestätigungen." not in text("de").split("(Software Docs)")[1].split("Zweck")[0]
+    assert set(texts.DOCS_KINDS) == set(KINDS)

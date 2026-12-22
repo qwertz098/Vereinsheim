@@ -465,6 +465,34 @@ while True:
     if last: break
 ```
 
+### Docs
+
+*Settings › Docs* (board only) connects **Docs**, the club's own document archive. It is optional: without it Vereinsheim works as before.
+
+**What it does.** Vereinsheim puts readable copies of the kinds of documents you choose into Docs. There they are found by their full text and opened in the browser. The original stays in Vereinsheim, encrypted; the copy follows it: a replaced document is replaced, a deleted one goes.
+
+**What goes there** is chosen kind by kind. Switched on at first: petty cash receipts, minutes, donation receipts. Off at first: attachments of meetings, membership applications and other papers of members, coaches' declarations, certificates and licences. SEPA files, bank statements, member lists and photos for the website never go to Docs.
+
+!!! warning "Readable means readable"
+    Docs stores the copies unencrypted so that they can be searched. Whoever has access to the server or the backups of Docs can read them. Switch on only what that is fine for.
+
+**Connecting:**
+
+1. On the server, let both reach each other ([Docs](../ops/docs.md) under Operations).
+2. In Docs, *Administration › Apps*: create a service token for the app `vereinsheim`. It is shown once.
+3. Here, *Settings › Docs*: paste the token, check the addresses, *Connect Docs*. The addresses given fit when both run on the same server.
+4. Choose the kinds. Documents that are there already go too, in the background; the page counts them.
+
+**Who can open them.** Docs asks Vereinsheim each time a person wants to see a copy, and the answer is what that person may open here: the treasurer the receipts, a keeper only those of their own box, and so on. For this each person needs an account in both with the **same login**. A role taken away here counts in Docs within a minute. While Vereinsheim is not running, nobody opens the copies. In Docs the copies are not among the person's own documents: the link *Open the club's documents in Docs* on this page leads to them (give the browser's address of Docs for it), and it can be saved in Docs as a view. In Docs they can only be read, not changed or deleted.
+
+**If Docs is not running** nothing is lost: Vereinsheim tries again, first after a minute, later every half hour, and the page says so. *Check and send now* tries at once. Documents Docs does not accept (its check finds active content, for example) are listed with the reason and stay here only.
+
+**Switching off and disconnecting.** A kind switched off, a deleted document and *Disconnect* send the copies to Docs' trash, where nobody can open them and which empties itself after 30 days. If Docs no longer exists, *Docs no longer exists* forgets the connection without waiting for it.
+
+**After restoring a backup** the link pauses, because the restored state may be older than Docs. *Continue* names how many documents in Docs are not known here before it moves them to the trash there.
+
+**Privacy notice:** once connected, the generated notice names the archive and the kinds. Publish a new version. If Docs runs at a provider and not on the club's own server, name the provider under the other recipients.
+
 ### My account
 
 Your name, e-mail and language, and your password (the current one is needed to set a new one; the new one twice). A new password signs you out on your other devices.

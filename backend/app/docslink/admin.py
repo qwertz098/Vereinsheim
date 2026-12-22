@@ -42,6 +42,7 @@ class LinkOut(Out):
     connected: bool
     url: str
     own_url: str
+    web_url: str
     paused: bool  # after a restore: nothing happens until the board continues (docs_link_run)
     leaving: bool  # disconnecting: `copies` are still to be removed from Docs
     kinds: list[KindOut]
@@ -70,9 +71,9 @@ def _out(ctx: Context) -> LinkOut:
                    .join(StoredFile, StoredFile.id == DocsCopy.file_id).where(DocsCopy.state == "refused")
                    .order_by(DocsCopy.id.desc()).limit(SHOWN))]
     error = message(state.error, ctx.lang, state.detail) if state.error else ""
-    return LinkOut(connected=bool(cfg.url), url=cfg.url, own_url=cfg.own_url, paused=cfg.paused, leaving=cfg.leaving,
-                   kinds=kinds, copies=sum(counts.values()), refused=refused, last_ok_at=state.last_ok_at,
-                   error=error, next_try_at=state.next_try_at if error else "",
+    return LinkOut(connected=bool(cfg.url), url=cfg.url, own_url=cfg.own_url, web_url=cfg.web_url, paused=cfg.paused,
+                   leaving=cfg.leaving, kinds=kinds, copies=sum(counts.values()), refused=refused,
+                   last_ok_at=state.last_ok_at, error=error, next_try_at=state.next_try_at if error else "",
                    asked_at=ask.last_asked[0].isoformat() if ask.last_asked else "")
 
 
@@ -86,6 +87,8 @@ def docs_link(ctx: Context, _: Empty) -> LinkOut:
 class ConnectIn(In):
     url: Address  # Docs, as this server reaches it
     own_url: Address  # this server, as Docs reaches it
+    web_url: Annotated[str, StringConstraints(max_length=300)] = Field(
+        default="", description="Docs as people open it in the browser, for a link in Settings; may stay empty.")
     token: Secret = Field(default="", description="The service token made in Docs for the app “vereinsheim”; left out, "
                                                   "the stored one stays (same address only).")
     read_token: Secret = Field(default="", description="Only when Docs' server sets the link in its environment: "
@@ -103,12 +106,13 @@ def _clean(url: str) -> str:
 
 def _failed(exc: DocsError | Refused) -> CommandError:
     if isinstance(exc, DocsError):
-        return CommandError(exc.code, 502, exc.detail)
+        # a wrong token or address is the input's fault, not a failing server
+        return CommandError(exc.code, 502 if exc.code == "docs_unreachable" else 409, exc.detail)
     if exc.code in ("app_scope", "owner_app", "links_by_app", "people_only"):
         return CommandError("docs_wrong_app", 409)
     if exc.code == "env_link":
         return CommandError("docs_env_link", 409)
-    return CommandError("docs_refused", 502, exc.reason or f"HTTP {exc.status}")
+    return CommandError("docs_refused", 409, exc.reason or f"HTTP {exc.status}")
 
 
 def _check_unknown(docs: Client, agreed: bool) -> None:
@@ -126,6 +130,9 @@ def docs_link_connect(ctx: Context, p: ConnectIn) -> Ok:
         raise CommandError("demo_blocked", 403)
     s = ctx.session
     url, own_url = _clean(p.url), _clean(p.own_url)
+    web_url = p.web_url.strip().rstrip("/")
+    if web_url and url_problem(web_url) == "docs_bad_url":
+        raise CommandError("docs_bad_url", 422, web_url)
     before = core.load(s)
     if before.leaving:
         raise CommandError("docs_leaving", 409)
@@ -153,8 +160,8 @@ def docs_link_connect(ctx: Context, p: ConnectIn) -> Ok:
 
     def save(w) -> None:
         cfg = core.load(w).model_copy(update={
-            "url": url, "own_url": own_url, "token_enc": token_enc, "read_token_hash": auth.token_hash(read_token),
-            "lang": ctx.lang, "paused": False})
+            "url": url, "own_url": own_url, "web_url": web_url, "token_enc": token_enc,
+            "read_token_hash": auth.token_hash(read_token), "lang": ctx.lang, "paused": False})
         core.store(w, cfg)
         sync.try_again(w)
         commands.audit(Context(session=w, actor=ctx.actor), "docs_link_connect", "", fields)

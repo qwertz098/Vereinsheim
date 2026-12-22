@@ -505,7 +505,35 @@ def _core(f: Facts, a: Answers, lang: str) -> list[str]:
                  "be reached only from the club's network or through a VPN; everyone works with their own account and "
                  "role, changes are logged without their contents, IBANs and account numbers are stored encrypted "
                  f"(Art. 32 GDPR).{backups}{pushed}")
-    return [members, consent, hosting, _online(f, lang)]
+    archive = [_docs(f, lang)] if f.docs_kinds else []
+    return [members, consent, hosting, *archive, _online(f, lang)]
+
+
+DOCS_KINDS = {  # docslink/kinds.py
+    "receipt": ("Kassenbelege", "petty cash receipts"),
+    "minutes": ("Protokolle", "minutes"),
+    "donation": ("Zuwendungsbestätigungen", "donation receipts"),
+    "attachment": ("Anhänge von Sitzungen", "attachments of meetings"),
+    "membership": ("Aufnahmeanträge und andere Unterlagen zur Mitgliedschaft",
+                   "membership applications and other papers of the membership"),
+    "declaration": ("Erklärungen der Übungsleiter", "coaches' declarations"),
+    "qualification": ("Nachweise und Lizenzen", "certificates and licences"),
+}
+
+
+def _docs(f: Facts, lang: str) -> str:
+    """The link to Docs (docslink): readable copies, who opens them, and how long a removed one stays."""
+    kinds = ", ".join(_l(lang, *DOCS_KINDS[k]) for k in f.docs_kinds)
+    return _l(lang,
+              f"**Dokumentenablage.** Kopien dieser Unterlagen liegen durchsuchbar in unserer Dokumentenablage "
+              f"(Software Docs): {kinds}. Zweck ist, sie wiederzufinden (Art. 6 Abs. 1 lit. f DSGVO). Öffnen kann sie "
+              "dort nur, wer die Unterlage auch in der Vereinssoftware öffnen darf. Wird eine Unterlage in der "
+              "Vereinssoftware gelöscht, kommt die Kopie in den Papierkorb der Ablage und wird nach 30 Tagen endgültig "
+              "gelöscht.",
+              f"**Document archive.** Copies of these documents are kept searchable in our document archive (software "
+              f"Docs): {kinds}. The purpose is to find them again (Art. 6(1)(f) GDPR). Only people who may open a "
+              "document in the club software can open it there. When a document is deleted in the club software, its "
+              "copy goes to the archive's trash and is deleted for good after 30 days.")
 
 
 def _online(f: Facts, lang: str) -> str:
