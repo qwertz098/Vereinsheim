@@ -1325,3 +1325,4 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Found by the full run: a new key opened before the page had its settings started without the usual deposit | browser "halls: what is there can be changed …" (slow answer) |
 | Kristian, 2026-12-22: a new general assembly votes from 18 | `test_assembly::test_a_new_general_assembly_votes_from_18`, `review.test.ts` ("a new body") |
 | Lifecycle run (2026-12-22): through a coach link with a PIN, nothing could be saved in training, competitions, halls, shifts or the website ("database is locked") | `test_coach_pin::test_pin_check_after_the_command_has_read`, `test_coach_pin::test_a_coach_with_a_pin_saves_a_training_plan` |
+| A message could not be sent at all: confirming "Send" did nothing, because the check asked for a button that was not busy while the page was already marked busy | `frontend/e2e/confirm.spec.ts` "a message is sent after the question in the page" |

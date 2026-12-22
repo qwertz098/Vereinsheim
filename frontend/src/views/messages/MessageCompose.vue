@@ -158,13 +158,15 @@ const counts = (p: Preview) => ({
   unreachable: t("messages.unreachableCount", { n: p.unreachable }, p.unreachable),
 });
 
-const send = () =>
-  run(async () => {
-    if (!canSend.value) return;
+// Ask canSend before run(): run() marks the page busy first, and canSend is false while it is busy.
+const send = () => {
+  if (!canSend.value) return;
+  return run(async () => {
     const made = await api.post<MessageDetail>("/messages", request.value);
     sessionStorage.removeItem(DRAFT);
     await router.push({ name: "message", params: { id: made.id } });
   });
+};
 
 const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${c}`)).join(", ");
 </script>
