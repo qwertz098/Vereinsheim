@@ -8,7 +8,7 @@ For a small club with one computer there is Vereinsheim as an ordinary program: 
 2. Open *Vereinsheim* from the start menu or *Applications*. The first start takes a little longer.
 3. Enter the club's name, colours and logo under *Settings › Club look*.
 
-About 230 MB on the disk and 400 to 600 MB of memory are needed. Closing the window ends the program. Before that it lets a running job finish and makes a backup if something changed, so it may take a moment.
+About 140 MB (Windows) to 230 MB (Linux) on the disk and 400 to 600 MB of memory are needed. Closing the window ends the program. Before that it lets a running job finish and makes a backup if something changed, so it may take a moment.
 
 ## Backups come first
 

@@ -8,7 +8,7 @@ Für kleine Vereine mit nur einem Rechner gibt es Vereinsheim als gewöhnliches 
 2. *Vereinsheim* im Startmenü oder unter *Programme* öffnen. Der erste Start dauert etwas länger.
 3. Name, Farben und Logo des Vereins unter *Einstellungen › Aussehen* eintragen.
 
-Gebraucht werden etwa 230 MB auf der Festplatte und 400 bis 600 MB Arbeitsspeicher. Wer das Fenster schließt, beendet das Programm. Vorher lässt es laufende Arbeiten zu Ende gehen und macht eine Sicherung, wenn sich etwas geändert hat; das kann kurz dauern.
+Gebraucht werden etwa 140 MB (Windows) bis 230 MB (Linux) auf der Festplatte und 400 bis 600 MB Arbeitsspeicher. Wer das Fenster schließt, beendet das Programm. Vorher lässt es laufende Arbeiten zu Ende gehen und macht eine Sicherung, wenn sich etwas geändert hat; das kann kurz dauern.
 
 ## Zuerst die Sicherung
 
