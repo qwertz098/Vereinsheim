@@ -62,7 +62,7 @@ The plan and the decisions (both in German) are in [docs/PLAN.md](docs/PLAN.md) 
 
 - **Members and families:** contacts such as parents and emergency contacts, bank data stored encrypted, departments and groups with contact persons, families with one payer.
 - **The whole membership:** joining, resting for a while (free of fees unless you set a share), giving notice, leaving and joining again; an archive with retention periods, and final deletion only by hand.
-- **Confirmation of membership:** as a PDF to sign or by e-mail, in English or German, for example for a health insurer or an employer.
+- **Confirmation of membership:** as a PDF or by e-mail, signed on the screen if wanted, in English or German, for example for a health insurer or an employer.
 - **Consents:** texts in versions (photos, privacy, club rules), with every answer on record and a personal link to answer.
 - **Guided procedures:** first set-up, new coach, change of coach and change of the board, step by step. Many steps tick themselves once the data shows that they are done.
 - **The club's own look:** name, logo, colours, letterhead for every PDF, own wording, and formal or informal German (Sie or Du).
