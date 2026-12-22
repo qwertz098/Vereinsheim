@@ -135,23 +135,26 @@ def _attendance(f: Facts, a: Answers, lang: str) -> str:
 def _messages(f: Facts, a: Answers, lang: str) -> str:
     way = whatsapp(f, a)
     wa = ""
+    fees = f.modules.get("fees")
+    pay_de = " (auch von Zahlungsaufforderungen mit Namen, Zeitraum, Betrag und Referenz)" if fees else ""
+    pay_en = " (also of payment requests with names, period, amount and reference)" if fees else ""
     if way == "api":
         wa = _l(lang,
                 " WhatsApp-Nachrichten senden wir nur an Personen, die eingewilligt haben (Art. 6 Abs. 1 lit. a "
                 "DSGVO), über die WhatsApp Business Cloud API der Meta Platforms Ireland Ltd., Merrion Road, Dublin 4, "
-                "Irland, als Auftragsverarbeiter. Meta erhält dabei Telefonnummer und Inhalt der Nachricht "
+                f"Irland, als Auftragsverarbeiter. Meta erhält dabei Telefonnummer und Inhalt der Nachricht{pay_de} "
                 "(Drittland: siehe unten).",
                 " WhatsApp messages go only to people who agreed (Art. 6(1)(a) GDPR), through the WhatsApp Business "
                 "Cloud API of Meta Platforms Ireland Ltd., Merrion Road, Dublin 4, Ireland, as our processor. Meta "
-                "receives the phone number and the content of the message (third countries: see below).")
+                f"receives the phone number and the content of the message{pay_en} (third countries: see below).")
     elif way == "links":
         wa = _l(lang,
                 " WhatsApp-Nachrichten senden wir nur an Personen, die eingewilligt haben (Art. 6 Abs. 1 lit. a "
                 "DSGVO); sie gehen vom Telefon der sendenden Person im Verein aus, wobei WhatsApp (Meta) Telefonnummer "
-                "und Inhalt nach eigenen Bedingungen verarbeitet.",
+                f"und Inhalt der Nachricht{pay_de} nach eigenen Bedingungen verarbeitet.",
                 " WhatsApp messages go only to people who agreed (Art. 6(1)(a) GDPR); they are sent from the phone of "
-                "the sending person in the club, and WhatsApp (Meta) processes the phone number and content under its "
-                "own terms.")
+                f"the sending person in the club, and WhatsApp (Meta) processes the phone number and content{pay_en} "
+                "under its own terms.")
     channels = [x for x, on in ((_l(lang, "E-Mail", "e-mail"), f.email != "none"), ("WhatsApp", way != "off")) if on]
     by = _l(lang, " per ", " by ") + _enum(lang, channels) if channels else ""
     stop = _l(lang, " (Abmeldehinweis in jeder Informations-E-Mail)", " (each news e-mail says how to unsubscribe)") \

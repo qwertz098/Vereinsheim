@@ -34,8 +34,6 @@ Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Ze
 
 ## Danach
 
-- Zahlungsaufforderung **per WhatsApp als Text** (Betrag, Frist, IBAN, Verwendungszweck); von Kristian bestätigt, noch
-  nicht gebaut. Texte gibt es in beiden Anredeformen (`owntexts`).
 - Offen zum individuellen Touch: automatische E-Mails für Anmeldebestätigung, Zustimmungsanfrage und
   Kündigungsbestätigung? Adressfeld nach DIN 5008 anfangs aus? Dürfen Mitglieder die Nutzungsbedingungen ablehnen?
 - Familienverwaltung: Kristian „Schaue später. Lass im todo“.

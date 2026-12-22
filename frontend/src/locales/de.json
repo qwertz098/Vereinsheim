@@ -839,25 +839,43 @@
         "hint": "Alle, die nicht in der SEPA-Datei stehen: Überweiser, Barzahler und alle, die die Lastschrift nicht erreicht. Zahlbar bis {0}.",
         "pdf": "Alle als PDF (zum Drucken)",
         "one": "Zahlungsaufforderung (PDF)",
-        "byEmail": "Per E-Mail senden …",
+        "byEmail": "Per E-Mail oder WhatsApp senden …",
         "qr": {
           "epc": "Mit EPC-QR-Code (GiroCode), den Banking-Apps lesen.",
           "swiss": "Mit Schweizer QR-Rechnung.",
           "none": "Ohne QR-Code: Für diese Währung gibt es keinen, oder das Vereinskonto fehlt in den Beitragseinstellungen."
         },
-        "noEmail": "E-Mail ist nicht eingerichtet: Modul Nachrichten einschalten und den Mailserver eintragen (Nachrichten › Einstellungen). Sonst das PDF drucken.",
-        "withoutEmail": "keine E-Mail-Adresse: PDF drucken",
+        "noEmail": "E-Mail ist nicht eingerichtet: Modul Nachrichten einschalten und den Mailserver eintragen (Nachrichten › Einstellungen).",
+        "withoutEmail": "keine E-Mail-Adresse, nicht per WhatsApp erreichbar: PDF drucken",
         "alreadySent": "schon gesendet",
-        "send": "An {n} senden, die noch keine bekommen haben | An {n} senden, die noch keine bekommen haben",
+        "send": "E-Mail an {n} Zahler, der noch keine hat | E-Mail an {n} Zahler, die noch keine haben",
         "confirmSend": "Die Zahlungsaufforderung an {n} Zahler per E-Mail senden? | Die Zahlungsaufforderungen an {n} Zahler per E-Mail senden?",
         "sent": "{n} E-Mail wird gesendet. | {n} E-Mails werden gesendet.",
         "follow": "Unter Nachrichten verfolgen",
-        "sendAgain": "Erneut an alle senden …",
-        "confirmSendAgain": "Die Zahlungsaufforderung erneut an {n} Zahler senden, auch an die, die sie schon haben? | Die Zahlungsaufforderungen erneut an alle {n} Zahler senden, auch an die, die sie schon haben?",
+        "sendAgain": "Erneut an alle per E-Mail …",
+        "confirmSendAgain": "Die Zahlungsaufforderung erneut per E-Mail an {n} Zahler senden, auch an die, die sie schon haben? | Die Zahlungsaufforderungen erneut per E-Mail an alle {n} Zahler senden, auch an die, die sie schon haben?",
         "noRight": "Zum Senden braucht es das Recht, Nachrichten zu senden (Vorstand oder Rolle Nachrichten).",
         "making": "PDF wird erstellt: {0} von {1} …",
         "save": "PDF speichern",
-        "hintNoSepa": "Alle Zahler des Laufs: per Überweisung oder bar. Zahlbar bis {0}."
+        "hintNoSepa": "Alle Zahler des Laufs: per Überweisung oder bar. Zahlbar bis {0}.",
+        "onlyWhatsapp": "keine E-Mail-Adresse",
+        "byHand": "zum Senden per WhatsApp vorbereitet",
+        "noWhatsapp": "WhatsApp ist nicht bereit: Modul Nachrichten einschalten und die Vereinsnummer einrichten oder das Senden vom eigenen Handy wählen (Nachrichten › Einstellungen).",
+        "whatsappHand": {
+          "send": "WhatsApp für {n} Zahler vorbereiten, der noch keine hat | WhatsApp für {n} Zahler vorbereiten, die noch keine haben",
+          "confirm": "Die Zahlungsaufforderung für {n} Zahler als WhatsApp-Text vorbereiten? Du sendest sie dann vom eigenen Handy. | Die Zahlungsaufforderungen für {n} Zahler als WhatsApp-Texte vorbereiten? Du sendest sie dann vom eigenen Handy.",
+          "again": "Erneut für alle per WhatsApp …",
+          "confirmAgain": "Erneut für {n} Zahler vorbereiten, auch für die, die sie schon haben? | Erneut für alle {n} Zahler vorbereiten, auch für die, die sie schon haben?",
+          "sent": "{n} WhatsApp-Nachricht ist bereit zum Senden vom eigenen Handy. | {n} WhatsApp-Nachrichten sind bereit zum Senden vom eigenen Handy."
+        },
+        "whatsappApi": {
+          "send": "WhatsApp an {n} Zahler, der noch keine hat | WhatsApp an {n} Zahler, die noch keine haben",
+          "confirm": "Die Zahlungsaufforderung an {n} Zahler per WhatsApp über die Vereinsnummer senden? | Die Zahlungsaufforderungen an {n} Zahler per WhatsApp über die Vereinsnummer senden?",
+          "again": "Erneut an alle per WhatsApp …",
+          "confirmAgain": "Die Zahlungsaufforderung erneut per WhatsApp an {n} Zahler senden, auch an die, die sie schon haben? | Die Zahlungsaufforderungen erneut per WhatsApp an alle {n} Zahler senden, auch an die, die sie schon haben?",
+          "sent": "{n} WhatsApp-Nachricht wird gesendet. | {n} WhatsApp-Nachrichten werden gesendet."
+        },
+        "settled": "bezahlt oder erledigt: keine Aufforderung"
       },
       "listOf": "davon {0}",
       "listPart": {
@@ -1402,7 +1420,12 @@
       "coach_contact": "nicht für Übungsleiter freigegeben (keine Zustimmung fürs Adressbuch der Übungsleiter)",
       "asm_withdrawn": "Sitzung abgesagt oder Protokoll nicht mehr da",
       "asm_moved": "die Sitzung wurde verlegt: neu eingeladen",
-      "asm_by_letter": "stattdessen per Brief eingeladen"
+      "asm_by_letter": "stattdessen per Brief eingeladen",
+      "run_cancelled": "Beitragslauf storniert",
+      "paid_meanwhile": "inzwischen bezahlt oder erledigt",
+      "template_text_long": "der Text ist zu lang für die WhatsApp-Vorlage",
+      "archived": "archiviertes Mitglied",
+      "text_gone": "Text nach der Aufbewahrungszeit gelöscht"
     },
     "warnings": {
       "subject_missing": "E-Mails brauchen einen Betreff.",
@@ -1474,7 +1497,10 @@
       "askYes": "Ja, abhaken",
       "askNo": "Noch nicht",
       "noLinkText": "Der Text ist zu lang für einen Link: erst kopieren (Knopf unten), dann in jeden Chat einfügen.",
-      "goOn": "Weiter senden"
+      "goOn": "Weiter senden",
+      "ownTextsNoRight": "Hier bekommt jede Person ihren eigenen Betrag. Öffnen, senden und abhaken kann nur, wer die Beiträge sehen und Nachrichten senden darf (Vorstand, oder Kasse und Rolle Nachrichten zusammen).",
+      "noLinkOwnText": "Manche Texte sind zu lang für einen Link: erst den Text kopieren, dann in den Chat einfügen.",
+      "showText": "Text zeigen"
     },
     "settings": {
       "email": "E-Mail (SMTP)",
@@ -2725,7 +2751,8 @@
     "reminderOn": "Erinnerung {0} am {1} ({2})",
     "remindWay": {
       "email": "per E-Mail",
-      "print": "zum Drucken"
+      "print": "zum Drucken",
+      "whatsapp": "per WhatsApp"
     },
     "record": "Zahlung erfassen",
     "recordReturn": "Rücklastschrift erfassen",
@@ -2777,7 +2804,7 @@
     "level": "Stufe {0}",
     "reminderDue": "Erinnerung fällig",
     "reminders": "Zahlungserinnerungen",
-    "remindHint": "Oben Forderungen wählen (oder die mit fälliger Erinnerung), dann per E-Mail erinnern oder als ein PDF zum Drucken. Jede Erinnerung verlangt, was noch offen ist, und wird an der Forderung vermerkt.",
+    "remindHint": "Oben Forderungen wählen (oder die mit fälliger Erinnerung), dann per E-Mail oder WhatsApp erinnern oder als ein PDF zum Drucken. Jede Erinnerung verlangt, was noch offen ist, und wird an der Forderung vermerkt.",
     "chooseDue": "Fällige wählen",
     "levelLabel": "Stufe",
     "remindBy": "Weg",
@@ -2882,7 +2909,10 @@
     "noFeeClause": "Das unterschriebene Mandat dieses Zahlers enthält keinen Satz zu Rücklastschriftgebühren: Es wird keine Gebühr weiterberechnet, außer ausdrücklich gewählt.",
     "exportMaking": "Datei wird erstellt …",
     "shown": "{0} von {1} angezeigt",
-    "more": "Mehr zeigen"
+    "more": "Mehr zeigen",
+    "confirmRemindWhatsapp": "Eine Erinnerung der Stufe {level} per WhatsApp an {n} Zahler? Ohne Vereinsnummer sendest du sie vom eigenen Handy, und sie zählt, sobald sie abgehakt ist. | Erinnerungen der Stufe {level} per WhatsApp an {n} Zahler? Ohne Vereinsnummer sendest du sie vom eigenen Handy, und jede zählt, sobald sie abgehakt ist.",
+    "remindSentWhatsapp": "WhatsApp-Erinnerung für {n} Zahler erstellt ({without} nicht per WhatsApp erreichbar). | WhatsApp-Erinnerungen für {n} Zahler erstellt ({without} nicht per WhatsApp erreichbar).",
+    "remindWaiting": "{n} ausgelassen: Eine Erinnerung dieser Stufe wartet noch auf den Versand. | {n} ausgelassen: Eine Erinnerung dieser Stufe wartet noch auf den Versand."
   },
   "coachpay": {
     "tabs": {
