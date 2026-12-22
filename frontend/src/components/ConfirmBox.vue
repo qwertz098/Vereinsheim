@@ -23,7 +23,7 @@ onBeforeUnmount(() => {
 });
 onUnmounted(() => {
   const spot = back?.();
-  const button = spot?.matches("button") ? spot : spot?.querySelector("button");
+  const button = spot?.matches("button, a[href]") ? spot : spot?.querySelector("button");
   if (button instanceof HTMLElement) button.focus();
 });
 </script>

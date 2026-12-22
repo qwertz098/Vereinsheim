@@ -22,6 +22,7 @@ class MaAccount(Base):
     password_hash: Mapped[str] = mapped_column(default="")
     disabled: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[str] = mapped_column(default=utcnow)
+    invited_at: Mapped[str | None] = mapped_column(default=None)
     last_used_at: Mapped[str | None] = mapped_column(default=None)
     idle_since: Mapped[str | None] = mapped_column(default=None)
 

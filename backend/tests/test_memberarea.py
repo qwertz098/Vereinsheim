@@ -4,13 +4,14 @@ an age, children under 18, nobody else) and that it ends by itself; blocking, ne
 administration's list and invitations; that no token is stored; that nothing opens the administration."""
 
 import re
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
 
 from app import config, db, outbox, worker
-from app.dates import today
+from app.commands import CommandError
+from app.dates import end_of_day, today
 from app.memberarea import access, pages, rules
 from app.memberarea.models import MaAccount, MaSession
 from app.models import AuditLog, Member, Message, MessageRecipient, PersonalLink
@@ -307,7 +308,8 @@ def test_choosing_a_password_and_signing_in_with_it(club):
         "set-cookie"].lower()
     assert people(d) == ["Mara"]
     # another password: only with the old one; other devices with the old password are out, the link's stays
-    assert code(choose(d, "mara", "another good pass")) == "wrong_password"
+    assert code(choose(d, "mara", "another good pass")) == "ma_old_password"
+    assert code(choose(d, "mara", "another good pass", old_password="wrong pass")) == "wrong_password"
     e = browser()
     ok(e.post(f"{MY}/login", json={"login": "mara", "password": PW}))
     ok(choose(d, "mara", "another good pass", old_password=PW))
@@ -438,7 +440,7 @@ def test_a_sign_in_link_by_email_replaces_a_forgotten_password(club):
     with db.session(write=True) as s:
         for row in s.scalars(select(MaSession)):
             row.created_at = "2026-01-01T00:00:00+00:00"
-    assert code(choose(c, "mara", "one more good pass")) == "wrong_password"
+    assert code(choose(c, "mara", "one more good pass")) == "ma_old_password"
 
 
 def test_everybody_under_one_mailbox_gets_their_own_link(club):
@@ -718,7 +720,8 @@ def test_review_8_a_stranger_does_not_lock_the_member_out(club):
     for i in range(auth.PUBLIC_LOGIN_LIMIT):  # but many networks together do not go on for ever
         try:
             auth.check_password("wrong", stored, "member:mara", f"198.51.{i // 4}.9", public=True)
-        except Exception:  # noqa: BLE001
+        except CommandError as e:
+            assert e.code == "too_many_attempts" and i >= auth.PUBLIC_LOGIN_LIMIT - auth.LOGIN_LIMIT - 1
             break
     else:
         pytest.fail("no limit over all networks")
@@ -740,13 +743,22 @@ def test_review_9_links_per_day_and_people_per_mailbox(club, monkeypatch):
     assert len(mailed_links()) == pages.PEOPLE_PER_MAILBOX
 
 
+def hours_left() -> int:
+    """How long the newest sign-in lasts."""
+    with db.session() as s:
+        ends = s.scalar(select(MaSession.expires_at).order_by(MaSession.id.desc()).limit(1))
+    return round((datetime.fromisoformat(ends) - datetime.now(UTC)).total_seconds() / 3600)
+
+
 def test_review_10_a_link_that_works_once_stays_only_when_asked(club):
     club.settings(link=False)
     key = f"m{club.member('Mara', 'Muster', born(40))}"
     r = browser().post(f"{MY}/open", json={"token": club.token(key)})
     assert "max-age" not in r.headers["set-cookie"].lower()
+    assert hours_left() == access.SHORT_HOURS  # the server ends it too, not only the browser
     r = browser().post(f"{MY}/open", json={"token": club.token(key), "stay": True})
     assert f"max-age={access.SESSION_DAYS * 86400}" in r.headers["set-cookie"].lower()
+    assert hours_left() == access.SESSION_DAYS * 24
 
 
 def test_review_12_sign_in_names_compare_without_case_and_are_not_looked_up(club):
@@ -859,3 +871,204 @@ def test_review_34_attachments_of_published_dates_only(club):
     assert c.get(f"{MY}/dates/{ids[0]}/attachment").status_code == 200
     assert code(c.get(f"{MY}/dates/{ids[1]}/attachment")) == "not_found"
     assert code(browser().get(f"{MY}/dates/{ids[0]}/attachment")) == "ma_sign_in"
+
+
+# --- second review (Fable, 2026-12-22), named after its findings -----------------------------------------------------
+
+def edit_contact(club, member_id, **change):
+    contacts = ok(club.a.get(f"{API}/members/{member_id}"))["contacts"]
+    keep = {k: contacts[0][k] for k in ("id", "kind", "name", "email")}
+    ok(club.a.patch(f"{API}/members/{member_id}", json={"contacts": [{**keep, **change}]}))
+
+
+def block(club, name):
+    ok(club.a.post(f"{API}/memberarea/accounts/{account_id(club, name)}/block"))
+
+
+def ask_link(email) -> list[str]:
+    FakeSmtp.sent = []
+    ok(browser().post(f"{MY}/mail-link", json={"email": email}))
+    return mailed_links()
+
+
+def test_second_1_a_name_put_right_keeps_block_and_password(club):
+    club.mail()
+    kim, = guardians(club, "Kim")
+    ok(choose(enter(club.token(club.row("Eva Klein")["key"])), "eva"))
+    edit_contact(club, kim, name="Eva Maria Klein")
+    c = browser()
+    ok(login(c, "eva"))
+    assert people(c) == ["Kim"]
+    block(club, "Eva Maria Klein")
+    edit_contact(club, kim, name="Eva Groß")
+    assert club.row("Eva Groß")["state"] == "blocked" and ask_link(EVA["email"]) == []
+
+
+def test_second_1_the_other_parent_in_the_same_mailbox_inherits_nothing(club):
+    kim, = guardians(club, "Kim")
+    eva = enter(club.token(club.row("Eva Klein")["key"]))
+    edit_contact(club, kim, name="Uwe Klein")
+    assert code(eva.get(f"{MY}/start")) == "ma_nothing_to_see" and club.row("Uwe Klein")["state"] == "none"
+
+
+def test_second_2_a_block_outlives_archiving_and_a_long_absence(club):
+    club.mail()
+    mara = club.member("Mara", "Muster", born(40), "mara@example.org")
+    club.token(f"m{mara}")
+    block(club, "Mara Muster")
+    club.archive(mara)
+    with db.session(write=True) as s:
+        for days in (0, 200):
+            access.tidy(s, 10, today() + timedelta(days=days))
+    ok(club.a.post(f"{API}/members/{mara}/unarchive", json={}))
+    ok(club.a.patch(f"{API}/members/{mara}", json={"left_on": None}))
+    assert club.row("Mara Muster")["state"] == "blocked" and ask_link("mara@example.org") == []
+    ok(delete_member(club.a, mara))  # for good: nothing of them stays
+    with db.session() as s:
+        assert s.scalar(select(MaAccount)) is None
+
+
+def test_second_2_a_blocked_parent_goes_once_the_children_are_grown_up(club):
+    kim, = guardians(club, "Kim")
+    club.token(club.row("Eva Klein")["key"])
+    block(club, "Eva Klein")
+    ok(club.a.patch(f"{API}/members/{kim}", json={"birth_date": born(19)}))
+    with db.session(write=True) as s:
+        access.tidy(s, 10, today())
+        access.tidy(s, 10, today() + timedelta(days=access.IDLE_DAYS))
+        assert s.scalar(select(MaAccount)) is None
+
+
+@pytest.mark.parametrize("how", ["left", "archived", "too young", "grown up"])
+def test_second_3_a_son_never_gets_the_access_of_the_father_of_his_name(club, how):
+    father = {"name": "Hans Meier", "email": "fam@example.org", "phone": "0171 1"}
+    son = club.member("Hans", "Meier", born(19 if how == "grown up" else 15), "fam@example.org", contacts=[father])
+    lisa = club.member("Lisa", "Meier", born(10), contacts=[father])
+    c = enter(club.token(f"m{son}"))
+    assert people(c) == ["Hans"]
+    if how == "left":
+        ok(club.a.patch(f"{API}/members/{son}", json={"left_on": "2021-01-01"}))
+    elif how == "archived":
+        club.archive(son)
+    elif how == "too young":
+        club.settings(min_age=16)
+    if how != "grown up":
+        assert code(c.get(f"{MY}/start")) in ("ma_nothing_to_see", "ma_sign_in")
+    assert code(c.get(f"{MY}/people/{lisa}")) != "ok"
+    rows = [r for r in club.rows(limit=200)["items"] if r["name"] == "Hans Meier" and r["guardian"]]
+    assert len(rows) == 1 and rows[0]["state"] == "none" and "Lisa" in rows[0]["children"]
+
+
+def test_second_5_blocked_by_another_account_of_the_same_person(club):
+    club.member("Kim", "Klein", born(9), contacts=[EVA])
+    lea = club.member("Lea", "Klein", born(9), contacts=[{"name": "Eva Klein"}])
+    rows = {r["children"][0]: r for r in club.rows(limit=200)["items"] if r["name"] == "Eva Klein"}
+    club.token(rows["Kim"]["key"])
+    open_one = enter(club.token(rows["Lea"]["key"]))
+    ok(choose(open_one, "eva"))
+    first = next(r for r in club.rows(limit=200)["items"] if r["children"] == ["Kim"] and r["guardian"])
+    ok(club.a.post(f"{API}/memberarea/accounts/{first['account_id']}/block"))
+    assert people(open_one) == ["Lea"]
+    edit_contact(club, lea, email=EVA["email"])  # now it shows that both are one person
+    assert code(open_one.get(f"{MY}/start")) == "ma_nothing_to_see"
+    assert code(login(browser(), "eva")) == "ma_nothing_to_see"
+    with db.session(write=True) as s:  # joined, the block takes the password and the sign-ins with it
+        found, h = access.by_key(s, club.row("Eva Klein")["key"])
+        kept = access.settle(s, found, h)
+        assert kept.disabled and not kept.password_hash and kept.login is None
+        assert s.scalar(select(MaSession)) is None
+
+
+def test_second_6_a_stranger_cannot_use_up_the_day(club, monkeypatch):
+    club.mail()
+    club.member("Mara", "Muster", born(40), "mara@example.org")
+    monkeypatch.setattr(pages, "MAILS_PER_DAY", 1)
+    assert len(ask_link("mara@example.org")) == 1 and ask_link("mara@example.org") == []
+    with db.session(write=True) as s:
+        for m in s.scalars(select(Message)):
+            m.created_at = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
+    assert len(ask_link("mara@example.org")) == 1
+
+
+def test_second_7_a_full_width_at_sign_is_an_at_sign(club):
+    c = enter(club.token(f"m{club.member('Mara', 'Muster', born(40), 'mara@example.org')}"))
+    assert code(choose(c, "victim\uff20example.org")) == "ma_login_foreign"
+    assert ok(choose(c, "Mara@Example.org"))["password"]
+
+
+def test_second_12_only_an_invitation_counts_as_one(club):
+    club.mail()
+    club.member("Mara", "Muster", born(40), "mara@example.org")
+    assert len(ask_link("mara@example.org")) == 1
+    assert club.row("Mara Muster")["state"] == "none" and club.rows()["invitable"] == 1
+    club.settings(self_service=False)
+    assert ask_link("mara@example.org") == []  # who asked once was not invited by it
+    assert ok(club.a.post(f"{API}/memberarea/invite", json={"everybody": True}))["sent"] == 1
+    assert worker.wait(10) and club.row("Mara Muster")["state"] == "invited"
+    assert len(ask_link("mara@example.org")) == 1
+
+
+def test_second_13_the_last_child_deleted_takes_the_parents_account_along(club):
+    kim, = guardians(club, "Kim")
+    club.token(club.row("Eva Klein")["key"])
+    lea, = guardians(club, "Lea")  # the account has not been used since
+    ok(delete_member(club.a, kim))
+    ok(delete_member(club.a, lea))
+    with db.session() as s:
+        assert s.scalar(select(MaAccount)) is None
+
+
+def test_second_14_one_ipv6_customer_with_many_networks_does_not_lock_the_member_out(club):
+    ok(choose(enter(club.token(f"m{club.member('Mara', 'Muster', born(40))}")), "mara"))
+    from app import auth
+    with db.session() as s:
+        stored = s.scalar(select(MaAccount.password_hash))
+    refused = 0
+    for i in range(auth.PUBLIC_LOGIN_LIMIT + 10):
+        try:
+            auth.check_password("wrong", stored, "member:mara", f"2001:db8:7:{i:x}::1", public=True)
+        except CommandError:
+            refused += 1
+    assert refused == auth.PUBLIC_LOGIN_LIMIT + 10 - auth.WIDE_LOGIN_LIMIT
+    ok(login(browser(), "mara"))
+
+
+def test_second_15_a_new_link_frees_the_name_somebody_else_chose(club):
+    mara = club.member("Mara", "Muster", born(40), "mara@example.org")
+    ok(choose(enter(club.token(f"m{mara}")), "thief"))
+    assert ok(enter(club.token(f"m{mara}")).get(f"{MY}/access"))["login"] == "mara@example.org"
+
+
+def test_second_18_blocked_while_the_password_was_being_checked(club, monkeypatch):
+    ok(choose(enter(club.token(f"m{club.member('Mara', 'Muster', born(40))}")), "mara"))
+    from app import auth
+    real = auth.check_password
+
+    def slow(*a, **k):
+        right = real(*a, **k)
+        block(club, "Mara Muster")
+        return right
+    monkeypatch.setattr(auth, "check_password", slow)
+    assert code(login(browser(), "mara")) == "ma_bad_login"
+
+
+def test_second_19_links_that_ended_do_not_pile_up(club):
+    mara = club.member("Mara", "Muster", born(40))
+    club.token(f"m{mara}")
+    c = enter(club.token(f"m{mara}"))
+    with db.session(write=True) as s:
+        access.tidy(s, 10, today())
+        rows = s.scalars(select(PersonalLink).where(PersonalLink.kind == "member").order_by(PersonalLink.id)).all()
+        assert len(rows) == 2
+        rows[0].revoked_at = "2026-01-01T00:00:00+00:00"
+        s.flush()
+        access.tidy(s, 10, today())
+    with db.session() as s:
+        assert len(s.scalars(select(PersonalLink).where(PersonalLink.kind == "member")).all()) == 1
+    assert people(c) == ["Mara"]
+
+
+def test_second_27_a_link_works_to_the_end_of_the_day_people_are_told(club):
+    club.settings(link_days=5)
+    made = club.link(f"m{club.member('Mara', 'Muster', born(40))}")
+    assert made["expires_at"] == end_of_day(today() + timedelta(days=5))

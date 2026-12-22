@@ -34,7 +34,7 @@ Doc = Literal["terms", "privacy", "imprint"]
 DOCS: tuple[str, ...] = ("terms", "privacy", "imprint")
 # another site, or a page of this one: "/" and then neither "/" nor "\\" (browsers read both as another host)
 _LINK = re.compile(r"^(https://[^\s<>\"]{3,490}|/(?![/\\])[^\s<>\"]{0,490})$")
-MAX_TEXT = 30000
+MAX_TEXT = 30000  # a privacy notice with every module on fits
 
 
 class StoredDoc(BaseModel):

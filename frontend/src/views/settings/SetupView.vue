@@ -66,6 +66,7 @@ interface State {
   drafts: Draft[];
 }
 
+defineProps<{ embedded?: boolean }>(); // a step of the guided set-up: the member list is a step of its own there
 const { t, te } = useI18n();
 
 // --- the prompt ---
@@ -185,7 +186,9 @@ onMounted(async () => {
 
 <template>
   <div class="setup stack">
-    <p class="muted">{{ t("setup.intro") }}</p>
+    <p v-if="!embedded" class="muted">
+      {{ t("setup.intro") }} <RouterLink :to="{ name: 'guides' }">{{ t("setup.guided") }}</RouterLink>
+    </p>
 
     <section class="card stack" aria-labelledby="setup-prompt">
       <h2 id="setup-prompt">{{ t("setup.prompt.title") }}</h2>
@@ -194,7 +197,7 @@ onMounted(async () => {
       <div class="row">
         <label class="field lang">
           <span>{{ t("setup.prompt.language") }}</span>
-          <select v-model="promptLang">
+          <select v-model="promptLang" data-not-saved>
             <option value="de">Deutsch</option>
             <option value="en">English</option>
           </select>
@@ -399,7 +402,7 @@ onMounted(async () => {
       <ErrorNote :error="stateAction.error.value" />
     </section>
 
-    <MemberImport />
+    <MemberImport v-if="!embedded" />
   </div>
 </template>
 

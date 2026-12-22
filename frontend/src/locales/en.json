@@ -53,6 +53,7 @@
       "club": "Club",
       "communication": "Communication"
     },
+    "guides": "Procedures",
     "memberarea": "Members' area",
     "my": "Members' area",
     "badges": "Sports Badge"
@@ -271,7 +272,8 @@
       "askTitle": "Who is asked for this version?",
       "askNew": "Only new sign-ups",
       "askAll": "Also ask existing members",
-      "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. Publishing sends nothing. Otherwise nobody is open and earlier agreements stay valid."
+      "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. Publishing sends nothing. Otherwise nobody is open and earlier agreements stay valid.",
+      "confirmGaps": "Gaps of the template in square brackets are still in the text. Publish anyway?"
     }
   },
   "errors": {
@@ -543,7 +545,8 @@
     "mandateSameDayConfirm": "The new mandate was signed on {0} too",
     "mandateChoose": "Choose whether the mandate stays the same or a new one was signed.",
     "mandateAmendmentPending": "The next direct debit tells the bank what changed: {what}.",
-    "cancelLinkRevokeAsk": "Stop this link? It no longer works; a new one can be made."
+    "cancelLinkRevokeAsk": "Stop this link? It no longer works; a new one can be made.",
+    "groupUntil": "until {0}"
   },
   "families": {
     "family": "Family",
@@ -572,7 +575,7 @@
     "newDepartment": "New department …",
     "addDepartment": "Add department",
     "memberCount": "{0} members",
-    "groupCount": "{0} participants, {1} coaches",
+    "groupCount": "participants: {0}, coaches: {1}",
     "contact": "Contact person",
     "deputy": "Deputy",
     "nobody": "nobody yet",
@@ -1509,9 +1512,9 @@
   "setup": {
     "intro": "Switching to Vereinsheim: let an AI assistant collect your club's details from its website and material, check and apply them here, and import the member list. Every step is optional.",
     "prompt": {
-      "title": "1. Prompt for an AI assistant",
+      "title": "Prompt for an AI assistant",
       "intro": "Copy this prompt into an AI assistant of your choice. It asks for your website and material (flyers, brochures, fee rules, statutes, privacy notice) and answers with a setup file.",
-      "privacy": "Never give the AI the member list or members' bank data: the member list is imported below, in Vereinsheim itself.",
+      "privacy": "Never give the AI the member list or members' bank data: the member list is imported in Vereinsheim itself.",
       "language": "Language of the prompt",
       "copy": "Copy prompt",
       "copied": "Copied. Paste it into the AI assistant.",
@@ -1519,7 +1522,7 @@
       "schema": "Download schema"
     },
     "file": {
-      "title": "2. Setup file",
+      "title": "Setup file",
       "intro": "Choose or paste the file the assistant wrote, then check it. The preview shows what would change; nothing is written until you apply it.",
       "choose": "Choose setup file …",
       "paste": "or paste it here",
@@ -1568,7 +1571,7 @@
       "confirmPublish": "“{0}” has a published version {1}. Publishing makes a new version, and every member has to agree again. Publish?"
     },
     "import": {
-      "title": "3. Member list",
+      "title": "Member list",
       "intro": "Import your member list from Excel, LibreOffice or a CSV export of your old software. Columns are recognised by their headers; you can change each one.",
       "privacy": "The member list is read here only; it does not go to any AI.",
       "templateXlsx": "Download template (Excel, LibreOffice)",
@@ -1696,8 +1699,9 @@
       "mandate_ref": "Mandate reference",
       "mandate_signed_on": "Mandate date",
       "notes": "Notes",
-      "account_details": "Bank details"
-    }
+      "account_details": "Account details (no IBAN)"
+    },
+    "guided": "Go through it step by step instead (guided set-up)."
   },
   "signature": {
     "hint": "Sign in the field with finger, pen or mouse.",
@@ -2440,7 +2444,7 @@
   },
   "coachLinks": {
     "title": "Coaches' links",
-    "intro": "Each coach and helper gets one personal link for the phone: attendance of their groups, address book, messages, statistics and, if chosen, the website. Only a hash of the link is stored; it is shown once.",
+    "intro": "Each coach and helper gets one personal link for the phone: attendance of their groups, address book, messages, statistics and, if chosen, the website. The link is shown only once; after that it can only be renewed.",
     "made": "Link for {0} (shown only now; an earlier link of this person stops working):",
     "none": "Nobody leads a group today.",
     "website": "website",
@@ -2461,7 +2465,8 @@
     "removePin": "Remove PIN",
     "confirmBlock": "Block the link of {0} now? Entered attendance stays.",
     "failures": "{0} wrong PINs",
-    "manageNote": "The board and the membership role make, renew and block the links."
+    "manageNote": "The board and the membership role make, renew and block the links.",
+    "noneHere": "This person leads no group today, so there is no link to make."
   },
   "pettycash": {
     "tabs": {
@@ -4892,6 +4897,320 @@
       "clearNow": "Yes, remove"
     }
   },
+  "guides": {
+    "intro": "Step by step through larger tasks in the club. Every step shows what is still missing, has the right form at hand and can be skipped. A procedure can be left at any time and taken up again, also by somebody else.",
+    "start": "Start a procedure",
+    "begin": "Start",
+    "open": "Open",
+    "underWay": "Under way",
+    "finished": "Finished",
+    "all": "All procedures",
+    "startedBy": "since {0}, {1}",
+    "progress": "{0} of {1} steps settled",
+    "finishedOn": "Finished on {0}",
+    "reopen": "Open again",
+    "confirmDelete": "Delete this procedure? The ticks are lost; what was done in the steps stays.",
+    "wayBack": "Back to: {0}",
+    "wayBackClose": "Hide the way back",
+    "kinds": {
+      "setup": {
+        "name": "First set-up",
+        "text": "From an empty app to a club ready to start: name, modules, structure, members, fees, accounts and backups."
+      },
+      "coach_new": {
+        "name": "New coach",
+        "text": "Somebody starts leading groups: proof, groups, payment, keys, personal link."
+      },
+      "coach_change": {
+        "name": "Change of coach",
+        "text": "A coach hands over groups or stops: change on a set day, contact persons, settlement, keys, links."
+      },
+      "board_change": {
+        "name": "Change of the board",
+        "text": "After an election: offices, register of associations, accounts, bank, petty cash, contact persons, papers, keys."
+      }
+    },
+    "people": {
+      "coach_new": {
+        "joining": "Who becomes a coach?"
+      },
+      "coach_change": {
+        "leaving": "Who hands over?",
+        "joining": "Who takes over?",
+        "optional": "May stay open for now and be added later."
+      },
+      "board_change": {
+        "leaving": "Who leaves the board?",
+        "joining": "Who joins the board?",
+        "optional": "Leave empty if nobody does."
+      },
+      "search": "Search members",
+      "remove": "Take out {0}",
+      "addNew": "Not a member yet: add",
+      "addNote": "The person becomes an ordinary member at once, also if the procedure is not started after all. Fees and everything else are on the member’s page.",
+      "addSave": "Create member",
+      "change": "Change people",
+      "nobody": "Nobody chosen yet"
+    },
+    "groups": {
+      "leads": "Which groups?",
+      "which": "Which groups are handed over?",
+      "roleIn": "Role in {0}",
+      "until": "until {0}",
+      "firstDay": "First day of {0}",
+      "lastDay": "Last day of {0}",
+      "then": "Afterwards {0} is",
+      "thenNone": "no longer in the group",
+      "contactOver": "{0} also becomes contact person or deputy where {1} is",
+      "contactNew": "{0} becomes contact person of groups that have none",
+      "assign": "Assign groups",
+      "handOver": "Hand over groups",
+      "saved": "Saved.",
+      "given": "handed over, first day {0}",
+      "givenNobody": "given up on {0}, nobody has taken over yet",
+      "assigned": "assigned from {0}",
+      "allGiven": "No group left to hand over. To correct days, tick a group again.",
+      "none": "There are no groups yet. Create them under Structure first.",
+      "nobody": "Nobody takes over yet: the groups are without this coach after the last day. A successor can be added later under “Change people”.",
+      "noProof": "No valid proof is on file for {0}, but it is needed for: {1}.",
+      "anyway": "Assign anyway"
+    },
+    "states": {
+      "open": "open",
+      "waiting": "later",
+      "done": "done",
+      "skipped": "skipped"
+    },
+    "marked": {
+      "done": "Ticked off on {0} by {1}",
+      "skipped": "Skipped on {0} by {1}"
+    },
+    "stepOf": "Step {0} of {1}",
+    "notYours": "Your account may not do this step. Somebody with the right role does it; once that is done, you can tick it here.",
+    "back": "Back",
+    "next": "Next",
+    "later": "Do later",
+    "skip": "Not needed",
+    "done": "Done, next",
+    "unmark": "Take back",
+    "finish": "Finish procedure",
+    "unsaved": "Something in this step is not saved yet. Go on and lose it?",
+    "goOnAnyway": "Go on without saving",
+    "stay": "Stay here",
+    "end": {
+      "title": "Finish",
+      "open": "Still open:",
+      "later": "These can stay open: the procedure keeps them until it is finished. It can also be finished as it is.",
+      "setup": "Everything is set up. More settings are under Settings, and every module has its own.",
+      "coach_new": "All steps are done. The new coach can start.",
+      "coach_change": "All steps are done. The groups are in new hands.",
+      "board_change": "All steps are done. The new board can work."
+    },
+    "links": {
+      "leaving": "Page of the person leaving",
+      "joining": "Page of the person starting",
+      "qualTypes": "Kinds of qualifications",
+      "rates": "Coach payments: rates",
+      "coachpayPeople": "Coach payments: allowances",
+      "keys": "Keys",
+      "inventory": "Inventory",
+      "imprint": "Imprint and terms",
+      "privacy": "Privacy notice",
+      "texts": "Address form and texts",
+      "runs": "Coach payments: runs",
+      "websiteCoaches": "Coaches of the website",
+      "message": "Write a message",
+      "bodies": "Bodies and offices",
+      "meetings": "Meetings",
+      "boxes": "Cash boxes",
+      "letterhead": "Letterhead",
+      "mailAddresses": "Function addresses"
+    },
+    "steps": {
+      "label": "Steps",
+      "setup": {
+        "file": {
+          "title": "Set-up file",
+          "text": "An AI assistant can collect the club’s details from its website and papers into one file. Applied here, it fills in the next steps. Without such a file simply go on: everything can be entered by hand."
+        },
+        "look": {
+          "title": "Name and look",
+          "text": "The club’s name, logo and colours appear in the app, in e-mails and on papers."
+        },
+        "modules": {
+          "title": "Modules",
+          "text": "Switch on what the club needs. The menu stays short that way, and every module can be switched on or off later without losing data.",
+          "points": "To begin with, members, fees and attendance are often enough.\nThe following steps depend on what is switched on here."
+        },
+        "letterhead": {
+          "title": "Letterhead",
+          "text": "Address, contact and footer for all letters, receipts and PDFs."
+        },
+        "structure": {
+          "title": "Departments and groups",
+          "text": "Departments are the sports, groups train together. Members, fees, attendance and messages build on them."
+        },
+        "members": {
+          "title": "Members",
+          "text": "Read in the existing list as an Excel or CSV file, or create members one by one."
+        },
+        "fees": {
+          "title": "Fees",
+          "text": "The club’s bank details for direct debits and the fee rates.",
+          "points": "The creditor ID for direct debits comes from the central bank (in Germany the Bundesbank, free of charge).\nThe first fee run shows a preview before anything is booked."
+        },
+        "messages": {
+          "title": "E-mail",
+          "text": "The mailbox from which the app sends invitations, reminders and messages. A test e-mail shows whether it works."
+        },
+        "legal": {
+          "title": "Imprint and privacy",
+          "text": "Both should be published before members or visitors use pages of the club. The privacy notice is drafted from the modules that are switched on."
+        },
+        "accounts": {
+          "title": "Accounts",
+          "text": "Everybody who works with the app gets an account of their own with fitting roles.",
+          "points": "At least two people should have the role “Board”, so that nobody is locked out.\nBackups need the role “Backups”; the board does not have it by itself.\nNever share an account: the log shows who did what."
+        },
+        "backup": {
+          "title": "Backups",
+          "text": "The app backs itself up every night. Set a key and a place outside this server, and make a first backup now.",
+          "points": "Without the backup key a backup cannot be read. Keep it outside the app, for example printed out in the club’s papers."
+        }
+      },
+      "coach_new": {
+        "person": {
+          "title": "Contact details",
+          "text": "E-mail or phone are needed to send the personal link and to reach the coach."
+        },
+        "proof": {
+          "title": "Proof and licences",
+          "text": "Whoever trains minors usually needs an extended police certificate that somebody has seen; licences and first aid courses are entered here too.",
+          "points": "Only the fact that the certificate was seen is noted, never the certificate itself.\nWho has to see which certificate is agreed with the youth welfare office in Germany."
+        },
+        "groups": {
+          "title": "Groups",
+          "text": "Which groups does the coach lead, and from which day on? The coach sees them on the personal link from that day."
+        },
+        "pay": {
+          "title": "Payment",
+          "text": "For a paid coach the bank details and a rate are needed. Rates apply for the club, a department, a group or one person.",
+          "points": "Skip this step for unpaid coaches.\nHave the declaration about the use of the tax allowance signed."
+        },
+        "keys": {
+          "title": "Keys and equipment",
+          "text": "Hand out keys against a signature and lend equipment."
+        },
+        "link": {
+          "title": "Personal link",
+          "text": "The coach opens attendance lists and more on the phone with a personal link, without an account. It is shown only once: send it straight away.",
+          "points": "A PIN protects the link if the phone gets lost.\nOnly somebody who leads a group today gets a link."
+        },
+        "briefing": {
+          "title": "Briefing",
+          "text": "Not everything is in the app. Talk about:",
+          "points": "Training times, hall and house rules\nFirst aid kit, emergency numbers and how accidents are reported\nWho stands in when the coach is ill\nProtection of children and who to turn to\nPhotos only with consent\nTry out the personal link together"
+        }
+      },
+      "coach_change": {
+        "proof": {
+          "title": "Proof and licences",
+          "text": "Whoever takes over groups with minors usually needs an extended police certificate that somebody has seen. Better check before the change."
+        },
+        "handover": {
+          "title": "Hand over groups",
+          "text": "The change happens on a set day: until then the one leads the groups, from then on the other. Both are changed together."
+        },
+        "contacts": {
+          "title": "Contact persons",
+          "text": "Where the leaving person is still named as contact person or deputy, enter somebody else."
+        },
+        "pay": {
+          "title": "Payment",
+          "text": "For a paid coach the bank details and a rate are needed.",
+          "points": "Skip this step for unpaid coaches."
+        },
+        "settle": {
+          "title": "Settle hours",
+          "text": "Settle the last hours of the leaving coach once the last training is entered.",
+          "points": "Check that all sessions are in the attendance lists.\nPay back open expenses at the same time."
+        },
+        "return": {
+          "title": "Take back keys and equipment",
+          "text": "Take back keys and lent things, or hand them over to the successor against a signature."
+        },
+        "link": {
+          "title": "New personal link",
+          "text": "The new coach gets a personal link from the first day on. It is shown only once: send it straight away."
+        },
+        "old_link": {
+          "title": "Old link",
+          "text": "The leaving coach’s link opens no groups any more once none is led; what is the person’s own (such as payments) can still be looked up. Block it if it should end at once, and take away writing for the website."
+        },
+        "inform": {
+          "title": "Tell the group",
+          "text": "Tell participants and parents who trains from when on."
+        },
+        "briefing": {
+          "title": "Handover talk",
+          "text": "Both should talk to each other about:",
+          "points": "State of the training, plans and competitions already entered\nChildren with allergies, illnesses or special agreements, with the parents’ consent\nChat groups: hand over administration, leave them\nSigned slips and lists on paper\nA training led together"
+        }
+      },
+      "board_change": {
+        "offices": {
+          "title": "Offices",
+          "text": "Enter who holds which office from when on. The minutes of the election are the basis for all the following steps.",
+          "points": "The elected have accepted the election.\nThe minutes are signed as the statutes ask.\nUnder “Bodies and offices” edit the office: enter the last day of the old term, then add the new holder."
+        },
+        "register": {
+          "title": "Register of associations",
+          "text": "In Germany every change of the board that represents the club (§ 26 BGB) must be registered. This happens outside the app.",
+          "points": "Registered by the new board members entitled to represent the club, in the number the statutes ask\nHave the signatures publicly certified, usually by a notary, who often also sends the registration in\nEnclose a copy of the minutes\nMany registers want to hear of a re-election too\nThe transparency register usually takes the data over by itself; a notice of your own is needed for instance if somebody lives abroad or has a nationality other than German only"
+        },
+        "accounts": {
+          "title": "Accounts and roles",
+          "text": "Create accounts for the new board, then take roles away from those who leave or switch their accounts off.",
+          "points": "First the new accounts, then the old ones: somebody must always have the role “Board”.\nCheck API tokens and shared passwords too."
+        },
+        "backup_access": {
+          "title": "Backups",
+          "text": "Who has the backup key? Hand it over, and make a new one if somebody who left still knows it.",
+          "points": "Older backups can only be read with the key they were made with: keep the old one."
+        },
+        "bank": {
+          "title": "Bank",
+          "text": "The bank needs the new people entitled to sign. This happens outside the app.",
+          "points": "Take along the minutes or the new extract from the register, and identity papers\nRemove old authorities and cards, also for online banking\nCheck standing orders and direct debits that run in somebody’s name"
+        },
+        "cash": {
+          "title": "Petty cash",
+          "text": "Count the box together, enter the count and hand over the box with the receipts. Then enter the new keeper."
+        },
+        "contacts": {
+          "title": "Contact persons",
+          "text": "Where people who leave are still contact person of the club, of a department or of a group, enter somebody else."
+        },
+        "papers": {
+          "title": "Letterhead and imprint",
+          "text": "Names of the board are on the letterhead, in the imprint and often in the privacy notice. Put the new ones there."
+        },
+        "mail": {
+          "title": "Mail addresses",
+          "text": "Let addresses such as board{'@'}… go to the new people and give out new mailbox passwords."
+        },
+        "return": {
+          "title": "Take back keys and equipment",
+          "text": "Take back keys and lent things, or hand them over to the successor against a signature."
+        },
+        "others": {
+          "title": "Who else has to know",
+          "text": "Outside the app usually these too:",
+          "points": "State sports federation and the governing bodies of your sports\nTown or municipality, owner of the hall\nTax office\nInsurances\nWebsite domain, social media and other online accounts\nMembers, sponsors and partners\nFolders, contracts and stamps of the club"
+        }
+      }
+    }
+  },
   "my": {
     "tabs": {
       "start": "Start",
@@ -4906,7 +5225,7 @@
     "off": "This club has no members' area.",
     "login": "Sign-in name or e-mail address",
     "password": "Password",
-    "stay": "Stay signed in on this device",
+    "stay": "Stay signed in on this device for 90 days",
     "signIn": "Sign in",
     "byMail": "Sign in without a password",
     "byMailText": "We send a link that signs you in to the e-mail address the club has for you. It works once, for one hour. This also gets you back in when you forgot your password.",
@@ -4961,6 +5280,9 @@
     "newPassword": "New password",
     "oldPassword": "Current password",
     "forgotOld": "Forgotten? Sign out and ask for a sign-in link by e-mail; for an hour after that the current password is not needed.",
+    "forgotOldAsk": "Forgotten? Ask the club for a new link.",
+    "chooseLogin": "Sign-in name",
+    "loginHint": "The e-mail address the club has for you, or a name without {'@'}.",
     "passwordSaved": "The password is saved.",
     "passwordHint": "At least {0} characters.",
     "device": "This device",
@@ -5044,7 +5366,7 @@
     "linkMade": "Link for {0}, shown only now. It works until {1}. Give it only to this person.",
     "linkMadeOnce": "Link for {0} to sign in once and choose a password, shown only now. It works until {1}.",
     "block": "Block",
-    "blockAsk": "Block the access of {0}? All devices are signed out; link and password are lost.",
+    "blockAsk": "Block the access of {0}? All devices are signed out; link and password are lost, and the person cannot ask for a new link.",
     "unblock": "Allow again",
     "more": "Show more",
     "settings": {
@@ -5055,7 +5377,7 @@
       "selfService": "Everybody the club has with an e-mail address may ask for a sign-in link, also without an invitation",
       "selfServiceHint": "Sign-in links by e-mail work once, for one hour. The page never says whether an address is known.",
       "minAge": "Own access from the age of",
-      "minAgeHint": "Younger members are seen by their parents only. Parents see their child's data until the child turns 18, also when the child has an own access.",
+      "minAgeHint": "Younger members are seen by their parents only. Parents see their child's data until the child turns 18, also when the child has their own access.",
       "linkDays": "Personal links work for (days)",
       "contactEmail": "E-mail address for corrections",
       "contactHint": "Shown beside the data, for members who find a mistake. Empty: only a note to tell the club."

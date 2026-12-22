@@ -106,6 +106,9 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "members": ("members.read", "members"),
     "families": ("members.read", "members"),
     "structure": ("members.read", "members"),
+    # guided procedures: coaches' ones for board and membership role; first set-up and change of the board need "club"
+    # too (guides/admin.py)
+    "guides": ("members", "members"),
     "portal": ("members", "members"),
     "consents": ("members", "members"),
     "documents": ("members", "members"),

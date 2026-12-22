@@ -92,6 +92,7 @@ def load_commands() -> None:
     from .facilities import inventory as _fac_inventory  # noqa: F401
     from .facilities import keys as _fac_keys  # noqa: F401
     from .facilities import public as _fac_public  # noqa: F401
+    from .guides import admin as _guides_admin  # noqa: F401
     from .homepage import admin as _hp_admin  # noqa: F401
     from .homepage import coach as _hp_coach  # noqa: F401
     from .homepage import design as _hp_design  # noqa: F401

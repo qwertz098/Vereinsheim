@@ -219,9 +219,9 @@ MESSAGES: dict[str, dict[str, str]] = {
               "eingetragen ist.",
     },
     "import_no_mandate_date_count": {
-        "en": "{0} rows have an IBAN but no mandate date; they are not debited until the date is entered.",
-        "de": "{0} Zeilen haben eine IBAN, aber kein Mandatsdatum; sie werden erst nach Eintragen des Datums "
-              "eingezogen.",
+        "en": "Rows with an IBAN but no mandate date: {0}. No direct debit until the date is entered.",
+        "de": "Zeilen mit IBAN, aber ohne Mandatsdatum: {0}. Eingezogen wird erst, wenn das Datum eingetragen "
+              "ist.",
     },
     "import_landline_in_notes": {
         "en": "Mobile and landline: the mobile is taken as phone (WhatsApp, text messages), the landline {0} goes "
@@ -1321,6 +1321,7 @@ def _merge_module_texts() -> None:
     from .competitions.messages import MESSAGES as competitions
     from .donations.messages import MESSAGES as donations
     from .facilities.messages import MESSAGES as facilities
+    from .guides.messages import MESSAGES as guides
     from .homepage.messages import MESSAGES as homepage
     from .honours.messages import MESSAGES as honours
     from .memberarea.messages import MESSAGES as memberarea
@@ -1335,6 +1336,7 @@ def _merge_module_texts() -> None:
                         *coachpay.items(), *competitions.items(), *training.items(), *privacy.items(),
                         *donations.items(), *workhours.items(), *honours.items(),
                         *assembly.items(), *facilities.items(), *qualifications.items(),
+                        *guides.items(),
                         *memberarea.items(), *badges.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
