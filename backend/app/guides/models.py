@@ -13,7 +13,7 @@ class GuideRun(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     kind: Mapped[str]  # setup | coach_new | coach_change | board_change
     marks: Mapped[str] = mapped_column(default="{}")  # JSON: step -> {"state": done | skipped, "by": …, "on": day}
-    groups: Mapped[str] = mapped_column(default="[]")  # JSON: ids of the groups taken on or handed over in this run
+    groups: Mapped[str] = mapped_column(default="{}")  # JSON: group id -> {first, role, last, afterwards}
     created_by: Mapped[str] = mapped_column(default="")
     created_at: Mapped[str] = mapped_column(default=utcnow)
     updated_at: Mapped[str] = mapped_column(default=utcnow)

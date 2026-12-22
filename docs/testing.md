@@ -1344,3 +1344,20 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Step states from the data, own ticks, rights per kind and step, people, handing over groups together or not at all, retention, forgetting deleted members | `backend/tests/test_guides.py` |
 | A new coach on the phone from start to finish, a change of coach with the way back from another page, unsaved input asked about, a change of the board, ticks taken back, deleting | `frontend/e2e/guides.spec.ts` |
 | Every step of all four procedures at 360, 768 and 1280 px with long names | `frontend/e2e/guides.spec.ts` "every step of every procedure …" |
+
+### Review of the guided procedures (Fable, 2026-12-22)
+
+| Finding | Test |
+|---|---|
+| A new coach replaced the contact person a group already had | `test_guides.py` `test_a_contact_person_already_there_stays` |
+| Saving in a step threw the page into the next one, "Saved." was never seen | `guides.spec.ts` "a change of coach …" |
+| After giving up groups to nobody no successor could be added | `test_handover_to_nobody_yet_then_a_successor` |
+| Days of a handover could not be corrected; a planned end was ignored; a time as participant planned for later was dropped | `test_days_of_a_handover_are_corrected_in_the_run`, `test_handover_moves_a_planned_end_and_keeps_a_planned_time_as_participant` |
+| Two runs handed over the same group | `test_a_group_is_handed_over_in_one_run_only` |
+| Archived members stayed in the runs | `test_archived_members_leave_the_runs` |
+| Details showed keys and payments to accounts without that right; ticking steps of others is allowed on purpose | `test_details_only_for_who_may_see_them_but_everybody_ticks` |
+| Days after leaving the club; somebody who left changing to the joining side | `test_nobody_leads_or_joins_after_leaving_the_club`, `test_somebody_changing_sides_must_be_a_member` |
+| Groups led before counted as done for a new coach | `test_groups_led_before_do_not_count_for_a_new_coach` |
+| Unsaved input lost on a reload or when another form of the step was saved | `guides.spec.ts` "input not saved …", "another form's save …" |
+| The set-up opening after the first account was not tested | `guides.spec.ts` "after the first account …" |
+| Found by the long names of these tests: group names cut off or over the edge in statistics, attendance and the member list | `layout.spec.ts` "every page and tab …", `menu.spec.ts` at 1100 px |

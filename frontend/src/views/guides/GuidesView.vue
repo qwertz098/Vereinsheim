@@ -28,9 +28,10 @@ async function load(): Promise<void> {
   kinds.value = data.kinds;
   items.value = data.items;
 }
-const start = (kind: Kind, people: { leaving: number[]; joining: number[] } = { leaving: [], joining: [] }) =>
-  run(async () => {
-    const g = await api.post<Guide>("/guides", { kind, ...people });
+const people = useAction(); // its own errors, shown in the form
+const start = (kind: Kind, sides: { leaving: number[]; joining: number[] } = { leaving: [], joining: [] }, form = false) =>
+  (form ? people.run : run)(async () => {
+    const g = await api.post<Guide>("/guides", { kind, ...sides });
     await router.push({ name: "guide", params: { id: g.id } });
   });
 function choose(kind: Kind): void {
@@ -61,7 +62,7 @@ onMounted(() => {
           <span v-if="peopleText(g)">{{ peopleText(g) }}</span>
           <span class="muted small">{{ t("guides.startedBy", [formatDay(g.created_on, locale), g.created_by]) }}</span>
         </div>
-        <span class="muted num">{{ t("guides.progress", [g.done, g.steps_total]) }}</span>
+        <span class="muted num">{{ t("guides.progress", [g.done ?? 0, g.steps_total ?? 0]) }}</span>
         <DeleteButton :label="t('common.delete')" :question="t('guides.confirmDelete')" :busy="busy" @confirm="remove(g)" />
       </li>
     </ul>
@@ -79,8 +80,8 @@ onMounted(() => {
   </div>
   <section v-if="starting" :key="starting" v-reveal="starting" class="card stack">
     <h2>{{ t(`guides.kinds.${starting}.name`) }}</h2>
-    <PeopleForm :kind="starting" :submit="t('guides.begin')" :busy="busy" @save="(people) => starting && start(starting, people)" @cancel="starting = null" />
-    <ErrorNote :error="error" />
+    <PeopleForm :kind="starting" :submit="t('guides.begin')" :busy="people.busy.value" @save="(sides) => starting && start(starting, sides, true)" @cancel="starting = null" />
+    <ErrorNote :error="people.error.value" />
   </section>
 
   <section v-if="finished.length" class="card after">
@@ -92,6 +93,7 @@ onMounted(() => {
           <span v-if="peopleText(g)">{{ peopleText(g) }}</span>
         </div>
         <span class="muted">{{ t("guides.finishedOn", [formatDay(g.finished_on, locale)]) }}</span>
+        <DeleteButton :label="t('common.delete')" :question="t('guides.confirmDelete')" :busy="busy" @confirm="remove(g)" />
       </li>
     </ul>
   </section>

@@ -5,6 +5,7 @@ latter: what is undone elsewhere is open again here. Steps of modules that are s
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -51,8 +52,9 @@ class Case:
         return shown(day, self.ctx.lang)
 
     @property
-    def groups(self) -> list[int]:
-        return json.loads(self.run.groups)
+    def groups(self) -> dict[int, dict[str, Any]]:
+        """What the run did with which group (schema.py)."""
+        return {int(k): v for k, v in json.loads(self.run.groups).items()}
 
 
 Check = Callable[[Case], Fact]
@@ -161,7 +163,7 @@ def lead_rows(s: Session, member_id: int, day: str) -> list[tuple[MemberGroup, s
         .order_by(SportGroup.sort, SportGroup.name.collate("vh_fold"), MemberGroup.since)).all()]
 
 
-def _leads_text(c: Case, m: Member) -> str:
+def _leads_text(c: Case, m: Member, none: str = "is_leads_none") -> str:
     day = today().isoformat()
     names = []
     for row, name in lead_rows(c.s, m.id, day):
@@ -169,7 +171,7 @@ def _leads_text(c: Case, m: Member) -> str:
             names.append(c.say("is_from", name, c.day(row.since)))
         else:
             names.append(c.say("is_until", name, c.day(row.until)) if row.until else name)
-    return c.say("is_leads", ", ".join(names)) if names else c.say("is_leads_none")
+    return c.say("is_leads", ", ".join(names)) if names else c.say(none)
 
 
 def _person(c: Case) -> Fact:
@@ -199,12 +201,22 @@ def _proof(c: Case) -> Fact:
 def _assign(c: Case) -> Fact:
     if not c.joining:
         return Fact()
-    leads = bool(lead_rows(c.s, c.joining[0].id, today().isoformat()))
-    return Fact(leads, _leads_text(c, c.joining[0]))
+    # groups led before do not count: a helper who becomes a coach has this step still to do
+    rows = lead_rows(c.s, c.joining[0].id, today().isoformat())
+    new = any(row.group_id in c.groups or row.since >= c.run.created_at[:10] for row, _ in rows)
+    return Fact(new, _leads_text(c, c.joining[0]))
 
 
 def _handover(c: Case) -> Fact:
-    return Fact(bool(c.groups), "\n".join(f"{name_of(m)}: {_leads_text(c, m)}" for m in [*c.leaving, *c.joining]))
+    """Every group of this run has left the one and reached the other; or nothing is led any more without it."""
+    day = today().isoformat()
+    text = [f"{name_of(m)}: {_leads_text(c, m, 'is_leads_no_more')}" for m in c.leaving]
+    text += [f"{name_of(m)}: {_leads_text(c, m)}" for m in c.joining]
+    still = {row.group_id for m in c.leaving for row, _ in lead_rows(c.s, m.id, day) if row.until is None}
+    reached = {row.group_id for m in c.joining for row, _ in lead_rows(c.s, m.id, day)}
+    left = still - {g for g, x in c.groups.items() if x["afterwards"] == "helper"}
+    done = not left & set(c.groups) and (not c.joining or set(c.groups) <= reached) if c.groups else not still
+    return Fact(done, "\n".join(text))
 
 
 def _pay(c: Case) -> Fact:
@@ -247,6 +259,8 @@ def _old_link(c: Case) -> Fact:
     on = modules.enabled(c.s)
     if on.get("homepage") and (site := c.s.get(HpCoach, m.id)) is not None:
         ids = json.loads(site.department_ids)
+        if not (c.ctx.rights is None or allows(c.ctx.rights, "homepage")):
+            return Fact(False, c.say("is_writes_some"))
         names = list(c.s.scalars(select(Department.name).where(Department.id.in_(ids)).order_by(Department.sort)))
         return Fact(False, c.say("is_writes", ", ".join(names if not site.club_wide else
                                                         [*names, c.say("is_club")])))

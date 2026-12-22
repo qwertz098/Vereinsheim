@@ -4847,7 +4847,7 @@
     "finished": "Abgeschlossen",
     "all": "Alle Abläufe",
     "startedBy": "seit {0}, {1}",
-    "progress": "{0} von {1} erledigt",
+    "progress": "{0} von {1} Schritten geklärt",
     "finishedOn": "Abgeschlossen am {0}",
     "reopen": "Wieder öffnen",
     "confirmDelete": "Diesen Ablauf löschen? Die Häkchen gehen verloren; was in den Schritten erledigt wurde, bleibt.",
@@ -4864,11 +4864,11 @@
       },
       "coach_change": {
         "name": "Übungsleiterwechsel",
-        "text": "Jemand gibt Gruppen ab oder hört auf: Wechsel zum Stichtag, Ansprechpersonen, Abrechnung, Schlüssel, Links."
+        "text": "Jemand gibt Gruppen ab oder hört auf: Wechsel zum Stichtag, Ansprechpartner, Abrechnung, Schlüssel, Links."
       },
       "board_change": {
         "name": "Vorstandswechsel",
-        "text": "Nach der Wahl: Ämter, Vereinsregister, Konten, Bank, Kasse, Ansprechpersonen, Papiere, Schlüssel."
+        "text": "Nach der Wahl: Ämter, Vereinsregister, Konten, Bank, Kasse, Ansprechpartner, Papiere, Schlüssel."
       }
     },
     "people": {
@@ -4888,7 +4888,7 @@
       "search": "Mitglied suchen",
       "remove": "{0} herausnehmen",
       "addNew": "Noch kein Mitglied: anlegen",
-      "addNote": "Nur das Wichtigste; alles Weitere lässt sich später auf der Seite des Mitglieds ergänzen.",
+      "addNote": "Die Person wird sofort als gewöhnliches Mitglied angelegt, auch wenn der Ablauf dann doch nicht gestartet wird. Beitrag und alles Weitere stehen auf der Seite des Mitglieds.",
       "addSave": "Mitglied anlegen",
       "change": "Personen ändern",
       "nobody": "Noch niemand gewählt"
@@ -4902,14 +4902,17 @@
       "lastDay": "Letzter Tag von {0}",
       "then": "Danach ist {0}",
       "thenNone": "nicht mehr in der Gruppe",
-      "contactOver": "{0} wird auch Ansprechperson der Gruppen, bei denen es {1} ist",
-      "contactNew": "{0} wird Ansprechperson der Gruppen, die noch keine haben",
+      "contactOver": "{0} wird auch Ansprechpartner oder Vertretung, wo es {1} ist",
+      "contactNew": "{0} wird Ansprechpartner der Gruppen, die noch keine haben",
       "assign": "Gruppen zuordnen",
       "handOver": "Gruppen übergeben",
       "saved": "Gespeichert.",
-      "allGiven": "Keine Gruppe mehr zu übergeben.",
+      "given": "übergeben, erster Tag {0}",
+      "givenNobody": "abgegeben zum {0}, noch ohne Nachfolge",
+      "assigned": "zugeordnet ab {0}",
+      "allGiven": "Keine Gruppe mehr zu übergeben. Um Tage zu berichtigen, eine Gruppe noch einmal anhaken.",
       "none": "Es gibt noch keine Gruppen. Bitte zuerst unter Struktur anlegen.",
-      "nobody": "Noch übernimmt niemand: Nach dem letzten Tag fehlt den Gruppen diese Übungsleitung.",
+      "nobody": "Noch übernimmt niemand: Nach dem letzten Tag fehlt den Gruppen diese Übungsleitung. Die Nachfolge lässt sich später unter „Personen ändern“ ergänzen.",
       "noProof": "Für {0} liegt kein gültiger Nachweis vor, nötig ist er für: {1}.",
       "anyway": "Trotzdem zuordnen"
     },
@@ -4924,7 +4927,7 @@
       "skipped": "Übersprungen am {0} von {1}"
     },
     "stepOf": "Schritt {0} von {1}",
-    "notYours": "Dieses Konto darf den Schritt nicht ausführen. Jemand mit der passenden Rolle kann den Ablauf öffnen und ihn erledigen.",
+    "notYours": "Dieses Konto darf den Schritt nicht ausführen. Jemand mit der passenden Rolle erledigt ihn; danach lässt er sich hier abhaken.",
     "back": "Zurück",
     "next": "Weiter",
     "later": "Später",
@@ -4947,21 +4950,21 @@
     "links": {
       "leaving": "Seite der abgebenden Person",
       "joining": "Seite der neuen Person",
-      "rates": "Vergütungssätze",
-      "coachpayPeople": "Angaben zur Vergütung",
+      "rates": "Abrechnung: Sätze",
+      "coachpayPeople": "Abrechnung: Pauschalen",
       "keys": "Schlüssel",
       "inventory": "Inventar",
       "imprint": "Impressum und Bedingungen",
       "privacy": "Datenschutzerklärung",
       "texts": "Anrede und Texte",
-      "runs": "Übungsleiter-Abrechnung",
+      "runs": "Abrechnungen",
       "websiteCoaches": "Übungsleiter der Website",
       "message": "Nachricht schreiben",
       "bodies": "Gremien und Ämter",
       "meetings": "Sitzungen",
       "boxes": "Kassen",
       "letterhead": "Briefkopf",
-      "mailAddresses": "Mail-Adressen"
+      "mailAddresses": "Funktionsadressen"
     },
     "steps": {
       "label": "Schritte",
@@ -5059,8 +5062,8 @@
           "text": "Der Wechsel geschieht zum Stichtag: Bis dahin leitet die eine Person die Gruppen, danach die andere. Beides wird zusammen geändert."
         },
         "contacts": {
-          "title": "Ansprechpersonen",
-          "text": "Wo die abgebende Person noch als Ansprechperson oder Vertretung steht, jemand anderen eintragen."
+          "title": "Ansprechpartner",
+          "text": "Wo die abgebende Person noch als Ansprechpartner oder Vertretung steht, jemand anderen eintragen."
         },
         "pay": {
           "title": "Vergütung",
@@ -5103,7 +5106,7 @@
         "register": {
           "title": "Vereinsregister",
           "text": "Jede Änderung des vertretungsberechtigten Vorstands (§ 26 BGB) muss zum Vereinsregister angemeldet werden. Das geschieht außerhalb der App.",
-          "points": "Anmelden müssen die neuen vertretungsberechtigten Vorstandsmitglieder, so viele, wie die Satzung verlangt\nUnterschriften notariell beglaubigen lassen; das Notariat reicht die Anmeldung meist auch ein\nEine Abschrift des Protokolls beilegen\nViele Registergerichte möchten auch von einer Wiederwahl erfahren\nDas Transparenzregister übernimmt die Daten in der Regel von selbst; eine eigene Meldung ist zum Beispiel nötig, wenn jemand im Ausland wohnt oder nicht nur die deutsche Staatsangehörigkeit hat"
+          "points": "Anmelden müssen die neuen vertretungsberechtigten Vorstandsmitglieder, so viele, wie die Satzung verlangt\nUnterschriften öffentlich beglaubigen lassen, in der Regel beim Notariat; es reicht die Anmeldung meist auch ein\nEine Abschrift des Protokolls beilegen\nViele Registergerichte möchten auch von einer Wiederwahl erfahren\nDas Transparenzregister übernimmt die Daten in der Regel von selbst; eine eigene Meldung ist zum Beispiel nötig, wenn jemand im Ausland wohnt oder nicht nur die deutsche Staatsangehörigkeit hat"
         },
         "accounts": {
           "title": "Konten und Rollen",
@@ -5125,8 +5128,8 @@
           "text": "Die Kasse gemeinsam zählen, die Zählung eintragen und die Kasse mit den Belegen übergeben. Danach die neue Kassenführung eintragen."
         },
         "contacts": {
-          "title": "Ansprechpersonen",
-          "text": "Wo Ausgeschiedene noch Ansprechperson des Vereins, eines Bereichs oder einer Gruppe sind, jemand anderen eintragen."
+          "title": "Ansprechpartner",
+          "text": "Wo Ausgeschiedene noch Ansprechpartner des Vereins, eines Bereichs oder einer Gruppe sind, jemand anderen eintragen."
         },
         "papers": {
           "title": "Briefkopf und Impressum",

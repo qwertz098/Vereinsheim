@@ -2,10 +2,10 @@
 `models.py` mirrors them (tests/test_basics.py checks both agree).
 
 - `guide_run`: a procedure under way or finished. `marks`: JSON, step -> {state, by, on} for what a person ticked or
-  skipped; what the data shows by itself is worked out on every read (steps.py). `groups`: JSON, the ids of the groups
-  handed over or taken on in this run. The first set-up exists once.
+  skipped; what the data shows by itself is worked out on every read (steps.py). `groups`: JSON, group id ->
+  {first, role, last, afterwards} of the groups handed over or taken on in this run. The first set-up exists once.
 - `guide_person`: the members a run is about, on the leaving or the joining side. A run is a working aid, no record:
-  a member deleted for good leaves it, and a run about nobody any more goes (admin.py, forget hook).
+  a member archived or deleted for good leaves it, and a run about a single coach goes with them (admin.py).
 """
 
 SQL = """
@@ -13,7 +13,7 @@ CREATE TABLE guide_run (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     kind TEXT NOT NULL CHECK (kind IN ('setup', 'coach_new', 'coach_change', 'board_change')),
     marks TEXT NOT NULL DEFAULT '{}',
-    groups TEXT NOT NULL DEFAULT '[]',
+    groups TEXT NOT NULL DEFAULT '{}',
     created_by TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,

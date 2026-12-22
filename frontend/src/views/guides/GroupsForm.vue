@@ -28,23 +28,40 @@ interface Choice {
   about: string;
 }
 const structure = ref<Structure | null>(null);
+const given = computed(() => new Map(props.guide.given.map((g) => [g.group_id, g])));
+// done in this run already: can be done again to correct the days
+function aboutGiven(g: Guide["given"][number]): string {
+  if (g.last_day && !g.first_day) return t("guides.groups.givenNobody", [formatDay(g.last_day, locale.value)]);
+  return t(g.last_day ? "guides.groups.given" : "guides.groups.assigned", [formatDay(g.first_day, locale.value)]);
+}
+function about(id: number, department: string): string {
+  const g = given.value.get(id);
+  return [department, g ? aboutGiven(g) : ""].filter(Boolean).join(", ");
+}
 const choices = computed<Choice[]>(() => {
   if (change.value) {
-    return props.guide.leads.map((g) => ({
+    const still = props.guide.leads.map((g) => ({
       group_id: g.group_id, name: g.name,
       about: [t(`members.roles.${g.role}`), g.until ? t("guides.groups.until", [formatDay(g.until, locale.value)]) : ""].filter(Boolean).join(", "),
     }));
+    return [...still, ...props.guide.given.map((g) => ({ group_id: g.group_id, name: g.name, about: aboutGiven(g) }))];
   }
   const s = structure.value;
   if (!s) return [];
-  return [...s.items.flatMap((d) => d.groups.map((g) => ({ group_id: g.id, name: g.name, about: d.name }))),
-    ...s.groups_without_department.map((g) => ({ group_id: g.id, name: g.name, about: "" }))];
+  return [...s.items.flatMap((d) => d.groups.map((g) => ({ group_id: g.id, name: g.name, about: about(g.id, d.name) }))),
+    ...s.groups_without_department.map((g) => ({ group_id: g.id, name: g.name, about: about(g.id, "") }))];
 });
 const picked = reactive<Record<number, Role>>({});
 const chosen = computed(() => choices.value.filter((c) => picked[c.group_id]).map((c) => ({ group_id: c.group_id, role: picked[c.group_id] as Role })));
 function toggle(id: number, on: boolean): void {
-  if (on) picked[id] = props.guide.leads.find((g) => g.group_id === id)?.role ?? "coach";
+  const before = given.value.get(id);
+  if (on) picked[id] = before?.role ?? props.guide.leads.find((g) => g.group_id === id)?.role ?? "coach";
   else delete picked[id];
+  if (!on || !before) return;
+  // to correct: starts from what was entered
+  if (before.last_day) form.last_day = before.last_day;
+  form.first_day = before.first_day ?? dayAfter(form.last_day);
+  form.afterwards = before.afterwards;
 }
 
 function dayAfter(iso: string): string {
@@ -53,10 +70,17 @@ function dayAfter(iso: string): string {
   d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
 }
-const form = reactive({ last_day: todayIso(), first_day: change.value ? dayAfter(todayIso()) : todayIso(), afterwards: "none", contact: true });
+const leftOn = computed(() => leaving.value?.left_on ?? "");
+const lastDay = leftOn.value && leftOn.value < todayIso() ? leftOn.value : todayIso();
+const form = reactive({ last_day: lastDay, first_day: change.value ? dayAfter(lastDay) : todayIso(), afterwards: "none", contact: true });
 // the one begins the day after the other ends, until somebody chooses another day
 watch(() => form.last_day, (day, before) => {
   if (day && form.first_day === dayAfter(before)) form.first_day = dayAfter(day);
+});
+// whoever leaves the club on that day is nothing in the group afterwards
+const stays = computed(() => !leftOn.value || form.last_day < leftOn.value);
+watch(stays, (on) => {
+  if (!on) form.afterwards = "none";
 });
 
 const warning = ref<string[]>([]);
@@ -94,8 +118,9 @@ onMounted(() => {
 <template>
   <form class="card stack" @submit.prevent="send()">
     <p v-if="saved" class="note ok" role="status">{{ t("guides.groups.saved") }}</p>
-    <p v-if="!choices.length" class="muted">{{ t(change ? "guides.groups.allGiven" : "guides.groups.none") }}</p>
-    <template v-else>
+    <p v-if="change && !guide.leads.length" class="muted">{{ t("guides.groups.allGiven") }}</p>
+    <p v-if="!choices.length && !change && structure" class="muted">{{ t("guides.groups.none") }}</p>
+    <template v-if="choices.length">
       <fieldset>
         <legend>{{ t(change ? "guides.groups.which" : "guides.groups.leads") }}</legend>
         <div v-for="c in choices" :key="c.group_id" class="choice">
@@ -112,7 +137,7 @@ onMounted(() => {
       <div class="fields">
         <label v-if="leaving" class="field"><span>{{ t("guides.groups.lastDay", [leaving.name]) }}</span><input v-model="form.last_day" type="date" required /></label>
         <label v-if="joining" class="field"><span>{{ t("guides.groups.firstDay", [joining.name]) }}</span><input v-model="form.first_day" type="date" required /></label>
-        <label v-if="leaving" class="field">
+        <label v-if="leaving && stays" class="field">
           <span>{{ t("guides.groups.then", [leaving.name]) }}</span>
           <select v-model="form.afterwards">
             <option value="none">{{ t("guides.groups.thenNone") }}</option>

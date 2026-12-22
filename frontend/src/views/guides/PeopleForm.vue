@@ -13,7 +13,7 @@ import type { MemberHit } from "../../types";
 import type { Kind, Person } from "./types";
 
 type Side = "leaving" | "joining";
-const props = defineProps<{ kind: Kind; submit: string; busy: boolean; leaving?: Person[]; joining?: Person[] }>();
+const props = defineProps<{ kind: Kind; submit: string; busy: boolean; leaving?: Person[]; joining?: Person[]; lockLeaving?: boolean }>();
 const emit = defineEmits<{ save: [people: Record<Side, number[]>]; cancel: [] }>();
 const { t } = useI18n();
 const chosen = reactive<Record<Side, Person[]>>({ leaving: [...(props.leaving ?? [])], joining: [...(props.joining ?? [])] });
@@ -54,7 +54,7 @@ const save = () => emit("save", { leaving: chosen.leaving.map((p) => p.member_id
         <ul v-if="chosen[side].length" class="people">
           <li v-for="p in chosen[side]" :key="p.member_id">
             <span>{{ p.name }}</span>
-            <button type="button" :aria-label="t('guides.people.remove', [p.name])" @click="chosen[side] = chosen[side].filter((x) => x !== p)">{{ t("common.remove") }}</button>
+            <button v-if="!(side === 'leaving' && lockLeaving)" type="button" :aria-label="t('guides.people.remove', [p.name])" @click="chosen[side] = chosen[side].filter((x) => x !== p)">{{ t("common.remove") }}</button>
           </li>
         </ul>
         <template v-if="many || !chosen[side].length">

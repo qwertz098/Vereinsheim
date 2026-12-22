@@ -53,12 +53,15 @@ const links = computed(() =>
 
 const load = async () => {
   guide.value = await api.get<Guide>(`/guides/${route.params.id}`);
+  // the open step goes into the address: it stays open when what is saved in it makes it done
+  if (route.name === "guide" && route.query.step !== key.value) await router.replace(at(key.value));
 };
 // what is done in a step's tools shows in the list at once
 let again: ReturnType<typeof setTimeout> | undefined;
 const stop = whenChanged((path) => {
   if (/\/(preview|lead-check|test|invite)$/.test(path)) return; // only looked at, nothing saved
-  dirty.value = false;
+  // only the form somebody just worked in was saved; what is typed in another one of the step is not
+  for (const el of dirty) if (!el.isConnected || !last || el.contains(last) || last.contains(el)) dirty.delete(el);
   clearTimeout(again);
   again = setTimeout(() => void run(load), 150);
 });
@@ -69,15 +72,26 @@ onBeforeUnmount(() => {
 
 // --- going on ---
 // typed into a tool and not saved: asked about before the step is left
-const dirty = ref(false);
+const dirty = new Set<Element>(); // the forms with it
+let last: Element | null = null; // the form last worked in
+const formOf = (el: Element) => el.closest("form, .card") ?? el;
+const touched = (event: Event) => (last = formOf(event.target as Element));
 const asking = shallowRef<(() => unknown) | null>(null); // what goes on once they agree
 let sure = false;
 function typed(event: Event): void {
   const el = event.target as HTMLInputElement;
-  if (el.type !== "search" && el.type !== "file" && !el.readOnly) dirty.value = true;
+  if (el.type !== "search" && el.type !== "file" && !el.readOnly) dirty.add(formOf(el));
 }
+/** Forms that went (closed, saved) no longer count. */
+function unsaved(): boolean {
+  for (const el of dirty) if (!el.isConnected) dirty.delete(el);
+  return dirty.size > 0;
+}
+const warn = (event: BeforeUnloadEvent) => unsaved() && event.preventDefault();
+window.addEventListener("beforeunload", warn);
+onBeforeUnmount(() => window.removeEventListener("beforeunload", warn));
 function guard(to: { fullPath: string }): boolean {
-  if (!dirty.value || sure) return true;
+  if (sure || !unsaved()) return true;
   asking.value = () => router.push(to.fullPath);
   return false;
 }
@@ -85,7 +99,7 @@ onBeforeRouteLeave((to) => {
   if (!guard(to)) return false;
   // on another page the administration shows the way back
   if (guide.value && !guide.value.finished_on && to.name !== "guides" && to.name !== "login")
-    keepGuide({ id: guide.value.id, step: key.value, title: title.value });
+    keepGuide({ id: guide.value.id, step: key.value, kind: guide.value.kind });
   return true;
 });
 onBeforeRouteUpdate(guard);
@@ -100,7 +114,7 @@ async function leaveAnyway(): Promise<void> {
   }
 }
 watch(key, async (_now, before) => {
-  dirty.value = false;
+  dirty.clear();
   asking.value = null;
   if (!before || !guide.value) return;
   await nextTick();
@@ -124,7 +138,7 @@ const mark = (state: "done" | "skipped" | "open", goOn = true): Promise<unknown>
   run(async () => {
     if (!step.value || !guide.value) return;
     const to = next.value;
-    if (goOn && dirty.value && !sure) {
+    if (goOn && !sure && unsaved()) {
       asking.value = () => mark(state); // first about what is not saved; the tick waits for it
       return;
     }
@@ -137,18 +151,20 @@ const finish = (finished: boolean) =>
     guide.value = await api.patch<Guide>(`/guides/${guide.value.id}`, { finished });
     if (finished) await router.push({ name: "guides" });
   });
-const savePeople = (people: { leaving: number[]; joining: number[] }) =>
-  run(async () => {
+const people = useAction(); // its own errors, shown in the form
+const savePeople = (sides: { leaving: number[]; joining: number[] }) =>
+  people.run(async () => {
     if (!guide.value) return;
-    guide.value = await api.put<Guide>(`/guides/${guide.value.id}/people`, people);
+    guide.value = await api.put<Guide>(`/guides/${guide.value.id}/people`, sides);
     editingPeople.value = false;
   });
-const peopleChange = computed(() => guide.value && !guide.value.finished_on && guide.value.kind !== "setup");
+const peopleChange = computed(() => guide.value && !guide.value.finished_on && guide.value.kind !== "setup" && !guide.value.people_fixed);
 
 onMounted(() => {
   keepGuide(null);
   void run(load);
 });
+watch(() => route.params.id, () => route.name === "guide" && void run(load));
 </script>
 
 <template>
@@ -157,15 +173,16 @@ onMounted(() => {
   <template v-if="guide">
     <div class="title-row">
       <h1>{{ title }}</h1>
-      <span class="muted num">{{ t("guides.progress", [guide.done, guide.steps_total]) }}</span>
+      <span class="muted num">{{ t("guides.progress", [guide.done ?? 0, guide.steps_total ?? 0]) }}</span>
     </div>
     <div v-if="guide.kind !== 'setup' && !editingPeople" class="about">
       <span>{{ peopleText(guide) || t("guides.people.nobody") }}</span>
       <button v-if="peopleChange" type="button" @click="editingPeople = true">{{ t("guides.people.change") }}</button>
     </div>
     <section v-if="editingPeople" class="card stack people-form">
-      <PeopleForm :kind="guide.kind" :leaving="guide.leaving" :joining="guide.joining" :submit="t('common.save')" :busy="busy" @save="savePeople" @cancel="editingPeople = false" />
-      <ErrorNote :error="error" />
+      <h2>{{ t("guides.people.change") }}</h2>
+      <PeopleForm :kind="guide.kind" :leaving="guide.leaving" :joining="guide.joining" :lock-leaving="guide.given.length > 0" :submit="t('common.save')" :busy="people.busy.value" @save="savePeople" @cancel="editingPeople = false" />
+      <ErrorNote :error="people.error.value" />
     </section>
     <p v-if="guide.finished_on" class="note ok finished">
       {{ t("guides.finishedOn", [formatDay(guide.finished_on, locale)]) }}
@@ -203,7 +220,7 @@ onMounted(() => {
               <RouterLink v-for="l in links" :key="l.text" class="button" :to="l.to">{{ t(l.text) }}</RouterLink>
             </div>
           </section>
-          <div v-if="usable && here?.tools" :key="`${guide.id}-${step.key}`" class="stack tools" @input="typed">
+          <div v-if="usable && here?.tools" :key="`${guide.id}-${step.key}`" class="stack tools" @input="typed" @pointerdown.capture="touched" @keydown.capture="touched">
             <component :is="tool.component" v-for="(tool, i) in here.tools" :key="i" v-bind="tool.props?.(guide)" />
           </div>
         </template>

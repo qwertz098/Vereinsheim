@@ -54,7 +54,7 @@
       "club": "Club",
       "communication": "Communication"
     },
-    "guides": "Guided steps"
+    "guides": "Procedures"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -4847,7 +4847,7 @@
     "finished": "Finished",
     "all": "All procedures",
     "startedBy": "since {0}, {1}",
-    "progress": "{0} of {1} done",
+    "progress": "{0} of {1} steps settled",
     "finishedOn": "Finished on {0}",
     "reopen": "Open again",
     "confirmDelete": "Delete this procedure? The ticks are lost; what was done in the steps stays.",
@@ -4888,7 +4888,7 @@
       "search": "Search members",
       "remove": "Take out {0}",
       "addNew": "Not a member yet: add",
-      "addNote": "Only the most important details; the rest can be added on the member’s page later.",
+      "addNote": "The person becomes an ordinary member at once, also if the procedure is not started after all. Fees and everything else are on the member’s page.",
       "addSave": "Create member",
       "change": "Change people",
       "nobody": "Nobody chosen yet"
@@ -4902,14 +4902,17 @@
       "lastDay": "Last day of {0}",
       "then": "Afterwards {0} is",
       "thenNone": "no longer in the group",
-      "contactOver": "{0} also becomes contact person of the groups where {1} is",
+      "contactOver": "{0} also becomes contact person or deputy where {1} is",
       "contactNew": "{0} becomes contact person of groups that have none",
       "assign": "Assign groups",
       "handOver": "Hand over groups",
       "saved": "Saved.",
-      "allGiven": "No group left to hand over.",
+      "given": "handed over, first day {0}",
+      "givenNobody": "given up on {0}, nobody has taken over yet",
+      "assigned": "assigned from {0}",
+      "allGiven": "No group left to hand over. To correct days, tick a group again.",
       "none": "There are no groups yet. Create them under Structure first.",
-      "nobody": "Nobody takes over yet: the groups are without this coach after the last day.",
+      "nobody": "Nobody takes over yet: the groups are without this coach after the last day. A successor can be added later under “Change people”.",
       "noProof": "No valid proof is on file for {0}, but it is needed for: {1}.",
       "anyway": "Assign anyway"
     },
@@ -4924,7 +4927,7 @@
       "skipped": "Skipped on {0} by {1}"
     },
     "stepOf": "Step {0} of {1}",
-    "notYours": "Your account may not do this step. Somebody with the right role can open this procedure and do it.",
+    "notYours": "Your account may not do this step. Somebody with the right role does it; once that is done, you can tick it here.",
     "back": "Back",
     "next": "Next",
     "later": "Do later",
@@ -4947,8 +4950,8 @@
     "links": {
       "leaving": "Page of the person leaving",
       "joining": "Page of the person starting",
-      "rates": "Payment rates",
-      "coachpayPeople": "Coaches’ payment details",
+      "rates": "Coach payments: rates",
+      "coachpayPeople": "Coach payments: allowances",
       "keys": "Keys",
       "inventory": "Inventory",
       "imprint": "Imprint and terms",
@@ -5022,7 +5025,7 @@
         },
         "proof": {
           "title": "Proof and licences",
-          "text": "Whoever trains minors usually needs a certificate of good conduct that somebody has seen; licences and first aid courses are entered here too.",
+          "text": "Whoever trains minors usually needs an extended police certificate that somebody has seen; licences and first aid courses are entered here too.",
           "points": "Only the fact that the certificate was seen is noted, never the certificate itself.\nWho has to see which certificate is agreed with the youth welfare office in Germany."
         },
         "groups": {
@@ -5052,7 +5055,7 @@
       "coach_change": {
         "proof": {
           "title": "Proof and licences",
-          "text": "Whoever takes over groups with minors usually needs a certificate of good conduct that somebody has seen. Better check before the change."
+          "text": "Whoever takes over groups with minors usually needs an extended police certificate that somebody has seen. Better check before the change."
         },
         "handover": {
           "title": "Hand over groups",
@@ -5070,7 +5073,7 @@
         "settle": {
           "title": "Settle hours",
           "text": "Settle the last hours of the leaving coach once the last training is entered.",
-          "points": "Check that all sessions are in the attendance lists.\nExpenses still open are paid too."
+          "points": "Check that all sessions are in the attendance lists.\nPay back open expenses at the same time."
         },
         "return": {
           "title": "Take back keys and equipment",
@@ -5103,7 +5106,7 @@
         "register": {
           "title": "Register of associations",
           "text": "In Germany every change of the board that represents the club (§ 26 BGB) must be registered. This happens outside the app.",
-          "points": "Registered by the new board members entitled to represent the club, in the number the statutes ask\nHave the signatures certified by a notary, who usually also sends the registration in\nEnclose a copy of the minutes\nMany registers want to hear of a re-election too\nThe transparency register usually takes the data over by itself; a notice of your own is needed for instance if somebody lives abroad or has a nationality other than German only"
+          "points": "Registered by the new board members entitled to represent the club, in the number the statutes ask\nHave the signatures publicly certified, usually by a notary, who often also sends the registration in\nEnclose a copy of the minutes\nMany registers want to hear of a re-election too\nThe transparency register usually takes the data over by itself; a notice of your own is needed for instance if somebody lives abroad or has a nationality other than German only"
         },
         "accounts": {
           "title": "Accounts and roles",
@@ -5143,7 +5146,7 @@
         "others": {
           "title": "Who else has to know",
           "text": "Outside the app usually these too:",
-          "points": "Sports federation and professional associations\nTown or municipality, owner of the hall\nTax office\nInsurances\nWebsite domain, social media and other online accounts\nMembers, sponsors and partners\nFolders, contracts and stamps of the club"
+          "points": "State sports federation and the governing bodies of your sports\nTown or municipality, owner of the hall\nTax office\nInsurances\nWebsite domain, social media and other online accounts\nMembers, sponsors and partners\nFolders, contracts and stamps of the club"
         }
       }
     }

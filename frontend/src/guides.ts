@@ -2,10 +2,13 @@
 // they return (GuideRun.vue) or close it. For this window only; the run itself is kept on the server.
 import { ref } from "vue";
 
+import { whenSignedOut } from "./api";
+import type { Kind } from "./views/guides/types";
+
 export interface OpenGuide {
   id: number;
   step: string;
-  title: string;
+  kind: Kind;
 }
 const KEY = "vh-guide";
 function stored(): OpenGuide | null {
@@ -25,3 +28,5 @@ export function keepGuide(guide: OpenGuide | null): void {
     // only lost on a reload
   }
 }
+// the next person at this window has nothing to do with it
+whenSignedOut(() => keepGuide(null));

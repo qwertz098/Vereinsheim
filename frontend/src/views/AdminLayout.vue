@@ -73,7 +73,7 @@ async function logout(): Promise<void> {
         <template v-else>{{ t("backup.overdue.ask") }}</template>
       </p>
       <p v-if="openGuide && route.name !== 'guide'" class="note way-back">
-        <RouterLink :to="{ name: 'guide', params: { id: openGuide.id }, query: { step: openGuide.step } }">{{ t("guides.wayBack", [openGuide.title]) }}</RouterLink>
+        <RouterLink :to="{ name: 'guide', params: { id: openGuide.id }, query: { step: openGuide.step } }">{{ t("guides.wayBack", [t(`guides.kinds.${openGuide.kind}.name`)]) }}</RouterLink>
         <button type="button" class="icon" :aria-label="t('guides.wayBackClose')" :title="t('guides.wayBackClose')" @click="keepGuide(null)"><WbIcon name="close" /></button>
       </p>
       <RouterView />

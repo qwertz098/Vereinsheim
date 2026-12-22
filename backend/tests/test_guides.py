@@ -190,6 +190,21 @@ def test_proof_step_says_no_more_than_the_lead_check_and_a_block_holds(club):
     club.post(f"/guides/{run['id']}/groups", **body)
 
 
+def test_a_contact_person_already_there_stays(club):
+    boss, kim = club.member("Boss"), club.member("Kim")
+    club.patch(f"/groups/{club.gym}", contact_member_id=boss)
+    run = club.post("/guides", kind="coach_new", joining=[kim])["id"]
+    club.post(f"/guides/{run}/groups", first_day=ahead(0), contact=True, groups=[{"group_id": club.gym}])
+    contacts = {g["id"]: g["contacts"] for g in club.get("/departments")["groups_without_department"]}
+    assert contacts[club.gym]["own_contact_member_id"] == boss
+
+
+def test_groups_led_before_do_not_count_for_a_new_coach(club):
+    kim = club.member("Kim", (club.gym, "helper"))
+    run = club.post("/guides", kind="coach_new", joining=[kim])
+    assert step(run, "groups")["state"] == "open" and "Gym" in step(run, "groups")["detail"]
+
+
 # --- a change of coach -----------------------------------------------------------------------------------------------
 
 def test_handover_moves_lead_contact_and_link(club):
@@ -228,8 +243,66 @@ def test_handover_to_nobody_yet_then_a_successor(club):
     run = club._ok(club.http.put(f"{API}/guides/{run['id']}/people", json={"leaving": [old]}))
     club.post(f"/guides/{run['id']}/groups", groups=[{"group_id": club.gym}], last_day=ahead(0))
     assert club.spans(old, club.gym) == [("coach", ahead(-100), ahead(0))]
-    r = club.http.put(f"{API}/guides/{run['id']}/people", json={"leaving": [old], "joining": [new]})
-    assert r.json()["code"] == "guide_people_fixed"
+    people = f"{API}/guides/{run['id']}/people"
+    # the leaving person stays; the successor can still be added and gets the groups given up in this run
+    assert club.http.put(people, json={"leaving": [new]}).json()["code"] == "guide_people_fixed"
+    run = club._ok(club.http.put(people, json={"leaving": [old], "joining": [new]}))
+    assert not run["people_fixed"] and step(run, "handover")["state"] == "open" and step(run, "link")
+    assert [(x["name"], x["last_day"], x["first_day"]) for x in run["given"]] == [("Gym", ahead(0), None)]
+    run = club.post(f"/guides/{run['id']}/groups", groups=[{"group_id": club.gym}], last_day=ahead(0),
+                    first_day=ahead(3))
+    assert club.spans(new, club.gym) == [("coach", ahead(3), None)] and step(run, "handover")["state"] == "done"
+    assert run["people_fixed"]
+    assert club.http.put(people, json={"leaving": [old]}).json()["code"] == "guide_people_fixed"
+
+
+def test_days_of_a_handover_are_corrected_in_the_run(club):
+    old, new = club.member("Olga", (club.gym, "coach")), club.member("Nils", (club.gym, "participant"))
+    run = club.post("/guides", kind="coach_change", leaving=[old], joining=[new])["id"]
+    for last, first, afterwards in ((5, 6, "participant"), (9, 12, "helper"), (3, 4, "none")):
+        club.post(f"/guides/{run}/groups", groups=[{"group_id": club.gym}], last_day=ahead(last),
+                  first_day=ahead(first), afterwards=afterwards)
+        then = [] if afterwards == "none" else [(afterwards, ahead(last + 1), None)]
+        assert club.spans(old, club.gym) == [("coach", ahead(-100), ahead(last)), *then]
+        assert club.spans(new, club.gym) == [("participant", ahead(-100), ahead(first - 1)),
+                                             ("coach", ahead(first), None)]
+        assert step(club.get(f"/guides/{run}"), "handover")["state"] == "done"
+
+
+def test_handover_moves_a_planned_end_and_keeps_a_planned_time_as_participant(club):
+    old = club.post("/members", first_name="Olga", last_name="Test", joined_on=ahead(-400), groups=[
+        {"group_id": club.gym, "role": "coach", "since": ahead(-50), "until": ahead(5)},
+        {"group_id": club.gym, "role": "participant", "since": ahead(6)}])["id"]
+    run = club.post("/guides", kind="coach_change", leaving=[old])["id"]
+    club.post(f"/guides/{run}/groups", groups=[{"group_id": club.gym}], last_day=ahead(9))
+    assert club.spans(old, club.gym) == [("coach", ahead(-50), ahead(9)), ("participant", ahead(10), None)]
+
+
+def test_a_group_is_handed_over_in_one_run_only(club):
+    old, a, b = club.member("Olga", (club.gym, "coach"), (club.dance, "coach")), club.member("A"), club.member("B")
+    one, two = (club.post("/guides", kind="coach_change", leaving=[old], joining=[x])["id"] for x in (a, b))
+    body = {"groups": [{"group_id": club.gym}], "last_day": ahead(5), "first_day": ahead(6)}
+    club.post(f"/guides/{one}/groups", **body)
+    assert [x["name"] for x in club.get(f"/guides/{two}")["leads"]] == ["Dance"]
+    assert club.refused("POST", f"/guides/{two}/groups", **body) == "guide_given_elsewhere"
+
+
+def test_nobody_leads_or_joins_after_leaving_the_club(club):
+    old = club.member("Olga", (club.gym, "coach"), left_on=ahead(10))
+    new = club.member("Nils", left_on=ahead(20))
+    run = club.post("/guides", kind="coach_change", leaving=[old], joining=[new])
+    assert run["leaving"][0]["left_on"] == ahead(10)
+    url, groups = f"/guides/{run['id']}/groups", [{"group_id": club.gym}]
+    for days in ({"last_day": ahead(11), "first_day": ahead(12)}, {"last_day": ahead(5), "first_day": ahead(21)},
+                 {"last_day": ahead(10), "first_day": ahead(11), "afterwards": "participant"}):
+        assert club.refused("POST", url, groups=groups, **days) == "guide_member_until"
+
+
+def test_somebody_changing_sides_must_be_a_member(club):
+    gone = club.member("Gone", left_on=ahead(-1))
+    run = club.post("/guides", kind="board_change", leaving=[gone])["id"]
+    r = club.http.put(f"{API}/guides/{run}/people", json={"joining": [gone]})
+    assert r.json()["code"] == "guide_not_member"
 
 
 def test_handover_checks(club):
@@ -276,6 +349,20 @@ def test_keys_still_out_keep_the_step_open(club):
     assert step(club.get(f"/guides/{run}"), "return")["state"] == "done"
 
 
+def test_details_only_for_who_may_see_them_but_everybody_ticks(club):
+    """The membership role runs the change and ticks what others did, without reading keys or payments."""
+    club.on("facilities", "coachpay")
+    old = club.member("Olga", (club.gym, "coach"))
+    key = club.post("/facilities/keys", number="K 7", doors="Hall")["id"]
+    club.post(f"/facilities/keys/{key}/issue", member_id=old, signature=SIGNATURE)
+    run = club.post("/guides", kind="coach_change", leaving=[old])["id"]
+    _, other = _account(club.http, "members", ["members"])
+    back = step(other.get(f"{API}/guides/{run}").json(), "return")
+    assert (back["may"], back["detail"], back["state"]) == (False, "", "open")
+    r = other.patch(f"{API}/guides/{run}/steps/return", json={"state": "done"})
+    assert step(r.json(), "return")["state"] == "done"
+
+
 # --- a change of the board -------------------------------------------------------------------------------------------
 
 def test_board_change_follows_offices_and_contacts(club):
@@ -310,8 +397,16 @@ def test_deleted_members_leave_the_runs(club):
     assert [(x["id"], x["leaving"], x["joining"]) for x in items] == [(board, [], [])]
 
 
+def test_archived_members_leave_the_runs(club):
+    a, b = club.member("A", left_on=ahead(-5)), club.member("B")
+    board = club.post("/guides", kind="board_change", leaving=[a], joining=[b])["id"]
+    club.post(f"/members/{a}/archive")
+    run = club.get(f"/guides/{board}")
+    assert run["leaving"] == [] and [x["name"] for x in run["joining"]] == ["B Test"]
+
+
 def test_old_runs_go_but_not_the_setup(club):
-    club.post("/guides", kind="setup")
+    setup = club.post("/guides", kind="setup")["id"]
     idle, finished, fresh = (club.post("/guides", kind="board_change")["id"] for _ in range(3))
     with db.session(write=True) as s:
         for r in s.query(GuideRun):
@@ -320,4 +415,4 @@ def test_old_runs_go_but_not_the_setup(club):
         s.get(GuideRun, fresh).updated_at = today().isoformat()
         s.flush()
         daily(s, 10, date.fromisoformat(ahead(0)))
-        assert idle and {r.id for r in s.query(GuideRun)} == {1, fresh}
+        assert idle and {r.id for r in s.query(GuideRun)} == {setup, fresh}

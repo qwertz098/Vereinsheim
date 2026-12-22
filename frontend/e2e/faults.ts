@@ -18,9 +18,9 @@ export function faults(page: Page): Promise<string[]> {
     const shown = (e: Element) => e.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true }) && !floats(e) && !clipped(e);
     // what is left of a box after the scrolling and cutting elements around it
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page
-    const cut = (r: DOMRect, e: Element): Box => {
+    const cut = (r: DOMRect, from: Element | null): Box => {
       const box = { l: r.left, t: r.top, r: r.right, b: r.bottom };
-      for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+      for (let p = from; p && p !== document.body; p = p.parentElement) {
         if (getComputedStyle(p).overflow === "visible") continue;
         const q = p.getBoundingClientRect();
         box.l = Math.max(box.l, q.left);
@@ -35,7 +35,7 @@ export function faults(page: Page): Promise<string[]> {
       if (!shown(e)) continue;
       const inline = getComputedStyle(e).display === "inline";
       for (const r of inline ? e.getClientRects() : [e.getBoundingClientRect()]) {
-        items.push({ e, box: cut(r, e), text: `<${e.localName}> ${(e.textContent || e.getAttribute("aria-label") || "").trim().slice(0, 40)}` });
+        items.push({ e, box: cut(r, e.parentElement), text: `<${e.localName}> ${(e.textContent || e.getAttribute("aria-label") || "").trim().slice(0, 40)}` });
       }
     }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

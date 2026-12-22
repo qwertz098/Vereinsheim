@@ -31,6 +31,7 @@ KEEP_IDLE = 2 * 365  # days without a change after which one about people goes t
 class PersonOut(Out):
     member_id: int
     name: str
+    left_on: date | None  # last day in the club, once known
 
 
 class StepOut(Out):
@@ -52,13 +53,22 @@ class GroupLead(Out):
     until: date | None
 
 
+class GroupGiven(Out):
+    group_id: int
+    name: str
+    role: str  # of the one who takes over or is new
+    first_day: date | None
+    last_day: date | None
+    afterwards: str
+
+
 class RunRow(Out):
     id: int
     kind: str
     leaving: list[PersonOut]
     joining: list[PersonOut]
-    done: int
-    steps_total: int
+    done: int | None  # done or skipped; not worked out for finished runs in the list
+    steps_total: int | None
     created_by: str
     created_on: date
     finished_on: date | None
@@ -67,6 +77,8 @@ class RunRow(Out):
 class RunOut(RunRow):
     steps: list[StepOut]
     leads: list[GroupLead]  # a change of coach: the groups the leaving person can still hand over
+    given: list[GroupGiven]  # groups assigned or handed over in this run: the days can be corrected
+    people_fixed: bool  # groups were assigned to them: only a missing successor can still be added
 
 
 class Guides(Out):
@@ -93,23 +105,25 @@ def _steps(case: steps.Case) -> list[StepOut]:
     marks: dict[str, dict[str, Any]] = json.loads(case.run.marks)
     out = []
     for step in steps.of(case):
+        may = steps.may(case.ctx, step)  # what the data says is only for those who may see that data
         fact = step.check(case) if step.check else steps.Fact()
         mark = marks.get(step.key)
         state = mark["state"] if mark else "done" if fact.done else "waiting" if fact.waiting else "open"
-        out.append(StepOut(key=step.key, state=state, auto=not mark and fact.done, detail=fact.detail,
-                           by=mark["by"] if mark else "", on=parse(mark["on"]) if mark else None,
-                           may=steps.may(case.ctx, step), right=step.right))
+        out.append(StepOut(key=step.key, state=state, auto=not mark and fact.done, detail=fact.detail if may else "",
+                           by=mark["by"] if mark else "", on=parse(mark["on"]) if mark else None, may=may,
+                           right=step.right))
     return out
 
 
 def _people(members: list[Member]) -> list[PersonOut]:
-    return [PersonOut(member_id=m.id, name=steps.name_of(m)) for m in members]
+    return [PersonOut(member_id=m.id, name=steps.name_of(m), left_on=parse(m.left_on)) for m in members]
 
 
-def _row(case: steps.Case, found: list[StepOut]) -> dict[str, Any]:
+def _row(case: steps.Case, found: list[StepOut] | None) -> dict[str, Any]:
     r = case.run
     return {"id": r.id, "kind": r.kind, "leaving": _people(case.leaving), "joining": _people(case.joining),
-            "done": sum(x.state in ("done", "skipped") for x in found), "steps_total": len(found),
+            "done": sum(x.state in ("done", "skipped") for x in found) if found is not None else None,
+            "steps_total": len(found) if found is not None else None,
             "created_by": r.created_by, "created_on": parse(r.created_at[:10]), "finished_on": parse(r.finished_on)}
 
 
@@ -118,11 +132,21 @@ def _out(ctx: Context, r: GuideRun) -> RunOut:
     found = _steps(case)
     leads = []
     if r.kind == "coach_change":
+        taken = {*case.groups, *(g for m in case.leaving for g in _elsewhere(ctx.session, r, m.id))}
         leads = [GroupLead(group_id=row.group_id, name=name, role=row.role, since=date.fromisoformat(row.since),
                            until=parse(row.until))
                  for m in case.leaving for row, name in steps.lead_rows(ctx.session, m.id, today().isoformat())
-                 if row.group_id not in case.groups]
-    return RunOut(**_row(case, found), steps=found, leads=leads)
+                 if row.group_id not in taken]
+    names = ctx.session.execute(select(SportGroup.id, SportGroup.name).where(SportGroup.id.in_(case.groups))
+                                .order_by(SportGroup.sort, SportGroup.name.collate("vh_fold"))).all()
+    given = [GroupGiven(group_id=gid, name=name, role=g["role"], first_day=parse(g["first"] or None),
+                        last_day=parse(g["last"] or None), afterwards=g["afterwards"])
+             for gid, name in names for g in [case.groups[gid]]]
+    return RunOut(**_row(case, found), steps=found, leads=leads, given=given, people_fixed=_fixed(case))
+
+
+def _fixed(case: steps.Case) -> bool:
+    return any(g["first"] for g in case.groups.values())
 
 
 def _who(ctx: Context) -> str:
@@ -140,7 +164,7 @@ def guide_list(ctx: Context, _: Empty) -> Guides:
     for r in rows:
         if _allowed(ctx, r.kind):
             case = steps.case_of(ctx, r)
-            items.append(RunRow(**_row(case, _steps(case))))
+            items.append(RunRow(**_row(case, None if r.finished_on else _steps(case))))
     return Guides(kinds=[k for k in KINDS if _allowed(ctx, k)], items=items)
 
 
@@ -169,9 +193,11 @@ def _set_people(s: Session, r: GuideRun, p: PeopleIn) -> None:
         leaving = []
     if r.kind == "setup":
         leaving = joining = []
-    before = set(s.scalars(select(GuidePerson.member_id).where(GuidePerson.run_id == r.id)))
+    before = {side: set(s.scalars(select(GuidePerson.member_id).where(GuidePerson.run_id == r.id,
+                                                                     GuidePerson.side == side)))
+              for side in ("leaving", "joining")}
     day = today().isoformat()
-    for mid in {*leaving, *joining} - before:
+    for mid in {*leaving} - before["leaving"] | {*joining} - before["joining"]:
         m = s.get(Member, mid)
         if m is None:
             raise CommandError("unknown_member", 400, mid)
@@ -212,12 +238,14 @@ class PeopleUpdate(PeopleIn):
     id: int
 
 
-@command("guide_people", "Change who a run is about (a successor found later, one more board member). Not for coaches "
-         "once groups were assigned in the run.", input=PeopleUpdate, output=RunOut, method="PUT",
+@command("guide_people", "Change who a run is about (a successor found later, one more board member). Coaches stay "
+         "once groups were assigned to them in the run; a successor can still be added.",
+         input=PeopleUpdate, output=RunOut, method="PUT",
          path="/guides/{id}/people", tag=TAG)
 def guide_people(ctx: Context, p: PeopleUpdate) -> RunOut:
     r = _run(ctx, p.id, open_only=True)
-    if r.kind.startswith("coach_") and json.loads(r.groups):
+    case = steps.case_of(ctx, r)
+    if _fixed(case) or (case.groups and [m.id for m in case.leaving] != p.leaving):
         raise CommandError("guide_people_fixed", 409)
     _set_people(ctx.session, r, p)
     r.updated_at = utcnow()
@@ -230,7 +258,9 @@ class StepIn(In):
     state: Literal["open", "done", "skipped"]  # open: take the tick back (what the data shows stays)
 
 
-@command("guide_step", "Tick a step as done, skip it, or open it again.", input=StepIn, output=RunOut, method="PATCH",
+@command("guide_step", "Tick a step as done, skip it, or open it again. Whoever may open the run may tick every "
+         "step, also one somebody else does; what the tick says changes nothing else.",
+         input=StepIn, output=RunOut, method="PATCH",
          path="/guides/{id}/steps/{step}", tag=TAG)
 def guide_step(ctx: Context, p: StepIn) -> RunOut:
     r = _run(ctx, p.id, open_only=True)
@@ -277,35 +307,44 @@ class GroupsIn(In):
     first_day: Day | None = None  # of the one who takes over or is new
     last_day: Day | None = None  # of the one who hands over
     afterwards: Literal["none", "participant", "helper"] = "none"  # what the leaving person is in the groups afterwards
-    contact: bool = False  # the new person becomes the groups' contact (a handover: only where the other one was)
+    contact: bool = False  # the new person becomes the groups' contact (where the other one was, or nobody is)
 
 
 Rows = list[dict[str, Any]]
+Given = dict[str, Any]  # what this run did with a group before: first, role, last, afterwards (guide_run.groups)
 
 
 def _given(row: MemberGroup, **changes: Any) -> dict[str, Any]:
     return {"id": row.id, "group_id": row.group_id, "role": row.role, "since": row.since, "until": row.until, **changes}
 
 
-def _day_before(day: str, days: int = 1) -> str:
-    return (date.fromisoformat(day) - timedelta(days=days)).isoformat()
+def _shift(day: str, days: int) -> str:
+    return (date.fromisoformat(day) + timedelta(days=days)).isoformat()
 
 
-def taken_on(rows: list[MemberGroup], group_id: int, role: str, first: str) -> Rows:
+def taken_on(rows: Rows, group_id: int, role: str, first: str, before: Given | None = None) -> Rows:
     """The memberships of a person who leads a group from `first` on: a participant's (or other role's) time there ends
-    the day before; one that begins on that day or later becomes this one."""
+    the day before; one that begins on that day or later becomes this one. `before`: assigned in this run already, the
+    day or role is corrected."""
+    if before and before["first"]:
+        entered = (group_id, before["first"], before["role"])
+        mine = [r for r in rows if (r["group_id"], r["since"], r["role"]) == entered]
+        if mine:
+            cut = _shift(before["first"], -1)
+            rows = [{**r, "until": None} if r["group_id"] == group_id and r["until"] == cut else r
+                    for r in rows if r not in mine]
     out: Rows = []
     covered = False
-    for row in sorted(rows, key=lambda x: x.since):
-        if row.group_id != group_id or (row.until is not None and row.until < first):
-            out.append(_given(row))
-        elif row.since < first and row.role == role:
-            out.append(_given(row, until=None))  # leads it already, now without an end
+    for row in sorted(rows, key=lambda x: x["since"]):
+        if row["group_id"] != group_id or (row["until"] is not None and row["until"] < first):
+            out.append(row)
+        elif row["since"] < first and row["role"] == role:
+            out.append({**row, "until": None})  # leads it already, now without an end
             covered = True
-        elif row.since < first:
-            out.append(_given(row, until=_day_before(first)))
+        elif row["since"] < first:
+            out.append({**row, "until": _shift(first, -1)})
         elif not covered:
-            out.append(_given(row, role=role, since=first, until=None))
+            out.append({**row, "role": role, "since": first, "until": None})
             covered = True
         # else: a later time in the group, now part of this one
     if not covered:
@@ -313,18 +352,25 @@ def taken_on(rows: list[MemberGroup], group_id: int, role: str, first: str) -> R
     return out
 
 
-def handed_over(rows: list[MemberGroup], group_id: int, last: str, then: str) -> Rows:
-    """The memberships of a person whose lead of a group ends on `last`, and who is `then` something else there."""
+def handed_over(rows: Rows, lead: dict[str, Any], last: str, afterwards: str, before: Given | None = None) -> Rows:
+    """The memberships of a person whose lead of a group (`lead`, one of `rows`) ends on `last`, and who is `afterwards`
+    something else there. Later leads of the group go; a time as participant planned for later stays, after the last
+    day. `before`: handed over in this run already, the days are corrected."""
+    group_id, next_day = lead["group_id"], _shift(last, 1)
     out: Rows = []
-    for row in sorted(rows, key=lambda x: x.since):
-        if row.group_id != group_id or (row.until is not None and row.until <= last):
-            out.append(_given(row))
-        elif row.since <= last:
-            out.append(_given(row, until=last))
-        # else: begins only after the last day, dropped
-    if then != "none":
-        out.append({"group_id": group_id, "role": then, "since": _day_before(last, -1), "until": None})
-    return out
+    later: Rows = []
+    for row in sorted(rows, key=lambda x: x["since"]):
+        if row["group_id"] != group_id or row["since"] < lead["since"]:
+            out.append(row)
+        elif row is lead:
+            out.append({**row, "until": last})
+        elif before and row["since"] == _shift(before["last"], 1) and row["role"] == before["afterwards"]:
+            continue  # what this run entered before
+        elif row["role"] not in steps.LEAD_ROLES and (row["until"] is None or row["until"] >= next_day):
+            later.append({**row, "since": max(row["since"], next_day)})
+    if afterwards != "none":
+        later = [{"group_id": group_id, "role": afterwards, "since": next_day, "until": None}]
+    return out + later
 
 
 def _save(ctx: Context, m: Member, rows: Rows) -> None:
@@ -333,9 +379,10 @@ def _save(ctx: Context, m: Member, rows: Rows) -> None:
 
 
 @command("guide_groups", "Assign the groups in one go. A new coach: they lead `groups` from `first_day` on. A change "
-         "of coach: the leaving person leads them until `last_day` (`then`: none, participant or helper of the group), "
-         "the joining one from `first_day` on; without a successor only the lead ends. `contact`: the new person "
-         "becomes contact person of the groups at once (a handover: where the leaving one was contact or deputy).",
+         "of coach: the leaving person leads them until `last_day` (`afterwards`: none, participant or helper of the "
+         "group), the joining one from `first_day` on; without a successor only the lead ends. `contact`: the new "
+         "person becomes contact person of the groups at once (a handover: where the leaving one was contact or "
+         "deputy; else: where a group has none). Again for a group of the same run: corrects the days.",
          input=GroupsIn, output=RunOut, method="POST", path="/guides/{id}/groups", tag=TAG)
 def guide_groups(ctx: Context, p: GroupsIn) -> RunOut:
     s = ctx.session
@@ -350,33 +397,61 @@ def guide_groups(ctx: Context, p: GroupsIn) -> RunOut:
     first, last = (d.isoformat() if d else "" for d in (p.first_day, p.last_day))
     if new and first < new.joined_on:
         raise CommandError("guide_first_day_early", 400, steps.name_of(new), shown(new.joined_on, ctx.lang))
-    led = {row.group_id: (row, name) for row, name in reversed(
-        steps.lead_rows(s, old.id, today().isoformat()))} if old else {}
+    for m, day in ((new, first), (old, last if p.afterwards == "none" else _shift(last, 1) if last else "")):
+        if m and m.left_on and day > m.left_on:
+            raise CommandError("guide_member_until", 400, steps.name_of(m), shown(m.left_on, ctx.lang))
+    given = dict(case.groups)
     for g in {x.group_id: x for x in p.groups}.values():
         group = s.get(SportGroup, g.group_id)
         if group is None:
             raise CommandError("unknown_group", 400, g.group_id)
+        before = given.get(g.group_id)
         if old:
-            if g.group_id not in led:
-                raise CommandError("guide_not_led", 409, steps.name_of(old), group.name)
-            if last < led[g.group_id][0].since:
+            rows = [_given(x) for x in old.groups]
+            lead = _lead(ctx, r, old, group, rows, before)
+            if last < lead["since"]:
                 raise CommandError("guide_last_day_early", 400, steps.name_of(old), group.name,
-                                   shown(led[g.group_id][0].since, ctx.lang))
-            _save(ctx, old, handed_over(old.groups, g.group_id, last, p.afterwards))
+                                   shown(lead["since"], ctx.lang))
+            _save(ctx, old, handed_over(rows, lead, last, p.afterwards, before))
         if new:
-            _save(ctx, new, taken_on(new.groups, g.group_id, g.role, first))
+            _save(ctx, new, taken_on([_given(x) for x in new.groups], g.group_id, g.role, first, before))
             if p.contact:
                 _name_contact(ctx, group, old, new)
-    r.groups = json.dumps(sorted({*case.groups, *(x.group_id for x in p.groups)}))
-    r.updated_at = utcnow()
+        given[g.group_id] = {"first": first if new else "", "role": g.role, "last": last if old else "",
+                             "afterwards": p.afterwards}
+    r.groups, r.updated_at = json.dumps(given), utcnow()
     return _out(ctx, r)
 
 
+def _elsewhere(s: Session, r: GuideRun, member_id: int) -> set[int]:
+    """The groups a person hands over in other runs under way."""
+    others = s.scalars(select(GuideRun.groups).join(GuidePerson).where(
+        GuidePerson.member_id == member_id, GuidePerson.side == "leaving", GuideRun.id != r.id,
+        GuideRun.kind == "coach_change", GuideRun.finished_on.is_(None)))
+    return {int(g) for groups in others for g in json.loads(groups)}
+
+
+def _lead(ctx: Context, r: GuideRun, old: Member, group: SportGroup, rows: Rows,
+          before: Given | None) -> dict[str, Any]:
+    """The row of `rows` with the lead that is handed over: the current or next one, or the one this run ended."""
+    leads = sorted((x for x in rows if x["group_id"] == group.id and x["role"] in steps.LEAD_ROLES),
+                   key=lambda x: x["since"])
+    day = today().isoformat()
+    for row in leads:
+        if row["until"] == before["last"] if before else row["until"] is None or row["until"] >= day:
+            if not before and group.id in _elsewhere(ctx.session, r, old.id):
+                raise CommandError("guide_given_elsewhere", 409, group.name)
+            return row
+    raise CommandError("guide_not_led", 409, steps.name_of(old), group.name)
+
+
 def _name_contact(ctx: Context, group: SportGroup, old: Member | None, new: Member) -> None:
-    """Contact person of the group: in place of the leaving one (as contact or deputy), or for a new coach."""
+    """Contact person of the group: in place of the leaving one (as contact or deputy), or where a new
+    coach's group has none."""
     change: dict[str, int | None] = {}
     if old is None:
-        change["contact_member_id"] = new.id
+        if group.contact_member_id is None:
+            change["contact_member_id"] = new.id
     else:
         for role in ("contact_member_id", "deputy_member_id"):
             if getattr(group, role) == old.id:
@@ -392,9 +467,11 @@ def _name_contact(ctx: Context, group: SportGroup, old: Member | None, new: Memb
 
 # --- forgetting ------------------------------------------------------------------------------------------------------
 
+@archive.on_archive
 @archive.on_forget
 def forget_member(s: Session, member_id: int) -> None:
-    """A member deleted for good leaves the runs; one that has lost whom it was about goes."""
+    """A member archived or deleted for good leaves the runs. One about a single coach goes with them; a change of the
+    board stays, its other steps are about the club."""
     of_member = select(GuidePerson.run_id).where(GuidePerson.member_id == member_id)
     s.execute(delete(GuideRun).where(GuideRun.id.in_(of_member), GuideRun.kind == "coach_new"))
     s.execute(delete(GuideRun).where(GuideRun.id.in_(of_member.where(GuidePerson.side == "leaving")),
