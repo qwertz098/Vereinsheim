@@ -18,6 +18,8 @@ export interface ClubLook {
   timezone: string;
   public_url: string;
   demo?: boolean;
+  /** the club has a members' area (/my, module "memberarea"): public pages link to it */
+  member_area?: boolean;
   /** the club's currency (ISO 4217) and its digits: amounts from the server are integers in that unit */
   currency: string;
   minor_units: number;
@@ -39,6 +41,7 @@ export const look = reactive<ClubLook>({
   timezone: "Europe/Berlin",
   public_url: "",
   demo: false,
+  member_area: false,
   currency: "EUR",
   minor_units: 2,
   sepa: true,

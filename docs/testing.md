@@ -1339,3 +1339,39 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | After the merge: long names over the statistics' bars, wide headings, the menu's page 1 px too wide at 1100 px (found only by the full run, whose other tests leave long names behind) | `frontend/e2e/layout.spec.ts` "every page and tab …" makes such names itself and looks at 1100 px too |
 | A choice field did not open again on a second click; an error above a long form was out of sight on the phone (training plan) | `frontend/src/components/fields.test.ts` |
 | The settings of training and competitions listed internal names (warmup, league) | `frontend/src/nameList.test.ts` |
+
+### Members' area (2026-12-22)
+
+Backend tests in `test_memberarea.py` (pure rules at the top, then through the API as a browser), rights, module switch and public site in `test_registry.py`, the demo's sign-in in `test_demo.py`, browser tests in `frontend/e2e/memberarea.spec.ts` (phone and desktop, both address forms).
+
+| What must hold | Test |
+|---|---|
+| Nobody sees anybody but themselves and their children under 18; other ids answer like missing ones | `test_the_personal_link_opens_the_own_data_again_and_again`, `test_the_family_payer_sees_the_children_but_no_grown_up`, `test_a_parent_who_is_no_member_sees_all_their_children` |
+| Access ends by itself: 18th birthday, contact taken out, leaving, archiving, deleting | `test_at_18_the_parents_access_ends_by_itself`, `test_a_contact_taken_out_loses_the_child`, `test_leaving_archiving_and_deleting_end_the_access` |
+| New link, blocking and a way switched off end what is signed in | `test_a_new_link_stops_the_old_one_and_signs_its_devices_out`, `test_a_blocked_access_stays_shut_until_the_club_opens_it`, `test_the_club_chooses_link_or_login_or_both` |
+| No token in the database; the same answer for unknown addresses; a mailbox is not flooded | `test_a_sign_in_link_by_email_replaces_a_forgotten_password`, `test_a_mailbox_cannot_be_flooded` |
+| Guessing links and passwords is slowed down | `test_guessed_links_are_slowed_down`, `test_wrong_passwords_lock_the_login_for_a_while` |
+| The two sign-ins open nothing of each other; changes need the header | `test_a_member_is_no_administrator_and_an_administrator_no_member`, `test_changes_need_the_web_apps_header` |
+
+### Review of the members' area (Fable, 2026-12-22)
+
+In `test_memberarea.py`, named after the finding. 20 and 22-33 (privacy notice, wording, phone keyboards, comments) are texts and markup; the notice is checked by `test_privacy.py`, the pages by `frontend/e2e/memberarea.spec.ts`.
+
+| Finding | Test |
+|---|---|
+| 1, 11. A block or password was lost with the first child's contact row | `test_review_1_a_parents_account_outlives_the_first_child` |
+| 2, 16. A second account of the same person survived a block | `test_review_2_a_guardian_who_becomes_a_member_keeps_one_account`, `test_review_2_accounts_tied_together_later_are_blocked_and_joined_together` |
+| 3. A new link left the password and sessions of the old one's holder | `test_review_3_a_new_link_ends_everything_the_old_one_opened` |
+| 4. The account followed the contact row to another person, or vanished when contacts were written anew | `test_review_4_*` |
+| 5. The father's name in the family was enough to be the parent | `test_review_5_*` |
+| 6. Parents read each other's phone and e-mail | `test_review_6_parents_do_not_read_each_others_phone_and_address` |
+| 7, 8. Guesses per IPv6 address; strangers locked members out | `test_review_7_an_ipv6_network_counts_as_one_guesser`, `test_review_8_a_stranger_does_not_lock_the_member_out` |
+| 9. Links by e-mail without a daily limit | `test_review_9_links_per_day_and_people_per_mailbox` |
+| 10. A link that works once stayed signed in for 90 days | `test_review_10_a_link_that_works_once_stays_only_when_asked` |
+| 12. Looking up sign-in names; "Jörg" and "JÖRG" | `test_review_12_sign_in_names_compare_without_case_and_are_not_looked_up` |
+| 13. The list asked the database per person | `test_review_13_the_list_asks_a_fixed_number_of_questions` |
+| 14, 15. The address of a later child; the invitation's words for both | `test_review_14_and_15_the_address_of_any_child_and_the_words_for_both` |
+| 17, 18. The reason for being signed out; the link by e-mail | browser "a sign-in that ended says why, and asking for a link by e-mail gives the same answer for every address" |
+| 19. The earlier person's sign-in stayed alive | `test_review_19_signing_in_as_another_ends_the_first` |
+| 21. Accounts with nothing to show stayed for ever | `test_review_21_accounts_with_nothing_to_show_go_after_a_while` |
+| 34. Deleting, expired links, attachments | `test_review_34_*` |

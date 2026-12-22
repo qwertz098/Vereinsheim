@@ -6,6 +6,8 @@ Every command route checks the command's `access` before its input is even read:
   (VH_ADMIN_NETS: LAN, WireGuard), else the route does not exist for it (404). Then a session cookie or an API
   token (`Authorization: Bearer vh_…`). With the cookie, changing requests need the header `X-Vereinsheim: 1`,
   which another site cannot send (CSRF).
+- `member`: the cookie of the members' area (`memberarea/access.py`), a cookie of its own that opens nothing of the
+  administration; changing requests need the header `X-Vereinsheim: 1` as above.
 - `public` and `link`: nothing here; `link` handlers check their personal token themselves.
 """
 
@@ -25,7 +27,7 @@ from pydantic import BaseModel, ConfigDict, create_model
 from starlette.background import BackgroundTask
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import auth, db, demoguard, roles
+from . import auth, db, demoguard, modules, roles
 from .commands import REGISTRY, Command, CommandError, FileResult, audit, run_new
 from .commands import Context as CmdContext
 from .config import settings
@@ -45,6 +47,10 @@ def cookie_name() -> str:
     # __Host-: the browser takes this cookie only from this exact host over https, so the public site on the same
     # host name cannot plant or overwrite it. Plain http in development cannot use the prefix.
     return "vh_session" if settings().dev else "__Host-vh_session"
+
+
+def member_cookie_name() -> str:
+    return "vh_member" if settings().dev else "__Host-vh_member"
 
 
 def client_ip(request: Request) -> str:
@@ -92,6 +98,8 @@ class Caller(BaseModel):
 def _caller(request: Request, cmd_access: str, write: bool) -> Caller:
     lang = lang_of(request.headers.get("accept-language"))
     ip = client_ip(request)
+    if cmd_access == "member":
+        return _member_caller(request, write, lang, ip)
     if cmd_access != "admin":
         return Caller(actor="public", via="api", lang=lang, client_ip=ip)
     if not admin_reachable(request):
@@ -128,6 +136,24 @@ def _caller(request: Request, cmd_access: str, write: bool) -> Caller:
             if used is not None:
                 used.last_used_at = utcnow()
     return caller
+
+
+def _member_caller(request: Request, write: bool, lang: str, ip: str) -> Caller:
+    """Somebody signed in to the members' area. While its module is off the routes do not exist for anybody."""
+    from .memberarea import access
+
+    with db.session() as s:
+        if not modules.enabled(s).get(access.MODULE):
+            raise CommandError("not_found", 404)
+        found = access.signed_in(s, request.cookies.get(member_cookie_name(), ""))
+    if found is None:
+        raise CommandError("ma_sign_in", 401)
+    if write and request.headers.get(CSRF_HEADER) != "1":
+        raise CommandError("csrf", 403)
+    if found.touch:
+        with db.session(write=True) as s:
+            access.touch(s, found.account_id)
+    return Caller(actor=found.actor, via="ui", lang=lang, client_ip=ip, session_hash=found.session_hash)
 
 
 def _demo_caller(request: Request, write: bool, lang: str, ip: str) -> Caller:

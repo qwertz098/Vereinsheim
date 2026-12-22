@@ -56,5 +56,16 @@
     "answered": "Du hast schon geantwortet; erneutes Senden ändert deine Antwort.",
     "question": "Wie hat es dir gefallen?",
     "thanksText": "Deine Antwort ist angekommen."
+  },
+  "my": {
+    "byMailText": "Wir schicken einen Anmelde-Link an die E-Mail-Adresse, die der Verein von dir hat. Er gilt einmal und eine Stunde lang. So kommst du auch wieder hinein, wenn du dein Passwort vergessen hast.",
+    "linkOnly": "Öffne den persönlichen Link, den du vom Verein bekommen hast. Wenn du keinen hast, frag bitte den Verein.",
+    "demoText": "In der Demo siehst du dich als eines der erfundenen Mitglieder um.",
+    "onceText": "Dieser Link gilt einmal. Er meldet dich auf diesem Gerät an.",
+    "me": "du selbst",
+    "pickPassword": "Mit einem Passwort kannst du dich auch ohne den Link anmelden.",
+    "forgotOld": "Vergessen? Melde dich ab und fordere einen Anmelde-Link per E-Mail an; eine Stunde lang ist das aktuelle Passwort dann nicht nötig.",
+    "linkSecret": "Wer den Link hat, sieht alles hier. Ist er in fremde Hände geraten, lass dir vom Verein einen neuen geben.",
+    "hello": "Hallo {0}"
   }
 }

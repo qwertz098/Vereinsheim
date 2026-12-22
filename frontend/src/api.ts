@@ -24,6 +24,16 @@ export function whenSignedOut(handler: () => void): void {
   signedOutHandlers.push(handler);
 }
 
+/** The same for the members' area, whose sign-in is another one (/public/my, views/my/MyApp.vue). */
+const memberSignedOutHandlers: (() => void)[] = [];
+export function whenMemberSignedOut(handler: () => void): void {
+  memberSignedOutHandlers.push(handler);
+}
+function signedOut(path: string): void {
+  if (path.startsWith("/auth/")) return;
+  (path.startsWith("/public/") ? memberSignedOutHandlers : signedOutHandlers).forEach((h) => h());
+}
+
 /** Called with the demo's last reset (header X-Vereinsheim-Demo-Reset) on every answer of a demo server. */
 const demoStampHandlers: ((stamp: string) => void)[] = [];
 export function whenDemoStamp(handler: (stamp: string) => void): void {
@@ -64,7 +74,7 @@ export async function call<T>(method: string, path: string, body?: unknown, quer
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     const err = (data ?? {}) as { code?: string; detail?: string; args?: string[]; fields?: string[]; paths?: string[] };
-    if (response.status === 401 && !path.startsWith("/auth/")) signedOutHandlers.forEach((h) => h());
+    if (response.status === 401) signedOut(path);
     throw new ApiError(response.status, err.code ?? "internal", err.detail ?? "", err.args ?? [], err.fields ?? [], err.paths ?? []);
   }
   return data as T;
@@ -99,7 +109,7 @@ export async function fetchFile(path: string, query?: Query): Promise<FetchedFil
   }
   if (!response.ok) {
     const err = ((await response.json().catch(() => null)) ?? {}) as { code?: string; detail?: string; args?: string[] };
-    if (response.status === 401) signedOutHandlers.forEach((h) => h());
+    if (response.status === 401) signedOut(path);
     throw new ApiError(response.status, err.code ?? "internal", err.detail ?? "", err.args ?? []);
   }
   const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(response.headers.get("Content-Disposition") ?? "")?.[1];

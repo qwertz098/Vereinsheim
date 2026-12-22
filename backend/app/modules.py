@@ -40,6 +40,8 @@ MODULES: dict[str, bool] = {
     "facilities": False,
     # qualifications: licences, extended police certificates (§ 72a SGB VIII), reminders; off like the petty cash
     "qualifications": False,
+    # members' area: members and parents sign in on the public site; off, so no club gets a sign-in there unasked
+    "memberarea": False,
 }
 
 Modules = create_model("Modules", **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]

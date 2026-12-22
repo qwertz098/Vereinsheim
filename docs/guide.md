@@ -283,7 +283,7 @@ Texts are written in Markdown or in the visual editor; *Text*, *Visual* and *Pre
 *Website › Calendar › New date*: title, date, time (without time it lasts all day), last day for dates over several days, place (becomes a link to OpenStreetMap; no map is embedded), department, description, contact and an attachment (PDF or picture, up to 5 MB, e.g. an invitation).
 
 - **Contact:** a member chosen as contact is shown on the website (name, e-mail, phone) only if they agreed to being named as contact; otherwise only the text under *Contact for everybody*, e.g. the club's function address.
-- **Members only:** such dates never appear on the website or in the calendar subscription. There is no members' area yet, so they are only seen in the administration.
+- **Members only:** such dates never appear on the website or in the calendar subscription. Members see them after signing in to the [members' area](#members-area); without that module only the administration does.
 - **Subscribe:** the calendar page shows *Subscribe* with a link and a QR code; the phone's calendar then shows the club's dates and keeps them up to date. The address is `/calendar.ics` (one department: `/calendar.ics?department=<address of its page>`).
 - **One date:** *Add to calendar* gives a file for one's own calendar; *Share* shows its short link and QR code.
 
@@ -1182,3 +1182,33 @@ With the module *Messages* and a mail server, the daily job e-mails each person 
 - With the **coach payments** on, valid coaching licences appear beside the person and their own rate, so a "licensed" rate can be checked.
 - **Deleting a member** for good deletes their qualifications with the scans, the certificate notes and their reminders. Archived members are hidden here.
 - Every change is in the audit log with the names of the fields, never numbers, notes or names. The module can be switched off under *Settings › Modules*; its data stays, except certificate notes past their time.
+
+## Members' area
+
+The module *Members' area* (Settings › Modules, off by default) lets members and parents sign in on the club's public site, at `/my`. They see their own data, their children's and the club's dates, also those only for members. They change nothing there; bank data, fees and notes do not appear. Every public page then links to the area at the bottom.
+
+### Who sees what
+
+- **Members** from an age you set (14 unless changed) see their own data.
+- **Parents** see the data of their children **under 18**. Parents are the contact persons of the kind *Parent or guardian* on the child's member page, and the member who pays for the family. Whoever appears with the same name and the same e-mail address (or in the same family) with several children has one access for all of them. A parent who is a member has one access for themselves and the children when the e-mail address is the same in both places; the name alone does not count, because father and son may share it.
+- Of the child's other contact persons a parent sees only name and relation, not phone and e-mail: parents may live apart.
+- A child without a birth date is not shown to parents: add the birth date.
+- All of this is worked out anew each time: on the child's 18th birthday, when a contact person is taken out, or when a membership ends, the access ends by itself.
+
+### Ways to sign in
+
+*Members' area › Settings* chooses the ways, at least one of the first two:
+
+- **Personal link:** opens the area without a password, again and again, for the days you set (365). Good for people who do not want a password. Whoever has the link sees the data, so give it only to the person.
+- **Password:** after the first sign-in people choose a sign-in name and a password themselves (*Access*). Without personal links an invitation carries a link that works once for this.
+- **Sign-in link by e-mail:** with the module *Messages*, an e-mail account and the club's public address, the sign-in page also sends a link that works once, for one hour, to the address the club has. This is also the way back after forgetting the password. By default everybody whose address you have may ask for one; switch that off to let in only people you invited. The page never says whether an address is known.
+
+### Invitations, links, blocking
+
+*Members' area › Access* lists everybody who may sign in, with the state of their access.
+
+- *Invite everybody without access* sends each person an e-mail with their own link; *Invite* does it for one person. Links they already have keep working.
+- *Make link* shows a link once, to print or send yourself. Links made before stop working, every device is signed out and a chosen password no longer works: this is what to do when a link got into the wrong hands.
+- *Block* signs out every device and ends links and password; the person cannot ask for a new link either. *Allow again* lifts it; the person then needs a new link.
+
+Board and the role *Members* manage the area. Archiving or deleting a member ends their access; an account that has had nothing to show for 90 days is removed. After five wrong passwords from one connection the sign-in waits up to 15 minutes; the link by e-mail still works meanwhile.

@@ -31,6 +31,8 @@ export const router = createRouter({
     { path: "/terms/:doc", name: "terms", component: () => import("./views/public/TermsView.vue") },
     // a member's helper link: shifts to sign up for, the year's hours (module "workhours")
     { path: "/helper", name: "helper", component: () => import("./views/helper/HelperView.vue") },
+    // the members' area (module "memberarea"): signing in, /my#<token> from a personal link, and its pages
+    { path: "/my/:tab?", name: "my", component: () => import("./views/my/MyApp.vue") },
     {
       path: "/admin",
       component: () => import("./views/AdminLayout.vue"),
@@ -56,6 +58,7 @@ export const router = createRouter({
         { path: "workhours/:tab?", name: "workhours", component: () => import("./views/workhours/WorkhoursView.vue"), meta: { right: "workhours" } },
         { path: "honours/:tab?", name: "honours", component: () => import("./views/honours/HonoursView.vue"), meta: { right: "honours" } },
         { path: "qualifications/:tab?", name: "qualifications", component: () => import("./views/qualifications/QualificationsView.vue"), meta: { right: "qualifications" } },
+        { path: "memberarea/:tab?", name: "memberarea", component: () => import("./views/memberarea/MemberAreaView.vue"), meta: { right: "memberarea" } },
         { path: "pettycash/:tab?", name: "pettycash", component: () => import("./views/pettycash/PettyCashView.vue"), meta: { right: "pettycash" } },
         { path: "donations/:tab?", name: "donations", component: () => import("./views/donations/DonationsView.vue"), meta: { right: "donations" } },
         { path: "facilities/:tab?", name: "facilities", component: () => import("./views/facilities/FacilitiesView.vue"), meta: { right: "facilities" } },

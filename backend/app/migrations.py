@@ -24,6 +24,7 @@ from .donations import schema as donations_schema
 from .facilities import schema as facilities_schema
 from .homepage import schema as homepage_schema
 from .honours import schema as honours_schema
+from .memberarea import schema as memberarea_schema
 from .payments import schema as payments_schema
 from .pettycash import schema as pettycash_schema
 from .privacy import schema as privacy_schema
@@ -451,7 +452,8 @@ CREATE TABLE fee_request_file (
 MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pettycash_schema.SQL + payments_schema.SQL
                          + coachpay_schema.SQL + competitions_schema.SQL + training_schema.SQL + privacy_schema.SQL
                          + donations_schema.SQL + workhours_schema.SQL + honours_schema.SQL
-                         + assembly_schema.SQL + facilities_schema.SQL + qualifications_schema.SQL]
+                         + assembly_schema.SQL + facilities_schema.SQL + qualifications_schema.SQL
+                         + memberarea_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:
