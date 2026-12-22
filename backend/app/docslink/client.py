@@ -181,8 +181,8 @@ class Client:
         but for the currency: it is unsure of every one written as a sign ($)."""
         answer = self._call("POST", "/files/inspect", {
             "filename": name, "content_type": media_type, "ops": ["read"],
-            "amounts": "gross",  # what was paid; a Docs that does not know the choice yet answers the total as it reads it
-           
+            # what was paid; a Docs that does not know the choice yet answers the total as it reads it
+            "amounts": "gross",
             "content_base64": base64.b64encode(data).decode()}, timeout)
         if not isinstance(answer, dict) or "check" not in answer:
             raise DocsError("docs_not_docs")
