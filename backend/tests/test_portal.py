@@ -262,7 +262,7 @@ def test_photo_templates_can_be_published(admin):
     items = admin.get("/api/v1/consents/templates").json()["items"]
     assert [x["topic"] for x in items] == ["photos", "photos_website", "photos_social", "photos_press",
                                            "contact_public", "photos_print", "coach_contact",
-                                           "results_public"]
+                                           "results_public", "congratulations_public"]
     assert all(set(x["content"]) == {"en", "de"} for x in items)
     tpl = items[1]
     r = admin.post("/api/v1/consents/texts", json={"topic": tpl["topic"], "content": tpl["content"]})

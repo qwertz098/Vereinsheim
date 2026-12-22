@@ -42,6 +42,12 @@
       "declared": "Deine Erklärung für dieses Jahr ist erfasst."
     }
   },
+  "helper": {
+    "invalid": "Dieser Helfer-Link funktioniert nicht (mehr). Bitte frag den Verein nach einem neuen.",
+    "family": "Die Stunden deiner Familie zählen zusammen.",
+    "mine": "Deine Eintragungen",
+    "leads": "Schichten, die du leitest"
+  },
   "training": {
     "coachIntro": "Plane die Einheiten deiner Gruppen und sag danach, wie es gelaufen ist."
   },

@@ -203,4 +203,5 @@ INFORMAL: dict[str, str] = {
     "att_not_own_group": "Das ist keine deiner Gruppen.",
     "coach_pin_required": "Gib die PIN deines Links ein.",
     "comp_not_own_group": "Dieser Wettkampf gehört zu keiner deiner Gruppen.",
+    "wh_not_family": "Nur für dich selbst oder deine Familie.",
 }

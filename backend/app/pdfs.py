@@ -736,7 +736,8 @@ class _Writer:
             self.c.setLineWidth(0.5)
             self.c.line(self.left, self.y, self.left + max(box_w, 80 * mm), self.y)
         self.y -= 4.5 * mm
-        for line in wrap(self.clean(f"{sig.signed_by} · {sig.signed_at}"), REGULAR, 9, self.right - self.left):
+        under = " · ".join(x for x in (sig.signed_by.strip(), sig.signed_at) if x)
+        for line in wrap(self.clean(under), REGULAR, 9, self.right - self.left):
             self.text(self.left, line, size=9)
             self.y -= 4.2 * mm
         for extra in (sig.caption, sig.typed_note):

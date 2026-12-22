@@ -984,3 +984,75 @@ Eine Bestätigung trägt Logo, Farbe, Fußzeilen-Spalten und Seitenzahlen des Br
 - **Währung:** Sobald Spenden erfasst sind, wird die Währung des Vereins nicht mehr geändert.
 - Jede Änderung steht im Prüfprotokoll mit wer und den Namen der Felder, nie Beträge oder Namen; das Abrufen eines Doppels oder Duplikats wird ebenfalls protokolliert.
 - Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
+
+## Arbeitsstunden
+
+Das Modul *Arbeitsstunden* (Einstellungen › Module, anfangs aus) führt die Stunden, die Mitglieder dem Verein jedes Jahr schulden: Feste und Arbeitseinsätze mit **Schichtplänen**, in die sich Mitglieder am Handy eintragen, die geleisteten Stunden und am Jahresende einen **Ersatzbeitrag** für fehlende Stunden, den der nächste Beitragslauf einzieht. **Vorstand** und **Mitgliederverwaltung** machen alles; den Jahresabschluss (das Geld) nur der Vorstand.
+
+### Was Mitglieder schulden
+
+*Arbeitsstunden › Einstellungen*: die Stunden je Mitglied und Jahr (Vorgabe 10), das Alter (es zählt das im Jahr erreichte: Jahr minus Geburtsjahr, wer 18 wird, schuldet also das ganze Jahr; ohne Geburtsdatum schuldet ein Mitglied Stunden, und die Jahresübersicht sagt es), eigene Stunden je Beitragsgruppe (0 für keine), ob beitragsfreie Mitglieder (Ehrenmitglieder) nichts schulden und ob wer im Jahr ein- oder austritt nur für seine Monate schuldet (jeder angefangene Monat zählt, wie bei den Beiträgen). **Familien** leisten ihre Stunden als Vorgabe gemeinsam: Die Familie schuldet, was ihre Mitglieder zusammen schulden, höchstens die *Grenze je Familie*, und jede Stunde, die eines von ihnen geleistet hat, zählt, auch die eines Kindes. *Befreiungen* (Reiter *Jahr*) legen fest, was ein Mitglied in einem Jahr statt nach den Regeln schuldet (0 für befreit), mit Grund: Krankheit, ein Amt im Verein. Archivierte Mitglieder sind nicht dabei.
+
+### Aufgaben und Schichtpläne
+
+*Arbeitsstunden › Aufgaben und Schichten › Neue Aufgabe*: Name, Tag (und letzter Tag), Ort, ein Hinweis für Helfer, eine **Leitung** und ob sich Mitglieder über ihren Link eintragen. Dann die **Schichten**: was (Grill, Kuchenstand, Abbau), Tag, von und bis (eine Schicht darf über Mitternacht gehen), wie viele Helfer sie braucht und wie viele Stunden sie je Helfer zählt (Vorgabe: ihre Dauer). Die Liste zeigt je Schicht, wer eingetragen ist, wer wartet und wie voll sie ist. *Mitglied eintragen* setzt jemanden in eine Schicht; ist sie voll, kommt er auf die **Warteliste**, außer *Auch wenn voll* ist angekreuzt (die Schicht zeigt dann „überbucht“). Weniger Plätze lassen alle drin; mehr Plätze oder eine Absage lassen den ersten Wartenden nachrücken, bis die Schicht beginnt. *Schicht ändern* berichtigt was, Tag, Zeiten, Plätze und angerechnete Stunden (Eintragungen bleiben, die angerechneten Stunden folgen den neuen Zeiten, außer sie sind von Hand gesetzt) und gibt einer Schicht eine eigene Leitung; ist schon jemand bestätigt, bleiben Tag und Zeiten (erst die Bestätigung zurücknehmen). *Schicht löschen* fragt nach. *Schichtplan als PDF* druckt die Liste zum Aushängen, mit leeren Zeilen für freie Plätze.
+
+Nach einer Schicht sagt die Leitung (oder der Vorstand unter *Wer geholfen hat*), wer **geholfen** hat und wer **nicht gekommen** ist; die Stunden der Helfer werden mit dem Tag der Schicht gebucht, genau einmal, gleich wer bestätigt. Zurücknehmen nimmt die Stunden zurück.
+
+### Helfer-Links
+
+*Arbeitsstunden › Helfer-Links*: ein persönlicher Link je Mitglied (`/helper#…`, nur einmal angezeigt; ein neuer stoppt den älteren; *Sperren* bei verlorenem Handy). Damit kann ein Mitglied am Handy und ohne Konto:
+
+- sich und jeden aus seiner Familie in Schichten offener Aufgaben eintragen; ist eine Schicht voll, auf die Warteliste;
+- bis zu den Stunden vor der Schicht absagen, die die Einstellungen nennen (Vorgabe 24); danach sagt es dem Verein Bescheid. Von der Warteliste geht es bis zum Beginn der Schicht. Das geht auch, wenn die Aufgabe keine Eintragungen mehr annimmt;
+- das Jahreskonto (Pflicht, geleistet, fehlend) und die Stunden sehen: der Familie zusammen oder jeder Person, wo Familien ihre Stunden nicht gemeinsam leisten. Das letzte Jahr bleibt auf der Seite, bis der Vorstand es abschließt (wenn der Verein darin Stunden geführt hat);
+- Stunden ohne Schicht melden (wo die Einstellungen es erlauben); sie zählen, sobald der Vorstand sie unter *Stunden* (*Gemeldet, zu bestätigen*) bestätigt. Höchstens 50 Meldungen je Person warten gleichzeitig, und nur Tage der Mitgliedschaft zählen;
+- als Leitung einer Aufgabe oder Schicht bestätigen, wer geholfen hat.
+
+Jeder Link nimmt höchstens 30 Änderungen in 15 Minuten an. Ein Übungsleiter, der eine Aufgabe leitet, bestätigt ihre Schichten auch in seinem **Übungsleiter-Link** (Teil *Schichten*).
+
+Die Liste der Links zeigt *nicht mehr Mitglied* bei wer ausgetreten ist: Der Link funktioniert dann nicht mehr.
+
+### Stunden
+
+*Arbeitsstunden › Stunden*: die Stunden des Jahres mit wer, was und wie lange; *Stunden buchen* für alles ohne Schicht (Stunden als `2`, `1,5` oder `1:30`). *Bearbeiten* berichtigt Tag, Zeit und Notiz, *Löschen* fragt nach; Stunden aus einer Schicht werden bei der Schicht geändert. Stunden zählen im Jahr ihres Tages: Eine Schicht am 31. Dezember zählt für dieses Jahr, auch wenn sie im Januar bestätigt wird.
+
+### Jahresabschluss
+
+*Arbeitsstunden › Jahr* zeigt je Mitglied oder Familie, was sie schulden, geleistet haben und was fehlt, und was die fehlenden Stunden kosten (fehlende Stunden × Satz der Einstellungen, auf den Cent gerundet); *Wer* zeigt die Personen einer Familie mit dem Grund ihrer Pflicht. *Abrechnungen als PDF* und *PDF* in der Zeile machen die Abrechnung eines Kontos; *Excel* (Stunden und Beträge als Zahlen) und *CSV* das Jahr.
+
+Ist das Jahr vorbei, schließt der Vorstand es ab: *Jahr abschließen…* zeigt, wie viele Nachforderungen entstehen und ihre Summe, *Abschließen und berechnen* legt sie an. Jede geht an den Zahler der Familie (ohne Zahler: wer am meisten schuldet) oder das Mitglied und wird mit seinem nächsten Beitragslauf eingezogen (*Beiträge*, Nachforderungen) oder dort sofort angefordert. Das Modul *Beiträge* muss an sein. Ein Jahr wird einmal abgeschlossen; haben sich die Stunden seit dem Öffnen der Seite geändert, wird der Abschluss abgelehnt (neu ansehen). In einem abgeschlossenen Jahr ändert sich nichts mehr (Stunden, Bestätigungen von Schichten, Befreiungen); seine Abrechnungen behalten, wer zu jedem Konto gehörte, was jeder schuldete und geleistet hat, und die damalige Währung. *Jahr wieder öffnen…* löscht seine Nachforderungen, aber nur, solange kein Beitragslauf sie berechnet hat. Mehr Stunden als geschuldet gehen nicht ins nächste Jahr über.
+
+### Gut zu wissen
+
+- Archivieren eines ehemaligen Mitglieds stoppt seinen Helfer-Link und nimmt es aus kommenden Schichten. **Endgültiges Löschen** löscht seine Schichten und Stunden; ein abgeschlossenes Jahr behält sein Konto, seine Pflicht und seine Stundensumme ohne Namen. Eine Nachforderung, die noch auf einen Beitragslauf wartet, hält das Löschen auf (wie jede Nachforderung).
+- Alles, was etwas ändert, und jede Datei steht im Prüfprotokoll mit den Namen der Felder, nie mit Stunden, Namen oder Beträgen.
+- Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
+
+## Ehrungen
+
+Das Modul *Ehrungen* (Einstellungen › Module, anfangs aus) zeigt die **Vereinsjubiläen** und **runden Geburtstage** eines Jahres, führt die vergebenen Ehrungen (Ehrennadeln, Ehrenmitgliedschaft) und macht **Urkunden** und die **Liste für die Mitgliederversammlung**. **Vorstand** und **Mitgliederverwaltung** nutzen es; Geburtstage sieht nur der Vorstand.
+
+### Arten von Ehrungen
+
+*Ehrungen › Arten*: Name, Art (Ehrennadel, Ehrenmitgliedschaft, sonstige), das Jubiläum, für das sie ist (25 für die silberne Ehrennadel: die Jubiläumsliste schlägt sie vor), und Reihenfolge. *Beitragsfreiheit anbieten* kennzeichnet Ehrenmitgliedschaften: Beim Ehren setzt *Ab jetzt beitragsfrei* die Beitragsfreiheit des Mitglieds (nur für wer die Beiträge verwaltet, mit eingeschaltetem Modul *Beiträge*). Eine vergebene Art wird abgeschaltet (*In Gebrauch*) statt gelöscht.
+
+### Jubiläen und Geburtstage
+
+*Ehrungen › Jubiläen* zeigt je Jahr die Mitglieder, die eines der Jubiläen der Einstellungen erreichen (Vorgabe 10, 25, 40, 50, 60, 70). **Alle Mitgliedschaften zählen zusammen**, wie in der Statistik: Wer ein Jahr ausgetreten war und wieder eingetreten ist, feiert ein Jahr später (das Jubiläum verschiebt sich um die Tage der Pause); an dem Tag muss die Mitgliedschaft noch laufen. Eingetreten am 29. Februar: In anderen Jahren ist das Jubiläum am 28. Februar. Jede Zeile sagt, ob das Mitglied öffentlichen Glückwünschen zugestimmt hat (das Einwilligungsthema der Einstellungen). *Ehren* öffnet das Formular mit dem Jubiläum und der vorgeschlagenen Art; ein Jubiläum gleicher Jahre wird nur einmal geehrt.
+
+Der **Vorstand** sieht außerdem die **runden Geburtstage** des Jahres (die Alter der Einstellungen, mit *Jeder Geburtstag ab Alter* jeder danach; geboren am 29. Februar: in anderen Jahren am 28. Februar) der heutigen Mitglieder, mit der vergebenen Ehrung; auch ein Geburtstag wird nur einmal geehrt.
+
+### Ehrungen, Urkunden und Mitgliederversammlung
+
+*Ehrungen › Ehrungen*: die Ehrungen eines Jahres oder aller Jahre; *Mitglied ehren* auch für andere Anlässe (ein Geburtstag mit dem Alter, ein anderer Grund); *Bearbeiten* berichtigt eine Ehrung. *Urkunde* macht das PDF: Titel und Text des Anlasses aus den Einstellungen (Jubiläen, Geburtstage, sonstige Anlässe; für jeden gibt es einen mitgelieferten Text) mit `{name}`, `{honour}`, `{years}`, `{date}`, `{club}` und `{reason}` (eine Leerzeile beginnt einen Absatz; einer, der leer bleibt, etwa ohne Begründung, entfällt; andere Platzhalter werden abgelehnt, `{years}` auch im Text für sonstige Anlässe, die keine Jahre haben), Name und Logo des Vereins und Linien für die Unterschriften mit Ort und Datum. *Liste für die Mitgliederversammlung* (PDF oder Excel) enthält die Ehrungen des Jahres und die noch nicht geehrten Jubiläen des Jahres.
+
+### Öffentliche Glückwünsche
+
+Geburtstage und Jubiläen sind intern. Ob der Verein jemandem am Aushang, in der Vereinszeitung oder auf der Website gratulieren darf, folgt dem Einwilligungsthema unter *Ehrungen › Einstellungen*; *Mitgelieferten Text veröffentlichen* veröffentlicht die fertige Einwilligung *Glückwünsche zu Geburtstagen und Jubiläen* (das Thema wählen darf, wer Zustimmungen verwaltet).
+
+### Gut zu wissen
+
+- **Endgültiges Löschen** eines Mitglieds löscht seine Ehrungen; archivierte Mitglieder fallen aus den Listen, und ihre Urkunden werden nicht mehr erstellt.
+- Alles, was etwas ändert, und jede Urkunde und Liste steht im Prüfprotokoll mit den Namen der Felder, nie mit Namen oder Begründungen.
+- Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.

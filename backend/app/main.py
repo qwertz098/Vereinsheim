@@ -82,6 +82,7 @@ def load_commands() -> None:
     from .homepage import design as _hp_design  # noqa: F401
     from .homepage import public as _hp_public  # noqa: F401
     from .homepage import topics as _hp_topics  # noqa: F401
+    from .honours import admin as _ho_admin  # noqa: F401
     from .payments import admin as _pay_admin  # noqa: F401
     from .payments import imports as _pay_imports  # noqa: F401
     from .payments import papers as _pay_papers  # noqa: F401
@@ -94,6 +95,9 @@ def load_commands() -> None:
     from .training import public as _tr_public  # noqa: F401
     from .training import settings as _tr_settings  # noqa: F401
     from .training import stats as _tr_stats  # noqa: F401
+    from .workhours import admin as _wh_admin  # noqa: F401
+    from .workhours import link as _wh_link  # noqa: F401
+    from .workhours import years as _wh_years  # noqa: F401
 
 
 def create_app() -> FastAPI:

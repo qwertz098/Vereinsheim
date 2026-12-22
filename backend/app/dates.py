@@ -7,8 +7,13 @@ from zoneinfo import ZoneInfo
 from .config import settings
 
 
+def wall_clock() -> datetime:
+    """The club's date and time now, without a zone (to compare with stored days and hh:mm times)."""
+    return datetime.now(ZoneInfo(settings().timezone)).replace(tzinfo=None)
+
+
 def today() -> date:
-    return datetime.now(ZoneInfo(settings().timezone)).date()
+    return wall_clock().date()
 
 
 def iso(d: date | None) -> str | None:

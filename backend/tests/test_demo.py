@@ -635,3 +635,19 @@ def test_the_demo_has_donations_and_a_collective_receipt(demo_env):
     receipts = c.get("/api/v1/donations/receipts").json()["items"]
     assert [r["kind"] for r in receipts] == ["collective"] and len(receipts[0]["lines"]) == 3
     assert c.get(f"/api/v1/donations/receipts/{receipts[0]['id']}/file").status_code == 200
+
+
+def test_the_demo_has_a_summer_festival_and_an_anniversary(demo_env):
+    c = _client()
+    modules = c.get("/api/v1/public/club/modules").json()
+    assert modules["workhours"] and modules["honours"]
+    tasks = c.get("/api/v1/workhours/tasks").json()["items"]
+    fest = next(t for t in tasks if len(t["slots"]) == 5)
+    assert 0 < fest["signed"] < fest["needed"] and fest["waiting"] == 1  # the grill is full, one waits
+    from app.dates import today
+
+    year = today().year
+    hours = c.get("/api/v1/workhours/bookings", params={"year": year}).json()
+    assert hours["total"] > 0 and any(b["state"] == "proposed" for b in hours["items"])
+    due = c.get("/api/v1/honours/due", params={"year": year}).json()["items"]
+    assert any(d["honour_id"] for d in due) and any(not d["honour_id"] and d["years"] == 40 for d in due)

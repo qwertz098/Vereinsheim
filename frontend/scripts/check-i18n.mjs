@@ -48,6 +48,7 @@ for (const [key, text] of du) {
 // the files of the pages members see: the entries and everything they import
 const ENTRIES = ["views/public/JoinView.vue", "views/public/ConsentView.vue", "views/public/CancelView.vue",
   "views/public/MailPasswordView.vue", "views/public/UnsubscribeView.vue", "views/public/TermsView.vue", "views/public/FeedbackView.vue",
+  "views/helper/HelperView.vue",
   "views/coach/CoachApp.vue", "views/site/SiteLayout.vue", "views/site/SiteView.vue", "components/PublicFrame.vue"];
 const IGNORED = /\/(i18n|api|session|router)\.ts$/;
 const seen = new Set();

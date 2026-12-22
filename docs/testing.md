@@ -935,3 +935,68 @@ Backend tests in `test_donations.py`; browser tests in `frontend/e2e/app.spec.ts
 | 18 "1 day left" | e2e "settings keep what is typed …" |
 | 19 "fee" only as a word of its own ("Kaffeekasse") | `test_review_19_fee_is_a_word_of_its_own` |
 | 21 The reason typed for a cancellation is gone when the box opens again | e2e "record a donation …" |
+
+### Work hours and honours (2026-12-21)
+
+The modules' own tests are in `test_workhours.py` and `test_honours.py`; rights (by name in `test_decisions_about_roles_hold`), module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`). Browser: `frontend/e2e/volunteering.spec.ts` (the shift list on a phone through the helper link, the administration's tabs at 390 px and on the desktop). The pure hours helpers: `frontend/src/views/workhours/hours.test.ts`.
+
+| Rule | Test |
+|---|---|
+| What a member owes: age reached in the year, unknown birth date, fee category (0 and own hours), fee exemption, exemption set by the board (never prorated), begun months of membership (joining on 31 October, leaving on 1 January, left and joined again within the year), not a member in the year | `test_workhours::test_obligation_by_age_category_exemption_and_months` |
+| Families together: the child's hours count, the cap, the payer (set, else who owes most), more hours carry nothing over, families apart, accounts without anything left out | `test_families_do_their_hours_together_with_a_cap` |
+| Amount rounded half up | `test_amount_is_rounded_half_up` |
+| Shifts: places and waiting list, signing up twice, overbooking by the board, fewer places keep everybody, more places and leaving move people up, length over midnight, shifts within the task's days | `test_full_shifts_fill_the_waiting_list_and_move_people_up`, `test_leaving_the_list_moves_the_first_waiting_up` |
+| Former members get no shifts | `test_archived_and_former_members_get_no_shifts` |
+| Helper link: the family only, the waiting list, cancelling in time and too late, closed tasks, a new link stops the old one; shifts that began | `test_helper_link_signs_up_the_family_and_cancels_in_time`, `test_shifts_that_began_take_no_sign_ups` |
+| Nothing that began is offered, a shift later today is not confirmed yet | `test_shifts_that_began_take_no_sign_ups`, `test_a_shift_later_today_is_not_confirmed_yet` |
+| Errors of the helper page follow the club's address form; the page's texts in both | `test_the_helper_page_answers_in_the_clubs_address_form`, `check-i18n.mjs`, `frontend/e2e/volunteering.spec.ts` |
+| Statement, shift list and assembly list carry the letterhead, the certificate only its name, logo and colour (the member's name once, unnamed signature lines with the day alone) | `test_module_off_refuses_and_the_task_pdf`, `test_honours::test_due_anniversaries_honours_and_the_assembly_list` |
+| Helper link limit: 30 changes per 15 minutes, reading goes on, other links unaffected | `test_helper_link_counts_its_changes` |
+| Reported hours count once confirmed; future days refused; reporting switched off | `test_reported_hours_count_once_confirmed` |
+| The lead confirms once (helper link), not a shift with a lead of its own, taking back removes the hours, the coach link's part, shifts ahead refused | `test_the_lead_confirms_a_shift_once_through_the_helper_and_the_coach_link` |
+| Closing: year boundary (31 December, 1 January), the running year refused, stale balances refused, fees module needed, claims to the family's payer once, second close refused, nothing booked into a closed year, statement PDF and Excel, opening again only while no fee run charged the claims | `test_closing_a_year_makes_further_claims_once` |
+| A shift over midnight on 31 December counts for that year; its confirmation is fixed once the year is closed | `test_a_closed_year_keeps_hours_its_confirmations_cannot_change` |
+| Archiving takes a member off shifts ahead and out of the lists; deleting removes the hours and the name in a closed year, the helper link stops | `test_archiving_and_deleting_a_member` |
+| Module off (administration and link); the shift list as PDF | `test_module_off_refuses_and_the_task_pdf` |
+| The membership role books but does not close; the treasurer has no access | `test_membership_role_books_but_does_not_charge` |
+| Anniversaries over every membership: breaks move the day, a break after it does not, the membership must run, joined on 29 February, years on a day | `test_honours::test_anniversaries_count_every_membership_and_move_by_breaks` |
+| Round, yearly and leap-day birthdays | `test_birthdays_round_yearly_and_on_leap_days` |
+| Due list with suggestion, an anniversary honoured once, years needed, used kinds kept, certificate text with placeholders (unknown refused), the assembly list (PDF, Excel), honours go with a deleted member | `test_due_anniversaries_honours_and_the_assembly_list` |
+| An anniversary after a break is listed on its day in its year only | `test_an_anniversary_after_a_break_is_listed_in_its_year` |
+| Birthdays for the board only, 29 February on 28 February, the consent topic from the template | `test_birthdays_are_the_boards_and_consent_decides_publishing` |
+| Honorary membership exempts from fees only with the right "fees" and a kind that offers it | `test_honorary_membership_exempts_from_fees_with_the_right` |
+
+### Review of work hours and honours (Fable, 2026-12-22)
+
+Server tests in `test_volunteering_review.py`, browser tests in `frontend/e2e/volunteering.spec.ts`.
+
+| Finding | Test |
+|---|---|
+| 1 The statement of a closed year keeps the family: people, hours, limit; somebody deleted since without the name, their sum stays | `test_1_the_statement_of_a_closed_year_keeps_the_family` |
+| 2 Statements of accounts whose payer is no member, or was deleted since (by the account's key) | `test_2_statements_of_accounts_whose_payer_is_no_member_or_deleted` |
+| 3 The certificate fits the occasion (anniversary, birthday, other with and without a reason); the club's own text per occasion, `{years}` refused for other occasions | `test_3_the_certificate_fits_the_occasion` |
+| 4 Shifts (times, own lead), booked hours and honours are changed in the web app; the sign-up stays, the counted hours follow | `test_4_a_shift_moves_with_its_sign_ups`, `volunteering.spec.ts` ("the board changes shifts, hours and honours") |
+| 5 Deleting a shift, hours or an exemption asks first, in the page | `volunteering.spec.ts` (same test) |
+| 6 Last year stays on the helper page until it is closed | `test_6_last_years_hours_stay_on_the_page_until_it_is_closed`, `volunteering.spec.ts` |
+| 7 No hours for days before the membership: report, confirmation, moved day | `test_7_no_hours_for_days_before_the_membership` |
+| 8 A closed year in words for members (report, the lead's confirmation) | `test_8_members_read_a_closed_year_in_their_words`, `test_8_the_lead_too` |
+| 9 Families apart: an account per person, no sentence about the family | `test_9_apart_everybody_of_a_family_has_an_account_of_their_own`, `volunteering.spec.ts` |
+| 10 The helper page loads one family's members, not the club's | `test_10_the_helper_page_reads_one_family_not_the_club` |
+| 11 A sign-up is cancelled also when the task takes none any more | `volunteering.spec.ts` ("the helper page: cancelling when the task is closed") |
+| 12 Archived members are named nowhere: assembly list, certificate, exemptions, sign-ups, leads | `test_12_archived_members_are_named_nowhere` |
+| 13 A closed year keeps its currency (statement, CSV) | `test_13_a_closed_year_keeps_its_currency` |
+| 14 The audit log names the year | `test_14_the_audit_log_names_the_year` |
+| 15 Archived or deleted: places on shifts not begun go to the first one waiting, also later today; a settled sign-up does not hold the archive back | `test_15_somebody_who_goes_frees_their_place`, `test_15_a_settled_sign_up_does_not_hold_the_archive_back` |
+| 16 Nobody moves up once a shift has begun; a confirmed shift keeps day and times; a new day needs everybody signed up to be a member | `test_16_a_begun_or_confirmed_shift` |
+| 17 The waiting list is left until the shift begins | `test_17_the_waiting_list_is_left_until_the_shift_begins` |
+| 18 A birthday shows its honour and is honoured once | `test_18_a_birthday_is_honoured_once`, `volunteering.spec.ts` |
+| 19 The fee exemption goes through `member_fee_update` (audit log) | `test_19_the_fee_exemption_is_a_change_of_the_fee_record` |
+| 20 The link of somebody who left is "former" | `test_20_the_link_of_someone_who_left_is_not_active` |
+| 21 The demo has confirmed hours in January too | `test_21_the_demo_has_confirmed_hours_in_january_too` |
+| 22 The closing day is the club's day | `test_22_the_closing_day_is_the_clubs` |
+| 23 Other occasions have no years | `test_23_other_occasions_have_no_years` |
+| 24, 25, 26 Unused code, indentation, fewer queries | no test of their own |
+| 27 No internal number in a member's message | `test_27_no_internal_number_for_members` |
+| 28 The Excel file holds numbers | `test_28_the_excel_file_holds_numbers` |
+| 29 `minutes: null` is the length of the shift | `test_29_null_minutes_are_the_length_of_the_shift`, `hours.test.ts` |
+| 30 At most 50 reports per member wait; the thanks belong to the last report | `test_30_reports_waiting_for_the_club_are_limited`, `volunteering.spec.ts` |

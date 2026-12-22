@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The coach's personal link (/coach#<token>): one page for the phone with the attendance lists of the groups the
-// coach leads today, their address book, messages to them, statistics, their competitions, and the website part. Installable as an app
+// coach leads today, their address book, messages to them, statistics, their competitions, the shifts they lead,
+// and the website part. Installable as an app
 // (manifest and service worker: backend/app/pwa.py, public/coach-sw.js); the link stays on this device
 // (coachLink.ts: stored only once the server took it, replaced only when the coach says so, removed only by
 // "Remove from this device"). The start is asked again when the page comes back to the front, after midnight and
@@ -22,9 +23,10 @@ import CoachPayments from "./CoachPayments.vue";
 import CoachStats from "./CoachStats.vue";
 import CoachTraining from "./CoachTraining.vue";
 import CoachWebsite from "./CoachWebsite.vue";
+import CoachWorkhours from "./CoachWorkhours.vue";
 import type { CoachStart } from "./types";
 
-type Tab = "attendance" | "training" | "book" | "messages" | "stats" | "payments" | "competitions" | "website";
+type Tab = "attendance" | "training" | "book" | "messages" | "stats" | "payments" | "competitions" | "workhours" | "website";
 type State = "loading" | "ready" | "pin" | "ask" | "none" | "newInvalid" | "unavailable" | "failed";
 const { t, locale } = useI18n();
 const auth = ref<Auth>({ token: "", pin: "" });
@@ -51,6 +53,7 @@ const tabs = computed<Tab[]>(() => {
   if (s.attendance) out.push("stats");
   if (s.payments) out.push("payments");
   if (s.competitions) out.push("competitions");
+  if (s.workhours) out.push("workhours");
   if (s.website) out.push("website");
   return out;
 });
@@ -228,6 +231,7 @@ onBeforeUnmount(() => {
       <CoachStats v-else-if="tab === 'stats'" :key="`s${start.today}`" :auth="auth" :start="start" />
       <CoachPayments v-else-if="tab === 'payments'" :key="`p${start.today}`" :auth="auth" :start="start" />
       <CoachCompetitions v-else-if="tab === 'competitions'" :key="`c${start.today}`" :auth="auth" :start="start" />
+      <CoachWorkhours v-else-if="tab === 'workhours'" :key="`w${start.today}`" :auth="auth" />
       <CoachWebsite v-else-if="tab === 'website'" :auth="auth" @invalid="load(auth.pin)" />
     </div>
     <footer v-if="hasStored && state !== 'loading'" class="muted small stack coach-foot">

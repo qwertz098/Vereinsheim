@@ -285,6 +285,39 @@ def _donations(f: Facts, a: Answers, lang: str) -> str:
               "copies are stored encrypted. We show them to the tax office when it asks.")
 
 
+def _workhours(f: Facts, a: Answers, lang: str) -> str:
+    return _l(lang,
+              "**Arbeitsstunden.** Wir verarbeiten Eintragungen zu Schichten und Aufgaben, geleistete oder gemeldete "
+              "Stunden mit Tag und Tätigkeit, die nach Alter, Beitragsart und Dauer der Mitgliedschaft geschuldeten "
+              "Stunden, Befreiungen mit Grund und den Ersatzbeitrag für fehlende Stunden. Familien können ihre Stunden "
+              "gemeinsam leisten. Über einen persönlichen Helfer-Link trägt sich ein Mitglied für sich und seine "
+              "Familie in Schichten ein und sieht deren Stunden; wer eine Schicht leitet, sieht die Namen der Helfer "
+              "und bestätigt ihre Stunden. Zweck ist es, die Mitarbeit nach unserer Satzung zu planen und abzurechnen "
+              "(Art. 6 Abs. 1 lit. b DSGVO).",
+              "**Work hours.** We process sign-ups for shifts and tasks, hours done or reported with the day and the "
+              "work, the hours owed by age, fee category and length of the membership, exemptions with their reason, "
+              "and the substitute fee for missing hours. Families may do their hours together. Through a personal "
+              "helper link a member signs up for shifts for themselves and their family and sees their hours; whoever "
+              "leads a shift sees the helpers' names and confirms their hours. The purpose is planning and settling "
+              "the work members do under our statutes (Art. 6(1)(b) GDPR).")
+
+
+def _honours(f: Facts, a: Answers, lang: str) -> str:
+    return _l(lang,
+              "**Jubiläen und Ehrungen.** Aus Eintritts- und Geburtsdaten ermitteln wir Vereinsjubiläen und runde "
+              "Geburtstage (diese sieht nur der Vorstand) und speichern Ehrungen mit Art, Anlass, Tag und Begründung. "
+              "Daraus entstehen Urkunden und die Liste der Ehrungen für die Mitgliederversammlung. Zweck ist es, "
+              "Mitglieder zu würdigen (Art. 6 Abs. 1 lit. f DSGVO; das ist auch unser berechtigtes Interesse). "
+              "Öffentlich, etwa im Aushang oder auf der Website, gratulieren wir nur mit Einwilligung (Art. 6 Abs. 1 "
+              "lit. a DSGVO).",
+              "**Anniversaries and honours.** From the dates of joining and birth we work out anniversaries of "
+              "membership and round birthdays (seen by the board only), and we store honours with their kind, "
+              "occasion, day and reason. Certificates and the list of honours for the general assembly are made from "
+              "them. The purpose is honouring members (Art. 6(1)(f) GDPR; this is also our legitimate interest). We "
+              "congratulate in public, such as on the notice board or the website, only with consent (Art. 6(1)(a) "
+              "GDPR).")
+
+
 ModuleText = Callable[[Facts, Answers, str], str]
 MODULE_TEXTS: dict[str, ModuleText] = {
     "fees": _fees,
@@ -299,6 +332,8 @@ MODULE_TEXTS: dict[str, ModuleText] = {
     "competitions": _competitions,
     "training": _training,
     "donations": _donations,
+    "workhours": _workhours,
+    "honours": _honours,
 }
 
 
@@ -384,13 +419,15 @@ def _online(f: Facts, lang: str) -> str:
     FeedbackView.vue)."""
     on = f.modules
     # what the coach's personal link opens (coachlinks.py)
-    coach = any(on.get(m) for m in ("attendance", "homepage", "competitions", "training"))
+    coach = any(on.get(m) for m in ("attendance", "homepage", "competitions", "training", "workhours"))
     pages = [_l(lang, "diese Erklärung", "this notice"),
              _l(lang, "Seiten persönlicher Links", "pages of personal links")]
     if on.get("portal"):
         pages.append(_l(lang, "Aufnahmeportal", "sign-up portal"))
     if coach:
         pages.append(_l(lang, "Übungsleiter-Seite", "coach page"))
+    if on.get("workhours"):
+        pages.append(_l(lang, "Helfer-Seite", "helper page"))
     if on.get("homepage"):
         pages.append("Website" if lang != "en" else "website")
     draft = _l(lang, " und der Entwurf des Aufnahmeantrags", " and the draft of the membership application") \
@@ -536,6 +573,15 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
         out.append(_l(lang, f"{what}: mit Namen, bis das Mitglied gelöscht wird; danach bleiben sie ohne Namen.",
                       f"{what[0].upper()}{what[1:]}: with names until the member is deleted; after that they stay "
                       "without names."))
+    if on.get("workhours"):
+        out.append(_l(lang,
+                      "Arbeitsstunden, Eintragungen und Befreiungen: bis das Mitglied gelöscht wird. Abgeschlossene "
+                      "Jahre behalten die Stunden und Beträge danach ohne Namen.",
+                      "Work hours, sign-ups and exemptions: until the member is deleted. Closed years keep the hours "
+                      "and amounts after that without the name."))
+    if on.get("honours"):
+        out.append(_l(lang, "Ehrungen: bis das Mitglied gelöscht wird; dann werden sie mitgelöscht.",
+                      "Honours: until the member is deleted; they are deleted with them."))
     if f.modules.get("portal"):
         out.append(_l(lang, f"Nicht angenommene Aufnahmeanträge: {f.signup_keep_days} Tage.",
                       f"Applications not accepted: {f.signup_keep_days} days."))

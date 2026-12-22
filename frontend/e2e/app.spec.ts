@@ -412,10 +412,13 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
   "/admin/competitions/evaluation", "/admin/competitions/records", "/admin/competitions/disciplines",
   "/admin/competitions/settings", "/admin/training", "/admin/training/exercises", "/admin/training/templates",
   "/admin/training/season", "/admin/training/statistics", "/admin/training/settings", "/admin/donations", "/admin/donations/receipts",
-  "/admin/donations/donors", "/admin/donations/settings"];
+  "/admin/donations/donors", "/admin/donations/settings",
+  "/admin/workhours", "/admin/workhours/hours", "/admin/workhours/year", "/admin/workhours/links", "/admin/workhours/settings",
+  "/admin/honours", "/admin/honours/given", "/admin/honours/types", "/admin/honours/settings"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin, api }) => {
-  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true, training: true, donations: true }); // off by default
+  await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true, training: true, donations: true,
+    workhours: true, honours: true }); // off by default
   await admin.setViewportSize(PHONE);
   for (const path of ADMIN_PAGES) {
     await admin.goto(path);

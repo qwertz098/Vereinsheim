@@ -1293,14 +1293,16 @@ def _merge_module_texts() -> None:
     from .competitions.messages import MESSAGES as competitions
     from .donations.messages import MESSAGES as donations
     from .homepage.messages import MESSAGES as homepage
+    from .honours.messages import MESSAGES as honours
     from .payments.messages import MESSAGES as payments
     from .pettycash.messages import MESSAGES as pettycash
     from .privacy.messages import MESSAGES as privacy
     from .training.messages import MESSAGES as training
+    from .workhours.messages import MESSAGES as workhours
 
     for code, texts in [*homepage.items(), *attendance.items(), *pettycash.items(), *payments.items(),
                         *coachpay.items(), *competitions.items(), *training.items(), *privacy.items(),
-                        *donations.items()]:
+                        *donations.items(), *workhours.items(), *honours.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts
@@ -1392,13 +1394,16 @@ def message(code: str, lang: str, *args: Any, form: str | None = None) -> str:
 # address forms or is neutral (tests/test_owntexts.py); texts for the board are not listed.
 MEMBER_FACING_PREFIXES = ("doc_", "pr_", "prenotice", "receipt_", "qrb_", "cp_mail_", "cp_pdf_", "cp_coach_",
                           "mail_footer_", "mail_unsubscribe", "own_", "terms_", "voucher_", "lh_",
-                          "comp_coach_", "tr_")
+                          "comp_coach_", "tr_", "wh_pdf_", "wh_why_")
 MEMBER_FACING_CODES = frozenset({
     "consent_required", "consent_required_member", "consent_outdated", "nothing_answered", "guardian_required",
     "link_invalid", "signature_required", "signer_required", "mandate_required", "payment_consent_required",
     "holder_signature_required", "account_holder_not_signer", "whatsapp_no_phone", "coach_pin_required",
     "coach_pin_wrong", "coach_pin_locked", "att_not_own_group", "att_helper_messages", "att_message_limit",
     "att_too_old", "att_no_duty", "att_board_cancelled", "deleted_person", "method_cash", "comp_not_own_group",
+    "wh_signed_already", "wh_unknown_signup", "wh_not_family", "wh_shift_closed", "wh_shift_begun", "wh_cancel_late",
+    "wh_report_off", "wh_report_day", "wh_not_lead", "wh_shift_ahead", "wh_year_closed_link", "wh_claim_note",
+    "wh_report_many", "wh_not_member",
 })
 
 

@@ -99,6 +99,18 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   copy stamped, cancelled never deleted, a donation certified once (trigger `don_line_once`). Membership fees are never
   donations. Bank rows become donations through `payments.core.on_booked_elsewhere` (`bank.py`); retention through
   `archive.on_daily`, deleted members through `archive.on_forget`.
+- **Work hours:** module "workhours" (off by default) in `backend/app/workhours/` (tables in `schema.py`, appended to
+  migration 1; pure rules in `rules.py`: what a member owes, families together, the amount; texts in `messages.py`;
+  rights "workhours": board and membership, "workhours.charge": board). Shifts with places and waiting lists; members
+  sign up through their helper link (`link.py`, kind "helper", `/helper#<token>`, at most `CHANGES` per 15 minutes),
+  leads confirm there or in the coach link (`coachlinks.Coach.workhours`); closing a year (`years.py`, once, with the
+  balances' check) makes further claims (`payments` `fee_claim`, kind "charge"), keeps each account with its people
+  (`wh_charge_person`) and locks the year.
+- **Honours:** module "honours" (off by default) in `backend/app/honours/` (tables in `schema.py`, appended to migration
+  1; pure rules in `rules.py`: anniversaries over every membership, 29 February, birthdays; right "honours": board and
+  membership, "honours.birthdays": board). Certificates with the letterhead's name, logo and colour only, a text per
+  occasion, placeholders replaced without `str.format`;
+  congratulations in public only with the consent template "congratulations_public".
 - **Files:** generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
@@ -120,6 +132,9 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   (format and encryption), `app/backupgit.py` (push with dulwich); backup role only; CLI `backup`, `restore`,
   `test-restore`.
 - **Audit log:** command, actor, target id and the names of the given fields, never values (`commands.audit`).
+- **Questions in the page:** before a step that is confirmed or cannot be taken back use the shared
+  `frontend/src/components/ConfirmBox.vue` (question, slot, yes and cancel) or `DeleteButton.vue` (a delete button that
+  asks first); no `confirm()` and no copies in the modules.
 - **Texts of errors** come only from `backend/app/i18n.py` (the server answers in the request's language); the web
   app has its own only for errors that never reach the server.
 - **Security:** the administration answers only through Caddy's admin site (port 8443, bound to WireGuard/LAN) and

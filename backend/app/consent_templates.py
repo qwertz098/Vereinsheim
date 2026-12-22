@@ -102,12 +102,27 @@ TEMPLATES: list[tuple[str, dict[str, tuple[str, str]]]] = [
                "result appears there only as \"participant\". Details published on the internet can be seen worldwide "
                "and copied by others.\n\n" + _REVOKE_EN),
     }),
+    ("congratulations_public", {
+        "de": ("Glückwünsche zu Geburtstagen und Jubiläen",
+               "Ich bin einverstanden, dass der Verein mir zu runden Geburtstagen und Vereinsjubiläen öffentlich "
+               "gratuliert und dabei meinen Vor- und Nachnamen, das Alter bzw. die Jahre der Mitgliedschaft und "
+               "Ehrungen nennt: im Aushang im Vereinsheim, in der Vereinszeitung und auf der Website. Ohne diese "
+               "Einwilligung gratuliert der Verein nur persönlich. Im Internet veröffentlichte Angaben können "
+               "weltweit abgerufen und von Dritten kopiert werden.\n\n" + _REVOKE_DE),
+        "en": ("Congratulations on birthdays and anniversaries",
+               "I agree that the club congratulates me in public on round birthdays and anniversaries of membership, "
+               "naming my first and last name, my age or my years of membership and honours: on the notice board in "
+               "the clubhouse, in the club magazine and on the website. Without this consent the club congratulates "
+               "me in person only. Details published on the internet can be seen worldwide and copied by "
+               "others.\n\n" + _REVOKE_EN),
+    }),
 ]
 
 
 @command("consent_templates", "Ready-made consent texts the board can adapt and publish: photos and videos in the "
          "club, and their publication one place at a time (website, social media, press, print); contact details for "
-         "coaches; competition results on the website. Suggestions, not legal advice.", input=Empty,
+         "coaches; competition results on the website; congratulations on birthdays and anniversaries. Suggestions, "
+         "not legal advice.", input=Empty,
          output=TextList, method="GET", path="/consents/templates", tag="consents")
 def consent_templates(ctx: Context, _: Empty) -> TextList:
     return TextList(items=[

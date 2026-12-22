@@ -17,7 +17,7 @@ Lauf von `./ci.sh` auf dem Code-Stand `ce1ae24`: 966 Backend-, 66 Frontend- und 
 der Durchsicht des individuellen Touch hat Fable nicht noch einmal angesehen (so wie bei den anderen Modulen auch).
 
 Seitdem dazugekommen, jeweils von Fable geprüft und mit behobenen Befunden: SEPA-Änderungsangaben, Trainingsplan,
-Datenschutzerklärung (Generator), Spenden.
+Datenschutzerklärung (Generator), Spenden, Arbeitsstunden und Ehrungen.
 Zusammengeführt wird im Zweig `int/v1`.
 
 Die übrigen Zweige sind **gebaut, aber nicht von Fable geprüft** oder in Arbeit; sie standen auf dem älteren Stand `c596d88` (vor dem
@@ -25,10 +25,9 @@ individuellen Touch und den neuen Paketständen). Je Zweig gibt es einen Entwurf
 
 | Reihenfolge | Zweig | Inhalt | Zustand |
 |---|---|---|---|
-| 1 | `wip/workhours` | Arbeitsstunden und Ehrungen (zwei Module) | fertig; nach den letzten Korrekturen kein ganzer Lauf |
-| 2 | `wip/assembly` | Mitgliederversammlung und Gremien | Browser-Test war rot, Korrektur ungetestet |
-| 3 | `wip/facilities` | Hallen, Inventar, Schlüssel | Browser-Test war rot, Währungswechsel fehlt |
-| 4 | `wip/qualifications` | Lizenzen, Führungszeugnis | **WIP:** Oberfläche nie gebaut, zwei unbekannte Testfehler |
+| 1 | `wip/assembly` | Mitgliederversammlung und Gremien | Browser-Test war rot, Korrektur ungetestet |
+| 2 | `wip/facilities` | Hallen, Inventar, Schlüssel | Browser-Test war rot, Währungswechsel fehlt |
+| 3 | `wip/qualifications` | Lizenzen, Führungszeugnis | **WIP:** Oberfläche nie gebaut, zwei unbekannte Testfehler |
 
 Die Reihenfolge ist ein Vorschlag: das Fertigste zuerst. **Jedes Modul braucht beim Zusammenführen** einen Absatz in
 `backend/app/privacy/texts.py` (Sie, Du, Englisch; nur was das Modul wirklich speichert), Zeilen zur Speicherdauer dort und
@@ -49,11 +48,6 @@ einen Eintrag in `MARK` (`tests/test_privacy.py`); seine Seiten gehören in `ADM
 4. Ins Hauptzweig-Ende einreihen (`git merge --ff-only`), pushen. GitHub baut dann das Image `:v1`.
 
 ## Je Zweig: was fehlt
-
-**`wip/workhours`**: Demo-Tests prüfen (`honours/demo.py` ändert zwei bestehende Demo-Mitglieder); Texte der Helferseite in
-`de-du.json`. Offen: zwei Module statt eines; anteilige Stunden je angefangenem Monat; Helfer-Links nur von Hand kopieren;
-Jubiläen verschieben sich um die Dauer einer Unterbrechung; nicht gebaut: Links per E-Mail, Erinnerung vor der Schicht,
-Übertrag von Mehrstunden, Ehrungen auf der Website.
 
 **`wip/assembly`**: `npx playwright test -g "assemblies"`; Abstimmung, Protokoll und Unterschrift sind noch nie im Browser
 gelaufen. Neue Rolle „Schriftführung“. Offen: Fristberechnung (volle Tage, 3 Tage Postweg, Wochenende/Feiertag → Werktag
@@ -95,6 +89,12 @@ Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md`
   Anzeige; (d) Rückdatieren über die Schnittstelle; (e) Sammelbestätigung im laufenden Jahr; (f) Bestätigung auf dem
   Briefkopf mit Aussteller statt Anschrift und ohne eigene Fußzeile. Nicht gebaut: elektronische Übermittlung,
   Sammelbestätigungen für alle auf einmal, Rückspenden, Verbindung zur Handkasse.
+- **Arbeitsstunden und Ehrungen:** (a) Zwei Module statt eines? (b) Pflichtstunden anteilig je angefangenem Monat;
+  (c) Jubiläen verschieben sich um die Dauer einer Unterbrechung; (d) Fragen A–H der Durchsicht (Leitung bestätigt auch
+  eigene Stunden; Mitgliederverwaltung ändert Satz und Befreiungen; Zahler, wenn Familien getrennt zählen;
+  Geburtstagsehrungen mit Alter in der Versammlungsliste; verpasste Jubiläen nicht nachgelistet; Helfer-Links einzeln;
+  Warteliste bis Schichtbeginn; Familie nach heutigem Stand). Nicht gebaut: Helfer-Links per E-Mail, Erinnerung vor der
+  Schicht, Übertrag von Mehrstunden, Ehrungen auf der Website.
 
 ## Danach
 
