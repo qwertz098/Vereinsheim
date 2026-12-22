@@ -119,6 +119,15 @@ def _portal(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _attendance(f: Facts, a: Answers, lang: str) -> str:
+    if f.local:
+        return _l(lang,
+                  "**Anwesenheitslisten.** Wir halten fest, wer an welchem Training teilgenommen hat. Zweck sind die "
+                  "Aufsicht im Training, Nachweise gegenüber Versicherung und Zuschussgebern und gegebenenfalls die "
+                  "Abrechnung der Übungsleiter (Art. 6 Abs. 1 lit. b und f DSGVO; unser berechtigtes Interesse ist ein "
+                  "geordneter und sicherer Trainingsbetrieb).",
+                  "**Attendance lists.** We record who took part in which training. The purposes are supervision in "
+                  "training, evidence for insurance and funding bodies and, where applicable, paying the coaches "
+                  "(Art. 6(1)(b) and (f) GDPR; our legitimate interest is safe and orderly training).")
     return _l(lang,
               "**Anwesenheitslisten.** Übungsleiter führen über einen persönlichen Link (mit PIN, auch als App auf dem "
               "Telefon) die Anwesenheit ihrer Gruppen; sie sehen dabei die Namen der Teilnehmer und, soweit diese "
@@ -223,16 +232,16 @@ def _pettycash(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _coachpay(f: Facts, a: Answers, lang: str) -> str:
+    link = "" if f.local else _l(lang, " Übungsleiter sehen ihre Abrechnungen über ihren persönlichen Link.",
+                                 " Coaches see their statements through their personal link.")
     return _l(lang,
               "**Übungsleiter-Abrechnung.** Für die Vergütung von Übungsleitern verarbeiten wir geleitete "
               "Trainingseinheiten aus den Anwesenheitslisten, Stundensätze, Auszahlungen, Bankverbindung und die "
               "Erklärung zur Übungsleiter- bzw. Ehrenamtspauschale (§ 3 Nr. 26 und 26a EStG). Rechtsgrundlagen sind "
-              "Art. 6 Abs. 1 lit. b DSGVO und für steuerliche Nachweise lit. c. Übungsleiter sehen ihre Abrechnungen "
-              "über ihren persönlichen Link.",
+              f"Art. 6 Abs. 1 lit. b DSGVO und für steuerliche Nachweise lit. c.{link}",
               "**Coach payments.** To pay coaches we process the sessions they led from the attendance lists, rates, "
               "payments, bank details and their declaration on the tax-free allowances (§ 3 Nos. 26 and 26a of the "
-              "German Income Tax Act). The legal bases are Art. 6(1)(b) GDPR and, for tax records, point (c). Coaches "
-              "see their statements through their personal link.")
+              f"German Income Tax Act). The legal bases are Art. 6(1)(b) GDPR and, for tax records, point (c).{link}")
 
 
 def _competitions(f: Facts, a: Answers, lang: str) -> str:
@@ -291,19 +300,23 @@ def _donations(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _workhours(f: Facts, a: Answers, lang: str) -> str:
+    link = "" if f.local else _l(
+        lang,
+        " Über einen persönlichen Helfer-Link trägt sich ein Mitglied für sich und seine Familie in Schichten ein und "
+        "sieht deren Stunden; wer eine Schicht leitet, sieht die Namen der Helfer und bestätigt ihre Stunden.",
+        " Through a personal helper link a member signs up for shifts for themselves and their family and sees their "
+        "hours; whoever leads a shift sees the helpers' names and confirms their hours.")
     return _l(lang,
               "**Arbeitsstunden.** Wir verarbeiten Eintragungen zu Schichten und Aufgaben, geleistete oder gemeldete "
               "Stunden mit Tag und Tätigkeit, die nach Alter, Beitragsart und Dauer der Mitgliedschaft geschuldeten "
               "Stunden, Befreiungen mit Grund und den Ersatzbeitrag für fehlende Stunden. Familien können ihre Stunden "
-              "gemeinsam leisten. Über einen persönlichen Helfer-Link trägt sich ein Mitglied für sich und seine "
-              "Familie in Schichten ein und sieht deren Stunden; wer eine Schicht leitet, sieht die Namen der Helfer "
-              "und bestätigt ihre Stunden. Zweck ist es, die Mitarbeit nach unserer Satzung zu planen und abzurechnen "
+              f"gemeinsam leisten.{link}"
+              " Zweck ist es, die Mitarbeit nach unserer Satzung zu planen und abzurechnen "
               "(Art. 6 Abs. 1 lit. b DSGVO).",
               "**Work hours.** We process sign-ups for shifts and tasks, hours done or reported with the day and the "
               "work, the hours owed by age, fee category and length of the membership, exemptions with their reason, "
-              "and the substitute fee for missing hours. Families may do their hours together. Through a personal "
-              "helper link a member signs up for shifts for themselves and their family and sees their hours; whoever "
-              "leads a shift sees the helpers' names and confirms their hours. The purpose is planning and settling "
+              f"and the substitute fee for missing hours. Families may do their hours together.{link}"
+              " The purpose is planning and settling "
               "the work members do under our statutes (Art. 6(1)(b) GDPR).")
 
 
@@ -370,9 +383,9 @@ def _facilities(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _qualifications(f: Facts, a: Answers, lang: str) -> str:
-    link = _l(lang,
-              " Übungsleiter sehen über ihren persönlichen Link nur ihre eigenen Nachweise und bis wann sie gelten.",
-              " Through their personal link coaches see only their own qualifications and until when they count.")
+    link = "" if f.local else _l(
+        lang, " Übungsleiter sehen über ihren persönlichen Link nur ihre eigenen Nachweise und bis wann sie gelten.",
+        " Through their personal link coaches see only their own qualifications and until when they count.")
     mail = _l(lang,
               " Läuft ein Nachweis ab, erinnern wir, soweit eingerichtet, per E-Mail die Person selbst und die "
               "Zuständigen.",
@@ -496,6 +509,20 @@ def _core(f: Facts, a: Answers, lang: str) -> list[str]:
         backups = _l(lang, " Wir sichern die Daten verschlüsselt.", " We back up the data encrypted.")
     else:
         backups = ""
+    if f.local:
+        if f.backups_nightly:
+            backups = _l(lang, " Wir sichern die Daten verschlüsselt an den Tagen, an denen wir damit arbeiten.",
+                         " We back up the data encrypted on the days we work with it.")
+        hosting = _l(lang,
+                     "**Betrieb und Datensicherung.** Wir nutzen die Vereinssoftware Vereinsheim auf einem Rechner des "
+                     "Vereins. Sie ist aus dem Internet und von anderen Rechnern nicht erreichbar; Zugriff hat nur, "
+                     "wer an diesem Rechner arbeitet. Änderungen werden ohne Inhalte protokolliert, IBANs und "
+                     f"Kontonummern verschlüsselt gespeichert (Art. 32 DSGVO).{backups}{pushed}",
+                     "**Operation and backups.** We use the club software Vereinsheim on a computer of the club. It "
+                     "cannot be reached from the internet or from other computers; only those who work at this "
+                     "computer have access. Changes are logged without their contents, IBANs and account numbers are "
+                     f"stored encrypted (Art. 32 GDPR).{backups}{pushed}")
+        return [members, consent, hosting]  # no pages on the internet
     hosting = _l(lang,
                  f"**Betrieb und Datensicherung.** Wir nutzen die Vereinssoftware Vereinsheim. {where} Die Verwaltung "
                  "ist nur aus dem Vereinsnetz bzw. über ein VPN erreichbar; jeder Zugriff erfolgt mit eigenem Konto "
@@ -725,10 +752,11 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
     if f.modules.get("messages"):
         out.append(_l(lang, f"Inhalte und Adressen im Versandprotokoll: {f.message_keep_days} Tage.",
                       f"Contents and addresses in the message log: {f.message_keep_days} days."))
-    out.append(_l(lang, "Verwaltungskonten: bis der Vorstand sie löscht. Protokoll der Änderungen (wer wann was, ohne "
+    accounts = "" if f.local else _l(lang, "Verwaltungskonten: bis der Vorstand sie löscht. ",
+                                     "Administration accounts: until the board deletes them. ")
+    out.append(accounts + _l(lang, "Protokoll der Änderungen (wer wann was, ohne "
                         "Inhalte): dauerhaft, damit Änderungen nachvollziehbar bleiben.",
-                  "Administration accounts: until the board deletes them. Log of changes (who, when, what, without "
-                  "contents): permanently, so changes can be traced."))
+                  "Log of changes (who, when, what, without contents): permanently, so changes can be traced."))
     if f.backups:
         monthly_de = f" und Monatssicherungen ({f.backup_keep_monthly})" if f.backup_keep_monthly else ""
         monthly_en = f" and monthly ones ({f.backup_keep_monthly})" if f.backup_keep_monthly else ""

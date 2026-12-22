@@ -22,7 +22,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, bundle: nsis, file: nsis/*.exe }
-          - { os: ubuntu-latest, bundle: deb, file: deb/*.deb }
+          - { os: ubuntu-24.04, bundle: deb, file: deb/*.deb } # the oldest system it should run on (glibc)
           - { os: macos-latest, bundle: dmg, file: dmg/*.dmg } # Apple silicon only (desktop/scripts/build_server.py)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -46,7 +46,7 @@ jobs:
       - name: Web app
         run: cd frontend && npm ci && npm run build
       - name: Server
-        run: python3 desktop/scripts/build_server.py || python desktop/scripts/build_server.py
+        run: uv run --no-project python desktop/scripts/build_server.py
       - name: The bundled server starts and ends with its input
         run: |
           py=desktop/src-tauri/server/python/bin/python3
@@ -58,14 +58,25 @@ jobs:
       - name: Window and installer
         run: |
           (cd desktop/src-tauri && cargo test --locked)
-          # a release names the version (v1.2.3), else the one in tauri.conf.json counts
+          # a release names the version (v1.2.3 or v1.2.3-rc.1), else the one in tauri.conf.json counts
           version=()
-          if [[ "$RELEASE" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-            version=(--config "{\"version\":\"${BASH_REMATCH[1]}\"}")
+          if [[ "$RELEASE" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?)$ ]]; then
+            echo "{\"version\":\"${BASH_REMATCH[1]}\"}" > desktop/version.json
+            version=(--config version.json)
+          elif [ -n "$RELEASE" ]; then
+            echo "::error::the tag $RELEASE is no version like v1.2.3" && exit 1
           fi
           cd desktop && npm ci && npx tauri build --bundles ${{ matrix.bundle }} "${version[@]}"
         env:
           RELEASE: ${{ github.event.release.tag_name }}
+      - name: The signed app and the Python inside it (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          app=$(ls -d desktop/src-tauri/target/release/bundle/macos/*.app)
+          codesign --verify --strict --verbose=2 "$app"
+          cd "$app/Contents/Resources/server"
+          (sleep 45) | python/bin/python3 -m app.desktop --data "$RUNNER_TEMP/club2" --web web | tee "$RUNNER_TEMP/said2"
+          grep -q '"state": "ready"' "$RUNNER_TEMP/said2"
       - uses: actions/upload-artifact@v7
         with:
           name: vereinsheim-${{ matrix.bundle }}
@@ -74,7 +85,7 @@ jobs:
 
   # apart from the build, so that only this job may write to the repository
   attach:
-    if: github.event_name == 'release'
+    if: ${{ !cancelled() && github.event_name == 'release' }} # a system that failed does not keep back the others
     needs: build
     runs-on: ubuntu-latest
     permissions:

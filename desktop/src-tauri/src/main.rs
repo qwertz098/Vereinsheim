@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use server::{Event, Said, Server, Spec};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::collections::HashMap;
 use std::sync::Mutex;
 use std::thread;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
@@ -20,6 +21,8 @@ use tauri_plugin_opener::OpenerExt;
 
 const MAIN: &str = "main";
 const HELP: &str = "help";
+/// any other page of the app opened beside the main window (the privacy notice, a member while importing)
+const PAGE: &str = "page";
 
 /// What the person set in the menu. It is about this computer, so it is not in the club's database.
 #[derive(Serialize, Deserialize, Default)]
@@ -34,6 +37,10 @@ struct State {
     run: u64,
     /// http://127.0.0.1:<port> of the running server
     origin: Option<Url>,
+    /// the main window was asked to close: the server is ending and may still make a backup
+    closing: bool,
+    /// where running downloads go; on a Mac the end of one does not say it
+    downloads: HashMap<Url, PathBuf>,
 }
 
 type Shared = Mutex<State>;
@@ -153,13 +160,17 @@ fn window(app: &AppHandle, label: &str, url: WebviewUrl) -> tauri::Result<Webvie
         })
         .on_download(|webview, event| {
             match event {
-                DownloadEvent::Requested { destination, .. } => {
+                DownloadEvent::Requested { url, destination } => {
                     if let (Ok(folder), Some(name)) = (webview.path().download_dir(), destination.file_name()) {
                         *destination = free_name(&folder, Path::new(name));
                     }
+                    webview.state::<Shared>().lock().unwrap().downloads.insert(url, destination.clone());
                 }
-                DownloadEvent::Finished { path: Some(path), success: true, .. } => {
-                    let _ = webview.opener().reveal_item_in_dir(path);
+                DownloadEvent::Finished { url, path, success } => {
+                    let chosen = webview.state::<Shared>().lock().unwrap().downloads.remove(&url);
+                    if let (true, Some(path)) = (success, path.or(chosen)) {
+                        let _ = webview.opener().reveal_item_in_dir(path);
+                    }
                 }
                 _ => {}
             }
@@ -169,13 +180,14 @@ fn window(app: &AppHandle, label: &str, url: WebviewUrl) -> tauri::Result<Webvie
 }
 
 fn open_beside(app: &AppHandle, url: Url) {
-    match app.get_webview_window(HELP) {
+    let label = if url.path().starts_with("/help") { HELP } else { PAGE };
+    match app.get_webview_window(label) {
         Some(open) => {
             let _ = open.navigate(url);
             let _ = open.set_focus();
         }
         None => {
-            let _ = window(app, HELP, WebviewUrl::External(url));
+            let _ = window(app, label, WebviewUrl::External(url));
         }
     }
 }
@@ -206,7 +218,13 @@ fn start(app: &AppHandle) {
 
 /// Windows gives the resource folder as \\?\C:\…, which Python does not take as its working folder.
 fn plain(path: PathBuf) -> PathBuf {
-    path.to_str().and_then(|p| p.strip_prefix(r"\\?\")).map(PathBuf::from).unwrap_or(path)
+    match path.to_str().and_then(|p| p.strip_prefix(r"\\?\")) {
+        Some(rest) => match rest.strip_prefix(r"UNC\") {
+            Some(share) => PathBuf::from(format!(r"\\{share}")),
+            None => PathBuf::from(rest),
+        },
+        None => path,
+    }
 }
 
 fn heard(app: &AppHandle, run: u64, event: Event) {
@@ -249,6 +267,22 @@ fn stop(app: &AppHandle) {
     }
 }
 
+/// Ends the program: the page says so while the server finishes (it may back up what was entered today). Asked a
+/// second time it ends at once; the server then finishes on its own.
+fn close(app: &AppHandle) {
+    let again = std::mem::replace(&mut app.state::<Shared>().lock().unwrap().closing, true);
+    if again {
+        app.exit(0);
+        return;
+    }
+    show_own_page(app, "closing", "");
+    let app = app.clone();
+    thread::spawn(move || {
+        stop(&app);
+        app.exit(0);
+    });
+}
+
 fn choose_backup_folder(app: &AppHandle) {
     let handle = app.clone();
     let mut dialog = app.dialog().file().set_title(say("Folder for the backups", "Ordner für die Sicherungen"));
@@ -278,12 +312,19 @@ fn choose_backup_folder(app: &AppHandle) {
                 if !yes {
                     return;
                 }
-                if let Err(e) = write_config(&app, &Config { backup_folder: Some(folder) }) {
+                // the folder in the data folder is what counts without a choice
+                let default = data_folder(&app).is_ok_and(|d| d.join("backups") == folder);
+                if let Err(e) = write_config(&app, &Config { backup_folder: (!default).then_some(folder) }) {
                     app.dialog().message(e.to_string()).title("Vereinsheim").show(|_| {});
                     return;
                 }
                 thread::spawn(move || {
                     show_own_page(&app, "starting", "");
+                    for label in [HELP, PAGE] {
+                        if let Some(beside) = app.get_webview_window(label) {
+                            let _ = beside.close(); // the new server may have another address
+                        }
+                    }
                     stop(&app);
                     start(&app);
                 });
@@ -344,7 +385,7 @@ fn main() {
                     let _ = app.opener().open_path(folder.to_string_lossy(), None::<&str>);
                 }
             }
-            "quit" => app.exit(0),
+            "quit" => close(app),
             _ => {}
         })
         .setup(|app| {
@@ -358,8 +399,9 @@ fn main() {
         })
         .on_window_event(|window, event| {
             // closing the main window is quitting, also while the help is open
-            if window.label() == MAIN && matches!(event, tauri::WindowEvent::Destroyed) {
-                window.app_handle().exit(0);
+            if window.label() == MAIN && let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                close(window.app_handle());
             }
         })
         .build(tauri::generate_context!())
@@ -410,6 +452,7 @@ mod tests {
     #[test]
     fn python_gets_a_path_it_understands() {
         assert_eq!(plain(PathBuf::from(r"\\?\C:\Program\server")), PathBuf::from(r"C:\Program\server"));
+        assert_eq!(plain(PathBuf::from(r"\\?\UNC\nas\apps")), PathBuf::from(r"\\nas\apps"));
         assert_eq!(plain(PathBuf::from("/usr/lib")), PathBuf::from("/usr/lib"));
     }
 }

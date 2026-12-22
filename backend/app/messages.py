@@ -222,21 +222,6 @@ def message_settings_update(ctx: Context, p: SettingsUpdate) -> SettingsOut:
     return _settings_out(cfg)
 
 
-def reencrypt_settings(s: Session) -> int:
-    """For `cli rotate-key`: the stored secrets with the first key; returns how many."""
-    cfg = load_settings(s)
-    count = 0
-    updates = {}
-    for name in ("smtp_password_enc", "whatsapp_token_enc"):
-        value = getattr(cfg, name)
-        if value:
-            updates[name] = crypto.reencrypt(value)
-            count += 1
-    if updates:
-        club_settings.store(s, "messages", cfg.model_copy(update=updates))
-    return count
-
-
 def _club_name(s: Session) -> str:
     look = club_settings.load(s, "look", club_settings.ClubLook)
     return look.name

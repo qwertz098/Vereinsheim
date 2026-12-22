@@ -43,7 +43,7 @@ test.afterAll(async () => {
   rmSync(data, { recursive: true, force: true });
 });
 
-test("opens without signing in, hides what needs a server, asks once a password is set", async ({ page }) => {
+test("opens without signing in, hides what needs a server, asks once a password is set", async ({ page, browser }) => {
   const problems: string[] = [];
   await watch(page, problems);
   await page.goto(await open());
@@ -51,13 +51,22 @@ test("opens without signing in, hides what needs a server, asks once a password 
   await expect(page.getByRole("button", { name: /sign out/i })).toHaveCount(0);
 
   const origin = new URL(page.url()).origin;
+  const stranger = await browser.newContext();
+  const other = await stranger.newPage();
+  await other.goto(`${origin}/admin`);
+  await expect(other.getByText("Close Vereinsheim and open it again.")).toBeVisible();
+  await stranger.close();
+  await page.goto(`${origin}/admin/settings/backup`);
+  await expect(page.getByText("Back up every day the program runs, and when it closes")).toBeVisible();
+  await expect(page.getByText("Git repository")).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("backup.png"), fullPage: true });
   await page.goto(`${origin}/admin/settings/local`);
   await expect(page.getByRole("heading", { name: "Where the data is" })).toBeVisible();
   await expect(page.getByText(join(data, "club"), { exact: true })).toBeVisible();
   for (const name of ["Accounts", "API access"]) await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("settings.png"), fullPage: true });
   await page.setViewportSize(PHONE);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width); // the menu folds after the resize
   await page.screenshot({ path: test.info().outputPath("settings-phone.png"), fullPage: true });
 
   await page.getByLabel("New password").fill(PASSWORD);
@@ -65,6 +74,7 @@ test("opens without signing in, hides what needs a server, asks once a password 
   await page.getByRole("button", { name: "Switch password on" }).click();
   await expect(page.getByText("The app asks for the password when it opens.")).toBeVisible();
 
+  // the program's end is the end of its sessions; without a password no other browser gets in at all
   await close();
   expect(existsSync(join(data, "club", "password.json"))).toBe(true);
   await page.goto(await open());

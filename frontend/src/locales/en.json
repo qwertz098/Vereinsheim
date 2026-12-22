@@ -70,6 +70,7 @@
     "adminAt": "The administration is at:",
     "setupIntro": "Welcome! Create the first administrator. More can be added later under Settings › Administrators.",
     "setupSubmit": "Create and sign in",
+    "reopen": "Close Vereinsheim and open it again. There is no password: only the program itself gets in when it starts.",
     "localForgot": "Forgotten the password?"
   },
   "settings": {
@@ -1943,6 +1944,15 @@
     "secretary": "Secretary"
   },
   "backup": {
+    "local": {
+      "where": "The backup key encrypts every backup. Write it down and keep it somewhere else than on this computer (password manager, sealed envelope with the board): without it no backup can be read.",
+      "make": "Makes a backup in the backup folder and tests it. The download is a fresh encrypted backup, prepared in the background and not kept in the folder.",
+      "list": "Backups in the backup folder",
+      "daily": "Back up every day the program runs, and when it closes",
+      "hint": "Kept are the newest passed backup of each of the last days and of each of the last months, those made by hand for 30 days, and every one marked “keep”. After a backup that failed its test nothing is deleted. You choose the folder in the menu Vereinsheim › Backup folder, best on a USB stick, a second disk or a network drive.",
+      "keys": "An encrypted backup of this program also holds the key of the bank data, so everything can be read on another computer. All you need is the backup file and the backup key.",
+      "newComputer": "On a new computer: install Vereinsheim, choose the folder with the backups in the menu Vereinsheim › Backup folder, set a backup key here, then restore the newest backup."
+    },
     "key": {
       "title": "Backup key",
       "missing": "No backup key yet: there are no backups until one is set.",

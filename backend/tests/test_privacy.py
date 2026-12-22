@@ -50,7 +50,7 @@ def ok(r, status=200):
 
 
 def _facts(form="sie", **on: bool) -> facts.Facts:
-    return facts.Facts(modules={k: on.get(k, False) for k in modules.MODULES}, club_name="TSV Beispiel",
+    return facts.Facts(local=False, modules={k: on.get(k, False) for k in modules.MODULES}, club_name="TSV Beispiel",
                        address_form=form, retention_years=10, signup_keep_days=90, message_keep_days=90, email="smtp",
                        mail_relay_host="relay.example.org", mail_lock_when_left=True, whatsapp="api", sepa=True,
                        backups=True, backups_nightly=True, backup_keep_daily=14, backup_keep_monthly=12,

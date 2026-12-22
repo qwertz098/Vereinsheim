@@ -258,7 +258,7 @@ onBeforeUnmount(() => clearTimeout(timer));
         <code class="secret">{{ generated }}</code>
         <div><button type="button" @click="generated = ''">{{ t("backup.key.written") }}</button></div>
       </div>
-      <p class="muted">{{ t("backup.key.where") }}</p>
+      <p class="muted">{{ t(look.local ? "backup.local.where" : "backup.key.where") }}</p>
       <form v-if="key.open || (view && !view.settings.has_key)" class="stack" @submit.prevent="setKey(false)">
         <p v-if="view?.settings.has_key" class="note warn">{{ t("backup.key.changeWarning") }}</p>
         <div class="fields">
@@ -284,7 +284,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     <section v-if="view" class="card stack">
       <h2>{{ t("backup.now.title") }}</h2>
       <p v-if="!view.settings.folder_ok" class="note error" role="alert">{{ t("backup.list.folderMissing", [view.settings.folder]) }}</p>
-      <p class="muted">{{ t("backup.now.intro") }}</p>
+      <p class="muted">{{ t(look.local ? "backup.local.make" : "backup.now.intro") }}</p>
       <p v-if="view.mail_note" class="note warn">{{ view.mail_note }}</p>
       <div class="actions">
         <button class="primary" type="button" :disabled="busy || job?.running || !view.settings.has_key || !view.settings.folder_ok" @click="backupNow">
@@ -318,7 +318,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     </section>
 
     <section v-if="view" class="card stack">
-      <h2>{{ t("backup.list.title") }}</h2>
+      <h2>{{ t(look.local ? "backup.local.list" : "backup.list.title") }}</h2>
       <p class="muted">
         {{ t("backup.list.folder", [view.settings.folder]) }}
         <template v-if="view.free_bytes !== null"> · {{ t("backup.list.free", [size(view.free_bytes)]) }}</template>
@@ -398,9 +398,9 @@ onBeforeUnmount(() => clearTimeout(timer));
 
     <form v-if="view" class="card stack" @submit.prevent="saveSchedule">
       <h2>{{ t("backup.schedule.title") }}</h2>
-      <label class="check"><input v-model="schedule.nightly" type="checkbox" /> {{ t("backup.schedule.nightly") }}</label>
+      <label class="check"><input v-model="schedule.nightly" type="checkbox" /> {{ t(look.local ? "backup.local.daily" : "backup.schedule.nightly") }}</label>
       <div class="fields">
-        <label class="field">
+        <label v-if="!look.local" class="field">
           <span>{{ t("backup.schedule.hour") }}</span>
           <select v-model.number="schedule.hour">
             <option v-for="h in hours" :key="h" :value="h">{{ String(h).padStart(2, "0") }}:00</option>
@@ -415,11 +415,11 @@ onBeforeUnmount(() => clearTimeout(timer));
           <input v-model.number="schedule.keep_monthly" type="number" min="0" max="600" />
         </label>
       </div>
-      <p class="muted">{{ t("backup.schedule.hint") }}</p>
+      <p class="muted">{{ t(look.local ? "backup.local.hint" : "backup.schedule.hint") }}</p>
       <div class="actions"><button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button></div>
     </form>
 
-    <form v-if="view" class="card stack" @submit.prevent="saveRepo">
+    <form v-if="view && !look.local" class="card stack" @submit.prevent="saveRepo">
       <h2>{{ t("backup.repo.title") }}</h2>
       <p class="muted">{{ t("backup.repo.intro") }}</p>
       <div class="fields">
@@ -477,10 +477,13 @@ onBeforeUnmount(() => clearTimeout(timer));
     <section class="card stack">
       <h2>{{ t("backup.help.title") }}</h2>
       <p>{{ t("backup.help.contents") }}</p>
-      <p>{{ t("backup.help.keys") }}</p>
+      <p>{{ t(look.local ? "backup.local.keys" : "backup.help.keys") }}</p>
       <p v-if="view?.mail_note" class="note warn">{{ view.mail_note }}</p>
-      <p>{{ t("backup.help.newServer") }}</p>
+      <template v-if="!look.local">
+        <p>{{ t("backup.help.newServer") }}</p>
       <code class="secret">docker compose run --rm app python -m app.cli restore /data/backups/&lt;file&gt;.vhbak</code>
+      </template>
+      <p v-else>{{ t("backup.local.newComputer") }}</p>
       <p class="muted">{{ t("backup.help.guide") }}</p>
     </section>
   </div>

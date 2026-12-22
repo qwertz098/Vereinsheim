@@ -7,12 +7,14 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+from datetime import UTC, date, datetime
 from http.cookiejar import CookieJar
 from pathlib import Path, PureWindowsPath
 
 import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from app import backup, backupfile, config, crypto, db, filestore, keyrotation, local, localdata, migrations
 from app.models import Member
@@ -91,7 +93,7 @@ def test_password_on_change_and_off(window):
 
 
 def test_without_a_password_nobody_signs_in_with_one(desktop):
-    assert desktop.get("/api/v1/auth/setup").json() == {"needs_setup": False}
+    assert desktop.get("/api/v1/auth/setup").json() == {"needs_setup": False, "reopen": True}
     r = desktop.post("/api/v1/auth/login", json={"login": "local", "password": localdata.NO_PASSWORD})
     assert r.status_code == 401
 
@@ -208,6 +210,135 @@ def test_a_server_takes_a_desktop_backup_with_its_own_key(window, tmp_path, monk
     assert server.get("/api/v1/me").json()["login"] == ADMIN["login"]
 
 
+def test_a_value_no_key_can_read_does_not_cost_the_others(window, tmp_path, monkeypatch):
+    """Review 1: the server's rotation of a desktop backup stopped at one unreadable value after the swap, and every
+    IBAN was lost. The unpacked copy is rotated now, before anything is replaced; what no key reads stays as it is."""
+    foreign = Fernet(Fernet.generate_key()).encrypt(b"x").decode()
+    with db.session(write=True) as s:
+        s.execute(text("INSERT INTO setting (key, value) VALUES ('foreign', :v)"),
+                  {"v": json.dumps({"a_enc": foreign})})
+    path = desktop_backup(window, tmp_path)
+    monkeypatch.delenv("VH_LOCAL")
+    monkeypatch.setenv("VH_DEV", "1")
+    monkeypatch.setenv("VH_DATA_KEY", Fernet.generate_key().decode())
+    monkeypatch.setenv("VH_DATA_DIR", str(tmp_path / "server"))
+    config.settings.cache_clear()
+    db.open_db(config.settings().db_path)
+    assert backup.restore(path, KEY, KEY).data_key_fits is True
+    assert iban_of_eva() == IBAN
+    with db.session() as s:
+        kept = json.loads(s.execute(text("SELECT value FROM setting WHERE key = 'foreign'")).scalar_one())
+    assert kept == {"a_enc": foreign}
+
+
+def test_a_restore_that_cannot_take_the_key_changes_nothing(window, tmp_path, monkeypatch):
+    path = desktop_backup(window, tmp_path)
+    monkeypatch.setenv("VH_DATA_DIR", str(tmp_path / "new computer"))
+    config.settings.cache_clear()
+    db.open_db(config.settings().db_path)
+    monkeypatch.setattr(localdata, "add_keys", lambda *a: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(OSError, match="disk full"):
+        backup.restore(path, KEY, KEY)
+    with db.session() as s:
+        assert s.query(Member).count() == 0
+
+
+@pytest.mark.parametrize("copied", [False, True])
+def test_a_restore_cut_off_between_files_and_database_is_put_right(window, copied):
+    """Review 4: the file folder that has what the database names wins; `copied`: the database came through."""
+    data = config.settings().data_dir
+    with db.session(write=True) as s:
+        row = filestore.store().save(s, "a.pdf", "application/pdf", b"x", encrypt=False, owner="test")
+    files, before = data / "files", data / ".files-before-restore-1"
+    if copied:
+        (before / "2020").mkdir(parents=True)
+    else:
+        files.rename(before)
+        (files / "2020").mkdir(parents=True)
+    (data / ".restore-1").mkdir()
+    assert backup.finish_restore() is not copied
+    assert (files / row.location).read_bytes() == b"x"
+    assert not list(data.glob(".files-before-restore-*")) and not list(data.glob(".restore-*"))
+
+
+def set_key(c: TestClient) -> None:
+    assert c.post("/api/v1/backup/key", json={"passphrase": KEY}).status_code == 200
+
+
+def test_closing_backs_up_what_changed_since_the_last_backup(window):
+    """Review 4: the daily backup is made when the app opens, so it does not hold the work of the day."""
+    backup.on_closing()
+    assert backup.backups() == []  # no backup key yet
+    set_key(window)
+    backup.on_closing()
+    first = [b.name for b in backup.backups()]
+    assert len(first) == 1
+    backup.on_closing()
+    assert [b.name for b in backup.backups()] == first  # nothing new
+    r = window.post("/api/v1/members", json={"first_name": "Uta", "last_name": "Neu", "birth_date": "1990-01-01",
+                                         "joined_on": "2026-01-01"})
+    assert r.status_code == 200, r.text
+    backup.on_closing()
+    assert backup.read_state()["backup"]["name"] != first[0]
+    assert len(backup.backups()) == 1  # one of each day stays
+
+
+def test_the_hour_of_the_backup_does_not_count_on_a_desktop(window, monkeypatch):
+    morning = datetime(2026, 12, 22, 1, 0, tzinfo=UTC)
+    cfg = backup.BackupConfig(hour=22)
+    assert backup.nightly_due(morning, cfg, {})
+    assert not backup.nightly_due(morning, cfg, {"last_success_day": "2026-12-22"})
+    monkeypatch.delenv("VH_LOCAL")
+    monkeypatch.setenv("VH_DATA_KEY", Fernet.generate_key().decode())
+    config.settings.cache_clear()
+    assert not backup.nightly_due(morning, cfg, {})
+
+
+def test_an_api_token_does_not_get_past_the_password(window):
+    r = window.post("/api/v1/api-tokens", json={"name": "script"})
+    assert r.status_code == 200, r.text
+    bearer = {"Authorization": f"Bearer {r.json()['token']}"}
+    window.cookies.clear()
+    assert window.get("/api/v1/members", headers=bearer).status_code == 401
+
+
+def test_the_session_lasts_as_long_as_the_program(desktop):
+    r = desktop.get(local.OPEN_PATH, params={"ticket": local.new_ticket()}, follow_redirects=False)
+    assert "max-age" not in r.headers["set-cookie"].lower()
+
+
+def test_the_sign_in_page_knows_whether_there_is_a_password(window):
+    assert window.get("/api/v1/auth/setup").json() == {"needs_setup": False, "reopen": True}
+    window.put("/api/v1/local/password", json={"new_password": "correct horse battery"})
+    assert window.get("/api/v1/auth/setup").json() == {"needs_setup": False, "reopen": False}
+
+
+def test_a_hall_gets_no_calendar_link(window):
+    window.patch("/api/v1/club/modules", json={"facilities": True})
+    r = window.post("/api/v1/facilities", json={"name": "Halle", "kind": "hall"})
+    assert r.status_code == 200, r.text
+    assert window.post(f"/api/v1/facilities/{r.json()['id']}/feed").json()["code"] == "needs_server"
+
+
+@pytest.mark.parametrize("lang", ["de", "de@du", "en"])
+def test_the_privacy_notice_speaks_of_a_computer_not_of_a_server(window, lang):
+    from app import modules
+    from app.privacy import answers, facts, texts
+
+    with db.session() as s:
+        f = facts.collect(s)
+    assert f.local and not f.modules["portal"]
+    f = f.model_copy(update={"modules": {k: k not in modules.SERVER_ONLY for k in modules.MODULES},
+                             "backups_nightly": True, "backups": True,
+                             "address_form": "du" if lang == "de@du" else "sie"})
+    notice = texts.generate(f, answers.Answers(), lang[:2], date(2026, 12, 22))
+    for word in ("Server", "server", "VPN", "Link", " link", "Internet setzen", "jede Nacht", "every night",
+                 "Verwaltungskonten", "Administration accounts"):
+        assert word not in notice, word
+    assert ("Rechner des Vereins" if lang != "en" else "a computer of the club") in notice
+    assert "hosting_provider" not in answers.missing(answers.Answers(), f.model_dump())
+
+
 def test_folder_names_of_any_kind_work(tmp_path):
     """People have accounts named "Jörg #1": the data folder's path must not be read as an address."""
     folder = tmp_path / "Jörg #1 100%25?x"
@@ -235,8 +366,6 @@ def test_rotation_reaches_every_encrypted_column(admin, monkeypatch):
     """Found by name, so the coach payments' accounts and the mail server's secrets are covered too."""
     old = config.settings().data_keys[0]
     with db.session(write=True) as s:
-        from sqlalchemy import text
-
         s.execute(text("INSERT INTO cp_run (id, period_start, period_end, currency, created_by, created_at) "
                        "VALUES (1, '2026-01-01', '2026-01-31', 'EUR', 'x', '2026-02-01')"))
         s.execute(text("INSERT INTO cp_item (run_id, name, account_enc) VALUES (1, 'Eva', :v)"),
@@ -265,6 +394,18 @@ def test_the_manifest_without_a_key_looks_as_before():
 def start(data: Path) -> subprocess.Popen[str]:
     return subprocess.Popen([sys.executable, "-m", "app.desktop", "--data", str(data), "--port", "18766"],  # noqa: S603
                             cwd=Path(__file__).parents[1], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="file modes of POSIX")
+def test_other_users_cannot_look_into_the_data_folder(tmp_path):
+    """The window makes the folder for its own log first, readable for everybody."""
+    (tmp_path / "club" / "logs").mkdir(parents=True, mode=0o755)
+    p = start(tmp_path / "club")
+    try:
+        assert json.loads(p.stdout.readline())["state"] == "ready"
+        assert [(tmp_path / "club" / x).stat().st_mode & 0o777 for x in (".", "logs")] == [0o700, 0o700]
+    finally:
+        p.communicate(timeout=60)
 
 
 def test_the_process_opens_the_window_and_ends_with_it(tmp_path):

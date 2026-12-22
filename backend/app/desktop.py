@@ -131,6 +131,8 @@ def main(argv: list[str]) -> int:
     try:
         data.mkdir(parents=True, exist_ok=True, mode=0o700)
         _log_to(data / "logs")
+        for folder in (data, data / "logs"):  # the window may have made them, readable for everybody
+            folder.chmod(0o700)
         os.environ.update({"VH_LOCAL": "1", "VH_DATA_DIR": str(data)})
         if a.web:
             os.environ["VH_WEB_DIR"] = str(a.web.resolve())

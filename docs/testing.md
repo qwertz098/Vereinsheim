@@ -1337,3 +1337,21 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | In the browser: opens without signing in, nothing of a server shown, settings at phone size, the password asked at the next start | `e2e/desktop.spec.ts` |
 | Folder names with #, ? or % in the path; stored paths without backslashes, so a Windows backup fits a server | `test_local::test_folder_names_of_any_kind_work`, `test_stored_paths_are_the_same_on_every_system` |
 | `rotate-key` missed the coach payments' accounts and the mail server's secrets | `test_local::test_rotation_reaches_every_encrypted_column` |
+
+Findings of the review of the desktop app (Fable, 2026-12-22):
+
+| Finding | Test |
+|---|---|
+| 1 One unreadable value stopped the server's rotation after a restore; the bank data was lost. The key is taken before anything is replaced | `test_local::test_a_value_no_key_can_read_does_not_cost_the_others`, `test_a_restore_that_cannot_take_the_key_changes_nothing` |
+| 2 The privacy notice spoke of a server, a VPN and personal links | `test_local::test_the_privacy_notice_speaks_of_a_computer_not_of_a_server` |
+| 3, 6, 7, 14, 15 The workflow: one failed system kept back all installers, tags without a version, Debian and Ubuntu versions, the signed app never started, a new Python without wheels | the workflow itself, at its first run |
+| 4 Closing cut off a backup or restore; the work of the day was in no backup | `test_local::test_closing_backs_up_what_changed_since_the_last_backup`, `test_a_restore_cut_off_between_files_and_database_is_put_right` |
+| 5, 22, 23 Downloads on a Mac without a sign, one window for every page, no way back to the default backup folder | by hand (`desktop/src-tauri/src/main.rs`) |
+| 8 API tokens got past the password | `test_local::test_an_api_token_does_not_get_past_the_password` |
+| 9, 13, 17, 18 The guide: waiting after wrong passwords, WebView2, work only while open, the keys when moving to a server | `docs/ops/desktop.md` |
+| 10 The window made the data folder readable for everybody | `test_local::test_other_users_cannot_look_into_the_data_folder` |
+| 11 The backup's hour counted | `test_local::test_the_hour_of_the_backup_does_not_count_on_a_desktop` |
+| 12 After 30 days a sign-in page without a password to give | `test_local::test_the_session_lasts_as_long_as_the_program`, `test_the_sign_in_page_knows_whether_there_is_a_password` |
+| 16 Three copies of Python | `build_server.py`, the size it prints |
+| 19 The hall calendar gave out a link | `test_local::test_a_hall_gets_no_calendar_link` |
+| 21 Network paths | `cargo test` ("python_gets_a_path_it_understands"), `test_local::test_folder_names_of_any_kind_work` |

@@ -11,12 +11,14 @@ from .. import archive, backup, backupgit, consents, feeruns, mailserver, messag
 from .. import settings as club_settings
 from ..commands import address_form
 from ..competitions import settings as comp_settings
+from ..config import settings
 from ..homepage import topics as hp_topics
 from ..qualifications import core as qual_core
 from ..training import settings as training_settings
 
 
 class Facts(BaseModel):
+    local: bool  # the desktop app: one computer of the club, no server, nothing on the internet
     modules: dict[str, bool]
     club_name: str
     address_form: Literal["sie", "du"]  # how German texts address the reader (setting "address")
@@ -54,6 +56,7 @@ def collect(s: Session) -> Facts:
         whatsapp = "api" if messages.whatsapp_api_ready(msg) else "links"
     cfg = backup.load_config(s)
     return Facts(
+        local=settings().local,
         modules=on,
         club_name=club_settings.load(s, "look", club_settings.ClubLook).name,
         address_form="du" if address_form(s) == "du" else "sie",
@@ -74,5 +77,6 @@ def collect(s: Session) -> Facts:
         photos_consent=bool(on.get("homepage") and hp_topics.photos_topic(s)),
         results_consent=bool(on.get("competitions") and on.get("homepage") and comp_settings.results_topic(s)),
         certificate_keep_months=qual_core.load_settings(s).retention_months,
-        training_feedback=on.get("training", False) and training_settings.load(s).participant_feedback,
+        training_feedback=not settings().local and on.get("training", False)
+        and training_settings.load(s).participant_feedback,
     )

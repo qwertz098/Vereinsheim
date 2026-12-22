@@ -70,6 +70,7 @@
     "adminAt": "Die Verwaltung ist erreichbar unter:",
     "setupIntro": "Willkommen! Lege den ersten Verwaltungsnutzer an. Weitere kommen später unter Einstellungen › Verwaltungsnutzer dazu.",
     "setupSubmit": "Anlegen und anmelden",
+    "reopen": "Schließe Vereinsheim und öffne es neu. Es gibt kein Passwort: Nur das Programm selbst kommt beim Start hinein.",
     "localForgot": "Passwort vergessen?"
   },
   "settings": {
@@ -1943,6 +1944,15 @@
     "secretary": "Schriftführung"
   },
   "backup": {
+    "local": {
+      "where": "Der Sicherungsschlüssel verschlüsselt jede Sicherung. Schreib ihn auf und bewahre ihn woanders als auf diesem Rechner auf (Passwortmanager, versiegelter Umschlag beim Vorstand): Ohne ihn ist keine Sicherung lesbar.",
+      "make": "Erstellt eine Sicherung im Sicherungsordner und prüft sie. Der Download ist eine frische verschlüsselte Sicherung, im Hintergrund vorbereitet und nicht im Ordner behalten.",
+      "list": "Sicherungen im Sicherungsordner",
+      "daily": "An jedem Tag sichern, an dem das Programm läuft, und beim Schließen",
+      "hint": "Behalten werden die neueste bestandene Sicherung jedes der letzten Tage und jedes der letzten Monate, von Hand erstellte 30 Tage lang und jede mit „behalten“ markierte. Nach einer Sicherung mit gescheiterter Prüfung wird nichts gelöscht. Den Ordner wählst du im Menü Vereinsheim › Sicherungsordner, am besten auf einem USB-Stick, einer zweiten Festplatte oder einem Netzlaufwerk.",
+      "keys": "Eine verschlüsselte Sicherung dieses Programms enthält auch den Schlüssel der Bankdaten, deshalb ist auf einem anderen Rechner alles lesbar. Gebraucht werden nur die Sicherungsdatei und der Sicherungsschlüssel.",
+      "newComputer": "Auf einem neuen Rechner: Vereinsheim installieren, im Menü Vereinsheim › Sicherungsordner den Ordner mit den Sicherungen wählen, hier einen Sicherungsschlüssel festlegen und dann die neueste Sicherung zurückspielen."
+    },
     "key": {
       "title": "Sicherungsschlüssel",
       "missing": "Noch kein Sicherungsschlüssel: Ohne ihn entstehen keine Sicherungen.",

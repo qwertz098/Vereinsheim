@@ -22,6 +22,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from . import sqlitefile
 from .config import settings
 
 log = logging.getLogger("vereinsheim")
@@ -160,7 +161,7 @@ def drop_outdated(path: Path) -> None:
 
     if not path.exists() or not migrations.gaps(path):
         return
-    conn = sqlite3.connect(f"{path.absolute().as_uri()}?mode=rw", uri=True)
+    conn = sqlite3.connect(sqlitefile.uri(path, "mode=rw"), uri=True)
     try:
         row = conn.execute("SELECT value FROM setting WHERE key = ?", (MARKER,)).fetchone()
     except sqlite3.DatabaseError:

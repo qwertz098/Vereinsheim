@@ -59,9 +59,14 @@ def rotate_key() -> int:
     from . import keyrotation
 
     db.open_db(settings().db_path)
-    count, files = keyrotation.rotate()
-    print(f"{count} IBANs, applications, passwords and backup secrets and {files} files encrypted with the first "
-          "key of VH_DATA_KEY. The other keys can be removed now.")
+    done = keyrotation.rotate()
+    print(f"{done.values} IBANs, applications, passwords and backup secrets and {done.files} files encrypted with the "
+          "first key of VH_DATA_KEY.")
+    if done.unreadable:
+        print(f"{done.unreadable} values or files cannot be read with any key in VH_DATA_KEY and stay as they are. "
+              "Keep the other keys, and add the missing one behind them if you still have it.")
+        return 1
+    print("The other keys can be removed now.")
     return 0
 
 

@@ -25,7 +25,7 @@ from pydantic import BaseModel, ConfigDict, create_model
 from starlette.background import BackgroundTask
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import auth, db, demoguard, local, roles
+from . import auth, db, demoguard, local, localdata, roles
 from .commands import REGISTRY, Command, CommandError, FileResult, audit, run_new
 from .commands import Context as CmdContext
 from .config import settings
@@ -99,9 +99,9 @@ def _caller(request: Request, cmd_access: str, write: bool) -> Caller:
         raise CommandError("not_found", 404)
     if settings().demo:
         return _demo_caller(request, write, lang, ip)
-    token = _bearer(request)
-    if settings().local and not token:
+    if settings().local:  # no API tokens here: they would get past the password
         return _local_caller(request, write, lang, ip)
+    token = _bearer(request)
     touch: int | None = None
     with db.session() as s:
         if token:
@@ -270,10 +270,13 @@ class SetupIn(In):
 
 class SetupState(BaseModel):
     needs_setup: bool
+    reopen: bool = False  # the desktop app without a password: only its window gets in, when it is opened
 
 
 def _set_cookie(response: Response, token: str) -> None:
-    response.set_cookie(cookie_name(), token, max_age=auth.SESSION_DAYS * 86400, httponly=True,
+    # the desktop app's sessions end with the program, however long it is open
+    max_age = None if settings().local else auth.SESSION_DAYS * 86400
+    response.set_cookie(cookie_name(), token, max_age=max_age, httponly=True,
                         secure=settings().secure_cookies, samesite="strict", path="/")
 
 
@@ -340,15 +343,16 @@ def auth_router() -> APIRouter:
                                samesite="strict")
         return Ok()
 
-    @router.get("/setup", response_model=SetupState, summary="Whether the first administrator still has to be made.")
+    @router.get("/setup", response_model=SetupState, response_model_exclude_unset=True,
+                summary="Whether the first administrator still has to be made.")
     async def setup_state(_: Annotated[str, Depends(_gate)]) -> SetupState:
-        def work() -> bool:
+        def work() -> SetupState:
             if settings().local:
-                return False
+                return SetupState(needs_setup=False, reopen=not localdata.password_hash(settings().data_dir))
             with db.session() as s:
-                return not auth.has_admin(s)
+                return SetupState(needs_setup=not auth.has_admin(s))
 
-        return SetupState(needs_setup=await run_in_threadpool(work))
+        return await run_in_threadpool(work)
 
     @router.post("/setup", response_model=auth.UserOut,
                  summary="Create the first administrator and sign in. Only while there is none.")

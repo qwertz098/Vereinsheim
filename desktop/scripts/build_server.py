@@ -17,6 +17,7 @@ the modules go that link libraries outside the allowed licences or that a server
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
@@ -64,19 +65,25 @@ def get(url: str) -> bytes:
         return r.read()
 
 
-def newest_python(target: str) -> tuple[str, bytes]:
-    """(file name, archive) of the newest stable CPython in the newest release."""
+def newest_pythons(target: str) -> list[tuple[str, str, str]]:
+    """(minor version, file name, SHA-256) of each stable CPython in the newest release, the newest first."""
     tag = json.loads(get(LATEST))["tag"]
     sums = dict(reversed(line.split()) for line in get(f"{RELEASES}/download/{tag}/SHA256SUMS").decode().splitlines())
     pattern = re.compile(rf"cpython-(\d+)\.(\d+)\.(\d+)\+{tag}-{re.escape(target)}-install_only_stripped\.tar\.gz")
     found = {tuple(map(int, m.groups())): name for name in sums if (m := pattern.fullmatch(name))}
     if not found:
         raise SystemExit(f"release {tag} has no Python for {target}")
-    name = found[max(found)]
+    return [(f"{v[0]}.{v[1]}", found[v], sums[found[v]]) for v in sorted(found, reverse=True)]
+
+
+def unpack(name: str, sha256: str) -> Path:
+    tag = name.split("+")[1].split("-")[0]
     archive = get(f"{RELEASES}/download/{tag}/{name.replace('+', '%2B')}")
-    if hashlib.sha256(archive).hexdigest() != sums[name]:
+    if hashlib.sha256(archive).hexdigest() != sha256:
         raise SystemExit(f"{name}: the SHA-256 is not the one of the release")
-    return name, archive
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        tar.extractall(OUT, filter="data")
+    return OUT / "python"
 
 
 def folders(python: Path) -> tuple[Path, Path]:
@@ -102,20 +109,49 @@ def prune(python: Path) -> None:
     for path in list(modules.iterdir()):
         if path.name.split(".")[0].startswith(REMOVE):
             remove(path)
+    # links would become copies in the installers: one interpreter, no scripts (pip, idle, config, …)
+    if (python / "bin").is_dir():
+        real = (python / "bin" / "python3").resolve()
+        for path in list((python / "bin").iterdir()):
+            if path != real:
+                remove(path)
+        real.rename(python / "bin" / "python3")
     for name in ("pip", "setuptools"):
         for path in list((lib / "site-packages").glob(f"{name}*")):
             remove(path)
 
 
-def install(python: Path, version: str, target: str) -> None:
-    lib, _ = folders(python)
+def newest_that_fits(target: str) -> tuple[str, str, str]:
+    """The newest Python for which every package of the lockfile has a ready-made wheel: in the weeks after a new
+    minor version that may be the one before."""
+    minimum = tuple(map(int, re.findall(r'requires-python = ">=(\d+)\.(\d+)"',
+                                        (ROOT / "backend" / "pyproject.toml").read_text(encoding="utf-8"))[0]))
+    for version, name, sha256 in newest_pythons(target):
+        if tuple(map(int, version.split("."))) < minimum:
+            break
+        done = packages(version, target, Path("not used"), "--dry-run")
+        if done.returncode == 0:
+            return version, name, sha256
+        log(f"not with Python {version}: {done.stderr.strip()}")
+    raise SystemExit("no Python of the release fits the packages in backend/uv.lock")
+
+
+def packages(version: str, target: str, into: Path, *more: str) -> subprocess.CompletedProcess[str]:
     with tempfile.TemporaryDirectory() as tmp:
         wanted = Path(tmp) / "requirements.txt"
         subprocess.run(["uv", "export", "--frozen", "--no-dev", "--quiet", "--output-file", str(wanted)],
                        cwd=ROOT / "backend", check=True, stdout=subprocess.DEVNULL)
-        subprocess.run(["uv", "pip", "install", "--quiet", "--require-hashes", "--only-binary", ":all:",
-                        "--python-platform", TARGETS[target], "--python-version", version,
-                        "--target", str(lib / "site-packages"), "-r", str(wanted)], check=True)
+        return subprocess.run(["uv", "pip", "install", "--quiet", "--require-hashes", "--only-binary", ":all:",
+                               "--python-platform", TARGETS[target], "--python-version", version,
+                               "--target", str(into), "-r", str(wanted), *more],
+                              capture_output=True, text=True)
+
+
+def install(python: Path, version: str, target: str) -> None:
+    lib, _ = folders(python)
+    done = packages(version, target, lib / "site-packages")
+    if done.returncode:
+        raise SystemExit(done.stderr)
     for path in list((lib / "site-packages").glob("bin")):
         remove(path)  # scripts with the build machine's paths
 
@@ -130,16 +166,9 @@ def main() -> None:
     for path in OUT.iterdir():
         if path.name != ".gitkeep":
             remove(path)
-    name, archive = newest_python(a.target)
+    version, name, sha256 = newest_that_fits(a.target)
     log(name)
-    with tempfile.NamedTemporaryFile(suffix=".tar.gz") as f:
-        f.write(archive)
-        f.flush()
-        f.seek(0)
-        with tarfile.open(fileobj=f) as tar:
-            tar.extractall(OUT, filter="data")
-    python = OUT / "python"
-    version = ".".join(name.split("-")[1].split("+")[0].split(".")[:2])
+    python = unpack(name, sha256)
     prune(python)
     install(python, version, a.target)
     lib, _ = folders(python)

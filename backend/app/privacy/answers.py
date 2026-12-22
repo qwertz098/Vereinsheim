@@ -104,7 +104,7 @@ def missing(a: Answers, facts: dict[str, object]) -> list[str]:
         out.append("controller_email")
     if a.dpo and not a.dpo_contact:
         out.append("dpo_contact")
-    if a.hosting == "provider" and not a.hosting_provider:
+    if a.hosting == "provider" and not facts.get("local") and not a.hosting_provider:
         out.append("hosting_provider")
     if facts.get("email") == "smtp" and not a.email_provider:
         out.append("email_provider")

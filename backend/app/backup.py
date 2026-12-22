@@ -43,9 +43,22 @@ from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field, StringConstraints
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import __version__, backupfile, backupgit, crypto, db, filestore, keyrotation, localdata, migrations, sheets
+from . import (
+    __version__,
+    backupfile,
+    backupgit,
+    crypto,
+    db,
+    filestore,
+    keyrotation,
+    localdata,
+    migrations,
+    sheets,
+    sqlitefile,
+)
 from . import settings as club_settings
 from .backupfile import BackupFileError
 from .commands import CommandError, Context, FileResult, NotFound, audit, command
@@ -63,6 +76,7 @@ NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.vhbak$")
 KINDS = ("nightly", "manual", "before-restore", "copied")
 MANUAL_DAYS = 30  # backups made by hand stay at least this long
 OVERDUE_DAYS = 2  # the app warns every administrator when the last good backup is older
+CLOSING_SECONDS = 240  # how long closing the desktop app waits for a job (desktop/src-tauri/src/server.rs: longer)
 RETRY_MINUTES = 55  # a failed night is tried again at the next hourly wake
 DOWNLOAD_HOURS = 1  # a prepared download not fetched is removed after this
 
@@ -102,16 +116,6 @@ def load_config(s: Session) -> BackupConfig:
 def _read_config() -> BackupConfig:
     with db.session() as s:
         return load_config(s)
-
-
-def reencrypt_settings(s: Session) -> int:
-    """After a new data key: encrypt the stored backup secrets again (python -m app.cli rotate-key)."""
-    cfg = load_config(s)
-    changes = {k: crypto.reencrypt(getattr(cfg, k)) for k in ("key_enc", "repo_token_enc", "ssh_private_enc")
-               if getattr(cfg, k)}
-    if changes:
-        club_settings.store(s, "backup", cfg.model_copy(update=changes))
-    return len(changes)
 
 
 def _secret(token: str) -> str:
@@ -522,7 +526,7 @@ def _tree_size(root: Path) -> int:
 
 def _missing_files(snap: Path, files_root: Path) -> list[str]:
     """Files the database names (folder store) that are not on disk: reported, so nobody trusts a backup blindly."""
-    conn = sqlite3.connect(f"{snap.absolute().as_uri()}?mode=ro", uri=True)
+    conn = sqlite3.connect(sqlitefile.uri(snap, "mode=ro"), uri=True)
     try:
         rows = conn.execute("SELECT location FROM stored_file WHERE store = 'folder'").fetchall()
     except sqlite3.DatabaseError:
@@ -612,8 +616,10 @@ def run_backup(kind: str, push: bool) -> dict[str, Any]:
     """A backup into the folder, its test restore, the clean-up (only after a passed test) and, if wanted and set,
     the push. Every outcome is recorded in the state; a night counts as done only when the backup passed."""
     cfg = BackupConfig()
+    last_change = 0
     try:
         cfg = _read_config()
+        last_change = _last_change()
         if not cfg.key_enc:
             raise CommandError("backup_no_key", 409)
         passphrase = _secret(cfg.key_enc)
@@ -637,6 +643,7 @@ def run_backup(kind: str, push: bool) -> dict[str, Any]:
     changes: dict[str, Any] = {"backup": result}
     if result["ok"]:
         changes["last_good_at"] = result["at"]
+        changes["last_change"] = last_change
         if kind == "nightly":
             changes["last_success_day"] = datetime.now(ZoneInfo(settings().timezone)).date().isoformat()
     _update_state(**changes)
@@ -669,7 +676,7 @@ def _carry_over(live: Path, new: Path, since: str, keep_session: str | None) -> 
     Returns whether the sign-in was kept."""
     if not live.exists():
         return False
-    src = sqlite3.connect(f"{live.absolute().as_uri()}?mode=ro", uri=True, timeout=30)
+    src = sqlite3.connect(sqlitefile.uri(live, "mode=ro"), uri=True, timeout=30)
     dst = sqlite3.connect(new)
     kept = False
     try:
@@ -737,6 +744,7 @@ def restore(path: Path, passphrase: str | None, before_passphrase: str | None, *
         _, integrity = backupfile.check_database(new_db)
         if integrity != "ok":
             raise BackupFileError("backup_damaged", integrity)
+        fits = _adopt_key(manifest, new_db, scratch / "files")  # before the swap: never data here without its key
         kept = _carry_over(cfg.db_path, new_db, manifest.created_at, keep_session)
         before = ""
         if cfg.db_path.exists():
@@ -765,14 +773,42 @@ def restore(path: Path, passphrase: str | None, before_passphrase: str | None, *
             raise CommandError("backup_restore_failed", 500, before or "–") from exc
         shutil.rmtree(old, ignore_errors=True)
         db.open_db(cfg.db_path)  # a fresh engine on the restored file
-        return Restored(manifest, _adopt_key(manifest), before, kept)
+        return Restored(manifest, fits, before, kept)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 
 
-def _adopt_key(manifest: backupfile.Manifest) -> bool | None:
+def finish_restore() -> bool:
+    """At the start: a restore that was cut off between the file folder and the database (power cut, killed) leaves
+    the folder of before beside the new one. SQLite takes the database whole or not at all, so the folder that has
+    more of the files it names is the right one. Returns whether the folder of before was put back."""
+    cfg = settings()
+    left = sorted(cfg.data_dir.glob(".files-before-restore-*"))
+    if not left or not cfg.db_path.exists():
+        return False
+    files, back = cfg.data_dir / "files", False
+    try:
+        with _folder_lock():  # else a restore on the command line is at it right now
+            for old in left:
+                missing_before, missing_now = (len(_missing_files(cfg.db_path, x)) for x in (old, files))
+                if not files.exists() or missing_before < missing_now:
+                    if files.exists():
+                        files.rename(cfg.data_dir / f".restore-{uuid.uuid4().hex[:8]}")
+                    old.rename(files)
+                    back = True
+                    log.warning("a restore was cut off: the file folder of before it is back")
+                else:
+                    shutil.rmtree(old, ignore_errors=True)
+            for scratch in cfg.data_dir.glob(".restore-*"):
+                shutil.rmtree(scratch, ignore_errors=True)
+    except CommandError:
+        pass
+    return back
+
+
+def _adopt_key(manifest: backupfile.Manifest, new_db: Path, new_files: Path) -> bool | None:
     """A backup of the desktop app brings its data key. Another desktop keeps it beside its own; a server, whose keys
-    are in .env, encrypts the restored data with its own key instead. Returns whether the bank data can be read now
+    are in .env, encrypts the unpacked data with its own key instead. Returns whether the bank data can be read now
     (None: the backup does not say)."""
     fits = probe_fits(manifest.data_key_probe)
     if fits is not False or not probe_fits(manifest.data_key_probe, manifest.data_key):
@@ -783,13 +819,13 @@ def _adopt_key(manifest: backupfile.Manifest) -> bool | None:
         settings.cache_clear()
     else:
         with crypto.extra_keys(keys):
-            keyrotation.rotate()
+            keyrotation.rotate_copy(new_db, new_files)
     return True
 
 
 def _copy_db(source: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
-    src = sqlite3.connect(f"{source.absolute().as_uri()}?mode=ro", uri=True)
+    src = sqlite3.connect(sqlitefile.uri(source, "mode=ro"), uri=True)
     dst = sqlite3.connect(target, timeout=60)
     try:
         dst.execute("PRAGMA busy_timeout = 60000")
@@ -814,7 +850,7 @@ def write_export(out_path: Path, lang: str, progress: Callable[[int], None] | No
     delimiter = ";" if lang == "de" else ","
     try:
         backupfile.snapshot(settings().db_path, snap)
-        conn = sqlite3.connect(f"{snap.absolute().as_uri()}?mode=ro", uri=True)
+        conn = sqlite3.connect(sqlitefile.uri(snap, "mode=ro"), uri=True)
         try:
             tables = [r[0] for r in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
@@ -858,8 +894,11 @@ def write_export(out_path: Path, lang: str, progress: Callable[[int], None] | No
 # --- scheduler (asked by jobs.py on every wake) -----------------------------------------------------------------------
 
 def nightly_due(now: datetime, cfg: BackupConfig, state: dict[str, Any]) -> bool:
-    """Due from the set hour until a nightly backup of the day passed; after a failure again RETRY_MINUTES later."""
-    if not cfg.nightly or now.hour < cfg.hour or state.get("last_success_day") == now.date().isoformat():
+    """Due from the set hour until a nightly backup of the day passed; after a failure again RETRY_MINUTES later. The
+    desktop app runs when somebody works with it, so there the hour does not count."""
+    if not cfg.nightly or (now.hour < cfg.hour and not settings().local):
+        return False
+    if state.get("last_success_day") == now.date().isoformat():
         return False
     tried = state.get("last_attempt")
     if not isinstance(tried, str) or not tried:
@@ -903,6 +942,24 @@ def tick() -> bool:
     except CommandError:
         return False
     return True
+
+
+def _last_change() -> int:
+    """The newest entry of the audit log: every change of the data writes one."""
+    with db.session() as s:
+        return s.scalar(select(func.max(AuditLog.id))) or 0
+
+
+def on_closing() -> None:
+    """The desktop app is being closed: let a running job end (a backup or restore must not be cut off), then back up
+    what changed since the last backup, for the daily one was made when the app was opened."""
+    wait_for_job(CLOSING_SECONDS)
+    cfg = _read_config()
+    if _JOB.running or not cfg.nightly or not cfg.key_enc or read_state().get("last_change") == _last_change():
+        return
+    with contextlib.suppress(CommandError):
+        start_job("backup", lambda: run_backup("nightly", push=False))
+        wait_for_job(CLOSING_SECONDS)
 
 
 # --- commands ---------------------------------------------------------------------------------------------------------

@@ -9,6 +9,7 @@ import ConfirmBox from "../../components/ConfirmBox.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { changed, useAction } from "../../composables";
 import { formatDay } from "../../dates";
+import { look } from "../../theme";
 
 type Lang = "de" | "en";
 interface Answers {
@@ -130,7 +131,7 @@ const unsaved = computed(() => !!loaded.value && !!form.value && Object.keys(cha
 const thirdCountry = computed(() => {
   const a = form.value;
   const f = draft.value?.facts;
-  return !!a && !!f && ((a.hosting === "provider" && a.hosting_third_country) || (f.email === "smtp" && a.email_third_country)
+  return !!a && !!f && ((!look.local && a.hosting === "provider" && a.hosting_third_country) || (f.email === "smtp" && a.email_third_country)
     || (!!f.mail_relay_host && a.mail_relay_third_country) || a.other_third_country);
 });
 /** The label of an answer; those about a server name it. */
@@ -310,16 +311,16 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
         <span>{{ t("privacy.f.dpo_contact") }}</span>
         <textarea v-model="form.dpo_contact" rows="2" maxlength="500" />
       </label>
-      <h3>{{ t("privacy.hostingHead") }}</h3>
+      <h3 v-if="!look.local || draft.facts.email === 'smtp' || draft.facts.backup_host">{{ t("privacy.hostingHead") }}</h3>
       <div class="fields">
-        <label class="field">
+        <label v-if="!look.local" class="field">
           <span>{{ t("privacy.f.hosting") }}</span>
           <select v-model="form.hosting">
             <option value="provider">{{ t("privacy.hostingProvider") }}</option>
             <option value="own">{{ t("privacy.hostingOwn") }}</option>
           </select>
         </label>
-        <template v-if="form.hosting === 'provider'">
+        <template v-if="!look.local && form.hosting === 'provider'">
           <label class="field"><span>{{ t("privacy.f.hosting_provider") }}</span>
             <input v-model="form.hosting_provider" maxlength="200" /></label>
           <label class="field"><span>{{ t("privacy.f.hosting_location") }}</span>
@@ -333,7 +334,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
           <span>{{ label("backup_provider") }}</span>
           <input v-model="form.backup_provider" maxlength="200" /></label>
       </div>
-      <label v-if="form.hosting === 'provider'" class="check">
+      <label v-if="!look.local && form.hosting === 'provider'" class="check">
         <input v-model="form.hosting_third_country" type="checkbox" /> {{ t("privacy.f.hosting_third_country") }}
       </label>
       <label v-if="draft.facts.email === 'smtp'" class="check">

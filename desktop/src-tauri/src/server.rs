@@ -10,8 +10,9 @@ use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// Longer than the server needs to end the job it is at (uvicorn 5 s, then the worker's current recipient).
-const STOP_LIMIT: Duration = Duration::from_secs(20);
+/// Longer than the server needs: the current recipient of a mailing, then a running backup or restore, then the backup
+/// of what changed today (backend/app/backup.py, CLOSING_SECONDS, twice).
+const STOP_LIMIT: Duration = Duration::from_secs(540);
 
 #[derive(Deserialize, Debug, PartialEq)]
 #[serde(tag = "state", rename_all = "snake_case")]

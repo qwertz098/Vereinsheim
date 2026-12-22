@@ -18,7 +18,7 @@ const forgotUrl = computed(() => (locale.value === "de" ? "/help/de/ops/desktop/
 const route = useRoute();
 const router = useRouter();
 const wide = ref(false);
-const state = ref<"loading" | "login" | "setup" | "unreachable">("loading");
+const state = ref<"loading" | "login" | "setup" | "unreachable" | "reopen">("loading");
 const login = ref("");
 const name = ref("");
 const password = ref("");
@@ -29,8 +29,8 @@ const { busy, error, run } = useAction();
 onMounted(async () => {
   // Ask the server each time: the same page shows the sign-in on the administration site and a hint elsewhere.
   try {
-    const { needs_setup } = await api.get<{ needs_setup: boolean }>("/auth/setup");
-    state.value = needs_setup ? "setup" : "login";
+    const { needs_setup, reopen } = await api.get<{ needs_setup: boolean; reopen: boolean }>("/auth/setup");
+    state.value = reopen ? "reopen" : needs_setup ? "setup" : "login";
   } catch (err) {
     state.value = err instanceof ApiError && err.status === 404 ? "unreachable" : "login";
   }
@@ -66,6 +66,7 @@ async function submit(): Promise<void> {
             {{ t("login.adminAt") }} <a :href="look.admin_url">{{ look.admin_url }}</a>
           </p>
         </template>
+        <p v-else-if="state === 'reopen'" class="note">{{ t("login.reopen") }}</p>
         <template v-else-if="state !== 'loading'">
           <p v-if="state === 'setup'" class="note">{{ t("login.setupIntro") }}</p>
           <label v-if="!look.local" class="field">

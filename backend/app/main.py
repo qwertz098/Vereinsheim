@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import __version__, api, auth, brand, db, demoguard, jobs, migrations
+from . import __version__, api, auth, backup, brand, db, demoguard, jobs, migrations
 from .commands import CommandError
 from .config import ConfigError, settings
 
@@ -130,6 +130,7 @@ def create_app() -> FastAPI:
     except migrations.SchemaError as exc:
         log.error("%s", exc)
         raise SystemExit(2) from exc
+    backup.finish_restore()
     with db.session(write=True) as s:
         try:
             # the demo has its own board (demo.seed); an administrator from .env would make it real data
@@ -167,6 +168,8 @@ def create_app() -> FastAPI:
                 task.cancel()
             # stop sending at the next recipient and wait, so nothing is sent twice by a second process starting
             await asyncio.to_thread(worker.shutdown)
+            if cfg.local:
+                await asyncio.to_thread(backup.on_closing)
 
     if not (cfg.demo or cfg.local):  # they have no mail server to keep in step
         from .mailserver import start_background
