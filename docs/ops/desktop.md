@@ -35,7 +35,7 @@ The program opens without a password: whoever uses the computer under your accou
 
 ## What it does not have
 
-Whatever others would open from outside needs a server: the sign-up portal, the members' area, the website, the club's own mail server, and the personal links for coaches, helpers, consents, cancellations and hall calendars. The program shows none of it, nor settings for it. You enter attendance, results and helpers yourself, and the privacy notice can be printed. E-mails go out through the club's mailbox as usual (*Messages › Settings*). A mailing goes on only while the program is open and continues at the next start. The same is true of the daily work, such as counting direct debits as collected or reminders. Nothing else goes to the internet by itself.
+Whatever others would open from outside needs a server: the sign-up portal, the members' area, the website, the club's own mail server, and the personal links for coaches, helpers, consents, cancellations and hall calendars. The program shows none of it, nor settings for it; if a set-up file holds such things, the preview says so and leaves them out. You enter attendance, results and helpers yourself, and the privacy notice can be printed. E-mails go out through the club's mailbox as usual (*Messages › Settings*). A mailing goes on only while the program is open and continues at the next start. The same is true of the daily work, such as counting direct debits as collected or reminders. Nothing else goes to the internet by itself.
 
 Do not put the data folder itself into OneDrive or a similar service; the database can break there. For that there is the shared folder.
 

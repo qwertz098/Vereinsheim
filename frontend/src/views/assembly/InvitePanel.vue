@@ -9,6 +9,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import { reachOf } from "./reach";
+import { look } from "../../theme";
 import type { InvitePreview, Invitation, Meeting } from "./types";
 
 const props = defineProps<{ meeting: Meeting }>();
@@ -79,7 +80,7 @@ const day = (d: string | null | undefined) => formatDay(d ?? "", locale.value);
         {{ t("assembly.excluded") }}: {{ Object.entries(preview.excluded).map(([k, n]) => `${t(`assembly.why.${k}`)} ${n}`).join(", ") }}
       </p>
       <p v-if="preview.emails && !preview.email_ready" class="note warn">{{ t("assembly.noMail") }}</p>
-      <p v-if="preview.forms.includes('website') && !preview.website_ready" class="note warn">{{ t("assembly.noWebsite") }}</p>
+      <p v-if="!look.local && preview.forms.includes('website') && !preview.website_ready" class="note warn">{{ t("assembly.noWebsite") }}</p>
       <p v-if="lateAsked" class="note warn">{{ t("assembly.lateConfirm") }}</p>
       <div v-if="!meeting.locked && ['planned', 'invited'].includes(meeting.status)" class="actions">
         <button v-if="meeting.status === 'planned'" type="button" class="primary" :class="{ danger: lateAsked }" :disabled="busy || (preview.emails > 0 && !preview.may_send)" @click="invite(false)">

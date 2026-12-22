@@ -12,6 +12,7 @@ from sqlalchemy import text as sql
 from .. import dates, terms
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound, command
+from ..config import settings
 from ..homepage.markdown import render
 from ..models import utcnow
 from ..schemas import ById, Empty, In, Ok, Out
@@ -192,6 +193,11 @@ def _version_out(ctx: Context, v: PrivacyVersion) -> VersionOut:
                       facts=json.loads(v.facts))
 
 
+def _here(code: str) -> str:
+    """The desktop app puts a version in force; it publishes nothing."""
+    return f"{code}_local" if settings().local else code
+
+
 def _login(ctx: Context) -> str:
     return ctx.actor.split(":", 1)[-1]
 
@@ -240,7 +246,7 @@ def privacy_version(ctx: Context, p: ById) -> VersionOut:
 def privacy_version_delete(ctx: Context, p: ById) -> Ok:
     v = _get(ctx, p.id)
     if v.published_at:
-        raise CommandError("privacy_published_stays", 409)
+        raise CommandError(_here("privacy_published_stays"), 409)
     ctx.session.delete(v)
     return Ok()
 
@@ -257,7 +263,7 @@ class PublishIn(ById):
 def privacy_publish(ctx: Context, p: PublishIn) -> VersionsOut:
     v = _get(ctx, p.id)
     if v.published_at:
-        raise CommandError("privacy_already_published", 409)
+        raise CommandError(_here("privacy_already_published"), 409)
     text: dict[str, str] = json.loads(v.text)
     if open_ := _placeholders(text):
         raise CommandError("privacy_placeholders", 409, ", ".join(open_))

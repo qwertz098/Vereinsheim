@@ -42,6 +42,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "guide_is_mail": {"en": "The access is entered. A test e-mail shows whether it works.",
                       "de": "Der Zugang ist eingetragen. Ob er klappt, zeigt eine Test-Mail."},
     "guide_is_missing_docs": {"en": "Not published yet: {0}", "de": "Noch nicht veröffentlicht: {0}"},
+    "guide_is_missing_docs_local": {"en": "Not put in force yet: {0}", "de": "Noch nicht als gültig festgelegt: {0}"},
     "guide_doc_privacy": {"en": "privacy notice", "de": "Datenschutzerklärung"},
     "guide_doc_imprint": {"en": "imprint", "de": "Impressum"},
     "guide_is_accounts": {"en": "Board: {0}. Backups: {1}.", "de": "Vorstand: {0}. Sicherung: {1}."},

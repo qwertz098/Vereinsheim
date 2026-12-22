@@ -10,16 +10,17 @@ import { PHONE, watch } from "./fixtures";
 
 const PASSWORD = "correct horse battery";
 const data = mkdtempSync(join(tmpdir(), "vh-desktop-"));
-let server: ChildProcess;
+let server: ChildProcess | undefined;
 
 /** Starts the app as the window does and gives the address it opens (with its one-time ticket). */
 function open(): Promise<string> {
   const frontend = resolve(import.meta.dirname, "..");
   const args = ["run", "--frozen", "python", "-m", "app.desktop", "--data", join(data, "club"), "--web", join(frontend, "dist")];
-  server = spawn("uv", args, { cwd: resolve(frontend, "..", "backend"), stdio: ["pipe", "pipe", "ignore"] });
+  const started = spawn("uv", args, { cwd: resolve(frontend, "..", "backend"), stdio: ["pipe", "pipe", "ignore"] });
+  server = started;
   return new Promise((done, fail) => {
     let said = "";
-    server.stdout!.on("data", (chunk: Buffer) => {
+    started.stdout!.on("data", (chunk: Buffer) => {
       said += chunk.toString();
       const line = said.split("\n").find((l) => l.includes('"state"'));
       if (!line) return;
@@ -27,14 +28,15 @@ function open(): Promise<string> {
       if (got.url) done(got.url);
       else fail(new Error(line));
     });
-    server.once("exit", (code) => fail(new Error(`ended (${code}): ${said}`)));
+    started.once("exit", (code) => fail(new Error(`ended (${code}): ${said}`)));
   });
 }
 
 async function close(): Promise<void> {
-  if (server.exitCode !== null) return;
-  const ended = new Promise((done) => server.once("exit", done));
-  server.stdin!.end();
+  const running = server;
+  if (!running || running.exitCode !== null) return;
+  const ended = new Promise((done) => running.once("exit", done));
+  running.stdin!.end();
   await ended;
 }
 
@@ -57,7 +59,7 @@ test("opens without signing in, hides what needs a server, asks once a password 
   await expect(other.getByText("Close Vereinsheim and open it again.")).toBeVisible();
   await stranger.close();
   await page.goto(`${origin}/admin/settings/backup`);
-  await expect(page.getByText("Back up every day the program runs, and when it closes")).toBeVisible();
+  await expect(page.getByText("Back up every day the app runs, and when it closes")).toBeVisible();
   await expect(page.getByText("Git repository")).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("backup.png"), fullPage: true });
   await page.goto(`${origin}/admin/settings/local`);
@@ -84,27 +86,32 @@ test("opens without signing in, hides what needs a server, asks once a password 
   await page.screenshot({ path: test.info().outputPath("login-phone.png"), fullPage: true });
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/guides$/); // still an empty club
   expect(problems).toEqual([]);
 });
 
 // Kristian, 2026-12-22: „Der ganze online Kram ist ja eher nix für die Desktop App“. Every page, tab and step of the
-// procedures is read; a word of a server on it fails, unless the page means something outside the app.
-const ONLINE = /portal|\blinks?\b|-link|homepage|website|\bserver|internet|mitgliederbereich|browser|verwaltungsnutzer|\bkonten und rollen|api-token|impressum|auf dem handy/i;
+// procedures is read, in German with its forms open, in English too; a word of a server on it fails, unless the page means
+// something outside the app.
+const ONLINE = {
+  de: /portal|\blinks?\b|-link|homepage|website|server|internet|mitgliederbereich|browser|verwaltungsnutzer|\bkonto\b.*\brolle|\bkonten und rollen|\bvpn\b|api-token|impressum|handy\b|veröffentlich|docker|\.env|\blocal\b/i,
+  en: /portal|\blinks?\b|homepage|website|server|internet|members' area|browser|\broles?\b.*account|account.*\brole|\bvpn\b|api token|imprint|\bphone to\b|own phone|publish|docker|\.env|\blocal\b/i,
+};
 const MEANT: [RegExp, RegExp][] = [ // page, text
-  [/settings\/modules|step=modules/, /^Nicht in dieser App: /],
+  [/settings\/modules|step=modules/, /^(Nicht in dieser App|Not in this app): /],
   [/letterhead/, /^links$/], // left
-  [/settings\/local/, /Ins Internet geht nichts/],
-  [/settings\/privacy/, /Internet und von anderen Rechnern ist sie nicht erreichbar|auf eure Website|im Aushang oder auf der Website|Aufsichtsbehörde/],
-  [/settings\/setup|guides\/1(\?step=file)?$/, /Website/], // the club's own website is a source for the set-up file
-  [/consents/, /auf der (Vereinsw|W)ebsite/], // consents for a website the club has elsewhere
-  [/messages\/settings|step=messages/, /SMTP-Server|je Empfänger einen Link vor/],
-  [/qualifications\/settings/, /Mailserver einrichten/],
-  [/step=others/, /Internet-Domain/],
+  [/settings\/local/, /Ins Internet geht nichts|Nothing goes to the internet/],
+  // the notice says that nothing is reachable from there; the club may show things elsewhere, with consent
+  [/settings\/privacy/, /^(Betrieb und Datensicherung|Operation and backups|Einwilligungen|Wettkämpfe|Competitions|Jubiläen und Ehrungen|Anniversaries and honours|Sportabzeichen|Sports Badge)\. |auf eure Website/],
+  [/settings\/setup|guides\/1(\?step=file)?$/, /(eurer|des Vereins aus|eures Vereins aus) Website|(its|your) website/], // a source for the set-up file
+  [/consents/, /^(Fotos auf der Vereinswebsite|Als Ansprechpartner auf der Website|Wettkampfergebnisse auf der Website|Photos on the club website|Named as contact on the website|Competition results on the website)$|deren Veröffentlichung/], // consents for a website the club has elsewhere
+  [/messages\/settings|step=messages/, /^SMTP.server$|at Meta with its own phone number/i],
+  [/step=others/, /Internet-Domain|Website domain/],
+  [/facilities\/facilities/, /^From the attendance plan\. Without a link/], // to a hall
+  [/training\/exercises/, /^Links, |^Markdown: /], // in the text of an exercise
 ];
-
 test("no page speaks of what only a server has", async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   await close();
   rmSync(join(data, "club"), { recursive: true, force: true });
   await page.addInitScript(() => localStorage.setItem("vh-locale", "de"));
@@ -137,16 +144,52 @@ test("no page speaks of what only a server has", async ({ page }) => {
   for (const path of await links("#admin-menu a")) pages.add(path);
   await page.setViewportSize({ width: 1280, height: 900 });
   const found: string[] = [];
-  for (const path of pages) { // tabs and steps are added while it runs
-    await page.goto(new URL(path, page.url()).href);
-    await expect(page.locator("main h1").first()).toBeVisible();
-    await page.waitForLoadState("networkidle");
-    await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
-    for (const more of [...(await links(".tabs a")), ...(await links("main nav a"))]) pages.add(more);
+  let forms = 0;
+  const read = async (path: string, lang: "de" | "en", form = "") => {
     for (const line of (await page.locator("main").innerText()).split("\n")) {
-      if (ONLINE.test(line) && !MEANT.some(([where, what]) => where.test(path) && what.test(line))) found.push(`${path}: ${line.slice(0, 160)}`);
+      if (ONLINE[lang].test(line) && !MEANT.some(([where, what]) => where.test(path) && what.test(line))) found.push(`${path}${form && ` [${form}]`}: ${line.slice(0, 160)}`);
+    }
+  };
+  for (const lang of ["de", "en"] as const) {
+    await page.addInitScript((l) => localStorage.setItem("vh-locale", l), lang); // the last one wins
+    for (const path of pages) { // tabs and steps are added while it runs
+      await page.goto(new URL(path, page.url()).href);
+      await expect(page.locator("main h1").first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
+      for (const more of [...(await links(".tabs a")), ...(await links("main nav a"))]) pages.add(more);
+      await read(path, lang);
+      if (lang === "en") continue; // the same texts, said the same way (check-i18n.mjs)
+      // what opens a form; none of them writes anything
+      const openers = page.locator("main button[type=button]:enabled").filter({ hasText: /^(Neue?r?s?\b.*|.+ (anlegen|hinzufügen|eintragen)|Bearbeiten)$/ });
+      for (const name of new Set((await openers.allInnerTexts()).map((x) => x.trim()))) {
+        const button = openers.filter({ hasText: name }).first();
+        if (!(await button.isVisible())) continue; // an earlier form took its place
+        await button.click();
+        forms += 1;
+        await read(path, lang, name);
+      }
     }
   }
+  expect(forms).toBeGreaterThan(30);
   expect(pages.size).toBeGreaterThan(110);
   expect([...new Set(found)]).toEqual([]);
+});
+
+test("the privacy notice goes on paper without the page around it", async ({ page }) => {
+  await close();
+  rmSync(join(data, "club"), { recursive: true, force: true });
+  await page.addInitScript(() => localStorage.setItem("vh-locale", "de"));
+  await page.goto(await open());
+  await page.evaluate(() => fetch("/api/v1/club/terms", { method: "POST", headers: { "Content-Type": "application/json", "X-Vereinsheim": "1" },
+    body: JSON.stringify({ doc: "privacy", mode: "text", text: { de: "Wir verarbeiten Daten." } }) }));
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(new URL("/terms/privacy", page.url()).href);
+  const around = [page.getByRole("button", { name: "Drucken" }), page.getByLabel("Sprache"), page.locator(".terms-links")];
+  for (const part of around) await expect(part).toBeVisible();
+  await page.emulateMedia({ media: "print", colorScheme: "dark" });
+  for (const part of around) await expect(part).toBeHidden();
+  await expect(page.getByText("Wir verarbeiten Daten.")).toBeVisible();
+  const colours = await page.locator("article").evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(document.documentElement).backgroundColor]);
+  expect(colours).toEqual(["rgb(255, 255, 255)", "rgb(255, 255, 255)"]);
 });

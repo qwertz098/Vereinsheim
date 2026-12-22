@@ -17,8 +17,9 @@ const { t } = useI18n();
 const route = useRoute();
 const all = { runs: RunsTab, confirm: ConfirmTab, rates: RatesTab, people: PeopleTab, settings: SettingsTab } as const;
 type Tab = keyof typeof all;
-// without coach links (desktop app) no coach adds sessions that would have to be confirmed
-const tabs = computed(() => (Object.keys(all) as Tab[]).filter((x) => x !== "confirm" || !look.local));
+// without coach links (desktop app) no coach adds sessions that would have to be confirmed; those of a restored backup
+// are reached from the run they belong to
+const tabs = computed(() => (Object.keys(all) as Tab[]).filter((x) => x !== "confirm" || !look.local || route.params.tab === "confirm"));
 const tab = computed<Tab>(() => {
   const value = route.params.tab;
   return typeof value === "string" && (tabs.value as string[]).includes(value) ? (value as Tab) : "runs";

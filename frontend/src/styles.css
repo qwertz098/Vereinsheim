@@ -40,6 +40,16 @@
     --ok: #5cc28a;
   }
 }
+@media print and (prefers-color-scheme: dark) {
+  /* paper is white */
+  :root {
+    --bg: #ffffff;
+    --panel: #ffffff;
+    --fg: #1b2330;
+    --muted: #5b6575;
+    color-scheme: light;
+  }
+}
 
 * {
   box-sizing: border-box;

@@ -144,7 +144,8 @@ const remove = (b: Box) =>
       </div>
       <p v-if="openingFixed" class="muted small">{{ t("pettycash.boxes.openingFixed") }}</p>
       <label class="check"><input v-model="draft.allow_negative" type="checkbox" /> {{ t("pettycash.boxes.allowNegative") }}</label>
-      <fieldset class="stack">
+      <!-- the desktop app has one account, which books in every box -->
+      <fieldset v-if="!look.local" class="stack">
         <legend>{{ t("pettycash.boxes.keeperAccounts") }}</legend>
         <p class="muted small">{{ t("pettycash.boxes.keeperAccountsHint") }}</p>
         <label v-for="a in accounts" :key="a.id" class="check">

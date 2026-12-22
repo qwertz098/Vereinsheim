@@ -96,7 +96,8 @@ def _letterhead(c: Case) -> Fact:
 
 def _modules(c: Case) -> Fact:
     on = modules.enabled(c.s)
-    return Fact(False, c.say("is_modules", sum(on.values()), len(on)))
+    offered = [k for k in on if not (settings().local and k in modules.SERVER_ONLY)]
+    return Fact(False, c.say("is_modules", sum(on[k] for k in offered), len(offered)))
 
 
 def _count(s: Session, model: type) -> int:
@@ -136,7 +137,8 @@ def _legal(c: Case) -> Fact:
 
     docs = ("privacy",) if settings().local else ("privacy", "imprint")  # the desktop app has no public pages
     missing = [c.say(f"doc_{doc}") for doc in docs if published(c.s, doc).mode == "none"]
-    return Fact(False, c.say("is_missing_docs", ", ".join(missing))) if missing else Fact(True)
+    say = "is_missing_docs_local" if settings().local else "is_missing_docs"
+    return Fact(False, c.say(say, ", ".join(missing))) if missing else Fact(True)
 
 
 def _accounts_text(c: Case) -> tuple[int, str]:
