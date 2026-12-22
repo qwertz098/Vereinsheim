@@ -372,16 +372,16 @@ test("the coach's page without network: entries wait, the start says so and come
   await phone.unroute("**/api/v1/public/coach/session/save");
   await phone.route("**/api/v1/public/coach/session/save", (route) => route.fulfill({ status: 503, body: "{}" }));
   await phone.getByRole("button", { name: "Try again" }).click();
-  await expect(phone.getByText("1 entries wait on this phone")).toBeVisible();
+  await expect(phone.getByText("1 entry waits on this phone")).toBeVisible();
   // started without network: the waiting entries and a retry, not an empty page
   await phone.route("**/api/v1/public/coach/start", (route) => route.abort());
   await phone.reload();
-  await expect(phone.getByText("1 entries wait on this phone")).toBeVisible();
+  await expect(phone.getByText("1 entry waits on this phone")).toBeVisible();
   await expectNoOverflow(phone, "/coach (offline start)");
   await phone.unroute("**/api/v1/public/coach/start");
   await phone.unroute("**/api/v1/public/coach/session/save");
   await phone.getByRole("button", { name: "Try again" }).click();
-  await expect(phone.getByRole("status")).toHaveText("1 saved entries sent.");
+  await expect(phone.getByRole("status")).toHaveText("1 saved entry sent.");
   // back to the front: the start is asked again
   const again = phone.waitForRequest("**/api/v1/public/coach/start");
   await phone.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
