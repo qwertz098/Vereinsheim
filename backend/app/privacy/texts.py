@@ -68,6 +68,11 @@ def _l(lang: str, de: str, en: str, du: str = "") -> str:
     return de if lang == "de" else en
 
 
+def _enum(lang: str, items: list[str]) -> str:
+    """"a, b and c"."""
+    return _l(lang, " und ", " and ").join(x for x in (", ".join(items[:-1]), items[-1]) if x)
+
+
 def _day(d: date, lang: str) -> str:
     return shown(d.isoformat(), "en" if lang == "en" else "de")
 
@@ -143,7 +148,7 @@ def _messages(f: Facts, a: Answers, lang: str) -> str:
                 "the sending person in the club, and WhatsApp (Meta) processes the phone number and content under its "
                 "own terms.")
     channels = [x for x, on in ((_l(lang, "E-Mail", "e-mail"), f.email != "none"), ("WhatsApp", way != "off")) if on]
-    by = _l(lang, " per ", " by ") + _l(lang, " und ", " and ").join(channels) if channels else ""
+    by = _l(lang, " per ", " by ") + _enum(lang, channels) if channels else ""
     stop = _l(lang, " (Abmeldehinweis in jeder Informations-E-Mail)", " (each news e-mail says how to unsubscribe)") \
         if f.email != "none" else ""
     return _l(lang,
@@ -243,6 +248,26 @@ def _competitions(f: Facts, a: Answers, lang: str) -> str:
               "in the club's history, point (f))." + public)
 
 
+def _training(f: Facts, a: Answers, lang: str) -> str:
+    feedback = _l(lang,
+                  " Teilnehmende oder ihre Eltern können über einen Link je Einheit freiwillig Rückmeldung geben, "
+                  "anonym: Gespeichert werden Bewertung, Kommentar, Tag und ein zufälliger Gerätekennwert, der nur für "
+                  "diese Einheit gilt und doppelte Antworten verhindert, aber weder Name noch IP-Adresse.",
+                  " Participants or their parents can give voluntary feedback through a link per session. It is "
+                  "anonymous: stored are the rating, the comment, the day and a random device value, which applies to "
+                  "this session only and prevents double answers, but neither a name nor the IP address.") \
+        if f.training_feedback else ""
+    return _l(lang,
+              "**Trainingsplan.** Zu den Trainingseinheiten speichern wir Pläne mit Übungen und Notizen, die leitende "
+              "Person und ihre Rückmeldung (Bewertung, Text, Minuten). Daraus entstehen Statistiken über Inhalte und "
+              "Bewertungen, auch je Übungsleiter. Zweck ist es, das Training zu planen und zu verbessern (Art. 6 "
+              "Abs. 1 lit. f DSGVO; das ist auch unser berechtigtes Interesse)." + feedback,
+              "**Training plan.** For the training sessions we store plans with exercises and notes, who leads them "
+              "and that person's feedback (rating, text, minutes). Statistics on contents and ratings are made from "
+              "them, also per coach. The purpose is planning and improving the training (Art. 6(1)(f) GDPR; this is "
+              "also our legitimate interest)." + feedback)
+
+
 ModuleText = Callable[[Facts, Answers, str], str]
 MODULE_TEXTS: dict[str, ModuleText] = {
     "fees": _fees,
@@ -255,6 +280,7 @@ MODULE_TEXTS: dict[str, ModuleText] = {
     "pettycash": _pettycash,
     "coachpay": _coachpay,
     "competitions": _competitions,
+    "training": _training,
 }
 
 
@@ -336,9 +362,11 @@ def _core(f: Facts, a: Answers, lang: str) -> list[str]:
 
 def _online(f: Facts, lang: str) -> str:
     """The public pages, whatever module they belong to (this notice and the personal links are always there), and what
-    they keep in the reader's browser (frontend: i18n.ts, publicLink.ts, coachLink.ts, coachQueue.ts, coach-sw.js)."""
+    they keep in the reader's browser (frontend: i18n.ts, publicLink.ts, coachLink.ts, coachQueue.ts, coach-sw.js,
+    FeedbackView.vue)."""
     on = f.modules
-    coach = on.get("attendance") or on.get("homepage")  # what the coach's personal link opens
+    # what the coach's personal link opens (coachlinks.py)
+    coach = any(on.get(m) for m in ("attendance", "homepage", "competitions", "training"))
     pages = [_l(lang, "diese Erklärung", "this notice"),
              _l(lang, "Seiten persönlicher Links", "pages of personal links")]
     if on.get("portal"):
@@ -354,18 +382,20 @@ def _online(f: Facts, lang: str) -> str:
                  "noch nicht gesendete Anwesenheiten (ohne Namen).",
                  " On coaches' devices their personal link, the app's files and attendance not sent yet (without "
                  "names) are kept as well.") if coach else ""
+    feedback = _l(lang, "; auf der Rückmeldeseite des Trainings ein zufälliger Gerätekennwert",
+                  "; on the training feedback page a random device value") if f.training_feedback else ""
     return _l(lang,
               f"**Unsere Seiten im Internet.** Unsere öffentlichen Seiten ({', '.join(pages)}) setzen keine Cookies, "
               "nutzen kein Tracking und keine Analysedienste und laden keine Inhalte, Schriften oder Karten von "
               "fremden Servern. Der Server speichert keine Zugriffsprotokolle. Beim Aufruf verarbeitet er die "
               "IP-Adresse kurzzeitig, um die Seite auszuliefern (Art. 6 Abs. 1 lit. f DSGVO). Nur im eigenen "
               "Browser und nur für die gewünschte Funktion wird gespeichert (§ 25 Abs. 2 TDDDG): die gewählte "
-              f"Sprache; bis zum Schließen des Tabs die Kennung eines persönlichen Links{draft}." + coaches,
+              f"Sprache; bis zum Schließen des Tabs die Kennung eines persönlichen Links{draft}{feedback}." + coaches,
               f"**Our pages on the internet.** Our public pages ({', '.join(pages)}) set no cookies, use no tracking "
               "or analytics and load no content, fonts or maps from other servers. The server keeps no access logs. "
               "When you visit, it processes your IP address briefly to deliver the page (Art. 6(1)(f) GDPR). Stored "
               "only in your browser and only for the function you asked for (§ 25(2) TDDDG): the language you choose; "
-              f"until the tab is closed, the key of a personal link{draft}." + coaches)
+              f"until the tab is closed, the key of a personal link{draft}{feedback}." + coaches)
 
 
 def _recipients(f: Facts, a: Answers, lang: str) -> list[str]:
@@ -469,10 +499,11 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
         out.append(_l(lang, "Buchungen der Handkasse: dauerhaft, sie lassen sich nicht löschen.",
                       "Petty cash entries: permanently, they cannot be deleted."))
     nameless = [_l(lang, de, en) for key, de, en in (("attendance", "Anwesenheitslisten", "attendance lists"),
-                                                     ("competitions", "Wettkampfergebnisse", "competition results"))
+                                                     ("competitions", "Wettkampfergebnisse", "competition results"),
+                                                     ("training", "Trainingspläne", "training plans"))
                 if on.get(key)]
     if nameless:
-        what = _l(lang, " und ", " and ").join(nameless)
+        what = _enum(lang, nameless)
         out.append(_l(lang, f"{what}: mit Namen, bis das Mitglied gelöscht wird; danach bleiben sie ohne Namen.",
                       f"{what[0].upper()}{what[1:]}: with names until the member is deleted; after that they stay "
                       "without names."))

@@ -1196,7 +1196,6 @@ test("training: typed input stays while another part is saved, a free time takes
   expect(problems).toEqual([]);
   await phone.close();
 });
-});
 
 // --- privacy notice ----------------------------------------------------------------------------------------------------
 

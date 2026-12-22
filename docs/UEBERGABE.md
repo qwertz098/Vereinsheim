@@ -16,7 +16,8 @@ Für die nächste Sitzung: Diese Datei zuerst lesen, dann `CLAUDE.md`, `docs/tes
 Lauf von `./ci.sh` auf dem Code-Stand `ce1ae24`: 966 Backend-, 66 Frontend- und 30 Browser-Tests grün. Die Korrekturen aus
 der Durchsicht des individuellen Touch hat Fable nicht noch einmal angesehen (so wie bei den anderen Modulen auch).
 
-Seitdem dazugekommen, jeweils von Fable geprüft und mit behobenen Befunden: SEPA-Änderungsangaben, Trainingsplan.
+Seitdem dazugekommen, jeweils von Fable geprüft und mit behobenen Befunden: SEPA-Änderungsangaben, Trainingsplan,
+Datenschutzerklärung (Generator).
 Zusammengeführt wird im Zweig `int/v1`.
 
 Die übrigen Zweige sind **gebaut, aber nicht von Fable geprüft** oder in Arbeit; sie standen auf dem älteren Stand `c596d88` (vor dem
@@ -24,22 +25,22 @@ individuellen Touch und den neuen Paketständen). Je Zweig gibt es einen Entwurf
 
 | Reihenfolge | Zweig | Inhalt | Zustand |
 |---|---|---|---|
-| 3 | `wip/privacy` | Generator für die Datenschutzerklärung | fertig; Browser-Test nie gelaufen; hängt am individuellen Touch |
 | 4 | `wip/donations` | Spendenquittungen | fertig; ganzer Lauf bis auf einen Browser-Test grün |
 | 5 | `wip/workhours` | Arbeitsstunden und Ehrungen (zwei Module) | fertig; nach den letzten Korrekturen kein ganzer Lauf |
 | 6 | `wip/assembly` | Mitgliederversammlung und Gremien | Browser-Test war rot, Korrektur ungetestet |
 | 7 | `wip/facilities` | Hallen, Inventar, Schlüssel | Browser-Test war rot, Währungswechsel fehlt |
 | 8 | `wip/qualifications` | Lizenzen, Führungszeugnis | **WIP:** Oberfläche nie gebaut, zwei unbekannte Testfehler |
 
-Die Reihenfolge ist ein Vorschlag: das Fertigste zuerst. Fachlich gebunden ist nur `wip/privacy` (braucht den
-individuellen Touch, der in `claude/v1` schon enthalten ist).
+Die Reihenfolge ist ein Vorschlag: das Fertigste zuerst. **Jedes Modul braucht beim Zusammenführen** einen Absatz in
+`backend/app/privacy/texts.py` (Sie, Du, Englisch; nur was das Modul wirklich speichert), Zeilen zur Speicherdauer dort und
+einen Eintrag in `MARK` (`tests/test_privacy.py`); seine Seiten gehören in `ADMIN_PAGES` (`frontend/e2e/app.spec.ts`).
 
 ## Vorgehen je Zweig
 
 1. `git rebase claude/v1`. In `docs/decisions.md`, `docs/testing.md` und den Sprachdateien beide Seiten behalten
    (JSON schlüsselweise zusammenführen, nicht zeilenweise). Konflikte gibt es außerdem in `homepage/paths.py` (reservierte
-   Namen: Trainingsplan, Arbeitsstunden), `router.ts` (Arbeitsstunden), `SettingsView.vue` (Datenschutz) und
-   `test_registry.py` (Hallen). Nach jedem zusammengeführten Modul kommen `migrations.py`, `modules.py`, `roles.py`,
+   Namen: Trainingsplan, Arbeitsstunden), `router.ts` (Arbeitsstunden), `demo/__init__.py`,
+   `test_demo.py` und `test_registry.py` (Hallen). Nach jedem zusammengeführten Modul kommen `migrations.py`, `modules.py`, `roles.py`,
    `i18n.py` und `main.py` dazu, weil jedes Modul dort eine Zeile ergänzt.
 2. An den individuellen Touch anpassen: PDFs über `letterhead.document()` und `letterhead.add_to_footer`; Texte an
    Mitglieder, Eltern und Übungsleiter in beiden Formen (Server: `de` und `de@du`; Web-App: `de.json` und `de-du.json`).
@@ -49,11 +50,6 @@ individuellen Touch, der in `claude/v1` schon enthalten ist).
 4. Ins Hauptzweig-Ende einreihen (`git merge --ff-only`), pushen. GitHub baut dann das Image `:v1`.
 
 ## Je Zweig: was fehlt
-
-**`wip/privacy`**: `privacy/seam.py` hat eigene Kopien von `StoredDoc` und `StoredTerms`; nach dem Rebase löschen und aus
-`..terms` importieren. Jedes neue Modul braucht einen Absatz in `privacy/texts.py` (ein Test erzwingt es), also bei allen
-später zusammengeführten Modulen ergänzen. Browser-Test „privacy notice“ das erste Mal laufen lassen. Offen: Rechtstexte
-fachkundig prüfen lassen; nur Vorstand darf veröffentlichen?
 
 **`wip/donations`**: `frontend/e2e/app.spec.ts` „donations at 390 px“ scheitert nur im ganzen Lauf an der letzten Zeile
 (Spenderin „Paula Gönner“ nicht gefunden), allein ist er grün; Ursache unbekannt, vermutlich Daten eines früheren Tests.
@@ -97,6 +93,10 @@ Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md`
   (h) Statistik je Übungsleiter sehen Vorstand und Mitgliederverwaltung; (i) Freitexte bleiben ohne Frist, bis der Plan
   gelöscht wird; (j) 100 Antworten je Link, Netz und Stunde; (k) Helfer dürfen dasselbe wie Übungsleiter; (l) die
   Mitgliederverwaltung ändert auch die Einstellungen.
+- **Datenschutzerklärung:** (a) Wer prüft die Rechtstexte fachkundig? (b) Nur der Vorstand erstellt und veröffentlicht?
+  (c) Bei Anrede Du auch die Erklärung in Du? (d) Soll jemand erinnert werden, wenn ein Modul oder eine Einstellung den
+  Text ändert? (e) O1–O5 der Durchsicht: keine automatische Löschung von Mitgliedern, WhatsApp als Frage, Hinweis
+  „Vorlage“ entfällt nur mit Haken, Name der Behörde in Hessen, feste Sätze zu VPN und Zugriffsprotokollen.
 
 ## Danach
 

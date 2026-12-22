@@ -12,6 +12,7 @@ from .. import settings as club_settings
 from ..commands import address_form
 from ..competitions import settings as comp_settings
 from ..homepage import topics as hp_topics
+from ..training import settings as training_settings
 
 
 class Facts(BaseModel):
@@ -33,6 +34,7 @@ class Facts(BaseModel):
     backup_host: str  # host of the Git server backups are pushed to ("" none)
     photos_consent: bool  # the website shows photos only with a chosen consent topic
     results_consent: bool  # competition results with names only with a chosen consent topic
+    training_feedback: bool  # participants are asked for anonymous feedback on training sessions
 
 
 def collect(s: Session) -> Facts:
@@ -69,4 +71,5 @@ def collect(s: Session) -> Facts:
         backup_host=backupgit.host_of(cfg.repo_url).lower(),  # also when only pushed by hand
         photos_consent=bool(on.get("homepage") and hp_topics.photos_topic(s)),
         results_consent=bool(on.get("competitions") and on.get("homepage") and comp_settings.results_topic(s)),
+        training_feedback=on.get("training", False) and training_settings.load(s).participant_feedback,
     )

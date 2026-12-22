@@ -34,7 +34,8 @@ MARK = {"fees": ("**Beiträge und Zahlungen.**", "**Fees and payments.**"),
         "homepage": ("**Website.**", "**Website.**"),
         "pettycash": ("**Handkasse.**", "**Petty cash.**"),
         "coachpay": ("**Übungsleiter-Abrechnung.**", "**Coach payments.**"),
-        "competitions": ("**Wettkämpfe.**", "**Competitions.**")}
+        "competitions": ("**Wettkämpfe.**", "**Competitions.**"),
+        "training": ("**Trainingsplan.**", "**Training plan.**")}
 
 
 def ok(r, status=200):
@@ -47,7 +48,7 @@ def _facts(form="sie", **on: bool) -> facts.Facts:
                        address_form=form, retention_years=10, signup_keep_days=90, message_keep_days=90, email="smtp",
                        mail_relay_host="relay.example.org", mail_lock_when_left=True, whatsapp="api", sepa=True,
                        backups=True, backups_nightly=True, backup_keep_daily=14, backup_keep_monthly=12,
-                       backup_host="github.com", photos_consent=True, results_consent=True)
+                       backup_host="github.com", photos_consent=True, results_consent=True, training_feedback=True)
 
 
 def test_every_module_has_a_paragraph():
@@ -86,8 +87,9 @@ def test_the_german_text_keeps_one_address_form():
                         hosting_third_country=True, federations="Verband", backup_third_country=True)
     on = dict.fromkeys(modules.MODULES, True)
     day = date(2026, 12, 21)
-    for more in ({}, {"whatsapp": "links", "photos_consent": False, "results_consent": False, "sepa": False,
-                      "email": "own", "backup_host": "", "backups_nightly": False, "mail_relay_host": "",
+    for more in ({}, {"whatsapp": "links", "photos_consent": False, "results_consent": False,
+                      "training_feedback": False, "sepa": False, "email": "own", "backup_host": "",
+                      "backups_nightly": False, "mail_relay_host": "",
                       "mail_lock_when_left": False}):
         formal, informal = _facts(**on).model_copy(update=more), _facts("du", **on).model_copy(update=more)
         sie, du = texts.generate(formal, a, "de", day), texts.generate(informal, a, "de", day)
@@ -423,6 +425,26 @@ def test_11_the_public_pages_are_described_whatever_module_they_belong_to():
     assert "Entwurf des Aufnahmeantrags" in _text(on=("portal",)) and "Entwurf des Aufnahmeantrags" not in _text()
     assert "Auf dem Gerät von Übungsleitern" in _text(on=("attendance",))
     assert "Auf dem Gerät von Übungsleitern" not in _text(on=("portal",))
+
+
+def test_the_training_plan_and_its_feedback(admin):
+    """Feedback is described only when the club asks for it: in the module's paragraph and in what a browser keeps."""
+    on = ("training",)
+    for lang, marks in (("de", ("Rückmeldung geben, anonym", "auf der Rückmeldeseite des Trainings")),
+                        ("en", ("voluntary feedback", "on the training feedback page"))):
+        for mark in marks:
+            assert mark in _text(lang, on=on) and mark not in _text(lang, on=on, training_feedback=False), (lang, mark)
+    assert "Übungsleiter-Seite" in _text(on=on)  # the coach's link works with this module alone
+    three = _text(on=("attendance", "competitions", "training"))
+    assert "- Anwesenheitslisten, Wettkampfergebnisse und Trainingspläne: mit Namen, bis" in three
+    assert "- Trainingspläne: mit Namen, bis das Mitglied gelöscht wird" in _text(on=on)
+    ok(admin.patch(f"{API}/privacy/answers", json=FULL))
+    ok(admin.patch(f"{API}/club/modules", json={"training": True}))
+    assert not _draft(admin)["facts"]["training_feedback"]  # off by default
+    ok(admin.patch(f"{API}/training/settings", json={"participant_feedback": True}))
+    assert _draft(admin)["facts"]["training_feedback"]
+    ok(admin.patch(f"{API}/club/modules", json={"training": False}))
+    assert not _draft(admin)["facts"]["training_feedback"]
 
 
 def test_12_18_consent_topics_and_the_website(admin, monkeypatch):

@@ -842,6 +842,7 @@ Tests in `test_privacy.py`; rights (tag `privacy`, board only, in `test_decision
 | Every module of `modules.MODULES` has a paragraph in both languages (a new module fails until it adds one) | `test_every_module_has_a_paragraph` |
 | A module's paragraph appears only while the module is on | `test_a_module_appears_only_when_it_is_on` |
 | With every module and answer the notice stays under the terms page's 20,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
+| Training plan: feedback is described only when the club asks for it, the coach page also with this module alone, plans without names after deleting | `test_the_training_plan_and_its_feedback` |
 | The 16 authorities match the questionnaire's states; Bavaria's private sector | `test_authorities_match_the_questionnaire` |
 | Answers are text: no link, script, heading, list or emphasis from what the board typed | `test_answers_are_text_never_markdown_or_html` |
 | Questionnaire: e-mail format, states, lengths, unknown fields refused; missing answers listed and saving refused (DPO contact, other authority, mail provider when e-mail goes over SMTP) | `test_questionnaire_checks`, `test_the_draft_follows_the_modules_and_settings` |
