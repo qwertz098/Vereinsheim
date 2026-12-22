@@ -407,6 +407,15 @@ What the step's task asked for, each with its test; the review's findings follow
 | Coach page installable (manifest only on /coach) | `test_attendance::test_coach_page_installs_as_an_app` |
 | Coach page at 390 px: enter, contacts, message, statistics; the token leaves the address and stays on the device | `frontend/e2e/app.spec.ts` ("the coach's link on the phone") |
 
+### Missing consents in the coach's list
+
+| What | Test |
+|---|---|
+| Marked until answered; recorded with way, coach, time; "no" counts as an answer; no answer replaced; the address book's topic left out | `test_attendance_consent::test_coach_asks_in_person_and_the_answer_is_kept` |
+| A minor needs the guardian's name; a required text is never entered as "no" | `test_attendance_consent::test_minor_and_required_text` |
+| Helpers, other groups, people no longer in the group, the setting off, a new version meanwhile | `test_attendance_consent::test_who_may_ask`, `test_new_version_meanwhile` |
+| On the phone: tag, texts, saving; ticks not saved yet stay | `frontend/e2e/app.spec.ts` ("a missing consent in the coach's list") |
+
 ### Attendance lists: review (Fable)
 
 | Finding | Test |

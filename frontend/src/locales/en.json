@@ -2571,7 +2571,16 @@
     "notReachedByHand": "Not sent by WhatsApp from your phone (no consent to show their number to coaches): {0}.",
     "resting": "resting",
     "told": "will not come",
-    "toldCount": "· {n} will not come"
+    "toldCount": "· {n} will not come",
+    "consent": {
+      "missing": "Consent missing",
+      "intro": "Tell {0} what each text is about, or let them read it, and enter the answer. Your name and the time are stored with it. Nobody has to agree; what is not answered stays open.",
+      "yes": "agrees",
+      "no": "does not agree",
+      "guardian": "Parent or guardian who answered (name)",
+      "other": "Answered by somebody else? Their name",
+      "save": "Save answer"
+    }
   },
   "attendance": {
     "tabs": {
@@ -2625,7 +2634,8 @@
     "addedByCoach": "added by a coach",
     "confirmDeleteWeekly": "Delete this weekly time? Its planned sessions go; sessions already recorded stay.",
     "confirmDeleteBreak": "Delete this break? The weekly times count on its days again.",
-    "memberAbsence": "Members and parents may say in the members' area that they will not come"
+    "memberAbsence": "Members and parents may say in the members' area that they will not come",
+    "coachConsents": "Coaches see in their list who has not answered a consent text, and may record the answer given in person"
   },
   "coachLinks": {
     "title": "Coaches' links",

@@ -220,7 +220,7 @@ Eine Kündigung stößt immer der Verein an: am Mitglied *Kündigung eintragen* 
 
 **Texte:** Datenschutzinformation, Vereinsregeln, Fotos und was Mitglieder sonst zustimmen oder zur Kenntnis nehmen, jeweils auf Englisch und Deutsch. *Pflicht*-Texte sind Voraussetzung für die Aufnahme. Ein geänderter Wortlaut wird als **neue Fassung** veröffentlicht; alte Fassungen bleiben als Nachweis, wem was zugestimmt wurde (*Fassungen*), und für die neue gelten alle als offen. Nur ein Tippfehler oder eine bessere Formulierung? *Nur eine Korrektur* ankreuzen: Die gegebenen Antworten bleiben gültig. Ein Text, der nicht mehr gebraucht wird, wird *nicht mehr gefragt* (die Antworten bleiben; *Wieder fragen* holt ihn zurück). Am Mitglied bleibt jede je gegebene Antwort mit ihrer Fassung erhalten.
 
-**Offene Antworten:** welche heutigen Mitglieder die aktuellen Fassungen noch nicht beantwortet oder abgelehnt haben. Mitglieder wählen und *Per E-Mail fragen* (mit eingerichtetem Mailserver): Jedes bekommt seinen persönlichen Link (60 Tage), um am Handy zu antworten, bei Minderjährigen eine erziehungsberechtigte Person. Oder *Bestätigungslinks erstellen* und selbst weitergeben, etwa per WhatsApp. Ein neuer Link beendet den früheren. Neue Fassungen fragt Vereinsheim auf Wunsch von selbst ab ([Automatische E-Mails](#automatische-e-mails)). Mitglieder ohne E-Mail fragt der Übungsleiter, und die Antwort wird am Mitglied eingetragen (*Auf Papier erhalten*, mit Namen, wer sie aufgenommen hat).
+**Offene Antworten:** welche heutigen Mitglieder die aktuellen Fassungen noch nicht beantwortet oder abgelehnt haben. Mitglieder wählen und *Per E-Mail fragen* (mit eingerichtetem Mailserver): Jedes bekommt seinen persönlichen Link (60 Tage), um am Handy zu antworten, bei Minderjährigen eine erziehungsberechtigte Person. Oder *Bestätigungslinks erstellen* und selbst weitergeben, etwa per WhatsApp. Ein neuer Link beendet den früheren. Neue Fassungen fragt Vereinsheim auf Wunsch von selbst ab ([Automatische E-Mails](#automatische-e-mails)). Mitglieder ohne E-Mail fragt der Übungsleiter beim Training ([Fehlende Zustimmungen in der Liste](#fehlende-zustimmungen-in-der-liste)), oder die Antwort wird am Mitglied eingetragen (*Auf Papier erhalten*, mit Namen, wer sie aufgenommen hat).
 
 **Gut zu wissen:** Für die Mitgliederverwaltung selbst ist meist keine Einwilligung nötig (Vertragszweck), wohl aber die Information; Einwilligungen sind vor allem für Fotos und Veröffentlichungen wichtig. Keine Rechtsberatung.
 
@@ -843,6 +843,16 @@ Am Handy öffnet der Übungsleiter den Link einmal und legt die Seite auf den St
 ### Ein Training vorab absagen
 
 Ist das Modul *Mitgliederbereich* an, sehen Mitglieder und Eltern dort die nächsten Trainings und tippen bis zum Beginn auf *Kann nicht kommen*; bis dahin lässt es sich auch zurücknehmen. Nach einem Grund wird nicht gefragt. In der Liste des Übungsleiters und im Monat steht dann **kommt nicht** bei der Person, und *Alle übrigen anwesend* trägt sie als entschuldigt ein. Eine Absage ist noch keine Anwesenheit: Wer da war, trägt weiter der Übungsleiter ein. Unter *Anwesenheit › Einstellungen* lässt sich das abschalten. Absagen werden 90 Tage nach dem Training gelöscht.
+
+### Fehlende Zustimmungen in der Liste
+
+Wer einen aktuellen Text unter *Zustimmungen* noch nicht beantwortet hat, trägt in der Liste des Übungsleiters das Zeichen **Zustimmung fehlt**. Antippen zeigt die offenen Texte: Der Übungsleiter erklärt sie oder lässt sie lesen, wählt je Text *stimmt zu* oder *stimmt nicht zu* und speichert. Bei Minderjährigen antwortet ein Elternteil oder eine erziehungsberechtigte Person, deren Name dazugehört. Am Mitglied steht die Antwort mit dem Weg *Übungsleiter*, dessen Namen und dem Zeitpunkt.
+
+- Das Zeichen sehen nur **Übungsleiter** der Gruppe, nicht Helfer, und nur bei Personen, die heute in der Gruppe sind.
+- Wer schon geantwortet hat, auch mit Nein, wird nicht noch einmal gefragt; eine gegebene Antwort ändert der Übungsleiter nicht. Das macht der Vorstand am Mitglied oder das Mitglied über seinen Link.
+- Einen *Pflicht*-Text kann der Übungsleiter nur als zugestimmt eintragen. Stimmt jemand nicht zu, bleibt er offen, und der Vorstand klärt es.
+- Die Zustimmung, die **Telefon und E-Mail im Adressbuch** der Übungsleiter öffnet, fragen Übungsleiter nicht ab, denn sie würden sich den Zugang selbst freischalten. Sie kommt über den Bestätigungslink oder den Vorstand.
+- Eintragen geht nur mit Netz. Unter *Anwesenheit › Einstellungen* lässt sich das Ganze abschalten.
 
 ### Monat, Korrekturen und Export
 

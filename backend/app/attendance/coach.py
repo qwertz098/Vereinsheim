@@ -31,7 +31,7 @@ from ..dates import today
 from ..members import group_current
 from ..models import Member, MemberContact, MemberGroup, Message, PersonalLink, SportGroup
 from ..schemas import Line, Out
-from . import core, plan, stats
+from . import consent, core, plan, stats
 from .settings import contact_topic
 from .settings import load as load_settings
 
@@ -101,6 +101,12 @@ class CoachSessionIn(CoachIn, core.SessionRef):
 
 class CoachSessionDetail(core.SessionDetail):
     editable: bool
+    consents_missing: list[int]  # member ids the coach can ask about consent texts (consent.py)
+
+
+def _detail(s: Session, coach: coachlinks.Coach, d: core.SessionDetail, editable: bool) -> CoachSessionDetail:
+    return CoachSessionDetail(**d.model_dump(), editable=editable,
+                              consents_missing=consent.missing(s, coach, d.session.group_id, d.people))
 
 
 def _visible(s: Session, day: date) -> bool:
@@ -108,7 +114,8 @@ def _visible(s: Session, day: date) -> bool:
     return t - timedelta(days=max(load_settings(s).back_days, 1)) <= day <= t + timedelta(days=AHEAD_DAYS)
 
 
-@command("coach_session", "One session of the coach's groups with its list (names and roles only).",
+@command("coach_session", "One session of the coach's groups with its list (names and roles, and "
+         "who has a consent text to answer).",
          input=CoachSessionIn, output=CoachSessionDetail, method="POST", path="/public/coach/session",
          access="link", tag=TAG, write=False, audit=True)
 def coach_session(ctx: Context, p: CoachSessionIn) -> CoachSessionDetail:
@@ -119,7 +126,7 @@ def coach_session(ctx: Context, p: CoachSessionIn) -> CoachSessionDetail:
         raise CommandError("att_too_old", 403, load_settings(s).back_days)
     found = core.find(s, p)
     d = core.detail(s, p.group_id, found.session, found.out, ctx.lang)
-    return CoachSessionDetail(**d.model_dump(), editable=plan.editable(
+    return _detail(s, coach, d, plan.editable(
         p.day, today(), load_settings(s).back_days, plan.overnight(found.out.start_time, found.out.end_time)))
 
 
@@ -155,7 +162,7 @@ def coach_session_save(ctx: Context, p: CoachSaveIn) -> CoachSessionDetail:
                     added_per_day=cfg.coach_sessions_per_day)
     ctx.audit_target = str(rec.id)
     d = core.detail(s, p.group_id, rec, None, ctx.lang)
-    return CoachSessionDetail(**d.model_dump(), editable=plan.editable(
+    return _detail(s, coach, d, plan.editable(
         p.day, t, cfg.back_days, plan.overnight(rec.start_time, rec.end_time)))
 
 
