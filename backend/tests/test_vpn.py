@@ -173,6 +173,20 @@ def test_the_page_knows_what_is_in_effect(board, folder):
     assert not ok(board.get(f"{API}/vpn"))["running"]
 
 
+def test_whatever_the_container_wrote_an_access_can_be_blocked(board, folder):
+    """Walk through the whole app (Fable, 2026-12-22): a time no computer knows, or bytes that are no text, in the
+    container's file ended the page and the blocking in an error."""
+    first = invite(board)
+    key = core.public_key(value(first["config"], "PrivateKey"))
+    for damaged in (f"at {int(time.time())}\npeer {key} 99999999999999999999\npeer a b c d\n".encode(),
+                    f"at {int(time.time())}\npeer {key} ٣٣\n".encode(), b"at 1\npeer \xff\xfe 12\n\x00"):
+        (folder / "state" / "status").write_bytes(damaged)
+        assert ok(board.get(f"{API}/vpn"))["devices"][0]["last_seen_at"] is None
+        ok(board.patch(f"{API}/vpn/devices/{first['id']}", json={"blocked": True}))
+        assert peers(folder) == {}
+        ok(board.patch(f"{API}/vpn/devices/{first['id']}", json={"blocked": False}))
+
+
 def test_a_file_that_could_not_be_written_is_written_later(board, folder):
     invite(board)
     (folder / "config").rename(folder / "away")  # the volume is missing for a moment

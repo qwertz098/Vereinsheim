@@ -139,19 +139,24 @@ class State:
 
 def state() -> State:
     folder = _folder()
+    """What the container wrote. Whatever stands in its file, the page opens and an access can be blocked: a line
+    that says nothing readable is left out."""
     try:
-        lines = (folder / "state" / "status").read_text().splitlines() if folder else []
+        lines = (folder / "state" / "status").read_text(errors="replace").splitlines() if folder else []
     except OSError:
         lines = []
     out = State()
     for line in lines:
         match line.split():
-            case ["at", at] if at.isdigit():
+            case ["at", at] if at.isascii() and at.isdigit():
                 out.running = abs(time.time() - int(at)) < ALIVE_SECONDS
             case ["conf", conf]:
                 out.conf = conf
-            case ["peer", key, at] if at.isdigit() and int(at):
-                out.seen[key] = datetime.fromtimestamp(int(at), UTC).isoformat()
+            case ["peer", key, at] if at.isascii() and at.isdigit() and int(at):
+                try:
+                    out.seen[key] = datetime.fromtimestamp(int(at), UTC).isoformat()
+                except (OverflowError, OSError, ValueError):  # no time a computer knows
+                    continue
     return out
 
 
