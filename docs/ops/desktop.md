@@ -58,7 +58,7 @@ Uninstalling leaves this folder where it is. An update is the newer installer, r
 
 ## Building the installer
 
-By hand on GitHub: *Actions › Desktop app › Run workflow*. Or on the system the installer is for, with uv, Node LTS, Rust and Tauri's [prerequisites](https://v2.tauri.app/start/prerequisites/):
+GitHub builds the installers with every published release and attaches them to it; by hand: *Actions › Desktop app › Run workflow*. Or on the system the installer is for, with uv, Node LTS, Rust and Tauri's [prerequisites](https://v2.tauri.app/start/prerequisites/):
 
 ```sh
 (cd frontend && npm ci && npm run build)

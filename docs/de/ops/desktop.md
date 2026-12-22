@@ -58,7 +58,7 @@ Beim Deinstallieren bleibt dieser Ordner liegen. Ein Update ist der neuere Insta
 
 ## Den Installer bauen
 
-Von Hand auf GitHub: *Actions › Desktop app › Run workflow*. Oder auf dem System, für das der Installer ist, mit uv, Node LTS, Rust und den [Voraussetzungen](https://v2.tauri.app/start/prerequisites/) von Tauri:
+GitHub baut die Installer bei jedem veröffentlichten Release und hängt sie daran; von Hand: *Actions › Desktop app › Run workflow*. Oder auf dem System, für das der Installer ist, mit uv, Node LTS, Rust und den [Voraussetzungen](https://v2.tauri.app/start/prerequisites/) von Tauri:
 
 ```sh
 (cd frontend && npm ci && npm run build)

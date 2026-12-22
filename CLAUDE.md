@@ -149,7 +149,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   `password.json`. `modules.SERVER_ONLY` are always off and `links.make` refuses (`needs_server`); the web app hides
   them with `look.local`: a new feature that hands out a link or needs a public address does the same. Its encrypted
   backups hold the data key (`Manifest.data_key`, `backup._adopt_key`). `desktop/scripts/build_server.py` bundles
-  Python, app and web app; installers by hand (`.github/workflows/desktop.yml`). Rust licences: `scripts/check_crates.py`.
+  Python, app and web app; installers with every published release or by hand
+  (`.github/workflows/desktop.yml`). Rust licences: `scripts/check_crates.py`.
 - **Key rotation:** `app/keyrotation.py` finds encrypted values by the name `*_enc` (columns and stored settings): name
   new ones so.
 - **Asking first:** one way for every step that deletes or cannot be taken back: the question in the page with
@@ -206,6 +207,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Before pushing:** `./ci.sh` (ruff, mypy, pytest; docs build --strict; oxlint, vitest, i18n and licence checks, vue-tsc, vite build;
   browser tests); `./ci.sh image` also builds and starts the image. Check UI changes in the browser (Playwright), also
   at phone size. Every review finding gets a regression test that fails without the fix; `docs/testing.md` maps
-  findings to tests. CI runs by hand only, with one exception (Kristian, 2026-12-21): `.github/workflows/image.yml`
+  findings to tests. CI runs by hand only, with two exceptions: published releases
+  build the desktop installers (`desktop.yml`, Kristian, 2026-12-22), and (Kristian, 2026-12-21) `.github/workflows/image.yml`
   runs `./ci.sh` on every push to `claude/v1` and `main` and then publishes `ghcr.io/qwertz098/vereinsheim-app`
   (amd64 and arm64, after a smoke start of the amd64 image; tags `v1`, `latest`, `branch-<name>`, `sha-<commit>`).

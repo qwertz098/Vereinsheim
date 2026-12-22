@@ -1,11 +1,14 @@
-# The installers of the desktop app (desktop/), by hand only: Actions › Desktop app › Run workflow. They are kept as
-# files of the run and published nowhere. The Windows job starts the bundled server and runs the tests of the desktop
+# The installers of the desktop app (desktop/): with every published release, whose files they become (Kristian,
+# 2026-12-22: automatic from the first release on, not before), or by hand (Actions › Desktop app › Run workflow), then
+# they are only files of the run. Pushes build nothing. The Windows job starts the bundled server and runs the tests of the desktop
 # part there, because nothing else here runs on Windows.
 #
 # Unsigned: Windows asks once ("Unknown publisher"). To sign, add a certificate (tauri.conf.json, bundle.windows).
 name: Desktop app
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -53,9 +56,34 @@ jobs:
       - name: Window and installer
         run: |
           (cd desktop/src-tauri && cargo test --locked)
-          cd desktop && npm ci && npx tauri build --bundles ${{ matrix.bundle }}
+          # a release names the version (v1.2.3), else the one in tauri.conf.json counts
+          version=()
+          if [[ "$RELEASE" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            version=(--config "{\"version\":\"${BASH_REMATCH[1]}\"}")
+          fi
+          cd desktop && npm ci && npx tauri build --bundles ${{ matrix.bundle }} "${version[@]}"
+        env:
+          RELEASE: ${{ github.event.release.tag_name }}
       - uses: actions/upload-artifact@v7
         with:
           name: vereinsheim-${{ matrix.bundle }}
           path: desktop/src-tauri/target/release/bundle/${{ matrix.file }}
           if-no-files-found: error
+
+  # apart from the build, so that only this job may write to the repository
+  attach:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Installers to the release
+        run: gh release upload "$RELEASE" installers/* --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ github.event.release.tag_name }}
