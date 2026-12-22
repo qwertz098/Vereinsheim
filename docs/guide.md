@@ -210,7 +210,7 @@ The club always starts a cancellation: on the member, *Enter cancellation* (rece
 
 **Texts:** privacy information, club rules, photos and whatever else members agree to or acknowledge, each in English and German. *Required* texts must be agreed to join. A changed wording is published as a **new version**; old versions stay as proof of what people agreed to (*Versions*), and everyone counts as open for the new one. Only a typo or a better wording? Tick *Only a correction*: the answers given stay valid. A text no longer needed is *no longer asked* (its answers stay; *Ask again* brings it back). On a member, every answer ever given is kept with its version.
 
-**Open answers:** which of today's members have not answered the current versions, or declined. Choose members and *Ask by e-mail* (with a mail server set up): each gets their personal link (60 days) to answer on their phone, for minors a guardian does. Or *Make confirmation links* and pass them on yourself, for example by WhatsApp. A new link ends the earlier one. Vereinsheim can also ask about new versions by itself ([Automatic e-mails](#automatic-e-mails)). For members without e-mail, the coach asks and the answer is recorded on the member (*Received on paper*, with who took it).
+**Open answers:** which of today's members have not answered the current versions, or declined. Choose members and *Ask by e-mail* (with a mail server set up): each gets their personal link (60 days) to answer on their phone, for minors a guardian does. Or *Make confirmation links* and pass them on yourself, for example by WhatsApp. A new link ends the earlier one. Vereinsheim can also ask about new versions by itself ([Automatic e-mails](#automatic-e-mails)). Members without e-mail are asked by their coach at training ([Missing consents in the list](#missing-consents-in-the-list)), or the answer is recorded on the member (*Received on paper*, with who took it).
 
 **Good to know:** for running the membership itself no consent is needed (contract), only the information; consents matter above all for photos and publications. This is no legal advice.
 
@@ -827,6 +827,16 @@ On the phone the coach opens the link once and adds the page to the home screen:
 ### Saying ahead that one cannot come
 
 With the module *Members' area* on, members and parents see their coming trainings there and press *Cannot come* until the training begins, or take it back. No reason is asked. In the coach's list and in the month the person then carries the tag **will not come**, and the button that marks the rest as present marks them as excused. It is no attendance by itself: the coach still enters who was there. The club can switch this off under *Attendance › Settings*. What was told ahead is deleted 90 days after the training.
+
+### Missing consents in the list
+
+Whoever has not answered a current text under *Consents* carries the tag **Consent missing** in the coach's list. A tap shows the open texts: the coach explains them or lets the person read them, chooses *agrees* or *does not agree* for each, and saves. For minors a parent or guardian answers, and their name goes with it. On the member the answer stands with the way *coach*, the coach's name and the time.
+
+- Only **coaches** of the group see the tag, not helpers, and only for people who are in the group today.
+- Who has answered already, also with no, is not asked again; the coach does not change an answer given. The board does that on the member, or the member through their link.
+- A *required* text can only be entered as agreed. If somebody does not agree, it stays open and the board settles it.
+- The consent that opens **phone and e-mail in the coaches' address book** is not asked by coaches, because they would open that access for themselves. It comes through the confirmation link or the board.
+- Recording needs the network. All of it can be switched off under *Attendance › Settings*.
 
 ### Month, corrections and export
 

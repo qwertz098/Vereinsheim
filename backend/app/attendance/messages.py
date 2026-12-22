@@ -86,6 +86,26 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "The message cannot be sent like this (see the notes in the preview).",
         "de": "So lässt sich die Nachricht nicht senden (siehe Hinweise in der Vorschau).",
     },
+    "att_no_consents": {
+        "en": "In this club only coaches of the group ask about consents, and only where the board allows it.",
+        "de": "Zustimmungen fragen nur Übungsleiter der Gruppe ab, und nur, wenn der Vorstand es erlaubt.",
+    },
+    "att_not_in_group_today": {
+        "en": "This person is not in the group today.", "de": "Diese Person ist heute nicht in der Gruppe."},
+    "att_consent_guardian": {
+        "en": "For a minor a parent or guardian answers: please enter their name.",
+        "de": "Für Minderjährige antwortet ein Elternteil oder eine erziehungsberechtigte Person: bitte den Namen "
+              "eintragen.",
+    },
+    "att_consent_changed": {
+        "en": "Something was answered or changed meanwhile. The open texts are shown anew.",
+        "de": "Inzwischen wurde etwas beantwortet oder geändert. Die offenen Texte stehen jetzt neu da.",
+    },
+    "att_consent_required": {
+        "en": "The club needs “{0}” from every member. If somebody does not agree, leave it open and tell the board.",
+        "de": "„{0}“ braucht der Verein von jedem Mitglied. Wer nicht zustimmt: offen lassen und dem Vorstand sagen.",
+    },
+    "att_consent_by": {"en": "{0}, answered by {1}", "de": "{0}, Antwort von {1}"},
     "att_deleted_person": {"en": "(deleted person)", "de": "(gelöschte Person)"},
     "att_col_name": {"en": "Name", "de": "Name"},
     "att_col_role": {"en": "Role", "de": "Rolle"},

@@ -5,7 +5,8 @@ statistics, and the board's overview, export and statistics.
 - `schema.py`, `models.py`: tables (part of migration 1 until the first release)
 - `plan.py`: pure rules (days of a schedule, breaks, lengths, the days a coach may still enter)
 - `core.py`: sessions and their lists, saving, what happens when members or groups are deleted
-- `admin.py`: the administration's commands; `coach.py`: the coach's; `stats.py`: counting; `settings.py`
+- `admin.py`: the administration's commands; `coach.py`: the coach's (`consent.py`: missing consents, asked
+  in person); `stats.py`: counting; `settings.py`
 - the link itself (make, renew, block, PIN) is the general coach link, `app/coachlinks.py`
 
 Commands register on import (`main.load_commands`). Nothing here is imported by `migrations.py` but `schema.py`.
