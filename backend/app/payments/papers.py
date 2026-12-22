@@ -242,11 +242,15 @@ def reminder_sent(s: Session, message_id: int, item_id: int) -> None:
 
 
 def reminded_again(s: Session, message_id: int, item_id: int) -> bool:
-    """Whether a higher reminder was made after the one of this message."""
+    """Whether a higher reminder than the one of this message went out or still waits to (one whose message was deleted
+    unsent does not count)."""
     mine = select(PaymentReminder.level).where(PaymentReminder.message_id == message_id,
                                                PaymentReminder.item_id == item_id).scalar_subquery()
     return s.scalar(select(PaymentReminder.id).where(PaymentReminder.item_id == item_id,
-                                                     PaymentReminder.level > mine).limit(1)) is not None
+                                                     PaymentReminder.level > mine,
+                                                     PaymentReminder.sent_at.is_not(None)
+                                                     | PaymentReminder.message_id.is_not(None)
+                                                     | PaymentReminder.file_id.is_not(None)).limit(1)) is not None
 
 
 def _on_its_way(s: Session, ids: list[int], level: int) -> set[int]:

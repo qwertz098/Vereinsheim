@@ -307,6 +307,17 @@ def test_5_a_tick_stays_once_something_followed(admin, run):
     assert len(admin.get(f"{API}/payments/claims/{item}").json()["reminders"]) == 2
 
 
+def test_5_a_deleted_further_reminder_frees_the_tick(admin, run):
+    item = by_payer(admin)["Anna Muster"]["item_id"]
+    first = remind(admin, item).json()["message_id"]
+    one = rows(detail(admin, first))["Anna Muster"]
+    tick(admin, first, one)
+    second = remind(admin, item, 2).json()["message_id"]
+    assert tick(admin, first, one, "open").json()["code"] == "tick_stays"
+    admin.delete(f"{API}/messages/{second}")
+    assert tick(admin, first, one, "open").status_code == 200 and level_of(admin, item) == 0
+
+
 def test_6_one_reminder_of_a_level_waits_at_a_time(admin, run):
     claims = by_payer(admin)
     anna, cleo = claims["Anna Muster"]["item_id"], claims["Cleo Muster"]["item_id"]
