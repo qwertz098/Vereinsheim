@@ -608,7 +608,7 @@ def public_texts(s: Session, lang: str, member_id: int | None = None, *, sign_up
 
 def _link_member(s: Session, link_member_id: int | None) -> Member:
     m = s.get(Member, link_member_id) if link_member_id else None
-    if m is None:
+    if m is None or m.archived_on is not None:
         raise CommandError("link_invalid", 404)
     return m
 

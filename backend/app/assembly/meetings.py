@@ -162,6 +162,7 @@ class MeetingFull(MeetingRow):
     chair_signed: Signed | None
     taker_signed: Signed | None
     opened_at: str | None
+    recorded: bool  # something of the meeting is recorded: its opening cannot be taken back
     closed_at: str | None
     locked_at: str | None
     minutes_sent_at: str | None
@@ -294,7 +295,8 @@ def full(s: Session, m: AsmMeeting) -> MeetingFull:
                        minutes_end=m.minutes_end,
                        chair_signed=_signed(m.chair_signed_by, m.chair_signed_at, m.chair_signature),
                        taker_signed=_signed(m.taker_signed_by, m.taker_signed_at, m.taker_signature),
-                       opened_at=m.opened_at, closed_at=m.closed_at, locked_at=m.locked_at,
+                       opened_at=m.opened_at, recorded=core.anything_recorded(s, m),
+                       closed_at=m.closed_at, locked_at=m.locked_at,
                        minutes_sent_at=m.minutes_sent_at,
                        cancel_reason=m.cancel_reason, created_by=m.created_by)
 
@@ -463,6 +465,23 @@ def assembly_meeting_open(ctx: Context, p: ById) -> MeetingFull:
         raise CommandError("asm_not_open", 409)
     core.unsign(m)
     m.status, m.closed_at = "open", None
+    s.flush()
+    return full(s, m)
+
+
+@command("assembly_meeting_unopen", "Take the opening back (a meeting opened by mistake, perhaps before its day): it "
+         "is planned or invited again and can be moved, cancelled or invited to. Refused once anything of the meeting "
+         "was recorded (check-in, votes, minutes).", input=ById, output=MeetingFull, method="POST",
+         path="/assembly/meetings/{id}/unopen", tag=TAG, right="assembly.minutes")
+def assembly_meeting_unopen(ctx: Context, p: ById) -> MeetingFull:
+    s = core.require(ctx)
+    m = core.meeting_for(s, p.id)
+    core.check_running(m)
+    if core.anything_recorded(s, m):
+        raise CommandError("asm_recorded", 409)
+    core.unsign(m)
+    m.status = "invited" if m.invited_on else "planned"
+    m.opened_at, m.closed_at, m.entitled_count, m.rules = None, None, 0, ""
     s.flush()
     return full(s, m)
 

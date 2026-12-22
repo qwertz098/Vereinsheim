@@ -7,7 +7,7 @@ from datetime import date
 from typing import Literal
 
 from pydantic import Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .. import modules
@@ -113,6 +113,10 @@ def attendance_schedule_delete(ctx: Context, p: ById) -> Ok:
     row = ctx.session.get(AttSchedule, p.id)
     if row is None:
         raise NotFound()
+    # what a coach recorded of the plan stays from the plan: no session a coach added, which the board has to confirm
+    ctx.session.execute(update(AttSession).where(
+        AttSession.schedule_id == row.id, AttSession.created_by.startswith(core.COACH_ACTOR))
+        .values(created_by=core.FROM_PLAN + AttSession.created_by))
     ctx.session.delete(row)
     return Ok()
 
@@ -222,13 +226,17 @@ def attendance_session_save(ctx: Context, p: core.SaveIn) -> core.SessionDetail:
 
 
 @command("attendance_session_delete", "Delete a recorded session with its attendance (a planned one comes back as "
-         "planned; to skip it, cancel it).", input=ById, output=Ok, method="DELETE", path="/attendance/session/{id}",
-         tag=TAG)
+         "planned; to skip it, cancel it). Refused once a final coach payment run paid it.",
+         input=ById, output=Ok, method="DELETE", path="/attendance/session/{id}", tag=TAG)
 def attendance_session_delete(ctx: Context, p: ById) -> Ok:
     _require(ctx)
     rec = ctx.session.get(AttSession, p.id)
     if rec is None:
         raise NotFound()
+    from ..coachpay.core import paid_session_ids
+
+    if paid_session_ids(ctx.session, [rec.id]):  # recorded again it would be another session, and paid again
+        raise CommandError("att_session_paid", 409)
     ctx.session.delete(rec)
     return Ok()
 

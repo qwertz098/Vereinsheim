@@ -676,7 +676,7 @@ def _check(m: Member) -> None:
     if m.earlier and m.earlier[-1].left_on >= m.joined_on:
         raise CommandError("joined_before_left", 400, m.earlier[-1].left_on)
     for e in m.earlier:
-        if e.left_on < e.joined_on or (e.notice_on and not e.joined_on <= e.notice_on <= e.left_on):
+        if e.left_on < e.joined_on or (e.notice_on and e.notice_on < e.joined_on):
             raise CommandError("earlier_overlap", 400)
     for before, after in zip(m.earlier, m.earlier[1:], strict=False):
         if before.left_on >= after.joined_on:
@@ -1033,10 +1033,9 @@ class RejoinIn(In):
 
 
 @command("member_rejoin", "A former member joins again: same record and member number, a new membership from "
-         "joined_on (after the last leaving day). The earlier membership stays in the history; departments are "
-         "added again in the form. An archived member comes out of the archive.", input=RejoinIn, output=MemberOut,
-         method="POST", path="/members/{id}/rejoin",
-         tag="members")
+         "joined_on (after the last leaving day). The earlier membership stays in the history; departments and "
+         "groups are added again in the form. An archived member comes out of the archive.", input=RejoinIn,
+         output=MemberOut, method="POST", path="/members/{id}/rejoin", tag="members")
 def member_rejoin(ctx: Context, p: RejoinIn) -> MemberOut:
     s = ctx.session
     m = _load(s, p.id)
@@ -1052,6 +1051,11 @@ def member_rejoin(ctx: Context, p: RejoinIn) -> MemberOut:
     for pause in m.pauses:
         if pause.first_day <= left:
             pause.last_day = min(pause.last_day or left, left)
+    # the groups ended with the earlier membership, like the departments (while the person was away they did not count)
+    m.groups = [g for g in m.groups if g.since <= left or g.since >= again]
+    for g in m.groups:
+        if g.since <= left:
+            g.until = min(g.until or left, left)
     m.joined_on, m.notice_on, m.left_on = p.joined_on.isoformat(), None, None
     m.archived_on, m.retention_due_on = None, None  # joining again brings an archived member back
     _check(m)
@@ -1076,6 +1080,7 @@ def member_rejoin_undo(ctx: Context, p: ById) -> MemberOut:
         s.delete(row)  # open ones only: a charged one was refused above
     last = m.earlier.pop()
     m.departments = [d for d in m.departments if d.joined_on < m.joined_on]
+    m.groups = [g for g in m.groups if g.since < m.joined_on]
     m.pauses = [x for x in m.pauses if x.first_day < m.joined_on]
     m.joined_on, m.notice_on, m.left_on = last.joined_on, last.notice_on, last.left_on
     _check(m)

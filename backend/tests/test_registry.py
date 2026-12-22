@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app import db, i18n, modules, roles
+from app import coachlinks, db, i18n, modules, roles
 from app.commands import REGISTRY, CommandError, Context
 from app.main import load_commands
 
@@ -180,7 +180,8 @@ def test_decisions_about_roles_hold():
     assert {role for role in roles.ROLES if "assembly" in may[role]} == {"board"}
     assert {role for role in roles.ROLES if "assembly.minutes" in may[role]} == {"board", "secretary"}
     assert may["secretary"] == {roles.ANY, "assembly.minutes"}
-    conduct = {"assembly_meeting_open", "assembly_meeting_close", "assembly_checkin", "assembly_guest",
+    conduct = {"assembly_meeting_open", "assembly_meeting_unopen", "assembly_meeting_close",
+               "assembly_checkin", "assembly_guest",
                "assembly_item_vote", "assembly_candidates", "assembly_election_vote", "assembly_candidate_accept",
                "assembly_minutes_update", "assembly_minutes_sign", "assembly_minutes_pdf", "assembly_checkin_list",
                "assembly_people"}
@@ -588,11 +589,9 @@ def test_every_tag_is_core_or_a_module():
 def test_module_commands_refuse_when_switched_off(admin, module):
     """With the module off, each of its commands stops at modules.require before it looks at its input (the input
     here is empty and unvalidated, so anything that runs before the check fails the test)."""
-    # the coach link (tag "coaches") also opens the website, competitions, training, the shifts a coach leads and
-    # the halls: it is off only with all of them off
+    # the coach link (tag "coaches") also opens other modules' parts: it is off only with all of them off
     admin.patch("/api/v1/club/modules", json={
-        m: m != module and not (module == "attendance" and m in ("homepage", "competitions", "training",
-                                                              "workhours", "facilities", "badges"))
+        m: m != module and not (module == "attendance" and m in coachlinks.MODULES)
         for m in modules.MODULES})
     wrong = []
     for cmd in REGISTRY.values():

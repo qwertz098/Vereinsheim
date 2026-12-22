@@ -40,7 +40,7 @@ const meeting = (extra: Partial<Meeting> = {}): Meeting => ({
   motion_deadline: null, body_forms: ["post"], proxies: true, proxy_limit: 1, items: [item(1), item(2)], motions: [], attachments: [],
   invitations: { email: 0, post: 0, guardian: 0, printed: 0 }, to_tell: { email: 0, post: 0 }, told_at: null, calendar_id: null, calendar_status: "",
   post_id: null, entitled_count: 5, present_votes: 3, quorum_needed: 0, quorum_met: true, chair_name: "", taker_name: "", minutes_intro: "",
-  minutes_end: "", chair_signed: null, taker_signed: null, opened_at: "2026-12-21T18:00:00+00:00", closed_at: null, locked_at: null,
+  minutes_end: "", chair_signed: null, taker_signed: null, opened_at: "2026-12-21T18:00:00+00:00", recorded: false, closed_at: null, locked_at: null,
   minutes_sent_at: null, cancel_reason: "", created_by: "anna", ...extra,
 });
 const cand = (id: number, votes: number | null, elected = false) => ({ id, member_id: id, name: `Cand ${id}`, votes, elected, accepted: false, elected_in: null });

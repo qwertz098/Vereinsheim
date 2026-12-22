@@ -68,6 +68,12 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Anwesenheit lässt sich für heute und {0} Tage zurück eintragen; ältere korrigiert der Vorstand.",
     },
     "att_not_own_group": {"en": "This is not one of your groups.", "de": "Das ist keine Ihrer Gruppen."},
+    "att_session_paid": {
+        "en": "A final coach payment run has paid this session; it stays for the records. Cancel that run first, or "
+              "correct the attendance instead.",
+        "de": "Eine abgeschlossene Übungsleiter-Abrechnung hat diese Einheit bezahlt; sie bleibt für die Nachweise. "
+              "Erst die Abrechnung stornieren oder stattdessen die Anwesenheit berichtigen.",
+    },
     "att_group_has_attendance": {
         "en": "The group has attendance entered; it stays for the records (coach payments). End its members' "
               "memberships instead.",
