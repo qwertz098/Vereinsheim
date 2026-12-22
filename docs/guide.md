@@ -702,7 +702,7 @@ On the phone the coach opens the link once and adds the page to the home screen:
 
 ### Saying ahead that one cannot come
 
-With the module *Members' area* on, members and parents see their coming trainings there and press *Cannot come* until the training begins, or take it back. No reason is asked. In the coach's list and in the month the person then carries the tag **cannot come**, and the button that marks the rest as present marks them as excused. It is no attendance by itself: the coach still enters who was there. The club can switch this off under *Attendance › Settings*. What was told ahead is deleted 90 days after the training.
+With the module *Members' area* on, members and parents see their coming trainings there and press *Cannot come* until the training begins, or take it back. No reason is asked. In the coach's list and in the month the person then carries the tag **will not come**, and the button that marks the rest as present marks them as excused. It is no attendance by itself: the coach still enters who was there. The club can switch this off under *Attendance › Settings*. What was told ahead is deleted 90 days after the training.
 
 ### Month, corrections and export
 
@@ -966,6 +966,7 @@ In the members' area the tab *Sports Badge* appears as soon as there is an entry
 ### Good to know
 
 - Enter only people who want to take part.
+- Coaches see the progress and the age of everybody in their groups, because the requirements depend on the age.
 - Archived members stay as they are and are hidden here; when a member is deleted for good, their results, proofs and badges go too.
 - The module can be switched off under *Settings › Modules*; its data stays.
 
@@ -1235,7 +1236,7 @@ The module *Members' area* (Settings › Modules, off by default) lets members a
 More tabs appear by themselves when their module is on and there is something to show for a person. Each shows only that person, never others.
 
 - **Training** (module *Attendance lists*): the trainings of the own groups in the next four weeks with cancellations and holidays, *Cannot come* until the training begins, the last four weeks with what the coach entered, and how often somebody was there this year and the last. The next training also stands on the start page. Notes on a session are never shown.
-- **Training plan** (module *Training plan*): only plans a coach or the board opened, with *Participants may see this plan in the members' area* in the plan. They show the parts and exercises, never notes, ratings or feedback.
+- **Training plan** (module *Training plan*): under *Training*, *Show plan* opens the plan of a training. Only plans a coach or the board opened, with *Participants may see this plan in the members' area* in the plan are there. They show the parts and exercises, never notes, ratings or feedback.
 - **Competitions**: coming starts, personal bests, all results, and from two results in a discipline on a line that shows the progress. Entry fees and notes are never shown.
 - **Sports Badge**: see the chapter *Sports Badge*.
 

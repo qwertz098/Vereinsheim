@@ -708,7 +708,7 @@ Am Handy öffnet der Übungsleiter den Link einmal und legt die Seite auf den St
 
 ### Ein Training vorab absagen
 
-Ist das Modul *Mitgliederbereich* an, sehen Mitglieder und Eltern dort die nächsten Trainings und tippen bis zum Beginn auf *Kann nicht kommen*; bis dahin lässt es sich auch zurücknehmen. Nach einem Grund wird nicht gefragt. In der Liste des Übungsleiters und im Monat steht dann **abgemeldet** bei der Person, und *Alle übrigen anwesend* trägt sie als entschuldigt ein. Eine Absage ist noch keine Anwesenheit: Wer da war, trägt weiter der Übungsleiter ein. Unter *Anwesenheit › Einstellungen* lässt sich das abschalten. Absagen werden 90 Tage nach dem Training gelöscht.
+Ist das Modul *Mitgliederbereich* an, sehen Mitglieder und Eltern dort die nächsten Trainings und tippen bis zum Beginn auf *Kann nicht kommen*; bis dahin lässt es sich auch zurücknehmen. Nach einem Grund wird nicht gefragt. In der Liste des Übungsleiters und im Monat steht dann **kommt nicht** bei der Person, und *Alle übrigen anwesend* trägt sie als entschuldigt ein. Eine Absage ist noch keine Anwesenheit: Wer da war, trägt weiter der Übungsleiter ein. Unter *Anwesenheit › Einstellungen* lässt sich das abschalten. Absagen werden 90 Tage nach dem Training gelöscht.
 
 ### Monat, Korrekturen und Export
 
@@ -972,6 +972,7 @@ Im Mitgliederbereich erscheint der Reiter *Sportabzeichen*, sobald es einen Eint
 ### Gut zu wissen
 
 - Nur Personen eintragen, die mitmachen möchten.
+- Übungsleiter sehen Stand und Alter aller Personen ihrer Gruppen, weil sich die Anforderungen nach dem Alter richten.
 - Archivierte Mitglieder bleiben, wie sie sind, und sind hier ausgeblendet; wird ein Mitglied endgültig gelöscht, gehen Ergebnisse, Nachweise und Abzeichen mit.
 - Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
 
@@ -1241,7 +1242,7 @@ Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden
 Weitere Reiter erscheinen von selbst, wenn ihr Modul an ist und es für eine Person etwas zu zeigen gibt. Jeder zeigt nur diese Person, nie andere.
 
 - **Training** (Modul *Anwesenheitslisten*): die Trainings der eigenen Gruppen in den nächsten vier Wochen mit Ausfällen und Ferien, *Kann nicht kommen* bis zum Beginn, die letzten vier Wochen mit dem, was der Übungsleiter eingetragen hat, und wie oft jemand dieses und letztes Jahr dabei war. Das nächste Training steht auch auf der Startseite. Notizen zu einer Einheit sind nie zu sehen.
-- **Trainingsplan** (Modul *Trainingsplan*): nur Pläne, die ein Übungsleiter oder der Vorstand mit *Teilnehmende dürfen diesen Plan im Mitgliederbereich sehen* freigegeben hat. Zu sehen sind Teile und Übungen, nie Notizen, Bewertungen oder Rückmeldungen.
+- **Trainingsplan** (Modul *Trainingsplan*): Unter *Training* öffnet *Plan ansehen* den Plan eines Trainings, und zwar nur Pläne, die ein Übungsleiter oder der Vorstand mit *Teilnehmende dürfen diesen Plan im Mitgliederbereich sehen* freigegeben hat. Zu sehen sind Teile und Übungen, nie Notizen, Bewertungen oder Rückmeldungen.
 - **Wettkämpfe**: kommende Starts, Bestleistungen, alle Ergebnisse und ab zwei Ergebnissen in einer Disziplin eine Linie, die den Verlauf zeigt. Startgelder und Notizen sind nie zu sehen.
 - **Sportabzeichen**: siehe Kapitel *Sportabzeichen*.
 

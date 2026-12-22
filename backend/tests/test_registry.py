@@ -471,6 +471,7 @@ NOT_AUDITED = {
     "qualification_lead_check": "asks whether a proof is missing before saving, changes nothing",
     "own_text_preview": "fills a text with made-up values, stores nothing",
     "own_text_invite": "fills the text of a personal link the caller already holds, stores nothing",
+    "my_absence": "the log stays for good, an absence told ahead goes after 90 days (no trace of who missed what)",
     "facility_booking_check": "checks a booking for conflicts, stores nothing",
 }
 

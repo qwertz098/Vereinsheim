@@ -102,6 +102,7 @@ export interface Plan {
   cycles: Cycle[];
   slot_template_id: number | null;
   shared: boolean; // the participants see its parts in the members' area
+  can_share: boolean; // the members' area has a page for it
 }
 
 export interface SessionRow {

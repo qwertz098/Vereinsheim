@@ -25,13 +25,13 @@ MODULE = TAG = "attendance"
 AHEAD_DAYS = 28
 BACK_DAYS = 28
 KEEP_DAYS = 90
-MAX_AHEAD = 60  # sessions listed
 
 
 @access.part(MODULE)
 def _has_training(s: Session, m: Member) -> bool:
     day = today().isoformat()
-    return s.scalar(select(MemberGroup.id).where(MemberGroup.member_id == m.id, _since_until(day, day)).limit(1)) \
+    ahead = (today() + timedelta(days=AHEAD_DAYS)).isoformat()  # also a group that begins soon
+    return s.scalar(select(MemberGroup.id).where(MemberGroup.member_id == m.id, _since_until(day, ahead)).limit(1)) \
         is not None or s.scalar(select(AttEntry.id).where(AttEntry.member_id == m.id).limit(1)) is not None
 
 
@@ -76,6 +76,7 @@ class MySession(Out):
 
 class YearCount(Out):
     year: int
+    group_id: int
     group_name: str
     present: int
     excused: int
@@ -91,7 +92,7 @@ class MyTraining(Out):
 
 
 def _open(x: core.SessionOut, now: datetime) -> bool:
-    return not x.cancelled and x.recorded == 0 and f"{x.day} {x.start_time}" > f"{now:%Y-%m-%d %H:%M}"
+    return not x.cancelled and f"{x.day} {x.start_time}" > f"{now:%Y-%m-%d %H:%M}"
 
 
 def _training(s: Session, m: Member) -> MyTraining:
@@ -101,7 +102,8 @@ def _training(s: Session, m: Member) -> MyTraining:
     ids = sorted({g for g, _, _ in mine})
     names = {g.id: g.name for g in s.scalars(select(SportGroup).where(SportGroup.id.in_(ids)))}
     can_tell = load_settings(s).member_absence
-    told = core.absences(s, ids, first.isoformat(), last.isoformat())
+    told = {(a.schedule_id, a.session_id, a.day) for a in s.scalars(select(AttAbsence).where(
+        AttAbsence.member_id == m.id, AttAbsence.day >= first.isoformat()))}
     entered = dict(s.execute(select(AttEntry.session_id, AttEntry.status).join(AttSession).where(
         AttEntry.member_id == m.id, AttSession.day >= first.isoformat())).all())
     plans: dict[core.SessionKey, int] = {}
@@ -121,7 +123,7 @@ def _training(s: Session, m: Member) -> MyTraining:
         key=x.key, group_id=x.group_id, group_name=names[x.group_id], schedule_id=x.schedule_id,
         session_id=x.session_id if x.schedule_id is None else None, day=x.day, start_time=x.start_time,
         end_time=x.end_time, place=x.place, cancelled=x.cancelled, break_label=x.break_label,
-        absent=m.id in told.get(core.session_key(x), set()), may_tell=can_tell and _open(x, now),
+        absent=core.session_key(x) in told, may_tell=can_tell and _open(x, now) and x.session_id not in entered,
         status=entered.get(x.session_id) if x.session_id is not None else None,
         plan_id=None if x.cancelled else plans.get(core.session_key(x)))
         for x in core.sessions(s, ids, first, last) if in_group(mine, x.group_id, x.day)]
@@ -132,22 +134,22 @@ def _training(s: Session, m: Member) -> MyTraining:
         return f"{until} {r.end_time}" <= f"{now:%Y-%m-%d %H:%M}"
 
     return MyTraining(
-        member_id=m.id, can_tell=can_tell, coming=[r for r in rows if not over(r)][:MAX_AHEAD],
+        member_id=m.id, can_tell=can_tell, coming=[r for r in rows if not over(r)],
         past=[r for r in reversed(rows) if over(r) and not r.cancelled], counts=_counts(s, m.id, day.year))
 
 
 def _counts(s: Session, member_id: int, year: int) -> list[YearCount]:
     of_year = func.substr(AttSession.day, 1, 4)
-    found: dict[tuple[int, str], dict[str, int]] = {}
-    for y, name, status, n in s.execute(
-            select(of_year, SportGroup.name, AttEntry.status, func.count()).select_from(AttEntry).join(AttSession)
-            .join(SportGroup, SportGroup.id == AttSession.group_id)
+    found: dict[tuple[int, str, int], dict[str, int]] = {}  # two departments may have a group of the same name
+    for y, group_id, name, status, n in s.execute(
+            select(of_year, SportGroup.id, SportGroup.name, AttEntry.status, func.count())
+            .select_from(AttEntry).join(AttSession).join(SportGroup, SportGroup.id == AttSession.group_id)
             .where(AttEntry.member_id == member_id, AttSession.cancelled.is_(False), of_year >= str(year - 1))
             .group_by(of_year, SportGroup.id, AttEntry.status)).all():
-        found.setdefault((int(y), name), {})[status] = n
-    return [YearCount(year=y, group_name=name, present=c.get("present", 0), excused=c.get("excused", 0),
-                      absent=c.get("absent", 0))
-            for (y, name), c in sorted(found.items(), key=lambda x: (-x[0][0], x[0][1].casefold()))]
+        found.setdefault((int(y), name, group_id), {})[status] = n
+    return [YearCount(year=y, group_id=group_id, group_name=name, present=c.get("present", 0),
+                      excused=c.get("excused", 0), absent=c.get("absent", 0))
+            for (y, name, group_id), c in sorted(found.items(), key=lambda x: (-x[0][0], x[0][1].casefold(), x[0][2]))]
 
 
 @command("my_training", "The trainings of a person the signed-in one may see (themselves, or their child under 18): "
@@ -165,7 +167,8 @@ class AbsenceIn(PersonIn, core.SessionRef):
 
 @command("my_absence", "Say that a person will not come to a coming training of their groups, or take it back, until "
          "it begins. No reason is asked.", input=AbsenceIn, output=MyTraining, method="POST",
-         path="/public/my/attendance/{member_id}/absence", access="member", tag=TAG)
+         path="/public/my/attendance/{member_id}/absence", access="member", tag=TAG,
+         audit=False)  # the log stays for good, an absence goes after KEEP_DAYS
 def my_absence(ctx: Context, p: AbsenceIn) -> MyTraining:
     modules.require(ctx, MODULE)
     s = ctx.session
@@ -177,7 +180,11 @@ def my_absence(ctx: Context, p: AbsenceIn) -> MyTraining:
         raise CommandError("att_absence_late", 409)
     if not in_group(groups_between(s, m, p.day, p.day), p.group_id, p.day.isoformat()):
         raise NotFound()
-    x = core.find(s, p).out
+    found = core.find(s, p)
+    x = found.out
+    if x.session_id is not None and s.scalar(select(AttEntry.id).where(
+            AttEntry.session_id == x.session_id, AttEntry.member_id == m.id)) is not None:
+        raise CommandError("att_absence_entered", 409)
     if not _open(x, wall_clock()):
         raise CommandError("att_absence_late", 409)
     schedule_id, session_id, on = core.session_key(x)

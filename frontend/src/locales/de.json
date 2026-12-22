@@ -2350,7 +2350,7 @@
     "boardCancelled": "Vom Vorstand abgesagt: nur der Vorstand kann sie doch stattfinden lassen.",
     "addedByCoach": "von Übungsleiter angelegt",
     "notReachedByHand": "Nicht per WhatsApp von Ihrem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}.",
-    "told": "abgemeldet",
+    "told": "kommt nicht",
     "toldCount": "· {n} abgemeldet"
   },
   "attendance": {
@@ -4944,8 +4944,8 @@
       "none": "In den nächsten vier Wochen steht kein Training an.",
       "hint": "„Kann nicht kommen“ sagt dem Übungsleiter Bescheid. Ein Grund ist nicht nötig, und bis zum Beginn lässt es sich zurücknehmen.",
       "cannot": "Kann nicht kommen",
-      "comes": "Kommt doch",
-      "told": "Abgemeldet",
+      "comes": "Absage zurücknehmen",
+      "told": "Abgesagt",
       "cancelled": "Fällt aus",
       "plan": "Plan ansehen",
       "planHide": "Plan schließen",
@@ -5096,6 +5096,7 @@
     "count": "Bisher {n} Abzeichen | Bisher {n} Abzeichen",
     "standOf": "Stand {0}",
     "memberHint": "Der Verein trägt ein, was geschafft ist. Das Abzeichen bestätigt eine Prüferin oder ein Prüfer des Sportbunds.",
-    "coachEntries": "Übungsleiter tragen über ihren Link Ergebnisse für ihre Gruppen ein"
+    "coachEntries": "Übungsleiter tragen über ihren Link Ergebnisse für ihre Gruppen ein",
+    "notReady": "Nach dem, was hier steht, reichen Punkte oder Schwimmen für {0} noch nicht."
   }
 }

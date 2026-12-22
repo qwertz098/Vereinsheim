@@ -125,7 +125,7 @@ def _attendance(f: Facts, a: Answers, lang: str) -> str:
             f"nicht kommt, kein Grund; nach {ABSENCE_DAYS} Tagen wird die Absage gelöscht.",
             " In the members' area somebody can say ahead that they will miss a training. Stored is only who will not "
             f"come on which day, no reason; it is deleted after {ABSENCE_DAYS} days.") \
-        if f.modules.get("memberarea") else ("", "")
+        if f.absences else ("", "")
     return _l(lang,
               "**Anwesenheitslisten.** Übungsleiter führen über einen persönlichen Link (mit PIN, auch als App auf dem "
               "Telefon) die Anwesenheit ihrer Gruppen; sie sehen dabei die Namen der Teilnehmer und, soweit diese "
@@ -282,8 +282,11 @@ def _training(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _badges(f: Facts, a: Answers, lang: str) -> str:
-    link = _l(lang, " Übungsleiter tragen sie über ihren persönlichen Link für ihre Gruppen ein.",
-              " Coaches enter them for their groups through their personal link.") if f.badge_coaches else ""
+    link = _l(lang, " Übungsleiter tragen sie über ihren persönlichen Link für ihre Gruppen ein und sehen dort den "
+              "Stand und das Alter der Personen in ihren Gruppen, weil sich die Anforderungen danach richten.",
+              " Coaches enter them for their groups through their personal link and see there the "
+              "progress and the age of the people in their groups, since the requirements depend on it."
+              ) if f.badge_coaches else ""
     return _l(lang,
               "**Sportabzeichen.** Von Mitgliedern, die am Deutschen Sportabzeichen teilnehmen, speichern wir "
               "Leistungen mit Tag und Punkten, den Nachweis der Schwimmfertigkeit und die erreichten Abzeichen." + link

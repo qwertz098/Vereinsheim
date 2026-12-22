@@ -24,7 +24,16 @@ watch(who, (id) => {
   data.value = null;
   void run(async () => take(await loadTraining(id)));
 }, { immediate: true });
-const tell = (s: MySession, absent: boolean) => run(async () => take(await tellAbsence(who.value, s, absent)));
+const tell = (s: MySession, absent: boolean) =>
+  run(async () => {
+    const id = who.value;
+    try {
+      take(await tellAbsence(id, s, absent));
+    } catch (err) {
+      take(await loadTraining(id)); // refused: show what holds now (cancelled meanwhile, begun)
+      throw err;
+    }
+  });
 const years = computed(() => [...new Set((data.value?.counts ?? []).map((c) => c.year))]);
 </script>
 
@@ -54,7 +63,7 @@ const years = computed(() => [...new Set((data.value?.counts ?? []).map((c) => c
               </tr>
             </thead>
             <tbody>
-              <tr v-for="c in data.counts.filter((x) => x.year === y)" :key="c.group_name">
+              <tr v-for="c in data.counts.filter((x) => x.year === y)" :key="c.group_id">
                 <td>{{ c.group_name }}</td>
                 <td class="num">{{ c.present }}</td>
                 <td class="num">{{ c.excused }}</td>

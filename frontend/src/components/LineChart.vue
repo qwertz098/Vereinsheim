@@ -68,7 +68,7 @@ const anchor = (x: number) => (x > W.value - 60 ? "end" : x < left.value + 40 ? 
           <text class="day" :x="W - right + 6" :y="H - 8" text-anchor="end">{{ day(points[points.length - 1]?.day ?? "") }}</text>
         </template>
       </svg>
-      <div v-if="at" class="tip" :style="{ left: `${Math.min(Math.max(at.x, 80), W - 80)}px` }" role="status">
+      <div v-if="at" class="tip" :style="{ left: `${Math.min(Math.max(at.x, 80), W - 80)}px` }" aria-hidden="true">
         <strong>{{ at.text }}</strong><span>{{ day(at.day) }}</span><span class="title">{{ at.title }}</span>
       </div>
     </div>

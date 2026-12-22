@@ -41,8 +41,9 @@ watch([year, group], () => {
 void run(async () => (structure.value = await api.get<Structure>("/departments")));
 const pick = (id: number) => run(async () => (open.value = await api.get<Standing>(`/badges/people/${id}`, { year: year.value })));
 async function changed(s: Standing): Promise<void> {
-  // an entry for a day of another year is shown there
-  open.value = s.year === year.value ? s : await api.get<Standing>(`/badges/people/${s.member_id}`, { year: year.value });
+  // a badge of an earlier year stands in the list of badges of the year that is open too
+  if (s.year === year.value) open.value = s;
+  else await pick(s.member_id);
   await load();
 }
 const adminApi: BadgeApi = {

@@ -96,6 +96,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     "att_role_coach": {"en": "Coach", "de": "Übungsleiter"},
     "att_role_helper": {"en": "Helper", "de": "Helfer"},
     "att_absence_off": {"en": "The club does not take absences here.", "de": "Der Verein nimmt hier keine Absagen an."},
+    "att_absence_entered": {
+        "en": "The coach has entered the attendance for this training already.",
+        "de": "Für dieses Training ist die Anwesenheit schon eingetragen.",
+    },
     "att_absence_late": {
         "en": "This training has begun, is over or was cancelled, or lies too far ahead.",
         "de": "Dieses Training hat begonnen, ist vorbei oder fällt aus, oder es liegt zu weit voraus.",

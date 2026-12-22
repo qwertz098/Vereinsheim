@@ -37,7 +37,7 @@ test("a parent, a coach and the board share trainings, results and the Sports Ba
   await phone.goto(link.path);
   await expect(phone.getByRole("heading", { name: "Next training" })).toBeVisible();
   await phone.getByRole("button", { name: "Cannot come" }).click();
-  await expect(phone.getByRole("button", { name: "Will come after all" })).toBeVisible();
+  await expect(phone.getByRole("button", { name: "Take it back" })).toBeVisible();
   await expectNoOverflow(phone, "the start with the next training");
 
   // the coach sees it, opens the plan and enters a result for the badge
@@ -46,8 +46,8 @@ test("a parent, a coach and the board share trainings, results and the Sports Ba
   const coachPage = await gym.newPage();
   await watch(coachPage, problems);
   await coachPage.goto(made.path);
-  await coachPage.getByRole("button", { name: /1 cannot come/ }).click();
-  await expect(coachPage.getByText("cannot come", { exact: true })).toBeVisible();
+  await coachPage.getByRole("button", { name: /1 will not come/ }).click();
+  await expect(coachPage.getByText("will not come", { exact: true })).toBeVisible();
   await expectNoOverflow(coachPage, "the coach's list with an absence");
   await coachPage.getByRole("navigation", { name: "Parts" }).getByRole("button", { name: "Training", exact: true }).click();
   await coachPage.locator("button.session").filter({ hasText: "one part" }).click();
@@ -98,7 +98,8 @@ test("a parent, a coach and the board share trainings, results and the Sports Ba
   await expect(admin.getByText(/^Silver \d+ awarded$/).first()).toBeVisible();
   for (const size of [PHONE, DESKTOP]) {
     await admin.setViewportSize(size);
-    await expectNoOverflow(admin, `the board's Sports Badge at ${size.width}`);
+    // the menu changes its form a moment after the window
+    await expect(() => expectNoOverflow(admin, `the board's Sports Badge at ${size.width}`)).toPass({ timeout: 3000 });
   }
   await admin.locator(".editor .row", { hasText: "25 m" }).getByRole("button", { name: "Delete" }).click();
   await admin.getByText("Delete this proof of swimming?").locator("..").getByRole("button", { name: "Delete" }).click();

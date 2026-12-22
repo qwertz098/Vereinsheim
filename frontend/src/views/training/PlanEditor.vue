@@ -11,7 +11,7 @@ import ConfirmBox from "../../components/ConfirmBox.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
-import { look, publicBase } from "../../theme";
+import { publicBase } from "../../theme";
 import ExerciseDetail from "./ExerciseDetail.vue";
 import ItemsEditor from "./ItemsEditor.vue";
 import { phaseLabel } from "./labels";
@@ -138,7 +138,6 @@ async function toggleLink(close: boolean): Promise<void> {
   fill(got.plan, { plan: true, feedback: true, sent: got.plan.items.map((i) => i.id) });
   emit("changed", got.plan);
 }
-const memberArea = computed(() => look.member_area ?? false);
 async function share(box: HTMLInputElement): Promise<void> {
   const got = await run(() => props.api.share(current.value, box.checked));
   if (!got) {
@@ -201,10 +200,10 @@ async function show(id: number): Promise<void> {
     </div>
 
     <!-- its own switch, not part of the plan: notes and feedback stay with coaches and board either way -->
-    <label v-if="current.id && memberArea" class="check">
+    <label v-if="current.id && current.can_share" class="check">
       <input type="checkbox" :checked="current.shared" :disabled="busy" @change="share($event.target as HTMLInputElement)" /> {{ t("training.share") }}
     </label>
-    <p v-if="current.id && memberArea" class="muted small">{{ t("training.shareHint") }}</p>
+    <p v-if="current.id && current.can_share" class="muted small">{{ t("training.shareHint") }}</p>
 
     <section v-if="current.id && past && !current.cancelled" class="card stack" @input="fbDirty = true">
       <h3>{{ t("training.feedbackTitle") }}</h3>

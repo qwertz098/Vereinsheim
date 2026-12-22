@@ -9,8 +9,9 @@ from sqlalchemy import func, select
 
 from app import db
 from app.attendance import member as att_member
-from app.attendance.models import AttAbsence
+from app.attendance.models import AttAbsence, AttEntry, AttSession
 from app.dates import today
+from app.models import AuditLog
 
 from .conftest import delete_member, make_client
 from .test_memberarea import API, MY, Club, born, code, enter, ok
@@ -248,3 +249,79 @@ def test_the_tabs_follow_what_there_is(club):
     ok(club.a.patch(f"{API}/club/modules", json={"attendance": False}))
     assert "attendance" not in parts()
     assert code(club.tell()) == "module_off"
+
+
+# --- review (Fable, 2026-12-22) ---------------------------------------------------------------------------------------
+
+def test_review_1_an_early_entry_for_another_child_leaves_absences_open(club):
+    with db.session(write=True) as s:
+        rec = AttSession(group_id=club.u12, schedule_id=club.slot, day=club.day.isoformat(), start_time="17:00",
+                         end_time="18:00", created_by="test")
+        s.add(rec)
+        s.flush()
+        s.add(AttEntry(session_id=rec.id, member_id=club.max, status="present", role="participant",
+                       recorded_by="test"))
+        rec_id = rec.id
+    assert ok(club.tell())["coming"][0]["absent"]
+    ok(club.tell(False))
+    with db.session(write=True) as s:
+        s.add(AttEntry(session_id=rec_id, member_id=club.kim, status="present", role="participant",
+                       recorded_by="test"))
+    assert not club.mine()["coming"][0]["may_tell"]
+    assert code(club.tell()) == "att_absence_entered"
+
+
+def test_review_2_two_groups_of_one_name_are_counted_apart(club):
+    dep = ok(club.a.post(f"{API}/departments", json={"name": "Ball"}))["id"]
+    twin = ok(club.a.post(f"{API}/groups", json={"name": "U12", "department_id": dep}))["id"]
+    with db.session(write=True) as s:
+        for group in (club.u12, twin):
+            rec = AttSession(group_id=group, day=today().isoformat(), start_time="00:00", end_time="00:01",
+                             created_by="test")
+            s.add(rec)
+            s.flush()
+            s.add(AttEntry(session_id=rec.id, member_id=club.kim, status="present", role="participant",
+                       recorded_by="test"))
+    assert [(c["group_name"], c["present"]) for c in club.mine()["counts"]] == [("U12", 1), ("U12", 1)]
+
+
+def test_review_5_an_absence_leaves_no_trace_in_the_log(club):
+    ok(club.tell())
+    with db.session() as s:
+        assert not list(s.scalars(select(AuditLog).where(AuditLog.command == "my_absence")))
+
+
+def test_review_6_a_plan_can_be_opened_only_where_a_page_shows_it(club):
+    plan = club.plan()
+    assert plan["can_share"]
+    ok(club.a.patch(f"{API}/club/modules", json={"attendance": False}))
+    assert not ok(club.a.get(f"{API}/training/plans/{plan['id']}"))["can_share"]
+
+
+def test_review_7_a_deleted_weekly_time_takes_its_opened_plan_away(club):
+    plan = club.plan()
+    ok(club.a.put(f"{API}/training/plans/{plan['id']}/shared", json={"shared": True}))
+    ok(club.a.delete(f"{API}/attendance/schedules/{club.slot}"))
+    assert club.mine()["coming"] == []
+    assert not ok(club.a.get(f"{API}/training/plans/{plan['id']}"))["shared"]
+
+
+def test_review_9_and_10_somebody_whose_group_begins_soon(club):
+    lea = club.member("Lea", "Kid", born(9), contacts=[{"name": "Pat Kid", "email": "pat@example.org"}],
+                      groups=club.within(club.u12, since=(today() + timedelta(days=1)).isoformat()))
+    assert lea in ok(club.parent.get(f"{MY}/start"))["parts"]["attendance"]
+    ok(club.tell(member=lea))
+    listed = next(x for x in ok(club.coach_link()("sessions"))["items"] if x["day"] == club.day.isoformat())
+    assert listed["told"] == 1
+
+
+def test_the_counts_of_this_and_the_last_year_at_the_turn_of_the_year(club):
+    with db.session(write=True) as s:
+        for day in ("2024-12-31", "2025-12-31", "2026-01-01"):
+            rec = AttSession(group_id=club.u12, day=day, start_time="10:00", end_time="11:00", created_by="test")
+            s.add(rec)
+            s.flush()
+            s.add(AttEntry(session_id=rec.id, member_id=club.kim, status="present", role="participant",
+                       recorded_by="test"))
+    with db.session() as s:
+        assert [(c.year, c.present) for c in att_member._counts(s, club.kim, 2026)] == [(2026, 1), (2025, 1)]

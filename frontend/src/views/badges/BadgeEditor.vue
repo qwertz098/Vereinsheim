@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Entering for one person: results per area with the points of the official table, proofs of swimming and (the board)
 // badges given. The page passes its API; what the server answers goes up with `changed`.
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DeleteButton from "../../components/DeleteButton.vue";
@@ -22,6 +22,8 @@ const form = ref<ReturnType<typeof empty> | null>(null);
 const swim = ref<{ day: string; how: string } | null>(null);
 const level = ref<Level>(props.standing.award ?? props.standing.level ?? "bronze");
 const awardYear = ref(props.standing.year); // also badges of long ago: they count too
+// what the points are enough for now, not when the person was opened
+watch(() => props.standing, (s) => (level.value = s.award ?? s.level ?? "bronze"));
 const names = computed(() => props.suggestions.find((s) => s.area === form.value?.area)?.names ?? []);
 
 async function act(work: () => Promise<Standing>): Promise<void> {
@@ -73,7 +75,7 @@ const saveSwim = () => swim.value && act(() => props.api.saveSwim({ ...swim.valu
             <option v-for="(l, i) in LEVELS" :key="l" :value="i + 1">{{ t(`badges.levels.${l}`) }} ({{ t("badges.points", i + 1) }})</option>
           </select>
         </label>
-        <label class="field"><span>{{ t("badges.day") }}</span><input v-model="form.day" type="date" :max="today" required /></label>
+        <label class="field"><span>{{ t("badges.day") }}</span><input v-model="form.day" type="date" :min="`${standing.year}-01-01`" :max="start" required /></label>
       </div>
       <p class="muted">{{ t("badges.tableHint") }}</p>
       <div class="actions">
@@ -107,6 +109,7 @@ const saveSwim = () => swim.value && act(() => props.api.saveSwim({ ...swim.valu
         <div v-if="api.deleteAward" class="row-actions"><DeleteButton :key="a.id" :label="t('common.delete')" :question="t('badges.deleteAward', [a.year])" :busy="busy" @confirm="act(() => api.deleteAward!(a.id))" /></div>
       </div>
       <p class="muted">{{ t("badges.awardHint") }}</p>
+      <p v-if="!standing.ready && !standing.award" class="note warn">{{ t("badges.notReady", [standing.year]) }}</p>
       <form class="fields" @submit.prevent="act(() => api.saveAward!({ member_id: standing.member_id, year: awardYear, level }))">
         <label class="field"><span>{{ t("badges.badge") }}</span>
           <select v-model="level"><option v-for="l in LEVELS" :key="l" :value="l">{{ t(`badges.levels.${l}`) }}</option></select>

@@ -16,7 +16,15 @@ const all = ref<Record<number, MyTraining>>({});
 onMounted(() => run(async () => {
   for (const got of await Promise.all(props.people.map((p) => loadTraining(p.id)))) all.value[got.member_id] = got;
 }));
-const tell = (member: number, s: MySession, absent: boolean) => run(async () => (all.value[member] = await tellAbsence(member, s, absent)));
+const tell = (member: number, s: MySession, absent: boolean) => 
+  run(async () => {
+    try {
+      all.value[member] = await tellAbsence(member, s, absent);
+    } catch (err) {
+      all.value[member] = await loadTraining(member); // refused: show what holds now
+      throw err;
+    }
+  });
 </script>
 
 <template>

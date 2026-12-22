@@ -2,15 +2,16 @@
 administration and the coach's link (own groups, this and the last year), the badges per year, the members' area, a
 deleted and an archived member, the module's setting."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from sqlalchemy import func, select
 
 from app import db
-from app.badges import rules
+from app.badges import coach, core, rules
 from app.badges.models import BdgAward, BdgResult, BdgSwim
 from app.dates import today
+from app.models import Member
 
 from .conftest import delete_member, make_client
 from .test_memberarea import API, MY, Club, born, code, enter, ok
@@ -184,7 +185,30 @@ def test_a_parent_sees_the_child_and_nobody_else(club):
     assert parent.get(f"{MY}/badges/{club.ada}").status_code == 404
 
 
-def test_archived_stays_as_it_is_and_deleted_is_gone(club):
+def test_an_archived_member_is_hidden_and_stays_as_it_is(club):
+    row = ok(club.result())["areas"][2]["results"][0]["id"]
+    with db.session(write=True) as s:
+        s.get(Member, club.kim).archived_on = today().isoformat()
+    assert ok(club.a.get(f"{API}/badges"))["items"] == []
+    assert code(club.a.get(f"{API}/badges/people/{club.kim}")) == "member_archived"
+    assert code(club.result()) == "member_archived" and code(club.swim()) == "member_archived"
+    assert code(club.a.delete(f"{API}/badges/results/{row}")) == "member_archived"
+
+
+def test_in_january_the_last_year_can_still_be_entered_through_the_link(club, monkeypatch):
+    january = date(today().year + 1, 1, 1)
+    ask = club.ask()
+    monkeypatch.setattr(coach, "today", lambda: january)
+    monkeypatch.setattr(core, "today", lambda: january)
+    given = {"member_id": club.kim, "area": "speed", "discipline": "Run", "points": 1}
+    seen = ok(ask("badges/result", **given, day=(january - timedelta(days=1)).isoformat()))
+    assert seen["year"] == january.year - 1 and seen["total"] == 1
+    assert ok(ask("badges", group_id=club.u12))["year"] == january.year
+    old = date(january.year - 2, 12, 31).isoformat()
+    assert code(ask("badges/result", **given, day=old)) == "bdg_day_link"
+
+
+def test_everything_goes_with_a_deleted_member(club):
     ok(club.result(day=today() - timedelta(days=1)))
     ok(club.swim())
     ok(club.a.put(f"{API}/badges/awards", json={"member_id": club.kim, "year": today().year, "level": "gold"}))

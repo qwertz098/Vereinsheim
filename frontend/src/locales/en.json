@@ -2350,8 +2350,8 @@
     "boardCancelled": "Cancelled by the board: only the board can hold it after all.",
     "addedByCoach": "added by a coach",
     "notReachedByHand": "Not sent by WhatsApp from your phone (no consent to show their number to coaches): {0}.",
-    "told": "cannot come",
-    "toldCount": "· {n} cannot come"
+    "told": "will not come",
+    "toldCount": "· {n} will not come"
   },
   "attendance": {
     "tabs": {
@@ -4944,8 +4944,8 @@
       "none": "No trainings in the next four weeks.",
       "hint": "“Cannot come” tells the coach. No reason is needed, and it can be taken back until the training begins.",
       "cannot": "Cannot come",
-      "comes": "Will come after all",
-      "told": "The coach knows: not coming",
+      "comes": "Take it back",
+      "told": "Told: will not come",
       "cancelled": "Cancelled",
       "plan": "Show plan",
       "planHide": "Hide plan",
@@ -5096,6 +5096,7 @@
     "count": "{n} badge so far | {n} badges so far",
     "standOf": "Progress in {0}",
     "memberHint": "The club enters what was achieved. An examiner of the sports federation confirms the badge.",
-    "coachEntries": "Coaches enter results for their groups through their link"
+    "coachEntries": "Coaches enter results for their groups through their link",
+    "notReady": "By what is entered here, points or swimming are not enough for a badge in {0} yet."
   }
 }

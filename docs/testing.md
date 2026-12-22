@@ -1386,6 +1386,22 @@ In `test_memberarea.py`, named after the finding. 20 and 22-33 (privacy notice, 
 | Results without fees, notes and other people | `test_the_own_results_without_fees_and_notes` |
 | The badge's rules: points, levels, age, swimming | `test_badges.py`, first part |
 | Coaches enter for their groups, this and the last year; no badges | `test_a_coach_enters_for_the_own_groups_only`, `test_an_old_result_is_not_moved_into_this_year_through_the_link`, `test_the_club_can_keep_the_entering_to_itself` |
-| Parents see their child only; everything goes with a deleted member | `test_a_parent_sees_the_child_and_nobody_else`, `test_archived_stays_as_it_is_and_deleted_is_gone` |
+| Parents see their child only; everything goes with a deleted member | `test_a_parent_sees_the_child_and_nobody_else`, `test_everything_goes_with_a_deleted_member` |
 | Lines: what is drawn, the best, the grid | `curves.test.ts` |
 | The whole way in the browser, phone and desktop, long names | `frontend/e2e/mytraining.spec.ts` |
+
+### Review of my training and the Sports Badge (Fable, 2026-12-22)
+
+11, 14 to 17 and 19 are texts, markup and code. 18 (times moved after an absence) stays: an absence is told for the day.
+
+| Finding | Test |
+|---|---|
+| 1. One early entry closed absences for everybody | `test_review_1_an_early_entry_for_another_child_leaves_absences_open` |
+| 2. Two groups of one name overwrote each other's counts | `test_review_2_two_groups_of_one_name_are_counted_apart` |
+| 3, 4. The badge offered was stale; days of another year vanished | `BadgeEditor.test.ts` |
+| 5. The permanent log kept absences | `test_review_5_an_absence_leaves_no_trace_in_the_log` |
+| 6, 7. A plan opened where nobody sees it, or left over from a deleted time | `test_review_6_*`, `test_review_7_*` |
+| 8. Coaches see ages: said in the privacy notice and the guide | `test_every_module_has_a_paragraph` |
+| 9, 10. Counted against today's list; no tab before the first group begins | `test_review_9_and_10_somebody_whose_group_begins_soon` |
+| 12. Archived members were not hidden | `test_an_archived_member_is_hidden_and_stays_as_it_is` |
+| 13. The rest present, told ones excused; the turn of the year | `CoachAttendance.test.ts`, `test_in_january_*`, `test_the_counts_of_this_and_the_last_year_at_the_turn_of_the_year` |

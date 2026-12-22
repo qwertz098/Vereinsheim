@@ -23,7 +23,7 @@ export interface MyTraining {
   can_tell: boolean;
   coming: MySession[];
   past: MySession[];
-  counts: { year: number; group_name: string; present: number; excused: number; absent: number }[];
+  counts: { year: number; group_id: number; group_name: string; present: number; excused: number; absent: number }[];
 }
 export interface MyPlan {
   id: number;

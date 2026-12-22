@@ -1446,7 +1446,7 @@ MEMBER_FACING_CODES = frozenset({
     "mail_password_weak",
     # the members' area (memberarea/)
     "ma_sign_in", "ma_nothing_to_see", "ma_bad_login", "ma_link_off", "ma_login_off", "ma_login_taken",
-    "ma_login_foreign", "att_absence_off", "att_absence_late",
+    "ma_login_foreign", "att_absence_off", "att_absence_late", "att_absence_entered",
     # the coach's part of the Sports Badge (badges/coach.py)
     "bdg_not_own_group", "bdg_day_link", "bdg_day_future", "bdg_too_young",
 })

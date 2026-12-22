@@ -92,7 +92,9 @@ class PersonIn(In):
          output=core.Standing, method="GET", path="/badges/people/{member_id}", tag=TAG)
 def badge_person(ctx: Context, p: PersonIn) -> core.Standing:
     s = core.require(ctx)
-    return core.standing(s, core.member_or_404(s, p.member_id), p.year or today().year)
+    m = core.member_or_404(s, p.member_id)
+    check_not_archived(m)  # hidden here, like in the list
+    return core.standing(s, m, p.year or today().year)
 
 
 @command("badge_result_save", "Enter a result for the Sports Badge, or change one: area, discipline, what was "

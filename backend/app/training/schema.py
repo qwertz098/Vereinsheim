@@ -10,7 +10,7 @@ modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them (tests/test
   there is one (that stays as a single session), so a held session keeps its plan. The coach's feedback lives on the
   plan; `coach_member_id` is who leads it (`coach_forgotten`: a deleted person). `feedback_link_id`: the participants'
   link (a personal link of kind "feedback", hashed like every link). `shared`: the participants see its parts in the
-  members' area.
+  members' area (closed again when the session it stood for is deleted: triggers).
 - `tr_item`: one part of a plan or template in its phase (warm-up, main part, cool-down …): an exercise or free text,
   planned minutes, done minutes (the coach's feedback), note.
 - `tr_cycle`: the season plan of a group: macro cycles and meso cycles inside them, with goals.
@@ -79,8 +79,13 @@ CREATE INDEX ix_tr_plan_coach ON tr_plan(coach_member_id);
 CREATE TRIGGER tr_plan_keeps_record BEFORE DELETE ON att_schedule
 BEGIN
     UPDATE tr_plan SET schedule_id = NULL,
-        session_id = (SELECT r.id FROM att_session r WHERE r.schedule_id = OLD.id AND r.day = tr_plan.day)
+        session_id = (SELECT r.id FROM att_session r WHERE r.schedule_id = OLD.id AND r.day = tr_plan.day),
+        shared = shared AND EXISTS (SELECT 1 FROM att_session r WHERE r.schedule_id = OLD.id AND r.day = tr_plan.day)
     WHERE schedule_id = OLD.id;
+END;
+CREATE TRIGGER tr_plan_closes_with_session BEFORE DELETE ON att_session
+BEGIN
+    UPDATE tr_plan SET shared = 0 WHERE session_id = OLD.id AND schedule_id IS NULL;
 END;
 
 CREATE TABLE tr_item (

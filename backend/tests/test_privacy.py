@@ -57,7 +57,7 @@ def _facts(form="sie", **on: bool) -> facts.Facts:
                        mail_relay_host="relay.example.org", mail_lock_when_left=True, whatsapp="api", sepa=True,
                        backups=True, backups_nightly=True, backup_keep_daily=14, backup_keep_monthly=12,
                        backup_host="github.com", photos_consent=True, results_consent=True, training_feedback=True,
-                       badge_coaches=True, certificate_keep_months=6)
+                       badge_coaches=True, absences=True, certificate_keep_months=6)
 
 
 def test_every_module_has_a_paragraph():
