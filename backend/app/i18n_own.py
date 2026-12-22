@@ -33,6 +33,72 @@ OWN_MESSAGES: dict[str, dict[str, str]] = {
         "de": "Ihre Antworten sind gespeichert. Sie können diese Seite schließen.",
         "de@du": "Deine Antworten sind gespeichert. Du kannst diese Seite schließen.",
     },
+    # --- e-mails that go out by themselves (automails.py) ---
+    "auto_join_received_subject": {
+        "en": "{0}: your sign-up has arrived", "de": "{0}: Ihre Anmeldung ist angekommen",
+        "de@du": "{0}: Deine Anmeldung ist angekommen",
+    },
+    "auto_join_received": {
+        "en": "the sign-up of {0} has reached {1}. The club checks it and then confirms the membership.",
+        "de": "die Anmeldung von {0} ist bei {1} angekommen. Der Verein prüft sie und bestätigt dann die "
+              "Mitgliedschaft.",
+    },
+    "auto_join_accepted_subject": {
+        "en": "{0}: membership confirmed", "de": "{0}: Mitgliedschaft bestätigt",
+    },
+    "auto_join_accepted": {
+        "en": "{1} has accepted the sign-up of {0}. The membership begins on {2}. Welcome!",
+        "de": "{1} hat die Anmeldung von {0} angenommen. Die Mitgliedschaft beginnt am {2}. Herzlich willkommen!",
+    },
+    "auto_member_no": {"en": "Member number: {0}", "de": "Mitgliedsnummer: {0}"},
+    "auto_mandate": {
+        "en": "Mandate reference of the SEPA direct debit: {0}\nCreditor identifier: {1}",
+        "de": "Mandatsreferenz der SEPA-Lastschrift: {0}\nGläubiger-Identifikationsnummer: {1}",
+    },
+    "auto_consent_subject": {
+        "en": "{0}: please confirm our texts", "de": "{0}: Bitte bestätigen Sie unsere Texte",
+        "de@du": "{0}: Bitte bestätige unsere Texte",
+    },
+    "auto_consent_about": {"en": "This is about the membership of {0}.",
+                           "de": "Es geht um die Mitgliedschaft von {0}."},
+    "auto_cancelled_subject": {
+        "en": "{0}: cancellation confirmed", "de": "{0}: Kündigung bestätigt",
+    },
+    "auto_cancelled": {
+        "en": "the cancellation of the membership of {0} reached {1} on {2}. The membership ends on {3}.",
+        "de": "die Kündigung der Mitgliedschaft von {0} ist am {2} bei {1} eingegangen. Die Mitgliedschaft endet am "
+              "{3}.",
+    },
+    "auto_withdrawn_subject": {
+        "en": "{0}: withdrawal confirmed", "de": "{0}: Rücktritt bestätigt",
+    },
+    "auto_withdrawn": {
+        "en": "the withdrawal of {0} reached {1} on {2}, before the membership began. The membership does not take "
+              "effect, and there are no fees to pay.",
+        "de": "der Rücktritt von {0} ist am {2} bei {1} eingegangen, vor Beginn der Mitgliedschaft. Die "
+              "Mitgliedschaft wird nicht wirksam, es fallen keine Beiträge an.",
+    },
+    "auto_not_you": {
+        "en": "If you know nothing about this, please reply to this e-mail or contact the club.",
+        "de": "Wenn Sie davon nichts wissen, antworten Sie bitte auf diese E-Mail oder wenden Sie sich an den Verein.",
+        "de@du": "Wenn du davon nichts weißt, antworte bitte auf diese E-Mail oder wende dich an den Verein.",
+    },
+    "auto_footer_join": {
+        "en": "You receive this e-mail because this address was given in a sign-up for {0}.",
+        "de": "Sie erhalten diese E-Mail, weil diese Adresse in einer Anmeldung bei {0} angegeben wurde.",
+        "de@du": "Du erhältst diese E-Mail, weil diese Adresse in einer Anmeldung bei {0} angegeben wurde.",
+    },
+    # what the message log shows of them
+    "auto_log_received": {"en": "Sign-up received", "de": "Eingangsbestätigung der Anmeldung"},
+    "auto_log_accepted": {"en": "Membership confirmed", "de": "Bestätigung der Mitgliedschaft"},
+    "auto_log_consent": {"en": "Request to confirm the club's texts", "de": "Bitte um Zustimmung zu den Texten"},
+    "auto_log_cancelled": {"en": "Cancellation confirmed", "de": "Kündigungsbestätigung"},
+    "auto_log_body": {
+        "en": "Each person gets their own text (Settings › Texts). A personal link is made when the e-mail goes out "
+              "and is not kept here.",
+        "de": "Jede Person bekommt ihren eigenen Text (Einstellungen › Texte). Ein persönlicher Link entsteht beim "
+              "Versand und steht nicht hier.",
+    },
     "own_invite_join": {
         "en": "Hello,\n\nwith this personal link you sign up as a member of {0}:\n{1}\n\nThe link works once, until "
               "{2}.",

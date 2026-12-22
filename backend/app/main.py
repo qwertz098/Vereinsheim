@@ -38,6 +38,7 @@ def load_commands() -> None:
     """Import every module that registers commands (each registers itself once, on import)."""
     from . import archive as _archive  # noqa: F401
     from . import auth as _auth  # noqa: F401
+    from . import automails as _automails  # noqa: F401
     from . import backup as _backup  # noqa: F401
     from . import cancellation as _cancellation  # noqa: F401
     from . import coachlinks as _coachlinks  # noqa: F401

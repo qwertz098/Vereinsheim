@@ -24,7 +24,6 @@ from .. import archive, links, messages, modules
 from .. import settings as club_settings
 from ..auth import new_token, token_hash
 from ..commands import CommandError, Context, NotFound
-from ..config import settings as app_settings
 from ..dates import today
 from ..db import fold
 from ..members import member_current
@@ -68,8 +67,7 @@ def require(ctx: Context) -> None:
 
 def mail_ready(s: Session) -> bool:
     """Links can go out by e-mail: the module "messages" with a mail server, and the public address of the site."""
-    return bool(modules.enabled(s).get("messages") and messages.email_ready(messages.sending_settings(s))
-                and app_settings().public_url)
+    return messages.can_mail(s, links=True)
 
 
 # --- people ----------------------------------------------------------------------------------------------------------

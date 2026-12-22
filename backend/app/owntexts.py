@@ -65,6 +65,16 @@ CATALOG: dict[str, OwnText] = {t.code: t for t in (
     OwnText("cp_mail_subject", "mail", ("club", "period"), one_line=True, limit=200),
     OwnText("cp_mail_hello", "mail", ("name",), one_line=True, limit=200),
     OwnText("cp_mail_body", "mail", ("period", "pay_day")),
+    # e-mails that go out by themselves (automails.py); a consent request takes "own_invite_consent" below
+    OwnText("auto_join_received_subject", "mail", ("club",), one_line=True, limit=200),
+    OwnText("auto_join_received", "mail", ("person", "club")),
+    OwnText("auto_join_accepted_subject", "mail", ("club",), one_line=True, limit=200),
+    OwnText("auto_join_accepted", "mail", ("person", "club", "date"), ("date",)),
+    OwnText("auto_consent_subject", "mail", ("club",), one_line=True, limit=200),
+    OwnText("auto_cancelled_subject", "mail", ("club",), one_line=True, limit=200),
+    OwnText("auto_cancelled", "mail", ("person", "club", "received", "date"), ("date",)),
+    OwnText("auto_withdrawn_subject", "mail", ("club",), one_line=True, limit=200),
+    OwnText("auto_withdrawn", "mail", ("person", "club", "received")),
     OwnText("mail_footer_member", "mail", ("club",), limit=500),
     OwnText("mail_footer_contact", "mail", ("about", "club"), limit=500),
     # the small line at the foot of every PDF
@@ -167,7 +177,8 @@ def samples(s: Session, lang: str) -> dict[str, str]:
     currency = club_settings.currency(s)
     return {
         "club": look.short_name or look.name, "name": message("own_sample_name", lang),
-        "first_name": message("own_sample_first_name", lang), "names": message("own_sample_names", lang),
+        "first_name": message("own_sample_first_name", lang), "person": message("own_sample_name", lang),
+        "received": shown(day.isoformat(), lang), "names": message("own_sample_names", lang),
         "period": f"{shown(day.replace(month=1, day=1).isoformat(), lang)} – "
                   f"{shown(day.replace(month=6, day=30).isoformat(), lang)}",
         "amount": money.format_amount(60 * 10 ** money.minor_units(currency), currency, lang),

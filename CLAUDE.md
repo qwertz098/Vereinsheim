@@ -142,6 +142,10 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   after the activity ends (`archive.on_daily`); the lead check hooks into `members.LEAD_HOOKS`; reminders through
   `messages.MAIL_BUILDERS` (and `MAIL_FOOTERS`) once per item (`qual_reminder`); licences beside the coach payments via
   `coachpay.core.PERSON_LABELS`; coaches see their own on the link (`coach.py`).
+- **Automatic e-mails:** `app/automails.py` (switches under "messages", board only, all off at first; whom to write to:
+  `recipient`, a minor's guardian; `queue`, `text`). Texts and builders stand with their subject: `portal.py` (sign-up
+  received, accepted), `consents.py` (requests by hand and by the daily round `ask_about_new_texts`), `cancellation.py`.
+  Links are made when the e-mail goes out. What is written to somebody who is no member goes with the sign-up (`forget`).
 - **Members' area:** module "memberarea" (off by default) in `backend/app/memberarea/` (tables `ma_*` in `schema.py`,
   appended to migration 1; pure rules in `rules.py`: ages, one parent behind several contacts; texts in `messages.py`;
   right "memberarea": board and membership). Members and guardians sign in at `/my` (`signin.py`: personal link, link

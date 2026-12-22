@@ -72,7 +72,7 @@ const archiveDue = ref(0);
 const failedJobs = ref<Record<string, string>>({});
 const failedParts = () =>
   Object.entries(failedJobs.value)
-    .map(([part, day]) => t("archive.failedSince", [part === "archive" ? t("archive.title") : t(`modules.${part}.name`), formatDay(day, locale.value)]))
+    .map(([part, day]) => t("archive.failedSince", [part === "archive" ? t("archive.title") : part === "consents" ? t("nav.consents") : t(`modules.${part}.name`), formatDay(day, locale.value)]))
     .join(", ");
 onMounted(() =>
   run(async () => {

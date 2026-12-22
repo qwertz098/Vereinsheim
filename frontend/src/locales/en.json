@@ -200,7 +200,16 @@
         "own_invite_consent": "Confirmation link",
         "own_invite_cancel": "Cancellation link",
         "own_invite_password": "Mailbox password link",
-        "own_invite_coach": "Coach link"
+        "own_invite_coach": "Coach link",
+        "auto_join_received_subject": "Sign-up received: subject",
+        "auto_join_received": "Sign-up received: text",
+        "auto_join_accepted_subject": "Sign-up accepted: subject",
+        "auto_join_accepted": "Sign-up accepted: text",
+        "auto_consent_subject": "Consent request: subject",
+        "auto_cancelled_subject": "Cancellation confirmed: subject",
+        "auto_cancelled": "Cancellation confirmed: text",
+        "auto_withdrawn_subject": "Withdrawal confirmed: subject",
+        "auto_withdrawn": "Withdrawal confirmed: text"
       }
     },
     "letterhead": {
@@ -270,7 +279,7 @@
       "askTitle": "Who is asked for this version?",
       "askNew": "Only new sign-ups",
       "askAll": "Also ask existing members",
-      "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. Publishing sends nothing. Otherwise nobody is open and earlier agreements stay valid."
+      "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. They are asked by themselves only if that is switched on under Messages › Settings. Otherwise nobody is open and earlier agreements stay valid."
     }
   },
   "errors": {
@@ -538,7 +547,8 @@
     "mandateSameDayConfirm": "The new mandate was signed on {0} too",
     "mandateChoose": "Choose whether the mandate stays the same or a new one was signed.",
     "mandateAmendmentPending": "The next direct debit tells the bank what changed: {what}.",
-    "cancelLinkRevokeAsk": "Stop this link? It no longer works; a new one can be made."
+    "cancelLinkRevokeAsk": "Stop this link? It no longer works; a new one can be made.",
+    "cancelMail": "Confirmation by e-mail to {0} ({1})"
   },
   "families": {
     "family": "Family",
@@ -1220,7 +1230,14 @@
     "useTemplate": "Adapt and publish",
     "askedAll": "existing members asked too",
     "askedNew": "only new sign-ups",
-    "termsSettings": "Settings › Terms"
+    "termsSettings": "Settings › Terms",
+    "confirmPublishMail": "Whoever has not answered yet is asked by e-mail, by the next night at the latest.",
+    "sendRequests": "Ask by e-mail ({0})",
+    "sendRequestsAsk": "Send one e-mail with a personal link now? An earlier open link of this member then stops working. | Send {n} e-mails with a personal link now? Earlier open links of these members then stop working.",
+    "sendRequestsYes": "Send",
+    "requestsHint": "By e-mail each chosen member gets their personal link (valid 60 days), for minors a guardian. For members without e-mail make links to pass on, or their coach asks them.",
+    "requestsSent": "One e-mail is going out now (Messages › Sent). | {n} e-mails are going out now (Messages › Sent).",
+    "requestsSkipped": "Without an e-mail address: {0}."
   },
   "portal": {
     "newLink": "New sign-up link",
@@ -1325,7 +1342,9 @@
       "coach_contact": "not shown to coaches (no consent for the coaches' address book)",
       "asm_withdrawn": "meeting cancelled or minutes gone",
       "asm_moved": "the meeting moved: invited again",
-      "asm_by_letter": "invited by letter instead"
+      "asm_by_letter": "invited by letter instead",
+      "cancellation_taken_back": "the cancellation was taken back",
+      "consents_answered": "has answered meanwhile"
     },
     "warnings": {
       "subject_missing": "E-mails need a subject.",
@@ -1464,7 +1483,20 @@
     "whatsappCount": "no WhatsApp messages | one WhatsApp message | {n} WhatsApp messages",
     "unreachableCount": "everyone can be reached | one person cannot be reached | {n} people cannot be reached",
     "draftKept": "Your draft is kept in this browser tab until it is sent.",
-    "discardDraft": "Discard draft"
+    "discardDraft": "Discard draft",
+    "auto": {
+      "title": "Automatic e-mails",
+      "intro": "What the club sends by itself. For minors the e-mail goes to the first guardian with an address who gets club messages. Whoever has no e-mail address gets nothing; you ask or tell them yourself as before.",
+      "notReady": "No mail server is set up yet. Until then nothing goes out by itself.",
+      "noAddress": "The public address of the site is missing (VH_PUBLIC_URL). Without it no consent requests go out, because they carry a link.",
+      "join": "Confirm sign-ups",
+      "joinText": "At once when a sign-up arrives, and again when the club accepts it (with member number and mandate reference).",
+      "consents": "Ask about new texts",
+      "consentsText": "After a new version is published, by the next night at the latest: every member who has not answered yet, once, with a personal link. Only for texts published after switching this on.",
+      "cancellation": "Confirm cancellations",
+      "cancellationText": "At once when a member cancels through their link or you enter a cancellation (can be unticked there).",
+      "texts": "Change the texts under Settings › Texts. What went out is listed under Sent."
+    }
   },
   "unsubscribe": {
     "hello": "Hello {name},",

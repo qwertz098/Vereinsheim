@@ -200,7 +200,16 @@
         "own_invite_consent": "Bestätigungslink",
         "own_invite_cancel": "Kündigungslink",
         "own_invite_password": "Link zum Postfach-Passwort",
-        "own_invite_coach": "Übungsleiter-Link"
+        "own_invite_coach": "Übungsleiter-Link",
+        "auto_join_received_subject": "Anmeldung eingegangen: Betreff",
+        "auto_join_received": "Anmeldung eingegangen: Text",
+        "auto_join_accepted_subject": "Anmeldung angenommen: Betreff",
+        "auto_join_accepted": "Anmeldung angenommen: Text",
+        "auto_consent_subject": "Zustimmungsanfrage: Betreff",
+        "auto_cancelled_subject": "Kündigungsbestätigung: Betreff",
+        "auto_cancelled": "Kündigungsbestätigung: Text",
+        "auto_withdrawn_subject": "Rücktrittsbestätigung: Betreff",
+        "auto_withdrawn": "Rücktrittsbestätigung: Text"
       }
     },
     "letterhead": {
@@ -270,7 +279,7 @@
       "askTitle": "Wer wird nach dieser Fassung gefragt?",
       "askNew": "Nur neue Anmeldungen",
       "askAll": "Auch bestehende Mitglieder fragen",
-      "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Das Veröffentlichen verschickt nichts. Sonst ist niemand offen, frühere Zustimmungen gelten weiter."
+      "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Von selbst gefragt werden sie nur, wenn das unter Nachrichten › Einstellungen eingeschaltet ist. Sonst ist niemand offen, frühere Zustimmungen gelten weiter."
     }
   },
   "errors": {
@@ -538,7 +547,8 @@
     "mandateSameDayConfirm": "Auch das neue Mandat wurde am {0} unterschrieben",
     "mandateChoose": "Bitte wählen, ob das Mandat gleich bleibt oder ein neues unterschrieben wurde.",
     "mandateAmendmentPending": "Die nächste Lastschrift teilt der Bank die Änderung mit: {what}.",
-    "cancelLinkRevokeAsk": "Diesen Link sperren? Er funktioniert dann nicht mehr; ein neuer lässt sich erstellen."
+    "cancelLinkRevokeAsk": "Diesen Link sperren? Er funktioniert dann nicht mehr; ein neuer lässt sich erstellen.",
+    "cancelMail": "Bestätigung per E-Mail an {0} ({1})"
   },
   "families": {
     "family": "Familie",
@@ -1220,7 +1230,14 @@
     "useTemplate": "Anpassen und veröffentlichen",
     "askedAll": "auch bestehende Mitglieder gefragt",
     "askedNew": "nur neue Anmeldungen",
-    "termsSettings": "Einstellungen › Bedingungen"
+    "termsSettings": "Einstellungen › Bedingungen",
+    "confirmPublishMail": "Wer noch nicht geantwortet hat, wird spätestens in der nächsten Nacht per E-Mail gefragt.",
+    "sendRequests": "Per E-Mail fragen ({0})",
+    "sendRequestsAsk": "Eine E-Mail mit persönlichem Link jetzt senden? Ein früherer offener Link dieses Mitglieds gilt dann nicht mehr. | {n} E-Mails mit persönlichem Link jetzt senden? Frühere offene Links dieser Mitglieder gelten dann nicht mehr.",
+    "sendRequestsYes": "Senden",
+    "requestsHint": "Per E-Mail bekommt jedes gewählte Mitglied seinen persönlichen Link (60 Tage gültig), bei Minderjährigen eine erziehungsberechtigte Person. Für Mitglieder ohne E-Mail erstellst du Links zum Weitergeben, oder ihr Übungsleiter fragt sie.",
+    "requestsSent": "Eine E-Mail geht jetzt hinaus (Nachrichten › Gesendet). | {n} E-Mails gehen jetzt hinaus (Nachrichten › Gesendet).",
+    "requestsSkipped": "Ohne E-Mail-Adresse: {0}."
   },
   "portal": {
     "newLink": "Neuer Anmeldelink",
@@ -1325,7 +1342,9 @@
       "coach_contact": "nicht für Übungsleiter freigegeben (keine Zustimmung fürs Adressbuch der Übungsleiter)",
       "asm_withdrawn": "Sitzung abgesagt oder Protokoll nicht mehr da",
       "asm_moved": "die Sitzung wurde verlegt: neu eingeladen",
-      "asm_by_letter": "stattdessen per Brief eingeladen"
+      "asm_by_letter": "stattdessen per Brief eingeladen",
+      "cancellation_taken_back": "die Kündigung wurde zurückgenommen",
+      "consents_answered": "hat inzwischen geantwortet"
     },
     "warnings": {
       "subject_missing": "E-Mails brauchen einen Betreff.",
@@ -1464,7 +1483,20 @@
     "whatsappCount": "keine WhatsApp-Nachrichten | eine WhatsApp-Nachricht | {n} WhatsApp-Nachrichten",
     "unreachableCount": "alle sind erreichbar | eine Person ist nicht erreichbar | {n} Personen sind nicht erreichbar",
     "draftKept": "Der Entwurf bleibt in diesem Browser-Tab, bis er gesendet ist.",
-    "discardDraft": "Entwurf verwerfen"
+    "discardDraft": "Entwurf verwerfen",
+    "auto": {
+      "title": "Automatische E-Mails",
+      "intro": "Was der Verein von selbst verschickt. Bei Minderjährigen geht die E-Mail an die erste erziehungsberechtigte Person mit Adresse, die Vereinsnachrichten bekommt. Wer keine E-Mail-Adresse hat, bekommt nichts; diese Personen fragst oder benachrichtigst du wie bisher selbst.",
+      "notReady": "Es ist noch kein Mailserver eingerichtet. Bis dahin geht nichts von selbst hinaus.",
+      "noAddress": "Die öffentliche Adresse der Seite fehlt (VH_PUBLIC_URL). Ohne sie gehen keine Zustimmungsanfragen hinaus, weil sie einen Link enthalten.",
+      "join": "Anmeldungen bestätigen",
+      "joinText": "Sofort, wenn eine Anmeldung eingeht, und noch einmal, wenn der Verein sie annimmt (mit Mitgliedsnummer und Mandatsreferenz).",
+      "consents": "Nach neuen Texten fragen",
+      "consentsText": "Nach dem Veröffentlichen einer neuen Fassung, spätestens in der nächsten Nacht: jedes Mitglied, das noch nicht geantwortet hat, einmal mit persönlichem Link. Nur für Texte, die ab dem Einschalten erscheinen.",
+      "cancellation": "Kündigungen bestätigen",
+      "cancellationText": "Sofort, wenn ein Mitglied über seinen Link kündigt oder du eine Kündigung einträgst (dort abwählbar).",
+      "texts": "Die Texte änderst du unter Einstellungen › Texte. Was hinausging, steht unter Gesendet."
+    }
   },
   "unsubscribe": {
     "hello": "Hallo {name},",

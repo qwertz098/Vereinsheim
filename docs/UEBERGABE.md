@@ -36,8 +36,7 @@ Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Ze
 
 - Zahlungsaufforderung **per WhatsApp als Text** (Betrag, Frist, IBAN, Verwendungszweck); von Kristian bestätigt, noch
   nicht gebaut. Texte gibt es in beiden Anredeformen (`owntexts`).
-- Offen zum individuellen Touch: automatische E-Mails für Anmeldebestätigung, Zustimmungsanfrage und
-  Kündigungsbestätigung? Adressfeld nach DIN 5008 anfangs aus? Dürfen Mitglieder die Nutzungsbedingungen ablehnen?
+- Offen zum individuellen Touch: Adressfeld nach DIN 5008 anfangs aus?
 - Familienverwaltung: Kristian „Schaue später. Lass im todo“.
 - Vor Version 0.1.0: Checkliste in `docs/PLAN.md` (eigene Migration für die Modultabellen). Bis dahin ändert sich
   Migration 1; bestehende Testdatenbanken müssen neu angelegt werden.

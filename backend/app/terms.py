@@ -34,7 +34,7 @@ Doc = Literal["terms", "privacy", "imprint"]
 DOCS: tuple[str, ...] = ("terms", "privacy", "imprint")
 # another site, or a page of this one: "/" and then neither "/" nor "\\" (browsers read both as another host)
 _LINK = re.compile(r"^(https://[^\s<>\"]{3,490}|/(?![/\\])[^\s<>\"]{0,490})$")
-MAX_TEXT = 20000
+MAX_TEXT = 40000  # the generated privacy notice with every module on is about 20,000
 
 
 class StoredDoc(BaseModel):
@@ -216,7 +216,8 @@ class PublishIn(In):
 
 @command("terms_publish", "Publish a new version of the terms of use, the privacy notice or the imprint (Markdown per "
          "language, or a link: https://… or a page of this site). Who signs up always agrees to the current terms of "
-         "use; `ask_members` asks existing members for this version too (sends nothing by itself).",
+         "use; `ask_members` asks existing members for this version too (by e-mail only where "
+         "the club switched that on, automail_settings).",
          input=PublishIn, output=TermsOut, method="POST", path="/club/terms", tag="settings")
 def terms_publish(ctx: Context, p: PublishIn) -> TermsOut:
     s = ctx.session

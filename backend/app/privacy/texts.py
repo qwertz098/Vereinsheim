@@ -157,15 +157,27 @@ def _messages(f: Facts, a: Answers, lang: str) -> str:
     by = _l(lang, " per ", " by ") + _enum(lang, channels) if channels else ""
     stop = _l(lang, " (Abmeldehinweis in jeder Informations-E-Mail)", " (each news e-mail says how to unsubscribe)") \
         if f.email != "none" else ""
+    kinds = {"join": _l(lang, "Eingang und Annahme einer Anmeldung", "that a sign-up arrived and was accepted"),
+             "cancellation": _l(lang, "den Eingang einer Kündigung", "that a cancellation arrived")}
+    told = [text for kind, text in kinds.items() if kind in f.auto_mails]
+    auto = _l(lang, f" Per E-Mail bestätigen wir {_enum(lang, told)}.",
+              f" By e-mail we confirm {_enum(lang, told)}.") if told else ""
+    if "consents" in f.auto_mails:
+        auto += _l(lang, " Zu neuen Texten, denen Mitglieder zustimmen können, fragen wir per E-Mail mit einem "
+                         "persönlichen Link.",
+                   " About new texts members can agree to, we ask by e-mail with a personal link.")
+    if auto:
+        auto += _l(lang, " Bei Minderjährigen gehen diese E-Mails an eine erziehungsberechtigte Person.",
+                   " For minors these e-mails go to a guardian.")
     return _l(lang,
               f"**Nachrichten.** Wir informieren Mitglieder und ihre Kontaktpersonen (z. B. Eltern){by}. "
               "Pflichtmitteilungen (Beiträge, Einladungen zur Mitgliederversammlung) beruhen auf Art. 6 "
               "Abs. 1 lit. b DSGVO, allgemeine Vereinsinformationen auf unserem berechtigten Interesse (lit. f); "
-              f"ein Widerspruch dagegen ist jederzeit möglich{stop}. Im Versandprotokoll "
+              f"ein Widerspruch dagegen ist jederzeit möglich{stop}.{auto} Im Versandprotokoll "
               f"löschen wir Inhalte und Adressen nach {f.message_keep_days} Tagen." + wa,
               f"**Messages.** We inform members and their contacts (e.g. parents){by}. Obligatory "
               "messages (fees, invitations to the general meeting) rest on Art. 6(1)(b) GDPR, general club news on "
-              f"our legitimate interest (point (f)); you can object to these at any time{stop}. "
+              f"our legitimate interest (point (f)); you can object to these at any time{stop}.{auto} "
               f"In the log of sent messages, contents and addresses are deleted after {f.message_keep_days} "
               "days." + wa)
 

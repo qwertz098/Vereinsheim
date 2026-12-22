@@ -130,6 +130,13 @@ def email_ready(cfg: MessageSettings) -> bool:
     return bool(cfg.smtp_host and cfg.sender_address)
 
 
+def can_mail(s: Session, *, links: bool = False) -> bool:
+    """E-mails can go out: the module "messages" is on and a mail server is set up. `links`: they carry a personal
+    link, so the public address of the site is needed too."""
+    return bool(modules.enabled(s).get("messages") and email_ready(sending_settings(s))
+                and (not links or app_settings().public_url))
+
+
 def whatsapp_api_ready(cfg: MessageSettings) -> bool:
     return cfg.whatsapp_mode == "api" and bool(cfg.whatsapp_phone_number_id and cfg.whatsapp_token_enc) and (
         not cfg.whatsapp_template or bool(cfg.whatsapp_template_language))

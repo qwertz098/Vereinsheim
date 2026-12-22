@@ -887,7 +887,7 @@ Tests in `test_privacy.py`; rights (tag `privacy`, board only, in `test_decision
 |---|---|
 | Every module of `modules.MODULES` has a paragraph in both languages (a new module fails until it adds one) | `test_every_module_has_a_paragraph` |
 | A module's paragraph appears only while the module is on | `test_a_module_appears_only_when_it_is_on` |
-| With every module and answer the notice stays under the terms page's 20,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
+| With every module and answer the notice stays under the terms page's 40,000 characters and carries "template, not legal advice" | `test_everything_on_fits_the_terms_page` |
 | Training plan: feedback is described only when the club asks for it, the coach page also with this module alone, plans without names after deleting | `test_the_training_plan_and_its_feedback` |
 | The 16 authorities match the questionnaire's states; Bavaria's private sector | `test_authorities_match_the_questionnaire` |
 | Answers are text: no link, script, heading, list or emphasis from what the board typed | `test_answers_are_text_never_markdown_or_html` |
@@ -921,7 +921,7 @@ All in `test_privacy.py`; browser: `frontend/e2e/app.spec.ts` ("privacy notice: 
 | 13 Template note and placeholders published | `test_13_published_without_the_note_and_never_with_placeholders`, `test_13_what_counts_as_a_placeholder` |
 | 14 Publishing again overwrote the earlier record | `test_14_a_version_is_published_once` |
 | 15 Version numbers used twice | `test_15_a_number_is_never_given_twice` |
-| 16 Limit: exactly 20,000 characters, hint for a draft too long | `test_versions_compare_and_publish`, `test_16_a_draft_too_long_is_reported` |
+| 16 Limit: exactly 40,000 characters, hint for a draft too long | `test_versions_compare_and_publish`, `test_16_a_draft_too_long_is_reported` |
 | 17 Unsaved answers ignored when saving a version | `frontend/e2e/app.spec.ts` |
 | 18 Facts, recipients and authorities untested | `test_18_the_other_facts_follow_their_settings`, `test_18_recipients`, `test_18_the_authority_of_each_state` |
 | 19 Host of the Git address (local paths, IPv6) | `test_19_the_host_of_the_backup_address` |
@@ -1375,3 +1375,17 @@ In `test_memberarea.py`, named after the finding. 20 and 22-33 (privacy notice, 
 | 19. The earlier person's sign-in stayed alive | `test_review_19_signing_in_as_another_ends_the_first` |
 | 21. Accounts with nothing to show stayed for ever | `test_review_21_accounts_with_nothing_to_show_go_after_a_while` |
 | 34. Deleting, expired links, attachments | `test_review_34_*` |
+
+### Automatic e-mails (2026-12-22)
+
+All in `test_automails.py`; the pages in `frontend/e2e/automails.spec.ts`.
+
+| Rule | Test |
+|---|---|
+| Off at first; without a mail server nothing is queued and everything else works | `test_off_at_first_and_silent_without_a_mail_server`, `test_requests_need_the_public_address_confirmations_do_not` |
+| Sign-up received and accepted, in the language of the sign-up, with mandate reference and never the IBAN; a child's goes to the guardian who signed | `test_a_sign_up_is_confirmed_when_it_arrives_and_when_it_is_accepted`, `test_the_guardian_who_signed_gets_a_childs_confirmation` |
+| The log forgets who never became a member, and a deleted member's sign-up | `test_the_log_forgets_*` |
+| Cancellation confirmed (link, entered, unticked, withdrawal), not one taken back before sending | `test_a_cancellation_*`, `test_a_withdrawal_before_the_start_says_so` |
+| Requests carry a working link that is kept nowhere and ends the older one; who answered meanwhile is not asked | `test_requests_by_hand_carry_a_working_link_that_is_kept_nowhere`, `test_who_answered_meanwhile_is_not_asked` |
+| The daily round asks once about everything new, not about corrections or texts from before; a link handed over stays | `test_the_daily_round_*`, `test_terms_of_use_ask_members_only_where_the_club_says_so` |
+| Only the board switches them | `test_only_the_board_switches_them` |

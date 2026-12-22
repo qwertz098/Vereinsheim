@@ -143,6 +143,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
 COMMAND_RIGHTS: dict[str, str] = {
     "message_settings_update": "club",
     "message_settings_test": "club",
+    "automail_settings_update": "club",
 }
 
 

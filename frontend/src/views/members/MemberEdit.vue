@@ -453,7 +453,8 @@ interface LinkState {
   expires_at: string | null;
 }
 const docs = ref<MemberDoc[]>([]);
-const cancelForm = ref<{ notice_on: string; left_on: string; via: "letter" | "email" | "oral"; reason: string; confirm: boolean } | null>(null);
+const cancelForm = ref<{ notice_on: string; left_on: string; via: "letter" | "email" | "oral"; reason: string; confirm: boolean; send_mail: boolean } | null>(null);
+const cancelMail = ref<{ name: string; email: string } | null>(null); // who gets the confirmation ("" nobody)
 const cancelEarly = ref(""); // the earliest last day, when the one entered is earlier: confirm to keep it
 const cancelLink = ref("");
 const cancelUntil = ref("");
@@ -466,7 +467,9 @@ async function loadDocs(): Promise<void> {
 }
 
 function startCancel(): void {
-  cancelForm.value = { notice_on: todayIso(), left_on: "", via: "letter", reason: "", confirm: false };
+  cancelForm.value = { notice_on: todayIso(), left_on: "", via: "letter", reason: "", confirm: false, send_mail: true };
+  cancelMail.value = null;
+  void run(async () => { cancelMail.value = await api.get(`/members/${route.params.id}/cancel-mail`); }).then(() => (done.value = false));
   cancelEarly.value = "";
   cancelLink.value = "";
 }
@@ -722,6 +725,7 @@ watch(
         <p class="muted small">{{ t("members.cancelHint") }}</p>
         <p v-if="loaded && cancelForm.notice_on && cancelForm.notice_on < loaded.joined_on" class="note warn">{{ t("members.cancelWithdrawal", [formatDay(loaded.joined_on, locale)]) }}</p>
         <label v-if="cancelEarly" class="check"><input v-model="cancelForm.confirm" type="checkbox" /> {{ t("members.cancelEarlyConfirm", [formatDay(cancelEarly, locale)]) }}</label>
+        <label v-if="cancelMail?.email" class="check"><input v-model="cancelForm.send_mail" type="checkbox" /> <span class="cancel-mail">{{ t("members.cancelMail", [cancelMail.name, cancelMail.email]) }}</span></label>
         <div class="actions">
           <button class="primary" type="button" :disabled="busy || dirty" @click="cancelEntered">{{ t("members.cancelSave") }}</button>
           <button type="button" @click="cancelForm = null">{{ t("common.cancel") }}</button>
@@ -1020,6 +1024,11 @@ watch(
 </template>
 
 <style scoped>
+/* a long address breaks instead of making the page wider */
+.cancel-mail {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .head h1 {
   overflow-wrap: anywhere; /* a long name without spaces wraps at 390 px */
 }
