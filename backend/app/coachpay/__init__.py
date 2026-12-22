@@ -1,7 +1,7 @@
 """Coach payments (plan, "Übungsleiter-Abrechnung"; module "coachpay", off by default): paying coaches and helpers
 from the attendance lists, by bank transfer, with the yearly tax allowances in view.
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `core.py`: rules (settings, periods, rates and their inheritance, the draft of a period, allowances; currency
   change, final deletion, anonymising after the retention)
 - `rates.py`: settings, rates, allowances, people and their declarations; `runs.py`: runs, corrections,

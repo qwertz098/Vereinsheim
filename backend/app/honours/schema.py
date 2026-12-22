@@ -1,5 +1,5 @@
-"""Tables of honours (module "honours"); appended to migration 1 until the first release, like the other modules'
-(PLAN.md, checklist before 0.1.0). `models.py` mirrors them (tests/test_basics.py checks both agree).
+"""Tables of honours (module "honours"), made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`. `models.py` mirrors them (tests/test_basics.py checks both agree).
 
 - `ho_type`: a kind of honour (silver pin, gold pin, honorary member …), optionally for an anniversary of so many
   years (suggested on the list of anniversaries); `fee_exempt` offers to exempt the honoured member from fees

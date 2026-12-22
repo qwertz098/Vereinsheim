@@ -95,7 +95,13 @@ Set up Vereinsheim on the server, sign in there and set a backup key under *Sett
 | `backups/` | backups, as long as no other folder is chosen |
 | `logs/` | what the program noted; look here first if it does not start |
 
-Uninstalling leaves this folder where it is. An update is the newer installer, run over the old one; make a backup first.
+Uninstalling leaves this folder where it is.
+
+## Updates
+
+An update is the newer installer, run over the old one; make a backup first. The program then brings the database to the new version by itself. The older program cannot open it afterwards: with a shared folder, update every computer.
+
+If the program does not start and says that the database was made by an earlier development version, the data come from an installer from before 22 December 2026, 18:14 UTC. They are not converted; nothing was changed. Install the version used so far again, make a backup there and export the member list. Then close the program, rename the data folder, install the new version and take the members over with the list import. Keep the renamed folder and the backup until everything is in place.
 
 ## Building the installer
 

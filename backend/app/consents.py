@@ -395,11 +395,14 @@ def consent_overview(ctx: Context, _: Empty) -> Overview:
                     missing=missing, mail_ready=messages.can_mail(s, links=True), mail_auto=automails.on(s, "consents"))
 
 
+MANY = 500
+
+
 def _unanswered(s: Session, member_ids: list[int], texts: list[ConsentText],
                 ) -> dict[int, tuple[list[str], list[str]]]:
     """Per member the topics of `texts` without a valid answer, and those answered "no"."""
     since = valid_from(s)
-    newest = _newest_answers(s, member_ids if len(member_ids) == 1 else None)
+    newest = _newest_answers(s, member_ids if len(member_ids) <= MANY else None)  # many: all rows, not a long list
     out: dict[int, tuple[list[str], list[str]]] = {}
     for mid in member_ids:
         open_topics, declined = [], []
@@ -604,6 +607,19 @@ def public_texts(s: Session, lang: str, member_id: int | None = None, *, sign_up
         out.append(PublicText(id=t.id, topic=t.topic, required=required, title=w.title, body=w.body,
                               agreed=a.agreed if a else None))
     return out
+
+
+def unanswered_by(s: Session, member_ids: list[int], without: str | None) -> list[int]:
+    """Those of these members who have not answered a text asked of members (topic `without` left out)."""
+    texts = [t for t in current_texts(s) if asked_of_members(t) and t.topic != without]
+    if not texts or not member_ids:
+        return []
+    return [mid for mid, (missing, _declined) in _unanswered(s, member_ids, texts).items() if missing]
+
+
+def unanswered_texts(s: Session, member_id: int, lang: str, without: str | None) -> list[PublicText]:
+    """The texts behind `unanswered_by` for one member."""
+    return [t for t in public_texts(s, lang, member_id, sign_up=False) if t.agreed is None and t.topic != without]
 
 
 def _link_member(s: Session, link_member_id: int | None) -> Member:

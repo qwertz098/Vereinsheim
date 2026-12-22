@@ -5,7 +5,8 @@ The file in the data folder (`filestore.py`) always stays the original. Docs get
 switched on, so they can be found by their text; it keeps copies unencrypted, which is why each kind is chosen. SEPA
 files, bank statements, pictures and prepared downloads are never sent.
 
-- `schema.py`, `models.py`: the table `docs_copy` (one row per copy; part of migration 1 until the first release)
+- `schema.py`, `models.py`: the table `docs_copy` (one row per copy; made by migration 2; changes are new entries in
+  `app/migrations.py`)
 - `kinds.py`: the kinds of documents, where they are referenced, what they are called, who may open them and where
 - `client.py`: the calls to Docs with this app's service token
 - `sync.py`: the thread that sends new documents and removes copies whose document is gone or whose kind is off now

@@ -2604,7 +2604,16 @@
     "notReachedByHand": "Nicht per WhatsApp von Ihrem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}.",
     "resting": "ruht",
     "told": "kommt nicht",
-    "toldCount": "· {n} abgemeldet"
+    "toldCount": "· {n} abgemeldet",
+    "consent": {
+      "missing": "Zustimmung fehlt",
+      "intro": "Erklären Sie {0}, worum es in jedem Text geht, oder lassen Sie ihn lesen, und tragen Sie die Antwort ein. Ihr Name und der Zeitpunkt werden dazu gespeichert. Niemand muss zustimmen; was nicht beantwortet wird, bleibt offen.",
+      "yes": "stimmt zu",
+      "no": "stimmt nicht zu",
+      "guardian": "Elternteil oder erziehungsberechtigte Person, die geantwortet hat (Name)",
+      "other": "Hat jemand anderes geantwortet? Name",
+      "save": "Antwort speichern"
+    }
   },
   "attendance": {
     "tabs": {
@@ -2658,7 +2667,8 @@
     "addedByCoach": "von Übungsleiter angelegt",
     "confirmDeleteWeekly": "Diese Trainingszeit löschen? Ihre geplanten Einheiten entfallen; schon erfasste Einheiten bleiben.",
     "confirmDeleteBreak": "Diese Pause löschen? An ihren Tagen gelten die Trainingszeiten wieder.",
-    "memberAbsence": "Mitglieder und Eltern dürfen im Mitgliederbereich ein Training absagen"
+    "memberAbsence": "Mitglieder und Eltern dürfen im Mitgliederbereich ein Training absagen",
+    "coachConsents": "Übungsleiter sehen in ihrer Liste, wer einen Zustimmungstext noch nicht beantwortet hat, und dürfen die mündliche Antwort eintragen"
   },
   "coachLinks": {
     "title": "Übungsleiter-Links",

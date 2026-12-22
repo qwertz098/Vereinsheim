@@ -1,5 +1,6 @@
-"""Tables of the website. Part of migration 1 until the first release (decisions 2026-12-20); kept here so the
-module stays in one place. `models.py` mirrors it (tests/test_basics.py checks both agree)."""
+"""Tables of the website, made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`; kept here so the module stays in one place.
+`models.py` mirrors it (tests/test_basics.py checks both agree)."""
 
 SQL = """
 CREATE TABLE hp_photo (

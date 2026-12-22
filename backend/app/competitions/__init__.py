@@ -2,7 +2,7 @@
 with their entries and results, teams, personal bests, club records, evaluations per season, department and group,
 files for Excel, the coaches' part of their link and results on the website (by consent).
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `rules.py`: pure rules (age classes, typed results, order, medals, personal bests, seasons)
 - `core.py`: competitions, entries and teams (shared by the administration and the coach's link), forget hook
 - `admin.py`: the administration's commands; `coach.py`: the coach's; `evaluations.py`: history, season, records,
