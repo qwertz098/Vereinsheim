@@ -32,7 +32,7 @@ services:
       # only together with VH_DEMO=1, config.py)
       VH_DEMO: "1"
       VH_ADMIN_NETS: "0.0.0.0/0,::/0"
-      FORWARDED_ALLOW_IPS: ${VH_EDGE_NET:-172.31.251}.2
+      FORWARDED_ALLOW_IPS: ${VH_EDGE_NET:-172.31.252}.2
     volumes:
       - demo-data:/data
     <<: *hardened
@@ -40,7 +40,9 @@ services:
     cpu_shares: 4096
     cpus: ${VH_APP_CPUS:-1}
     mem_limit: ${VH_APP_MEM:-384m}
-    networks: [edge]
+    networks:
+      edge:
+        aliases: [app-edge]  # Caddy's name for the app, as in compose.yaml
 
   caddy:
     image: caddy:2-alpine
@@ -60,7 +62,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     networks:
       edge:
-        ipv4_address: ${VH_EDGE_NET:-172.31.251}.2
+        ipv4_address: ${VH_EDGE_NET:-172.31.252}.2
       outside: {}
     depends_on:
       app: { condition: service_healthy }
@@ -75,7 +77,10 @@ networks:
     internal: true  # app and Caddy only; no route to the internet
     ipam:
       config:
-        - subnet: ${VH_EDGE_NET:-172.31.251}.0/24
+        - subnet: ${VH_EDGE_NET:-172.31.252}.0/24
+          # automatic addresses only from the upper half: else the app, which starts first, takes Caddy's .2
+          ip_range: ${VH_EDGE_NET:-172.31.252}.128/25
+          gateway: ${VH_EDGE_NET:-172.31.252}.1
   outside: {}  # Caddy's way to the visitors and to Let's Encrypt
 
 volumes:

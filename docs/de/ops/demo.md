@@ -83,11 +83,16 @@ Caddy nimmt `caddy/Caddyfile.demo`: eine öffentliche Seite, die alles als Verwa
 | Schlüssel | Vorgabe | Bedeutung |
 |---|---|---|
 | `VH_DEMO` | setzt die Compose-Datei auf `1` | Demo-Modus |
+| `VH_EDGE_NET` | `172.31.252` | privates Netz zwischen Caddy und der Demo-App (ein echter Verein nutzt `172.31.250`, sein Mailserver `172.31.251`) |
 | `VH_DEMO_LANG` | `de` | Sprache des Demo-Vereins (`de` oder `en`); ein zweiter Stack mit `en` ergibt eine englische Demo |
 | `VH_DEMO_RESET_AT` | `03:30` | täglicher Reset, Vereinszeit (`VH_TIMEZONE`, Vorgabe Europe/Berlin) |
 | `VH_DEMO_RESET_HOURS` | `0` | zusätzlich so viele Stunden nach dem letzten Reset zurücksetzen (für viel besuchte Demos); `0`: nur täglich |
 | `VH_DEMO_MAX_BODY` | `2000000` | größte Anfrage in Bytes |
 | `VH_DEMO_MAX_DATA_MB` | `200` | darüber nimmt die Demo bis zum nächsten Reset keine Änderungen an |
+
+Zwei Stacks auf einer Maschine (ein echter Verein und eine Demo, oder Demos in beiden Sprachen) können sich die Ports 80
+und 443 nicht teilen: Jeder bekommt mit `VH_PUBLIC_BIND` eine eigene Adresse. Eine zweite Demo braucht außerdem einen
+eigenen Ordner, einen eigenen Projektnamen (`docker compose -p vereinsheim-demo-en …`) und ein eigenes `VH_EDGE_NET`.
 
 Die Sprache der Oberfläche lässt sich in der Demo wie überall umschalten; die Daten des Vereins bleiben in der
 Sprache, in der er angelegt wurde.

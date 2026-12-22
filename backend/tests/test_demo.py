@@ -411,7 +411,8 @@ def test_the_demo_stack_keeps_to_its_own_settings_and_network():
     assert keys == {"VH_DEMO", "VH_ADMIN_NETS", "FORWARDED_ALLOW_IPS"}  # nothing overrides the file's settings
     code = "\n".join(line for line in compose.splitlines() if not line.lstrip().startswith("#"))
     assert "VH_DEMO_LANG" not in code and "VH_SITE:" not in code
-    assert "internal: true" in compose and "networks: [edge]" in compose
+    app = compose.split("\n  app:\n", 1)[1].split("\n  caddy:\n", 1)[0]
+    assert "internal: true" in compose and "      edge:\n" in app and "outside" not in app
     for page in ("docs/ops/demo.md", "docs/de/ops/demo.md", "compose.demo.yaml", "backend/app/demo/__main__.py"):
         for line in (ROOT / page).read_text().splitlines():
             if "docker compose" in line and "compose.demo.yaml" in line:

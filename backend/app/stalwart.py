@@ -1,12 +1,13 @@
 """Client for the management API of Stalwart (the mail server of the optional module "mail") and the comparison of
 what Vereinsheim wants with what the server has.
 
-Built against Stalwart 1.3 (stable line v1, first stable release 1.0 in November 2026). Since 0.16 every setting
-and every account is a JMAP object behind one endpoint, `POST /jmap/`, with the capability `urn:stalwart:jmap`;
-methods are named `x:<Object>/get|set|query` (the REST API of older versions is gone); actions such as reloading
-the settings are created as `x:Action` objects. Encoding as in Stalwart's schema reference: a list is a JSON object
-keyed "0", "1", … (as in the `match` of expressions), a set is an object whose keys map to `true` (as in the
-examples, `"enabledPermissions": {}`). Both are made in one place (`jlist`, `jset`) and read leniently.
+Built against Stalwart 1.3 (stable line v1, first stable release 1.0 in November 2026) and tried out with its real
+container (1.3.2, decisions 2026-12-22; the fake in tests/test_mailserver.py behaves the same where it matters).
+Since 0.16 every setting and every account is a JMAP object behind one endpoint, `POST /jmap/`, with the capability
+`urn:stalwart:jmap`; methods are named `x:<Object>/get|set|query` (the REST API of older versions is gone); actions
+such as reloading the settings are created as `x:Action` objects. Encoding as in Stalwart's schema reference: a list
+is a JSON object keyed "0", "1", … (as in the `match` of expressions), a set is an object whose keys map to `true`
+(as in the examples, `"enabledPermissions": {}`). Both are made in one place (`jlist`, `jset`) and read leniently.
 
 Objects Vereinsheim manages carry the marker `[vereinsheim]` at the start of their description; the sync changes
 and removes only those. Accounts (mailboxes) are never removed by the sync: deleting one deletes its mail, so that
@@ -35,26 +36,39 @@ STALWART_VERSION = "1.3"  # what this client was written against (docs of Decemb
 STALWART_MAJOR = 1
 USING = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"]
 MARKER = "[vereinsheim]"
+MAX_PASSWORD = 128  # Stalwart's default; it also refuses passwords that are easy to guess (zxcvbn)
 RELAY_ROUTE = "vereinsheim-relay"
 LIST_SCRIPT = "vereinsheim-lists"
+# Expressions always name their "match", also an empty one: the server keeps the old one when it is left out.
 DEFAULT_ROUTE = {"match": {"0": {"if": "is_local_domain(rcpt_domain)", "then": "'local'"}}, "else": "'mx'"}
 RELAY_ROUTE_EXPR = {"match": {"0": {"if": "is_local_domain(rcpt_domain)", "then": "'local'"}},
                     "else": f"'{RELAY_ROUTE}'"}
-NO_SCRIPT = {"else": "false"}
-LIST_SCRIPT_EXPR = {"else": f"'{LIST_SCRIPT}'"}
+# How outgoing mail is encrypted. Stalwart's default accepts any certificate after a first failure: fine between mail
+# servers, but not for a relay, which gets the club's password. The relay has a strategy of its own that insists.
+RELAY_TLS = "vereinsheim-relay"
+RELAY_TLS_FIELDS = {"startTls": "require", "allowInvalidCerts": False}
+DEFAULT_TLS_EXPR = {"match": {"0": {"if": "retry_num > 0 && last_error == 'tls'", "then": "'invalid-tls'"}},
+                    "else": "'default'"}
+RELAY_TLS_EXPR = {"match": {}, "else": f"'{RELAY_TLS}'"}
+NO_SCRIPT = {"match": {}, "else": "false"}
+LIST_SCRIPT_EXPR = {"match": {}, "else": f"'{LIST_SCRIPT}'"}
 CONFIG_AREAS = ("route", "script", "acme")  # need ReloadSettings
-# What Vereinsheim's own administrator account on the mail server may do (mailserver.mail_connect).
-API_OBJECTS = ("Domain", "Account", "MailingList", "MtaRoute", "SieveSystemScript", "AcmeProvider", "DkimSignature")
+# What Vereinsheim's own administrator account on the mail server may do (mailcommands.mail_connect), beside the
+# rights of ordinary accounts: the server lets nobody give an account rights he does not have himself, and every
+# mailbox gets those of the default user role. Each action needs a right of its own beside "sysActionCreate".
+API_OBJECTS = ("Domain", "Account", "MailingList", "MtaRoute", "MtaTlsStrategy", "SieveSystemScript",
+               "AcmeProvider", "DkimSignature")
 API_SINGLETONS = ("MtaOutboundStrategy", "MtaStageRcpt")
 API_PERMISSIONS = sorted(
-    {"authenticate", "sysActionCreate"}
+    {"authenticate", "sysActionCreate", "actionReloadSettings"}
     | {f"sys{o}{op}" for o in API_OBJECTS for op in ("Get", "Query", "Create", "Update", "Destroy")}
     | {f"sys{o}{op}" for o in API_SINGLETONS for op in ("Get", "Update")})
 
 
 class MailServerError(Exception):
     """The mail server could not be reached or refused a call. `code` is an i18n key (mail_unreachable,
-    mail_unauthorized, mail_refused); `detail` a short text without secrets (JMAP error type and description)."""
+    mail_unauthorized, mail_refused, mail_password_weak); `detail` a short text without secrets (JMAP
+    error type and description)."""
 
     def __init__(self, code: str, detail: str = ""):
         super().__init__(f"{code}: {detail}" if detail else code)
@@ -82,6 +96,13 @@ def as_set(value: Any) -> set[str]:
     if isinstance(value, dict):
         return {str(k).lower() for k, v in value.items() if v}
     return {str(x).lower() for x in (value or [])}
+
+
+def same_expression(have: Any, want: dict[str, Any]) -> bool:
+    """Whether the server's expression is `want`: the server always answers with a (possibly empty) `match`."""
+    if not isinstance(have, dict):
+        return False  # an expression is always an object
+    return (as_list(have.get("match")), have.get("else")) == (as_list(want.get("match")), want.get("else"))
 
 
 def _problem(obj: dict[str, Any] | None) -> str:
@@ -196,7 +217,10 @@ class Client:
         problems = {**(answer.get("notCreated") or {}), **(answer.get("notUpdated") or {}),
                     **(answer.get("notDestroyed") or {})}
         if problems:
-            raise MailServerError("mail_refused", _problem(next(iter(problems.values()))))
+            problem = next(iter(problems.values())) or {}
+            if str(problem.get("description", "")).startswith("Password is too weak"):
+                raise MailServerError("mail_password_weak")
+            raise MailServerError("mail_refused", _problem(problem))
         return answer
 
     def create(self, obj: str, fields: dict[str, Any]) -> str:
@@ -256,6 +280,7 @@ class Remote:
     lists: dict[str, dict[str, Any]]
     accounts: dict[str, dict[str, Any]]
     routes: dict[str, dict[str, Any]]
+    tls: dict[str, dict[str, Any]]
     scripts: dict[str, dict[str, Any]]
     acme: list[dict[str, Any]]
     strategy: dict[str, Any]
@@ -271,7 +296,7 @@ class Remote:
 
 def read(client: Client, domain: str) -> Remote:
     got = client.fetch({"Domain": None, "MailingList": None, "Account": None, "MtaRoute": None,
-                        "SieveSystemScript": None, "AcmeProvider": None})
+                        "MtaTlsStrategy": None, "SieveSystemScript": None, "AcmeProvider": None})
     dom = next((d for d in got["Domain"] if str(d.get("name", "")).lower() == domain), None)
     did = str(dom["id"]) if dom else None
 
@@ -283,6 +308,7 @@ def read(client: Client, domain: str) -> Remote:
     first = [(a.get("list") or [{}])[0] for a in singles]
     return Remote(dom, on_domain(got["MailingList"]), on_domain(got["Account"]),
                   {str(r.get("name", "")): r for r in got["MtaRoute"]},
+                  {str(r.get("name", "")): r for r in got["MtaTlsStrategy"]},
                   {str(x.get("name", "")): x for x in got["SieveSystemScript"]}, got["AcmeProvider"],
                   first[0], first[1])
 
@@ -409,16 +435,23 @@ def _plan_outgoing(remote: Remote, want: Desired, applied: str) -> tuple[list[Ch
     changes: list[Change] = []
     warnings: list[Warning] = []
     route = remote.routes.get(RELAY_ROUTE)
-    expr = RELAY_ROUTE_EXPR if want.relay is not None else DEFAULT_ROUTE
-    current = remote.strategy.get("route")
-    strategy: Change | None = None
-    if current != expr:
-        if current not in (DEFAULT_ROUTE, RELAY_ROUTE_EXPR, None):
-            warnings.append(("mail_warn_route_custom", ()))
+    relaying = want.relay is not None
+    fields: dict[str, Any] = {}
+    for key, direct, relayed in (("route", DEFAULT_ROUTE, RELAY_ROUTE_EXPR), ("tls", DEFAULT_TLS_EXPR, RELAY_TLS_EXPR)):
+        current = remote.strategy.get(key)
+        wanted = relayed if relaying else direct
+        if same_expression(current, wanted):
+            continue
+        if current is None or same_expression(current, direct) or same_expression(current, relayed):
+            fields[key] = wanted
         else:
-            def set_strategy(c: Client) -> None:
-                c.set("MtaOutboundStrategy", update={"singleton": {"route": expr}})
-            strategy = Change("route", "update", "outbound", "relay" if want.relay else "direct", run=set_strategy)
+            warnings.append((f"mail_warn_{key}_custom", ()))
+    strategy: Change | None = None
+    if fields:
+        def set_strategy(c: Client) -> None:
+            c.set("MtaOutboundStrategy", update={"singleton": fields})
+        strategy = Change("route", "update", "outbound", "relay" if relaying else "direct", run=set_strategy)
+    tls = remote.tls.get(RELAY_TLS)
     if want.relay is not None:
         relay = want.relay
         auth = {"@type": "Basic", "username": relay.user, "secret": {"@type": "Value", "secret": relay.secret}} \
@@ -435,8 +468,17 @@ def _plan_outgoing(remote: Remote, want: Desired, applied: str) -> tuple[list[Ch
             def update(c: Client, oid: str = str(route["id"])) -> None:
                 c.set("MtaRoute", update={oid: body})
             changes.append(Change("route", "update", RELAY_ROUTE, where, run=update))
+        if tls is None:
+            def create_tls(c: Client) -> None:
+                c.create("MtaTlsStrategy", {"name": RELAY_TLS, "description": f"{MARKER} relay: always encrypted",
+                                            **RELAY_TLS_FIELDS})
+            changes.append(Change("route", "create", f"{RELAY_TLS} (TLS)", run=create_tls))
+        elif any(tls.get(k) != v for k, v in RELAY_TLS_FIELDS.items()):
+            def update_tls(c: Client, oid: str = str(tls["id"])) -> None:
+                c.set("MtaTlsStrategy", update={oid: dict(RELAY_TLS_FIELDS)})
+            changes.append(Change("route", "update", f"{RELAY_TLS} (TLS)", run=update_tls))
         if strategy is not None:
-            changes.append(strategy)  # the route first, then point to it
+            changes.append(strategy)  # route and encryption first, then point to them
         return changes, warnings, relay.fingerprint
     if strategy is not None:
         changes.append(strategy)  # first away from the relay, then remove it
@@ -444,6 +486,10 @@ def _plan_outgoing(remote: Remote, want: Desired, applied: str) -> tuple[list[Ch
         def delete(c: Client, oid: str = str(route["id"])) -> None:
             c.set("MtaRoute", destroy=[oid])
         changes.append(Change("route", "delete", RELAY_ROUTE, run=delete))
+    if tls is not None and ours(tls):
+        def delete_tls(c: Client, oid: str = str(tls["id"])) -> None:
+            c.set("MtaTlsStrategy", destroy=[oid])
+        changes.append(Change("route", "delete", f"{RELAY_TLS} (TLS)", run=delete_tls))
     return changes, warnings, ""
 
 
@@ -457,14 +503,15 @@ def _plan_script(remote: Remote, want: Desired) -> tuple[list[Change], list[Warn
             c.create("SieveSystemScript", {"name": LIST_SCRIPT, "contents": want.script, "isActive": True,
                                            "description": f"{MARKER} allowed senders of lists"})
         changes.append(Change("script", "create", LIST_SCRIPT, run=create))
-    elif have.get("contents") != want.script or not have.get("isActive"):
+    elif str(have.get("contents")).strip() != want.script.strip() or \
+            not have.get("isActive"):  # the server drops the last line break
         def update(c: Client, oid: str = str(have["id"])) -> None:
             c.set("SieveSystemScript", update={oid: {"contents": want.script, "isActive": True}})
         changes.append(Change("script", "update", LIST_SCRIPT, run=update))
     current = remote.rcpt.get("script")
-    if current == LIST_SCRIPT_EXPR:
+    if same_expression(current, LIST_SCRIPT_EXPR):
         return changes, [], True
-    if current not in (NO_SCRIPT, None):
+    if current is not None and not same_expression(current, NO_SCRIPT):
         return changes, [("mail_warn_script_custom", ())], False
 
     def set_rcpt(c: Client) -> None:
@@ -476,7 +523,8 @@ def _plan_script(remote: Remote, want: Desired) -> tuple[list[Change], list[Warn
 def _plan_acme(remote: Remote, want: Desired) -> list[Change]:
     """Certificates by HTTP-01: Caddy passes the challenge for the mail host name on (port 80 belongs to Caddy, so
     Stalwart's default TLS-ALPN-01 on port 443 cannot work). Without a provider, one is made and the domain's
-    certificates are managed with it; an existing provider is switched to HTTP-01."""
+    certificates are managed with it (also when only the second step failed before); an existing provider is switched
+    to HTTP-01. The server registers with Let's Encrypt at once: without a way there, creating it fails."""
     changes = []
     for acme in remote.acme:
         if acme.get("challengeType") != "Http01":
@@ -485,12 +533,24 @@ def _plan_acme(remote: Remote, want: Desired) -> list[Change]:
             changes.append(Change("acme", "update", str(acme.get("description") or acme["id"]), "Http01",
                                   run=set_acme))
     dom = remote.domain or {}
-    if not remote.acme and (dom.get("certificateManagement") or {}).get("@type") != "Automatic":
-        def create(c: Client, did: str = str(dom.get("id", ""))) -> None:
-            pid = c.create("AcmeProvider", {"description": f"{MARKER} Let's Encrypt (HTTP-01)",
-                                            "challengeType": "Http01", "contact": jset([f"postmaster@{want.domain}"])})
-            c.set("Domain", update={did: {"certificateManagement": {"@type": "Automatic", "acmeProviderId": pid}}})
+    did = str(dom.get("id", ""))
+    if (dom.get("certificateManagement") or {}).get("@type") == "Automatic":
+        return changes
+
+    def manage(c: Client, provider: str) -> None:
+        c.set("Domain", update={did: {"certificateManagement": {"@type": "Automatic", "acmeProviderId": provider}}})
+
+    made = next((str(a["id"]) for a in remote.acme if ours(a)), "")
+    if not remote.acme:
+        def create(c: Client) -> None:
+            manage(c, c.create("AcmeProvider", {"description": f"{MARKER} Let's Encrypt (HTTP-01)",
+                                                "challengeType": "Http01",
+                                                "contact": jset([f"postmaster@{want.domain}"])}))
         changes.append(Change("acme", "create", "letsencrypt", "Http01", run=create))
+    elif made:
+        def use(c: Client) -> None:
+            manage(c, made)
+        changes.append(Change("acme", "update", "letsencrypt", want.domain, run=use))
     return changes
 
 

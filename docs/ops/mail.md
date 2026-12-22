@@ -24,4 +24,12 @@ Vereinsheim sends e-mail (messages, sign-up and confirmation links, tests) in on
 2. In `.env`: `STALWART_UPDATE_ROLE_PERMISSIONS=1`, then `docker compose up -d mail` (the container starts again with it).
 3. In `.env` empty it again (`STALWART_UPDATE_ROLE_PERMISSIONS=`), then `docker compose up -d mail`.
 
-Vereinsheim warns on *Mail › Overview* when the server names another major version than 1.
+Vereinsheim warns on *Mail › Overview* when the server names another major version than 1. Stalwart 1.3 does not name its version there; `docker compose logs mail` shows it at the start.
+
+**Good to know for the server:**
+
+- **Relay:** the provider's password is only sent over an encrypted connection with a valid certificate. If the provider's certificate is wrong or missing, mail waits in the queue (three days at most) and `docker compose logs mail` says why.
+- **Certificate:** the mail server registers with Let's Encrypt during the first sync, so it needs a way to the internet then. If that fails, the sync log says so, and the next sync tries again. Until the certificate is there, mail apps warn, and Vereinsheim does not send through this server.
+- **Limits of Stalwart** (its defaults): five connections a second from one address, ten messages per connection (Vereinsheim opens a new one by itself).
+- **Asks other servers:** Stalwart itself fetches its web interface and lists of IP address ranges from GitHub at the start. Without a way there it works all the same and logs an error.
+

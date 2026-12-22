@@ -70,17 +70,18 @@ REJECT = "550 5.7.1 This list accepts mail only from its allowed senders."
 
 def list_script(domain: str, senders: dict[str, set[str]]) -> str:
     """The Sieve script that runs at RCPT TO: mail to a distribution list from anyone but its allowed senders is
-    refused. `senders`: list name -> allowed addresses. Sorted, so the same input gives the same text."""
+    refused, also under the list's address with a "+detail" (the mail server delivers `list+x@` to the list).
+    `senders`: list name -> allowed addresses. Sorted, so the same input gives the same text."""
     lines = ['require ["envelope", "reject", "subaddress", "variables"];',
              "# Made by Vereinsheim: who may write to which distribution list. Changes here are overwritten."]
     for local in sorted(senders):
         allowed = sorted({base_address(a) for a in senders[local] if valid_address(a)})
-        rcpt = f"envelope :is \"to\" {_q(f'{local}@{domain}')}"
+        rcpt = f'envelope :user "to" {_q(local)}, envelope :domain "to" {_q(domain)}'
         if allowed:
             tests = ", ".join(sender_condition(f"{u}@{d}", domain) for u, d in allowed)
             lines.append(f"if allof({rcpt}, not anyof({tests})) {{")
         else:
-            lines.append(f"if {rcpt} {{")
+            lines.append(f"if allof({rcpt}) {{")
         lines += [f"  reject {_q(REJECT)};", "  stop;", "}"]
     return "\n".join(lines) + "\n"
 

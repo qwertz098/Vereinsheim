@@ -208,6 +208,14 @@ def client_for(cfg: MailConfig, timeout: float = 20.0) -> stalwart.Client:
     return stalwart.Client(api_url(), user, secret, timeout)
 
 
+def recovery_client(cfg: MailConfig) -> stalwart.Client:
+    """The recovery administrator while .env still has it (only it may make roles, also when Vereinsheim's own
+    account needs new rights later), else whatever `client_for` uses."""
+    if os.environ.get("VH_MAIL_ADMIN_PASSWORD", ""):
+        cfg = cfg.model_copy(update={"api_user": "", "api_secret_enc": ""})
+    return client_for(cfg)
+
+
 def ready(cfg: MailConfig) -> tuple[str, str]:
     domain, host = domain_of(cfg)
     if not domain or not host:
@@ -216,6 +224,8 @@ def ready(cfg: MailConfig) -> tuple[str, str]:
 
 
 def server_error(exc: stalwart.MailServerError) -> CommandError:
+    if exc.code == "mail_password_weak":  # not the server's failure: the person chooses another one
+        return CommandError(exc.code, 422)
     return CommandError(exc.code, 502, exc.detail)
 
 

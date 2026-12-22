@@ -11,14 +11,20 @@ from app import mailrules, stalwart, worker
 
 from .conftest import delete_member
 
-SINGLETONS = {"MtaOutboundStrategy": {"route": stalwart.DEFAULT_ROUTE},
-              "MtaStageRcpt": {"script": stalwart.NO_SCRIPT}, "Bootstrap": {}}
+USER_ROLE = "b"  # the server's own role of ordinary accounts
+SINGLETONS = {"MtaOutboundStrategy": {"route": stalwart.DEFAULT_ROUTE, "tls": stalwart.DEFAULT_TLS_EXPR},
+              "MtaStageRcpt": {"script": {"match": {}, "else": "false"}}, "Bootstrap": {},
+              "Authentication": {"defaultUserRoleIds": {USER_ROLE: True}}}
 API_PASSWORD = "api-secret-not-for-logs-0123456789"
 RELAY_PASSWORD = "relay-secret-not-for-logs"
 
 
 class FakeStalwart:
-    """Enough of Stalwart's JMAP management API: x:<Object>/query, /get (with #ids), /set, actions."""
+    """Enough of Stalwart's JMAP management API: x:<Object>/query, /get (with #ids), /set, actions. As seen on the
+    real server (1.3.2): expressions always come with a `match`, and one left out of an update keeps the old one; a
+    script loses its last line break; secrets are shown as "****"; easy passwords are refused; an account needs a
+    right for every object and action, and may only make accounts with rights it has itself; the session names no
+    version."""
 
     def __init__(self) -> None:
         self.objects: dict[str, dict[str, dict]] = {}
@@ -28,7 +34,8 @@ class FakeStalwart:
         self.logins = {"admin": API_PASSWORD}
         self.down = False
         self.refuse: set[str] = set()  # object kinds whose /set fails
-        self.version = "1.3.1"
+        self.version = ""
+        self.caller = ""
 
     def add(self, obj: str, **fields) -> str:
         oid = f"i{self.next}"
@@ -40,6 +47,7 @@ class FakeStalwart:
         if not header.startswith("Basic "):
             return False
         user, _, password = base64.b64decode(header[6:]).decode().partition(":")
+        self.caller = user
         return self.logins.get(user) == password
 
     def __call__(self, url, body, headers, timeout):
@@ -48,7 +56,8 @@ class FakeStalwart:
         if not self.authorized(headers.get("Authorization", "")):
             return 401, b""
         if url == "http://mail:8080/jmap/session":
-            return 200, json.dumps({"capabilities": {"urn:stalwart:jmap": {"version": self.version}}}).encode()
+            caps = {"urn:stalwart:jmap": {"version": self.version}} if self.version else {}
+            return 200, json.dumps({"capabilities": caps}).encode()
         assert url == "http://mail:8080/jmap/"
         req = json.loads(body)
         assert req["using"] == stalwart.USING
@@ -56,10 +65,64 @@ class FakeStalwart:
         out = []
         for method, args, tag in req["methodCalls"]:
             obj, verb = method[2:].split("/")
+            if not self.allowed(obj, verb, args):
+                out.append(["error", {"type": "forbidden", "description": "You are not authorized to perform this "
+                                      "action"}, tag])
+                continue
             answer = getattr(self, verb)(obj, args, results)
             results[tag] = answer
             out.append([method, answer, tag])
         return 200, json.dumps({"methodResponses": out}).encode()
+
+    def roles_of_caller(self) -> set[str] | None:
+        """The roles of the account that signs in; None: the recovery administrator, who may do everything."""
+        if self.caller == "admin":
+            return None
+        account = self.named("Account", self.caller.partition("@")[0])
+        return {k for k, on in account["roles"].get("roleIds", {USER_ROLE: True}).items() if on}
+
+    def allowed(self, obj: str, verb: str, args: dict) -> bool:
+        roles = self.roles_of_caller()
+        if roles is None:
+            return True
+        rights = {p for r in roles if r in self.objects.get("Role", {})
+                  for p, on in self.objects["Role"][r]["enabledPermissions"].items() if on}
+        if obj == "Action":
+            wanted = {"sysActionCreate"} | {f"action{x['@type']}" for x in args["create"].values()}
+        elif verb == "set":
+            wanted = {f"sys{obj}{op}" for op, key in (("Create", "create"), ("Update", "update"),
+                                                      ("Destroy", "destroy")) if args.get(key)}
+        else:
+            wanted = {f"sys{obj}{verb.capitalize()}"}
+        return wanted <= rights
+
+    def refused(self, obj: str, fields: dict) -> dict | None:
+        """Why the server does not take these fields."""
+        if obj == "Account":
+            roles = self.roles_of_caller()
+            if "roles" in fields and roles is not None and USER_ROLE not in roles:
+                return {"type": "forbidden", "description": "You are not authorized to grant permissions: emailSend, "
+                                                            "emailReceive and 291 more"}
+            for cred in stalwart.as_list(fields.get("credentials")):
+                if "passwor" in cred["secret"].lower() and " " not in cred["secret"]:
+                    return {"type": "invalidProperties", "description": "Password is too weak. This is similar to a "
+                                                                        "commonly used password."}
+        if obj == "Domain":
+            provider = (fields.get("certificateManagement") or {}).get("acmeProviderId")
+            if provider and provider not in self.objects.get("AcmeProvider", {}):
+                return {"type": "invalidProperties", "description": "ACME provider not found"}
+        return None
+
+    @staticmethod
+    def stored(old: dict, fields: dict) -> dict:
+        """The object after an update: expressions are merged, everything else is replaced."""
+        new = {**old, **fields}
+        for k, v in fields.items():
+            if isinstance(v, dict) and "else" in v:
+                new[k] = {"match": {}, **(old.get(k) or {}), **v}
+        if "contents" in fields:
+            new["contents"] = fields["contents"].rstrip("\n")
+        return new
 
     def query(self, obj, args, _):
         items = list(self.objects.get(obj, {}).values())
@@ -73,7 +136,13 @@ class FakeStalwart:
         ids = args.get("ids")
         if "#ids" in args:
             ids = results[args["#ids"]["resultOf"]]["ids"]
-        return {"list": [json.loads(json.dumps(self.objects[obj][i])) for i in ids]}
+        found = [json.loads(json.dumps(self.objects[obj][i])) for i in ids]
+        for item in found:
+            for cred in stalwart.as_list(item.get("credentials")):
+                cred["secret"] = "****"
+            if isinstance((item.get("auth") or {}).get("secret"), dict):
+                item["auth"]["secret"]["secret"] = "****"
+        return {"list": found}
 
     def set(self, obj, args, _):
         self.sets.append((obj, args))
@@ -82,7 +151,7 @@ class FakeStalwart:
             return {"notUpdated": {key: {"type": "invalidProperties", "description": "refused by the fake"}}}
         answer: dict = {}
         if obj in self.singletons:
-            self.singletons[obj].update(args["update"]["singleton"])
+            self.singletons[obj] = self.stored(self.singletons[obj], args["update"]["singleton"])
             return {"updated": {"singleton": None}}
         for key, fields in (args.get("create") or {}).items():
             if obj == "Action":
@@ -92,12 +161,18 @@ class FakeStalwart:
                     x.get("name") for o in ("Account", "MailingList") for x in self.objects.get(o, {}).values()}:
                 answer.setdefault("notCreated", {})[key] = {"type": "alreadyExists"}
                 continue
-            oid = self.add(obj, **fields)
+            if (problem := self.refused(obj, fields)) is not None:
+                answer.setdefault("notCreated", {})[key] = problem
+                continue
+            oid = self.add(obj, **self.stored({}, fields))
             answer.setdefault("created", {})[key] = {"id": oid}
             if obj == "Account":
                 self._login(oid)
         for oid, fields in (args.get("update") or {}).items():
-            self.objects[obj][oid].update(fields)
+            if (problem := self.refused(obj, fields)) is not None:
+                answer.setdefault("notUpdated", {})[oid] = problem
+                continue
+            self.objects[obj][oid] = self.stored(self.objects[obj][oid], fields)
             answer.setdefault("updated", {})[oid] = None
             if obj == "Account":
                 self._login(oid)
@@ -217,7 +292,8 @@ def test_own_api_account_replaces_the_recovery_admin(mail, fake, monkeypatch):
     assert r.json()["api_account"] == "vereinsheim-api@tsv.example"
     account = fake.named("Account", "vereinsheim-api")
     role = next(iter(fake.objects["Role"].values()))
-    assert stalwart.as_set(account["roles"]["roleIds"]) == {role["id"].lower()}
+    # with the rights of ordinary accounts too: the server lets nobody hand out rights he does not have
+    assert stalwart.as_set(account["roles"]["roleIds"]) == {role["id"], USER_ROLE}
     assert "sysmailinglistcreate" in stalwart.as_set(role["enabledPermissions"])
     assert "sysaccountdestroy" in stalwart.as_set(role["enabledPermissions"])
     # the recovery administrator is gone: Vereinsheim still works with its own account
@@ -230,6 +306,26 @@ def test_own_api_account_replaces_the_recovery_admin(mail, fake, monkeypatch):
     assert sync(mail)["ok"]
     # its own account is not reported as an orphan mailbox
     assert mail.get("/api/v1/mail/mailboxes").json()["orphans"] == []
+    # and it can do all the work: mailboxes, changed settings with their reload, a restricted list
+    vol = member(mail, "Vera", "vera@home.example")
+    r = mail.post("/api/v1/mail/mailboxes", json={"member_id": vol, "local": "vera"})
+    assert r.status_code == 200, r.text
+    mail.post("/api/v1/mail/lists", json={"local": "alle", "kind": "club"})
+    mail.patch("/api/v1/mail/settings", json={"outgoing": "direct"})
+    reloads = fake.reloads()
+    entry = sync(mail)
+    assert entry["ok"], entry
+    assert fake.reloads() == reloads + 1 and fake.named("MailingList", "alle")
+
+
+def test_own_account_gets_new_rights_through_the_recovery_admin(mail, fake):
+    sync(mail)
+    assert mail.post("/api/v1/mail/connect").status_code == 200
+    role = next(iter(fake.objects["Role"].values()))
+    role["enabledPermissions"] = {"authenticate": True}  # as made by an older version
+    assert mail.post("/api/v1/mail/connect").status_code == 200  # .env still has the recovery administrator
+    assert set(next(iter(fake.objects["Role"].values()))["enabledPermissions"]) == set(stalwart.API_PERMISSIONS)
+    assert "actionReloadSettings" in stalwart.API_PERMISSIONS
 
 
 def test_wrong_credentials_and_unreachable(mail, fake):
@@ -309,7 +405,8 @@ def test_sync_creates_everything_reloads_and_is_idempotent(mail, fake):
     assert fake.singletons["MtaOutboundStrategy"]["route"] == stalwart.RELAY_ROUTE_EXPR
     assert fake.singletons["MtaStageRcpt"]["script"] == stalwart.LIST_SCRIPT_EXPR
     script = fake.named("SieveSystemScript", stalwart.LIST_SCRIPT)["contents"]
-    assert '"gruppe-u12@tsv.example"' in script and 'envelope :user "from" "tina"' in script
+    assert 'envelope :user "to" "gruppe-u12", envelope :domain "to" "tsv.example"' in script
+    assert 'envelope :user "from" "tina"' in script
     acme = next(iter(fake.objects["AcmeProvider"].values()))
     assert acme["challengeType"] == "Http01"
     assert fake.named("Domain", "tsv.example")["certificateManagement"]["acmeProviderId"] == acme["id"]
@@ -406,6 +503,39 @@ def test_removed_address_is_removed_and_foreign_objects_stay(mail, fake):
     assert fake.named("MailingList", "info")  # not ours: untouched
 
 
+def test_relay_password_only_over_a_checked_connection(mail, fake):
+    """Stalwart's own strategy takes any certificate after the first failure; the relay gets one that never does."""
+    sync(mail)
+    tls = fake.named("MtaTlsStrategy", stalwart.RELAY_TLS)
+    assert tls["startTls"] == "require" and tls["allowInvalidCerts"] is False
+    # nothing of the server's own rules is left in the expression ("invalid-tls" after a failure)
+    assert fake.singletons["MtaOutboundStrategy"]["tls"] == {"match": {}, "else": f"'{stalwart.RELAY_TLS}'"}
+    tls["allowInvalidCerts"] = True  # changed by hand: put right again
+    fake.objects["MtaTlsStrategy"][tls["id"]] = tls
+    sync(mail)
+    assert fake.named("MtaTlsStrategy", stalwart.RELAY_TLS)["allowInvalidCerts"] is False
+    # direct delivery: the server's own rules again
+    mail.patch("/api/v1/mail/settings", json={"outgoing": "direct"})
+    sync(mail)
+    assert fake.named("MtaTlsStrategy", stalwart.RELAY_TLS) is None
+    assert fake.singletons["MtaOutboundStrategy"]["tls"] == stalwart.DEFAULT_TLS_EXPR
+    # changed by hand: left alone, with a warning
+    fake.singletons["MtaOutboundStrategy"]["tls"] = {"match": {}, "else": "'mine'"}
+    warnings = mail.get("/api/v1/mail/sync/preview").json()["warnings"]
+    assert any("encryption" in w for w in warnings)
+
+
+def test_certificates_are_managed_also_when_only_the_provider_was_made(mail, fake):
+    fake.refuse.add("Domain")
+    did = fake.add("Domain", name="tsv.example", certificateManagement={"@type": "Manual"})
+    assert not sync(mail)["ok"]  # the provider is made, telling the domain to use it fails
+    fake.refuse.clear()
+    assert sync(mail)["ok"]
+    provider = next(iter(fake.objects["AcmeProvider"]))
+    assert len(fake.objects["AcmeProvider"]) == 1
+    assert fake.objects["Domain"][did]["certificateManagement"]["acmeProviderId"] == provider
+
+
 # --- mailboxes -------------------------------------------------------------------------------------------------------
 
 def test_mailbox_create_lock_password_delete(mail, fake):
@@ -485,6 +615,12 @@ def test_password_link(mail, fake):
     assert page["address"] == "vera@tsv.example"
     r = mail.post("/api/v1/public/mail/password", json={"token": token, "password": "short"})
     assert r.status_code == 422
+    # too easy for the mail server: said in Vereinsheim's words, and the link still works
+    r = mail.post("/api/v1/public/mail/password", json={"token": token, "password": "passwort1234"},
+                  headers={"Accept-Language": "de"})
+    assert r.status_code == 422 and r.json()["code"] == "mail_password_weak" and "erraten" in r.json()["detail"]
+    r = mail.post("/api/v1/public/mail/password", json={"token": token, "password": "a b" * 43})
+    assert r.status_code == 422 and r.json()["code"] == "invalid_input"  # longer than the server takes
     r = mail.post("/api/v1/public/mail/password", json={"token": token, "password": "my own long password"})
     assert r.status_code == 200, r.text
     assert stalwart.as_list(fake.named("Account", "vera")["credentials"])[0]["secret"] == "my own long password"
@@ -630,7 +766,9 @@ def test_list_script_rules():
     assert '"vorstand"' in own and "authenticated_as" in own  # own domain only when signed in
     assert "authenticated_as" not in mailrules.sender_condition("s@y.example", "club.example")
     assert "550 5.7.1" in script
-    assert 'if envelope :is "to" "a@club.example" {' in script  # nobody may write
+    # nobody may write; the user part is compared, so "a+x@" (which the server delivers to the list) counts as well
+    assert 'if allof(envelope :user "to" "a", envelope :domain "to" "club.example") {' in script
+    assert 'envelope :is "to"' not in script
     assert "ü" in mailrules.list_script("club.example", {"x": {"jürgen@y.example"}})
 
 

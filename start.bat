@@ -90,6 +90,9 @@ docker compose build --pull
 if errorlevel 1 goto fail
 docker compose up -d --remove-orphans
 if errorlevel 1 goto fail
+rem "up" does not notice a changed caddy/Caddyfile: Caddy reads it when it starts.
+docker compose restart caddy
+if errorlevel 1 goto fail
 
 call :wait_health
 start "" "%APP_URL%"

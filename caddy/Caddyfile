@@ -3,6 +3,12 @@
 # The public site passes only what strangers may use; the administration site listens on port 8443, which compose
 # publishes on VH_ADMIN_BIND (WireGuard/LAN) only. Both set X-Vereinsheim-Site, replacing whatever a client sent;
 # the server refuses the administration without "admin" there (backend/app/api.py, admin_reachable).
+{
+	# HTTP/1.1 and HTTP/2 only: compose publishes no UDP port, so browsers must not be told about HTTP/3 (Alt-Svc)
+	servers {
+		protocols h1 h2
+	}
+}
 
 (common) {
 	encode zstd gzip
@@ -42,7 +48,7 @@
 	# Docs anyway, but the club's own site stays the club's.
 	@help path /help /help/*
 	respond @help 404
-	reverse_proxy app:8000 {
+	reverse_proxy app-edge:8000 {
 		header_up X-Vereinsheim-Site public
 	}
 }
@@ -54,7 +60,7 @@
 	request_body {
 		max_size 25MB
 	}
-	reverse_proxy app:8000 {
+	reverse_proxy app-edge:8000 {
 		header_up X-Vereinsheim-Site admin
 	}
 }

@@ -4,6 +4,8 @@
 
 Nach dem Update startet die neue App, migriert die Datenbank (jeder Schritt in einer eigenen Transaktion) und antwortet auf `/health`; Caddy wartet auf sie. Hintergrundaufträge, die der Neustart unterbrochen hat (Nachrichtenversand), zeigt die App an; sie werden von Hand fortgesetzt, damit niemand eine Nachricht doppelt bekommt.
 
+Auch die Dateien auf dem Server gehören zur Version: Wer kein Git nutzt, holt mit einem neuen Image auch `compose.yaml` und `caddy/Caddyfile` neu (mit dem Mailserver auch `compose.mail.yaml` und `caddy/mail.caddy`), immer alle zusammen.
+
 ## Ein Server, der selbst baut (aus Git)
 
 Der Server hat einen Git-Checkout des Repositorys und baut das Image dort (wie nach der [Installation](installation.md) mit `docker compose up -d --build`):
@@ -11,7 +13,10 @@ Der Server hat einen Git-Checkout des Repositorys und baut das Image dort (wie n
 ```sh
 git pull
 docker compose up -d --build
+docker compose restart caddy
 ```
+
+Die letzte Zeile zählt, wenn sich `caddy/Caddyfile` geändert hat: Caddy liest die Datei nur beim Start, und `up -d` bemerkt die Änderung nicht.
 
 **Zurückgehen:** `git checkout <commit>` (ein Hash aus `git log --oneline`), dann `docker compose up -d --build`. Wieder zum neuesten Stand: `git checkout main && git pull`, dann neu bauen.
 
@@ -27,7 +32,7 @@ TAG=v1        # Version 1; "latest" folgt dem Zweig main
 Ohne `TAG` nimmt compose `latest`, das dem Zweig main folgt: für Version 1 `TAG=v1` setzen. Dann, beim ersten Start und bei jedem Update:
 
 ```sh
-docker compose pull && docker compose up -d
+docker compose pull && docker compose up -d && docker compose restart caddy
 ```
 
 **Zurückgehen:** Jedes Image trägt auch den Tag `sha-<commit>` (die ersten sieben Zeichen des Commits, aufgeführt auf der Seite des Pakets bei GitHub). `TAG=sha-<commit>` setzen, dann `docker compose pull && docker compose up -d`; `TAG=v1` wieder setzen, um Version 1 zu folgen.
@@ -43,7 +48,7 @@ Ein Rechner mit dem Checkout baut, der Server holt nur. Unter Windows:
 Der Server braucht `REGISTRY=<host>:<port>` in der `.env` und die Dateien, die unter [Installation](installation.md#erster-start-auf-einem-server) stehen. Dann:
 
 ```sh
-docker compose pull && docker compose up -d
+docker compose pull && docker compose up -d && docker compose restart caddy
 ```
 
 **Zurückgehen:** `TAG=<commit>` in die `.env` schreiben (den Hash, den `deploy.bat` ausgegeben hat), dann `docker compose pull && docker compose up -d`. `TAG` wieder entfernen, um `latest` zu folgen.

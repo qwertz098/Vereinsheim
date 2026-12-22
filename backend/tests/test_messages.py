@@ -258,6 +258,32 @@ def test_fatal_error_stops_and_cancel(admin):
         assert s.scalars(select(Job)).all() == []
 
 
+def test_a_server_that_takes_few_messages_per_connection(admin, monkeypatch):
+    """Stalwart answers "452 4.4.5" to the 11th message of a connection: a new connection takes it, once."""
+    opened: list = []
+    limit = [0]
+
+    class Limited(FakeSmtp):
+        def __init__(self, cfg, password):
+            opened.append(0)
+
+        def send_message(self, msg):
+            if opened[-1] == limit[0]:
+                raise smtplib.SMTPDataError(452, b"4.4.5 Maximum number of messages per session exceeded.")
+            opened[-1] += 1
+            super().send_message(msg)
+
+    club(admin)
+    setup_mail(admin)
+    monkeypatch.setattr(outbox, "smtp_connect", Limited)
+    for limit[0], counts, connections in ((2, {"sent": 3}, [2, 1]), (0, {"failed": 1, "pending": 2}, [0])):
+        opened.clear()
+        sent = admin.post("/api/v1/messages", json=compose("club", route="email")).json()
+        assert worker.wait(10)
+        assert admin.get(f"/api/v1/messages/{sent['id']}").json()["counts"] == counts
+        assert opened == connections
+
+
 def test_interrupted_jobs_are_marked_on_start(admin):
     c = club(admin)
     setup_mail(admin)

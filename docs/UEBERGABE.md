@@ -77,12 +77,11 @@ Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md`
   Migration 1; bestehende Testdatenbanken müssen neu angelegt werden.
 - Doku-Werkzeug auf Zensical umstellen, sobald es stabil ist (Material endet am 5.5.2027).
 
-## Hier nie getestet (kein Docker in der bisherigen Umgebung)
+## Noch nie getestet
 
-- `./ci.sh image` und `docker compose up`: Das Image baut und startet nur auf GitHub; Caddy (`caddy/Caddyfile`, auch
-  `Caddyfile.demo` und `mail.caddy`) lief noch nie.
-- Der Mailserver nur gegen eine Nachbildung von Stalwart. Prüfen: Kodierung von Listen in JMAP, `ReloadSettings`, das eigene
-  Konto (`mail_connect`), die Absenderprüfung in Sieve, Zertifikat per HTTP-01.
+- Die drei Stacks und der echte Mailserver liefen am 2026-12-22 (Entscheidungen, `tests/test_stacks.py`). Offen bleibt,
+  was das Internet braucht: Zertifikate von Let's Encrypt (Caddy und Stalwart per HTTP-01), Zustellung an fremde Server,
+  das Relay eines echten Anbieters, DNS-Prüfungen, die arm64-Images, Docker Desktop unter Windows.
 - SEPA-Dateien gegen die XSD geprüft, aber bei keiner Bank eingereicht. Die Schweizer QR-Rechnung hat kein Prüfwerkzeug von
   SIX gesehen.
 - Read the Docs und GitHub Pages.

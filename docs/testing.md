@@ -51,6 +51,8 @@ a run); both only make the suite faster.
   every error code has a text in every language, every module's commands stop at `modules.require` when it is
   off. A new tag or an unaudited change fails these tests until it is classified there on purpose.
 - **Regression tests for findings that had none** (`test_review_gaps.py`).
+- **The stacks as files** (`test_stacks.py`): the compose files and Caddy's configuration are read, no container is
+  started; `./ci.sh image` starts the image alone.
 - **Fakes instead of the outside world**: SMTP (`FakeSmtp` in `test_messages.py`), WhatsApp's Graph API, Stalwart's
   JMAP API (`FakeStalwart` in `test_mailserver.py`), a bare Git repository for backups. Nothing leaves the machine.
 
@@ -1224,3 +1226,23 @@ Found when merging (2026-12-22):
 | Certificate notes went on the day after the six months of § 72a (5), at month ends too | `test_notes_go_on_the_last_day_of_the_six_months_not_after_it` |
 | Privacy notice: what is noted of a certificate, never the certificate, how long (setting) | `test_police_certificates_are_named_with_what_is_noted_and_how_long` in `test_privacy.py` |
 | One more click deleted a kind of qualification without asking | browser "a kind of qualification is deleted only after the question" |
+### First real start of the stacks (2026-12-22)
+
+The three stacks ran with real containers (Caddy 2, Stalwart 1.3.2); the fake Stalwart now behaves like the real one
+where they differed.
+
+| Finding | Test |
+|---|---|
+| Caddy could not start: the app had taken its fixed address; the gateway lay among the automatic addresses | `test_stacks::test_nobody_takes_caddys_fixed_address` |
+| The mail server's network and the demo's had the same default | `test_stacks::test_the_networks_do_not_collide` |
+| "app" could mean the address on the mail network, where Caddy is not trusted | `test_stacks::test_caddy_reaches_the_app_through_the_edge_network_only` |
+| HTTP/3 announced though no UDP port is published | `test_stacks::test_caddy_offers_only_what_is_published` |
+| `up -d` leaves Caddy running with its old Caddyfile | `test_stacks::test_a_changed_caddyfile_is_taken_over_by_an_update` |
+| The mail container ran with more rights than it needs | `test_stacks::test_every_container_is_hardened` |
+| Expressions come back with an empty `match`, scripts without the last line break: the sender check was taken for one set by hand, lists stayed away, every sync changed the script again | `test_mailserver::test_sync_creates_everything_reloads_and_is_idempotent` |
+| `list+x@` went past the list's sender check | `test_mailserver::test_list_script_rules` |
+| Vereinsheim's own account could neither make mailboxes nor reload the settings | `test_mailserver::test_own_api_account_replaces_the_recovery_admin`, `test_own_account_gets_new_rights_through_the_recovery_admin` |
+| The relay's password went to a server with a wrong certificate at the second try | `test_mailserver::test_relay_password_only_over_a_checked_connection` |
+| Certificates never managed when only the provider had been made | `test_mailserver::test_certificates_are_managed_also_when_only_the_provider_was_made` |
+| A password the mail server finds too easy: its English words with "502" | `test_mailserver::test_password_link` |
+| Messages to more than ten people stopped at the 11th (ten per connection) | `test_messages::test_a_server_that_takes_few_messages_per_connection` |

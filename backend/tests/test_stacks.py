@@ -1,0 +1,94 @@
+"""The compose files and Caddy's configuration, read as text: what the first real start of the stacks showed
+(2026-12-22). No container is started here."""
+
+import ipaddress
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+STACKS = ("compose.yaml", "compose.demo.yaml")
+
+
+def text(name: str) -> str:
+    """A file with every ${VAR:-default} replaced by its default."""
+    return re.sub(r"\$\{\w+:-([^}]*)\}", r"\1", (ROOT / name).read_text())
+
+
+def compose(name: str) -> dict:
+    return yaml.safe_load(text(name))
+
+
+def networks(name: str) -> dict[str, dict]:
+    return {n: (v or {})["ipam"]["config"][0] for n, v in compose(name)["networks"].items() if (v or {}).get("ipam")}
+
+
+@pytest.mark.parametrize("name", STACKS)
+def test_nobody_takes_caddys_fixed_address(name):
+    """The app starts first; with addresses from the whole network Docker gave it .2, and Caddy could not start."""
+    edge = networks(name)["edge"]
+    caddy = ipaddress.ip_address(compose(name)["services"]["caddy"]["networks"]["edge"]["ipv4_address"])
+    automatic = ipaddress.ip_network(edge["ip_range"])
+    gateway = ipaddress.ip_address(edge["gateway"])  # named: else Docker takes it from the automatic addresses
+    assert automatic.subnet_of(ipaddress.ip_network(edge["subnet"]))
+    assert caddy in ipaddress.ip_network(edge["subnet"]) and caddy not in automatic
+    assert gateway not in automatic and gateway != caddy
+    # the app believes forwarded addresses from Caddy only
+    assert compose(name)["services"]["app"]["environment"]["FORWARDED_ALLOW_IPS"] == str(caddy)
+
+
+def test_the_networks_do_not_collide():
+    """The club's stack with its mail server and a demo run on one machine."""
+    nets = [ipaddress.ip_network(cfg["subnet"]) for name in (*STACKS, "compose.mail.yaml")
+            for cfg in networks(name).values()]
+    assert len(nets) == 3
+    assert not any(a.overlaps(b) for i, a in enumerate(nets) for b in nets[i + 1:])
+    assert f"VH_MAIL_NET={str(networks('compose.mail.yaml')['mail']['subnet']).removesuffix('.0/24')}" in \
+        (ROOT / ".env.example").read_text()
+
+
+def test_caddy_reaches_the_app_through_the_edge_network_only():
+    """With the mail server the app is on two networks with Caddy. Over the second one Caddy would not come from its
+    fixed address: every visitor would look like Caddy, and the administration would be refused."""
+    for name in STACKS:
+        assert compose(name)["services"]["app"]["networks"]["edge"]["aliases"] == ["app-edge"]
+    assert not (compose("compose.mail.yaml")["services"]["app"]["networks"].get("mail") or {}).get("aliases")
+    for file in (ROOT / "caddy").iterdir():
+        targets = re.findall(r"reverse_proxy (\S+)", file.read_text())
+        assert targets and set(targets) <= {"app-edge:8000", "mail:8080"}, file.name
+
+
+def test_every_container_is_hardened():
+    for name in (*STACKS, "compose.mail.yaml"):
+        for service, cfg in compose(name)["services"].items():
+            if "image" not in cfg:
+                continue  # additions to a service of compose.yaml
+            assert cfg["cap_drop"] == ["ALL"], (name, service)
+            assert "no-new-privileges:true" in cfg["security_opt"], (name, service)
+            assert set(cfg.get("cap_add", [])) <= {"NET_BIND_SERVICE"}, (name, service)
+            if service != "caddy":
+                assert cfg["read_only"] is True and cfg["tmpfs"] and cfg["mem_limit"], (name, service)
+    # Stalwart's program file carries this capability: without it the container does not start
+    assert compose("compose.mail.yaml")["services"]["mail"]["cap_add"] == ["NET_BIND_SERVICE"]
+
+
+def test_the_demo_has_no_way_out():
+    demo = compose("compose.demo.yaml")
+    assert demo["networks"]["edge"]["internal"] is True
+    assert list(demo["services"]["app"]["networks"]) == ["edge"] and "ports" not in demo["services"]["app"]
+
+
+def test_caddy_offers_only_what_is_published():
+    """No UDP port is published, so HTTP/3 must not be announced (Alt-Svc)."""
+    for name, file in (("compose.yaml", "Caddyfile"), ("compose.demo.yaml", "Caddyfile.demo")):
+        assert not any("udp" in p for p in compose(name)["services"]["caddy"]["ports"])
+        assert "\n\tservers {\n\t\tprotocols h1 h2\n\t}\n" in (ROOT / "caddy" / file).read_text()
+
+
+def test_a_changed_caddyfile_is_taken_over_by_an_update():
+    """`docker compose up -d` leaves Caddy running when only its file changed."""
+    assert "docker compose restart caddy" in (ROOT / "start.bat").read_text()
+    for doc in ("docs/ops/updates.md", "docs/de/ops/updates.md"):
+        assert (ROOT / doc).read_text().count("docker compose restart caddy") >= 3

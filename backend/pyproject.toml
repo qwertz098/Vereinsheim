@@ -51,6 +51,7 @@ dev = [
     "pytest-xdist>=3.8",  # tests on every core (MIT, with execnet MIT); ci.sh runs pytest -n auto
     # QR codes of payment requests are read back in the tests (Apache-2.0; numpy-free: it reads Pillow images)
     "zxing-cpp>=3.2.2",
+    "pyyaml>=6.0.3",  # the compose files are read in tests/test_stacks.py (MIT)
 ]
 
 [tool.uv]

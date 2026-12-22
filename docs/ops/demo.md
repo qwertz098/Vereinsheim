@@ -77,11 +77,16 @@ reset schedule live in its memory.
 | Key | Default | Meaning |
 |---|---|---|
 | `VH_DEMO` | set to `1` by the compose file | demo mode |
+| `VH_EDGE_NET` | `172.31.252` | private network between Caddy and the demo app (a real club uses `172.31.250`, its mail server `172.31.251`) |
 | `VH_DEMO_LANG` | `de` | language of the demo club (`de` or `en`); a second stack with `en` gives an English demo |
 | `VH_DEMO_RESET_AT` | `03:30` | daily reset, club time (`VH_TIMEZONE`, default Europe/Berlin) |
 | `VH_DEMO_RESET_HOURS` | `0` | also reset this many hours after the last reset (for busy demos); `0`: daily only |
 | `VH_DEMO_MAX_BODY` | `2000000` | largest request body in bytes |
 | `VH_DEMO_MAX_DATA_MB` | `200` | above this the demo takes no more changes until its next reset |
+
+Two stacks on one machine (a real club and a demo, or demos in both languages) cannot share the ports 80 and 443: give
+each an address of its own with `VH_PUBLIC_BIND`. A second demo also needs its own folder, project name
+(`docker compose -p vereinsheim-demo-en …`) and `VH_EDGE_NET`.
 
 The interface language can be switched in the demo as everywhere; the club's data stays in the language it was
 seeded in.

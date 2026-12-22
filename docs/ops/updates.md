@@ -4,6 +4,8 @@
 
 After the update the new app starts, migrates the database (each step in its own transaction) and answers `/health`; Caddy waits for it. Background jobs cut off by the restart (sending messages) are shown in the app and continued by hand, so nobody gets a message twice.
 
+The files on the server belong to the version too: whoever does not use Git fetches `compose.yaml` and `caddy/Caddyfile` (with the mail server also `compose.mail.yaml` and `caddy/mail.caddy`) again together with a new image, always all of them.
+
 ## A server that builds itself (from Git)
 
 The server has a Git checkout of the repository and builds the image there (as after [Installation](installation.md) with `docker compose up -d --build`):
@@ -11,7 +13,10 @@ The server has a Git checkout of the repository and builds the image there (as a
 ```sh
 git pull
 docker compose up -d --build
+docker compose restart caddy
 ```
+
+The last line matters when `caddy/Caddyfile` changed: Caddy reads it only when it starts, and `up -d` does not notice the change.
 
 **Going back:** `git checkout <commit>` (a hash from `git log --oneline`), then `docker compose up -d --build`. Back to the newest state: `git checkout main && git pull`, then build again.
 
@@ -27,7 +32,7 @@ TAG=v1        # version 1; "latest" follows the main branch
 Without `TAG`, compose takes `latest`, which follows the main branch: for version 1 set `TAG=v1`. Then, for the first start and for every update:
 
 ```sh
-docker compose pull && docker compose up -d
+docker compose pull && docker compose up -d && docker compose restart caddy
 ```
 
 **Going back:** every image also carries the tag `sha-<commit>` (the first seven characters of the commit, listed on the package's page on GitHub). Set `TAG=sha-<commit>`, then `docker compose pull && docker compose up -d`; set `TAG=v1` again to follow version 1.
@@ -43,7 +48,7 @@ A computer with the checkout builds, the server only pulls. On Windows:
 The server needs `REGISTRY=<host>:<port>` in `.env` and the files listed under [Installation](installation.md#first-start-on-a-server). Then:
 
 ```sh
-docker compose pull && docker compose up -d
+docker compose pull && docker compose up -d && docker compose restart caddy
 ```
 
 **Going back:** set `TAG=<commit>` in `.env` (the hash that `deploy.bat` printed), then `docker compose pull && docker compose up -d`. Remove `TAG` again to follow `latest`.

@@ -14,6 +14,11 @@ MAIL_MESSAGES: dict[str, dict[str, str]] = {
         "en": "The mail server refused the change: {0}",
         "de": "Der Mailserver hat die Änderung abgelehnt: {0}",
     },
+    "mail_password_weak": {
+        "en": "This password is too easy to guess. Better: several unusual words, without a name or a sequence.",
+        "de": "Dieses Passwort ist zu leicht zu erraten. Besser: mehrere ungewöhnliche Wörter, ohne Namen und ohne "
+              "Reihenfolgen.",
+    },
     "mail_no_credentials": {
         "en": "No access data for the mail server yet (VH_MAIL_ADMIN_PASSWORD in .env).",
         "de": "Noch keine Zugangsdaten für den Mailserver (VH_MAIL_ADMIN_PASSWORD in .env).",
@@ -58,6 +63,11 @@ MAIL_MESSAGES: dict[str, dict[str, str]] = {
     "mail_warn_route_custom": {
         "en": "Outgoing mail routing was changed on the mail server by hand; Vereinsheim leaves it.",
         "de": "Der Weg ausgehender Mails wurde auf dem Mailserver von Hand geändert; Vereinsheim lässt ihn so.",
+    },
+    "mail_warn_tls_custom": {
+        "en": "The encryption of outgoing mail was changed on the mail server by hand; Vereinsheim leaves it.",
+        "de": "Die Verschlüsselung ausgehender Mails wurde auf dem Mailserver von Hand geändert; Vereinsheim lässt "
+              "sie so.",
     },
     "mail_warn_script_custom": {
         "en": "The mail server runs another script at RCPT; the allowed senders of lists are not checked.",

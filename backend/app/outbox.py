@@ -100,19 +100,23 @@ def _smtp_reason(exc: BaseException) -> str:
 
 
 class Mailer:
-    """One SMTP connection for a whole job, opened on first use and opened again after a broken connection."""
+    """One SMTP connection for a whole job, opened on first use and opened again after a broken connection, or when
+    the server takes no more messages on this one (Stalwart: 10 per connection, "452 4.4.5" to the next)."""
 
     def __init__(self, cfg: SmtpConfig, password: str):
         self.cfg = cfg
         self.password = password
         self.conn: Any = None
+        self.sent = 0  # on this connection
 
     def send(self, msg: EmailMessage) -> None:
         for attempt in (1, 2):
             try:
                 if self.conn is None:
                     self.conn = smtp_connect(self.cfg, self.password)
+                    self.sent = 0
                 self.conn.send_message(msg)
+                self.sent += 1
                 return
             except SendError:
                 self.close()
@@ -125,6 +129,9 @@ class Mailer:
                 raise SendError(_smtp_reason(exc)) from exc
             except (smtplib.SMTPRecipientsRefused, smtplib.SMTPDataError, smtplib.SMTPSenderRefused) as exc:
                 code = getattr(exc, "smtp_code", 0)
+                if 400 <= code < 500 and self.sent and attempt == 1:
+                    self.close()  # enough messages on this connection: this one was not taken, a new one takes it
+                    continue
                 # the sender refused, or the server is in trouble (4xx/5xx for the data of everyone): stop
                 fatal = isinstance(exc, smtplib.SMTPSenderRefused) or (
                     isinstance(exc, smtplib.SMTPDataError) and code in (421, 451, 452, 554))

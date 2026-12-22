@@ -272,10 +272,11 @@ def mail_connect(ctx: Context, _: Empty) -> MailSettingsOut:
     password = secrets.token_urlsafe(30)
     login = f"{ms.API_LOCAL}@{domain}"
     try:
-        client = ms.client_for(cfg)
+        client = ms.recovery_client(cfg)
         remote = stalwart.read(client, domain)
         if remote.domain is None:
             raise CommandError("mail_sync_first", 409)
+        users = [str(k) for k, on in (client.singleton("Authentication").get("defaultUserRoleIds") or {}).items() if on]
         roles = [r for r in client.all("Role") if str(r.get("description", "")).startswith(stalwart.MARKER)]
         perms = stalwart.jset(stalwart.API_PERMISSIONS)
         if roles:
@@ -284,7 +285,7 @@ def mail_connect(ctx: Context, _: Empty) -> MailSettingsOut:
         else:
             role_id = client.create("Role", {"description": f"{stalwart.MARKER} Vereinsheim API",
                                              "enabledPermissions": perms, "disabledPermissions": {}, "roleIds": {}})
-        fields = {"roles": {"@type": "Custom", "roleIds": stalwart.jset([role_id])},
+        fields = {"roles": {"@type": "Custom", "roleIds": stalwart.jset({role_id, *users})},
                   "credentials": stalwart.jlist([{"@type": "Password", "secret": password}]),
                   "description": f"{stalwart.MARKER} Vereinsheim api", "permissions": {"@type": "Inherit"}}
         have = remote.accounts.get(ms.API_LOCAL)
@@ -967,7 +968,7 @@ class PasswordPage(Out):
 
 
 class PasswordSet(links.TokenIn):
-    password: Password
+    password: Annotated[Password, Field(max_length=stalwart.MAX_PASSWORD)]
 
 
 MIN_MAILBOX_PASSWORD = 12

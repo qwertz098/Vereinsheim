@@ -38,7 +38,11 @@ services:
     cpu_shares: 4096
     cpus: ${VH_APP_CPUS:-2}
     mem_limit: ${VH_APP_MEM:-512m}
-    networks: [edge]
+    networks:
+      edge:
+        # Caddy's name for the app, on this network only: with a second common network (compose.mail.yaml) "app" could
+        # also mean the address there, and Caddy would not be recognised by its fixed address.
+        aliases: [app-edge]
     # Health check: in the image (Dockerfile HEALTHCHECK).
 
   caddy:
@@ -75,6 +79,9 @@ networks:
     ipam:
       config:
         - subnet: ${VH_EDGE_NET:-172.31.250}.0/24
+          # automatic addresses only from the upper half: else the app, which starts first, takes Caddy's .2
+          ip_range: ${VH_EDGE_NET:-172.31.250}.128/25
+          gateway: ${VH_EDGE_NET:-172.31.250}.1
 
 volumes:
   data:

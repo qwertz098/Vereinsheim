@@ -1432,6 +1432,7 @@ MEMBER_FACING_CODES = frozenset({
     # what the coach's part of the halls can answer (facilities/coach.py)
     "fac_not_own_group", "fac_request_window", "fac_too_many_requests", "fac_not_requested", "fac_no_days",
     "fac_bad_days", "fac_too_long", "fac_repeat_needs_end", "fac_bad_times",
+    "mail_password_weak",
 })
 
 
