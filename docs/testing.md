@@ -1395,7 +1395,7 @@ and random steps, Fable read and measured it.
 | F14 Two that began in the same second | `test_two_that_began_in_the_same_second` |
 | F15 A state that arrived while somebody chose was thrown away unseen | `test_a_state_that_came_later_is_not_thrown_away_unseen` |
 | F16 A later format looked like one that is still coming | `test_a_state_in_a_later_format_asks_for_the_update` |
-| F17 Applications with bank details lay readable in the folder | `test_what_members_handed_in_is_never_readable`, `test_privacy.py` |
+| F17 Applications with bank details lay readable in the folder (kept so by Kristian's choice; the app and the privacy notice say it) | `test_what_members_handed_in_is_readable_unless_switched_off`, `test_privacy.py` |
 | F18 A lost list flipped the switch; a start that failed left files | `test_a_lost_list_changes_nothing_of_the_choice`, `test_a_start_that_failed_leaves_nothing` |
 | F19, S2 Documents of the version that does not count, renamed and doubled ones stayed readable | `test_documents_of_the_version_that_does_not_count_leave_the_folder`, `test_copies_of_documents_go_and_other_files_stay`, `test_a_copy_goes_when_everything_is_encrypted` |
 | F20 Two computers pushed to one backup repository | `test_only_the_computer_that_works_pushes_backups` |

@@ -66,10 +66,10 @@ Several computers can work with the same club through a folder they all reach: i
 
 | Where | What it is |
 |---|---|
-| `2026/Petty cash`, `2026/Assemblies`, `2026/Donations` … | receipts, minutes and donation receipts as normal files, named by day and content |
+| `2026/Petty cash`, `2026/Assemblies`, `2026/Donations`, `2026/Members`, `2026/Coaches`, `2026/Qualifications` | receipts, minutes, donation receipts, applications, cancellations, declarations and proofs as normal files, named by day and content |
 | `Vereinsheim-Stand` | the encrypted data and all other documents, also encrypted; do not change anything here. The names of the computers and when they worked can be read. |
 
-The documents are for reading. Vereinsheim keeps its own copy of each: a file changed or deleted in the folder is put back within an hour while somebody works, and what was written into it is lost. A document deleted in Vereinsheim also goes from the folder, together with copies of it in the folders of the years. Other files you put there stay. **Whoever can open the folder can read them**, so share it only with those who may see them. *Documents readable in the folder* switches that off; then everything is encrypted. The member data, applications, cancellations, declarations, scans of qualifications, SEPA files, bank statements and the pictures of the website always are: they hold bank details and signatures. You open them in Vereinsheim.
+The documents are for reading. Vereinsheim keeps its own copy of each: a file changed or deleted in the folder is put back within an hour while somebody works, and what was written into it is lost. A document deleted in Vereinsheim also goes from the folder, together with copies of it in the folders of the years. Other files you put there stay. **Whoever can open the folder can read them**, so share it only with those who may see them. *Documents readable in the folder* switches that off; then everything is encrypted. Applications, cancellations and declarations also hold bank details and signatures. The member data itself, SEPA files, bank statements and the pictures of the website are always encrypted. You open them in Vereinsheim.
 
 - **Privacy:** a cloud service becomes a processor of the club. Conclude its data processing agreement and enter it under *Settings › Privacy notice*. What was deleted stays in its recycle bin and version history for a while; set there how long.
 - **The folder is no backup.** It follows every mistake. Keep the backups on: the computer that works makes them.

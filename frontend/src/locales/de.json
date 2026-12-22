@@ -4875,7 +4875,7 @@
     "computerHint": "Die anderen sehen ihn, während du arbeitest.",
     "key": "Sicherungsschlüssel",
     "readable": "Dokumente lesbar im Ordner ablegen",
-    "readableOn": "Belege, Protokolle und Spendenbestätigungen liegen nach Jahren sortiert als normale Dateien im Ordner. Wer den Ordner öffnen kann, kann sie lesen. Mitgliederdaten, Anträge, Nachweise, SEPA-Dateien und Kontoauszüge sind immer verschlüsselt.",
+    "readableOn": "Belege, Protokolle, Spendenbestätigungen, Anträge, Kündigungen, Erklärungen und Nachweise liegen nach Jahren sortiert als normale Dateien im Ordner. Wer den Ordner öffnen kann, kann sie lesen, auch Bankverbindungen und Unterschriften darin. Die Mitgliederdaten selbst, SEPA-Dateien und Kontoauszüge sind immer verschlüsselt.",
     "readableOff": "Alles im Ordner ist verschlüsselt. Dokumente lassen sich nur in Vereinsheim öffnen.",
     "take": "Jetzt hier arbeiten",
     "takeAnyway": "Trotzdem hier arbeiten",

@@ -31,9 +31,9 @@ log = logging.getLogger("vereinsheim.shared")
 
 SEALED_FOLDER = f"{folder.STATES}/documents"
 # What a file belongs to (StoredFile.owner before the colon). Every kind is in one of the two sets (a test asks).
-READABLE = {"pc_entry", "asm_meeting", "don_receipt"}
-SEALED = {"member", "cp_declaration", "qual_record", "fee_run", "cp_run", "payment_import", "hp_photo", "hp_event",
-          "tr_exercise"}
+# What members and coaches handed in is readable too: the club chose that (decisions 2026-12-22).
+READABLE = {"pc_entry", "asm_meeting", "don_receipt", "member", "cp_declaration", "qual_record"}
+SEALED = {"fee_run", "cp_run", "payment_import", "hp_photo", "hp_event", "tr_exercise"}
 GIVE_UP = 10  # so many files that cannot be written in one go: the rest waits for the next look
 KEEP_SUMS = 5000  # checksums of deleted documents that are remembered
 
@@ -41,13 +41,26 @@ _NAMES = {
     "pc_entry": {"de": "Barkasse", "en": "Petty cash"},
     "asm_meeting": {"de": "Versammlungen", "en": "Assemblies"},
     "don_receipt": {"de": "Spenden", "en": "Donations"},
+    "member": {"de": "Mitglieder", "en": "Members"},
+    "cp_declaration": {"de": "Übungsleiter", "en": "Coaches"},
+    "qual_record": {"de": "Qualifikationen", "en": "Qualifications"},
     "receipt": {"de": "Beleg", "en": "Receipt"},
+    "application": {"de": "Aufnahmeantrag", "en": "Application"},
+    "cancellation": {"de": "Kündigung", "en": "Cancellation"},
+    "withdrawal": {"de": "Rücktritt", "en": "Withdrawal"},
+    "declaration": {"de": "Erklärung", "en": "Declaration"},
 }
 # day and words of a file's name, per kind; `f` is the row of stored_file, `:id` what it belongs to
 _WORDS = {
     "pc_entry": "SELECT day, 'receipt', label, text FROM pc_entry WHERE id = :id",
     "asm_meeting": "SELECT day, title, :stem FROM asm_meeting WHERE id = :id",
     "don_receipt": "SELECT issued_on, :stem, donor_name FROM don_receipt WHERE id = :id",
+    "member": "SELECT substr(d.created_at, 1, 10), d.kind, m.first_name, m.last_name FROM member_document d "
+              "JOIN member m ON m.id = d.member_id WHERE d.file_id = :file",
+    "cp_declaration": "SELECT d.declared_on, 'declaration', d.year, m.first_name, m.last_name FROM cp_declaration d "
+                      "LEFT JOIN member m ON m.id = d.member_id WHERE d.id = :id",
+    "qual_record": "SELECT q.obtained_on, t.name, m.first_name, m.last_name FROM qual_record q "
+                   "JOIN qual_type t ON t.id = q.type_id JOIN member m ON m.id = q.member_id WHERE q.id = :id",
 }
 
 
