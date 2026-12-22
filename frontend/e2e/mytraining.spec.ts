@@ -1,8 +1,6 @@
 // Training, results and the Sports Badge in a real browser: a parent says on the phone that the child cannot come and
 // the coach sees it; the coach opens the plan; the results show as a line; the coach enters a result for the badge and
 // the parent sees what is missing. Long names, both widths.
-import type { Page } from "@playwright/test";
-
 import { DESKTOP, expect, expectNoOverflow, PHONE, test, watch } from "./fixtures";
 
 const LONG = "Wolfeschlegelsteinhausenbergerdorffvoralternwarengewissenhaft";
@@ -103,7 +101,7 @@ test("a parent, a coach and the board share trainings, results and the Sports Ba
     await expectNoOverflow(admin, `the board's Sports Badge at ${size.width}`);
   }
   await admin.locator(".editor .row", { hasText: "25 m" }).getByRole("button", { name: "Delete" }).click();
-  await admin.getByRole("button", { name: "Delete" }).first().click();
+  await admin.getByText("Delete this proof of swimming?").locator("..").getByRole("button", { name: "Delete" }).click();
   await expect(admin.getByText(/25 m · counts until/)).toHaveCount(0);
   expect(problems).toEqual([]);
   await home.close();
