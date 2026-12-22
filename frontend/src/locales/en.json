@@ -1,6 +1,5 @@
 {
   "common": {
-    "shownAs": "Shown as: {0}",
     "language": "Language",
     "save": "Save",
     "saved": "Saved.",
@@ -3153,7 +3152,7 @@
     "deleteDiscipline": "Delete discipline",
     "settingsTitle": "Competitions",
     "levelsLabel": "Levels (one per line)",
-    "listsHint": "The shipped entries (league, tournament …) are shown in each reader's language; your own names as written.",
+    "listsHint": "The shipped entries are shown in each reader's language; your own names as written.",
     "seasonStart": "A season begins in",
     "ageClasses": "Age classes",
     "ageBasis": "Age counted as",
