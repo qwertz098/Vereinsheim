@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import type { Page } from "@playwright/test";
 
-import { DESKTOP, expect, expectNoOverflow, PHONE, test, watch } from "./fixtures";
+import { DESKTOP, expect, expectNoOverflow, PHONE, sign, test, watch } from "./fixtures";
 
 const LONG = "Wolfeschlegelsteinhausenbergerdorffvoralternwarengewissenhaft";
 
@@ -23,11 +23,23 @@ test("the confirmation of a membership: PDF, e-mail, and in the members' area", 
   await admin.goto(`/admin/members/${m.id}`);
   await expect(admin.getByRole("heading", { name: "Confirmation of membership" })).toBeVisible();
   await fetchPdf(admin);
+  // signed on screen: nothing goes out before somebody has signed
+  await admin.getByRole("button", { name: "Sign here" }).click();
+  await expect(admin.getByRole("button", { name: "Download as PDF" })).toBeDisabled();
+  await sign(admin);
+  await admin.getByLabel("Name under the signature").fill("Vera Vorstand");
+  await fetchPdf(admin);
   await expect(admin.getByRole("button", { name: /^Send by e-mail to/ })).toHaveCount(0); // no mail server
   await api("PATCH", "/messages/settings", { smtp_host: "localhost", smtp_port: 1, smtp_security: "none", sender_address: "club@example.org" });
   await admin.setViewportSize(PHONE);
   await admin.reload();
   const send = admin.getByRole("button", { name: /^Send by e-mail to/ });
+  await admin.getByRole("button", { name: "Sign here" }).click();
+  await expect(send).toBeDisabled();
+  await sign(admin);
+  await admin.getByLabel("Name under the signature").fill("Vera Vorstand");
+  await expectNoOverflow(admin, "signing on the phone");
+  await admin.screenshot({ path: "/tmp/sign.png" });
   await send.click();
   await expect(admin.getByText("The confirmation is now on its way to")).toBeVisible();
   await expect(send).toBeDisabled(); // not twice by a second click

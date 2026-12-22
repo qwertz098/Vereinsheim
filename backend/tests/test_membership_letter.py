@@ -6,12 +6,13 @@ from datetime import timedelta
 
 import pytest
 from pypdf import PdfReader
-from sqlalchemy import select
+from sqlalchemy import select, update
 
-from app import db, outbox, worker
+from app import db, messages, outbox, worker
 from app.dates import shown, today
-from app.models import AuditLog, StoredFile
+from app.models import AuditLog, Message, MessageRecipient, MessageSignature, StoredFile
 
+from .conftest import delete_member
 from .test_memberarea import API, MY, Club, FakeSmtp, born, browser, code, ok, quiet  # noqa: F401 - quiet: a fixture
 from .test_registry import account
 
@@ -186,6 +187,101 @@ def test_sent_again_from_the_log_after_the_member_left(admin, monkeypatch):
     message_id = ok(admin.get(f"{API}/messages"))["items"][0]["id"]
     ok(admin.post(f"{API}/messages/{message_id}/resume", json={}))
     assert sent() == []
+
+
+# --- signed on screen ------------------------------------------------------------------------------------------------
+
+SIGNED = {"signature": {"strokes": [[[0.1, 0.5], [0.5, 0.2], [0.9, 0.7]]], "ratio": 3}, "signed_by": "Vera Vorstand"}
+TYPED = {"signature": {"typed": "Vera Vorstand", "typed_confirmed": True}, "signed_by": "Vera Vorstand"}
+
+
+def kept() -> list[str]:
+    with db.session() as s:
+        return list(s.scalars(select(MessageSignature.signature_enc)))
+
+
+def test_signed_on_screen_as_pdf(admin):
+    m = add(admin)
+    pdf = text(admin.post(f"{API}/members/{m}/proof", json=SIGNED))
+    assert f"Vera Vorstand · {shown(today().isoformat(), 'de')}" in pdf
+    assert "Ort, Datum" not in pdf and "Maschinell" not in pdf
+    assert "Vera Vorstand" in text(admin.post(f"{API}/members/{m}/proof", json=TYPED))
+    for bad in ({}, {**SIGNED, "signed_by": ""}, {**SIGNED, "signature": {"strokes": [[[0.1, 0.1]]]}}):
+        assert admin.post(f"{API}/members/{m}/proof", json=bad).status_code == 422
+    office = account(admin, "p-money", ["treasurer"])
+    assert office.post(f"{API}/members/{m}/proof", json=SIGNED).status_code == 403
+    with db.session() as s:
+        assert s.scalars(select(AuditLog.target).where(
+            AuditLog.command == "member_proof_signed")).all()[:2] == [str(m)] * 2
+
+
+def test_signed_by_mail_and_the_signature_gone_once_sent(admin):
+    mail_on(admin)
+    m = add(admin, email="jo@example.org")
+    assert code(admin.post(f"{API}/members/{m}/proof/mail", json={"signature": SIGNED["signature"]})) \
+        == "signer_required"
+    ok(admin.post(f"{API}/members/{m}/proof/mail", json=SIGNED))
+    ((_, _, _, pdf),) = sent()
+    assert "Vera Vorstand" in pdf and "ohne Unterschrift" not in pdf
+    assert kept() == []
+    # the next one without a signature does not take over the last one's
+    ok(admin.post(f"{API}/members/{m}/proof/mail"))
+    assert "ohne Unterschrift gültig" in sent()[1][3] and "Vera" not in sent()[1][3]
+
+
+def test_a_signature_waits_encrypted_for_the_mail_server(admin, monkeypatch):
+    mail_on(admin)
+    m = add(admin, email="jo@example.org")
+
+    def down(cfg, password):
+        raise OSError("down")
+
+    monkeypatch.setattr(outbox, "smtp_connect", down)
+    ok(admin.post(f"{API}/members/{m}/proof/mail", json=SIGNED))
+    assert worker.wait(10)
+    (secret,) = kept()
+    assert secret and "Vera" not in secret and "0.5" not in secret
+    monkeypatch.setattr(outbox, "smtp_connect", FakeSmtp)
+    message_id = ok(admin.get(f"{API}/messages"))["items"][0]["id"]
+    ok(admin.post(f"{API}/messages/{message_id}/resume", json={}))
+    assert "Vera Vorstand" in sent()[0][3] and kept() == []
+
+
+def test_a_signature_left_by_a_crash_is_not_taken_for_the_next(admin, monkeypatch):
+    """A row still "sending" from before a stop keeps its signature; the next e-mail has none of its own."""
+    mail_on(admin)
+    m = add(admin, email="jo@example.org")
+    monkeypatch.setattr(outbox, "smtp_connect", lambda cfg, password: (_ for _ in ()).throw(OSError("down")))
+    ok(admin.post(f"{API}/members/{m}/proof/mail", json=SIGNED))
+    assert worker.wait(10)
+    with db.session(write=True) as s:
+        s.execute(update(MessageRecipient).values(status="sending"))
+    monkeypatch.setattr(outbox, "smtp_connect", FakeSmtp)
+    ok(admin.post(f"{API}/members/{m}/proof/mail"))
+    assert "Vera" not in sent()[0][3]
+
+
+def test_a_waiting_signature_goes_with_the_member_and_with_the_log(admin, monkeypatch):
+    mail_on(admin)
+
+    def down(cfg, password):
+        raise OSError("down")
+
+    monkeypatch.setattr(outbox, "smtp_connect", down)
+    gone, logged, old = (add(admin, last_name=n, email=f"{n}@example.org") for n in ("Ab", "Bc", "Cd"))
+    for m in (gone, logged, old):
+        ok(admin.post(f"{API}/members/{m}/proof/mail", json=SIGNED))
+        assert worker.wait(10)
+    assert len(kept()) == 3
+    delete_member(admin, gone)
+    assert len(kept()) == 2
+    message_id = next(x["id"] for x in ok(admin.get(f"{API}/messages"))["items"] if x["audience_names"] == ["Jo Bc"])
+    ok(admin.delete(f"{API}/messages/{message_id}"))
+    assert len(kept()) == 1
+    with db.session(write=True) as s:
+        s.execute(update(Message).values(created_at="2020-01-01T00:00:00+00:00"))
+    messages.clear_old_texts()
+    assert kept() == []
 
 
 # --- in the members' area --------------------------------------------------------------------------------------------

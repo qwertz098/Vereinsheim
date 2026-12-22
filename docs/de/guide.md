@@ -79,11 +79,11 @@ Ein Grund wird nicht gespeichert. Wer austritt und wieder eintritt, beginnt ohne
 
 Für das Bonusprogramm der Krankenkasse, den Arbeitgeber oder einen anderen Verein: das Mitglied öffnen, im Kasten *Mitgliedschaft* steht *Mitgliedschaftsbestätigung*. Darin steht, wer seit wann Mitglied ist, frühere Mitgliedschaften und die Bereiche, außerdem, ob die Mitgliedschaft gerade ruht oder an einem schon bekannten Tag endet. Beiträge, Gruppen und Notizen stehen nicht darin. Bei früheren Mitgliedern steht, von wann bis wann sie es waren.
 
-- **Als PDF herunterladen:** auf dem Briefkopf des Vereins, in der Sprache des Mitglieds, mit Platz für Ort, Datum und Unterschrift.
-- **Per E-Mail schicken:** dieselbe Bestätigung als Anhang, gültig ohne Unterschrift, an das Mitglied, bei Minderjährigen an eine erziehungsberechtigte Person. Den Knopf gibt es mit dem Modul *Nachrichten*, eingerichtetem Mailserver und einer Adresse, für heutige Mitglieder. Den Text änderst du unter *Einstellungen › Texte*; unter *Gesendet* steht, wer eine bekommen hat.
+- **Als PDF herunterladen:** auf dem Briefkopf des Vereins, in der Sprache des Mitglieds. *Hier unterschreiben* unterschreibt sie am Bildschirm mit Maus, Finger oder Stift, darunter stehen dein Name und das heutige Datum; ohne das bleibt Platz für die Unterschrift auf Papier.
+- **Per E-Mail schicken:** dieselbe Bestätigung als Anhang, am Bildschirm unterschrieben oder mit dem Vermerk, dass sie ohne Unterschrift gilt, an das Mitglied, bei Minderjährigen an eine erziehungsberechtigte Person. Den Knopf gibt es mit dem Modul *Nachrichten*, eingerichtetem Mailserver und einer Adresse, für heutige Mitglieder. Den Text änderst du unter *Einstellungen › Texte*; unter *Gesendet* steht, wer eine bekommen hat.
 - **Mitglieder selbst:** im [Mitgliederbereich](#mitgliederbereich) unter *Meine Daten*, auch für ihre Kinder unter 18. Abschalten lässt es sich unter *Mitgliederbereich › Einstellungen*.
 
-Jede entsteht neu aus den heutigen Daten und wird nicht aufbewahrt; im Änderungsprotokoll steht, wer für wen eine erstellt hat.
+Jede entsteht neu aus den heutigen Daten und wird nicht aufbewahrt, auch die Unterschrift nicht (bei einer E-Mail nur, bis sie verschickt ist); im Änderungsprotokoll steht, wer für wen eine erstellt hat.
 
 ### Das Archiv
 

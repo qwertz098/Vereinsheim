@@ -55,6 +55,7 @@ from .models import (
     MemberGroup,
     Message,
     MessageRecipient,
+    MessageSignature,
     PersonalLink,
     SportGroup,
     utcnow,
@@ -632,6 +633,7 @@ def forget_member(s: Session, member_id: int) -> None:
     for r in rows:
         if keys & set(json.loads(r.people or "[]")) or r.member_id == member_id or r.contact_id in contact_ids:
             r.name, r.about, r.address = "", "", ""
+            s.execute(delete(MessageSignature).where(MessageSignature.recipient_id == r.id))
             touched.add(r.message_id)
     # chosen by id (the name may have changed since): their place in the names goes, whatever it said
     chosen = s.scalars(select(Message).where(Message.audience_kind == "members",
@@ -1336,6 +1338,8 @@ def clear_old_texts() -> None:
             return
         s.execute(update(Message).where(Message.id.in_(old)).values(body="", body_cleared_at=now))
         s.execute(update(MessageRecipient).where(MessageRecipient.message_id.in_(old)).values(address="", error=""))
+        s.execute(delete(MessageSignature).where(MessageSignature.recipient_id.in_(
+            select(MessageRecipient.id).where(MessageRecipient.message_id.in_(old)))))
         s.execute(update(MessageRecipient).where(  # nothing left to send by hand
             MessageRecipient.message_id.in_(old), MessageRecipient.status.in_(("open", "opened"))).values(
             status="skipped", error="text_gone"))

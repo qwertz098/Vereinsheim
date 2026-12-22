@@ -79,11 +79,11 @@ No reason is stored. Who leaves and joins again starts without a rest: an open o
 
 For a health insurer's bonus programme, an employer or another club: open the member, *Confirmation of membership* in the card *Membership*. It says who is a member since when, earlier memberships and the departments, and also when the membership rests now or ends on a day already known. Fees, groups and notes are not in it. For former members it says from when to when they were one.
 
-- **Download as PDF:** on the club's letterhead, in the member's language, with room for place, date and signature.
-- **Send by e-mail:** the same as an attachment, valid without a signature, to the member or for a minor to a guardian. The button is there with the module *Messages*, a mail server and an address, for today's members. Change the text under *Settings › Texts*; *Sent* lists who got one.
+- **Download as PDF:** on the club's letterhead, in the member's language. *Sign here* signs it on the screen with mouse, finger or pen, with your name and today's date under it; without that there is room to sign on paper.
+- **Send by e-mail:** the same as an attachment, signed on the screen or with the note that it is valid without a signature, to the member or for a minor to a guardian. The button is there with the module *Messages*, a mail server and an address, for today's members. Change the text under *Settings › Texts*; *Sent* lists who got one.
 - **Members themselves:** in the [members' area](#members-area) under *My data*, also for their children under 18. Switch it off under *Members' area › Settings*.
 
-Each one is made anew from today's data and not kept; the audit log says who made one for whom.
+Each one is made anew from today's data and not kept, nor is the signature (for an e-mail only until it is sent); the audit log says who made one for whom.
 
 ### The archive
 

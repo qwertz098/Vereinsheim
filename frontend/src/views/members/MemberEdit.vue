@@ -3,11 +3,12 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 
-import { api, ApiError, download } from "../../api";
+import { api, ApiError, download, fetchFile, saveFile } from "../../api";
 import CopyLink from "../../components/CopyLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
+import SignaturePad, { type Signature } from "../../components/SignaturePad.vue";
 import TypedConfirm from "../../components/TypedConfirm.vue";
 import MemberAccount from "../fees/MemberAccount.vue";
 import { useAction } from "../../composables";
@@ -15,7 +16,7 @@ import { formatDay, todayIso } from "../../dates";
 import { LOCALES } from "../../i18n";
 import { modules } from "../../modules";
 import { fromMinor, money, toMinor } from "../../money";
-import { can } from "../../session";
+import { can, me } from "../../session";
 import { groupOptions } from "../../structure";
 import { look, publicBase } from "../../theme";
 import type { Contact, ContactKind, Family, GroupRole, Member, Structure } from "../../types";
@@ -166,8 +167,8 @@ async function loadAround(): Promise<void> {
   if (can("members")) consentAnswers.value = (await api.get<{ items: ConsentAnswer[] }>(`/members/${route.params.id}/consents`)).items;
   if (can("members.read")) await loadDocs();
   if (can("members")) {
-    proofTo.value = await api.get<ProofTo>(`/members/${route.params.id}/proof/mail`);
     proofSent.value = false;
+    proofTo.value = await api.get<ProofTo>(`/members/${route.params.id}/proof/mail`);
   }
   await loadArchiveSettings();
   if (modules.fees && can("fees")) await loadAdmissions();
@@ -476,10 +477,19 @@ interface ProofTo {
 }
 const proofTo = ref<ProofTo | null>(null);
 const proofSent = ref(false);
-const proofPdf = () => run(() => download(`/members/${route.params.id}/proof`)).then(() => (done.value = false));
+// signed on screen: for the PDF and the e-mail alike, until the page is left (nothing of it is kept)
+const proofSign = ref<{ signature: Signature | null; signed_by: string } | null>(null);
+const proofReady = computed(() => !proofSign.value || !!(proofSign.value.signature && proofSign.value.signed_by.trim()));
+const proofBody = () => (proofSign.value ? { signature: proofSign.value.signature, signed_by: proofSign.value.signed_by.trim() } : {});
+const proofPdf = () =>
+  run(async () => {
+    const path = `/members/${route.params.id}/proof`;
+    if (proofSign.value) saveFile(await fetchFile(path, undefined, proofBody()));
+    else await download(path);
+  }).then(() => (done.value = false));
 const proofMail = () =>
   run(async () => {
-    proofTo.value = await api.post<ProofTo>(`/members/${route.params.id}/proof/mail`);
+    proofTo.value = await api.post<ProofTo>(`/members/${route.params.id}/proof/mail`, proofBody());
     proofSent.value = true;
   }).then(() => (done.value = false)); // "saved" is for saving
 
@@ -562,6 +572,7 @@ watch(
   () => route.params.id,
   (id, before) => {
     if (!id || id === before || route.name !== "member") return;
+    proofSign.value = null; // it was meant for the one before
     // just created here: the form already holds the saved member (and maybe what was typed since), so keep it
     if (before === "new" && loaded.value && String(loaded.value.id) === id) void run(loadAround);
     else void run(load);
@@ -773,9 +784,16 @@ watch(
       <template v-if="!isNew && can('members') && !readOnly && loaded && !['upcoming', 'withdrawn'].includes(loaded.status)">
         <h3>{{ t("members.proof") }}</h3>
         <p class="muted small">{{ t("members.proofHint") }}</p>
+        <div v-if="proofSign" class="stack inline-form proof-sign" @keydown.enter="($event.target as HTMLElement).tagName === 'INPUT' && $event.preventDefault()">
+          <SignaturePad v-model="proofSign.signature" :label="t('members.proofSignature')" :name="proofSign.signed_by" />
+          <label class="field"><span>{{ t("members.proofSigner") }}</span><input v-model="proofSign.signed_by" maxlength="100" /></label>
+          <p class="muted small">{{ t("members.proofSignNote") }}</p>
+        </div>
         <div class="actions">
-          <button type="button" :disabled="busy || dirty" @click="proofPdf">{{ t("members.proofDownload") }}</button>
-          <button v-if="proofTo?.email" type="button" class="proof-mail" :disabled="busy || dirty || proofSent" @click="proofMail">{{ t("members.proofMail", [proofTo.name]) }}</button>
+          <button v-if="!proofSign" type="button" @click="proofSign = { signature: null, signed_by: me?.name ?? '' }">{{ t("members.proofSign") }}</button>
+          <button v-else type="button" @click="proofSign = null">{{ t("members.proofUnsign") }}</button>
+          <button type="button" :disabled="busy || dirty || !proofReady" @click="proofPdf">{{ t("members.proofDownload") }}</button>
+          <button v-if="proofTo?.email" type="button" class="proof-mail" :disabled="busy || dirty || proofSent || !proofReady" @click="proofMail">{{ t("members.proofMail", [proofTo.name]) }}</button>
           <span v-if="dirty" class="muted">{{ t("members.saveFirst") }}</span>
         </div>
         <p v-if="proofSent && proofTo" class="cancel-mail" role="status">{{ t("members.proofSent", [proofTo.name, proofTo.email]) }}</p>
@@ -1079,6 +1097,9 @@ watch(
 
 <style scoped>
 /* a long address breaks instead of making the page wider */
+.proof-sign {
+  max-width: 480px;
+}
 .proof-mail {
   max-width: 100%;
   white-space: normal;

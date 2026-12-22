@@ -1726,7 +1726,7 @@ Looked for dead ends and for things that were possible though they should not be
 
 ## Confirmation of membership (2026-12-22)
 
-`test_membership_letter.py`: what the PDF says for current, resting, leaving, former and future members, who may make one, by e-mail to the member or a guardian, nothing sent once the person has left, and that members fetch only their own and their children's. Browser: `frontend/e2e/proof.spec.ts` (the member's page and the members' area, phone and desktop).
+`test_membership_letter.py`: what the PDF says for current, resting, leaving, former and future members, who may make one, by e-mail to the member or a guardian, nothing sent once the person has left, signed on screen as PDF and by e-mail (the signature encrypted while it waits, gone once sent), and that members fetch only their own and their children's. Browser: `frontend/e2e/proof.spec.ts` (the member's page and the members' area, phone and desktop).
 
 ## The modules' tables in a migration of their own (2026-12-22)
 

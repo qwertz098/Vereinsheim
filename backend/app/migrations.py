@@ -475,7 +475,16 @@ V2 = "".join(schema.SQL for schema in (
     training_schema, privacy_schema, donations_schema, workhours_schema, honours_schema, assembly_schema,
     facilities_schema, qualifications_schema, guides_schema, memberarea_schema, badges_schema, docslink_schema))
 
-MIGRATIONS: list[str] = [V1, V2, vpn_schema.SQL]
+# a signature drawn for one e-mail (membership_letter.py), until it is sent
+V4 = """
+CREATE TABLE message_signature (
+    id INTEGER PRIMARY KEY,
+    recipient_id INTEGER NOT NULL UNIQUE REFERENCES message_recipient(id) ON DELETE CASCADE,
+    signature_enc TEXT NOT NULL
+);
+"""
+
+MIGRATIONS: list[str] = [V1, V2, vpn_schema.SQL, V4]
 
 
 def current_version(engine: Engine) -> int:

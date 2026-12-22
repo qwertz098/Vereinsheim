@@ -513,6 +513,16 @@ class MessageRecipient(Base):
     mail_ref: Mapped[str] = mapped_column(default="")
 
 
+class MessageSignature(Base):
+    """Who signed the paper in one recipient's e-mail on screen and how (membership_letter.py), encrypted. Gone once it
+    is sent, at the latest with the address."""
+
+    __tablename__ = "message_signature"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    recipient_id: Mapped[int] = mapped_column(ForeignKey("message_recipient.id", ondelete="CASCADE"), unique=True)
+    signature_enc: Mapped[str]
+
+
 class MemberDocument(Base):
     """A signed document of a member (documents.py): application or cancellation, a PDF in the file store."""
 
