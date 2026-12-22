@@ -23,11 +23,11 @@
 ### How it works
 
 - Every step says what it is about, what is still missing and what to think of outside the app. The right form is in the step or one link away; on the other page a bar at the top leads back.
-- Many steps are **ticked by themselves**, because the app sees that they are done (a group is assigned, keys are back, the old link has ended). For the others use *Done, next*. *Not needed* skips a step, *Do later* leaves it open, *Take back* removes your own tick.
+- Many steps are **ticked by themselves**, because the app sees that they are done (a group is assigned, keys are back, the old link has ended). For the others use *Done, next*. *Not needed* skips a step, *Do later* leaves it open, *Take back* removes a tick, whoever made it.
 - The order is free: open any step in the list. If something typed in a step is not saved yet, the page asks before it goes on.
 - A procedure can be left at any time. It stays under *Under way* with everything ticked so far, and anybody with the same rights can go on with it. A step your account may not do says so and shows no details; once somebody with the right role has done it, you can tick it.
 - Steps for modules that are switched off do not appear.
-- *Finish procedure* is the last step, also when something is still open; *Open again* takes it back. Finished procedures are deleted after a year, those nobody touched for two years too. A member who is archived or deleted leaves the procedures. Deleting a procedure never undoes what was done in its steps.
+- *Finish procedure* is the last step, also when something is still open; *Open again* takes it back. Finished procedures are deleted after a year, those nobody touched for two years too. A member who is archived or deleted leaves the procedures; one that is only about this coach (new, or handing over) is deleted with them. Deleting a procedure never undoes what was done in its steps.
 
 ### First set-up
 
@@ -39,7 +39,7 @@ Choose the member, or add somebody who is not a member yet with a few details; t
 
 ### Change of coach
 
-Choose who hands over and, if known, who takes over; a successor can be added later. *Hand over groups* sets the last day of the one and the first day of the other together, for the groups you tick. Until the last day the old coach keeps the lists. Afterwards they can stay in the group as a participant or helper. The next steps cover contact persons, payment, the last hours, keys, the new and the old link, the message to the group and the talk between the two. Without a successor the groups are given up first; add the successor under *Change people* and tick the groups again. Ticking a group again also corrects its days. Once groups went to a successor the people stay as they are: start another procedure for another pair.
+Choose who hands over and, if known, who takes over; a successor can be added later. *Hand over groups* sets the last day of the one and the first day of the other together, for the groups you tick. Until the last day the old coach keeps the lists. Afterwards they can stay in the group as a participant or helper. The next steps cover contact persons, payment, the last hours, keys, the new and the old link, the message to the group and the talk between the two. Without a successor the groups are given up first; add the successor under *Change people* and tick the groups again. Ticking a group again also corrects its days (groups with different days one after another). Once groups went to a successor the people stay as they are: start another procedure for another pair.
 
 ### Change of the board
 

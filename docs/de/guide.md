@@ -23,11 +23,11 @@
 ### So funktioniert es
 
 - Jeder Schritt sagt, worum es geht, was noch fehlt und woran außerhalb der App zu denken ist. Das passende Formular steht im Schritt oder ist einen Link entfernt; auf der anderen Seite führt eine Leiste oben zurück.
-- Viele Schritte sind **von selbst abgehakt**, weil die App sieht, dass sie erledigt sind (eine Gruppe ist zugeordnet, die Schlüssel sind zurück, der alte Link gilt nicht mehr). Für die anderen gibt es *Erledigt, weiter*. *Nicht nötig* überspringt einen Schritt, *Später* lässt ihn offen, *Zurücknehmen* entfernt das eigene Häkchen.
+- Viele Schritte sind **von selbst abgehakt**, weil die App sieht, dass sie erledigt sind (eine Gruppe ist zugeordnet, die Schlüssel sind zurück, der alte Link gilt nicht mehr). Für die anderen gibt es *Erledigt, weiter*. *Nicht nötig* überspringt einen Schritt, *Später* lässt ihn offen, *Zurücknehmen* entfernt ein Häkchen, gleich von wem.
 - Die Reihenfolge ist frei: In der Liste lässt sich jeder Schritt öffnen. Ist etwas Eingetipptes noch nicht gespeichert, fragt die Seite, bevor es weitergeht.
 - Ein Ablauf lässt sich jederzeit verlassen. Er bleibt mit allen Häkchen unter *In Arbeit*, und wer dieselben Rechte hat, kann ihn weiterführen. Darf dein Konto einen Schritt nicht ausführen, steht das dort, ohne Einzelheiten; hat ihn jemand mit der passenden Rolle erledigt, kannst du ihn abhaken.
 - Schritte zu ausgeschalteten Modulen erscheinen nicht.
-- *Ablauf abschließen* ist der letzte Schritt, auch wenn noch etwas offen ist; *Wieder öffnen* nimmt das zurück. Abgeschlossene Abläufe werden nach einem Jahr gelöscht, zwei Jahre lang unberührte ebenso. Archivierte und gelöschte Mitglieder verschwinden aus den Abläufen. Das Löschen eines Ablaufs macht nie rückgängig, was in den Schritten erledigt wurde.
+- *Ablauf abschließen* ist der letzte Schritt, auch wenn noch etwas offen ist; *Wieder öffnen* nimmt das zurück. Abgeschlossene Abläufe werden nach einem Jahr gelöscht, zwei Jahre lang unberührte ebenso. Archivierte und gelöschte Mitglieder verschwinden aus den Abläufen; ein Ablauf, in dem es nur um diese Person geht (neu oder abgebend), wird mit gelöscht. Das Löschen eines Ablaufs macht nie rückgängig, was in den Schritten erledigt wurde.
 
 ### Ersteinrichtung
 
@@ -39,7 +39,7 @@ Das Mitglied wählen oder jemanden, der noch keines ist, mit wenigen Angaben anl
 
 ### Übungsleiterwechsel
 
-Wählen, wer abgibt und, wenn schon bekannt, wer übernimmt; die Nachfolge lässt sich später ergänzen. *Gruppen übergeben* setzt für die angehakten Gruppen den letzten Tag der einen und den ersten Tag der anderen Person zusammen. Bis zum letzten Tag behält die bisherige Übungsleitung die Listen. Danach kann sie als Teilnehmer oder Helfer in der Gruppe bleiben. Die weiteren Schritte: Ansprechpartner, Vergütung, die letzten Stunden, Schlüssel, neuer und alter Link, Nachricht an die Gruppe und das Gespräch zwischen beiden. Ohne Nachfolge werden die Gruppen erst einmal nur abgegeben; die Nachfolge unter *Personen ändern* ergänzen und die Gruppen noch einmal anhaken. Noch einmal anhaken berichtigt auch die Tage. Sind Gruppen bei einer Nachfolge, bleiben die Personen fest: Für ein anderes Paar einen eigenen Ablauf starten.
+Wählen, wer abgibt und, wenn schon bekannt, wer übernimmt; die Nachfolge lässt sich später ergänzen. *Gruppen übergeben* setzt für die angehakten Gruppen den letzten Tag der einen und den ersten Tag der anderen Person zusammen. Bis zum letzten Tag behält die bisherige Übungsleitung die Listen. Danach kann sie als Teilnehmer oder Helfer in der Gruppe bleiben. Die weiteren Schritte: Ansprechpartner, Vergütung, die letzten Stunden, Schlüssel, neuer und alter Link, Nachricht an die Gruppe und das Gespräch zwischen beiden. Ohne Nachfolge werden die Gruppen erst einmal nur abgegeben; die Nachfolge unter *Personen ändern* ergänzen und die Gruppen noch einmal anhaken. Noch einmal anhaken berichtigt auch die Tage (Gruppen mit verschiedenen Tagen nacheinander). Sind Gruppen bei einer Nachfolge, bleiben die Personen fest: Für ein anderes Paar einen eigenen Ablauf starten.
 
 ### Vorstandswechsel
 

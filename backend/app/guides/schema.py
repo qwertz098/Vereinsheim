@@ -3,7 +3,9 @@
 
 - `guide_run`: a procedure under way or finished. `marks`: JSON, step -> {state, by, on} for what a person ticked or
   skipped; what the data shows by itself is worked out on every read (steps.py). `groups`: JSON, group id ->
-  {first, role, last, afterwards} of the groups handed over or taken on in this run. The first set-up exists once.
+  {first, role, last, afterwards} of the groups handed over or taken on in this run, with what it did to the new
+  person's memberships (`made`: entered one; `cut`: {until} an earlier one had before), so that days can be
+  corrected. The first set-up exists once.
 - `guide_person`: the members a run is about, on the leaving or the joining side. A run is a working aid, no record:
   a member archived or deleted for good leaves it, and a run about a single coach goes with them (admin.py).
 """

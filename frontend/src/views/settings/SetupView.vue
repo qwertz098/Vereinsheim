@@ -189,7 +189,7 @@ onMounted(async () => {
       <div class="row">
         <label class="field lang">
           <span>{{ t("setup.prompt.language") }}</span>
-          <select v-model="promptLang">
+          <select v-model="promptLang" data-not-saved>
             <option value="de">Deutsch</option>
             <option value="en">English</option>
           </select>

@@ -259,7 +259,6 @@ button:disabled {
 .card > form:first-child > :is(h2, h3):first-child {
   margin-top: 0;
 }
-/* buttons of a table row or a list entry (the cell itself stays a table cell) */
 h1,
 h2,
 h3 {
@@ -282,6 +281,7 @@ h3 {
   border-radius: var(--radius);
   background: var(--panel2);
 }
+/* buttons of a table row or a list entry (the cell itself stays a table cell) */
 .row-actions {
   display: flex;
   flex-wrap: wrap;

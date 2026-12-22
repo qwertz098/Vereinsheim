@@ -1373,3 +1373,19 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Asked about input that was saved, or typed only for a test e-mail; the imprint published with gaps of the template | `guides.spec.ts` "what is saved, or typed only for a test …" |
 | The focus was lost after "Stay here" when a link had asked | `guides.spec.ts` "input not saved …" |
 | Words and dates broken apart in the accounts of the set-up | `guides.spec.ts` "every step …" (looked at in the browser) |
+
+### Second review of the guided procedures (Fable, 2026-12-22)
+
+| Finding | Test |
+|---|---|
+| "The link opens nothing any more" was said of a link that still opens payments, qualifications or shifts; the step was missing with only those modules on | `test_guides.py` `test_the_old_link_says_what_it_still_opens`, `test_the_old_link_step_is_there_with_any_module_the_link_opens` |
+| Input typed in a step was forgotten without a question after a tick or a change of the people; the back button after the question led forward; the focus was lost when a button below had asked; signing out was held up; choosing the prompt's language counted as input | `guides.spec.ts` "input not saved survives a tick …" |
+| A deleted successor could not be replaced | `test_a_successor_who_is_deleted_can_be_replaced` |
+| The proof step measured helpers by what coaches need | `test_proof_step_asks_a_helper_for_what_helpers_need` |
+| Correcting a handover showed a wrong first day, and mixed groups with different days | `guides.spec.ts` "a handover is corrected with the days …" |
+| Days changed on the member's page blocked a correction, or it did nothing | `test_days_changed_on_the_members_page_can_still_be_corrected`, `test_a_correction_keeps_a_lead_that_was_there_before` |
+| A term with its last day today was still listed as ending soon | `test_assembly.py` `test_a_term_ending_today_is_settled_and_neither_overdue_nor_ending_soon` |
+| Afterwards nothing after "participant" was not tested | `test_days_of_a_handover_are_corrected_in_the_run` |
+| "Afterwards helper" took over the end of a planned time; a participant's own end was lost by a correction | `test_afterwards_does_not_take_over_the_end_of_a_planned_time`, `test_a_correction_gives_an_earlier_time_only_the_end_it_had` |
+| A finished run with its last day ahead let a second one hand over the same group | `test_a_finished_run_with_its_last_day_ahead_keeps_the_group` |
+| A helper's groups were shown like a coach's | `test_leads_of_a_helper_say_so` |

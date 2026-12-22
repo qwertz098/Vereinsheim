@@ -260,7 +260,7 @@ function recordLabel(r: QualRecord): string {
           </div>
         </form>
         <div v-if="!data.archived" class="stack tight">
-          <label class="check"><input v-model="volunteer" type="checkbox" /> {{ t("qualifications.volunteer") }}</label>
+          <label class="check"><input v-model="volunteer" type="checkbox" data-not-saved /> {{ t("qualifications.volunteer") }}</label>
           <div class="actions">
             <button type="button" :disabled="busy" @click="letter">{{ t("qualifications.letter") }}</button>
             <span v-if="data.proof.invited_on" class="muted small">{{ t("qualifications.invitedOn", [day(data.proof.invited_on)]) }}</span>

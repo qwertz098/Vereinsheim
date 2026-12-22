@@ -53,8 +53,15 @@ const choices = computed<Choice[]>(() => {
 });
 const picked = reactive<Record<number, Role>>({});
 const chosen = computed(() => choices.value.filter((c) => picked[c.group_id]).map((c) => ({ group_id: c.group_id, role: picked[c.group_id] as Role })));
+/** The days a group was given with in this run, "" if it was not yet. */
+const daysOf = (id: number) => {
+  const g = given.value.get(id);
+  return g ? [g.last_day, g.first_day, g.afterwards].join() : "";
+};
 function toggle(id: number, on: boolean): void {
   const before = given.value.get(id);
+  // the form has one set of days: groups with other ones are done one after another
+  if (on) for (const other of Object.keys(picked).map(Number)) if (daysOf(other) !== daysOf(id)) delete picked[other];
   if (on) picked[id] = before?.role ?? props.guide.leads.find((g) => g.group_id === id)?.role ?? "coach";
   else delete picked[id];
   if (!on || !before) return;
@@ -74,9 +81,10 @@ const leftOn = computed(() => leaving.value?.left_on ?? "");
 const lastDay = leftOn.value && leftOn.value < todayIso() ? leftOn.value : todayIso();
 const form = reactive({ last_day: lastDay, first_day: change.value ? dayAfter(lastDay) : todayIso(), afterwards: "none", contact: true });
 // the one begins the day after the other ends, until somebody chooses another day
+// (at once, so that toggle() can set both)
 watch(() => form.last_day, (day, before) => {
   if (day && form.first_day === dayAfter(before)) form.first_day = dayAfter(day);
-});
+}, { flush: "sync" });
 // whoever leaves the club on that day is nothing in the group afterwards
 const stays = computed(() => !leftOn.value || form.last_day < leftOn.value);
 watch(stays, (on) => {
@@ -104,7 +112,7 @@ async function send(checked = false): Promise<void> {
   const body = {
     groups: chosen.value,
     ...(joining.value ? { first_day: form.first_day, contact: form.contact } : {}),
-    ...(leaving.value ? { last_day: form.last_day, afterwards: form.afterwards } : {}),
+    ...(leaving.value ? { last_day: form.last_day, afterwards: stays.value ? form.afterwards : "none" } : {}),
   };
   if ((await run(() => api.post(`/guides/${props.guide.id}/groups`, body))) === undefined) return;
   for (const g of chosen.value) delete picked[g.group_id];

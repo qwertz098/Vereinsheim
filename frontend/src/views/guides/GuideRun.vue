@@ -60,8 +60,10 @@ const load = async () => {
 let again: ReturnType<typeof setTimeout> | undefined;
 const stop = whenChanged((path) => {
   if (/\/(preview|lead-check|test|invite)$/.test(path)) return; // only looked at, nothing saved
-  // only the form somebody just worked in was saved; what is typed in another one of the step is not
-  for (const el of dirty) if (!el.isConnected || !last || el.contains(last) || last.contains(el)) dirty.delete(el);
+  // only the form somebody just worked in was saved; what is typed in another one of the step is not. The page's own
+  // changes (a tick, the people) and a backup save nothing that is typed
+  if (last && path !== "/backup/run" && !/^\/guides\/\d+(\/steps\/.*|\/people)?$/.test(path))
+    for (const el of dirty) if (!el.isConnected || el.contains(last) || last.contains(el)) dirty.delete(el);
   clearTimeout(again);
   again = setTimeout(() => void run(load), 150);
 });
@@ -73,9 +75,17 @@ onBeforeUnmount(() => {
 // --- going on ---
 // typed into a tool and not saved: asked about before the step is left
 const dirty = new Set<Element>(); // the forms with it
-let last: Element | null = null; // the form last worked in
+let last: Element | null = null; // the form last worked in, null outside the step's tools
 const formOf = (el: Element) => el.closest("form") ?? el.closest(".card") ?? el;
-const touched = (event: Event) => (last = formOf(event.target as Element));
+const tools = useTemplateRef<HTMLElement>("tools");
+function touched(event: Event): void {
+  const el = event.target;
+  last = el instanceof Element && tools.value?.contains(el) ? formOf(el) : null;
+}
+for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, touched, true);
+onBeforeUnmount(() => {
+  for (const type of ["pointerdown", "keydown"]) window.removeEventListener(type, touched, true);
+});
 const asking = shallowRef<(() => unknown) | null>(null); // what goes on once they agree
 let sure = false;
 function typed(event: Event): void {
@@ -91,11 +101,23 @@ function unsaved(): boolean {
 const warn = (event: BeforeUnloadEvent) => unsaved() && event.preventDefault();
 window.addEventListener("beforeunload", warn);
 onBeforeUnmount(() => window.removeEventListener("beforeunload", warn));
-function guard(to: { fullPath: string }): boolean {
-  if (sure || !unsaved()) return true;
-  asking.value = () => router.push(to.fullPath);
+let moved = 0; // the browser's back or forward button: how far
+onBeforeUnmount(router.options.history.listen((_to, _from, info) => void (moved = info.delta)));
+function guard(to: { fullPath: string; name?: unknown }): boolean {
+  const by = moved;
+  moved = 0;
+  if (sure || !unsaved() || to.name === "login") return true; // signed out: nothing can be saved any more
+  asking.value = by ? () => goBy(by) : () => router.push(to.fullPath);
   return false;
 }
+const goBy = (by: number) =>
+  new Promise<void>((resolve) => {
+    const off = router.afterEach(() => {
+      off();
+      resolve();
+    });
+    router.go(by);
+  });
 onBeforeRouteLeave((to) => {
   if (!guard(to)) return false;
   // on another page the administration shows the way back
@@ -221,7 +243,7 @@ watch(() => route.params.id, () => route.name === "guide" && void run(load));
               <RouterLink v-for="l in links" :key="l.text" class="button" :to="l.to">{{ t(l.text) }}</RouterLink>
             </div>
           </section>
-          <div v-if="usable && here?.tools" :key="`${guide.id}-${step.key}`" class="stack tools" @input="typed" @pointerdown.capture="touched" @keydown.capture="touched">
+          <div v-if="usable && here?.tools" :key="`${guide.id}-${step.key}`" ref="tools" class="stack tools" @input="typed">
             <component :is="tool.component" v-for="(tool, i) in here.tools" :key="i" v-bind="tool.props?.(guide)" />
           </div>
         </template>
@@ -238,7 +260,8 @@ watch(() => route.params.id, () => route.name === "guide" && void run(load));
         </section>
 
         <ConfirmBox v-if="asking" :text="t('guides.unsaved')" :yes="t('guides.goOnAnyway')" :no="t('guides.stay')" @yes="leaveAnyway" @no="asking = null" />
-        <div v-else class="actions bar">
+        <!-- kept, so that the focus can go back to what asked; no v-show: that would show it only after the focus moved -->
+        <div class="actions bar" :style="asking ? { display: 'none' } : undefined">
           <RouterLink v-if="before" class="button" :to="at(before)">{{ t("guides.back") }}</RouterLink>
           <span class="spacer" />
           <template v-if="step && !guide.finished_on">

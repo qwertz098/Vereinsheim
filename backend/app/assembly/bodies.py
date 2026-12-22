@@ -146,8 +146,9 @@ def body_out(s: Session, b: AsmBody) -> BodyOut:
 def expiring(s: Session) -> list[TermOut]:
     day = today()
     remind = (day + timedelta(days=core.load_settings(s).remind_days)).isoformat()
-    terms = list(s.scalars(select(AsmTerm).where(core.term_current(day.isoformat()), AsmTerm.end_on.is_not(None),
-                                                 AsmTerm.end_on <= remind).order_by(AsmTerm.end_on, AsmTerm.id)))
+    terms = list(s.scalars(select(AsmTerm).where(
+        core.term_current(day.isoformat()), AsmTerm.ended_on.is_(None), AsmTerm.end_on.is_not(None),
+        AsmTerm.end_on <= remind).order_by(AsmTerm.end_on, AsmTerm.id)))
     # each successor already chosen (a future term of the same office) settles one, the one that ends first
     later = {office: int(n) for office, n in s.execute(select(AsmTerm.office_id, func.count()).where(
         AsmTerm.start_on > day.isoformat()).group_by(AsmTerm.office_id))}

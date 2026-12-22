@@ -5089,7 +5089,7 @@
         },
         "old_link": {
           "title": "Alter Link",
-          "text": "Der Link der abgebenden Person öffnet nichts mehr, sobald sie keine Gruppe mehr leitet. Soll er sofort enden, hier sperren; auch das Schreiben für die Website entziehen."
+          "text": "Der Link der abgebenden Person öffnet keine Gruppen mehr, sobald sie keine mehr leitet; Eigenes (etwa Abrechnungen) bleibt einsehbar. Soll er sofort enden, hier sperren; auch das Schreiben für die Website entziehen."
         },
         "inform": {
           "title": "Gruppe informieren",

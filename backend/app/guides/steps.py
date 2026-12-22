@@ -168,6 +168,8 @@ def _leads_text(c: Case, m: Member, none: str = "is_leads_none") -> str:
     day = today().isoformat()
     names = []
     for row, name in lead_rows(c.s, m.id, day):
+        if row.role == "helper":
+            name = c.say("is_helper", name)
         if row.since > day:
             names.append(c.say("is_from", name, c.day(row.since)))
         else:
@@ -191,23 +193,26 @@ def _proof(c: Case) -> Fact:
         return Fact()
     m, day = c.joining[0], today()
     cfg = core.load_settings(c.s)
-    if cfg.coach_needs == "none":
-        return Fact(True, c.say("is_proof_off"))
-    certs = core.certificates_of(c.s, [m.id]).get(m.id, [])
-    if core.proof(cfg, certs, cfg.coach_needs, day).state in ("valid", "due"):
-        return Fact(True, c.say("is_proof"))
     minors = core.minors_groups(c.s, day)
-    ahead = {(row.group_id, row.role) for who in [m, *c.leaving] for row, _ in lead_rows(c.s, who.id, day.isoformat())}
-    leads = [rules.Lead(gid, role, gid in minors) for gid, role in sorted(ahead)]
+    rows = [row for row, _ in lead_rows(c.s, m.id, day.isoformat())]
+    rows += [row for who in c.leaving for row, _ in lead_rows(c.s, who.id, day.isoformat())
+             if not c.groups.get(row.group_id, {}).get("first")]  # those taken over already are among the person's own
+    leads = [rules.Lead(gid, role, gid in minors) for gid, role in sorted({(row.group_id, row.role) for row in rows})]
     person = core.overrides(c.s, [m.id]).get(m.id)
+    needed = core.needed_of(cfg, leads, person)
+    # nothing asks for one yet: a proof already there still counts, by what the club asks of its coaches (or helpers)
+    level = next((x for x in (needed, cfg.coach_needs, cfg.helper_needs) if x != "none"), None)
+    certs = core.certificates_of(c.s, [m.id]).get(m.id, [])
+    if level and core.proof(cfg, certs, level, day).state in ("valid", "due"):
+        return Fact(True, c.say("is_proof"))
     # the caller who may not enter it learns who does
     enters = c.ctx.rights is None or allows(c.ctx.rights, "qualifications.certificates")
     ask = "" if enters else f" {c.say('is_proof_ask')}"
-    if not leads and (person is None or person.requirement == "auto"):
-        return Fact(False, c.say("is_proof_later") + ask)
-    if core.needed_of(cfg, leads, person) == "none":
+    if needed != "none":
+        return Fact(False, c.say("is_no_proof") + ask)
+    if not level or leads or (person is not None and person.requirement != "auto"):
         return Fact(True, c.say("is_proof_off"))
-    return Fact(False, c.say("is_no_proof") + ask)
+    return Fact(False, c.say("is_proof_later") + ask)
 
 
 def _assign(c: Case) -> Fact:
@@ -220,11 +225,13 @@ def _assign(c: Case) -> Fact:
 
 
 def elsewhere(s: Session, run: GuideRun, member_id: int) -> set[int]:
-    """The groups a person hands over in other runs under way."""
-    others = s.scalars(select(GuideRun.groups).join(GuidePerson).where(
+    """The groups a person hands over in other runs: under way, or finished with the last day still ahead."""
+    others = s.execute(select(GuideRun.groups, GuideRun.finished_on).join(GuidePerson).where(
         GuidePerson.member_id == member_id, GuidePerson.side == "leaving", GuideRun.id != run.id,
-        GuideRun.kind == "coach_change", GuideRun.finished_on.is_(None)))
-    return {int(g) for groups in others for g in json.loads(groups)}
+        GuideRun.kind == "coach_change"))
+    ends = {(row.group_id, row.until) for row, _ in lead_rows(s, member_id, today().isoformat())}
+    return {int(g) for groups, finished in others for g, x in json.loads(groups).items()
+            if not finished or (int(g), x["last"]) in ends}
 
 
 def _before_handover(c: Case) -> bool:
@@ -268,9 +275,10 @@ def _pay(c: Case) -> Fact:
     return Fact(False, c.say("is_no_rate"))
 
 
-def _open_link(s: Session, member_id: int) -> bool:
-    return any(usable(link, coachlinks.KIND) for link in s.scalars(select(PersonalLink).where(
-        PersonalLink.kind == coachlinks.KIND, PersonalLink.member_id == member_id)))
+def _open_link(s: Session, member_id: int) -> PersonalLink | None:
+    return next((link for link in s.scalars(select(PersonalLink).where(
+        PersonalLink.kind == coachlinks.KIND, PersonalLink.member_id == member_id)) if usable(link, coachlinks.KIND)),
+        None)
 
 
 def _link(c: Case) -> Fact:
@@ -299,14 +307,18 @@ def _old_link(c: Case) -> Fact:
         names = list(c.s.scalars(select(Department.name).where(Department.id.in_(ids)).order_by(Department.sort)))
         return Fact(False, c.say("is_writes", ", ".join(names if not site.club_wide else
                                                         [*names, c.say("is_club")])))
-    if not _open_link(c.s, m.id):
+    link = _open_link(c.s, m.id)
+    if link is None:
         return Fact(True, c.say("is_link_gone"))
     rows = [row for row, _ in lead_rows(c.s, m.id, day)]
     if any(row.until is None for row in rows):
         return Fact(True, c.say("is_link_kept"))
     if rows:
         return Fact(False, c.say("is_link_ending", c.day(max(row.until or "" for row in rows))))
-    return Fact(True, c.say("is_link_empty"))  # opens nothing: no group is led, no website part
+    # no group is led, no website part: what a former coach may still look up or confirm is no reason to wait
+    opens = coachlinks.opened(c.s, link, m, on)
+    still = [c.say(f"opens_{part}") for part in ("payments", "qualifications", "workhours") if getattr(opens, part)]
+    return Fact(True, c.say("is_link_still", ", ".join(still)) if still else c.say("is_link_empty"))
 
 
 # --- what people hold ------------------------------------------------------------------------------------------------
@@ -431,7 +443,8 @@ STEPS: dict[str, list[Step]] = {
         Step("settle", None, ("coachpay",), "coachpay"),
         Step("return", _returned, ("facilities",), "facilities"),
         Step("link", _link, COACH_LINK, "attendance"),
-        Step("old_link", _old_link, (*COACH_LINK, "homepage"), "attendance"),
+        Step("old_link", _old_link, (*COACH_LINK, "homepage", "coachpay", "workhours",
+                                                       "qualifications"), "attendance"),
         Step("inform"),
         Step("briefing"),
     ],

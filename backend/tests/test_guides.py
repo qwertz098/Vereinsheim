@@ -10,7 +10,7 @@ from app.guides.admin import daily
 from app.guides.models import GuideRun
 from app.models import MemberGroup
 
-from .conftest import delete_member
+from .conftest import delete_member, make_client
 from .test_facilities import SIGNATURE
 from .test_roles import _account
 
@@ -259,7 +259,7 @@ def test_handover_to_nobody_yet_then_a_successor(club):
 def test_days_of_a_handover_are_corrected_in_the_run(club):
     old, new = club.member("Olga", (club.gym, "coach")), club.member("Nils", (club.gym, "participant"))
     run = club.post("/guides", kind="coach_change", leaving=[old], joining=[new])["id"]
-    for last, first, afterwards in ((5, 6, "participant"), (9, 12, "helper"), (3, 4, "none")):
+    for last, first, afterwards in ((5, 6, "participant"), (9, 12, "helper"), (4, 5, "participant"), (3, 4, "none")):
         club.post(f"/guides/{run}/groups", groups=[{"group_id": club.gym}], last_day=ahead(last),
                   first_day=ahead(first), afterwards=afterwards)
         then = [] if afterwards == "none" else [(afterwards, ahead(last + 1), None)]
@@ -276,6 +276,81 @@ def test_handover_moves_a_planned_end_and_keeps_a_planned_time_as_participant(cl
     run = club.post("/guides", kind="coach_change", leaving=[old])["id"]
     club.post(f"/guides/{run}/groups", groups=[{"group_id": club.gym}], last_day=ahead(9))
     assert club.spans(old, club.gym) == [("coach", ahead(-50), ahead(9)), ("participant", ahead(10), None)]
+
+
+def test_afterwards_does_not_take_over_the_end_of_a_planned_time(club):
+    old = club.post("/members", first_name="Olga", last_name="Test", joined_on=ahead(-400), groups=[
+        {"group_id": club.gym, "role": "coach", "since": ahead(-50), "until": ahead(5)},
+        {"group_id": club.gym, "role": "participant", "since": ahead(6), "until": ahead(40)}])["id"]
+    run = club.post("/guides", kind="coach_change", leaving=[old])["id"]
+    club.post(f"/guides/{run}/groups", groups=[{"group_id": club.gym}], last_day=ahead(9), afterwards="helper")
+    assert club.spans(old, club.gym) == [("coach", ahead(-50), ahead(9)), ("helper", ahead(10), None)]
+
+
+def test_days_changed_on_the_members_page_can_still_be_corrected(club):
+    old, new = club.member("Olga", (club.gym, "coach")), club.member("Nils", (club.gym, "participant"))
+    run = club.post("/guides", kind="coach_change", leaving=[old], joining=[new])["id"]
+    body = {"groups": [{"group_id": club.gym}], "afterwards": "helper"}
+    club.post(f"/guides/{run}/groups", **body, last_day=ahead(5), first_day=ahead(6))
+    for who, days in ((old, 20), (new, 21)):
+        rows = [{k: g[k] for k in ("id", "group_id", "role", "since", "until")}
+                for g in club.get(f"/members/{who}")["groups"]]
+        first, second = sorted(rows, key=lambda x: x["since"])
+        first["until"], second["since"] = ahead(days), ahead(days + 1)
+        club.patch(f"/members/{who}", groups=[first, second])
+    club.post(f"/guides/{run}/groups", **body, last_day=ahead(8), first_day=ahead(9))
+    assert club.spans(old, club.gym) == [("coach", ahead(-100), ahead(8)), ("helper", ahead(9), None)]
+    assert club.spans(new, club.gym) == [("participant", ahead(-100), ahead(8)), ("coach", ahead(9), None)]
+
+
+def test_a_correction_gives_an_earlier_time_only_the_end_it_had(club):
+    old = club.member("Olga", (club.gym, "coach"))
+    new = club.post("/members", first_name="Nils", last_name="Test", joined_on=ahead(-400), groups=[
+        {"group_id": club.gym, "role": "participant", "since": ahead(-50), "until": ahead(2)}])["id"]
+    run = club.post("/guides", kind="coach_change", leaving=[old], joining=[new])["id"]
+    for first, end in ((3, 2), (10, 2), (2, 1), (10, 2)):
+        club.post(f"/guides/{run}/groups", groups=[{"group_id": club.gym}], last_day=ahead(first - 1),
+                  first_day=ahead(first))
+        assert club.spans(new, club.gym) == [("participant", ahead(-50), ahead(end)), ("coach", ahead(first), None)]
+
+
+def test_a_correction_keeps_a_lead_that_was_there_before(club):
+    old, new = club.member("Olga", (club.gym, "coach")), club.member("Nils", (club.gym, "coach"))
+    run = club.post("/guides", kind="coach_change", leaving=[old], joining=[new])["id"]
+    for last in (5, 9):
+        club.post(f"/guides/{run}/groups", groups=[{"group_id": club.gym}], last_day=ahead(last),
+                  first_day=ahead(last + 1))
+        assert club.spans(new, club.gym) == [("coach", ahead(-100), None)]
+
+
+def test_a_successor_who_is_deleted_can_be_replaced(club):
+    old, a, b = club.member("Olga", (club.gym, "coach")), club.member("A"), club.member("B")
+    run = club.post("/guides", kind="coach_change", leaving=[old], joining=[a])["id"]
+    body = {"groups": [{"group_id": club.gym}], "last_day": ahead(5), "first_day": ahead(6)}
+    club.post(f"/guides/{run}/groups", **body)
+    assert delete_member(club.http, a).status_code == 200
+    after = club.get(f"/guides/{run}")
+    assert not after["people_fixed"] and after["given"][0]["first_day"] is None
+    after = club._ok(club.http.put(f"{API}/guides/{run}/people", json={"leaving": [old], "joining": [b]}))
+    assert step(after, "handover")["state"] == "open"
+    assert step(club.post(f"/guides/{run}/groups", **body), "handover")["state"] == "done"
+    assert club.spans(b, club.gym) == [("coach", ahead(6), None)]
+
+
+def test_a_finished_run_with_its_last_day_ahead_keeps_the_group(club):
+    old, a, b = club.member("Olga", (club.gym, "coach")), club.member("A"), club.member("B")
+    one = club.post("/guides", kind="coach_change", leaving=[old], joining=[a])["id"]
+    body = {"groups": [{"group_id": club.gym}], "last_day": ahead(5), "first_day": ahead(6)}
+    club.post(f"/guides/{one}/groups", **body)
+    club.patch(f"/guides/{one}", finished=True)
+    two = club.post("/guides", kind="coach_change", leaving=[old], joining=[b])
+    assert two["leads"] == [] and "another procedure" in step(two, "handover")["detail"]
+    assert club.refused("POST", f"/guides/{two['id']}/groups", **body) == "guide_given_elsewhere"
+    # leading it again without an end: it can go to somebody else
+    row = next(g for g in club.get(f"/members/{old}")["groups"])
+    club.patch(f"/members/{old}", groups=[{"id": row["id"], "group_id": club.gym, "role": "coach",
+                                           "since": row["since"]}])
+    assert [x["name"] for x in club.get(f"/guides/{two['id']}")["leads"]] == ["Gym"]
 
 
 def test_a_group_is_handed_over_in_one_run_only(club):
@@ -375,6 +450,37 @@ def test_what_follows_the_handover_waits_for_it(club):
     assert step(run, "old_link")["state"] == "done" and "opens nothing" in step(run, "old_link")["detail"]
 
 
+def test_the_old_link_says_what_it_still_opens(club):
+    club.on("qualifications")
+    old = club.member("Olga", (club.gym, "coach"))
+    kind = club.post("/qualifications/types", name="Licence C")["id"]
+    club.post("/qualifications/records", member_id=old, type_id=kind, obtained_on=ahead(-50))
+    token = club.post("/coaches", member_id=old)["path"].split("#")[1]
+    run = club.post("/guides", kind="coach_change", leaving=[old])["id"]
+    run = club.post(f"/guides/{run}/groups", groups=[{"group_id": club.gym}], last_day=ahead(-1))
+    start = club._ok(make_client().post(f"{API}/public/coach/start", json={"token": token}))
+    assert start["qualifications"] and start["groups"] == []
+    link = step(run, "old_link")
+    assert link["state"] == "done" and "own qualifications" in link["detail"]
+
+
+def test_the_old_link_step_is_there_with_any_module_the_link_opens(club):
+    old = club.member("Olga", (club.gym, "coach"))
+    run = club.post("/guides", kind="coach_change", leaving=[old])["id"]
+    off = ("attendance", "competitions", "training", "facilities", "homepage", "coachpay", "workhours",
+           "qualifications")
+    for module in off:
+        club.patch("/club/modules", **{**dict.fromkeys(off, False), module: True})
+        assert step(club.get(f"/guides/{run}"), "old_link")
+
+
+def test_leads_of_a_helper_say_so(club):
+    old = club.member("Olga", (club.gym, "coach"))
+    run = club.post("/guides", kind="coach_change", leaving=[old])["id"]
+    run = club.post(f"/guides/{run}/groups", groups=[{"group_id": club.gym}], last_day=ahead(5), afterwards="helper")
+    assert "Gym as helper (from" in step(run, "handover")["detail"]
+
+
 def test_a_second_run_says_that_the_groups_go_elsewhere(club):
     old, a, b = club.member("Olga", (club.gym, "coach")), club.member("A"), club.member("B")
     one, two = (club.post("/guides", kind="coach_change", leaving=[old], joining=[x])["id"] for x in (a, b))
@@ -396,6 +502,23 @@ def test_proof_step_looks_at_the_groups_to_come(club):
     adults = club.post("/guides", kind="coach_new", joining=[new])["id"]
     run = club.post(f"/guides/{adults}/groups", groups=[{"group_id": club.dance}], first_day=ahead(9))
     assert step(run, "proof")["state"] == "done"  # adults only, also when it starts later
+
+
+def test_proof_step_asks_a_helper_for_what_helpers_need(club):
+    club.on("qualifications")
+    club.patch("/qualifications/settings", coach_needs="certificate", helper_needs="declaration")
+    club.member("Child", (club.gym, "participant"), birth_date=ahead(-3000), joined_on=ahead(-200))
+    kim = club.member("Kim", (club.gym, "helper"))
+    run = club.post("/guides", kind="coach_new", joining=[kim])["id"]
+    assert step(club.get(f"/guides/{run}"), "proof")["state"] == "open"
+    club.post("/qualifications/certificates", member_id=kim, kind="declaration", issued_on=ahead(-10),
+              seen_on=ahead(0), seen_by="Anna", clear=True)
+    assert step(club.get(f"/guides/{run}"), "proof")["state"] == "done"
+    # nothing asked of coaches, but of helpers
+    ann = club.member("Ann", (club.gym, "helper"))
+    club.patch("/qualifications/settings", coach_needs="none", helper_needs="declaration")
+    proof = step(club.post("/guides", kind="coach_new", joining=[ann]), "proof")
+    assert proof["state"] == "open" and "needed for groups" in proof["detail"]
 
 
 # --- a change of the board -------------------------------------------------------------------------------------------

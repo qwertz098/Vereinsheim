@@ -4961,14 +4961,14 @@
       "imprint": "Imprint and terms",
       "privacy": "Privacy notice",
       "texts": "Address form and texts",
-      "runs": "Coach payments",
+      "runs": "Coach payments: runs",
       "websiteCoaches": "Coaches of the website",
       "message": "Write a message",
       "bodies": "Bodies and offices",
       "meetings": "Meetings",
       "boxes": "Cash boxes",
       "letterhead": "Letterhead",
-      "mailAddresses": "Mail addresses"
+      "mailAddresses": "Function addresses"
     },
     "steps": {
       "label": "Steps",
@@ -5089,7 +5089,7 @@
         },
         "old_link": {
           "title": "Old link",
-          "text": "The leaving coach’s link opens nothing more once no group is led. Block it if it should end at once, and take away writing for the website."
+          "text": "The leaving coach’s link opens no groups any more once none is led; what is the person’s own (such as payments) can still be looked up. Block it if it should end at once, and take away writing for the website."
         },
         "inform": {
           "title": "Tell the group",

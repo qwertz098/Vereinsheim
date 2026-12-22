@@ -8,6 +8,7 @@ interface Named { id: number }
 interface Guide extends Named { steps: { key: string; state: string }[]; finished_on: string | null }
 type Api = <T = Record<string, unknown>>(method: string, path: string, data?: unknown) => Promise<T>;
 
+const day = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 const stamp = () => `${Date.now()}`;
 const person = (api: Api, first: string, last: string, more = {}) =>
   api<Named>("POST", "/members", { first_name: first, last_name: last, joined_on: "2020-01-01", birth_date: "1990-01-01", ...more });
@@ -97,7 +98,7 @@ test("a change of coach: both change on the day, and another page leads back", a
   await expect(back).toBeHidden();
 });
 
-test("input not saved is asked about before the step is left, and the tick is kept", async ({ admin, api }) => {
+test("input not saved is asked about before the step is left", async ({ admin, api }) => {
   const guide = await api<Guide>("POST", "/guides", { kind: "setup" });
   await admin.goto(`/admin/guides/${guide.id}?step=look`);
   const name = admin.getByLabel("Club name", { exact: false }).first();
@@ -112,6 +113,58 @@ test("input not saved is asked about before the step is left, and the tick is ke
   await admin.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /Members/ }).click();
   await admin.getByRole("button", { name: "Go on without saving" }).click();
   await expect(admin.getByRole("heading", { name: "Members", exact: true })).toBeVisible();
+});
+
+test("input not saved survives a tick, and the back button goes back after the question", async ({ admin, api }) => {
+  const guide = await api<Guide>("POST", "/guides", { kind: "setup" });
+  await api("PATCH", `/guides/${guide.id}/steps/look`, { state: "done" });
+  await admin.goto(`/admin/guides/${guide.id}?step=file`);
+  // choosing the language of the prompt saves nothing and loses nothing
+  await admin.getByLabel("Language of the prompt").selectOption("de");
+  const steps = admin.getByRole("navigation", { name: "Steps" });
+  await steps.getByRole("link", { name: /Name and look/ }).click();
+  await expect(admin.getByRole("heading", { name: "Name and look" })).toBeVisible();
+  await admin.getByLabel("Club name", { exact: false }).first().fill("Not saved");
+  await admin.getByRole("button", { name: "Take back" }).click();
+  await expect(admin.getByRole("button", { name: "Take back" })).toHaveCount(0);
+  const later = admin.getByRole("link", { name: "Do later" }).or(admin.getByRole("link", { name: "Next", exact: true }));
+  await later.click();
+  await expect(admin.getByText("Something in this step is not saved yet.")).toBeVisible();
+  await admin.getByRole("button", { name: "Stay here" }).press("Enter");
+  await expect(later).toBeFocused(); // also when a link below the step asked
+  await admin.goBack();
+  await admin.getByRole("button", { name: "Go on without saving" }).click();
+  await expect(admin.getByRole("heading", { name: "Set-up file", level: 2 }).first()).toBeVisible();
+  await admin.goForward(); // back went back, it did not add a page
+  await expect(admin.getByRole("heading", { name: "Name and look" })).toBeVisible();
+  // signing out is not held up by it
+  await admin.getByLabel("Club name", { exact: false }).first().fill("Not saved");
+  await admin.route("**/api/v1/auth/logout", (route) => route.fulfill({ json: { ok: true } })); // the session is shared by the tests
+  await admin.getByRole("button", { name: "Sign out" }).click();
+  await expect(admin).toHaveURL(/login/);
+});
+
+test("a handover is corrected with the days that were entered, other days one after another", async ({ admin, api }) => {
+  const id = stamp();
+  const [old, next] = [await person(api, "Olga", `Alt${id}`), await person(api, "Nils", `Neu${id}`)];
+  const [a, b] = [await groupLedBy(api, `Aikido ${id}`), await groupLedBy(api, `Boxen ${id}`)];
+  await api("PATCH", `/members/${old.id}`, { groups: [a, b].map((g) => ({ group_id: g.id, role: "coach", since: "2024-01-01" })) });
+  const guide = await api<Guide>("POST", "/guides", { kind: "coach_change", leaving: [old.id], joining: [next.id] });
+  await admin.goto(`/admin/guides/${guide.id}?step=handover`);
+  const last = admin.getByLabel(`Last day of Olga Alt${id}`);
+  const first = admin.getByLabel(`First day of Nils Neu${id}`);
+  await expect(last).toBeVisible();
+  const today = await last.inputValue();
+  const tomorrow = await first.inputValue();
+  await api("POST", `/guides/${guide.id}/groups`, { groups: [{ group_id: a.id }], last_day: day(5), first_day: tomorrow });
+  await admin.reload();
+  const [aikido, boxen] = [admin.getByLabel(new RegExp(`Aikido ${id} \\(`)), admin.getByLabel(new RegExp(`Boxen ${id} \\(`))];
+  await expect(last).toHaveValue(today);
+  await boxen.check();
+  await aikido.check();
+  await expect(last).toHaveValue(day(5));
+  await expect(first).toHaveValue(tomorrow);
+  await expect(boxen).not.toBeChecked();
 });
 
 test("another form's save keeps the question about what is typed in the first one", async ({ admin, api }) => {
