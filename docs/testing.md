@@ -1546,6 +1546,15 @@ The rework after the first review was reviewed again: 29 findings, tests in `tes
 | 27. The last day of a link | `test_second_27_*` |
 | 16, 17, 22, 23, 26, 28, 29. Texts, guide, privacy notice, demo | read again |
 
+A third look at these fixes found two more ways for accounts to reach somebody of the same name:
+
+| Finding | Test |
+|---|---|
+| 1. "Klein Eva" or "Dr. Eva Klein": the other parent got the account or the block | `test_third_1_*` |
+| 2. A son whose own record does not name the father of the same name and mailbox | `test_third_2_*` |
+| 5. Accounts of unrelated people of the same name | `test_third_5_*` |
+| 6. Changes no test held | `test_third_6_*` |
+
 ## My training and the Sports Badge (2026-12-22)
 
 | What must hold | Tests |
