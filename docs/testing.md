@@ -1160,3 +1160,67 @@ Found when merging (2026-12-22), tests in `test_facilities_review.py`:
 |---|---|
 | A key "k1" beside "K1" ended in a 500; an item's number with an umlaut was not found taken | `test_the_same_number_in_other_letters_is_refused` |
 | Name, contact and note of external renters were kept for ever (bookings are only cancelled) | `test_renters_are_forgotten_after_the_retention` |
+
+### Qualifications (2026-12-21)
+
+The module's own tests are in `test_qualifications.py` (pure rules without a database at the top, then through the API, the coach's link and the daily job); rights, module switch, CSRF, audit and "no 500" come from `test_registry.py` for every command (`MODULE_OF_TAG`, `test_decisions_about_roles_hold`), plus "no 500" with the module on (`test_no_command_fails_with_the_module_on`). Demo: `test_demo::test_the_demo_has_qualifications_with_an_expiring_licence_and_a_certificate_due`. Browser: `frontend/e2e/app.spec.ts` ("qualifications: …" at 390 px and on the desktop, and the coach's phone).
+
+| Rule | Test |
+|---|---|
+| Validity to the day before, 29 February, unlimited | `test_validity_runs_to_the_day_before_and_leap_days` |
+| Traffic lights: amber from the days ahead to the last valid day, red the day after, 0 days ahead | `test_traffic_light_boundaries`, through the API `test_record_expiry_boundary_through_the_api` |
+| Renewal in time continues from the previous end, late from the renewal day; renewed once; history; deleting a renewal | `test_renewal_in_time_continues_late_starts_anew`, `test_records_default_validity_renewals_and_history` |
+| Certificate: five years from issue, at most three months old when shown (month ends), settings | `test_certificate_interval_and_greatest_age`, `test_certificate_notes_follow_the_law`, `test_certificate_due_after_five_years_and_sooner_by_setting` |
+| Only § 72a (5) data: no content field, no file; relevant entries red | `test_certificate_notes_follow_the_law` |
+| Minors by age today (18th birthday, 29 February), former participants do not count | `test_minors_by_age_today`, `test_minors_group_by_age_on_today` |
+| Who needs what: per role, strongest, self-declaration, by hand | `test_who_needs_what`, `test_requirements_from_groups_settings_and_by_hand` |
+| Lead check: warn (asks, passes), block (refused, also on create), adults and existing leads never, valid vs expired certificate, off and module off | `test_lead_check_warns_or_blocks_new_leads_of_minors_groups` |
+| Reminders once per item, due day, stage and audience; none without a mail server (and nothing marked); digest scoped by right; renewal starts anew, renewed reminder withdrawn; settings off | `test_reminders_once_per_item_and_period` |
+| Daily job: notes deleted six months (setting) after the last activity, never-active ones after being seen, set-by-hand kept; at most six months | `test_daily_job_runs_reminders_and_retention` |
+| Certificate data only for board and child protection (membership role, token, treasurer) | `test_certificate_data_only_for_board_and_child_protection` |
+| Scans: photos made anew, PDFs kept byte for byte, active/encrypted/SVG/appended refused, encrypted at rest, audited download, removed | `test_scans_are_checked_stored_encrypted_downloaded_with_audit_and_removed` |
+| Coach link: own records and proof only, with only this module on, module off | `test_coach_link_shows_only_the_own_qualifications` |
+| Coach payments show valid coaching licences only, and none with the module off | `test_coach_payments_show_valid_coaching_licences` |
+| Final deletion removes records, scans (files too), notes | `test_deleting_a_member_for_good_deletes_scans_and_certificate_notes` |
+| Letter (§ 30a (2) BZRG), free-of-charge request or not, invitation day, audited | `test_invitation_letter_as_pdf_notes_the_day` |
+| Kinds shipped once in the caller's language, used ones only switched off | `test_kinds_shipped_once_in_the_callers_language_and_used_ones_stay` |
+| A licence renewed early ends at most its years and 92 days after the renewal (DOSB) | `test_renewal_in_time_continues_late_starts_anew`, `test_records_default_validity_renewals_and_history` |
+| Certificate notes go after leaving the club (group still named, set by hand) and with the module off | `test_certificate_notes_go_after_leaving_the_club_and_with_the_module_off` |
+| Reminders nobody would get are not marked; certificate lines wait for somebody who may read them | `test_reminders_are_not_marked_when_nobody_gets_them` |
+| Reminder names the proof that runs out (certificate or self-declaration), the months of the setting, and is withdrawn once renewed | `test_reminder_names_the_proof_and_is_withdrawn_once_renewed` |
+| Deleting a renewal in the middle links the history | `test_deleting_one_in_the_middle_keeps_the_history_linked` |
+| Letter with the club's letterhead, address field for window envelopes, notes deleted at once with 0 months | `test_invitation_letter_as_pdf_notes_the_day` |
+| Audit without numbers, notes, names; texts in every language and both German forms where people are addressed | `test_audit_without_values`, `test_every_text_has_every_language_and_both_german_forms_where_it_addresses_people` |
+
+### Review of the qualifications (Fable, 2026-12-22)
+
+Backend tests in `test_qualifications.py`, unit tests of the web app in `src/views/qualifications/types.test.ts`, browser tests in `frontend/e2e/app.spec.ts`. Findings 13 (theme colours), 14 (guide) and 18 (imports) are style or documentation only.
+
+| Finding | Test |
+|---|---|
+| 1 "Refuse" holds when the role of an existing group row changes | `test_review_1_a_participant_made_coach_in_the_same_group_is_refused_too` |
+| 2 "Übung" and "übung" are the same kind, and no server error | `test_review_2_kinds_differ_by_more_than_the_case_of_an_umlaut` |
+| 3 The fresh certificate note of somebody coming back stays; notes of the earlier activity go | `test_review_3_a_fresh_note_of_somebody_coming_back_stays` |
+| 4 The usual kinds are recognised in every language | `test_review_4_usual_kinds_are_known_in_every_language` |
+| 5 A changed record keeps its kind and the order of days in a history of renewals | `test_review_5_a_changed_record_still_fits_its_history` |
+| 6, 7 The digest does not call administrators members; the German subject fits every noun | `test_review_6_7_the_digest_is_no_members_mail_and_the_subject_fits_every_noun` |
+| 8 The warning and the dashboard name the proof that is needed or held | `test_review_8_19_the_answers_name_the_proof_and_the_greatest_age`, `types.test.ts`, browser "the member page warns …" |
+| 9 A reminder with an old valid-until day is withdrawn | `test_review_9_a_reminder_with_an_old_last_day_is_withdrawn` |
+| 10 Records of archived members cannot be deleted | `test_review_10_records_of_archived_members_are_read_only` |
+| 11 The scan of an archived person can be opened | browser "an archived person's scan opens, nothing else" |
+| 12 The letter for the registration office is always German | `test_review_12_the_letter_is_german_whatever_the_languages_are` |
+| 15 Days at the end of the calendar are answered, not a server error | `test_review_15_days_at_the_end_of_the_calendar` |
+| 16 One question for the led groups per coach request | `test_review_16_the_coach_link_asks_for_the_led_groups_once` |
+| 17 The digest asks the same number of questions whatever its length | `test_review_17_the_digest_asks_the_same_whatever_its_length` |
+| 19 Greatest age from the setting, only for a certificate; "Received by" for a self-declaration | `test_review_8_19_the_answers_name_the_proof_and_the_greatest_age`, browser "the member page warns …" |
+| 20 `?person=abc` is nobody | `types.test.ts` |
+| 21 A licence without the coaching tick is marked | `types.test.ts` |
+| For the owner: the coach link does not say "relevant entries" | `test_review_the_coach_link_never_says_relevant_entries` |
+
+Found when merging (2026-12-22):
+
+| Finding | Test |
+|---|---|
+| Certificate notes went on the day after the six months of § 72a (5), at month ends too | `test_notes_go_on_the_last_day_of_the_six_months_not_after_it` |
+| Privacy notice: what is noted of a certificate, never the certificate, how long (setting) | `test_police_certificates_are_named_with_what_is_noted_and_how_long` in `test_privacy.py` |
+| One more click deleted a kind of qualification without asking | browser "a kind of qualification is deleted only after the question" |

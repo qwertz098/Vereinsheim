@@ -17,7 +17,7 @@ from typing import Literal, get_args
 
 # The roles, in the order the web app lists them (frontend/src/session.ts has the same list).
 Role = Literal["board", "treasurer", "members", "messages", "homepage", "pettycash", "secretary", "facilities",
-               "backup"]
+               "childprotection", "backup"]
 ROLES: tuple[str, ...] = get_args(Role)
 
 ANY = "any"  # every signed-in administrator (their own account, version facts)
@@ -84,6 +84,12 @@ RIGHTS: dict[str, frozenset[str]] = {
     # halls and inventory (decisions 2026-12-21): facilities, occupancy, bookings and coaches' requests, inventory with
     # lending, keys with their holders; the board and the role "facilities" (hall and equipment manager)
     "facilities": frozenset({"board", "facilities"}),
+    # qualifications (decisions 2026-12-21): licences, first aid and the like with their reminders, the dashboard; the
+    # board, the membership role and the child protection officer (role "childprotection", Jugendschutz)
+    "qualifications": frozenset({"board", "members", "childprotection"}),
+    # the extended police certificates (§ 72a SGB VIII) and self-declarations, what each person needs, the invitation
+    # letters and the module's settings: only the board and the child protection officer (a small, fixed circle)
+    "qualifications.certificates": frozenset({"board", "childprotection"}),
 }
 
 # role -> rights it grants
@@ -114,6 +120,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "coachpay": ("coachpay", "coachpay"),
     "assembly": ("assembly.minutes", "assembly"),
     "facilities": ("facilities", "facilities"),
+    "qualifications": ("qualifications", "qualifications"),  # certificates need "qualifications.certificates"
     "mail": ("club", "club"),  # the club's own mail server: addresses, mailboxes, DNS; board only
     "backup": ("backup", "backup"),
     "exports": ("exports", "exports"),

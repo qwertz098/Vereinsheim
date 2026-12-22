@@ -1,58 +1,23 @@
-# Übergabe an Claude Code (Stand 21.12.2026, 23:30 Uhr)
+# Übergabe an Claude Code (Stand 22.12.2026)
 
 Für die nächste Sitzung: Diese Datei zuerst lesen, dann `CLAUDE.md`, `docs/testing.md` und die letzten Zeilen von
 `docs/decisions.md`. Ist alles hier abgearbeitet, wird die Datei gelöscht.
 
 ## Erster Auftrag zum Hineinkopieren
 
-> Lies `docs/UEBERGABE.md` und `CLAUDE.md`. Prüfe zuerst `./ci.sh` und `./ci.sh image` auf `claude/v1`. Mach dann mit
-> den Modulzweigen in der dort genannten Reihenfolge weiter: auf den neuesten Stand bringen, fertigstellen, von einem
-> Fable-Unterthread prüfen lassen, Befunde mit Regressionstest beheben, zusammenführen, pushen. Fragen an mich immer
-> als Karte.
+> Lies `docs/UEBERGABE.md` und `CLAUDE.md`. Prüfe zuerst `./ci.sh` und `./ci.sh image` auf `claude/v1`. Klär dann die
+> Fragen aus den zusammengeführten Modulen mit mir und arbeite „Danach“ ab. Fragen an mich immer als Karte.
 
 ## Stand
 
 `claude/v1` (PR #2) ist vollständig: Alles darin ist gebaut, von Fable geprüft, die Befunde sind behoben. Letzter ganzer
-Lauf von `./ci.sh` auf dem Code-Stand `ce1ae24`: 966 Backend-, 66 Frontend- und 30 Browser-Tests grün. Die Korrekturen aus
+Lauf von `./ci.sh` am 22.12.2026 mit allen Modulen: 1385 Backend-, 112 Frontend- und 65 Browser-Tests grün. Die Korrekturen aus
 der Durchsicht des individuellen Touch hat Fable nicht noch einmal angesehen (so wie bei den anderen Modulen auch).
 
 Seitdem dazugekommen, jeweils von Fable geprüft und mit behobenen Befunden: SEPA-Änderungsangaben, Trainingsplan,
 Datenschutzerklärung (Generator), Spenden, Arbeitsstunden und Ehrungen, Versammlungen und Gremien,
-Hallen und Inventar.
-Zusammengeführt wird im Zweig `int/v1`.
-
-Die übrigen Zweige sind **gebaut, aber nicht von Fable geprüft** oder in Arbeit; sie standen auf dem älteren Stand `c596d88` (vor dem
-individuellen Touch und den neuen Paketständen). Je Zweig gibt es einen Entwurfs-PR mit Einzelheiten.
-
-| Reihenfolge | Zweig | Inhalt | Zustand |
-|---|---|---|---|
-| 1 | `wip/qualifications` | Lizenzen, Führungszeugnis | **WIP:** Oberfläche nie gebaut, zwei unbekannte Testfehler |
-
-Die Reihenfolge ist ein Vorschlag: das Fertigste zuerst. **Jedes Modul braucht beim Zusammenführen** einen Absatz in
-`backend/app/privacy/texts.py` (Sie, Du, Englisch; nur was das Modul wirklich speichert), Zeilen zur Speicherdauer dort und
-einen Eintrag in `MARK` (`tests/test_privacy.py`); seine Seiten gehören in `ADMIN_PAGES` (`frontend/e2e/app.spec.ts`).
-
-## Vorgehen je Zweig
-
-1. `git rebase claude/v1`. In `docs/decisions.md`, `docs/testing.md` und den Sprachdateien beide Seiten behalten
-   (JSON schlüsselweise zusammenführen, nicht zeilenweise). Konflikte gibt es außerdem in `homepage/paths.py` (reservierte
-   Namen: Trainingsplan, Arbeitsstunden), `router.ts` (Arbeitsstunden), `demo/__init__.py`,
-   `test_demo.py` und `test_registry.py` (Hallen). Nach jedem zusammengeführten Modul kommen `migrations.py`, `modules.py`, `roles.py`,
-   `i18n.py` und `main.py` dazu, weil jedes Modul dort eine Zeile ergänzt.
-2. An den individuellen Touch anpassen: PDFs über `letterhead.document()` und `letterhead.add_to_footer`; Texte an
-   Mitglieder, Eltern und Übungsleiter in beiden Formen (Server: `de` und `de@du`; Web-App: `de.json` und `de-du.json`).
-   Die Prüfungen in `./ci.sh` schlagen an, wenn eine Form fehlt.
-3. `./ci.sh`. Danach Fable-Durchsicht (nur lesen), Befunde beheben, je Befund ein Test, der ohne die Korrektur
-   fehlschlägt, Zeile in `docs/testing.md`.
-4. Ins Hauptzweig-Ende einreihen (`git merge --ff-only`), pushen. GitHub baut dann das Image `:v1`.
-
-## Je Zweig: was fehlt
-
-**`wip/qualifications`**: zuerst `uv run pytest tests/test_registry.py tests/test_demo.py tests/test_basics.py
-tests/test_qualifications.py` (zwei unbekannte Fehler, am ehesten der Demo-Test), dann `npx vue-tsc -b` (vermutlich fehlt
-`qualifications` in `src/coachLink.test.ts`), `npm test`, `npm run build`, Browser-Tests, Seiten ansehen. Die Gültigkeit der
-A-Lizenz (2 Jahre) ist ungeprüft. Offen: Rolle „Kinderschutz“; Helfer mit Führungszeugnis oder Selbsterklärung; bei
-fehlendem Nachweis warnen (gebaut) oder sperren?
+Hallen und Inventar, Qualifikationen und Führungszeugnis. Damit sind alle Modulzweige zusammengeführt (Zweig `int/v1`,
+bis er in `claude/v1` steht); was beim Zusammenführen selbst geändert wurde, hat Fable noch nicht angesehen.
 
 ## Fragen an Kristian aus den zusammengeführten Modulen
 
@@ -94,6 +59,12 @@ Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md`
   endgültige Löschen, nicht das Archivieren; so lassen? (c) Erinnerungen auch ohne Recht „Nachrichten“? (d) Erinnerung
   bei Ausleihen an Gruppen? (e) Grenzen für Anfragen (20 offene, 180 Tage)? (f) Daten externer Mieter werden nach der
   Aufbewahrungsfrist des Archivs automatisch gelöscht.
+- **Qualifikationen und Führungszeugnis:** (a) Neue Rolle „Kinderschutz“, und die Mitgliederverwaltung pflegt Lizenzen mit?
+  (b) Helfer mit Führungszeugnis (gebaut) oder Selbstverpflichtung? (c) Bei fehlendem Nachweis warnen (gebaut) oder
+  sperren? (d) A-Lizenz zwei Jahre nach dem LiMS-Leitfaden des DOSB; je Verband anpassbar; (e) Urteile der Durchsicht:
+  Link sagt nur „zu klären“, sechs Monate erst, wenn jemand gar keine Gruppe mehr leitet, Namen in den
+  Erinnerungs-E-Mails; (f) gelöschte Vermerke bleiben in Sicherungen, bis diese ablaufen. Nicht gebaut: Nachweis je Gruppe
+  von Hand, Fortbildungen als eigene Einträge, Scans über Docs.
 
 ## Danach
 

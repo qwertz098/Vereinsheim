@@ -388,6 +388,8 @@ Wer in der Verwaltung arbeitet, hat ein eigenes Login und eine oder mehrere **Ro
 | Homepage | die Homepage des Vereins: Seiten, Kalender, Neuigkeiten mit Fotos, Links für Übungsleiter; Namen von Mitgliedern nur zum Markieren und für Kontakte |
 | Handkasse | nur die Kassen, die das Konto führt: buchen, stornieren, Kasse zählen, ihr Kassenbuch als PDF oder Excel; sonst nichts |
 | Schriftführung | führt Sitzungen im Modul *Versammlungen*: Anwesenheit, Abstimmungen, ausgezählte Wahlen, Protokoll und Unterschriften; liest Gremien und Sitzungen; sonst nichts (keine Mitgliederliste) |
+| Hallen und Material | Hallen und Plätze, Belegung, Buchungen und Anfragen der Übungsleiter, Leihgaben, Schlüssel; sonst nichts (Modul *Hallen und Inventar*) |
+| Kinderschutz | Qualifikationen und die Vermerke zu erweiterten Führungszeugnissen von Übungsleitern und Helfern, die Aufforderungsschreiben und die Einstellungen des Moduls; sonst nichts (Modul *Qualifikationen*; die Mitgliederverwaltung pflegt die Lizenzen mit, ohne die Vermerke) |
 | Sicherung | Sicherungen, Download aller Daten, Zurückspielen, Sicherungsschlüssel und Repository |
 
 - **Hinzufügen:** Benutzername, Name, E-Mail und ein erstes Passwort (mindestens 10 Zeichen, zweimal), Rollen ankreuzen, dann *Hinzufügen*. Das Passwort der Person mitteilen; sie ändert es unter *Mein Konto*.
@@ -1146,3 +1148,41 @@ Mit dem Modul *Website* eingeschaltet bei einer Halle *Belegung auf der Website 
 - Die Währung ist die des Vereins (*Beiträge › Einstellungen*). Wechselt sie, behalten Werte und Pfand ihren Betrag (20,00 bleibt 20,00, in Yen wird daraus 20).
 - Jede Änderung steht im Prüfprotokoll mit den Namen der Felder, nie mit Titeln, Mietern, Nummern oder Namen.
 - Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben.
+
+## Qualifikationen
+
+Das Modul *Qualifikationen* (Einstellungen › Module, anfangs aus) hält die Lizenzen, Karten und Kurse von Übungsleitung und Helfern mit ihrem Ablauftag fest und die **erweiterten Führungszeugnisse**, die die Arbeit mit Kindern und Jugendlichen braucht (§ 72a SGB VIII). Es erinnert rechtzeitig, zeigt eine Übersicht mit Ampeln und prüft, wenn jemand Übungsleitung oder Helfer einer Gruppe mit Minderjährigen wird. **Vorstand**, **Mitgliederverwaltung** und die neue Rolle **Kinderschutz** pflegen Qualifikationen; die Vermerke zu Führungszeugnissen sehen nur **Vorstand** und **Kinderschutz** (ein kleiner, fester Kreis).
+
+### Arten von Qualifikationen
+
+*Qualifikationen › Arten*: *Übliche Arten hinzufügen* legt die Trainerlizenzen C, B und A des DOSB an (gültig vier, vier und zwei Jahre, 15 Fortbildungsstunden je Verlängerung), die Jugendleiter-Card Juleica (drei Jahre), Erste Hilfe und Rettungsschwimmer (zwei Jahre) und Schiedsrichter (unbefristet), benannt in der Sprache der Verwaltung. An die Regeln der eigenen Verbände anpassen (die Jahre sind die Höchstwerte des DOSB: Basketball und Badminton etwa geben der B-Lizenz drei; manche zählen bis zum Quartalsende, den Tag dann von Hand eintragen) oder eigene anlegen: Name, Gruppe, Gültigkeit in Jahren (leer: unbefristet), Fortbildungsstunden je Verlängerung und *Trainerlizenz*, damit sie bei der Übungsleiter-Abrechnung erscheint. Eine Art, die jemand hat, wird abgeschaltet statt gelöscht.
+
+### Die Qualifikationen einer Person
+
+*Qualifikationen › Übersicht* zeigt die heutige Übungsleitung und Helfer und alle mit einer Qualifikation, jeweils mit Ampel: **grün** in Ordnung, **gelb** ab den Tagen im Voraus (Einstellung, 60) vor dem letzten gültigen Tag bis zu diesem Tag, **rot** ab dem Tag danach oder wenn ein Nachweis fehlt. Eine Person antippen oder für jemand Neues *Person suchen*.
+
+- *Qualifikation hinzufügen*: Art, erworben am, Nummer, ausgestellt von, geleistete Fortbildungsstunden, eine Notiz und ein **Scan** (Foto oder PDF; Fotos werden ohne Metadaten neu erzeugt, PDFs streng geprüft und unverändert behalten; verschlüsselt gespeichert, jeder Abruf im Prüfprotokoll). *Gültig bis* ergibt sich aus der Art: erworben am 1. März 2024 für vier Jahre gilt bis 29. Februar 2028 (bis zum Vortag; der Tag auf der Karte lässt sich auch eintragen).
+- *Verlängern*: ein neuer Eintrag ab dem Tag der Verlängerung. **Rechtzeitig** verlängert (am oder vor dem letzten gültigen Tag), läuft die neue Gültigkeit ab dem bisherigen Ende weiter, es geht nichts verloren (eine Trainerlizenz endet höchstens ihre Jahre und 92 Tage nach der Verlängerung, mehr lässt der DOSB nicht zu); **zu spät** zählt sie ab dem Tag der Verlängerung. Die frühere bleibt als Verlauf. Wird eine Verlängerung gelöscht, gilt wieder die frühere. *Frühere* zeigt den Verlauf; auch dort lassen sich Einträge ändern und löschen; die Art bleibt innerhalb eines Verlaufs gleich, und seine Tage bleiben in der Reihenfolge.
+
+### Erweitertes Führungszeugnis
+
+Wer eine Gruppe als Übungsleitung oder Helfer leitet, in der mindestens eine teilnehmende Person **heute unter 18** ist, braucht den Nachweis, den die Einstellungen verlangen (Übungsleitung und Helfer: vorgegeben das Führungszeugnis; für Helfer lässt sich eine **Selbstverpflichtung** einstellen). Wer keine Gruppe hat, etwa der Jugendwart, wird unter *Was diese Person braucht* von Hand eingestellt.
+
+Der Verein vermerkt **nur**, was § 72a Abs. 5 SGB VIII erlaubt: dass ein Führungszeugnis eingesehen wurde, sein **Ausstellungsdatum**, wann und **von wem** es eingesehen wurde und ob es **einschlägige Eintragungen** enthält. Das Führungszeugnis wird zurückgegeben; Vereinsheim hat kein Feld für seinen Inhalt und kein Hochladen dafür. Bei der Vorlage darf es höchstens **drei Monate** alt sein und gilt **fünf Jahre** ab dem Ausstellungsdatum (beides Einstellungen, wie es die meisten Vereinbarungen mit dem Jugendamt verlangen). Die Vermerke verschwinden von selbst **sechs Monate** nach der letzten Tätigkeit als Übungsleitung oder Helfer (Einstellung, höchstens sechs; § 72a Abs. 5); auch ein Austritt beendet die Tätigkeit. Von Hand verschwinden sie sofort, wenn jemand die Tätigkeit nicht aufnimmt. Später eingesehene Vermerke (jemand kommt wieder) und Vermerke von Personen, die nie eine Gruppe geleitet haben, verschwinden dieselbe Zeit nach dem Tag der Einsichtnahme. Wer unter *Was diese Person braucht* von Hand eingestellt ist, behält seine Vermerke, solange er im Verein ist. Gelöscht wird rechtzeitig auch, während das Modul abgeschaltet ist.
+
+*Aufforderung zum Führungszeugnis (PDF)* erstellt die Aufforderung, die das Bürgeramt braucht (§ 30a Abs. 2 BZRG): die Person, die Tätigkeit mit Minderjährigen, die Bestätigung des Vereins und bei ehrenamtlicher Tätigkeit die Bitte um Gebührenbefreiung. Sie ist immer auf Deutsch, gleich welche Sprache Verwaltung oder Person eingestellt haben, weil eine deutsche Behörde sie liest. Der Tag der letzten Aufforderung wird angezeigt.
+
+### Wenn jemand Übungsleitung oder Helfer wird
+
+Wird ein Mitglied ohne gültigen Nachweis Übungsleitung oder Helfer einer Gruppe mit Minderjährigen, warnt die Mitgliederseite und fragt nach (*Trotzdem speichern*). Mit der Einstellung *Ablehnen* wird das Speichern abgelehnt, bis der Nachweis vermerkt ist: zuerst das Führungszeugnis vermerken, dann die Gruppe eintragen. Gruppen von Erwachsenen und bestehende Aufgaben werden nie abgelehnt. Die Warnung sagt nur, dass ein Nachweis fehlt, nichts aus den Vermerken.
+
+### Erinnerungen
+
+Mit dem Modul *Nachrichten* und einem Mailserver schickt der tägliche Lauf jeder Person zu ihrer **eigenen** Qualifikation oder ihrem Führungszeugnis einmal eine E-Mail, wenn sie fällig wird (Tage im Voraus), und einmal, wenn sie abgelaufen ist; die Verwaltungsnutzer mit diesem Modul bekommen eine **Übersicht** (Zeilen zu Führungszeugnissen nur für Vorstand und Kinderschutz; ein fehlendes Führungszeugnis nur dort). Jede Sache wird je Stufe und Gültig-bis-Tag einmal erinnert; eine Verlängerung beginnt neu. Personen ohne eigene Sprache bekommen die Sprache der Einstellungen.
+
+### Übungsleiter, Abrechnung, Übriges
+
+- Im **Übungsleiter-Link** zeigt *Qualifikationen* die eigenen Qualifikationen und wann das Führungszeugnis wieder fällig ist (nur lesen; nichts von anderen, keine Vermerke; bei einschlägigen Eintragungen steht dort nur, dass etwas mit dem Vorstand zu klären ist).
+- Ist die **Übungsleiter-Abrechnung** an, stehen gültige Trainerlizenzen neben der Person und ihrem eigenen Satz, damit sich ein Satz „mit Lizenz“ prüfen lässt.
+- Wird ein **Mitglied endgültig gelöscht**, gehen seine Qualifikationen mit den Scans, die Vermerke und seine Erinnerungen mit. Archivierte Mitglieder sind hier ausgeblendet.
+- Jede Änderung steht im Prüfprotokoll mit den Namen der Felder, nie mit Nummern, Notizen oder Namen. Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben, außer Vermerken zu Führungszeugnissen, deren Zeit um ist.

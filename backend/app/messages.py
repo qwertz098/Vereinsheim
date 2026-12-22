@@ -1041,6 +1041,8 @@ class _Claim:
 MailBuilder = Callable[[Session, int, str, str], tuple[str, str, list[tuple[str, str, bytes]]]]
 Withdrawn = Callable[[Session, int], str]
 MAIL_BUILDERS: dict[str, tuple[MailBuilder, Withdrawn]] = {}
+# mail_ref kind -> the text saying why the recipient gets it ({0}: the club), where they need not be a member
+MAIL_FOOTERS: dict[str, str] = {}
 
 
 def _ref(mail_ref: str) -> tuple[tuple[MailBuilder, Withdrawn], int] | None:
@@ -1176,7 +1178,10 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                     elif claim.mail_ref and (found := _ref(claim.mail_ref)) is not None:
                         with db.session() as rs:
                             own_subject, own_body, files = found[0][0](rs, found[1], claim.lang, claim.name)
-                    text = f"{own_body}\n\n-- \n{club}\n{footer(claim.lang, club, claim.about, claim.as_member, own)}\n"
+                    reason = MAIL_FOOTERS.get(claim.mail_ref.partition(":")[0])
+                    why = text_of(reason, claim.lang, club) if reason else \
+                        footer(claim.lang, club, claim.about, claim.as_member, own)
+                    text = f"{own_body}\n\n-- \n{club}\n{why}\n"
                     if claim.unsubscribe:
                         text += f"{claim.unsubscribe}\n"
                     msg = outbox.email(cfg.sender_address, cfg.sender_name or club, claim.address, claim.name,

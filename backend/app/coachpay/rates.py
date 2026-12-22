@@ -11,7 +11,7 @@ from pydantic import Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import demoguard, filestore, iban, money
+from .. import demoguard, filecheck, filestore, iban, money
 from .. import settings as club_settings
 from ..archive import check_not_archived
 from ..attendance.models import AttEntry, AttSession
@@ -124,6 +124,7 @@ class RateOut(Out):
     amount: int
     valid_from: date
     used: bool  # a final run paid with it: it stays as it is (add a new rate from a later day)
+    licences: list[str] = []  # a person's rate: their valid coaching licences (module "qualifications")
 
 
 class Rates(Out):
@@ -145,10 +146,11 @@ def _scope_names(s: Session, rows: list[CpRate]) -> dict[tuple[str, int], str]:
     return out
 
 
-def _rate_out(r: CpRate, names: dict[tuple[str, int], str], used: set[int]) -> RateOut:
+def _rate_out(r: CpRate, names: dict[tuple[str, int], str], used: set[int],
+              labels: dict[int, list[str]] | None = None) -> RateOut:
     return RateOut(id=r.id, scope=r.scope, scope_id=r.scope_id, scope_name=names.get((r.scope, r.scope_id), ""),
                    role=r.role, unit=r.unit, amount=r.amount, valid_from=date.fromisoformat(r.valid_from),
-                   used=r.id in used)
+                   used=r.id in used, licences=(labels or {}).get(r.scope_id, []) if r.scope == "member" else [])
 
 
 @command("coachpay_rates", "Every rate with its scope (club, department, group, person), role, unit (per session or "
@@ -162,7 +164,9 @@ def coachpay_rates(ctx: Context, _: Empty) -> Rates:
     names = _scope_names(s, rows)
     used = core.used_rate_ids(s)
     cur = club_settings.currency(s)
-    return Rates(items=[_rate_out(r, names, used) for r in rows], currency=cur, minor_units=money.minor_units(cur))
+    labels = core.labels_of(s, {r.scope_id for r in rows if r.scope == "member"})
+    return Rates(items=[_rate_out(r, names, used, labels) for r in rows], currency=cur,
+                 minor_units=money.minor_units(cur))
 
 
 class RateIn(In):
@@ -314,6 +318,7 @@ class PersonOut(Out):
     declaration: DeclarationOut | None
     account: bool  # the member has an IBAN or other account details
     archived: bool
+    licences: list[str] = []  # valid coaching licences (module "qualifications")
 
 
 class People(Out):
@@ -346,6 +351,7 @@ def people(s: Session, year: int, only: list[int] | None = None) -> list[PersonO
             .group_by(CpItem.member_id)).all():
         if mid is not None:
             planned[mid] = int(amount or 0)
+    labels = core.labels_of(s, ids)
     decl = {d.member_id: d for d in s.scalars(select(CpDeclaration).where(
         CpDeclaration.member_id.in_(ids), CpDeclaration.year == year))}
     names = {f.id: f.name for f in s.scalars(select(StoredFile).where(
@@ -363,7 +369,8 @@ def people(s: Session, year: int, only: list[int] | None = None) -> list[PersonO
             percent=round(100 * total / limit) if limit else 0,
             declaration=DeclarationOut(id=d.id, declared_on=date.fromisoformat(d.declared_on), note=d.note,
                                        file_name=names.get(d.file_id or 0, "")) if d else None,
-            account=bool(m.iban_enc or m.account_enc), archived=m.archived_on is not None))
+            account=bool(m.iban_enc or m.account_enc), archived=m.archived_on is not None,
+            licences=labels.get(m.id, [])))
     return out
 
 
@@ -410,12 +417,10 @@ class DeclarationIn(In):
     file_name: Annotated[str, StringConstraints(max_length=200)] = ""
 
 
-def _parse_file(value: str, name: str):  # noqa: ANN202 - pettycash.core.Receipt
-    """A signed paper as photo or PDF: checked like the petty cash's receipts (photos made anew, PDFs strictly)."""
-    from ..pettycash.core import parse_receipt
-
+def _parse_file(value: str, name: str) -> filecheck.Upload:
+    """A signed paper as photo or PDF: a photo made anew, a PDF checked strictly (filecheck)."""
     try:
-        return parse_receipt(value, name or "declaration")
+        return filecheck.parse(value, name, "declaration")
     except CommandError as exc:
         raise CommandError("cp_bad_file", 400) from exc
 

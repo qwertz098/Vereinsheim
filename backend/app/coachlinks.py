@@ -165,6 +165,7 @@ class Coach:
     workhours: bool = False  # leads shifts of tasks to confirm (module "workhours")
     # led today, with the module "facilities" on and coaches' requests allowed
     facility_groups: dict[int, str] = field(default_factory=dict)
+    qualifications: bool = False  # the own qualifications (module "qualifications", read only)
 
 
 def _modules_on(ctx: Context) -> dict[str, bool]:
@@ -182,7 +183,8 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     s = ctx.session
     on = modules.enabled(ctx.session)
     if not (on.get("attendance") or on.get("homepage") or on.get("coachpay") or on.get("competitions")
-            or on.get("training") or on.get("workhours") or on.get("facilities")):
+            or on.get("training") or on.get("workhours") or on.get("facilities")
+            or on.get("qualifications")):
         raise CommandError("module_off", 409, "attendance")
     link = links.resolve(s, KIND, token, ctx.client_ip)
     day = today().isoformat()
@@ -191,7 +193,8 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
         raise CommandError("link_invalid", 404)
     current = s.scalar(select(Member.id).where(Member.id == member.id, member_current(day))) is not None
     led = led_groups(s, member.id, day) if current and (
-        on.get("attendance") or on.get("competitions") or on.get("training") or on.get("facilities")) else {}
+        on.get("attendance") or on.get("competitions") or on.get("training") or on.get("facilities")
+        or on.get("qualifications")) else {}
     groups = led if on.get("attendance") else {}
     competition_groups = led if on.get("competitions") else {}
     training_groups = led if on.get("training") else {}
@@ -201,17 +204,26 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     # runs of this or last year (review of the coach payments): the link then opens that part only
     payments = bool(on.get("coachpay")) and (bool(groups) or _has_payments(s, member.id))
     workhours = current and bool(on.get("workhours")) and _leads_shifts(s, member.id)
-    if not (groups or website or payments or competition_groups or training_groups or workhours or facility_groups):
+    # the own qualifications: whoever leads a group today, or holds one (module "qualifications")
+    quals = current and bool(on.get("qualifications")) and (bool(led) or _has_qualifications(s, member.id))
+    if not (groups or website or payments or competition_groups or training_groups or workhours or facility_groups
+            or quals):
         raise CommandError("link_invalid", 404)
     ctx.actor = links.actor(link)
     return Coach(link, member, groups, website, payments, competition_groups, training_groups, workhours,
-                 facility_groups)
+                 facility_groups, quals)
 
 
 def _leads_shifts(s: Session, member_id: int) -> bool:
     from .workhours.core import leads
 
     return bool(leads(s, member_id))
+
+
+def _has_qualifications(s: Session, member_id: int) -> bool:
+    from .qualifications.coach import has_own
+
+    return has_own(s, member_id)
 
 
 def _facility_requests(s: Session) -> bool:
@@ -251,6 +263,7 @@ class CoachStart(Out):
     own_sessions: bool  # the coach may add sessions that are not in the plan
     payments: bool  # the own coach payments (module "coachpay", read only)
     workhours: bool  # shifts of tasks the coach leads, to confirm who helped (module "workhours")
+    qualifications: bool  # the own qualifications and certificate due day (module "qualifications", read only)
 
 
 def _competition_entries(s: Session) -> bool:
@@ -296,7 +309,8 @@ def coach_start(ctx: Context, p: CoachIn) -> CoachStart:
                       groups=group_refs(ctx.session, coach.groups or coach.competition_groups
                                         or coach.training_groups or coach.facility_groups),
                       back_days=cfg.back_days, own_sessions=cfg.coach_sessions,
-                      payments=coach.payments, workhours=coach.workhours)
+                      payments=coach.payments, workhours=coach.workhours,
+                      qualifications=coach.qualifications)
 
 
 # --- the board makes, renews and blocks links ------------------------------------------------------------------------

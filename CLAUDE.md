@@ -126,8 +126,16 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   `core.check`; calendar link and the website's anonymous occupancy in `public.py`; inventory with lending and
   reminders (`inventory.py`, `messages.MAIL_BUILDERS`), keys with signatures (`keys.py`; `archive.on_deletable` refuses
   deleting a holder, `on_forget` leaves "(deleted person)"); renters' data ends with the retention (`keys.daily`).
+- **Qualifications:** module "qualifications" (off by default) in `backend/app/qualifications/` (tables in `schema.py`,
+  appended to migration 1; pure rules in `rules.py`: validity, renewals, traffic lights, certificate interval and age,
+  who needs what; texts in `messages.py`, "de" formal and "de@du" where a person is addressed; rights "qualifications":
+  board, membership, role "childprotection"; "qualifications.certificates": board and childprotection). Police
+  certificates only as § 72a (5) SGB VIII notes (seen, date of issue, by whom, relevant entries), deleted by the daily job
+  after the activity ends (`archive.on_daily`); the lead check hooks into `members.LEAD_HOOKS`; reminders through
+  `messages.MAIL_BUILDERS` (and `MAIL_FOOTERS`) once per item (`qual_reminder`); licences beside the coach payments via
+  `coachpay.core.PERSON_LABELS`; coaches see their own on the link (`coach.py`).
 - **Files:** what people upload is checked once in `app/filecheck.py` (PDF kept, picture made anew; pettycash,
-  assembly); generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
+  assembly, coachpay, qualifications); generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
   `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests). A changed mandate or creditor: `app/amendments.py`

@@ -100,6 +100,9 @@ def load_commands() -> None:
     from .pettycash import entries as _pc_entries  # noqa: F401
     from .pettycash import reports as _pc_reports  # noqa: F401
     from .privacy import admin as _privacy_admin  # noqa: F401
+    from .qualifications import admin as _qual_admin  # noqa: F401
+    from .qualifications import certificates as _qual_certificates  # noqa: F401
+    from .qualifications import coach as _qual_coach  # noqa: F401
     from .training import admin as _tr_admin  # noqa: F401
     from .training import coach as _tr_coach  # noqa: F401
     from .training import public as _tr_public  # noqa: F401

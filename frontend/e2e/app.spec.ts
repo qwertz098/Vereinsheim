@@ -422,12 +422,13 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
   "/admin/honours", "/admin/honours/given", "/admin/honours/types", "/admin/honours/settings",
   "/admin/assembly", "/admin/assembly/bodies", "/admin/assembly/settings",
   "/admin/facilities", "/admin/facilities/bookings", "/admin/facilities/inventory",
-  "/admin/facilities/keys", "/admin/facilities/facilities", "/admin/facilities/settings"];
+  "/admin/facilities/keys", "/admin/facilities/facilities", "/admin/facilities/settings",
+  "/admin/qualifications", "/admin/qualifications/types", "/admin/qualifications/settings"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin, api }) => {
   test.setTimeout(ADMIN_PAGES.length * 2_000); // the list grows with every module
   await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true, training: true, donations: true,
-    workhours: true, honours: true, assembly: true, facilities: true }); // off by default
+    workhours: true, honours: true, assembly: true, facilities: true, qualifications: true }); // off by default
   await admin.setViewportSize(PHONE);
   for (const path of ADMIN_PAGES) {
     await admin.goto(path);
@@ -2075,4 +2076,140 @@ test("halls on the coach's phone: ask for a third, the board approves", async ({
   await expect(phone.locator(".row", { hasText: `Zusatztraining ${stamp}` })).toContainText("approved");
   expect(problems).toEqual([]);
   await phone.close();
+});
+
+test("qualifications at phone size: dashboard, a person with a licence and a certificate note, the coach's own view", async ({ admin, api, browser }) => {
+  await api("PATCH", "/club/modules", { qualifications: true });
+  const stamp = Date.now();
+  const group = await api<{ id: number }>("POST", "/groups", { name: `Minis ${stamp}` });
+  const coach = await api<{ id: number }>("POST", "/members", { first_name: "Quirin", last_name: `Qualifiziert${LONG}${stamp}`,
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "coach", since: "2020-01-01" }] });
+  await api("POST", "/members", { first_name: "Mia", last_name: `Mini${stamp}`, birth_date: daysAgo(8 * 365),
+    joined_on: daysAgo(400), groups: [{ group_id: group.id, role: "participant", since: daysAgo(400) }] });
+  await api("POST", "/qualifications/types/defaults", {});
+  await admin.setViewportSize(PHONE);
+  for (const path of ["/admin/qualifications", "/admin/qualifications/types", "/admin/qualifications/settings"]) {
+    await admin.goto(path);
+    await admin.waitForLoadState("networkidle");
+    await expectNoOverflow(admin, path);
+  }
+  await admin.goto("/admin/qualifications");
+  await admin.getByRole("button", { name: new RegExp(`Open Quirin Qualifiziert`) }).click();
+  await expect(admin.getByText("Needs an extended police certificate.")).toBeVisible();
+  await expectNoOverflow(admin, "a person's qualifications");
+  await admin.getByRole("button", { name: "Add a qualification" }).click();
+  await admin.getByRole("combobox", { name: "Kind" }).selectOption({ label: "Coach C licence (DOSB)" });
+  await admin.getByLabel("Obtained on").fill(daysAgo(30));
+  await admin.getByLabel("Number").fill("C-4711");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByText(/Coach C licence \(DOSB\) until/)).toBeVisible();
+  await admin.getByRole("button", { name: "Note a certificate seen" }).click();
+  await admin.getByLabel("Date of issue").fill(daysAgo(10));
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByText(/^Certificate of .*, seen on/)).toBeVisible();
+  await expect(admin.getByText("valid · counts until")).toBeVisible();
+  await expectNoOverflow(admin, "a person with a licence and a certificate note");
+  // renewed by mistake: the earlier one stays as history and is the current one again once the renewal is deleted
+  await admin.getByRole("button", { name: "Renew" }).click();
+  await expect(admin.getByText("92 days", { exact: false })).toBeVisible();
+  await admin.getByRole("button", { name: "Save" }).click();
+  await admin.getByRole("button", { name: "Earlier ones (1)" }).click();
+  await expectNoOverflow(admin, "a person's earlier qualifications");
+  await admin.getByRole("button", { name: "Delete", exact: true }).first().click();
+  await admin.getByRole("button", { name: "Delete", exact: true }).first().click();
+  await expect(admin.getByRole("button", { name: "Earlier ones (1)" })).toHaveCount(0);
+  await expect(admin.getByText(/Coach C licence \(DOSB\) until/)).toBeVisible();
+  // the coach sees their own, read only
+  const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
+  const phone = await browser.newPage({ viewport: PHONE });
+  const problems: string[] = [];
+  await watch(phone, problems);
+  await phone.goto(link.path);
+  await phone.getByRole("button", { name: "Qualifications", exact: true }).click();
+  await expect(phone.getByText(/Coach C licence \(DOSB\) until/)).toBeVisible();
+  await expect(phone.getByText("C-4711", { exact: false })).toBeVisible();
+  await expect(phone.getByRole("button", { name: "Add a qualification" })).toHaveCount(0);
+  await expectNoOverflow(phone, "the coach's qualifications");
+  expect(problems).toEqual([]);
+  await phone.close();
+});
+
+test("qualifications on the desktop: the member page warns before making somebody coach of a group with minors", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { qualifications: true });
+  await api("PATCH", "/qualifications/settings", { lead_check: "warn" });
+  const stamp = Date.now();
+  const group = await api<{ id: number }>("POST", "/groups", { name: `Bambini ${stamp}` });
+  await api("POST", "/members", { first_name: "Ben", last_name: `Bambino${stamp}`, birth_date: daysAgo(6 * 365),
+    joined_on: daysAgo(400), groups: [{ group_id: group.id, role: "participant", since: daysAgo(400) }] });
+  const helper = await api<{ id: number }>("POST", "/members", { first_name: "Hilde", last_name: `Helfer${stamp}`,
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "participant", since: "2020-01-01" }] });
+  await admin.setViewportSize(DESKTOP);
+  await admin.goto(`/admin/members/${helper.id}`);
+  await admin.getByLabel("Role").first().selectOption("coach");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByRole("alert")).toContainText(`Bambini ${stamp}`);
+  await admin.getByRole("button", { name: "Save anyway" }).click();
+  await expect(admin.getByText("Saved.")).toBeVisible();
+  await admin.goto("/admin/qualifications");
+  await admin.getByLabel("Show").selectOption("problems");
+  await expect(admin.getByRole("button", { name: new RegExp(`Open Hilde Helfer${stamp}`) })).toContainText("Police certificate: missing");
+  // where a self-declaration is enough, the warning, the dashboard and the form say so
+  await api("PATCH", "/qualifications/settings", { helper_needs: "declaration", max_age_months: 4 });
+  const second = await api<{ id: number }>("POST", "/members", { first_name: "Dora", last_name: `Declared${stamp}`,
+    joined_on: "2020-01-01", groups: [{ group_id: group.id, role: "participant", since: "2020-01-01" }] });
+  await admin.goto(`/admin/members/${second.id}`);
+  await admin.getByLabel("Role").first().selectOption("helper");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByRole("alert")).toContainText("Without a valid self-declaration");
+  await admin.getByRole("button", { name: "Save anyway" }).click();
+  await expect(admin.getByText("Saved.")).toBeVisible();
+  await admin.goto(`/admin/qualifications?person=${second.id}`);
+  await admin.getByRole("button", { name: "Note a certificate seen" }).click();
+  await expect(admin.getByText("at most 4 months old when shown", { exact: false })).toBeVisible();
+  await admin.getByRole("combobox", { name: "What", exact: true }).selectOption({ label: "Self-declaration signed" });
+  await expect(admin.getByText("months old when shown", { exact: false })).toHaveCount(0);
+  await expect(admin.getByLabel("Received by")).not.toHaveValue("");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByText(/^Self-declaration signed on/)).toBeVisible();
+  await admin.goto("/admin/qualifications?person=abc"); // nobody: the list
+  await expect(admin.getByRole("button", { name: new RegExp(`Open Dora Declared${stamp}`) })).toContainText("Self-declaration: valid");
+  await api("PATCH", "/qualifications/settings", { helper_needs: "certificate", max_age_months: 3 });
+});
+
+test("a kind of qualification is deleted only after the question", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { qualifications: true });
+  const name = `Kind ${Date.now()}`;
+  await api("POST", "/qualifications/types", { name });
+  const there = async () => (await api<{ items: { name: string }[] }>("GET", "/qualifications/types")).items.some((x) => x.name === name);
+  await admin.setViewportSize(PHONE);
+  await admin.goto("/admin/qualifications/types");
+  await admin.getByRole("button", { name: new RegExp(name) }).click();
+  await admin.getByRole("button", { name: "Delete the kind" }).click();
+  await expect(admin.getByText("Delete this kind of qualification?")).toBeVisible();
+  await expectNoOverflow(admin, "the question before a kind is deleted");
+  expect(await there(), "one click deletes nothing").toBe(true);
+  await admin.getByRole("button", { name: "Delete the kind" }).click();
+  await expect(admin.getByRole("button", { name: new RegExp(name) })).toHaveCount(0);
+  expect(await there()).toBe(false);
+});
+
+test("qualifications: an archived person's scan opens, nothing else", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { qualifications: true });
+  const stamp = Date.now();
+  const type = await api<{ id: number }>("POST", "/qualifications/types", { name: `Course ${stamp}` });
+  const member = await api<{ id: number }>("POST", "/members", { first_name: "Arno", last_name: `Archived${stamp}`, joined_on: "2020-01-01" });
+  const pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  await api("POST", "/qualifications/records", { member_id: member.id, type_id: type.id, obtained_on: daysAgo(10),
+    scan: `data:image/png;base64,${pixel}`, scan_name: "card.png" });
+  await api("PATCH", `/members/${member.id}`, { notice_on: daysAgo(30), left_on: daysAgo(2) });
+  await api("POST", `/members/${member.id}/archive`, {});
+  await admin.setViewportSize(PHONE);
+  await admin.goto(`/admin/qualifications?person=${member.id}`);
+  await expect(admin.getByText("Archived: read only.")).toBeVisible();
+  const download = admin.waitForEvent("download");
+  await admin.getByRole("button", { name: "Scan", exact: true }).click();
+  expect((await download).suggestedFilename()).toBe("card.jpg");
+  await expect(admin.getByRole("button", { name: "Change", exact: true })).toHaveCount(0);
+  await expect(admin.getByRole("button", { name: "Renew" })).toHaveCount(0);
+  await expectNoOverflow(admin, "an archived person's qualifications");
 });

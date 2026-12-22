@@ -38,6 +38,8 @@ MODULES: dict[str, bool] = {
     "assembly": False,
     # halls and inventory: occupancy, bookings, items and keys; off like the petty cash (decisions 2026-12-21)
     "facilities": False,
+    # qualifications: licences, extended police certificates (§ 72a SGB VIII), reminders; off like the petty cash
+    "qualifications": False,
 }
 
 Modules = create_model("Modules", **{k: (bool, v) for k, v in MODULES.items()})  # type: ignore[call-overload]

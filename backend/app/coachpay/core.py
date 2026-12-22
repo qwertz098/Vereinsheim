@@ -15,7 +15,7 @@ session."""
 
 import json
 import xml.etree.ElementTree as ET
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Literal
@@ -37,6 +37,18 @@ from .models import CpConfirmation, CpCorrection, CpDeclaration, CpItem, CpPerso
 MODULE = "coachpay"
 KEY = "coachpay"
 LEAD = ("coach", "helper")
+
+# What other modules show with a person here (qualifications: their valid coaching licences, so a "licensed" rate can
+# be checked): each hook maps member ids to short labels; registered on import, read only, nothing else depends on it.
+PERSON_LABELS: list[Callable[[Session, set[int]], dict[int, list[str]]]] = []
+
+
+def labels_of(s: Session, ids: set[int]) -> dict[int, list[str]]:
+    out: dict[int, list[str]] = {}
+    for hook in PERSON_LABELS:
+        for mid, labels in hook(s, ids).items():
+            out.setdefault(mid, []).extend(labels)
+    return out
 Period = Literal["month", "quarter", "half", "year"]
 MONTHS: dict[str, int] = {"month": 1, "quarter": 3, "half": 6, "year": 12}
 Allowance = Literal["uel", "ehrenamt", "none"]

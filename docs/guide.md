@@ -388,6 +388,8 @@ Everyone who works in the administration has their own login and one or more **r
 | Website | the club's website: pages, calendar, news with photos, coaches' links; members' names only to tag photos and choose contacts |
 | Petty cash | only the cash boxes the account keeps: book, reverse, count the cash, their cash book as PDF or Excel; nothing else |
 | Secretary | conducts meetings of the module *Assemblies*: check-in, votes, elections counted, minutes and signatures; reads bodies and meetings; nothing else (no member list) |
+| Halls and equipment | facilities, occupancy, bookings and coaches' requests, items lent, keys; nothing else (module *Halls and inventory*) |
+| Child protection | qualifications and the notes on extended police certificates of coaches and helpers, the letters asking for one and the module's settings; nothing else (module *Qualifications*; the membership role keeps the licences too, without the certificate notes) |
 | Backup | backups, downloads of all data, restore, backup key and repository |
 
 - **Add:** fill in username, name, e-mail and a first password (at least 10 characters, twice), tick the roles, then *Add*. Tell the person the password; they change it under *My account*.
@@ -1140,3 +1142,41 @@ With the module *Website* on, tick *Show the occupancy on the website* for a fac
 - The currency is the club's (*Fees › Settings*). When it changes, values and deposits keep their amount (20.00 stays 20.00, in yen it becomes 20).
 - Every change is in the audit log with the names of the fields, never titles, renters, numbers or names.
 - The module can be switched off under *Settings › Modules*; its data stays.
+
+## Qualifications
+
+The module *Qualifications* (Settings › Modules, off by default) keeps the licences, cards and courses of coaches and helpers with the day they run out, and the **extended police certificates** that work with children and young people needs (§ 72a SGB VIII). It reminds in time, shows a dashboard with traffic lights and checks when somebody becomes coach or helper of a group with minors. The **board**, the **membership role** and the new role **Child protection** keep qualifications; certificate notes are only for the **board** and **Child protection** (a small, fixed circle).
+
+### Kinds of qualifications
+
+*Qualifications › Kinds*: *Add the usual kinds* adds the coaching licences C, B and A of the DOSB (valid four, four and two years, 15 hours of further training per renewal), the youth leader card Juleica (three years), first aid and lifeguard (two years) and referee (unlimited), named in the language of the administration. Adjust them to your federations' rules (the years are the DOSB's maximum: basketball and badminton, for example, give the B licence three; some count to the end of a quarter, type that day by hand) or add your own: name, group, validity in years (empty: unlimited), hours of further training per renewal, and *Coaching licence* to show it with the coach payments. A kind somebody holds is switched off instead of deleted.
+
+### A person's qualifications
+
+*Qualifications › Overview* lists today's coaches and helpers and everybody with a qualification, each with a traffic light: **green** fine, **amber** from the days ahead (setting, 60) before the last valid day to that day, **red** from the day after, or a proof that is missing. Tap a person, or *Find a person* for somebody new.
+
+- *Add a qualification*: kind, obtained on, number, issued by, hours of further training done, a note and a **scan** (photo or PDF; photos are made anew without their metadata, PDFs checked strictly and kept as they are; stored encrypted, every download in the audit log). *Valid until* comes from the kind: obtained on 1 March 2024 for four years is valid until 29 February 2028 (the day before; the card's own day can be typed instead).
+- *Renew*: a new entry from the day of the renewal. Renewed **in time** (on or before the last valid day), the new validity continues from the previous end, so nothing is lost (a coaching licence ends at most its years and 92 days after the renewal, the most the DOSB allows); **late**, it counts from the day of the renewal. The earlier one stays as history. Deleting a renewal makes the earlier one current again. *Earlier ones* lists the history, where entries can be changed or deleted too; the kind stays the same within a history, and its days stay in order.
+
+### Extended police certificate
+
+Whoever leads a group as coach or helper in which at least one participant is **under 18 today** needs the proof the settings ask for (coaches and helpers: the certificate by default; helpers can be set to a **self-declaration**). Somebody without a group, such as the youth officer, is set by hand under *What this person needs*.
+
+The club notes **only** what § 72a (5) SGB VIII allows: that a certificate was seen, its **date of issue**, when and **by whom** it was seen, and whether it has **relevant entries**. Give the certificate back; Vereinsheim has no field for its content and no upload for it. A certificate must be at most **three months** old when shown, and counts for **five years** from its date of issue (both settings, as most agreements with the youth welfare office ask). The notes go by themselves **six months** after the person's last activity as coach or helper (setting, at most six; § 72a (5)); leaving the club ends the activity too, and at once by hand when somebody does not take up the activity. Notes seen after that (somebody comes back), and notes of somebody who never led a group, go the same time after the day they were seen. People set by hand under *What this person needs* keep their notes while they are in the club. The notes are deleted on time also while the module is switched off.
+
+*Letter asking for a certificate (PDF)* makes the request the registration office needs (§ 30a (2) BZRG): the person, the activity with minors, the club's confirmation and, for a voluntary activity, the request to waive the fee. It is always in German, whatever language you or the person use, because a German authority reads it. The day of the last letter is shown.
+
+### When somebody becomes coach or helper
+
+When a member is made coach or helper of a group with minors without a valid proof, the member page warns and asks (*Save anyway*). With the setting *Refuse*, saving is refused until the proof is noted: note the certificate first, then add the group. Groups of adults and leads somebody has already are never refused. The warning says only that a proof is missing, nothing of the notes.
+
+### Reminders
+
+With the module *Messages* and a mail server, the daily job e-mails each person about their **own** qualification or certificate once when it becomes due (the days ahead) and once when it has expired; the administrators with this module get a **digest** (certificate lines only for the board and Child protection; a missing certificate only there). Each item is reminded once per stage and valid-until day; a renewal starts anew. People without a language of their own get the language of the settings.
+
+### Coaches, coach payments, the rest
+
+- In the **coach link**, *Qualifications* shows the coach their own qualifications and when their certificate is due again (read only; nothing of others, no notes; with relevant entries it only says that something is to be clarified with the board).
+- With the **coach payments** on, valid coaching licences appear beside the person and their own rate, so a "licensed" rate can be checked.
+- **Deleting a member** for good deletes their qualifications with the scans, the certificate notes and their reminders. Archived members are hidden here.
+- Every change is in the audit log with the names of the fields, never numbers, notes or names. The module can be switched off under *Settings › Modules*; its data stays, except certificate notes past their time.

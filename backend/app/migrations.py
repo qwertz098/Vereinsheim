@@ -23,6 +23,7 @@ from .honours import schema as honours_schema
 from .payments import schema as payments_schema
 from .pettycash import schema as pettycash_schema
 from .privacy import schema as privacy_schema
+from .qualifications import schema as qualifications_schema
 from .training import schema as training_schema
 from .workhours import schema as workhours_schema
 
@@ -441,12 +442,12 @@ CREATE TABLE fee_request_file (
 """
 
 # The tables of these modules live with them: the website, attendance lists, petty cash, payments, coach payments,
-# competitions, training plan, privacy notice generator, donations, work hours, honours, assemblies and halls
-# (app/<module>/schema.py).
+# competitions, training plan, privacy notice generator, donations, work hours, honours, assemblies, halls and
+# qualifications (app/<module>/schema.py).
 MIGRATIONS: list[str] = [V1 + homepage_schema.SQL + attendance_schema.SQL + pettycash_schema.SQL + payments_schema.SQL
                          + coachpay_schema.SQL + competitions_schema.SQL + training_schema.SQL + privacy_schema.SQL
                          + donations_schema.SQL + workhours_schema.SQL + honours_schema.SQL
-                         + assembly_schema.SQL + facilities_schema.SQL]
+                         + assembly_schema.SQL + facilities_schema.SQL + qualifications_schema.SQL]
 
 
 def current_version(engine: Engine) -> int:

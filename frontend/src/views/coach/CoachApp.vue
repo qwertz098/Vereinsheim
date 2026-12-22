@@ -21,13 +21,14 @@ import CoachCompetitions from "./CoachCompetitions.vue";
 import CoachHalls from "./CoachHalls.vue";
 import CoachMessages from "./CoachMessages.vue";
 import CoachPayments from "./CoachPayments.vue";
+import CoachQualifications from "./CoachQualifications.vue";
 import CoachStats from "./CoachStats.vue";
 import CoachTraining from "./CoachTraining.vue";
 import CoachWebsite from "./CoachWebsite.vue";
 import CoachWorkhours from "./CoachWorkhours.vue";
 import type { CoachStart } from "./types";
 
-type Tab = "attendance" | "training" | "book" | "messages" | "stats" | "payments" | "competitions" | "workhours" | "facilities" | "website";
+type Tab = "attendance" | "training" | "book" | "messages" | "stats" | "payments" | "competitions" | "workhours" | "facilities" | "qualifications" | "website";
 type State = "loading" | "ready" | "pin" | "ask" | "none" | "newInvalid" | "unavailable" | "failed";
 const { t, locale } = useI18n();
 const auth = ref<Auth>({ token: "", pin: "" });
@@ -56,6 +57,7 @@ const tabs = computed<Tab[]>(() => {
   if (s.competitions) out.push("competitions");
   if (s.workhours) out.push("workhours");
   if (s.facilities) out.push("facilities");
+  if (s.qualifications) out.push("qualifications");
   if (s.website) out.push("website");
   return out;
 });
@@ -235,6 +237,7 @@ onBeforeUnmount(() => {
       <CoachCompetitions v-else-if="tab === 'competitions'" :key="`c${start.today}`" :auth="auth" :start="start" />
       <CoachWorkhours v-else-if="tab === 'workhours'" :key="`w${start.today}`" :auth="auth" />
       <CoachHalls v-else-if="tab === 'facilities'" :key="`f${start.today}`" :auth="auth" :start="start" />
+      <CoachQualifications v-else-if="tab === 'qualifications'" :key="`q${start.today}`" :auth="auth" />
       <CoachWebsite v-else-if="tab === 'website'" :auth="auth" @invalid="load(auth.pin)" />
     </div>
     <footer v-if="hasStored && state !== 'loading'" class="muted small stack coach-foot">

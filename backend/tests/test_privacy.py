@@ -40,7 +40,8 @@ MARK = {"fees": ("**Beiträge und Zahlungen.**", "**Fees and payments.**"),
         "workhours": ("**Arbeitsstunden.**", "**Work hours.**"),
         "honours": ("**Jubiläen und Ehrungen.**", "**Anniversaries and honours.**"),
         "assembly": ("**Versammlungen und Gremien.**", "**Assemblies and bodies.**"),
-        "facilities": ("**Hallen und Inventar.**", "**Halls and inventory.**")}
+        "facilities": ("**Hallen und Inventar.**", "**Halls and inventory.**"),
+        "qualifications": ("**Qualifikationen und Führungszeugnisse.**", "**Qualifications and police certificates.**")}
 
 
 def ok(r, status=200):
@@ -53,7 +54,8 @@ def _facts(form="sie", **on: bool) -> facts.Facts:
                        address_form=form, retention_years=10, signup_keep_days=90, message_keep_days=90, email="smtp",
                        mail_relay_host="relay.example.org", mail_lock_when_left=True, whatsapp="api", sepa=True,
                        backups=True, backups_nightly=True, backup_keep_daily=14, backup_keep_monthly=12,
-                       backup_host="github.com", photos_consent=True, results_consent=True, training_feedback=True)
+                       backup_host="github.com", photos_consent=True, results_consent=True, training_feedback=True,
+                       certificate_keep_months=6)
 
 
 def test_every_module_has_a_paragraph():
@@ -289,6 +291,21 @@ def test_1_12_retention_says_what_the_app_does():
     for key, both in marks.items():
         for lang, mark in zip(texts.LANGS, both, strict=True):
             assert mark in _text(lang, on=(key,)) and mark not in _text(lang), (key, lang)
+
+
+def test_police_certificates_are_named_with_what_is_noted_and_how_long(admin):
+    on = ("qualifications",)
+    de, en = _text(on=on), _text("en", on=on)
+    assert "eine Kopie oder seinen Inhalt speichern wir nicht" in de and "never store the certificate, a copy" in en
+    assert "§ 72a Abs. 5 SGB VIII" in de and "Kinderschutz" in de
+    assert "spätestens 6 Monate nach dem Ende" in de and "at the latest 6 months after the activity ends" in en
+    assert "spätestens einen Monat nach" in _text(on=on, certificate_keep_months=1)
+    assert "sofort nach dem Ende" in _text(on=on, certificate_keep_months=0)
+    assert "Übungsleiter-Seite" in de and "Trainerlizenzen erscheinen" not in de
+    assert "Trainerlizenzen erscheinen" in _text(on=(*on, "coachpay"))
+    ok(admin.patch(f"{API}/club/modules", json={"qualifications": True}))
+    ok(admin.patch(f"{API}/qualifications/settings", json={"retention_months": 3}))
+    assert "spätestens 3 Monate nach dem Ende" in _draft(admin)["text"]["de"]
 
 
 def test_2_own_mail_server_only_when_it_really_sends(admin):

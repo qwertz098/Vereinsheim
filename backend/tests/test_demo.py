@@ -690,3 +690,13 @@ def test_the_demo_has_halls_with_bookings_inventory_and_keys(demo_env):
     keys = c.get("/api/v1/facilities/keys").json()["items"]
     assert {k["state"] for k in keys} == {"issued", "available", "lost"}
     assert any(i["lent"] for i in c.get("/api/v1/facilities/items").json()["items"])
+
+
+def test_the_demo_has_qualifications_with_an_expiring_licence_and_a_certificate_due(demo_env):
+    c = _client()
+    assert c.get("/api/v1/public/club/modules").json()["qualifications"]
+    people = c.get("/api/v1/qualifications/overview").json()["people"]
+    states = [r["state"] for p in people for r in p["records"]]
+    assert "due" in states and "valid" in states and "expired" in states
+    proofs = [p["proof"]["state"] for p in people if p["proof"]]
+    assert "due" in proofs and "valid" in proofs and "missing" in proofs

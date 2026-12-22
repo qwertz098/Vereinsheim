@@ -364,6 +364,47 @@ def _facilities(f: Facts, a: Answers, lang: str) -> str:
               "this is also our legitimate interest)." + website)
 
 
+def _qualifications(f: Facts, a: Answers, lang: str) -> str:
+    link = _l(lang,
+              " Übungsleiter sehen über ihren persönlichen Link nur ihre eigenen Nachweise und bis wann sie gelten.",
+              " Through their personal link coaches see only their own qualifications and until when they count.")
+    mail = _l(lang,
+              " Läuft ein Nachweis ab, erinnern wir, soweit eingerichtet, per E-Mail die Person selbst und die "
+              "Zuständigen.",
+              " When something runs out, where set up, we remind the person and those responsible by e-mail.") \
+        if f.modules.get("messages") else ""
+    pay = _l(lang,
+             " Gültige Trainerlizenzen erscheinen auch bei der Übungsleiter-Abrechnung.",
+             " Valid coaching licences also appear with the coach payments.") if f.modules.get("coachpay") else ""
+    return _l(lang,
+              "**Qualifikationen und Führungszeugnisse.** Von Übungsleitern und Helfern speichern wir Lizenzen, "
+              "Ausweise und Kurse (etwa Trainerlizenz, Juleica, Erste Hilfe) mit Erwerb, Gültigkeit, Nummer, "
+              "Aussteller, Fortbildungsstunden, Notizen und gegebenenfalls einem verschlüsselt abgelegten Scan. Zweck "
+              "ist ein fachlich geeigneter und sicherer Trainingsbetrieb (Art. 6 Abs. 1 lit. b und f DSGVO; das ist "
+              "auch unser berechtigtes Interesse)." + pay + link + mail + "\n\nWer Gruppen mit Minderjährigen leitet "
+              "oder dort hilft, legt je nach Aufgabe ein erweitertes Führungszeugnis vor (§ 72a SGB VIII, § 30a BZRG) "
+              "oder unterschreibt eine Selbstverpflichtung. Diese Angaben sind besonders schutzbedürftig: Wir "
+              "vermerken nur, dass das Führungszeugnis eingesehen wurde, sein Ausstellungsdatum, wann und von wem es "
+              "eingesehen wurde und ob es einschlägige Eintragungen enthielt. Das Führungszeugnis selbst, eine Kopie "
+              "oder seinen Inhalt speichern wir nicht. Außerdem speichern wir, welcher Nachweis nötig ist und wann wir "
+              "zuletzt dazu aufgefordert haben. Die Vermerke sehen nur der Vorstand und die zuständige Person für den "
+              "Kinderschutz; wer Gruppen einteilt, erfährt höchstens, dass ein Nachweis fehlt. Zweck ist der Schutz "
+              "von Kindern und Jugendlichen (Art. 6 Abs. 1 lit. c und f, Art. 10 DSGVO in Verbindung mit § 72a Abs. 5 "
+              "SGB VIII; das ist auch unser berechtigtes Interesse).",
+              "**Qualifications and police certificates.** Of coaches and helpers we store licences, cards and courses "
+              "(such as a coaching licence, youth leader card, first aid) with the day obtained, validity, number, "
+              "issuer, hours of further training, notes and, where given, a scan stored encrypted. The purpose is "
+              "qualified and safe training (Art. 6(1)(b) and (f) GDPR; this is also our legitimate interest)." + pay
+              + link + mail + "\n\nWhoever leads groups with minors or helps there shows, depending on the task, an "
+              "extended police certificate (§ 72a SGB VIII, § 30a BZRG, German law) or signs a self-declaration. This "
+              "information needs special protection: we note only that the certificate was seen, its date of issue, "
+              "when and by whom it was seen, and whether it had relevant entries. We never store the certificate, a "
+              "copy or its content. We also store which proof is needed and when we last asked for it. Only the board "
+              "and the person responsible for child protection see these notes; whoever assigns groups learns at most "
+              "that a proof is missing. The purpose is protecting children and young people (Art. 6(1)(c) and (f), "
+              "Art. 10 GDPR with § 72a (5) SGB VIII; this is also our legitimate interest).")
+
+
 ModuleText = Callable[[Facts, Answers, str], str]
 MODULE_TEXTS: dict[str, ModuleText] = {
     "fees": _fees,
@@ -382,6 +423,7 @@ MODULE_TEXTS: dict[str, ModuleText] = {
     "honours": _honours,
     "assembly": _assembly,
     "facilities": _facilities,
+    "qualifications": _qualifications,
 }
 
 
@@ -467,7 +509,8 @@ def _online(f: Facts, lang: str) -> str:
     FeedbackView.vue)."""
     on = f.modules
     # what the coach's personal link opens (coachlinks.py)
-    coach = any(on.get(m) for m in ("attendance", "homepage", "competitions", "training", "workhours", "facilities"))
+    coach = any(on.get(m) for m in ("attendance", "homepage", "competitions", "training", "workhours", "facilities",
+                                    "qualifications"))
     pages = [_l(lang, "diese Erklärung", "this notice"),
              _l(lang, "Seiten persönlicher Links", "pages of personal links")]
     if on.get("portal"):
@@ -648,6 +691,20 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
                       "signatures and notes. Name, contact and notes of external renters: until "
                       f"{f.retention_years} years after the end of the calendar year of the booking; then they are "
                       "deleted automatically."))
+    if on.get("qualifications"):
+        months = f.certificate_keep_months
+        after_de = f"spätestens {months} Monate" if months > 1 else "spätestens einen Monat" if months else "sofort"
+        after_en = f"at the latest {months} months" if months > 1 else (
+            "at the latest one month" if months else "at once")
+        out.append(_l(lang,
+                      "Qualifikationen und ihre Scans: bis das Mitglied gelöscht wird; dann werden sie mitgelöscht. "
+                      f"Vermerke zu Führungszeugnissen und Selbstverpflichtungen: {after_de} nach dem Ende der "
+                      "Tätigkeit (oder nach der Einsichtnahme, wenn diese später war oder die Tätigkeit nicht "
+                      "aufgenommen wurde); dann werden sie automatisch gelöscht.",
+                      "Qualifications and their scans: until the member is deleted; they are deleted with them. Notes "
+                      f"on police certificates and self-declarations: {after_en} after the activity ends (or after "
+                      "they were seen, when that was later or the activity was never taken up); then they are deleted "
+                      "automatically."))
     if f.modules.get("portal"):
         out.append(_l(lang, f"Nicht angenommene Aufnahmeanträge: {f.signup_keep_days} Tage.",
                       f"Applications not accepted: {f.signup_keep_days} days."))
