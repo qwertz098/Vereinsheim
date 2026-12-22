@@ -39,10 +39,10 @@ PAY_MESSAGES: dict[str, dict[str, str]] = {
         "de": "Zahlungsaufforderungen gibt es für einen abgeschlossenen Beitragslauf.",
     },
     "requests_all_sent": {
-        "en": "Everyone with an e-mail address has been sent the payment request already. Send again to all, if "
-              "you mean to.",
-        "de": "Alle mit E-Mail-Adresse haben die Zahlungsaufforderung schon bekommen. Bei Bedarf erneut an alle "
-              "senden.",
+        "en": "Everyone who can be reached this way has been sent the payment request already. Send again to all, "
+              "if you mean to.",
+        "de": "Alle, die so erreichbar sind, haben die Zahlungsaufforderung schon bekommen. Bei Bedarf erneut an "
+              "alle senden.",
     },
     "run_cancelled": {
         "en": "not sent: the fee run was cancelled", "de": "nicht gesendet: der Beitragslauf wurde storniert",

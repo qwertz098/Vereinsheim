@@ -10,6 +10,7 @@ import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
+import { can } from "../../session";
 import { audienceText, stateText } from "./texts";
 import { jobActive, waLink, type Job, type MessageDetail, type Recipient } from "./types";
 
@@ -17,7 +18,7 @@ const { t, te, d } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const message = ref<MessageDetail | null>(null);
-const copied = ref(false);
+const copied = ref(0); // the recipient whose text was copied, -1: the text for everyone
 const onlyOpen = ref(false);
 const retrying = ref(false);
 const asking = ref<Recipient | null>(null); // back from WhatsApp: asked whether it was sent
@@ -123,21 +124,28 @@ async function answer(sent: boolean): Promise<void> {
   if (r && sent) await mark(r, "done");
 }
 
-const linkOf = (r: Recipient) => waLink(r.address, message.value?.whatsapp_text ?? "", !!message.value?.link_text);
+// payment requests and reminders: each recipient has their own text (only for who may see the fees)
+const textOf = (r: Recipient) => (message.value?.own_texts ? r.text : (message.value?.whatsapp_text ?? ""));
+const linkOf = (r: Recipient) => waLink(r.address, textOf(r), message.value?.own_texts ? r.link_text : !!message.value?.link_text);
+const tooLong = computed(() => (message.value?.own_texts ? whatsapp.value.some((r) => r.text && !r.link_text) : !!message.value?.whatsapp_text && !message.value.link_text));
 const reason = (r: Recipient) => (r.error && te(`messages.missing.${r.error}`) ? t(`messages.missing.${r.error}`) : r.error);
 
-async function copy(): Promise<void> {
-  const text = message.value?.whatsapp_text ?? "";
+async function copy(text: string, who = -1): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
     // no clipboard access (plain http): select the text so the reader can copy it
-    const area = document.getElementById("wa-text") as HTMLTextAreaElement | null;
-    area?.select();
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.readOnly = true;
+    area.className = "sr-only";
+    document.body.append(area);
+    area.select();
     document.execCommand("copy");
+    area.remove();
   }
-  copied.value = true;
-  setTimeout(() => (copied.value = false), 2000);
+  copied.value = who;
+  setTimeout(() => (copied.value = 0), 2000);
 }
 
 const resume = (unsure: "ask" | "resend" | "skip" = "ask") =>
@@ -200,7 +208,8 @@ const remove = () =>
       <h2>{{ byHand ? t("messages.detail.whatsappByHand") : t("messages.detail.whatsappApi") }}</h2>
       <template v-if="byHand">
         <p class="muted">{{ t("messages.detail.byHandIntro") }}</p>
-        <p v-if="message.whatsapp_text && !message.link_text" class="note">{{ t("messages.detail.noLinkText") }}</p>
+        <p v-if="message.own_texts && !can('fees')" class="note">{{ t("messages.detail.ownTextsNoRight") }}</p>
+        <p v-if="tooLong" class="note">{{ t(message.own_texts ? "messages.detail.noLinkOwnText" : "messages.detail.noLinkText") }}</p>
         <div class="actions spread">
           <p class="num">{{ t("messages.detail.remaining", { n: openByHand }, openByHand) }}</p>
           <label class="check"><input v-model="onlyOpen" type="checkbox" /> {{ t("messages.detail.onlyOpen") }}</label>
@@ -229,24 +238,22 @@ const remove = () =>
                 <span class="muted num">{{ r.address }} · {{ t(`messages.status.${r.status}`) }}<template v-if="r.error">: {{ reason(r) }}</template></span>
               </span>
             </label>
-            <a
-              v-if="message.whatsapp_text && r.address && (r.status === 'open' || r.status === 'opened')"
-              class="button primary"
-              :href="linkOf(r)"
-              target="_blank"
-              rel="noopener noreferrer"
-              @click="opened(r)"
-            >
-              {{ t("messages.detail.openWhatsapp") }}
-            </a>
+            <div v-if="textOf(r) && r.address && (r.status === 'open' || r.status === 'opened')" class="actions">
+              <span v-if="copied === r.id" class="muted" role="status">{{ t("messages.detail.copied") }}</span>
+              <button v-if="message.own_texts && !r.link_text" type="button" @click="copy(r.text, r.id)">{{ t("messages.detail.copy") }}</button>
+              <a class="button primary" :href="linkOf(r)" target="_blank" rel="noopener noreferrer" @click="opened(r)">{{ t("messages.detail.openWhatsapp") }}</a>
+            </div>
+            <details v-if="message.own_texts && r.text" class="own">
+              <summary>{{ t("messages.detail.showText") }}</summary>
+              <pre class="body wrap">{{ r.text }}</pre>
+            </details>
           </li>
         </ul>
         <template v-if="message.whatsapp_text">
           <p class="muted">{{ t("messages.detail.copyHint") }}</p>
-          <textarea id="wa-text" class="sr-only" readonly :value="message.whatsapp_text" tabindex="-1" aria-hidden="true" />
           <div class="actions">
-            <button type="button" @click="copy">{{ t("messages.detail.copy") }}</button>
-            <span v-if="copied" class="muted">{{ t("messages.detail.copied") }}</span>
+            <button type="button" @click="copy(message.whatsapp_text)">{{ t("messages.detail.copy") }}</button>
+            <span v-if="copied === -1" class="muted" role="status">{{ t("messages.detail.copied") }}</span>
           </div>
         </template>
       </template>
@@ -326,6 +333,9 @@ progress {
 }
 .hand li.done {
   opacity: 0.6;
+}
+.own {
+  flex-basis: 100%;
 }
 .hand label {
   align-items: flex-start;

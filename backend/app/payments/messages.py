@@ -247,6 +247,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Zahlungserinnerungen (Stufe {0}) an {1} Zahler; jeder bekommt seinen Betrag, seine Referenz und sein "
               "PDF.",
     },
+    "reminder_whatsapp_body": {
+        "en": "Payment reminders (level {0}) to {1} payers; each gets their own amount and reference.",
+        "de": "Zahlungserinnerungen (Stufe {0}) an {1} Zahler; jeder bekommt seinen Betrag und seine Referenz.",
+    },
     "reminder_file": {"en": "reminder", "de": "zahlungserinnerung"},
     # --- the cash receipt ---
     "receipt_title": {"en": "Receipt no. {0}", "de": "Quittung Nr. {0}"},
