@@ -128,6 +128,17 @@ def unsign(m: AsmMeeting) -> None:
     m.chair_signed_by = m.taker_signed_by = ""
 
 
+def anything_recorded(s: Session, m: AsmMeeting) -> bool:
+    """Somebody checked in, something was voted on or written down: the meeting was held."""
+    if m.minutes_intro or m.minutes_end:
+        return True
+    return any(s.scalar(q.limit(1)) is not None for q in (
+        select(AsmAttendee.id).where(AsmAttendee.meeting_id == m.id),
+        select(AsmTerm.id).where(AsmTerm.meeting_id == m.id),
+        select(AsmItem.id).where(AsmItem.meeting_id == m.id, or_(
+            AsmItem.voted_at.is_not(None), AsmItem.outcome != "", AsmItem.notes != "", AsmItem.rounds != "[]"))))
+
+
 def check_running(m: AsmMeeting) -> None:
     """Check-in and votes: once the meeting is opened, until the minutes are signed."""
     check_changeable(m)

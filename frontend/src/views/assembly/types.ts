@@ -179,6 +179,7 @@ export interface Meeting extends MeetingRow {
   chair_signed: Signed | null;
   taker_signed: Signed | null;
   opened_at: string | null;
+  recorded: boolean;
   closed_at: string | null;
   locked_at: string | null;
   minutes_sent_at: string | null;

@@ -1704,6 +1704,26 @@ Findings of the review (Fable, 21; those without a test are texts, guide sentenc
 | 21 Cases without a test | `test_pauses::test_review_21_*`, `pauses.spec.ts` "the settings of resting memberships" |
 | Second look (Fable): a long name of an honour left the card on a phone | `app.spec.ts` "anniversaries at phone size: a long name of an honour wraps inside the card" |
 
+## Review of every function from set-up to leaving (2026-12-22)
+
+Looked for dead ends and for things that were possible though they should not be. Tests in
+`test_lifecycle_review.py`.
+
+| Finding | Test |
+|---|---|
+| A family formed or dissolved after the main run was charged again by the supplementary run | `test_a_family_formed_after_the_run_is_not_charged_again`, `test_a_family_dissolved_after_the_run_is_not_charged_again`, `test_somebody_new_is_still_charged_by_the_supplementary_run` |
+| A main run made again charged those of a standing supplementary run twice | `test_a_main_run_made_again_leaves_out_what_the_supplementary_run_collected` |
+| A family without payer in a final run could never be asked | `test_a_family_that_gets_its_payer_after_the_run_can_be_asked` |
+| Joining again brought old groups back (and with them a coach's link) | `test_joining_again_does_not_bring_the_old_groups_back` |
+| A notice after the last day blocked joining again | `test_a_notice_entered_after_the_last_day_does_not_block_joining_again` |
+| The consent link of an archived member still took answers | `test_the_consent_link_ends_with_the_archive` |
+| A paid session, deleted and entered again, was paid twice | `test_a_paid_session_is_not_deleted_and_paid_again` |
+| Deleting a weekly time made its recorded sessions wait for the board | `test_planned_sessions_stay_payable_when_the_weekly_time_is_deleted` |
+| Coach links could not be listed or blocked with only coach payments, work hours or qualifications on | `test_a_coach_link_that_opens_can_be_seen_and_blocked` |
+| Who left kept the shifts after the last day | `test_who_leaves_gives_up_the_shifts_after_the_last_day` |
+| A meeting opened by mistake could be neither moved nor cancelled | `test_a_meeting_opened_by_mistake_can_be_moved_again` |
+| An exercise with a discipline could not be saved with competitions off | `test_an_exercise_with_a_discipline_can_be_saved_with_competitions_off` |
+
 ## Confirmation of membership (2026-12-22)
 
 `test_membership_letter.py`: what the PDF says for current, resting, leaving, former and future members, who may make one, by e-mail to the member or a guardian, nothing sent once the person has left, and that members fetch only their own and their children's. Browser: `frontend/e2e/proof.spec.ts` (the member's page and the members' area, phone and desktop).

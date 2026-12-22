@@ -35,6 +35,7 @@ Note = Annotated[str, StringConstraints(max_length=1000)]
 Status = Literal["present", "excused", "absent"]
 ROLE_ORDER = {"coach": 0, "helper": 1, "participant": 2}
 COACH_ACTOR = "link:coach:"  # the actor of everything done through a coach's link (links.actor)
+FROM_PLAN = "plan:"  # before the coach's actor: recorded from a weekly session that was removed from the plan since
 
 
 def group_or_404(s: Session, group_id: int) -> SportGroup:

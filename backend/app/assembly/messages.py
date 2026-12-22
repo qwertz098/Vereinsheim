@@ -29,6 +29,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     "asm_not_open": {"en": "This works only while the meeting is open or before its minutes are signed.",
                      "de": "Das geht nur, solange die Sitzung eröffnet ist oder ihr Protokoll noch nicht "
                            "unterschrieben ist."},
+    "asm_recorded": {"en": "Something of the meeting is recorded already (check-in, votes or minutes): the opening "
+                           "stays.",
+                     "de": "Von der Sitzung ist schon etwas festgehalten (Anwesenheit, Abstimmung oder Protokoll): "
+                           "Die Eröffnung bleibt."},
     "asm_meeting_held": {"en": "The meeting has begun: day, place and invitation stay.",
                          "de": "Die Sitzung hat begonnen: Tag, Ort und Einladung bleiben."},
     "asm_invited_fixed": {

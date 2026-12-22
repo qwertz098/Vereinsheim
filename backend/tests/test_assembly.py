@@ -809,7 +809,8 @@ def test_any_change_of_the_minutes_takes_the_first_signature_back(club):
     keeps = {  # what they change is not in the minutes, is fixed at opening, or is refused by now
         "assembly_attachment_add", "assembly_attachment_delete", "assembly_body_delete", "assembly_body_save",
         "assembly_election_apply", "assembly_invite", "assembly_meeting_cancel", "assembly_meeting_close",
-        "assembly_meeting_delete", "assembly_meeting_tell", "assembly_minutes_send", "assembly_minutes_sign",
+        "assembly_meeting_delete", "assembly_meeting_tell", "assembly_meeting_unopen",
+        "assembly_minutes_send", "assembly_minutes_sign",
         "assembly_minutes_website", "assembly_motion_delete", "assembly_motion_save", "assembly_office_delete",
         "assembly_office_save", "assembly_settings_update", "assembly_term_delete", "assembly_term_end",
         "assembly_term_save"}

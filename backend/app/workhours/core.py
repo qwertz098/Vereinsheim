@@ -271,10 +271,12 @@ def family_of(s: Session, m: Member) -> list[Member]:
     return rows if any(r.id == m.id for r in rows) else [m, *rows]
 
 
-def _leave_shifts_ahead(s: Session, member_id: int) -> None:
-    """Take a member off every shift that has not begun; the first one waiting moves up."""
+def _leave_shifts_ahead(s: Session, member_id: int, after: str = "") -> None:
+    """Take a member off every shift that has not begun (and lies after the day `after`); the first one waiting moves
+    up."""
     for row, slot in s.execute(select(WhSignup, WhSlot).join(WhSlot).where(
-            WhSignup.member_id == member_id, WhSignup.outcome == "", WhSlot.day >= today().isoformat())).all():
+            WhSignup.member_id == member_id, WhSignup.outcome == "", WhSlot.day >= today().isoformat(),
+            WhSlot.day > after)).all():
         if ahead(slot.day, slot.start_time):
             withdraw(s, row)
 
@@ -284,6 +286,16 @@ def on_archived(s: Session, member_id: int) -> None:
     """A former member is archived: their helper link stops, they leave shifts still ahead."""
     links.revoke_open(s, LINK_KIND, [member_id])  # helper links are never "used up", so this stops them all
     _leave_shifts_ahead(s, member_id)
+
+
+@archive.on_daily
+def daily(s: Session, years: int, day: date) -> None:
+    """Every night: who leaves the club gives up the shifts after the last day, so their places are free again."""
+    del years
+    for member_id, left_on in s.execute(select(Member.id, Member.left_on).where(
+            Member.left_on.is_not(None), Member.id.in_(select(WhSignup.member_id).join(WhSlot).where(
+                WhSignup.outcome == "", WhSlot.day >= day.isoformat(), WhSlot.day > Member.left_on)))).all():
+        _leave_shifts_ahead(s, member_id, left_on or "")
 
 
 @archive.on_forget
