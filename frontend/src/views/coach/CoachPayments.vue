@@ -108,6 +108,9 @@ onMounted(load);
   padding: 6px 0;
   border-bottom: 1px solid var(--line);
 }
+.plain li:last-child {
+  border-bottom: 0;
+}
 .badge {
   font-size: 0.8rem;
   padding: 1px 8px;

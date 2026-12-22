@@ -111,6 +111,7 @@ const shortUrl = computed(() => `${publicBase()}${props.event.short}`);
   min-width: 0;
   overflow-wrap: anywhere;
   hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 h3 {
   margin: 0 0 2px;

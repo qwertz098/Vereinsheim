@@ -48,7 +48,7 @@ const fromTemplate = () => run(async () => take(await api.post<HonourSettings>("
       <h2>{{ t("honours.settings.lists") }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("honours.settings.milestones") }}</span><input v-model="form.milestones" /></label>
-        <label class="field"><span>{{ t("honours.settings.birthdays") }}</span><input v-model="form.birthdays" /></label>
+        <label class="field wide"><span>{{ t("honours.settings.birthdays") }}</span><input v-model="form.birthdays" /></label>
         <label class="field"><span>{{ t("honours.settings.yearlyFrom") }}</span><input v-model.number="form.yearly_from" type="number" min="1" max="120" /></label>
       </div>
       <p class="muted small">{{ t("honours.settings.listsHint") }}</p>

@@ -11,6 +11,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import LanguageSwitch from "../../components/LanguageSwitch.vue";
 import MadeWith from "../../components/MadeWith.vue";
 import TermsLinks from "../../components/TermsLinks.vue";
+import WbIcon from "../../components/WbIcon.vue";
 import { loadModules, modules } from "../../modules";
 import { loadFont } from "../../site/fonts";
 import { loadSite, site } from "../../site/state";
@@ -55,6 +56,8 @@ onBeforeUnmount(() => cssLink?.remove());
 watch(() => route.fullPath, () => (menuOpen.value = false));
 
 const style = computed(() => ({ "--hp-heading-font": fonts.value.heading, "--hp-body-font": fonts.value.body }));
+// "e. V." stays together when a long name wraps
+const brand = computed(() => fullName().replace(/\b(e\.) (V\.)/, "$1\u00a0$2"));
 const isActive = (path: string) => route.path === path || route.path.startsWith(`${path}/`);
 </script>
 
@@ -69,10 +72,10 @@ const isActive = (path: string) => route.path === path || route.path.startsWith(
       <div class="hp-bar">
         <RouterLink to="/" class="hp-brand">
           <BrandMark :size="40" />
-          <span>{{ fullName() }}</span>
+          <span>{{ brand }}</span>
         </RouterLink>
         <button type="button" class="hp-menu-button" :aria-expanded="menuOpen" aria-controls="hp-nav" @click="menuOpen = !menuOpen">
-          <span aria-hidden="true">☰</span> {{ t("site.menu") }}
+          <WbIcon name="menu" /> {{ t("site.menu") }}
         </button>
       </div>
       <nav id="hp-nav" class="hp-nav" :class="{ open: menuOpen }" :aria-label="t('site.menu')">
@@ -213,6 +216,11 @@ const isActive = (path: string) => route.path === path || route.path.startsWith(
   padding: 16px;
   text-align: center;
 }
+.hp-site .hp-footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
 .hp-site .hp-footer nav {
   display: flex;
   flex-wrap: wrap;
@@ -227,6 +235,7 @@ const isActive = (path: string) => route.path === path || route.path.startsWith(
 .hp-site .prose {
   overflow-wrap: anywhere;
   hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 .hp-site pre {
   overflow-x: auto;
@@ -249,7 +258,7 @@ const isActive = (path: string) => route.path === path || route.path.startsWith(
 .hp-site h2,
 .hp-site h3 {
   overflow-wrap: anywhere;
-  hyphens: auto;
+  hyphens: manual;
 }
 .hp-site .section-title {
   margin-top: 28px;

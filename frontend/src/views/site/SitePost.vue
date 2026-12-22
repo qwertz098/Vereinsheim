@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 import EventCard from "../../components/site/EventCard.vue";
 import { formatDay } from "../../dates";
 import { href, type PublicPhoto, type PublicPost } from "../../site/types";
+import WbIcon from "../../components/WbIcon.vue";
 
 const props = defineProps<{ post: PublicPost }>();
 const { t, locale } = useI18n();
@@ -50,9 +51,9 @@ function step(by: number): void {
         <figcaption v-if="big.caption">{{ big.caption }}</figcaption>
       </figure>
       <div class="viewer-actions">
-        <button v-if="post.photos.length > 1" type="button" @click="step(-1)">‹</button>
+        <button v-if="post.photos.length > 1" type="button" :aria-label="t('site.previousPhoto')" @click="step(-1)"><WbIcon name="chevLeft" /></button>
         <button type="button" @click="big = null">{{ t("common.close") }}</button>
-        <button v-if="post.photos.length > 1" type="button" @click="step(1)">›</button>
+        <button v-if="post.photos.length > 1" type="button" :aria-label="t('site.nextPhoto')" @click="step(1)"><WbIcon name="chevRight" /></button>
       </div>
     </div>
   </article>
@@ -63,6 +64,7 @@ function step(by: number): void {
   min-width: 0;
   overflow-wrap: anywhere;
   hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 .lead {
   font-size: 1.1rem;

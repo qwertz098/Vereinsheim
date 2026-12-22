@@ -111,6 +111,17 @@ textarea {
   border-radius: var(--radius);
   background: var(--panel);
 }
+/* the browser's date fields are taller inside: as high as the fields beside them */
+input:is([type="date"], [type="time"], [type="month"], [type="datetime-local"]) {
+  padding-block: 3px;
+}
+/* a hidden file field keeps its 1 px, whatever the rules for fields say (it widened the page) */
+input.sr-only.sr-only.sr-only.sr-only {
+  width: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
@@ -119,26 +130,61 @@ a:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 1px;
 }
-label.field {
+label.field,
+div.field {
   display: flex;
   flex-direction: column;
   gap: 4px;
   font-size: 0.85rem;
   color: var(--muted);
 }
+/* a single field in a card is as wide as its content needs, not as the card */
+.card > label.field:has(> :is(select, input[type="number"], input[type="date"])),
+.card > .picker {
+  max-width: 420px;
+}
+/* inputs of a row stand on one line when one label needs two; with a hint below its input, from the top */
+.fields > .field {
+  justify-content: flex-end;
+}
+.fields > label.field:has(> :nth-child(3), > textarea),
+.fields:has(> label.field > textarea) > label.field {
+  justify-content: flex-start;
+}
+/* a day, a number, a short choice standing alone in a card */
+label.field.narrow {
+  max-width: 320px;
+}
 label.field > :not(span) {
   color: var(--fg);
   font-size: 1rem;
 }
+/* one per line, only as wide as its text; side by side only in a flex row */
 label.check {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+}
+label.check > input {
+  flex: none;
 }
 .fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px 10px;
+}
+.fields > button,
+.fields > .actions {
+  justify-self: start;
+  align-self: end;
+}
+/* long choices */
+@media (min-width: 560px) {
+  .fields > .field.wide {
+    grid-column: span 2;
+  }
 }
 
 /* buttons */
@@ -190,6 +236,10 @@ button:disabled {
   gap: 8px;
   margin-top: 16px;
 }
+/* pushes what cannot be taken back away from the everyday buttons */
+.actions > .spacer {
+  flex: 1;
+}
 
 /* surfaces */
 .card {
@@ -200,6 +250,35 @@ button:disabled {
 }
 .stack > * + * {
   margin-top: 12px;
+}
+.card > :is(h2, h3):first-child,
+.card > form:first-child > :is(h2, h3):first-child {
+  margin-top: 0;
+}
+/* buttons of a table row or a list entry (the cell itself stays a table cell) */
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+.title-row h1 {
+  margin: 0;
+}
+/* a form or question opened in the middle of a list or card */
+.inline-box {
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--panel2);
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
 }
 .note {
   padding: 8px 12px;
@@ -257,6 +336,26 @@ table.list th {
   font-weight: 500;
   color: var(--muted);
   font-size: 0.85rem;
+  white-space: nowrap;
+}
+ul.list > li:last-child,
+ul.list > li:last-child > .row,
+.card > .row:last-child,
+table.list tbody tr:last-child td {
+  border-bottom: 0;
+}
+@media (min-width: 1000px) {
+  /* two buttons of a row stand beside each other */
+  table.list .row-actions:not(:has(> :nth-child(3), .confirm-box)) {
+    flex-wrap: nowrap;
+  }
+}
+/* wide tables of numbers scroll sideways; the names stay in sight */
+.scroll > table :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--panel);
 }
 /* Touch screens: 40 px targets (conventions), 16 px text in fields so phones do not zoom in on focus. */
 @media (pointer: coarse) {
@@ -284,12 +383,31 @@ table.list th {
     border-bottom: 1px solid var(--line);
     padding: 6px 0;
   }
+  table.list tbody tr:last-child {
+    border-bottom: 0;
+  }
   table.list td {
     display: block;
     border: 0;
     padding: 2px 8px;
     overflow-wrap: anywhere; /* a long name without spaces */
   }
+  table.list td[data-label]:empty {
+    display: none;
+  }
+  /* the row's tick box beside its name, not on a line of its own */
+  table.list td:has(> input[type="checkbox"]:only-child) {
+    float: left;
+  }
+  table.list .row-actions {
+    justify-content: flex-start;
+    padding: 4px 0;
+  }
+}
+
+/* up and down: the set's side arrows turned */
+.icon.turn {
+  rotate: 90deg;
 }
 
 /* payment states of claims (fees › open items, member page) */
@@ -312,6 +430,10 @@ table.list th {
 .state.credit,
 .state.expected {
   background: var(--accent-soft);
+}
+
+.state + .overdue {
+  margin-left: 8px;
 }
 
 /* the club's own texts: plain text, its line breaks kept */

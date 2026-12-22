@@ -48,15 +48,15 @@ onMounted(load);
           <thead>
             <tr>
               <th>{{ t("coachApp.name") }}</th>
-              <th v-for="i in 12" :key="i" class="num">{{ monthName(i - 1) }}</th>
               <th class="num">{{ t("attendance.total") }}</th>
+              <th v-for="i in 12" :key="i" class="num">{{ monthName(i - 1) }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="l in data.leaders" :key="l.member_id">
               <td class="name">{{ l.name }}</td>
+              <td class="num nowrap"><strong>{{ hoursText(l.hours.minutes) }}</strong> ({{ l.hours.sessions }})</td>
               <td v-for="m in l.hours.months" :key="m.month" class="num">{{ m.minutes ? hoursText(m.minutes) : "" }}</td>
-              <td class="num"><strong>{{ hoursText(l.hours.minutes) }}</strong> ({{ l.hours.sessions }})</td>
             </tr>
           </tbody>
         </table>
@@ -73,7 +73,8 @@ onMounted(load);
 .scroll {
   overflow-x: auto;
 }
-.name {
+.name,
+.nowrap {
   white-space: nowrap;
 }
 </style>

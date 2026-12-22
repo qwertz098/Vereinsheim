@@ -11,6 +11,7 @@ import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
+import WbIcon from "../../components/WbIcon.vue";
 import { useAction } from "../../composables";
 import { departmentOptions, groupOptions } from "../../structure";
 import type { MemberHit, Structure } from "../../types";
@@ -185,7 +186,7 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
         <ul class="chosen">
           <li v-for="m in chosenMembers" :key="m.id">
             <span>{{ m.first_name }} {{ m.last_name }}</span>
-            <button type="button" :aria-label="t('common.remove')" @click="chosenMembers = chosenMembers.filter((x) => x.id !== m.id)">✕</button>
+            <button type="button" :aria-label="t('common.remove')" @click="chosenMembers = chosenMembers.filter((x) => x.id !== m.id)"><WbIcon name="close" /></button>
           </li>
           <li v-if="!chosenMembers.length" class="muted">{{ t("messages.audience.nobody") }}</li>
         </ul>
@@ -195,7 +196,7 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
         <ul class="chosen">
           <li v-for="id in chosenGroups" :key="id">
             <span>{{ labelOf(groups, id) }}</span>
-            <button type="button" :aria-label="t('common.remove')" @click="chosenGroups = chosenGroups.filter((x) => x !== id)">✕</button>
+            <button type="button" :aria-label="t('common.remove')" @click="chosenGroups = chosenGroups.filter((x) => x !== id)"><WbIcon name="close" /></button>
           </li>
           <li v-if="!chosenGroups.length" class="muted">{{ t("messages.audience.nobody") }}</li>
         </ul>
@@ -210,7 +211,7 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
         <ul class="chosen">
           <li v-for="id in chosenDepartments" :key="id">
             <span>{{ labelOf(departments, id) }}</span>
-            <button type="button" :aria-label="t('common.remove')" @click="chosenDepartments = chosenDepartments.filter((x) => x !== id)">✕</button>
+            <button type="button" :aria-label="t('common.remove')" @click="chosenDepartments = chosenDepartments.filter((x) => x !== id)"><WbIcon name="close" /></button>
           </li>
           <li v-if="!chosenDepartments.length" class="muted">{{ t("messages.audience.nobody") }}</li>
         </ul>
@@ -296,7 +297,8 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
   gap: 8px 16px;
   border: 0;
   padding: 0;
-  margin: 0;
+  margin-inline: 0;
+  margin-bottom: 0;
 }
 .kinds legend {
   font-size: 0.85rem;

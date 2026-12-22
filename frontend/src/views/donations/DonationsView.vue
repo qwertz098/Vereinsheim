@@ -5,6 +5,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
+import SectionTabs from "../../components/SectionTabs.vue";
 import DonationsTab from "./DonationsTab.vue";
 import DonorsTab from "./DonorsTab.vue";
 import ReceiptsTab from "./ReceiptsTab.vue";
@@ -23,37 +24,6 @@ const tab = computed<Tab>(() => {
 
 <template>
   <h1>{{ t("nav.donations") }}</h1>
-  <nav class="tabs" :aria-label="t('nav.donations')">
-    <RouterLink
-      v-for="name in tabs"
-      :key="name"
-      :to="{ name: 'donations', params: { tab: name } }"
-      :aria-current="tab === name ? 'page' : undefined"
-      :class="{ active: tab === name }"
-    >
-      {{ t(`donations.tabs.${name}`) }}
-    </RouterLink>
-  </nav>
+  <SectionTabs page="donations" :tabs="tabs" :active="tab" />
   <component :is="all[tab]" />
 </template>
-
-<style scoped>
-.tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 16px;
-  overflow-x: auto;
-}
-.tabs a {
-  padding: 8px 12px;
-  color: var(--muted);
-  text-decoration: none;
-  border-bottom: 2px solid transparent;
-  white-space: nowrap;
-}
-.tabs a.active {
-  color: var(--fg);
-  border-bottom-color: var(--accent);
-}
-</style>

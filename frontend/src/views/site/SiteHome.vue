@@ -69,6 +69,7 @@ const { t } = useI18n();
   overflow: hidden;
   overflow-wrap: anywhere;
   hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
   color: var(--fg);
   text-decoration: none;
 }

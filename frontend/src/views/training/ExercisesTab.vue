@@ -7,7 +7,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction, useLatest } from "../../composables";
+import { useAction, useLatest, vReveal } from "../../composables";
 import { modules } from "../../modules";
 import { photoForUpload } from "../../site/resize";
 import DeleteButton from "../../components/DeleteButton.vue";
@@ -120,7 +120,7 @@ async function remove(): Promise<void> {
   <div class="stack">
     <ErrorNote :error="error ?? findError" />
     <p class="muted">{{ t("training.libraryIntro") }}</p>
-    <form v-if="form" class="card stack" @submit.prevent="save">
+    <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="save">
       <div class="fields">
         <label class="field wide"><span>{{ t("training.title") }}</span><input v-model="form.title" required maxlength="200" /></label>
         <label class="field">
@@ -194,17 +194,19 @@ async function remove(): Promise<void> {
       </div>
       <label class="check"><input v-model="filter.inactive" type="checkbox" @change="finder.now()" /> {{ t("training.showInactive") }}</label>
       <ExerciseDetail v-if="shown" :exercise="shown" :picture="shown.picture ? pictureUrl(shown) : ''" @close="shown = null" />
-      <ul class="list">
-        <li v-for="e in items" :key="e.id">
-          <div class="row">
-            <button type="button" class="open" @click="show(e.id)">
-              <strong>{{ e.title }}</strong>
-              <span class="muted">{{ [categoryLabel(t, e.category), e.minutes ? t("training.minutesShort", [e.minutes]) : "", e.department_name, e.active ? "" : t("training.inactive")].filter(Boolean).join(" · ") }}</span>
-            </button>
-            <button type="button" :aria-label="t('training.changeExercise', [e.title])" @click="change(e.id)">{{ t("common.change") }}</button>
-          </div>
-        </li>
-      </ul>
+      <div v-if="items.length" class="card">
+        <ul class="list">
+          <li v-for="e in items" :key="e.id">
+            <div class="row">
+              <button type="button" class="open" @click="show(e.id)">
+                <strong>{{ e.title }}</strong>
+                <span class="muted">{{ [categoryLabel(t, e.category), e.minutes ? t("training.minutesShort", [e.minutes]) : "", e.department_name, e.active ? "" : t("training.inactive")].filter(Boolean).join(" · ") }}</span>
+              </button>
+              <button type="button" :aria-label="t('training.changeExercise', [e.title])" @click="change(e.id)">{{ t("common.change") }}</button>
+            </div>
+          </li>
+        </ul>
+      </div>
       <p v-if="!items.length" class="muted">{{ t("common.noHits") }}</p>
     </template>
   </div>

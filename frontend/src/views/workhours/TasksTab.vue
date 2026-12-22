@@ -14,6 +14,7 @@ import { formatDay, todayIso } from "../../dates";
 import type { MemberHit } from "../../types";
 import { hm } from "./hours";
 import ShiftConfirm from "./ShiftConfirm.vue";
+import WbIcon from "../../components/WbIcon.vue";
 import SlotForm from "./SlotForm.vue";
 import type { Slot, Task } from "./types";
 
@@ -118,6 +119,7 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
   <div class="stack">
     <ErrorNote :error="error" />
     <template v-if="!task && !creating">
+      <p class="muted small">{{ t("workhours.tasks.intro") }}</p>
       <div class="bar">
         <label class="field narrow">
           <span>{{ t("workhours.tasks.show") }}</span>
@@ -128,7 +130,6 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
         </label>
         <button type="button" class="primary" @click="startNew">{{ t("workhours.tasks.new") }}</button>
       </div>
-      <p class="muted small">{{ t("workhours.tasks.intro") }}</p>
       <ul class="tasks">
         <li v-for="x in tasks" :key="x.id">
           <button type="button" class="task-row" @click="show(x.id)">
@@ -139,6 +140,7 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
               <span v-if="x.waiting" class="pill warn">{{ t("workhours.tasks.waiting", [x.waiting]) }}</span>
               <span v-if="!x.open" class="pill">{{ t("workhours.tasks.closed") }}</span>
             </span>
+            <WbIcon name="chevRight" class="go" />
           </button>
         </li>
         <li v-if="!tasks.length" class="muted">{{ t("workhours.tasks.none") }}</li>
@@ -218,15 +220,21 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
 </template>
 
 <style scoped>
+.task-row {
+  position: relative;
+  padding-right: 40px;
+}
+.go {
+  position: absolute;
+  right: 12px;
+  top: calc(50% - 9px);
+}
 .bar {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: flex-end;
-  justify-content: space-between;
-}
-.narrow {
-  max-width: 220px;
+  margin-bottom: 12px;
 }
 .small {
   font-size: 0.88rem;

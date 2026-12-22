@@ -168,11 +168,4 @@ const amountLabel = (r: Rate) => t(`coachpay.rates.per.${r.unit}`, [money(r.amou
 .num {
   font-variant-numeric: tabular-nums;
 }
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-  align-items: center;
-}
 </style>

@@ -29,7 +29,7 @@ const share = (count: number) => (props.total ? n(count / props.total, "percent"
     </thead>
     <tbody>
       <tr v-for="i in items" :key="i.key">
-        <th scope="row">{{ i.label }}</th>
+        <th scope="row" :title="i.label">{{ i.label }}</th>
         <td class="bar-col" aria-hidden="true">
           <span class="bar" :style="{ width: `${(i.count / max) * 100}%` }" :title="`${i.label}: ${i.count}`" />
         </td>
@@ -75,6 +75,11 @@ td {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+@media (max-width: 479px) {
+  tbody th {
+    white-space: normal;
+  }
 }
 .bar-col {
   width: 50%;

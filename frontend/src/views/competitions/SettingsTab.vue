@@ -11,6 +11,7 @@ import { useAction } from "../../composables";
 import { can } from "../../session";
 import { kindLabel, levelLabel } from "./labels";
 import type { Settings } from "./types";
+import WbIcon from "../../components/WbIcon.vue";
 
 const { t, locale } = useI18n();
 const s = ref<Settings | null>(null);
@@ -49,12 +50,12 @@ onMounted(load);
         <label class="field">
           <span>{{ t("competitions.kindsLabel") }}</span>
           <textarea v-model="kinds" rows="6" />
-          <small class="muted">{{ s.kinds.map((k) => kindLabel(t, k)).join(", ") }}</small>
+          <small class="muted">{{ t("common.shownAs", [s.kinds.map((k) => kindLabel(t, k)).join(", ")]) }}</small>
         </label>
         <label class="field">
           <span>{{ t("competitions.levelsLabel") }}</span>
           <textarea v-model="levels" rows="6" />
-          <small class="muted">{{ s.levels.map((k) => levelLabel(t, k)).join(", ") }}</small>
+          <small class="muted">{{ t("common.shownAs", [s.levels.map((k) => levelLabel(t, k)).join(", ")]) }}</small>
         </label>
       </div>
       <p class="muted small">{{ t("competitions.listsHint") }}</p>
@@ -63,7 +64,7 @@ onMounted(load);
         <select v-model.number="s.season_start"><option v-for="m in 12" :key="m" :value="m">{{ monthName(m) }}</option></select>
       </label>
       <h3>{{ t("competitions.ageClasses") }}</h3>
-      <label class="field narrow">
+      <label class="field basis">
         <span>{{ t("competitions.ageBasis") }}</span>
         <select v-model="s.age_basis">
           <option value="year">{{ t("competitions.basisYear") }}</option>
@@ -71,12 +72,12 @@ onMounted(load);
         </select>
       </label>
       <div class="classes">
-      <div v-for="(c, i) in s.age_classes" :key="i" class="cls">
-        <label class="field"><span>{{ t("competitions.className") }}</span><input v-model="c.name" required maxlength="40" /></label>
-        <label class="field"><span>{{ t("competitions.fromAge") }}</span><input v-model.number="c.min_age" type="number" min="0" max="120" /></label>
-        <label class="field"><span>{{ t("competitions.toAge") }}</span><input v-model.number="c.max_age" type="number" min="0" max="120" /></label>
-        <button type="button" :aria-label="t('competitions.removeClass', [c.name])" @click="s.age_classes.splice(i, 1)">×</button>
-      </div>
+        <div v-for="(c, i) in s.age_classes" :key="i" class="cls">
+          <label class="field"><span>{{ t("competitions.className") }}</span><input v-model="c.name" required maxlength="40" /></label>
+          <label class="field"><span>{{ t("competitions.fromAge") }}</span><input v-model.number="c.min_age" type="number" min="0" max="120" /></label>
+          <label class="field"><span>{{ t("competitions.toAge") }}</span><input v-model.number="c.max_age" type="number" min="0" max="120" /></label>
+          <button type="button" :aria-label="t('competitions.removeClass', [c.name])" @click="s.age_classes.splice(i, 1)"><WbIcon name="close" /></button>
+        </div>
       </div>
       <div><button type="button" @click="s.age_classes.push({ name: '', min_age: null, max_age: null })">{{ t("competitions.addClass") }}</button></div>
       <h3>{{ t("competitions.coaches") }}</h3>
@@ -115,8 +116,16 @@ onMounted(load);
   text-align: left;
   padding-block: 6px;
 }
-.narrow {
-  max-width: 320px;
+.basis {
+  max-width: 480px;
+}
+/* the first row names the columns for all */
+.cls + .cls .field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }
 .small {
   font-size: 0.85rem;

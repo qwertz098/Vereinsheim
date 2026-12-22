@@ -98,7 +98,7 @@ const sendTest = (channel: "email" | "whatsapp") =>
           <span>{{ t("messages.settings.password") }}</span>
           <input v-model="password" type="password" autocomplete="new-password" :placeholder="loaded.has_smtp_password ? '••••••••' : ''" />
         </label>
-        <label class="field"><span>{{ t("messages.settings.sender") }}</span><input v-model="form.sender_address" type="email" placeholder="info@example.org" /></label>
+        <label class="field wide"><span>{{ t("messages.settings.sender") }}</span><input v-model="form.sender_address" type="email" placeholder="info@example.org" /></label>
         <label class="field">
           <span>{{ t("messages.settings.senderName") }}</span>
           <input v-model="form.sender_name" maxlength="200" :placeholder="t('messages.settings.senderNameHint')" />
@@ -225,9 +225,6 @@ const sendTest = (channel: "email" | "whatsapp") =>
 }
 .test {
   margin-top: 16px;
-}
-.narrow {
-  max-width: 260px;
 }
 button.link {
   border: 0;
