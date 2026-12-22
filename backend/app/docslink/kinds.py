@@ -22,8 +22,6 @@ from ..pettycash.core import own_box_ids
 from ..pettycash.models import PcBox, PcEntry
 from ..qualifications.models import QualRecord, QualType
 
-CHUNK = 500  # ids per query (SQLite's limit of variables)
-
 
 @dataclass(frozen=True)
 class Kind:
@@ -66,7 +64,8 @@ def _attachment_title(s: Session, file_id: int, lang: str) -> str:
 
 def _donation_title(s: Session, file_id: int, lang: str) -> str:
     r = s.scalars(select(DonReceipt).where(DonReceipt.file_id == file_id)).one()
-    return message("docs_title_donation", lang, r.number, r.donor_name)
+    key = "docs_title_donation_cancelled" if r.status == "cancelled" else "docs_title_donation"
+    return message(key, lang, r.number, r.donor_name)
 
 
 def _member_title(s: Session, file_id: int, lang: str) -> str:
@@ -88,18 +87,13 @@ def _qualification_title(s: Session, file_id: int, lang: str) -> str:
 
 # --- limits beyond the right -----------------------------------------------------------------------------------------
 
-def _chunks(ids: Collection[int]) -> list[list[int]]:
-    todo = sorted(ids)
-    return [todo[i:i + CHUNK] for i in range(0, len(todo), CHUNK)]
-
-
 def _own_boxes(ctx: Context, ids: Collection[int]) -> set[int]:
     """Keepers of a cash box see the receipts of their own boxes only (pettycash.core.box_for)."""
     boxes = own_box_ids(ctx)
     if boxes is None:
         return set(ids)
-    return {x for part in _chunks(ids) for x in ctx.session.scalars(
-        select(PcEntry.receipt_file_id).where(PcEntry.receipt_file_id.in_(part), PcEntry.box_id.in_(boxes))) if x}
+    return {x for x in ctx.session.scalars(
+        select(PcEntry.receipt_file_id).where(PcEntry.receipt_file_id.in_(ids), PcEntry.box_id.in_(boxes))) if x}
 
 
 def _not_hidden_in_archive(ctx: Context, ids: Collection[int]) -> set[int]:
@@ -108,9 +102,9 @@ def _not_hidden_in_archive(ctx: Context, ids: Collection[int]) -> set[int]:
 
     if may_read_archived(ctx):
         return set(ids)
-    return {x for part in _chunks(ids) for x in ctx.session.scalars(
+    return {x for x in ctx.session.scalars(
         select(MemberDocument.file_id).join(Member, Member.id == MemberDocument.member_id)
-        .where(MemberDocument.file_id.in_(part), Member.archived_on.is_(None)))}
+        .where(MemberDocument.file_id.in_(ids), Member.archived_on.is_(None)))}
 
 
 KINDS: dict[str, Kind] = {k.key: k for k in (
@@ -131,5 +125,5 @@ def readable(ctx: Context, kind: Kind, file_ids: Collection[int]) -> set[int]:
         return set()
     if kind.module and not modules.enabled(ctx.session).get(kind.module):
         return set()
-    there = {x for part in _chunks(file_ids) for x in ctx.session.scalars(kind.files().where(kind.file_id.in_(part)))}
+    there = {x for x in ctx.session.scalars(kind.files().where(kind.file_id.in_(file_ids)))}
     return kind.visible(ctx, there) if kind.visible else there

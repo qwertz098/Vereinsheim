@@ -3,6 +3,7 @@
 
 import base64
 import contextlib
+import http.client
 import ipaddress
 import json
 import urllib.error
@@ -88,6 +89,8 @@ def http_transport(method: str, url: str, body: bytes | None, headers: dict[str,
         with contextlib.suppress(OSError):
             return exc.code, exc.read(MAX_ANSWER)
         return exc.code, b""
+    except http.client.HTTPException:  # something answers, but no web server
+        raise DocsError("docs_not_docs") from None
     except (urllib.error.URLError, OSError, ValueError) as exc:
         reason = getattr(exc, "reason", exc)
         raise DocsError("docs_unreachable", type(reason).__name__) from None
@@ -117,7 +120,7 @@ class Client:
         try:
             answer = json.loads(raw) if raw else {}
         except ValueError:
-            if status < 300:
+            if status < 500:
                 raise DocsError("docs_not_docs") from None  # some other page answers at this address
             answer = {}
         if status in (200, 201, 204):
@@ -141,6 +144,8 @@ class Client:
             if not isinstance(items, list):
                 raise DocsError("docs_not_docs")
             for x in items:
+                if not isinstance(x, dict) or not x.get("id"):
+                    raise DocsError("docs_not_docs")
                 yield Remote(str(x["id"]), str((x.get("external_ref") or {}).get("id") or ""), bool(x.get("bound_at")))
             offset += len(items)
             if len(items) < PAGE:
@@ -173,6 +178,9 @@ class Client:
 
     def bind(self, document_id: str) -> None:
         self._call("POST", f"/documents/{quote(document_id, safe='')}/bind", {})
+
+    def rename(self, document_id: str, title: str) -> None:
+        self._call("PATCH", f"/documents/{quote(document_id, safe='')}", {"title": title[:300]})
 
     def delete(self, document_id: str) -> None:
         """Into Docs' trash, which nobody reads and which empties itself after 30 days; gone already is fine."""

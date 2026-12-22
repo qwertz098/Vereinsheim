@@ -43,6 +43,8 @@ const changing = ref(false);
 // the addresses when both run on one server (compose.docs.yaml)
 const form = reactive({ url: "http://docs:8080", own_url: "http://vereinsheim:8000", web_url: "", token: "", read_token: "" });
 // Docs holds documents this database does not know: how many, and what goes on once the board agrees
+const continuing = ref(false); // asks before a paused link goes on
+const chosen = reactive<Record<string, boolean>>({}); // before connecting: what is to be sent
 const unknown = ref<{ count: number; go: () => Promise<unknown> } | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -51,6 +53,7 @@ const moving = computed(() => !!view.value?.connected && !view.value.paused && (
 
 function show(next: Link): void {
   view.value = next;
+  if (next.connected) for (const key of Object.keys(chosen)) delete chosen[key];
   clearTimeout(timer);
   // the copies go in the background: follow them while there is something to do, else look now and then
   if (next.connected) timer = setTimeout(() => void refresh(), moving.value && !next.error ? 2000 : 15000);
@@ -83,7 +86,7 @@ const asking = (step: (removeUnknown: boolean) => Promise<unknown>) =>
 
 const connect = () =>
   asking(async (remove_unknown) => {
-    await api.post("/docs/link", { ...form, remove_unknown });
+    await api.post("/docs/link", { ...form, kinds: chosen, remove_unknown });
     Object.assign(form, { token: "", read_token: "" });
     unknown.value = null;
     changing.value = false;
@@ -95,7 +98,14 @@ const runNow = () =>
     unknown.value = null;
     await load();
   });
-const toggle = (k: Kind, on: boolean) => run(async () => show(await api.patch<Link>("/docs/link", { kinds: { [k.kind]: on } })));
+function goOn(): void {
+  continuing.value = false;
+  void runNow();
+}
+const toggle = (k: Kind, on: boolean) => {
+  if (!view.value?.connected) chosen[k.kind] = on;
+  else void run(async () => show(await api.patch<Link>("/docs/link", { kinds: { [k.kind]: on } })));
+};
 const disconnect = (leave_copies: boolean) =>
   run(async () => {
     unknown.value = null;
@@ -124,9 +134,11 @@ function change(): void {
         <p v-if="view.leaving" class="note" role="status">{{ t("settings.docs.leaving", { n: view.copies }, view.copies) }}</p>
         <p v-else-if="view.paused" class="note warn" role="alert">{{ t("settings.docs.paused") }}</p>
         <p v-else>{{ t("settings.docs.state", { url: view.url }) }}</p>
-        <p v-if="view.error" class="note error" role="alert">{{ t("settings.docs.failed", { error: view.error, at: when(view.next_try_at) }) }}</p>
+        <p v-if="view.error" class="note error" role="alert">
+          {{ view.next_try_at ? t("settings.docs.failed", { error: view.error, at: when(view.next_try_at) }) : t("settings.docs.failedNow", { error: view.error }) }}
+        </p>
         <p v-else-if="!view.paused && !view.leaving" class="muted">
-          {{ view.last_ok_at ? t("settings.docs.lastOk", { at: when(view.last_ok_at) }) : t("settings.docs.never_ran") }}
+          {{ view.last_ok_at ? t("settings.docs.lastOk", { at: when(view.last_ok_at) }) : t("settings.docs.neverRan") }}
           <template v-if="view.asked_at"><br />{{ t("settings.docs.asked", { at: when(view.asked_at) }) }}</template>
         </p>
         <p v-if="view.web_url && !view.leaving">
@@ -135,7 +147,7 @@ function change(): void {
       </template>
 
       <form v-if="!view.connected || changing" class="stack" @submit.prevent="connect">
-        <p v-if="!view.connected" class="note">{{ t("settings.docs.steps") }}</p>
+        <p v-if="!view.connected" class="note">{{ t("settings.docs.steps") }} {{ t("settings.docs.chooseFirst") }}</p>
         <div class="fields">
           <label class="field">
             <span>{{ t("settings.docs.url") }}</span>
@@ -154,6 +166,7 @@ function change(): void {
             <input v-model.trim="form.web_url" maxlength="300" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://" />
           </label>
         </div>
+        <p v-if="view.paused" class="note warn">{{ t("settings.docs.continueAsk") }}</p>
         <details class="plain">
           <summary>{{ t("settings.docs.more") }}</summary>
           <label class="field">
@@ -162,7 +175,7 @@ function change(): void {
           </label>
         </details>
         <div class="actions">
-          <button class="primary" type="submit" :disabled="busy">{{ view.connected ? t("common.save") : t("settings.docs.connect") }}</button>
+          <button class="primary" type="submit" :disabled="busy">{{ view.paused ? t("settings.docs.saveContinue") : view.connected ? t("common.save") : t("settings.docs.connect") }}</button>
           <button v-if="changing" type="button" @click="changing = false">{{ t("common.cancel") }}</button>
         </div>
       </form>
@@ -178,15 +191,17 @@ function change(): void {
       >
         <span>{{ t("settings.docs.unknownHint") }}</span>
       </ConfirmBox>
+      <ConfirmBox v-if="continuing" :text="t('settings.docs.continueAsk')" :yes="t('settings.docs.continue')" :busy="busy" @yes="goOn" @no="continuing = false" />
       <div v-if="view.connected && !changing" class="actions wrap">
-        <button v-if="!view.leaving" type="button" :class="{ primary: view.paused }" :disabled="busy" @click="runNow">
-          {{ view.paused ? t("settings.docs.continue") : t("settings.docs.runNow") }}
-        </button>
+        <button v-if="view.paused" type="button" class="primary" :disabled="busy || continuing" @click="continuing = true">{{ t("settings.docs.continue") }}</button>
+        <button v-else-if="!view.leaving" type="button" :disabled="busy" @click="runNow">{{ t("settings.docs.runNow") }}</button>
+        <!-- a trial copy of the club must not clear the club's documents: no "Disconnect" while paused -->
+        <DeleteButton v-if="view.paused" tone="" :label="t('settings.docs.forgetHere')" :question="t('settings.docs.forgetHereAsk')" :busy="busy" @confirm="disconnect(true)" />
         <button v-if="!view.leaving" type="button" @click="change">{{ t("settings.docs.change") }}</button>
-        <DeleteButton v-if="!view.leaving" :label="t('settings.docs.disconnect')" :question="t('settings.docs.disconnectAsk')" :busy="busy" @confirm="disconnect(false)" />
+        <DeleteButton v-if="!view.leaving && !view.paused" :label="t('settings.docs.disconnect')" :question="t('settings.docs.disconnectAsk')" :busy="busy" @confirm="disconnect(false)" />
         <!-- a way out when Docs is gone for good: only once it did not answer -->
         <DeleteButton
-          v-if="view.error"
+          v-if="view.error && !view.paused"
           :label="t('settings.docs.forget')"
           :question="t('settings.docs.forgetAsk')"
           :yes="t('settings.docs.forgetYes')"
@@ -202,7 +217,7 @@ function change(): void {
       <p class="muted">{{ t("settings.docs.rights") }} {{ t("settings.docs.never") }}</p>
       <p v-if="view.connected" class="muted">{{ t("settings.docs.kindsIntro") }}</p>
       <label v-for="k in view.kinds" :key="k.kind" class="kind">
-        <input type="checkbox" :checked="k.on" :disabled="busy || !view.connected" @change="toggle(k, ($event.target as HTMLInputElement).checked)" />
+        <input type="checkbox" :checked="chosen[k.kind] ?? k.on" :disabled="busy" @change="toggle(k, ($event.target as HTMLInputElement).checked)" />
         <span>
           <strong>{{ t(`settings.docs.kinds.${k.kind}.name`) }}</strong>
           <span class="muted">{{ t(`settings.docs.kinds.${k.kind}.text`) }}</span>

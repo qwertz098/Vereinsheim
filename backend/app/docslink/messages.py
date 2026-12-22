@@ -6,6 +6,8 @@ MESSAGES: dict[str, dict[str, str]] = {
     "docs_title_minutes": {"en": "Minutes · {0} · {1}", "de": "Protokoll · {0} · {1}"},
     "docs_title_attachment": {"en": "{0} · {1} · {2}", "de": "{0} · {1} · {2}"},
     "docs_title_donation": {"en": "Donation receipt {0} · {1}", "de": "Zuwendungsbestätigung {0} · {1}"},
+    "docs_title_donation_cancelled": {"en": "Donation receipt {0} (cancelled) · {1}",
+                                      "de": "Zuwendungsbestätigung {0} (storniert) · {1}"},
     "docs_title_declaration": {"en": "Coach's declaration {0} · {1}", "de": "Übungsleiter-Erklärung {0} · {1}"},
     # errors
     "docs_bad_url": {
@@ -41,6 +43,22 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "This Docs is too old: it cannot ask Vereinsheim yet who may read a document. Update Docs.",
         "de": "Dieses Docs ist zu alt: Es kann Vereinsheim noch nicht fragen, wer etwas lesen darf. Bitte Docs "
               "aktualisieren.",
+    },
+    "docs_internal": {
+        "en": "The run stopped at an unexpected error ({0}); the server's log says more.",
+        "de": "Der Durchlauf brach mit einem unerwarteten Fehler ab ({0}); mehr steht im Protokoll des Servers.",
+    },
+    "docs_unreadable": {
+        "en": "The file could not be read on the server.",
+        "de": "Die Datei ließ sich auf dem Server nicht lesen.",
+    },
+    "docs_paused": {
+        "en": "The link is paused after a restore. Continue it first, or forget it here.",
+        "de": "Die Verbindung ist nach dem Einspielen einer Sicherung angehalten. Erst fortsetzen oder hier vergessen.",
+    },
+    "docs_read_token_short": {
+        "en": "The read token is too short (at least 20 characters).",
+        "de": "Das Lese-Token ist zu kurz (mindestens 20 Zeichen).",
     },
     "docs_refused": {"en": "Docs refused: {0}", "de": "Docs hat abgelehnt: {0}"},
     "docs_token_missing": {"en": "The service token from Docs is missing.", "de": "Das Dienst-Token aus Docs fehlt."},

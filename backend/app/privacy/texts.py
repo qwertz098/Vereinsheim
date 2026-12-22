@@ -524,16 +524,22 @@ DOCS_KINDS = {  # docslink/kinds.py
 def _docs(f: Facts, lang: str) -> str:
     """The link to Docs (docslink): readable copies, who opens them, and how long a removed one stays."""
     kinds = ", ".join(_l(lang, *DOCS_KINDS[k]) for k in f.docs_kinds)
+    bank = _l(lang, " Das gilt auch für Bankverbindungen auf Aufnahmeanträgen.",
+              " That includes bank details on membership applications.") if "membership" in f.docs_kinds else ""
     return _l(lang,
               f"**Dokumentenablage.** Kopien dieser Unterlagen liegen durchsuchbar in unserer Dokumentenablage "
-              f"(Software Docs): {kinds}. Zweck ist, sie wiederzufinden (Art. 6 Abs. 1 lit. f DSGVO). Öffnen kann sie "
-              "dort nur, wer die Unterlage auch in der Vereinssoftware öffnen darf. Wird eine Unterlage in der "
-              "Vereinssoftware gelöscht, kommt die Kopie in den Papierkorb der Ablage und wird nach 30 Tagen endgültig "
-              "gelöscht.",
+              f"(Software Docs): {kinds}. Zweck ist, sie wiederzufinden (Art. 6 Abs. 1 lit. f DSGVO). Die Kopien sind "
+              f"dort nicht verschlüsselt gespeichert.{bank} Die Ablage zeigt sie nur Konten, die die Unterlage auch in "
+              "der Vereinssoftware öffnen dürfen; technisch zugänglich sind sie außerdem denen, die die Ablage "
+              "betreiben. Wird eine Unterlage in der Vereinssoftware gelöscht, kommt die Kopie in den Papierkorb der "
+              "Ablage und wird nach dessen Frist (üblich sind 30 Tage) gelöscht; in Sicherungen der Ablage bleibt sie, "
+              "bis diese ablaufen.",
               f"**Document archive.** Copies of these documents are kept searchable in our document archive (software "
-              f"Docs): {kinds}. The purpose is to find them again (Art. 6(1)(f) GDPR). Only people who may open a "
-              "document in the club software can open it there. When a document is deleted in the club software, its "
-              "copy goes to the archive's trash and is deleted for good after 30 days.")
+              f"Docs): {kinds}. The purpose is to find them again (Art. 6(1)(f) GDPR). The copies are not stored "
+              f"encrypted there.{bank} The archive shows them only to accounts that may open the document in the club "
+              "software too; those who run the archive also have technical access. When a document is deleted in the "
+              "club software, its copy goes to the archive's trash and is deleted after the trash's period (usually 30 "
+              "days); backups of the archive keep it until they expire.")
 
 
 def _online(f: Facts, lang: str) -> str:

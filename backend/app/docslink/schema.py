@@ -17,6 +17,7 @@ CREATE TABLE docs_copy (
     attempts INTEGER NOT NULL DEFAULT 0,
     next_try_at TEXT NOT NULL DEFAULT '',
     reason TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
 """

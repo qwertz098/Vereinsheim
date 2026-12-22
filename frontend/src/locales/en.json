@@ -272,9 +272,9 @@
       "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. Publishing sends nothing. Otherwise nobody is open and earlier agreements stay valid."
     },
     "docs": {
-      "intro": "Vereinsheim can put readable copies of the club's documents into Docs, the club's own document archive: found by full text, opened in the browser. The encrypted original always stays here, and everything works without Docs too.",
-      "readable": "Copies in Docs are stored readable there (not encrypted), so they can be searched. Switch on only what that is fine for.",
-      "rights": "Who may open a copy is decided here: Docs asks Vereinsheim each time. People need an account with the same login in both.",
+      "intro": "Vereinsheim can put readable copies of the club's documents into Docs, the club's own document archive: found by full text, opened in the browser. The original always stays here, and everything works without Docs too.",
+      "readable": "Copies in Docs are readable (not encrypted), so they can be searched. Switch on only what that is fine for.",
+      "rights": "Who may open a copy is decided here: Docs asks Vereinsheim each time, by login. People need an account with the same login in both. Whoever manages accounts in Docs can also create one with your login: give that task only to people who may see all of this.",
       "never": "SEPA files, bank statements, member lists and photos for the website never go to Docs.",
       "connect": "Connect Docs",
       "change": "Change the connection",
@@ -289,10 +289,9 @@
       "open": "Open the club's documents in Docs",
       "state": "Connected to {url}",
       "lastOk": "Last run: {at}",
-      "never_ran": "The first run is about to start.",
       "asked": "Docs last asked who may read: {at}",
       "failed": "{error} Next try: {at}",
-      "paused": "Paused because a backup was restored. Nothing goes to Docs and nobody can open the copies there until you continue.",
+      "paused": "Paused because a backup was restored. Nothing goes to Docs and nobody can open the copies there until you continue. If this is only a trial installation, forget the connection here: Docs then stays as it is.",
       "continue": "Continue",
       "runNow": "Check and send now",
       "kindsTitle": "What goes to Docs",
@@ -308,7 +307,7 @@
       "unknownHint": "That happens after restoring an older backup, or when another installation uses the same Docs. Continuing moves them to Docs' trash (30 days).",
       "unknownYes": "Move to the trash and continue",
       "disconnect": "Disconnect",
-      "disconnectAsk": "Disconnect from Docs? The copies go to Docs' trash there, which empties itself after 30 days. The documents here stay.",
+      "disconnectAsk": "Disconnect from Docs? The copies go to the trash there, which empties itself after 30 days. The documents here stay.",
       "leaving": "Disconnecting: one copy is still to be removed from Docs. | Disconnecting: {n} copies are still to be removed from Docs.",
       "forget": "Docs no longer exists",
       "forgetAsk": "Forget the connection without removing the copies? Copies still in Docs stay there; nobody can open them, but they are not deleted.",
@@ -332,7 +331,7 @@
         },
         "membership": {
           "name": "Membership applications and other member papers",
-          "text": "Contain address and usually bank details."
+          "text": "Contain address and usually bank details with the SEPA mandate."
         },
         "declaration": {
           "name": "Coaches' declarations",
@@ -343,7 +342,14 @@
           "text": "Scans of coaches' licences and courses."
         }
       },
-      "demo": "The public demo is not connected to Docs. In your own Vereinsheim you connect the club's document archive here."
+      "demo": "The public demo is not connected to Docs. In your own Vereinsheim you connect the club's document archive here.",
+      "chooseFirst": "Choose below what goes to Docs. Nothing is sent before “Connect Docs”.",
+      "failedNow": "{error} The next try is about to start.",
+      "continueAsk": "Is this the Vereinsheim the club goes on working with? Once continued it brings Docs in line with its own state. Two installations on the same Docs delete each other's copies.",
+      "forgetHere": "Forget the connection here",
+      "forgetHereAsk": "Forget the connection in this installation? Nothing changes in Docs.",
+      "saveContinue": "Save and continue",
+      "neverRan": "The first run is about to start."
     }
   },
   "errors": {

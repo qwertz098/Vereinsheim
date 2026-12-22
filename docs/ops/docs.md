@@ -9,16 +9,16 @@ Docs needs the app link for any app (`POST /api/v1/apps/links`); an older Docs i
 1. In Vereinsheim's `.env`: `COMPOSE_FILE=compose.yaml:compose.docs.yaml` (Windows: `;` instead of `:`; with the mail server name all three files), then `docker compose up -d`. This makes the network `vereinsheim-docs`.
 2. Let Docs join it: next to Docs' `compose.yaml` put a file `compose.vereinsheim.yaml`
 
-```yaml
-services:
-  docs:
+    ```yaml
+    services:
+      docs:
+        networks:
+          vereinsheim: {}
     networks:
-      vereinsheim: {}
-networks:
-  vereinsheim:
-    external: true
-    name: vereinsheim-docs
-```
+      vereinsheim:
+        external: true
+        name: vereinsheim-docs
+    ```
 
     and add it in Docs' `.env`: `COMPOSE_FILE=compose.yaml:compose.vereinsheim.yaml`, then `docker compose up -d` there.
 3. In Docs, *Administration › Apps*: a service token for the app `vereinsheim`.
@@ -42,4 +42,8 @@ If Docs' operator pins the link in its environment (`DOCS_APP_VEREINSHEIM_URL`, 
 
 ## Backups
 
-The originals are in Vereinsheim's backup; Docs is not needed to restore the club. The service token is stored encrypted with `VH_DATA_KEY`. After a restore the link pauses until the board continues it, and a backup tried out on another server that already has data never takes over the link.
+The originals are in Vereinsheim's backup; Docs is not needed to restore the club. The service token is stored encrypted with `VH_DATA_KEY`. After a restore the link pauses until the board continues it, and so does a backup tried out on another server: there choose *Forget the connection here*, never *Continue*. Two installations on the same Docs delete each other's copies.
+
+## Accounts
+
+Docs asks about a person by login. Whoever manages accounts in Docs (or its sign-in proxy) can create one with the login of a board member and then read that member's copies. Give that task only to people who may see them, or use one sign-in service for both.

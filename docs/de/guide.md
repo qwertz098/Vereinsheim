@@ -469,7 +469,7 @@ while True:
 
 *Einstellungen › Docs* (nur Vorstand) verbindet **Docs**, die eigene Dokumentenablage des Vereins. Das ist freiwillig: Ohne Docs arbeitet Vereinsheim wie bisher.
 
-**Was es tut.** Vereinsheim legt lesbare Kopien der Arten von Unterlagen, die du auswählst, in Docs ab. Dort findet man sie über ihren Volltext und öffnet sie im Browser. Das Original bleibt verschlüsselt in Vereinsheim; die Kopie folgt ihm: Wird eine Unterlage ersetzt, wird auch die Kopie ersetzt, wird sie gelöscht, geht auch die Kopie.
+**Was es tut.** Vereinsheim legt lesbare Kopien der Arten von Unterlagen, die du auswählst, in Docs ab. Dort findet man sie über ihren Volltext und öffnet sie im Browser. Das Original bleibt in Vereinsheim; die Kopie folgt ihm: Wird eine Unterlage ersetzt, wird auch die Kopie ersetzt, wird sie gelöscht, geht auch die Kopie.
 
 **Was dorthin geht,** wählst du je Art einzeln. Anfangs eingeschaltet: Kassenbelege, Protokolle, Zuwendungsbestätigungen. Anfangs aus: Anhänge von Sitzungen, Aufnahmeanträge und andere Unterlagen der Mitglieder, Erklärungen der Übungsleiter, Nachweise und Lizenzen. SEPA-Dateien, Kontoauszüge, Mitgliederlisten und Fotos für die Website gehen nie an Docs.
 
@@ -480,16 +480,15 @@ while True:
 
 1. Auf dem Server dafür sorgen, dass sich beide erreichen ([Docs](../ops/docs.md) unter Betrieb).
 2. In Docs unter *Administration › Apps* ein Dienst-Token für die App `vereinsheim` erstellen. Es wird einmal gezeigt.
-3. Hier unter *Einstellungen › Docs* das Token einfügen, die Adressen prüfen, *Docs verbinden*. Die vorgegebenen Adressen passen, wenn beide auf demselben Server laufen.
-4. Die Arten auswählen. Schon vorhandene Unterlagen gehen im Hintergrund mit; die Seite zählt sie.
+3. Hier unter *Einstellungen › Docs* die Arten auswählen, das Token einfügen, die Adressen prüfen, *Docs verbinden*. Die vorgegebenen Adressen passen, wenn beide auf demselben Server laufen. Schon vorhandene Unterlagen gehen im Hintergrund mit; die Seite zählt sie. Unterlagen eines ausgeschalteten Moduls werden nicht gesendet.
 
-**Wer sie öffnen kann.** Docs fragt jedes Mal Vereinsheim, wenn jemand eine Kopie sehen will, und die Antwort ist, was diese Person hier öffnen darf: die Kasse die Belege, eine Kassenführung nur die der eigenen Kasse und so weiter. Dafür braucht jede Person in beiden ein Konto mit **demselben Anmeldenamen**. Eine hier entzogene Rolle gilt in Docs innerhalb einer Minute. Läuft Vereinsheim nicht, öffnet niemand die Kopien. In Docs liegen die Kopien nicht zwischen den eigenen Dokumenten: Der Link *Unterlagen des Vereins in Docs öffnen* auf dieser Seite führt zu ihnen (dafür die Adresse von Docs im Browser angeben), und in Docs lässt er sich als Ansicht speichern. Die Kopien lassen sich dort nur lesen, nicht ändern oder löschen.
+**Wer sie öffnen kann.** Docs fragt jedes Mal Vereinsheim, wenn jemand eine Kopie sehen will, und die Antwort ist, was diese Person hier öffnen darf: die Kasse die Belege, eine Kassenführung nur die der eigenen Kasse und so weiter. Dafür braucht jede Person in beiden ein Konto mit **demselben Anmeldenamen**. Wer in Docs Konten verwaltet, könnte eines mit fremdem Anmeldenamen anlegen: Gib diese Aufgabe nur Leuten, die all diese Unterlagen sehen dürften. Hier im Protokoll steht nicht, wer eine Kopie in Docs geöffnet hat. Eine hier entzogene Rolle gilt in Docs innerhalb einer Minute. Läuft Vereinsheim nicht, öffnet niemand die Kopien. In Docs liegen die Kopien nicht zwischen den eigenen Dokumenten: Der Link *Unterlagen des Vereins in Docs öffnen* auf dieser Seite führt zu ihnen (dafür die Adresse von Docs im Browser angeben), und in Docs lässt er sich als Ansicht speichern. Gezeigt werden die neuesten 2000, ältere findet die Suche. Die Kopien lassen sich dort nur lesen, nicht ändern oder löschen.
 
-**Läuft Docs gerade nicht,** geht nichts verloren: Vereinsheim versucht es wieder, zuerst nach einer Minute, später jede halbe Stunde, und die Seite sagt es. *Jetzt abgleichen und senden* versucht es sofort. Unterlagen, die Docs nicht annimmt (zum Beispiel, weil seine Prüfung aktive Inhalte findet), stehen mit dem Grund in einer Liste und bleiben nur hier.
+**Läuft Docs gerade nicht,** geht nichts verloren: Vereinsheim versucht es wieder, zuerst nach einer Minute, später jede halbe Stunde, und die Seite sagt es. *Jetzt abgleichen und senden* versucht es sofort. Unterlagen, die Docs nicht annimmt (zum Beispiel, weil seine Prüfung aktive Inhalte findet), stehen mit dem Grund in einer Liste und bleiben nur hier; einmal am Tag wird es noch einmal versucht, höchstens zehnmal. Ein geänderter Text oder Name kommt innerhalb eines Tages im Titel in Docs an.
 
 **Ausschalten und trennen.** Eine ausgeschaltete Art, eine gelöschte Unterlage und *Trennen* bringen die Kopien in den Papierkorb von Docs, wo sie niemand öffnen kann und der sich nach 30 Tagen selbst leert. Gibt es Docs nicht mehr, vergisst *Docs gibt es nicht mehr* die Verbindung, ohne darauf zu warten.
 
-**Nach dem Einspielen einer Sicherung** hält die Verbindung an, weil der eingespielte Stand älter sein kann als Docs. *Fortsetzen* nennt zuerst, wie viele Unterlagen in Docs hier nicht bekannt sind, bevor es sie dort in den Papierkorb bringt.
+**Nach dem Einspielen einer Sicherung** hält die Verbindung an, weil der eingespielte Stand älter sein kann als Docs. Ist es nur eine Probe-Installation, *Verbindung hier vergessen* wählen: Docs bleibt, wie es ist. *Fortsetzen* ist für die Installation, mit der der Verein weiterarbeitet; es nennt zuerst, wie viele Unterlagen in Docs hier nicht bekannt sind, bevor es sie dort in den Papierkorb bringt.
 
 **Datenschutzerklärung:** Ist Docs verbunden, nennt die erzeugte Erklärung die Ablage und die Arten. Bitte eine neue Fassung veröffentlichen. Läuft Docs bei einem Anbieter und nicht auf dem eigenen Server des Vereins, den Anbieter bei den weiteren Empfängern nennen.
 

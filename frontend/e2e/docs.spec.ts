@@ -36,9 +36,9 @@ test("Docs: connect, choose what goes there, disconnect", async ({ admin, api })
     await admin.goto("/admin/settings/docs");
     const receipts = admin.getByRole("checkbox", { name: /Petty cash receipts/ });
     await expect(receipts).toBeChecked();
-    await expect(receipts).toBeDisabled(); // nothing to choose before there is a Docs
     await admin.getByLabel("Address of Docs, as this server reaches it").fill(address);
     await admin.getByLabel("Address of Docs in the browser").fill("https://docs.example.org");
+    await admin.getByRole("checkbox", { name: /Donation receipts/ }).uncheck(); // chosen before anything is sent
     await admin.getByLabel("Service token from Docs").fill("wrong");
     await admin.getByRole("button", { name: "Connect Docs" }).click();
     await expect(admin.getByRole("alert")).toContainText("Docs does not accept the service token");
@@ -59,8 +59,25 @@ test("Docs: connect, choose what goes there, disconnect", async ({ admin, api })
     await receipts.uncheck();
     await expect(receipts).toBeEnabled();
     const kinds = (await api<{ kinds: { kind: string; on: boolean }[] }>("GET", "/docs/link")).kinds.filter((k) => k.on).map((k) => k.kind);
-    expect(kinds).toEqual(["minutes", "donation", "membership"]);
+    expect(kinds).toEqual(["minutes", "membership"]);
     await expectNoOverflow(admin, "Settings › Docs");
+
+    // the states only a failure or a restore brings
+    const link = await api<Record<string, unknown>>("GET", "/docs/link");
+    let more: Record<string, unknown> = { error: "Docs does not answer.", next_try_at: "" };
+    await admin.route("**/api/v1/docs/link", (route) => route.fulfill({ json: { ...link, ...more } }));
+    await admin.reload();
+    await expect(admin.getByText("Docs does not answer. The next try is about to start.")).toBeVisible();
+    await expect(admin.getByRole("button", { name: "Docs no longer exists" })).toBeVisible();
+    more = { paused: true, refused: [{ kind: "receipt", name: "x".repeat(80), reason: "held" }] };
+    await admin.reload();
+    await expect(admin.getByRole("button", { name: "Forget the connection here" })).toBeVisible();
+    await expect(admin.getByRole("button", { name: "Disconnect" })).toHaveCount(0);
+    await admin.getByRole("button", { name: "Continue" }).click();
+    await expect(admin.getByRole("alertdialog")).toContainText("Is this the Vereinsheim the club goes on working with?");
+    await expectNoOverflow(admin, "Settings › Docs, paused");
+    await admin.unroute("**/api/v1/docs/link");
+    await admin.reload();
 
     await admin.getByRole("button", { name: "Disconnect" }).click();
     await admin.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();

@@ -272,9 +272,9 @@
       "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Das Veröffentlichen verschickt nichts. Sonst ist niemand offen, frühere Zustimmungen gelten weiter."
     },
     "docs": {
-      "intro": "Vereinsheim kann lesbare Kopien von Unterlagen des Vereins in Docs ablegen, der eigenen Dokumentenablage des Vereins: per Volltext zu finden, im Browser zu öffnen. Das verschlüsselte Original bleibt immer hier, und alles läuft auch ohne Docs.",
+      "intro": "Vereinsheim kann lesbare Kopien von Unterlagen des Vereins in Docs ablegen, der eigenen Dokumentenablage des Vereins: per Volltext zu finden, im Browser zu öffnen. Das Original bleibt immer hier, und alles läuft auch ohne Docs.",
       "readable": "Kopien liegen in Docs lesbar (nicht verschlüsselt), damit man sie durchsuchen kann. Schalte nur ein, wofür das in Ordnung ist.",
-      "rights": "Wer eine Kopie öffnen darf, wird hier entschieden: Docs fragt jedes Mal Vereinsheim. Dafür braucht jede Person in beiden ein Konto mit demselben Anmeldenamen.",
+      "rights": "Wer eine Kopie öffnen darf, wird hier entschieden: Docs fragt jedes Mal Vereinsheim nach dem Anmeldenamen. Dafür braucht jede Person in beiden ein Konto mit demselben Anmeldenamen. Wer in Docs Konten verwaltet, kann auch eines mit deinem Anmeldenamen anlegen: Gib diese Aufgabe nur Leuten, die das alles sehen dürften.",
       "never": "SEPA-Dateien, Kontoauszüge, Mitgliederlisten und Fotos für die Website gehen nie an Docs.",
       "connect": "Docs verbinden",
       "change": "Verbindung ändern",
@@ -289,10 +289,9 @@
       "open": "Unterlagen des Vereins in Docs öffnen",
       "state": "Verbunden mit {url}",
       "lastOk": "Letzter Durchlauf: {at}",
-      "never_ran": "Der erste Durchlauf beginnt gleich.",
       "asked": "Docs hat zuletzt gefragt, wer lesen darf: {at}",
       "failed": "{error} Nächster Versuch: {at}",
-      "paused": "Angehalten, weil eine Sicherung eingespielt wurde. Bis du fortsetzt, geht nichts an Docs, und niemand kann die Kopien dort öffnen.",
+      "paused": "Angehalten, weil eine Sicherung eingespielt wurde. Bis du fortsetzt, geht nichts an Docs, und niemand kann die Kopien dort öffnen. Ist das hier nur eine Probe-Installation, vergiss die Verbindung hier: Docs bleibt dann, wie es ist.",
       "continue": "Fortsetzen",
       "runNow": "Jetzt abgleichen und senden",
       "kindsTitle": "Was an Docs geht",
@@ -332,7 +331,7 @@
         },
         "membership": {
           "name": "Aufnahmeanträge und andere Unterlagen der Mitglieder",
-          "text": "Enthalten Anschrift und meist die Bankverbindung."
+          "text": "Enthalten Anschrift und meist die Bankverbindung mit dem SEPA-Mandat."
         },
         "declaration": {
           "name": "Erklärungen der Übungsleiter",
@@ -343,7 +342,14 @@
           "text": "Scans von Lizenzen und Lehrgängen der Übungsleiter."
         }
       },
-      "demo": "Die öffentliche Demo ist nicht mit Docs verbunden. Im eigenen Vereinsheim verbindest du hier die Dokumentenablage des Vereins."
+      "demo": "Die öffentliche Demo ist nicht mit Docs verbunden. Im eigenen Vereinsheim verbindest du hier die Dokumentenablage des Vereins.",
+      "chooseFirst": "Wähle unten aus, was an Docs gehen soll. Es wird erst mit „Docs verbinden“ gesendet.",
+      "failedNow": "{error} Der nächste Versuch läuft gleich.",
+      "continueAsk": "Ist das hier das Vereinsheim, mit dem der Verein weiterarbeitet? Nach dem Fortsetzen gleicht es Docs an seinen Stand an. Zwei Installationen am selben Docs löschen sich gegenseitig die Kopien.",
+      "forgetHere": "Verbindung hier vergessen",
+      "forgetHereAsk": "Die Verbindung in dieser Installation vergessen? In Docs ändert sich nichts.",
+      "saveContinue": "Speichern und fortsetzen",
+      "neverRan": "Der erste Durchlauf beginnt gleich."
     }
   },
   "errors": {

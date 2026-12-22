@@ -19,4 +19,5 @@ class DocsCopy(Base):
     attempts: Mapped[int] = mapped_column(default=0)
     next_try_at: Mapped[str] = mapped_column(default="")
     reason: Mapped[str] = mapped_column(default="")
+    title: Mapped[str] = mapped_column(default="")  # as Docs has it: a changed one follows with the daily comparison
     created_at: Mapped[str] = mapped_column(default=utcnow)

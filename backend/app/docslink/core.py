@@ -82,11 +82,11 @@ def reencrypt_settings(s: Session) -> int:
     return 1
 
 
-def after_restore(restored: str | None, live: str | None, had_database: bool) -> str | None:
-    """The stored link ("docs" as JSON) a restored database gets: this server's own, never the backup's (a backup tried
-    out on another server must not touch the club's documents in Docs), and paused either way, because the database
-    may now be older than Docs. On a server without a database yet, the backup's link, paused."""
-    found = live if had_database else restored
+def after_restore(restored: str | None, live: str | None) -> str | None:
+    """The stored link ("docs" as JSON) a restored database gets: this server's own, else the backup's (a new server
+    after a loss), and paused either way: the database may now be older than Docs, or this may be a trial copy of the
+    club, which must not touch the club's documents in Docs. The board says which (Settings › Docs)."""
+    found = live or restored
     if found is None:
         return None
     return DocsConfig.model_validate_json(found).model_copy(update={"paused": True}).model_dump_json()

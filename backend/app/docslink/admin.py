@@ -93,6 +93,8 @@ class ConnectIn(In):
                                                   "the stored one stays (same address only).")
     read_token: Secret = Field(default="", description="Only when Docs' server sets the link in its environment: "
                                "the value of DOCS_APP_VEREINSHEIM_CAN_READ_TOKEN there.")
+    kinds: dict[str, bool] = Field(default={}, description="The kinds of documents to send, chosen before anything "
+                                   "goes; left out, they stay as they are.")
     remove_unknown: bool = Field(default=False, description="Docs holds documents of the app “vereinsheim” that this "
                                  "database does not know: connect anyway and move them to Docs' trash.")
 
@@ -133,6 +135,9 @@ def docs_link_connect(ctx: Context, p: ConnectIn) -> Ok:
     web_url = p.web_url.strip().rstrip("/")
     if web_url and url_problem(web_url) == "docs_bad_url":
         raise CommandError("docs_bad_url", 422, web_url)
+    _check_kinds(p.kinds)
+    if p.read_token and len(p.read_token) < 20:  # Docs' own limit
+        raise CommandError("docs_read_token_short", 422)
     before = core.load(s)
     if before.leaving:
         raise CommandError("docs_leaving", 409)
@@ -161,7 +166,8 @@ def docs_link_connect(ctx: Context, p: ConnectIn) -> Ok:
     def save(w) -> None:
         cfg = core.load(w).model_copy(update={
             "url": url, "own_url": own_url, "web_url": web_url, "token_enc": token_enc,
-            "read_token_hash": auth.token_hash(read_token), "lang": ctx.lang, "paused": False})
+            "read_token_hash": auth.token_hash(read_token), "kinds": {**before.kinds, **p.kinds},
+            "lang": before.lang if before.url else ctx.lang, "paused": False})
         core.store(w, cfg)
         sync.try_again(w)
         commands.audit(Context(session=w, actor=ctx.actor), "docs_link_connect", "", fields)
@@ -169,6 +175,11 @@ def docs_link_connect(ctx: Context, p: ConnectIn) -> Ok:
     worker.write(save)
     sync.wake()
     return Ok()
+
+
+def _check_kinds(kinds: dict[str, bool]) -> None:
+    if unknown := sorted(set(kinds) - set(KINDS)):
+        raise CommandError("docs_unknown_kind", 422, ", ".join(unknown))
 
 
 class KindsIn(In):
@@ -180,8 +191,7 @@ class KindsIn(In):
          input=KindsIn, output=LinkOut, method="PATCH", path="/docs/link", tag=TAG)
 def docs_link_update(ctx: Context, p: KindsIn) -> LinkOut:
     cfg = _connected(ctx)
-    if unknown := sorted(set(p.kinds) - set(KINDS)):
-        raise CommandError("docs_unknown_kind", 422, ", ".join(unknown))
+    _check_kinds(p.kinds)
     core.store(ctx.session, cfg.model_copy(update={"kinds": {**cfg.kinds, **p.kinds}}))
     _wake_after_commit(ctx)
     return _out(ctx)
@@ -246,11 +256,14 @@ def docs_link_disconnect(ctx: Context, p: DisconnectIn) -> BaseModel:
     cfg = core.load(s)
     if not cfg.url:
         raise CommandError("docs_not_connected", 409)
+    if cfg.paused and not p.leave_copies:  # perhaps a trial copy of the club: it must not clear the club's documents
+        raise CommandError("docs_paused", 409)
     if p.leave_copies or not s.scalar(select(func.count()).select_from(DocsCopy)):
         sync.forget(s)
     else:
-        core.store(s, cfg.model_copy(update={"leaving": True, "paused": False}))
-        core.store_state(s, core.load_state(s).model_copy(update={"next_try_at": "", "failures": 0}))
+        core.store(s, cfg.model_copy(update={"leaving": True}))
+        core.store_state(s, core.load_state(s).model_copy(update={"next_try_at": "", "failures": 0,
+                                                                 "error": "", "detail": ""}))
         _wake_after_commit(ctx)
     s.flush()
     s.expire_all()

@@ -1350,3 +1350,16 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | After the merge: long names over the statistics' bars, wide headings, the menu's page 1 px too wide at 1100 px (found only by the full run, whose other tests leave long names behind) | `frontend/e2e/layout.spec.ts` "every page and tab …" makes such names itself and looks at 1100 px too |
 | A choice field did not open again on a second click; an error above a long form was out of sight on the phone (training plan) | `frontend/src/components/fields.test.ts` |
 | The settings of training and competitions listed internal names (warmup, league) | `frontend/src/nameList.test.ts` |
+| Docs link 1 A trial copy of the club could clear the club's documents out of Docs | `test_docslink::test_review_1_…`; page: `frontend/e2e/docs.spec.ts` |
+| Docs link 3 Documents went to Docs before the board had chosen, also of modules switched off | `test_docslink::test_review_3_…` |
+| Docs link 4 The privacy notice did not say that the copies are readable | `test_docslink::test_review_4_…` |
+| Docs link 5 An unexpected error or unreadable file stopped everything without a word | `test_docslink::test_review_5_…` (three) |
+| Docs link 6 A document refused once stayed out for ever | `test_docslink::test_review_6_…` |
+| Docs link 7 A new server dropped the backup's link silently | `test_docslink::test_review_7_…` |
+| Docs link 8 The page failed on an error without a next try | `test_docslink::test_review_8_…`; page: `frontend/e2e/docs.spec.ts` |
+| Docs link 9 Titles in Docs never followed | `test_docslink::test_review_9_…` |
+| Docs link 10 A run went on over a restore, deletions waited for a long run | `test_docslink::test_review_10_…` (two) |
+| Docs link 11 The daily comparison wrote every row | `test_docslink::test_review_11_…` |
+| Docs link 13 The steps of `docs/ops/docs.md` broke at the code block | seen in the built page, no test |
+| Docs link 14 Untested: the thread, confirming, tokens, data key, names of kinds | `test_docslink::test_review_14_…` |
+| Docs link 2, 12 Same login is the same person; no audit entry for reading in Docs | said on the page and in the guide, no code (decisions 2026-12-22) |

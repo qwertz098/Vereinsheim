@@ -5,18 +5,20 @@ tell when it stores or deletes a document, a restart loses nothing, and a kind s
 The order "first the file into Docs, then the confirmation" (`bind`) is Docs' rule: what is not confirmed within a day
 it clears away by itself. No database lock is held while Docs is asked."""
 
+import contextlib
 import threading
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from .. import crypto, db, demoguard, filestore, worker
+from .. import crypto, db, demoguard, filestore, modules, worker
 from ..dates import today
 from ..models import Setting, StoredFile, utcnow
 from . import core
-from .client import Client, DocsError, Refused
+from .client import UPLOAD_TIMEOUT, Client, DocsError, Refused
 from .kinds import KINDS
 from .models import DocsCopy
 
@@ -24,6 +26,8 @@ EVERY = 60.0  # seconds
 LONGEST_PAUSE = timedelta(minutes=30)  # between tries while Docs does not answer
 LONGEST_WAIT = timedelta(days=1)  # between tries for one document
 MAX_REASON = 300
+REMOVE_EVERY = 25  # documents sent before looking again at what must go
+DAILY_TRIES = 10  # a refused document is sent again with the daily comparison, this often
 
 _stop = threading.Event()
 _wake = threading.Event()  # ends the thread's pause
@@ -60,10 +64,22 @@ def _loop() -> None:
     while not _stop.is_set():
         try:
             run()
-        except Exception:
+        except Exception:  # the database itself fails: run() could not even note it
             core.log.exception("the run of the link to Docs failed")
         _wake.wait(EVERY)
         _wake.clear()
+
+
+@contextlib.contextmanager
+def held(timeout: float = UPLOAD_TIMEOUT + 30) -> Iterator[None]:
+    """No run meanwhile (a restore swaps the database): the one under way ends after its document."""
+    _changed.set()
+    got = _running.acquire(timeout=timeout)
+    try:
+        yield
+    finally:
+        if got:
+            _running.release()
 
 
 # --- one run ---------------------------------------------------------------------------------------------------------
@@ -92,11 +108,17 @@ def run() -> None:
             day = today().isoformat()
             if state.checked_on != day:
                 compare(docs)
+                _refresh_titles(docs, cfg)
+                worker.write(_refused_again)
                 _note_state(checked_on=day)
             _find_new()
             _send(docs, cfg)
         except (DocsError, Refused) as exc:
             _note_failure(exc)
+            return
+        except Exception as exc:
+            core.log.exception("the run of the link to Docs failed")
+            _note_failure(DocsError("docs_internal", type(exc).__name__))
             return
         _note_state(last_ok_at=utcnow(), error="", detail="", failures=0, next_try_at="")
     finally:
@@ -104,15 +126,25 @@ def run() -> None:
 
 
 def _note_state(**changes: object) -> None:
-    worker.write(lambda s: core.store_state(s, core.load_state(s).model_copy(update=changes)))
+    def note(s: Session) -> None:
+        if core.load(s).url:  # not after the link was forgotten meanwhile
+            core.store_state(s, core.load_state(s).model_copy(update=changes))
+
+    worker.write(note)
 
 
 def _note_failure(exc: DocsError | Refused) -> None:
-    code, detail = (exc.code, exc.detail) if isinstance(exc, DocsError) else \
-        ("docs_refused", exc.reason or f"HTTP {exc.status}")
+    if isinstance(exc, DocsError):
+        code, detail = exc.code, exc.detail
+    elif exc.status == 403:
+        code, detail = "docs_wrong_app", ""
+    else:
+        code, detail = "docs_refused", exc.reason or f"HTTP {exc.status}"
     core.log.warning("Docs: %s %s", code, detail)
 
     def note(s: Session) -> None:
+        if not core.load(s).url:
+            return
         state = core.load_state(s)
         failures = state.failures + 1
         pause = min(timedelta(minutes=2 ** min(failures - 1, 10)), LONGEST_PAUSE)
@@ -141,7 +173,7 @@ def _remove(docs: Client, cfg: core.DocsConfig) -> None:
     with db.session() as s:
         ids = unwanted(s, cfg)
     for copy_id in ids:
-        if _stop.is_set():
+        if _stop.is_set() or _changed.is_set():
             return
         with db.session() as s:
             row = s.get(DocsCopy, copy_id)
@@ -185,35 +217,71 @@ def compare(docs: Client) -> None:
     with db.session() as s:
         refs = {ref: (copy_id, state) for copy_id, ref, state in
                 s.execute(select(DocsCopy.id, DocsCopy.ref, DocsCopy.state))}
+        before = {copy_id: (state, document_id) for copy_id, state, document_id in
+                  s.execute(select(DocsCopy.id, DocsCopy.state, DocsCopy.document_id))}
     remote = list(docs.documents())
     there = {d.ref: d for d in remote if d.ref in refs}
     for d in remote:
         if d.ref not in refs:
             docs.delete(d.id)
     lost = [copy_id for ref, (copy_id, state) in refs.items() if state in ("sent", "stored") and ref not in there]
-    found = {refs[ref][0]: d for ref, d in there.items()}
+    found = {}  # what differs only: usually nothing
+    for ref, d in there.items():
+        now = ("stored" if d.bound else "sent", d.id)
+        if before.get(refs[ref][0]) != now:
+            found[refs[ref][0]] = now
 
     def save(s: Session) -> None:
         for copy_id in lost:
             s.execute(update(DocsCopy).where(DocsCopy.id == copy_id)
                       .values(state="waiting", document_id="", attempts=0, next_try_at=""))
-        for copy_id, d in found.items():
-            s.execute(update(DocsCopy).where(DocsCopy.id == copy_id)
-                      .values(state="stored" if d.bound else "sent", document_id=d.id))
+        for copy_id, (state, document_id) in found.items():
+            s.execute(update(DocsCopy).where(DocsCopy.id == copy_id).values(state=state, document_id=document_id))
 
-    worker.write(save)
+    if lost or found:
+        worker.write(save)
+
+
+def _refused_again(s: Session) -> None:
+    """Docs refuses for passing reasons too (its virus scan does not answer): once a day again, not for ever."""
+    s.execute(update(DocsCopy).where(DocsCopy.state == "refused", DocsCopy.attempts < DAILY_TRIES)
+              .values(state="waiting", next_try_at=""))
+
+
+def _refresh_titles(docs: Client, cfg: core.DocsConfig) -> None:
+    """A corrected receipt text, a new name, a cancelled donation receipt: Docs' title follows."""
+    with db.session() as s:
+        rows = s.execute(select(DocsCopy.id, DocsCopy.kind, DocsCopy.file_id, DocsCopy.document_id, DocsCopy.title)
+                         .where(DocsCopy.state == "stored")).all()
+        changed = []
+        for copy_id, kind, file_id, document_id, before in rows:
+            if s.scalar(KINDS[kind].files().where(KINDS[kind].file_id == file_id)) is not None:
+                title = KINDS[kind].title(s, file_id, cfg.lang)
+                if title != before:
+                    changed.append((copy_id, document_id, title))
+    for copy_id, document_id, title in changed:
+        if _stop.is_set() or _changed.is_set():
+            return
+        try:
+            docs.rename(document_id, title)
+        except Refused as exc:
+            if exc.status != 404:
+                raise
+            continue
+        _change(copy_id, title=title)
 
 
 # --- what is new -----------------------------------------------------------------------------------------------------
 
 def _find_new() -> None:
-    def missing(s: Session) -> list[tuple[int, str]]:
-        cfg = core.load(s)
-        return [(file_id, key) for key, kind in KINDS.items() if cfg.on(key)
-                for file_id in s.scalars(kind.files().where(kind.file_id.not_in(select(DocsCopy.file_id))))]
+    def missing(s: Session) -> dict[int, str]:
+        """{file: kind}. Not of a module switched off: nobody could open them."""
+        cfg, on = core.load(s), modules.enabled(s)
+        return {file_id: key for key, kind in KINDS.items() if cfg.on(key) and (not kind.module or on.get(kind.module))
+                for file_id in s.scalars(kind.files().where(kind.file_id.not_in(select(DocsCopy.file_id))))}
 
     def add(s: Session) -> None:
-        for file_id, key in missing(s):
+        for file_id, key in missing(s).items():
             s.add(DocsCopy(file_id=file_id, kind=key, ref=uuid.uuid4().hex))
 
     with db.session() as s:
@@ -231,7 +299,9 @@ def _send(docs: Client, cfg: core.DocsConfig) -> None:
     with db.session() as s:
         waiting = s.execute(select(DocsCopy.id, DocsCopy.state).where(
             DocsCopy.state.in_(("waiting", "sent")), DocsCopy.next_try_at <= now).order_by(DocsCopy.id)).all()
-    for copy_id, state in waiting:
+    for n, (copy_id, state) in enumerate(waiting, 1):
+        if n % REMOVE_EVERY == 0:  # a deleted document does not wait for the end of a long first run
+            _remove(docs, cfg)
         # a kind may be switched off or the link ended while many documents are being sent
         if _stop.is_set() or _changed.is_set():
             return
@@ -250,15 +320,18 @@ def _upload(docs: Client, cfg: core.DocsConfig, copy_id: int) -> bool:
         if s.scalar(KINDS[kind].files().where(KINDS[kind].file_id == file.id)) is None:
             return False
         title = KINDS[kind].title(s, file.id, cfg.lang)
-        name, media_type = file.name, file.media_type
+        name, media_type, reason = file.name, file.media_type, ""
         try:
             data = filestore.read(file)
         except FileNotFoundError:
-            data = None
+            data, reason = None, "file_missing"
+        except OSError:
+            core.log.exception("the file %s for Docs could not be read", file.id)
+            data, reason = None, "docs_unreadable"
         except crypto.InvalidToken as exc:
             raise DocsError("data_key_wrong") from exc
     if data is None:
-        _change(copy_id, state="refused", reason="file_missing")
+        _change(copy_id, state="refused", attempts=attempts, reason=reason)
         return False
     _change(copy_id, attempts=attempts)  # before the call: if its answer gets lost, _remove knows to look
     try:
@@ -272,7 +345,7 @@ def _upload(docs: Client, cfg: core.DocsConfig, copy_id: int) -> bool:
         else:
             _change(copy_id, state="refused", reason=(exc.reason or f"HTTP {exc.status}")[:MAX_REASON])
         return False
-    _change(copy_id, state="sent", document_id=document_id, reason="", next_try_at="")
+    _change(copy_id, state="sent", document_id=document_id, title=title, reason="", next_try_at="")
     return True
 
 
@@ -296,6 +369,7 @@ def try_again(s: Session) -> None:
     """The board asks: refused documents once more, everything now, both sides compared."""
     s.execute(update(DocsCopy).where(DocsCopy.state == "refused").values(state="waiting", reason=""))
     s.execute(update(DocsCopy).values(next_try_at=""))
-    core.store_state(s, core.load_state(s).model_copy(update={"checked_on": "", "next_try_at": "", "failures": 0}))
+    core.store_state(s, core.load_state(s).model_copy(update={"checked_on": "", "next_try_at": "", "failures": 0,
+                                                        "error": "", "detail": ""}))
 
 

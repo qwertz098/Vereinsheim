@@ -671,7 +671,7 @@ def _pause_docs(live: Path, new: Path) -> None:
         finally:
             conn.close()
 
-    value = docslink.after_restore(stored(new), stored(live) if live.exists() else None, live.exists())
+    value = docslink.after_restore(stored(new), stored(live) if live.exists() else None)
     dst = sqlite3.connect(new)
     try:
         with dst:
@@ -733,6 +733,8 @@ def restore(path: Path, passphrase: str | None, before_passphrase: str | None, *
     3. swap the file folder (renames), then copy the database in with SQLite's backup API (safe while the app runs);
        if that fails, the old file folder is put back and the error names the backup of the state before.
     Nothing has changed when it fails in step 1 or 2."""
+    from .docslink import sync as docs_sync
+
     cfg = settings()
     scratch = cfg.data_dir / f".restore-{uuid.uuid4().hex[:8]}"  # same disk as data/files: the swap is a rename
     try:
@@ -768,7 +770,8 @@ def restore(path: Path, passphrase: str | None, before_passphrase: str | None, *
                 files.rename(old)
                 moved_old = True
             new_files.rename(files)
-            _copy_db(new_db, cfg.db_path)
+            with docs_sync.held():  # no run of the link to Docs goes on with the ids of the database before
+                _copy_db(new_db, cfg.db_path)
         except Exception as exc:
             log.exception("restore failed half-way; putting the file folder back")
             if moved_old:

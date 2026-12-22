@@ -9,16 +9,16 @@ Docs braucht die Anbindung für beliebige Apps (`POST /api/v1/apps/links`); ein 
 1. In der `.env` von Vereinsheim: `COMPOSE_FILE=compose.yaml:compose.docs.yaml` (Windows: `;` statt `:`; mit dem Mailserver alle drei Dateien nennen), dann `docker compose up -d`. Damit entsteht das Netz `vereinsheim-docs`.
 2. Docs in das Netz aufnehmen: neben die `compose.yaml` von Docs eine Datei `compose.vereinsheim.yaml` legen
 
-```yaml
-services:
-  docs:
+    ```yaml
+    services:
+      docs:
+        networks:
+          vereinsheim: {}
     networks:
-      vereinsheim: {}
-networks:
-  vereinsheim:
-    external: true
-    name: vereinsheim-docs
-```
+      vereinsheim:
+        external: true
+        name: vereinsheim-docs
+    ```
 
     und sie in der `.env` von Docs eintragen: `COMPOSE_FILE=compose.yaml:compose.vereinsheim.yaml`, dann dort `docker compose up -d`.
 3. In Docs unter *Administration › Apps*: ein Dienst-Token für die App `vereinsheim`.
@@ -42,4 +42,8 @@ Legt der Betreiber von Docs die Anbindung in dessen Umgebung fest (`DOCS_APP_VER
 
 ## Sicherungen
 
-Die Originale sind in der Sicherung von Vereinsheim; für das Wiederherstellen des Vereins wird Docs nicht gebraucht. Das Dienst-Token liegt mit `VH_DATA_KEY` verschlüsselt. Nach dem Einspielen hält die Verbindung an, bis der Vorstand sie fortsetzt, und eine Sicherung, die auf einem anderen Server mit eigenen Daten ausprobiert wird, übernimmt die Verbindung nie.
+Die Originale sind in der Sicherung von Vereinsheim; für das Wiederherstellen des Vereins wird Docs nicht gebraucht. Das Dienst-Token liegt mit `VH_DATA_KEY` verschlüsselt. Nach dem Einspielen hält die Verbindung an, bis der Vorstand sie fortsetzt, ebenso bei einer Sicherung, die auf einem anderen Server ausprobiert wird: Dort *Verbindung hier vergessen* wählen, nie *Fortsetzen*. Zwei Installationen am selben Docs löschen sich gegenseitig die Kopien.
+
+## Konten
+
+Docs fragt nach einer Person über den Anmeldenamen. Wer in Docs (oder dessen Anmeldedienst) Konten verwaltet, kann eines mit dem Anmeldenamen eines Vorstandsmitglieds anlegen und dann dessen Kopien lesen. Diese Aufgabe nur Leuten geben, die sie sehen dürften, oder einen Anmeldedienst für beide nutzen.

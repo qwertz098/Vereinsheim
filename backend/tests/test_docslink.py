@@ -6,6 +6,9 @@ import base64
 import hashlib
 import itertools
 import json
+import socket
+import threading
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -94,6 +97,9 @@ class FakeDocs:
             return 204, None
         if parts[1] not in self.docs:
             return 404, {"detail": "not found", "code": "not_found"}
+        if method == "PATCH":
+            self.docs[parts[1]]["title"] = p["title"]
+            return 200, self.docs[parts[1]]
         if method == "DELETE":
             self.trash[parts[1]] = self.docs.pop(parts[1])
             return 200, {"message": "ok"}
@@ -224,10 +230,9 @@ def test_only_the_chosen_kinds_go_to_docs_and_stay_encrypted_here(club, docs):
     made = one_of_each()
     ok(connect(club))
     sync.run()
-    assert docs.titles == {"Beleg Kiosk B-1 · 12.03.2026 · Bälle", "Protokoll · Jahreshauptversammlung · 01.03.2026",
-                           "Zuwendungsbestätigung 2026-0001 · Erika Extern"} or docs.titles == {
-        "Receipt Kiosk B-1 · 12 March 2026 · Bälle", "Minutes · Jahreshauptversammlung · 1 March 2026",
-        "Donation receipt 2026-0001 · Erika Extern"}
+    assert docs.titles == {"Receipt Kiosk B-1 · 12 March 2026 · Bälle",
+                           "Minutes · Jahreshauptversammlung · 1 March 2026",
+                           "Donation receipt 2026-0001 · Erika Extern"}
     assert all(d["bound_at"] and d["data"].startswith("%PDF") for d in docs.docs.values())
     everything_on(club)
     sync.run()
@@ -315,8 +320,7 @@ def test_a_document_docs_refuses_is_named_and_does_not_stay_there(club, docs):
     ok(connect(club))
     sync.run()
     state = link(club)
-    assert state["refused"] == [{"kind": "receipt", "name": "r1.pdf", "reason": "held"}] or \
-        state["refused"][0]["reason"] == "Active content."
+    assert state["refused"] == [{"kind": "receipt", "name": "r1.pdf", "reason": "held"}]
     assert docs.quarantine == [] and docs.docs == {} and state["error"] == ""
     before = len(docs.calls)
     sync.run()
@@ -627,14 +631,6 @@ def test_after_a_restore_the_link_waits_for_the_board(club, docs):
     assert [d["data"] for d in docs.docs.values()] == ["%PDF receipt"]
 
 
-def test_a_backup_tried_out_elsewhere_does_not_know_the_link():
-    link_ = core.DocsConfig(url=DOCS, token_enc="x").model_dump_json()
-    assert core.after_restore(link_, None, had_database=True) is None
-    own = core.after_restore(link_, core.DocsConfig(url="http://own").model_dump_json(), had_database=True)
-    assert '"http://own"' in own and '"paused":true' in own
-    assert '"paused":true' in core.after_restore(link_, None, had_database=False)
-
-
 # --- the privacy notice -----------------------------------------------------------------------------------------------
 
 def test_the_privacy_notice_names_what_goes_to_docs(club, docs):
@@ -649,3 +645,286 @@ def test_the_privacy_notice_names_what_goes_to_docs(club, docs):
     ok(club.patch(f"{API}/club/modules", json={"donations": False}))
     assert "Zuwendungsbestätigungen." not in text("de").split("(Software Docs)")[1].split("Zweck")[0]
     assert set(texts.DOCS_KINDS) == set(KINDS)
+
+
+# --- review of 2026-12-22 (the numbers are its findings, docs/testing.md) ---------------------------------------------
+
+def later(**changes: object) -> None:
+    """As if the last run was on an earlier day."""
+    with db.session(write=True) as s:
+        core.store_state(s, core.load_state(s).model_copy(update={"checked_on": "2026-01-01", "next_try_at": "",
+                                                                  **changes}))
+
+
+def pause() -> None:
+    with db.session(write=True) as s:
+        core.store(s, core.load(s).model_copy(update={"paused": True}))
+
+
+def test_review_1_a_trial_copy_cannot_clear_the_clubs_documents(club, docs):
+    one_receipt()
+    ok(connect(club))
+    sync.run()
+    pause()
+    assert club.post(f"{API}/docs/link/disconnect", json={}).json()["code"] == "docs_paused"
+    ok(club.post(f"{API}/docs/link/disconnect", json={"leave_copies": True}))
+    sync.run()
+    assert len(docs.docs) == 1 and docs.trash == {} and link(club)["connected"] is False
+
+
+def test_review_3_kinds_are_chosen_before_anything_goes(club, docs):
+    one_of_each()
+    assert connect(club, kinds={"odd": True}).json()["code"] == "docs_unknown_kind"
+    ok(club.patch(f"{API}/club/modules", json={"donations": False}))
+    ok(connect(club, kinds={"receipt": False, "membership": True}))
+    sync.run()
+    assert {d["external_ref"]["kind"] for d in docs.docs.values()} == {"minutes", "membership"}
+    ok(club.patch(f"{API}/club/modules", json={"donations": True}))
+    sync.run()
+    assert "donation" in {d["external_ref"]["kind"] for d in docs.docs.values()}
+
+
+def test_review_4_the_notice_says_the_copies_are_readable(club, docs):
+    ok(connect(club))
+    text = ok(club.get(f"{API}/privacy/draft"))["text"]["de"]
+    assert "dort nicht verschlüsselt gespeichert" in text and "Bankverbindungen auf Aufnahmeanträgen" not in text
+    everything_on(club)
+    assert "Bankverbindungen auf Aufnahmeanträgen" in ok(club.get(f"{API}/privacy/draft"))["text"]["de"]
+
+
+def test_review_5_an_unreadable_file_does_not_stop_the_others(club, docs, monkeypatch):
+    with db.session(write=True) as s:
+        box = kiosk(s)
+        bad = entry(s, box, 1, b"%PDF 1").receipt_file_id
+        gone = entry(s, box, 2, b"%PDF 2").receipt_file_id
+        entry(s, box, 3, b"%PDF 3")
+    ok(connect(club))
+    read = filestore.read
+
+    def broken(f):
+        if f.id in (bad, gone):
+            raise PermissionError if f.id == bad else FileNotFoundError
+        return read(f)
+
+    monkeypatch.setattr(filestore, "read", broken)
+    sync.run()
+    assert [d["data"] for d in docs.docs.values()] == ["%PDF 3"]
+    assert len({r["reason"] for r in link(club)["refused"]}) == 2 and link(club)["error"] == ""
+
+
+def test_review_5_an_unexpected_error_is_shown_and_waits(club, docs, monkeypatch):
+    one_receipt()
+    ok(connect(club))
+    monkeypatch.setattr(sync, "_find_new", lambda: 1 / 0)
+    sync.run()
+    assert "ZeroDivisionError" in link(club)["error"] and link(club)["next_try_at"]
+
+
+@pytest.mark.parametrize(("answer", "code"), [
+    (b"220 mail.example.org ESMTP\r\n", "docs_not_docs"),
+    (b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\n<ht>", "docs_not_docs"),
+    (b"HTTP/1.1 404 Not Found\r\nContent-Length: 4\r\n\r\n<ht>", "docs_not_docs"),
+    (b"HTTP/1.1 302 Found\r\nLocation: http://elsewhere/\r\nContent-Length: 0\r\n\r\n", "docs_unreachable"),
+    (b'HTTP/1.1 200 OK\r\nContent-Length: 13\r\n\r\n{"items":[1]}', "docs_not_docs")])
+def test_review_5_whatever_answers_at_the_address(answer, code):
+    """The real transport against a socket."""
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        def serve() -> None:
+            conn, _ = server.accept()
+            with conn:
+                conn.recv(65536)
+                conn.sendall(answer)
+
+        threading.Thread(target=serve, daemon=True).start()
+        c = docs_client.Client(f"http://127.0.0.1:{server.getsockname()[1]}", TOKEN)
+        with pytest.raises(docs_client.DocsError) as caught:
+            list(c.documents())
+        assert caught.value.code == code
+
+
+def test_review_6_refused_documents_go_again_once_a_day(club, docs):
+    one_receipt()
+    ok(connect(club))
+    docs.answers.append(("upload", 202, {"code": "quarantined", "detail": "The scan does not answer."}))
+    sync.run()
+    assert copies()[0].state == "refused"
+    later()
+    sync.run()
+    assert copies()[0].state == "stored"
+    with db.session(write=True) as s:
+        row = s.scalars(select(DocsCopy)).one()
+        row.state, row.attempts, row.document_id = "refused", sync.DAILY_TRIES, ""
+        docs.docs.clear()
+    later()
+    sync.run()
+    assert copies()[0].state == "refused" and docs.docs == {}
+
+
+def test_review_7_a_new_server_keeps_the_backups_link_paused():
+    stored = core.DocsConfig(url=DOCS, token_enc="x").model_dump_json()
+    own = core.DocsConfig(url="http://own").model_dump_json()
+    for live, url in ((None, DOCS), (own, "http://own")):
+        found = core.DocsConfig.model_validate_json(core.after_restore(stored, live))
+        assert (found.url, found.paused) == (url, True)
+    assert core.after_restore(None, None) is None
+
+
+def test_review_8_no_error_without_a_next_try(club, docs):
+    """The page writes both as one sentence."""
+    one_receipt()
+    ok(connect(club))
+    sync.run()
+    for path in ("run", "disconnect"):
+        later()
+        docs.down = True
+        sync.run()
+        assert link(club)["error"] and link(club)["next_try_at"]
+        ok(club.post(f"{API}/docs/link/{path}", json={}))
+        assert link(club)["error"] == ""
+
+
+def test_review_9_titles_follow(club, docs):
+    one_of_each()
+    ok(connect(club))
+    sync.run()
+    with db.session(write=True) as s:
+        s.scalars(select(PcEntry)).one().text = "Netze"
+        s.scalars(select(DonReceipt)).one().status = "cancelled"
+    later()
+    sync.run()
+    assert any("Netze" in x for x in docs.titles) and any("(cancelled)" in x for x in docs.titles)
+    before = len([c for c in docs.calls if c[0] == "PATCH"])
+    later()
+    sync.run()
+    assert before == 2 == len([c for c in docs.calls if c[0] == "PATCH"])
+
+
+def test_review_10_a_restore_waits_for_the_run_and_the_run_ends(club, docs, monkeypatch):
+    with db.session(write=True) as s:
+        box = kiosk(s)
+        for n in range(1, 6):
+            entry(s, box, n, b"%%PDF %d" % n)
+    ok(connect(club))
+    inside, go = threading.Event(), threading.Event()
+
+    def slow(method, url, body, headers, timeout):
+        if "upload" in url:
+            inside.set()
+            assert go.wait(10)
+        return docs(method, url, body, headers, timeout)
+
+    monkeypatch.setattr(docs_client, "TRANSPORT", [slow])
+    runner = threading.Thread(target=sync.run)
+    runner.start()
+    assert inside.wait(10)
+    threading.Timer(0.2, go.set).start()
+    with sync.held():
+        assert len(docs.docs) == 1  # the document under way, no further one
+        sync.run()  # refused while held
+        assert len(docs.docs) == 1
+    runner.join(10)
+
+
+def test_review_10_a_deleted_document_does_not_wait_for_a_long_run(club, docs, monkeypatch):
+    monkeypatch.setattr(sync, "REMOVE_EVERY", 2)
+    old = one_receipt()
+    ok(connect(club))
+    sync.run()
+    with db.session(write=True) as s:
+        box = s.scalars(select(PcBox)).one()
+        for n in range(2, 6):
+            entry(s, box, n, b"%%PDF %d" % n)
+    seen: list[bool] = []
+
+    def watching(method, url, body, headers, timeout):
+        if "upload" in url and not seen:
+            with db.session(write=True) as s:
+                s.scalars(select(PcEntry).where(PcEntry.receipt_file_id == old)).one().receipt_file_id = \
+                    file(s, "new.pdf", b"%PDF new")
+            seen.append(True)
+        if method == "DELETE":
+            seen.append(len(docs.docs) < 5)
+        return docs(method, url, body, headers, timeout)
+
+    monkeypatch.setattr(docs_client, "TRANSPORT", [watching])
+    sync.run()
+    assert seen == [True, True]
+
+
+def test_review_11_the_daily_comparison_writes_nothing_when_nothing_differs(club, docs, monkeypatch):
+    one_receipt()
+    ok(connect(club))
+    sync.run()
+    with db.session() as s:
+        c = core.client(core.load(s))
+    monkeypatch.setattr(sync.worker, "write", lambda _: pytest.fail("wrote"))
+    sync.compare(c)
+
+
+@pytest.mark.parametrize("status", [404, 409])
+def test_review_14_a_document_gone_before_it_was_confirmed_is_sent_again(club, docs, status):
+    one_receipt()
+    ok(connect(club))
+    docs.answers.append(("/bind", status, {"code": "in_trash"}))
+    sync.run()
+    assert copies()[0].state == "waiting"
+    docs.docs.clear()
+    sync.run()
+    assert copies()[0].state == "stored" and len(docs.docs) == 1
+
+
+def test_review_14_a_token_that_may_not_upload_stops_the_run(club, docs):
+    one_receipt()
+    ok(connect(club))
+    docs.answers.append(("upload", 403, {"code": "owner_app"}))
+    sync.run()
+    assert "vereinsheim" in link(club)["error"] and copies()[0].state == "waiting"
+
+
+def test_review_14_another_data_key_is_named(club, docs, monkeypatch):
+    from app import config, crypto
+
+    ok(connect(club))
+    monkeypatch.setenv("VH_DATA_KEY", Fernet.generate_key().decode())
+    config.settings.cache_clear()
+    crypto._fernet.cache_clear()
+    sync.run()
+    assert link(club)["error"]
+    assert club.post(f"{API}/docs/link/run", json={}).status_code == 200
+
+
+def test_review_14_the_thread_runs_wakes_and_ends(club, docs, monkeypatch):
+    ran = threading.Event()
+    monkeypatch.setattr(sync, "run", ran.set)
+    sync.start()
+    try:
+        assert ran.wait(5)
+        ran.clear()
+        sync.wake()
+        assert ran.wait(5)  # not only after a minute
+    finally:
+        sync.shutdown(5)
+    assert not sync._thread.is_alive()
+    sync._stop.clear()
+
+
+def test_review_14_every_kind_has_its_names(club):
+    root = Path(__file__).resolve().parents[2] / "frontend/src/locales"
+    for lang in ("en", "de"):
+        names = json.loads((root / f"{lang}.json").read_text())["settings"]["docs"]["kinds"]
+        assert set(names) == set(KINDS) and all(v["name"] and v["text"] for v in names.values())
+
+
+def test_review_small_a_short_read_token(club, docs):
+    assert connect(club, read_token="short").json()["code"] == "docs_read_token_short"
+
+
+def test_files_stored_unencrypted_go_too(club, docs):
+    """Encryption becomes a setting of the server: the copy is read through the file store either way."""
+    with db.session(write=True) as s:
+        entry(s, kiosk(s))
+        s.scalars(select(PcEntry)).one().receipt_file_id = filestore.store().save(
+            s, "plain.pdf", "application/pdf", b"%PDF plain", False, "test").id
+    ok(connect(club))
+    sync.run()
+    assert [d["data"] for d in docs.docs.values()] == ["%PDF plain"]
