@@ -32,7 +32,7 @@ from .commands import CommandError
 from .config import ConfigError, settings
 from .i18n import message
 from .migrations import SchemaError
-from .models import AdminUser
+from .models import AdminUser, AuditLog
 
 
 def set_password(login: str) -> int:
@@ -94,11 +94,17 @@ def export_documents(file: str, lang: str) -> int:
     from . import backup
 
     out = Path(file).resolve()
-    if out.exists() or not out.parent.is_dir():
-        print(f"{file} exists already, or its folder does not.", file=sys.stderr)
+    if out.exists():
+        print(f"{file} exists already.", file=sys.stderr)
         return 1
+    if not out.parent.is_dir():
+        print(f"There is no folder {out.parent}.", file=sys.stderr)
+        return 1
+    db.open_db(settings().db_path)
+    with db.session(write=True) as s:  # like the download in the app
+        s.add(AuditLog(actor="cli", command="backup_download_documents", detail='{"fields": []}'))
     result = backup.start_job("download", lambda: backup.write_documents(out, lang), wait=True)
-    print(message(result.code, "en", *result.args))
+    print(message(result.code, lang, *result.args))
     return 0 if result.ok else 1
 
 

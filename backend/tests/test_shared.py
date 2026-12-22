@@ -561,3 +561,16 @@ def test_a_server_has_no_shared_folder(monkeypatch, tmp_path):
     for what, body in (("start", {"computer": "x"}), ("join", {"computer": "x", "passphrase": KEY}), ("take", {}),
                        ("release", {}), ("choose", {}), ("leave", {})):
         assert c.post(f"/api/v1/shared/{what}", json=body).status_code in (403, 404), what
+
+
+def test_what_is_never_readable_there_is_not_swept(two, shared):
+    """Only folders of readable kinds are swept: somebody may keep the zip of all documents unpacked beside them."""
+    a, _ = two
+    cash_entry(a)
+    store("fee_run:1", "sepa-2026.xml", b"<iban/>")
+    a.look(later=5)
+    copy = shared / "2026" / filenames.FOLDERS["fee_run"]["en"] / "copy.xml"
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(b"<iban/>")
+    a.look(later=70)
+    assert copy.exists()

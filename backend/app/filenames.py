@@ -58,7 +58,8 @@ _QUERIES = {
     "pc_entry": "SELECT day, 'receipt', label, text FROM pc_entry WHERE id = :id",
     "asm_meeting": "SELECT day, title, :stem FROM asm_meeting WHERE id = :id",
     "don_receipt": "SELECT issued_on, :stem, donor_name FROM don_receipt WHERE id = :id",
-    "hp_photo": "SELECT coalesce(b.post_date, substr(p.created_at, 1, 10)), b.title, p.caption, p.id FROM hp_photo p "
+    "hp_photo": "SELECT coalesce(b.post_date, substr(p.created_at, 1, 10)), b.title, p.caption, "
+                "CASE WHEN b.title IS NULL AND p.caption = '' THEN p.id END FROM hp_photo p "
                 "LEFT JOIN hp_post b ON b.id = p.post_id WHERE p.id = :id",
     "hp_event": "SELECT start_date, title, :stem FROM hp_event WHERE id = :id",
     "tr_exercise": "SELECT substr(created_at, 1, 10), title FROM tr_exercise WHERE id = :id",
@@ -90,9 +91,12 @@ def rows(conn: sqlite3.Connection) -> Iterator[Row]:
             yield Row(r[0], r[1], r[2], r[3], r[4], r[5], bool(r[6]), r[7])
 
 
+_DIRECTION = re.compile(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]")  # marks that show a name in another order
+
+
 def clean(text: str) -> str:
     """A name every system takes: Windows allows the fewest characters, and no dot or space at the end."""
-    text = unicodedata.normalize("NFC", re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]+', " ", text))
+    text = unicodedata.normalize("NFC", re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]+', " ", _DIRECTION.sub("", text)))
     text = " ".join(text.split())[:100]
     while len(text.encode()) > 200:  # most systems count a name's bytes, and take 255
         text = text[:-1]
@@ -108,7 +112,7 @@ def readable(conn: sqlite3.Connection, row: Row, lang: str) -> str:
     day, *words = found or (None, stem)
     day = day or row.created_at[:10]
     named = [_WORDS[w][lang] if n == 0 and w in _WORDS else str(w) for n, w in enumerate(words) if w]
-    return f"{day[:4]}/{FOLDERS.get(row.kind, OTHER)[lang]}/{clean(' '.join([day, *named]))}{ending}"
+    return f"{day[:4]}/{FOLDERS.get(row.kind, OTHER)[lang]}/{clean(' '.join([day, *named]))}{clean(ending)}"
 
 
 def mark(location: str) -> str:

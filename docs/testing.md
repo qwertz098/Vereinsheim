@@ -282,7 +282,9 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Downloads as a background job in `<data>/.tmp`, fetched once | `test_backup::test_download_builds_without_holding_the_write_lock`, `test_downloads_plain_encrypted_and_export` |
 | Unencrypted downloads need "understood" on the server too | `test_backup::test_downloads_plain_encrypted_and_export` |
 | Every stored file is encrypted, pictures of the website too | `test_docexport::test_every_file_is_encrypted_pictures_too` |
-| All documents out readable: names, doubles, unreadable ones named, only the backup role, command line | `test_docexport` |
+| All documents out readable: names, doubles, unreadable ones named, deleted meanwhile, no room, only the backup role, command line | `test_docexport`, `e2e/documents.spec.ts` |
+| Files stored open before are encrypted by the background run | `test_docexport::test_files_that_lie_open_are_encrypted_later` |
+| The shared folder is swept only where readable documents lie | `test_shared::test_what_is_never_readable_there_is_not_swept` |
 | The guide's script reads documents without Vereinsheim | `test_docexport::test_the_guides_script_reads_the_documents_without_vereinsheim` |
 | Restore and test in the app only for encrypted files | `test_backup::test_unencrypted_files_are_restored_by_the_command_line_only` |
 | Manifest at most 1 MB; scrypt parameters bounded | `test_backup::test_scrypt_parameters_from_a_file_are_bounded`, `test_wrong_key_cut_off_and_tampered_files_are_refused` |

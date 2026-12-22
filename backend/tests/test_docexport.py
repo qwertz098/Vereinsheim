@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 
-from app import backup, cli, db, docexport, filenames, filestore
+from app import backup, backupfile, cli, crypto, db, docexport, filenames, filestore, keyrotation
 from app.config import settings
 from app.models import AuditLog, StoredFile
 
@@ -101,8 +101,6 @@ def test_an_unreadable_file_is_named_and_keeps_nothing_back(keyed):  # noqa: F81
         stored("asm_meeting:1", name)
     with db.session() as s:
         at = {r.name: settings().data_dir / "files" / r.location for r in s.scalars(select(StoredFile))}
-    from app import crypto
-
     at["gone.pdf"].unlink()
     at["broken.pdf"].write_bytes(b"gAAAA nonsense")
     at["swapped.pdf"].write_bytes(crypto.encrypt_bytes(b"something else"))
@@ -113,6 +111,7 @@ def test_an_unreadable_file_is_named_and_keeps_nothing_back(keyed):  # noqa: F81
     assert [Path(n).name for n in names(files)] == [f"{filenames_day()} good.pdf"]
     note = files["README.txt"].decode()
     assert all(n in note for n in ("gone.pdf", "broken.pdf", "swapped.pdf")) and "good.pdf" not in note
+    assert "(files/2" in note  # where to look for it
 
 
 def filenames_day() -> str:
@@ -176,21 +175,109 @@ def test_the_command_line_exports_too(admin, tmp_path, capsys):
     stored("asm_meeting:1", "a.pdf")
     out = tmp_path / "all.zip"
     assert cli.main(["export-documents", str(out), "de"]) == 0
-    assert "1 files" in capsys.readouterr().out
+    assert "1 Dateien" in capsys.readouterr().out
     assert out.stat().st_mode & 0o077 == 0  # only for its owner
     assert any("/Versammlungen/" in n for n in unpacked(out.read_bytes()))
+    with db.session() as s:
+        assert [a.command for a in s.scalars(select(AuditLog).where(AuditLog.actor == "cli"))] \
+            == ["backup_download_documents"]
     assert cli.main(["export-documents", str(out)]) == 1  # never over a file that is there
+    assert cli.main(["export-documents", str(tmp_path / "nowhere" / "x.zip")]) == 1
+
+
+def decrypt(guide: str, tmp_path: Path, folder: Path, key: str) -> subprocess.CompletedProcess:
+    text = (GUIDES / guide).read_text()
+    script = tmp_path / "decrypt_files.py"
+    script.write_text(text[text.index("# decrypt_files.py"):].partition("\n```")[0])
+    return subprocess.run(  # noqa: S603 - our own script; getpass reads standard input when there is no terminal
+        [sys.executable, "-W", "ignore", str(script), str(folder), str(tmp_path / "out")], input=key + "\n",
+        capture_output=True, text=True, timeout=60, start_new_session=True)
 
 
 @pytest.mark.parametrize("guide", ["guide.md", "de/guide.md"])
 def test_the_guides_script_reads_the_documents_without_vereinsheim(admin, tmp_path, guide):
-    text = (GUIDES / guide).read_text()
-    script = tmp_path / "decrypt_files.py"
-    script.write_text(text[text.index("# decrypt_files.py"):].partition("\n```")[0])
+    broken = stored("asm_meeting:1", "Kaputt.pdf")  # a damaged one first: the others come out all the same
     stored("asm_meeting:1", "Protokoll.pdf")
-    run = subprocess.run(  # noqa: S603 - our own script; getpass reads standard input when there is no terminal
-        [sys.executable, "-W", "ignore", str(script), str(settings().data_dir), str(tmp_path / "out")],
-        input=",".join(settings().data_keys) + "\n", capture_output=True, text=True, timeout=60, start_new_session=True)
-    assert run.returncode == 0, run.stderr
-    found = [p for p in (tmp_path / "out").rglob("*") if p.is_file()]
-    assert [p.name for p in found] == ["1 Protokoll.pdf"] and found[0].read_bytes() == PDF
+    stored("payment_file:1", "letters.pdf", temporary=True)
+    data, key = settings().data_dir, ",".join(settings().data_keys)
+    with db.session() as s:
+        (data / "files" / s.get(StoredFile, broken).location).write_bytes(b"junk")
+    backup.write_backup(tmp_path / "b.tar.gz", None)
+    backupfile.extract(tmp_path / "b.tar.gz", None, tmp_path / "unpacked")
+    for folder in (data, tmp_path / "unpacked"):
+        run = decrypt(guide, tmp_path, folder, key)
+        assert run.returncode == 0 and "1 files decrypted, 1 not" in run.stdout, run.stderr
+        found = [p for p in (tmp_path / "out").rglob("*") if p.is_file()]
+        assert [p.name for p in found] == ["2 Protokoll.pdf"] and found[0].read_bytes() == PDF
+        assert found[0].stat().st_mode & 0o077 == 0
+        found[0].unlink()
+    for folder, wrong, says in ((data, "typo", "not a VH_DATA_KEY"), (tmp_path, key, "no vereinsheim.sqlite3")):
+        run = decrypt(guide, tmp_path, folder, wrong)
+        assert run.returncode and says in run.stderr and "Traceback" not in run.stderr
+
+
+def test_files_that_lie_open_are_encrypted_later(admin):
+    file_id = stored("hp_photo:1", "photo.jpg", b"a picture")
+    gone = stored("hp_photo:2", "photo.jpg", b"another")
+    root = settings().data_dir / "files"
+    with db.session(write=True) as s:  # as they were stored before every file was encrypted
+        for i in (file_id, gone):
+            row = s.get(StoredFile, i)
+            row.encrypted = False
+            (root / row.location).write_bytes(b"a picture")
+        before = s.get(StoredFile, file_id).location
+        (root / s.get(StoredFile, gone).location).unlink()
+    keyrotation.encrypt_open_files()
+    with db.session() as s:
+        row = s.get(StoredFile, file_id)
+        assert row.encrypted and filestore.read(row) == b"a picture"
+        assert b"picture" not in (root / row.location).read_bytes() and not (root / before).exists()
+        assert not s.get(StoredFile, gone).encrypted  # missing: stays as it is, and keeps nothing back
+        kept = row.location
+    keyrotation.encrypt_open_files()
+    with db.session() as s:
+        assert s.get(StoredFile, file_id).location == kept
+
+
+def test_a_bad_place_in_the_database_keeps_nothing_back(admin, tmp_path):
+    bad = stored("asm_meeting:1", "bad.pdf")
+    stored("asm_meeting:1", "good.pdf")
+    with db.session(write=True) as s:
+        s.get(StoredFile, bad).location = "../../etc/passwd"
+    done = docexport.write(tmp_path / "x.zip", settings().db_path, settings().data_dir / "files", "en")
+    assert done.files == 1 and len(done.unreadable) == 1
+
+
+def test_a_document_deleted_meanwhile_is_not_missing(admin, tmp_path):
+    snap = tmp_path / "snap.sqlite3"
+    with db.session(write=True) as s:
+        row = filestore.store().save(s, "a.pdf", "application/pdf", PDF, "asm_meeting:1")
+    backupfile.snapshot(settings().db_path, snap)
+    with db.session(write=True) as s:
+        filestore.delete(s, s.get(StoredFile, row.id))
+    files = settings().data_dir / "files"
+    assert docexport.write(tmp_path / "x.zip", snap, files, "en", deleted=lambda i: i == row.id).unreadable == []
+    assert len(docexport.write(tmp_path / "x.zip", snap, files, "en").unreadable) == 1
+
+
+def test_no_export_without_room(keyed, monkeypatch):  # noqa: F811
+    stored("asm_meeting:1", "a.pdf")
+    monkeypatch.setattr(docexport, "space", lambda _: 10**18)
+    keyed.post(PATH, json={"kind": "documents", "understood": True})
+    job = backup.wait_for_job()
+    assert job.code == "docexport_no_room" and not job.download
+    assert not list((settings().data_dir / ".tmp").iterdir())
+
+
+def test_the_preview_of_a_picture_stays_out(admin, tmp_path):
+    admin.patch("/api/v1/club/modules", json={"homepage": True})
+    upload(admin, caption="Sommerfest")
+    steps = []
+    docexport.write(tmp_path / "x.zip", settings().db_path, settings().data_dir / "files", "de",
+                    lambda *step: steps.append(step))
+    found = names(unpacked((tmp_path / "x.zip").read_bytes()))
+    assert len(found) == 1 and found[0].endswith(" Sommerfest.jpg") and steps == [(1, 1)]
+
+
+def test_names_show_no_other_order():
+    assert filenames.clean("rechnung\u202egpj.exe") == "rechnunggpj.exe"

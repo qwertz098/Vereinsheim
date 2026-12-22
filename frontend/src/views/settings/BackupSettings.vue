@@ -316,7 +316,7 @@ onBeforeUnmount(() => clearTimeout(timer));
           <ul class="muted hints">
             <li>{{ t("backup.now.documentsHint") }}</li>
             <li>{{ t("backup.now.exportHint") }}</li>
-            <li>{{ t("backup.now.plainHint") }}</li>
+            <li>{{ t(look.local ? "backup.local.plainHint" : "backup.now.plainHint") }}</li>
           </ul>
         </div>
       </details>
@@ -550,10 +550,6 @@ onBeforeUnmount(() => clearTimeout(timer));
 }
 .wide {
   grid-column: 1 / -1;
-}
-.hints {
-  margin: 0;
-  padding-left: 20px;
 }
 details.plain summary {
   cursor: pointer;

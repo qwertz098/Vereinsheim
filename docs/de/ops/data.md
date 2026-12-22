@@ -41,6 +41,14 @@ docker compose exec app python -m app.cli backup
 docker compose exec app python -m app.cli test-restore /data/backups/<name>.vhbak
 ```
 
+Alle Unterlagen entschlüsselt und mit lesbaren Namen herausholen (nicht verschlüsselt: die ZIP-Datei sicher aufbewahren):
+
+```sh
+docker compose exec app python -m app.cli export-documents /data/unterlagen.zip de
+docker compose cp app:/data/unterlagen.zip .
+docker compose exec app rm /data/unterlagen.zip
+```
+
 Eine Sicherungsdatei aus dem aktuellen Ordner des Servers zurückspielen. Vorher die App anhalten:
 
 ```sh

@@ -387,8 +387,8 @@ def test_4_third_countries_are_asked_for_every_recipient():
 
 def test_5_only_what_is_encrypted_is_called_so():
     everything = tuple(modules.MODULES)
-    assert "IBANs, Kontonummern und abgelegte Dateien" in _text()
-    assert "IBANs, account numbers and stored files" in _text("en")
+    assert "abgelegte Dateien (z. B. Anträge, Belege, Bilder) verschlüsselt gespeichert" in _text()
+    assert "stored files (e.g. applications, receipts, pictures) are stored encrypted" in _text("en")
     assert "Bankdaten verschlüsselt" not in _text(on=everything)
     assert "bank details are stored encrypted" not in _text("en", on=everything)
 

@@ -183,15 +183,19 @@ def store(owner: str, name: str, data: bytes) -> str:
 
 
 def stored_kinds() -> set[str]:
-    """What the code gives as owner of a stored file: `f"<kind>:{…}"` or a plain kind in a call of `save`."""
+    """What the code gives as owner of a stored file (`f"<kind>:{…}"`), in every call of the store's `save`."""
     kinds = set()
     for path in Path("app").rglob("*.py"):
         for call in ast.walk(ast.parse(path.read_text())):
-            if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr == "save":
-                for arg in [*call.args[4:], *(k.value for k in call.keywords if k.arg == "owner")]:
-                    first = arg.values[0] if isinstance(arg, ast.JoinedStr) else arg
-                    if isinstance(first, ast.Constant) and isinstance(first.value, str):
-                        kinds.add(first.value.partition(":")[0])
+            if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr == "save"
+                    and ast.unparse(call.func.value) in ("store", "filestore.store()")):
+                continue
+            owner = next((k.value for k in call.keywords if k.arg == "owner"), None) or call.args[4]
+            first = owner.values[0] if isinstance(owner, ast.JoinedStr) else owner
+            if isinstance(first, ast.Constant):
+                kinds.add(str(first.value).partition(":")[0])
+            else:  # a copy keeps the owner; anything else would hide a kind from the tests
+                assert isinstance(owner, ast.Attribute) and owner.attr == "owner", f"{path}: {ast.unparse(owner)}"
     return kinds
 
 

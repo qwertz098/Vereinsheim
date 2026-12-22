@@ -1951,6 +1951,7 @@
   },
   "backup": {
     "local": {
+      "plainHint": "Unverschlüsselte Sicherung: zum Zurückspielen. Die Unterlagen darin bleiben mit dem Datenschlüssel dieses Programms (Datei data.key) verschlüsselt.",
       "where": "Der Sicherungsschlüssel verschlüsselt jede Sicherung. Schreib ihn auf und bewahre ihn woanders als auf diesem Rechner auf (Passwortmanager, versiegelter Umschlag beim Vorstand): Ohne ihn ist keine Sicherung lesbar.",
       "make": "Erstellt eine Sicherung im Sicherungsordner und prüft sie. Der Download ist eine frische verschlüsselte Sicherung, im Hintergrund vorbereitet und nicht im Ordner behalten.",
       "list": "Sicherungen im Sicherungsordner",
@@ -1978,7 +1979,7 @@
       "run": "Jetzt sichern",
       "downloadEncrypted": "Verschlüsselte Sicherung herunterladen",
       "plainTitle": "Unverschlüsselte Downloads",
-      "plainWarning": "Diese Dateien sind NICHT verschlüsselt: Sie enthalten Anschrift und IBAN jedes Mitglieds und die Dateien des Vereins. Wer sie bekommt, kann alles lesen. Jeder Download wird im Prüfprotokoll vermerkt.",
+      "plainWarning": "Diese Dateien sind NICHT verschlüsselt: Sie enthalten Anschrift und IBAN jedes Mitglieds oder die Unterlagen des Vereins. Wer sie bekommt, kann das lesen. Jeder Download wird im Prüfprotokoll vermerkt.",
       "understood": "Verstanden, ich bewahre die Datei sicher auf",
       "documents": "Unterlagen (ZIP)",
       "export": "Lesbarer Export (CSV)",

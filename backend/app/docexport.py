@@ -25,13 +25,29 @@ PACKED = {".pdf", ".jpg", ".jpeg", ".png", ".webp", ".zip", ".xlsx"}  # compress
 @dataclass
 class Exported:
     files: int = 0
-    unreadable: list[str] = field(default_factory=list)  # missing, damaged, or no data key fits
+    unreadable: list[str] = field(default_factory=list)  # missing, damaged, or no data key fits: name and place
+
+
+def _small_copy(row: filenames.Row) -> bool:
+    """The preview of a picture that is in the zip already."""
+    return row.kind == "hp_photo" and row.name == "thumb.jpg"
+
+
+def space(db_file: Path) -> int:
+    """Bytes the zip needs at most (its lists are small)."""
+    conn = sqlite3.connect(sqlitefile.uri(db_file, "mode=ro"), uri=True)
+    try:
+        return sum(r.size for r in filenames.rows(conn) if not _small_copy(r))
+    finally:
+        conn.close()
 
 
 def write(out_path: Path, db_file: Path, files: Path, lang: str,
-          progress: Callable[[int, int], None] | None = None) -> Exported:
+          progress: Callable[[int, int], None] | None = None,
+          deleted: Callable[[int], bool] = lambda _: False) -> Exported:
     """`db_file`: a snapshot of the database, `files`: the folder of the file store. A file that cannot be read is
-    named in the zip and in the result; it does not keep back the others."""
+    named in the zip and in the result; it does not keep back the others. `deleted` says of a row's id whether somebody
+    deleted it since the snapshot: then nothing is missing."""
     lang = lang if lang in ("de", "en") else "en"
     done = Exported()
     store = filestore.FolderStore(files)
@@ -44,18 +60,18 @@ def write(out_path: Path, db_file: Path, files: Path, lang: str,
     conn = sqlite3.connect(sqlitefile.uri(db_file, "mode=ro"), uri=True)
     try:
         with backupfile.private_file(out_path) as raw, zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as z:
-            found = list(filenames.rows(conn))
+            found = [r for r in filenames.rows(conn) if not _small_copy(r)]
             for n, row in enumerate(found, 1):
-                if row.kind == "hp_photo" and row.name == "thumb.jpg":
-                    continue  # the small copy of a picture that is in the zip already
                 path = filenames.unique(filenames.readable(conn, row, lang), row.location, taken)
                 taken.add(path.casefold())
                 try:
                     content = store.content(row.location, row.encrypted)
-                except (OSError, crypto.InvalidToken):
+                except (OSError, ValueError, crypto.InvalidToken):
                     content = None
-                if content is None or hashlib.sha256(content).hexdigest() != row.sha256:
-                    done.unreadable.append(path)
+                if content is None and deleted(row.id):
+                    pass
+                elif content is None or hashlib.sha256(content).hexdigest() != row.sha256:
+                    done.unreadable.append(f"{path} (files/{row.location})")
                 else:
                     how = zipfile.ZIP_STORED if Path(path).suffix in PACKED else zipfile.ZIP_DEFLATED
                     z.writestr(path, content, how)

@@ -1229,6 +1229,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "{0} Dateien sind in der ZIP-Datei, aber {1} ließen sich nicht lesen (fehlen, sind beschädigt oder "
               "VH_DATA_KEY passt nicht). README.txt in der ZIP-Datei nennt sie.",
     },
+    "docexport_no_room": {
+        "en": "There is not enough free disk space for a zip with all documents.",
+        "de": "Für eine ZIP-Datei mit allen Unterlagen ist nicht genug Platz auf dem Datenträger frei.",
+    },
     "docexport_columns": {
         "en": "File|Stored on|Bytes|SHA-256",
         "de": "Datei|Gespeichert am|Bytes|SHA-256",

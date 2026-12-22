@@ -242,7 +242,7 @@ def sweep(root: Path, docs: Documents, sums: set[str]) -> int:
     left by a version of the data that does not count. `sums`: the checksums that make a file one of the club's; any
     other file somebody put there stays. Encrypted files nobody knows go after a while."""
     known = {_same(p) for p in docs.paths.values()}
-    names = {_same(n) for words in filenames.FOLDERS.values() for n in words.values()}
+    names = {_same(n) for kind in READABLE for n in filenames.FOLDERS[kind].values()}
     removed = 0
     for year in root.iterdir() if root.is_dir() else ():
         if not re.fullmatch(r"\d{4}", year.name) or year.is_symlink() or not year.is_dir():

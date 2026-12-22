@@ -39,6 +39,8 @@ class FileStore(Protocol):
 
     def rewrite(self, row: StoredFile, data: bytes) -> None: ...
 
+    def encrypt(self, s: Session, row: StoredFile) -> None: ...
+
     def delete(self, s: Session, row: StoredFile) -> None: ...
 
 
@@ -60,16 +62,19 @@ class FolderStore:
         tmp.write_bytes(content)
         tmp.replace(target)  # never a half-written file under the real name
 
-    def save(self, s: Session, name: str, media_type: str, data: bytes, owner: str,
-             temporary: bool = False) -> StoredFile:
-        # temporary files (prepared downloads) go to a hidden folder that backups leave out
-        folder = TEMPORARY if temporary else str(datetime.now(UTC).year)
+    def _new(self, s: Session, folder: str, name: str, data: bytes) -> str:
         relative = Path(folder) / f"{uuid.uuid4().hex}-{_safe(name)}"
         target = self.root / relative
         self._write(target, crypto.encrypt_bytes(data))
         s.info.setdefault(_WRITTEN, []).append(target)
+        return relative.as_posix()
+
+    def save(self, s: Session, name: str, media_type: str, data: bytes, owner: str,
+             temporary: bool = False) -> StoredFile:
+        # temporary files (prepared downloads) go to a hidden folder that backups leave out
+        location = self._new(s, TEMPORARY if temporary else str(datetime.now(UTC).year), name, data)
         row = StoredFile(store=self.name, owner=owner, name=name, media_type=media_type, size=len(data),
-                         sha256=hashlib.sha256(data).hexdigest(), location=relative.as_posix(), encrypted=True)
+                         sha256=hashlib.sha256(data).hexdigest(), location=location, encrypted=True)
         s.add(row)
         s.flush()
         return row
@@ -95,6 +100,13 @@ class FolderStore:
     def rewrite(self, row: StoredFile, data: bytes) -> None:
         """Write the same content again (with the current data key)."""
         self._write(self._path(row.location), crypto.encrypt_bytes(data) if row.encrypted else data)
+
+    def encrypt(self, s: Session, row: StoredFile) -> None:
+        """Encrypt a file that lies open (stored before every file was encrypted), under a new location."""
+        old = self._path(row.location)
+        row.location = self._new(s, Path(row.location).parent.as_posix(), row.name, self.read(row))
+        row.encrypted = True
+        s.info.setdefault(_DOOMED, []).append(old)
 
     def delete(self, s: Session, row: StoredFile) -> None:
         s.info.setdefault(_DOOMED, []).append(self._path(row.location))

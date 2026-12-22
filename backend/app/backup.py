@@ -66,7 +66,7 @@ from .backupfile import BackupFileError
 from .commands import CommandError, Context, FileResult, NotFound, audit, command
 from .config import settings
 from .i18n import message
-from .models import AuditLog, utcnow
+from .models import AuditLog, StoredFile, utcnow
 from .schemas import Empty, In, Ok, Out
 
 log = logging.getLogger("vereinsheim")
@@ -929,15 +929,21 @@ def write_export(out_path: Path, lang: str, progress: Callable[[int], None] | No
 def write_documents(out_path: Path, lang: str) -> dict[str, Any]:
     """All documents, decrypted and with readable names (docexport.py); the result of the job."""
     snap = scratch_folder() / f"documents-{uuid.uuid4().hex}.sqlite3"
-    phase = _progress("documents")
+    job = _JOB
+    job.phase, job.done, job.total = "documents", 0, 0
 
     def report(done: int, total: int) -> None:
-        _JOB.total = total
-        phase(done)
+        job.done, job.total = done, total
+
+    def deleted(file_id: int) -> bool:
+        with db.session() as s:
+            return s.get(StoredFile, file_id) is None
 
     try:
         backupfile.snapshot(settings().db_path, snap)
-        done = docexport.write(out_path, snap, settings().data_dir / "files", lang, report)
+        if docexport.space(snap) > shutil.disk_usage(out_path.parent).free - backupfile.DISK_RESERVE:
+            raise CommandError("docexport_no_room", 409)
+        done = docexport.write(out_path, snap, settings().data_dir / "files", lang, report, deleted)
     finally:
         snap.unlink(missing_ok=True)
     if done.unreadable:

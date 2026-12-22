@@ -155,7 +155,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   `documents.py` the files, `core.py` working/reading, publish and adopt, `admin.py` commands, tag "shared"). `core.decide`
   is the only place that judges the folder. A computer that reads refuses every `write` command (`commands.write_guard`) and
   runs no worker and no daily jobs (`shared.may_write`): a new background task must ask it too. A new kind of stored file goes
-  into `documents.READABLE` (with its name in `_WORDS`) or `SEALED` (a test asks). What the data came from lies in
+  into `documents.READABLE` (its name comes from `app/filenames.py`) or `SEALED` (a test asks). What the data came from lies in
   `shared.json`, never in the database.
 - **Key rotation:** `app/keyrotation.py` finds encrypted values by the name `*_enc` (columns and stored settings): name
   new ones so.

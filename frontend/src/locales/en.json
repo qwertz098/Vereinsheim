@@ -1951,6 +1951,7 @@
   },
   "backup": {
     "local": {
+      "plainHint": "Unencrypted backup: for restoring. The documents in it stay encrypted with this program's data key (file data.key).",
       "where": "The backup key encrypts every backup. Write it down and keep it somewhere else than on this computer (password manager, sealed envelope with the board): without it no backup can be read.",
       "make": "Makes a backup in the backup folder and tests it. The download is a fresh encrypted backup, prepared in the background and not kept in the folder.",
       "list": "Backups in the backup folder",
@@ -1978,7 +1979,7 @@
       "run": "Back up now",
       "downloadEncrypted": "Download encrypted backup",
       "plainTitle": "Unencrypted downloads",
-      "plainWarning": "These files are NOT encrypted: they contain every member's address, IBAN and the club's files. Anybody who gets them can read everything. Every download is written to the audit log.",
+      "plainWarning": "These files are NOT encrypted: they contain every member's address and IBAN or the club's documents. Anybody who gets them can read that. Every download is written to the audit log.",
       "understood": "I understand and will keep the file safe",
       "documents": "Documents (zip)",
       "export": "Readable export (CSV)",
