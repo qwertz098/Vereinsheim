@@ -143,6 +143,10 @@ div.field {
 .card > .picker {
   max-width: 420px;
 }
+/* a heading with its buttons beside it: the card's padding is distance enough */
+.card > .head:first-child > :is(h2, h3) {
+  margin-block: 0;
+}
 /* inputs of a row stand on one line when one label needs two; with a hint below its input, from the top */
 .fields > .field {
   justify-content: flex-end;
