@@ -1226,6 +1226,7 @@ Found when merging (2026-12-22):
 | Certificate notes went on the day after the six months of § 72a (5), at month ends too | `test_notes_go_on_the_last_day_of_the_six_months_not_after_it` |
 | Privacy notice: what is noted of a certificate, never the certificate, how long (setting) | `test_police_certificates_are_named_with_what_is_noted_and_how_long` in `test_privacy.py` |
 | One more click deleted a kind of qualification without asking | browser "a kind of qualification is deleted only after the question" |
+
 ### First real start of the stacks (2026-12-22)
 
 The three stacks ran with real containers (Caddy 2, Stalwart 1.3.2); the fake Stalwart now behaves like the real one
