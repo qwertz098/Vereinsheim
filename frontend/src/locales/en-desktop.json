@@ -38,7 +38,7 @@
     "settings": {
       "modeApiText": "The app sends each message itself. Needs a WhatsApp Business account at Meta with its own phone number.",
       "modeLinks": "By hand from your own WhatsApp (no club number)",
-      "modeLinksText": "Vereinsheim prepares the text and opens WhatsApp on this computer for each recipient; it is sent from your own WhatsApp. Nothing goes to Meta."
+      "modeLinksText": "Vereinsheim prepares the text and opens WhatsApp's page for the chat with each recipient (WhatsApp on this computer or WhatsApp Web); it is sent from your own WhatsApp. Vereinsheim itself sends nothing."
     },
     "missing": {
       "unsure": "counted as sent after an interruption"
@@ -55,13 +55,13 @@
       "whatsappByHand": "WhatsApp by hand"
     },
     "draftKept": "Your draft is kept until it is sent or you close Vereinsheim.",
-    "byHandNote": "WhatsApp goes from your own WhatsApp: after sending, a button per recipient opens WhatsApp on this computer with the text."
+    "byHandNote": "WhatsApp goes from your own WhatsApp: after sending, a button per recipient opens WhatsApp's page with the text (WhatsApp on this computer or WhatsApp Web)."
   },
   "reports": {
     "export": {
       "defused": "No cell is run as a formula: in Excel files every text is a text cell; in CSV files, cells that start with = + - or {'@'} get an apostrophe. The file goes to the Downloads folder; Vereinsheim keeps no copy.",
       "ready": "The file is ready. It goes to the Downloads folder; Vereinsheim keeps no copy.",
-      "saved": "Saved in the Downloads folder. While this page is open it can be saved again; Vereinsheim keeps no copy."
+      "saved": "Saved in the Downloads folder. While this page is open the file can be saved again; Vereinsheim keeps no copy."
     }
   },
   "attendance": {

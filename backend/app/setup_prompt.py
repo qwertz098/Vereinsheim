@@ -251,6 +251,14 @@ _LEFT_OUT = (
     """ "terms": die Adressen der eigenen Seiten des Vereins mit
    Nutzungsbedingungen, Datenschutzhinweisen und Impressum, wenn es sie gibt.""",
 )
+_SAID_OTHERWISE = (
+    ("modules: fees, portal, attendance", "modules: fees, attendance"),
+    ("""The drafts are not published automatically; the board reads and publishes them.""",
+     """The drafts do not count automatically; the board reads them and puts them in force."""),
+    ("""Die Entwürfe werden nicht automatisch veröffentlicht; der
+   Vorstand liest und veröffentlicht sie.""", """Die Entwürfe gelten nicht automatisch; der
+   Vorstand liest sie und legt sie fest."""),
+)
 
 
 def prompt(lang: str, *, local: bool = False) -> str:
@@ -258,5 +266,6 @@ def prompt(lang: str, *, local: bool = False) -> str:
     if local:
         for part in _LEFT_OUT:
             text = text.replace(part, "")
-        text = text.replace("modules: fees, portal, attendance", "modules: fees, attendance")
+        for server, here in _SAID_OTHERWISE:
+            text = text.replace(server, here)
     return text

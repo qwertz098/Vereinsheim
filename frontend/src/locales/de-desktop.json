@@ -38,7 +38,7 @@
     "settings": {
       "modeApiText": "Die App sendet jede Nachricht selbst. Braucht ein WhatsApp-Business-Konto bei Meta mit eigener Telefonnummer.",
       "modeLinks": "Von Hand aus dem eigenen WhatsApp (ohne Vereinsnummer)",
-      "modeLinksText": "Vereinsheim bereitet den Text vor und öffnet je Empfänger WhatsApp auf diesem Rechner; gesendet wird aus dem eigenen WhatsApp. Nichts geht an Meta."
+      "modeLinksText": "Vereinsheim bereitet den Text vor und öffnet je Empfänger die WhatsApp-Seite für den Chat (WhatsApp auf diesem Rechner oder WhatsApp Web); gesendet wird aus dem eigenen WhatsApp. Vereinsheim selbst sendet nichts."
     },
     "missing": {
       "unsure": "nach einer Unterbrechung als gesendet gezählt"
@@ -55,13 +55,13 @@
       "whatsappByHand": "WhatsApp von Hand"
     },
     "draftKept": "Der Entwurf bleibt, bis er gesendet ist oder du Vereinsheim schließt.",
-    "byHandNote": "WhatsApp geht von deinem eigenen WhatsApp: Nach dem Senden öffnet ein Knopf je Empfänger WhatsApp auf diesem Rechner mit dem Text."
+    "byHandNote": "WhatsApp geht von deinem eigenen WhatsApp: Nach dem Senden öffnet ein Knopf je Empfänger die WhatsApp-Seite mit dem Text (WhatsApp auf diesem Rechner oder WhatsApp Web)."
   },
   "reports": {
     "export": {
       "defused": "Keine Zelle wird als Formel ausgeführt: In Excel-Dateien ist jeder Text eine Textzelle; in CSV-Dateien bekommen Zellen, die mit = + - oder {'@'} beginnen, ein Apostroph. Die Datei kommt in den Ordner Downloads; Vereinsheim behält keine Kopie.",
       "ready": "Die Datei ist fertig. Sie kommt in den Ordner Downloads; Vereinsheim behält keine Kopie.",
-      "saved": "Im Ordner Downloads gespeichert. Solange diese Seite offen ist, lässt sie sich noch einmal speichern; Vereinsheim behält keine Kopie."
+      "saved": "Im Ordner Downloads gespeichert. Solange diese Seite offen ist, lässt sich die Datei noch einmal speichern; Vereinsheim behält keine Kopie."
     }
   },
   "attendance": {

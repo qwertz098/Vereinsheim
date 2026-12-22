@@ -1057,9 +1057,9 @@ def setup_apply(ctx: Context, p: SetupIn) -> SetupResult:
     return execute(ctx, parsed, problems, apply=True)
 
 
-def schema() -> dict[str, Any]:
+def schema(*, local: bool = False) -> dict[str, Any]:
     out = SetupFile.model_json_schema()
-    if settings().local:  # the desktop app: no pages on the internet
+    if local:  # the desktop app: no pages on the internet
         del out["properties"]["terms"], out["$defs"]["TermsPart"]
         out["properties"]["modules"]["description"] = "fees, attendance, messages: on/off"
     out["$schema"] = "https://json-schema.org/draft/2020-12/schema"
@@ -1069,7 +1069,7 @@ def schema() -> dict[str, Any]:
 @command("setup_schema", "The JSON Schema of the setup file (version 1), as a file.", input=Empty, output=None,
          method="GET", path="/setup/schema", tag="setup")
 def setup_schema(ctx: Context, _: Empty) -> FileResult:
-    content = json.dumps(schema(), ensure_ascii=False, indent=2).encode()
+    content = json.dumps(schema(local=settings().local), ensure_ascii=False, indent=2).encode()
     return FileResult(content, "application/schema+json", hashlib.sha256(content).hexdigest()[:16],
                       filename="vereinsheim-setup.schema.json")
 

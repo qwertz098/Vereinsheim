@@ -1367,7 +1367,7 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | The data key: made once, never replaced, only in encrypted desktop backups; new computer; server with its own key | `test_local.py` |
 | The process: says where it listens, one per data folder, ends with its input, says why it cannot start | `test_local.py` ("the process") |
 | Which pages open inside, downloads never replace a file, the child process ends | `cargo test` in `desktop/src-tauri` |
-| No page, tab or step of a procedure speaks of links, a website or a server (every page read, in German with its forms open, and in English) | `e2e/desktop.spec.ts`, `test_local::test_the_procedures_have_no_steps_for_a_server`, `test_only_texts_the_desktop_app_uses_can_be_replaced`, `src/i18n.test.ts`, `check-i18n.mjs` |
+| No page, tab or step of a procedure speaks of links, a website or a server (every page read with its forms open, in German and English) | `e2e/desktop.spec.ts`, `test_local::test_the_procedures_have_no_steps_for_a_server`, `test_only_texts_the_desktop_app_uses_can_be_replaced`, `src/i18n.test.ts`, `check-i18n.mjs` |
 | In the browser: opens without signing in, nothing of a server shown, settings at phone size, the password asked at the next start | `e2e/desktop.spec.ts` |
 | Folder names with #, ? or % in the path; stored paths without backslashes, so a Windows backup fits a server | `test_local::test_folder_names_of_any_kind_work`, `test_stored_paths_are_the_same_on_every_system` |
 | `rotate-key` missed the coach payments' accounts and the mail server's secrets | `test_local::test_rotation_reaches_every_encrypted_column` |
@@ -1400,7 +1400,8 @@ Findings of the review "nothing of a server in the desktop app" (Fable, 2026-12-
 | 4, 5, 6, 8, 11, 12, 17 Switches for a website, accounts of cash boxes, texts with a server | `e2e/desktop.spec.ts` "no page speaks of what only a server has" (forms open), `check-i18n.mjs` |
 | 7 Printing the privacy notice | `e2e/desktop.spec.ts` "the privacy notice goes on paper …"; on a Mac by hand |
 | 10 "Published" and modules counted that are not there | `test_local::test_what_was_in_force_is_said_so` |
-| 13 The account was called "local" | `e2e/desktop.spec.ts` (the word on any page), `local.NAME` |
+| 13 The account was called "local" | `test_local::test_an_account_made_before_it_had_a_name_gets_one`, `e2e/desktop.spec.ts` (the word on any page), `local.NAME` |
+| Second look: digests to accounts of a restored server; colours of the print in dark mode | `test_local::test_accounts_of_a_restored_server_get_no_digest`, `e2e/desktop.spec.ts` |
 | 14 A text in both overlays; an overlay that did not load is asked for again | `check-i18n.mjs`; `i18n.ts` (`setDesktop`) |
 | 15 An empty club with a password | `test_local::test_an_empty_club_starts_there_with_a_password_too`, `e2e/desktop.spec.ts` |
 | 19 A document's day in UTC; a club's word taken for one of ours | `test_shared_trouble::test_what_members_handed_in_is_readable_unless_switched_off` |

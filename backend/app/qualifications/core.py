@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
-from .. import archive, filestore, messages, modules, roles
+from .. import archive, config, filestore, messages, modules, roles
 from .. import settings as club_settings
 from ..commands import CommandError, Context
 from ..dates import parse, shown, today
@@ -434,7 +434,7 @@ def remind(s: Session, day: date) -> int:
                 member_id=m.id, name=name_of(m), channel="email", address=m.email,
                 lang=m.language if m.language in LANGUAGES else lang, status="pending",
                 people=json.dumps([f"m{m.id}"]), as_member=True, mail_ref=f"qualremind:{row.id}"))
-    if cfg.remind_board:
+    if cfg.remind_board and not config.settings().local:  # the desktop app has nobody but who works at it
         admins = digest_admins(s)  # nothing is marked that nobody would get
         any_full = any(full for _, full in admins)
         fresh = [r for item in items if admins and (item.subject == "record" or any_full)
