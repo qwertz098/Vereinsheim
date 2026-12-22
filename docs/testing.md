@@ -1328,3 +1328,4 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | A message could not be sent at all: confirming "Send" did nothing, because the check asked for a button that was not busy while the page was already marked busy | `frontend/e2e/confirm.spec.ts` "a message is sent after the question in the page" |
 | A bare "@" in a text crashed the page showing it: a sent message with an address the mail server cannot take stayed empty, and the backup page's address hint | `frontend/src/locales.test.ts` "has no message that fails to compile" |
 | The treasurer could type into name, address and membership of a member, and saving dropped it without a word | `frontend/e2e/app.spec.ts` "the treasurer changes bank data and only reads the rest of a member" |
+| While `set-password` waited at its prompt, the running app could not write anything (every sign-in answered 500) | `test_review_gaps::test_set_password_does_not_lock_the_database_while_asking` |
