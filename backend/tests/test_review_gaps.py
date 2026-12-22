@@ -2,6 +2,7 @@
 would fail if its fix were taken out."""
 
 import hashlib
+import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -215,3 +216,21 @@ def test_board_sees_possible_duplicates_of_a_sign_up(admin):
     a = admin.get("/api/v1/portal/applications").json()["items"][0]
     dups = admin.get(f"/api/v1/portal/applications/{a['id']}").json()["possible_duplicates"]
     assert [d["id"] for d in dups] == [known["id"]]
+
+
+def test_set_password_does_not_lock_the_database_while_asking(admin, monkeypatch):
+    """The app keeps running beside the command: it must be able to write while the password is typed."""
+    writes = []
+
+    def ask(prompt):
+        other = sqlite3.connect(config.settings().db_path, timeout=0.1)
+        other.execute("BEGIN IMMEDIATE")  # "database is locked" if the command holds the write lock
+        other.rollback()
+        other.close()
+        writes.append(prompt)
+        return "a-new-password-2027"
+
+    monkeypatch.setattr(cli.getpass, "getpass", ask)
+    admin.post("/api/v1/admin-users", json={"login": "bert", "password": "old-password-123", "roles": ["board"]})
+    assert cli.main(["set-password", "bert"]) == 0
+    assert len(writes) == 2

@@ -12,7 +12,7 @@ import ConfirmBox from "../../components/ConfirmBox.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
-import { formatDay, todayIso } from "../../dates";
+import { formatDay, todayIso, nextWeekday } from "../../dates";
 import { money } from "../../money";
 import { isPutOff, loadFeeNotices, putOff } from "../../notices";
 import { can } from "../../session";
@@ -127,7 +127,7 @@ const lastPeriodDay = computed(() => {
 });
 const newPeriod = ref("");
 const newKind = ref<"main" | "supplement">("main");
-const collection = ref(addDays(todayIso(), 5));
+const collection = ref(nextWeekday(addDays(todayIso(), 5)));
 const dueOn = ref("");
 const label = (r: Run) =>
   r.kind === "extra" ? t("fees.runs.extraLabel", [formatDay(r.period_start, locale.value)]) : `${formatDay(r.period_start, locale.value)} – ${formatDay(r.period_end, locale.value)}`;
