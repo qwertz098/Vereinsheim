@@ -64,6 +64,7 @@ export const router = createRouter({
         { path: "facilities/:tab?", name: "facilities", component: () => import("./views/facilities/FacilitiesView.vue"), meta: { right: "facilities" } },
         { path: "coachpay/:tab?", name: "coachpay", component: () => import("./views/coachpay/CoachPayView.vue"), meta: { right: "coachpay" } },
         { path: "homepage/:tab?", name: "homepage", component: () => import("./views/homepage/HomepageView.vue"), meta: { right: "homepage" } },
+        { path: "documents", name: "documents", component: () => import("./views/documents/DocumentSearch.vue"), meta: { right: "documents.search" } },
         { path: "settings/:tab?", name: "settings", component: () => import("./views/SettingsView.vue") },
       ],
     },

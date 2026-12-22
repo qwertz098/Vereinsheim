@@ -5,16 +5,15 @@
 # then `docker compose up -d` here, let the container of Docs join the network "vereinsheim-docs" (docs/ops/docs.md has
 # the few lines), and connect in the app: Settings > Docs. Without this file everything works as before.
 #
-# Only the app and Docs are on this network. Docs reaches the app there as http://vereinsheim:8000 and gets an answer to
-# one question only (who may read a document); the administration is refused to the whole network (VH_UNTRUSTED_NETS).
+# Only the app and Docs are on this network. Only the app calls Docs, never the other way round; the administration is
+# refused to the whole network (VH_UNTRUSTED_NETS).
 services:
   app:
     environment:
       # Both optional networks, here and in compose.mail.yaml: the file named last decides.
       VH_UNTRUSTED_NETS: ${VH_MAIL_NET:-172.31.251}.0/24,${VH_DOCS_NET:-172.31.253}.0/24
     networks:
-      docs:
-        aliases: [vereinsheim]
+      docs: {}
 
 networks:
   docs:

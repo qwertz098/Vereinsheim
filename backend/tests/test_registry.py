@@ -298,7 +298,9 @@ def test_decisions_about_roles_hold():
         if cmd.tags[0] in ("mail", "admins", "settings", "setup", "privacy", "docs") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
         if cmd.tags[0] in ("privacy", "docs"):
-            assert cmd.access == "admin" and cmd.right == "club", cmd.name
+            # the search is for everyone, but finds only what the caller may download (decisions 2026-12-22)
+            expected = roles.ANY if cmd.name == "documents_search" else "club"
+            assert cmd.access == "admin" and cmd.right == expected, cmd.name
         if cmd.tags[0] == "backup":
             assert cmd.right == "backup", cmd.name
 

@@ -24,6 +24,7 @@ export const MENU: { key: GroupKey; entries: MenuEntry[] }[] = [
   { key: "sport", entries: [own("attendance"), own("training"), own("competitions"), own("facilities"), own("qualifications")] },
   { key: "club", entries: [
     { key: "assembly", right: "assembly.minutes", module: "assembly" }, own("workhours"), own("honours"),
+    { key: "documents", right: "documents.search" }, // only while something there can be found (docslink/search.py)
     { key: "reports", right: "statistics", module: "exports" }] },
   { key: "communication", entries: [own("messages"), { key: "mail", right: "club", module: "mail" }, own("homepage")] },
 ];

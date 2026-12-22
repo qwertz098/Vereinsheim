@@ -498,7 +498,7 @@ while True:
 
 *Settings › Docs* (board only) connects **Docs**, the club's own document archive. It is optional: without it Vereinsheim works as before.
 
-**What it does.** Vereinsheim puts readable copies of the kinds of documents you choose into Docs. There they are found by their full text and opened in the browser. The original stays in Vereinsheim; the copy follows it: a replaced document is replaced, a deleted one goes.
+**What it does.** Vereinsheim puts readable copies of the kinds of documents you choose into Docs. Docs reads their text, so they can be searched here under *Club › Documents*. The original stays in Vereinsheim; the copy follows it: a replaced document is replaced, a deleted one goes.
 
 **What goes there** is chosen kind by kind. Switched on at first: petty cash receipts, minutes, donation receipts. Off at first: attachments of meetings, membership applications and other papers of members, coaches' declarations, certificates and licences. SEPA files, bank statements, member lists and photos for the website never go to Docs.
 
@@ -507,11 +507,13 @@ while True:
 
 **Connecting:**
 
-1. On the server, let both reach each other ([Docs](../ops/docs.md) under Operations).
+1. On the server, let Vereinsheim reach Docs ([Docs](../ops/docs.md) under Operations).
 2. In Docs, *Administration › Apps*: create a service token for the app `vereinsheim`. It is shown once.
-3. Here, *Settings › Docs*: choose the kinds, paste the token, check the addresses, *Connect Docs*. The addresses given fit when both run on the same server. Documents that are there already go too, in the background; the page counts them. Those of a module switched off are not sent.
+3. Here, *Settings › Docs*: choose the kinds, paste the token, check the address, *Connect Docs*. The address given fits when both run on the same server. Documents that are there already go too, in the background; the page counts them. Those of a module switched off are not sent.
 
-**Who can open them.** Docs asks Vereinsheim each time a person wants to see a copy, and the answer is what that person may open here: the treasurer the receipts, a keeper only those of their own box, and so on. For this each person needs an account in both with the **same login**. Whoever manages accounts in Docs could create one with somebody else's login: give that task only to people who may see all these documents. The log here does not show who opened a copy in Docs. A role taken away here counts in Docs within a minute. While Vereinsheim is not running, nobody opens the copies. In Docs the copies are not among the person's own documents: the link *Open the club's documents in Docs* on this page leads to them (give the browser's address of Docs for it), and it can be saved in Docs as a view. It lists the newest 2000; search or filter for older ones. In Docs they can only be read, not changed or deleted.
+**Searching and opening.** *Club › Documents* looks for words in the documents and in their names. Everybody finds only what they may open here: the treasurer the receipts, a keeper only those of their own box, and so on. *Open* saves the original from Vereinsheim. Nobody needs an account in Docs for this, and an account there with the same login opens nothing. The menu shows the page to those for whom something could be there. The log notes that somebody searched, not the words. New documents are found after a few minutes. While Docs is not running, only the search is missing; every document still opens where it belongs.
+
+**Reading in Docs itself.** Docs' administrators can give a group of theirs read access to Vereinsheim's documents (in Docs *Administration › People › Groups*). Nobody has it at first. Its members find and read all copies in Docs, whatever their role here: all kinds together, also papers of archived members and of modules switched off. They change and delete nothing. The log here does not show what they open. Give it only to people who may see all of this.
 
 **If Docs is not running** nothing is lost: Vereinsheim tries again, first after a minute, later every half hour, and the page says so. *Check and send now* tries at once. Documents Docs does not accept (its check finds active content, for example) are listed with the reason and stay here only; they are tried again once a day, ten times at most. A changed text or name reaches the title in Docs within a day.
 

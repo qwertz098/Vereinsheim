@@ -40,7 +40,7 @@ Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Ze
   Migration 1; bestehende Testdatenbanken müssen neu angelegt werden.
 - Doku-Werkzeug auf Zensical umstellen, sobald es stabil ist (Material endet am 5.5.2027).
 
-- Anbindung an Docs: Sie braucht Docs ab dem 2026-12-22 (`main` mit der Anbindung für beliebige Apps). Ein älteres Docs
+- Anbindung an Docs: Sie braucht Docs mit dem Leserecht für Gruppen (`app_readers_set`, 2026-12-22). Ein älteres Docs
   meldet *Einstellungen › Docs* als „zu alt“; dann Docs aktualisieren.
 
 ## Noch nie getestet

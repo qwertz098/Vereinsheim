@@ -54,7 +54,8 @@
       "communication": "Communication"
     },
     "memberarea": "Members' area",
-    "my": "Members' area"
+    "my": "Members' area",
+    "documents": "Documents"
   },
   "home": {
     "soon": "The club website will appear here.",
@@ -285,26 +286,20 @@
       "askHint": "Existing members then count as open under Consents until they agree; send them their confirmation link from there when it suits you. They are asked by themselves only if that is switched on under Messages › Settings. Otherwise nobody is open and earlier agreements stay valid."
     },
     "docs": {
-      "intro": "Vereinsheim can put readable copies of the club's documents into Docs, the club's own document archive: found by full text, opened in the browser. The original always stays here, and everything works without Docs too.",
+      "intro": "Vereinsheim can put readable copies of the club's documents into Docs, the club's own document archive. Then they can be searched by their text here, under “Documents”. The original always stays here, and everything works without Docs too.",
       "readable": "Copies in Docs are readable (not encrypted), so they can be searched. Switch on only what that is fine for.",
-      "rights": "Who may open a copy is decided here: Docs asks Vereinsheim each time, by login. People need an account with the same login in both. Whoever manages accounts in Docs can also create one with your login: give that task only to people who may see all of this.",
+      "rights": "The documents are opened here, by the roles of Vereinsheim; nobody needs an account in Docs for that. Directly in Docs only members of a group with read access to Vereinsheim's documents can read them. Docs' administrators give it (Administration › People › Groups); nobody has it at first. It covers all kinds together, also the papers of archived members and of modules switched off.",
       "never": "SEPA files, bank statements, member lists and photos for the website never go to Docs.",
       "connect": "Connect Docs",
       "change": "Change the connection",
       "steps": "In Docs: Administration › Apps, create a service token for the app “vereinsheim” and paste it here.",
       "url": "Address of Docs, as this server reaches it",
-      "ownUrl": "Address of Vereinsheim, as Docs reaches it",
-      "webUrl": "Address of Docs in the browser (optional, for a link here)",
       "token": "Service token from Docs",
       "tokenKept": "Empty: the stored one stays",
-      "readToken": "Read token (only if Docs' server sets the link itself)",
-      "more": "More",
-      "open": "Open the club's documents in Docs",
       "state": "Connected to {url}",
       "lastOk": "Last run: {at}",
-      "asked": "Docs last asked who may read: {at}",
       "failed": "{error} Next try: {at}",
-      "paused": "Paused because a backup was restored. Nothing goes to Docs and nobody can open the copies there until you continue. If this is only a trial installation, forget the connection here: Docs then stays as it is.",
+      "paused": "Paused because a backup was restored. Nothing goes to Docs and the search rests until you continue. If this is only a trial installation, forget the connection here: Docs then stays as it is.",
       "continue": "Continue",
       "runNow": "Check and send now",
       "kindsTitle": "What goes to Docs",
@@ -312,7 +307,7 @@
       "stored": "{n} in Docs",
       "waiting": "{n} waiting",
       "refused": "{n} refused",
-      "moduleOff": "Module switched off: nobody can open these copies in Docs.",
+      "moduleOff": "Module switched off: nobody can open these documents here, the copies stay in Docs.",
       "refusedTitle": "Not taken by Docs",
       "refusedIntro": "These documents stay here only. “Check and send now” tries them again.",
       "refusedMore": "The newest {n} are shown.",
@@ -323,7 +318,7 @@
       "disconnectAsk": "Disconnect from Docs? The copies go to the trash there, which empties itself after 30 days. The documents here stay.",
       "leaving": "Disconnecting: one copy is still to be removed from Docs. | Disconnecting: {n} copies are still to be removed from Docs.",
       "forget": "Docs no longer exists",
-      "forgetAsk": "Forget the connection without removing the copies? Copies still in Docs stay there; nobody can open them, but they are not deleted.",
+      "forgetAsk": "Forget the connection without removing the copies? Copies still in Docs stay there, readable for the groups with read access.",
       "forgetYes": "Forget the connection",
       "kinds": {
         "receipt": {
@@ -5161,5 +5156,15 @@
       "contactEmail": "E-mail address for corrections",
       "contactHint": "Shown beside the data, for members who find a mistake. Empty: only a note to tell the club."
     }
+  },
+  "documents": {
+    "title": "Search documents",
+    "intro": "Searches the text of the documents kept in Docs, receipts and minutes for example. You find only what you may open anyway; what opens is the original from Vereinsheim.",
+    "words": "Words to look for",
+    "search": "Search",
+    "none": "Nothing found for “{q}”. New documents can be found after a few minutes.",
+    "open": "Open",
+    "openNamed": "Open {name}",
+    "more": "There are more hits. More words make the search narrower."
   }
 }

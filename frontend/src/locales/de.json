@@ -54,7 +54,8 @@
       "communication": "Kommunikation"
     },
     "memberarea": "Mitgliederbereich",
-    "my": "Mitgliederbereich"
+    "my": "Mitgliederbereich",
+    "documents": "Unterlagen"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -285,26 +286,20 @@
       "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Von selbst gefragt werden sie nur, wenn das unter Nachrichten › Einstellungen eingeschaltet ist. Sonst ist niemand offen, frühere Zustimmungen gelten weiter."
     },
     "docs": {
-      "intro": "Vereinsheim kann lesbare Kopien von Unterlagen des Vereins in Docs ablegen, der eigenen Dokumentenablage des Vereins: per Volltext zu finden, im Browser zu öffnen. Das Original bleibt immer hier, und alles läuft auch ohne Docs.",
+      "intro": "Vereinsheim kann lesbare Kopien von Unterlagen des Vereins in Docs ablegen, der eigenen Dokumentenablage des Vereins. Dann lassen sie sich hier unter „Unterlagen“ nach ihrem Text durchsuchen. Das Original bleibt immer hier, und alles läuft auch ohne Docs.",
       "readable": "Kopien liegen in Docs lesbar (nicht verschlüsselt), damit man sie durchsuchen kann. Schalte nur ein, wofür das in Ordnung ist.",
-      "rights": "Wer eine Kopie öffnen darf, wird hier entschieden: Docs fragt jedes Mal Vereinsheim nach dem Anmeldenamen. Dafür braucht jede Person in beiden ein Konto mit demselben Anmeldenamen. Wer in Docs Konten verwaltet, kann auch eines mit deinem Anmeldenamen anlegen: Gib diese Aufgabe nur Leuten, die das alles sehen dürften.",
+      "rights": "Geöffnet werden die Unterlagen hier, nach den Rollen von Vereinsheim; ein Konto in Docs braucht dafür niemand. Direkt in Docs liest sie nur, wer dort in einer Gruppe mit dem Leserecht auf die Unterlagen von Vereinsheim ist. Das vergeben die Administratoren von Docs (Administration › Personen › Gruppen), anfangs hat es niemand. Es gilt für alle Arten zusammen, auch für Unterlagen Archivierter und ausgeschalteter Module.",
       "never": "SEPA-Dateien, Kontoauszüge, Mitgliederlisten und Fotos für die Website gehen nie an Docs.",
       "connect": "Docs verbinden",
       "change": "Verbindung ändern",
       "steps": "In Docs unter Administration › Apps ein Dienst-Token für die App „vereinsheim“ erstellen und hier einfügen.",
       "url": "Adresse von Docs, wie dieser Server es erreicht",
-      "ownUrl": "Adresse von Vereinsheim, wie Docs es erreicht",
-      "webUrl": "Adresse von Docs im Browser (freiwillig, für einen Link hier)",
       "token": "Dienst-Token aus Docs",
       "tokenKept": "Leer: Das gespeicherte bleibt",
-      "readToken": "Lese-Token (nur wenn der Server von Docs die Anbindung selbst festlegt)",
-      "more": "Mehr",
-      "open": "Unterlagen des Vereins in Docs öffnen",
       "state": "Verbunden mit {url}",
       "lastOk": "Letzter Durchlauf: {at}",
-      "asked": "Docs hat zuletzt gefragt, wer lesen darf: {at}",
       "failed": "{error} Nächster Versuch: {at}",
-      "paused": "Angehalten, weil eine Sicherung eingespielt wurde. Bis du fortsetzt, geht nichts an Docs, und niemand kann die Kopien dort öffnen. Ist das hier nur eine Probe-Installation, vergiss die Verbindung hier: Docs bleibt dann, wie es ist.",
+      "paused": "Angehalten, weil eine Sicherung eingespielt wurde. Bis du fortsetzt, geht nichts an Docs, und die Suche ruht. Ist das hier nur eine Probe-Installation, vergiss die Verbindung hier: Docs bleibt dann, wie es ist.",
       "continue": "Fortsetzen",
       "runNow": "Jetzt abgleichen und senden",
       "kindsTitle": "Was an Docs geht",
@@ -312,7 +307,7 @@
       "stored": "{n} in Docs",
       "waiting": "{n} warten",
       "refused": "{n} abgelehnt",
-      "moduleOff": "Modul ausgeschaltet: Niemand kann diese Kopien in Docs öffnen.",
+      "moduleOff": "Modul ausgeschaltet: Hier kann diese Unterlagen niemand öffnen, die Kopien bleiben in Docs.",
       "refusedTitle": "Von Docs nicht angenommen",
       "refusedIntro": "Diese Unterlagen bleiben nur hier. „Jetzt abgleichen und senden“ versucht es noch einmal.",
       "refusedMore": "Gezeigt werden die neuesten {n}.",
@@ -323,7 +318,7 @@
       "disconnectAsk": "Von Docs trennen? Die Kopien kommen dort in den Papierkorb, der sich nach 30 Tagen selbst leert. Die Unterlagen hier bleiben.",
       "leaving": "Wird getrennt: Eine Kopie muss noch aus Docs entfernt werden. | Wird getrennt: {n} Kopien müssen noch aus Docs entfernt werden.",
       "forget": "Docs gibt es nicht mehr",
-      "forgetAsk": "Die Verbindung vergessen, ohne die Kopien zu entfernen? Kopien in Docs bleiben dann dort liegen; öffnen kann sie niemand, gelöscht sind sie nicht.",
+      "forgetAsk": "Die Verbindung vergessen, ohne die Kopien zu entfernen? Kopien in Docs bleiben dann dort liegen, lesbar für die Gruppen mit dem Leserecht.",
       "forgetYes": "Verbindung vergessen",
       "kinds": {
         "receipt": {
@@ -5161,5 +5156,15 @@
       "contactEmail": "E-Mail-Adresse für Änderungen",
       "contactHint": "Steht bei den Daten, wenn jemand einen Fehler findet. Leer: nur der Hinweis, dem Verein Bescheid zu geben."
     }
+  },
+  "documents": {
+    "title": "Unterlagen suchen",
+    "intro": "Durchsucht den Text der Unterlagen, die in Docs abgelegt sind, zum Beispiel Belege und Protokolle. Du findest nur, was du auch sonst öffnen darfst; geöffnet wird das Original aus Vereinsheim.",
+    "words": "Suchwörter",
+    "search": "Suchen",
+    "none": "Nichts gefunden zu „{q}“. Neue Unterlagen sind nach einigen Minuten auffindbar.",
+    "open": "Öffnen",
+    "openNamed": "{name} öffnen",
+    "more": "Es gibt weitere Treffer. Mit mehr Wörtern wird die Suche genauer."
   }
 }

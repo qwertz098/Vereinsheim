@@ -1,6 +1,6 @@
 """The link to Docs (decisions 2026-12-20 and 2026-12-22): readable copies of the chosen kinds of documents in Docs,
-sent and removed in the background, and the answer to Docs' question who may read one. `FakeDocs` answers like the
-real one where it matters (tried against qwertz098/Docs, branch claude/general-app-link, 2026-12-22)."""
+sent and removed in the background, and the search that shows what one may open here. `FakeDocs` answers like the real
+one where it matters (tried against qwertz098/Docs, 2026-12-22)."""
 
 import base64
 import hashlib
@@ -42,7 +42,8 @@ class FakeDocs:
     def __init__(self) -> None:
         self.docs: dict[str, dict] = {}
         self.trash: dict[str, dict] = {}
-        self.link: dict | None = None
+        self.readers: bool | None = None
+        self.asked: list[dict] = []  # searches
         self.quarantine: list[str] = []
         self.calls: list[tuple[str, str]] = []
         self.down = False
@@ -69,13 +70,17 @@ class FakeDocs:
 
     def handle(self, method, path, query, p):
         parts = path.strip("/").split("/")
-        if path == "/apps/links":
-            self.link = p
-            return 200, {"app": "vereinsheim"}
+        if path == "/apps/readers":
+            self.readers = p["allow"]
+            return 200, {"app": "vereinsheim", "readers": p["allow"]}
         if method == "GET" and path == "/documents":
             assert query["owner_app"] == ["vereinsheim"]
             items = [d for d in self.docs.values()
-                     if query.get("external_ref_id", [d["external_ref"]["id"]])[0] == d["external_ref"]["id"]]
+                     if all(query.get(f"external_ref_{k}", [v])[0] == v for k, v in d["external_ref"].items())
+                     and query.get("q", [""])[0].lower() in d.get("data", "").lower()]
+            if "q" in query:
+                self.asked.append(query)
+                items = [{**d, "snippet": f"… {d['data']} …"} for d in items]
             at, limit = int(query["offset"][0]), int(query["limit"][0])
             return 200, {"total": len(items), "items": items[at:at + limit]}
         if path == "/documents/upload-base64":
@@ -131,8 +136,7 @@ def ok(r):
 
 
 def connect(c, **changes):
-    return c.post(f"{API}/docs/link", json={"url": DOCS, "own_url": "http://vereinsheim:8000", "token": TOKEN,
-                                            **changes})
+    return c.post(f"{API}/docs/link", json={"url": DOCS, "token": TOKEN, **changes})
 
 
 def link(c) -> dict:
@@ -207,14 +211,14 @@ def one_of_each() -> dict[str, tuple[str, int]]:
         }
 
 
-def ask(docs: FakeDocs, login: str, refs: list[dict], token: str | None = None, **headers) -> dict | int:
-    r = make_client().post(f"{API}/docs/can-read", json={"user": login, "refs": refs}, headers={
-        "Authorization": f"Bearer {token or docs.link['token']}", **headers})
-    return r.json()["allow"] if r.status_code == 200 else r.status_code
+def search(c, q: str = "%PDF") -> dict[str, list[dict]] | str:
+    """The hits by kind, or the code of the refusal."""
+    r = c.post(f"{API}/documents/search", json={"q": q})
+    return {k["kind"]: k["items"] for k in r.json()["kinds"]} if r.status_code == 200 else r.json()["code"]
 
 
-def refs_of(docs: FakeDocs) -> list[dict]:
-    return [d["external_ref"] for d in docs.docs.values()]
+def offered(c) -> bool:
+    return "documents.search" in ok(c.get(f"{API}/me"))["rights"]
 
 
 # --- sending ----------------------------------------------------------------------------------------------------------
@@ -382,10 +386,10 @@ def test_addresses_that_work(club, docs, url):
 
 
 @pytest.mark.parametrize(("answer", "code"), [
-    ((403, {"code": "links_by_app"}), "docs_wrong_app"), ((409, {"code": "env_link"}), "docs_env_link"),
+    ((403, {"code": "app_only"}), "docs_wrong_app"), ((405, {}), "docs_too_old"),
     ((404, {}), "docs_too_old"), ((400, {"detail": "no"}), "docs_refused")])
 def test_a_refused_link_says_what_to_do(club, docs, answer, code):
-    docs.answers.append(("/apps/links", *answer))
+    docs.answers.append(("/apps/readers", *answer))
     assert connect(club).json()["code"] == code and link(club)["connected"] is False
 
 
@@ -399,18 +403,15 @@ def test_the_token_is_stored_encrypted_and_never_answered(club, docs):
     with db.session() as s:
         stored = core.load(s).model_dump_json()
         audit = [a.detail for a in s.scalars(select(AuditLog).where(AuditLog.command.like("docs_%")))]
-    for secret in (TOKEN, docs.link["token"]):
-        assert secret not in stored and secret not in json.dumps(link(club)) and secret not in str(audit)
+    assert TOKEN not in stored and TOKEN not in json.dumps(link(club)) and TOKEN not in str(audit)
     assert len(audit) == 1
 
 
-def test_a_link_set_on_docs_server(club, docs):
-    """DOCS_APP_VEREINSHEIM_CAN_READ_TOKEN: Docs keeps its own, so Vereinsheim is told it."""
-    ok(connect(club, read_token="r" * 40))
-    assert docs.link is None
-    r = make_client().post(f"{API}/docs/can-read", json={"user": "anna", "refs": []},
-                           headers={"Authorization": f"Bearer {'r' * 40}"})
-    assert r.json() == {"allow": {}}
+def test_docs_is_told_that_its_administrators_may_give_groups_the_right_to_read(club, docs):
+    """Kristian, 2026-12-22: "Bestimmte rechte in Docs sollten dort natürlich auch den Zugriff ermöglichen, zumindest
+    lesend". Docs is given no address and no token of this server."""
+    ok(connect(club))
+    assert docs.readers is True and not [c for c in docs.calls if "links" in c[1]]
 
 
 def test_documents_of_another_vereinsheim_are_named_first(club, docs):
@@ -429,7 +430,7 @@ def test_disconnecting_removes_the_copies(club, docs):
     sync.run()
     assert ok(club.post(f"{API}/docs/link/disconnect", json={}))["leaving"] is True
     assert connect(club).json()["code"] == "docs_leaving"
-    assert ask(docs, "anna", refs_of(docs)) == 401
+    assert search(club) == "docs_search_off" and not offered(club)
     sync.run()
     assert docs.docs == {} and copies() == [] and link(club)["connected"] is False
     with db.session() as s:
@@ -450,35 +451,29 @@ def test_another_docs_only_after_disconnecting(club, docs):
     ok(connect(club))
     sync.run()
     assert connect(club, url="http://other:8080").json()["code"] == "docs_other_address"
-    ok(connect(club, own_url="http://renamed:8000", token=""))
-    assert docs.link["url"] == "http://renamed:8000"
+    ok(connect(club, token=""))  # the stored token stays
 
 
-def test_the_address_for_the_browser_is_only_a_link(club, docs):
-    assert connect(club, web_url="javascript:alert(1)").json()["code"] == "docs_bad_url"
-    ok(connect(club, web_url="http://docs.example.org/"))  # never called, so no rule about encryption
-    assert link(club)["web_url"] == "http://docs.example.org"
+# --- searching --------------------------------------------------------------------------------------------------------
 
-
-# --- who may read -----------------------------------------------------------------------------------------------------
-
-def test_docs_lets_everyone_read_exactly_what_they_may_download_here(club, docs):
-    """For every role and kind: Docs' question gets yes exactly when the download of the same document works."""
+def test_everyone_finds_exactly_what_they_may_download_here(club, docs):
+    """Kristian, 2026-12-22, on access through Vereinsheim instead of accounts in Docs: "Ja". For every role and kind: a
+    hit exactly when the download works, and the hit's path is that download."""
     made = one_of_each()
     ok(connect(club))
     everything_on(club)
     sync.run()
-    by_kind = {d["external_ref"]["kind"]: d["external_ref"] for d in docs.docs.values()}
     wrong = []
     for role in (*roles.ROLES, "none"):
         c = account(club, f"d-{role}", [] if role == "none" else [role])
-        allow = ask(docs, f"d-{role}", list(by_kind.values()))
-        for kind, (path, _) in made.items():
-            may = c.get(API + path).status_code == 200
-            if allow[f"{kind}:{by_kind[kind]['id']}"] != may:
-                wrong.append((role, kind, may))
+        may = {kind: path for kind, (path, _) in made.items() if c.get(API + path).status_code == 200}
+        found = search(c)
+        if found == "docs_search_off":
+            found = {}
+        if {kind: hits[0]["path"] for kind, hits in found.items()} != may or (may and not offered(c)):
+            wrong.append((role, may, found))
     assert wrong == []
-    assert all(ask(docs, "ANNA", list(by_kind.values())).values())  # logins do not mind case
+    assert len(search(club)) == len(KINDS)
 
 
 def test_the_kinds_download_command_exists():
@@ -486,8 +481,8 @@ def test_the_kinds_download_command_exists():
         assert REGISTRY[kind.command].output is None and not REGISTRY[kind.command].path.startswith("/public/")
 
 
-def test_a_keeper_reads_the_receipts_of_their_own_box_only(club, docs):
-    account(club, "kim", ["pettycash"])
+def test_a_keeper_finds_the_receipts_of_their_own_box_only(club, docs):
+    kim_c = account(club, "kim", ["pettycash"])
     with db.session(write=True) as s:
         own, other = kiosk(s), PcBox(name="Fest", opening_on="2026-01-01")
         s.add(other)
@@ -498,59 +493,102 @@ def test_a_keeper_reads_the_receipts_of_their_own_box_only(club, docs):
         entry(s, other, 2, b"%PDF other")
     ok(connect(club))
     sync.run()
-    allow = ask(docs, "kim", refs_of(docs))
-    assert {d["data"]: allow[f"receipt:{d['external_ref']['id']}"] for d in docs.docs.values()} == {
-        "%PDF own": True, "%PDF other": False}
+    assert [h["text"] for h in search(kim_c)["receipt"]] == ["… %PDF own …"]
+    assert len(search(club)["receipt"]) == 2
 
 
 def test_archived_members_documents_and_switched_off_modules(club, docs):
-    made = one_of_each()
+    one_of_each()
     ok(connect(club))
     everything_on(club)
     sync.run()
-    refs = refs_of(docs)
-    account(club, "mo", ["messages"])
-    assert [k for k, v in ask(docs, "mo", refs).items() if v and k.startswith("membership")]
+    mo = account(club, "mo", ["messages"])
+    assert search(mo)["membership"]
     with db.session(write=True) as s:
         m = s.scalars(select(Member)).one()
         m.left_on, m.archived_on = "2026-02-01", "2026-03-01"
-    assert not any(ask(docs, "mo", refs).values())
-    assert any(k.startswith("membership") and v for k, v in ask(docs, "anna", refs).items())
+    assert "membership" not in search(mo) and "membership" in search(club)
     ok(club.patch(f"{API}/club/modules", json={"donations": False}))
-    assert not any(v for k, v in ask(docs, "anna", refs).items() if k.startswith("donation"))
-    assert made
+    assert "donation" not in search(club)
 
 
-def test_a_document_deleted_here_is_closed_there_at_once(club, docs):
+def test_a_document_is_not_found_once_its_kind_is_off_or_it_is_deleted(club, docs):
+    """At once, before the copy is removed."""
+    old = one_receipt()
+    ok(connect(club))
+    sync.run()
+    assert search(club)["receipt"]
+    with db.session(write=True) as s:
+        s.scalars(select(PcEntry)).one().receipt_file_id = file(s, "new.pdf")
+        s.flush()
+        filestore.delete(s, s.get(StoredFile, old))
+    assert search(club) == {}
+    ok(club.patch(f"{API}/docs/link", json={"kinds": dict.fromkeys(KINDS, False)}))
+    assert search(club) == "docs_search_off" and not offered(club) and docs.docs
+
+
+def test_a_hit_docs_should_not_have_answered_is_dropped(club, docs):
+    """What Docs says is never taken for a right: an unknown reference or one of another kind is left out."""
+    one_of_each()
+    ok(connect(club))
+    sync.run()
+    minutes = next(d for d in docs.docs.values() if d["external_ref"]["kind"] == "minutes")
+    for ref in ("999", minutes["external_ref"]["id"]):
+        docs.docs[f"x{ref}"] = {**minutes, "external_ref": {"app": "vereinsheim", "kind": "receipt", "id": ref}}
+    assert len(search(club)["receipt"]) == 1
+
+
+def test_many_hits_the_first_of_each_kind(club, docs, monkeypatch):
+    from app.docslink import search as docs_search
+
+    monkeypatch.setattr(docs_search, "SHOWN", 3)
+    monkeypatch.setattr(docs_search, "STEP", 2)
+    with db.session(write=True) as s:
+        box = kiosk(s)
+        for n in range(1, 5):
+            entry(s, box, n, b"%%PDF ball %d" % n)
+    ok(connect(club))
+    sync.run()
+
+    def kind(q: str) -> dict:
+        return ok(club.post(f"{API}/documents/search", json={"q": q}))["kinds"][0]
+
+    assert (len(kind("ball")["items"]), kind("ball")["more"]) == (3, True)
+    assert (len(kind("ball 2")["items"]), kind("ball 2")["more"]) == (1, False)
+    monkeypatch.setattr(docs_search, "SHOWN", 4)
+    assert (len(kind("ball")["items"]), kind("ball")["more"]) == (4, False)
+
+
+def test_searching_while_docs_is_away_or_refuses(club, docs):
     one_receipt()
     ok(connect(club))
     sync.run()
-    refs = refs_of(docs)
-    assert all(ask(docs, "anna", refs).values())
-    ok(club.patch(f"{API}/docs/link", json={"kinds": {"receipt": False}}))
-    assert not any(ask(docs, "anna", refs).values())  # before the copy is removed
+    docs.answers += [("/documents", 401, {}), ("/documents", 500, {"detail": "oops"}),
+                     ("/documents", 200, {"items": [1]})]
+    assert [search(club) for _ in range(3)] == ["docs_unauthorized", "docs_refused", "docs_not_docs"]
+    docs.down = True
+    assert search(club) == "docs_unreachable"
 
 
-def test_unknown_people_references_and_apps_get_no(club, docs):
+def test_the_words_are_not_written_down_and_not_searched_by_strangers(club, docs):
     one_receipt()
     ok(connect(club))
     sync.run()
-    ref = refs_of(docs)[0]
-    key = f"receipt:{ref['id']}"
-    assert ask(docs, "nobody", [ref]) == {key: False} and ask(docs, "", [ref]) == {key: False}
-    assert ask(docs, "anna", [{**ref, "app": "erp"}]) == {key: False}
-    assert ask(docs, "anna", [{**ref, "kind": "minutes"}]) == {f"minutes:{ref['id']}": False}
-    assert ask(docs, "anna", [{"app": "vereinsheim", "kind": "docs-link-test", "id": "0"}]) == {
-        "docs-link-test:0": False}
-    account(club, "gone", ["board"])
-    people = ok(club.get(f"{API}/admin-users"))
-    who = next(u for u in people["items"] if u["login"] == "gone")
-    ok(club.patch(f"{API}/admin-users/{who['id']}", json={"disabled": True}))
-    assert ask(docs, "gone", [ref]) == {key: False}
+    search(club, "receipt")
+    assert docs.asked[0]["q"] == ["receipt"] and docs.asked[0]["owner_app"] == ["vereinsheim"]
+    with db.session() as s:
+        said = [a.detail for a in s.scalars(select(AuditLog).where(AuditLog.command == "documents_search"))]
+    assert len(said) == 1 and "receipt" not in str(said)
+    assert make_client().post(f"{API}/documents/search", json={"q": "receipt"}).status_code == 401
+    assert club.post(f"{API}/documents/search", json={"q": "x"}).status_code == 422
 
 
-def test_docs_network_reaches_the_question_and_nothing_else(club, docs, monkeypatch):
-    """compose.docs.yaml: Docs' network is one the administration never answers to."""
+def test_without_docs_there_is_nothing_to_search(club, docs):
+    assert search(club) == "docs_search_off" and not offered(club)
+
+
+def test_docs_network_reaches_nothing(club, docs, monkeypatch):
+    """compose.docs.yaml: Docs asks this server nothing, and the administration never answers to its network."""
     from fastapi.testclient import TestClient
 
     from app import config
@@ -560,25 +598,9 @@ def test_docs_network_reaches_the_question_and_nothing_else(club, docs, monkeypa
     config.settings.cache_clear()
     ok(connect(club))
     c = TestClient(create_app(), client=("172.31.253.3", 50000))
-    r = c.post(f"{API}/docs/can-read", json={"user": "anna", "refs": []},
-               headers={"Authorization": f"Bearer {docs.link['token']}"})
-    assert r.status_code == 200
-    assert c.post(f"{API}/auth/login", json={"login": "anna", "password": "correct horse battery"}).status_code in (
-        403, 404)
-
-
-def test_the_question_needs_its_own_token_and_not_the_public_site(club, docs):
-    ok(connect(club))
-    assert ask(docs, "anna", [], token="x" * 43) == 401
-    assert ask(docs, "anna", [], token=TOKEN) == 401  # the service token is for the other direction
-    assert ask(docs, "anna", [], **{"X-Vereinsheim-Site": "public"}) == 404
-    r = make_client().post(f"{API}/docs/can-read", json={"odd": 1})
-    assert r.status_code == 401  # nothing about the input to strangers
-    assert ask(docs, "anna", [{"kind": "receipt", "id": str(n)} for n in range(201)]) == 422
-    # and Docs' token opens nothing else
-    c = make_client()
-    c.headers["Authorization"] = f"Bearer {docs.link['token']}"
-    assert c.get(f"{API}/members").status_code == 401
+    for path in ("docs/can-read", "auth/login", "documents/search"):
+        assert c.post(f"{API}/{path}", json={}).status_code in (403, 404), path
+    assert make_client().post(f"{API}/docs/can-read", json={"user": "anna", "refs": []}).status_code in (401, 404, 405)
 
 
 # --- keys and backups -------------------------------------------------------------------------------------------------
@@ -623,7 +645,7 @@ def test_after_a_restore_the_link_waits_for_the_board(club, docs):
     assert link(club)["paused"] is True
     before = len(docs.calls)
     sync.run()
-    assert len(docs.calls) == before and ask(docs, "anna", refs_of(docs)) == 401
+    assert len(docs.calls) == before and search(club) == "docs_search_off"
     r = club.post(f"{API}/docs/link/run", json={})
     assert (r.json()["code"], r.json()["count"]) == ("docs_unknown_documents", 1)
     ok(club.post(f"{API}/docs/link/run", json={"remove_unknown": True}))
@@ -916,10 +938,6 @@ def test_review_14_every_kind_has_its_names(club):
     for lang in ("en", "de"):
         names = json.loads((root / f"{lang}.json").read_text())["settings"]["docs"]["kinds"]
         assert set(names) == set(KINDS) and all(v["name"] and v["text"] for v in names.values())
-
-
-def test_review_small_a_short_read_token(club, docs):
-    assert connect(club, read_token="short").json()["code"] == "docs_read_token_short"
 
 
 def test_files_stored_unencrypted_go_too(club, docs):

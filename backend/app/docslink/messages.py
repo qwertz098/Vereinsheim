@@ -33,16 +33,15 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "Das ist kein Dienst-Token für die App „vereinsheim“. In Docs unter Administration › Apps eines mit "
               "genau diesem App-Namen erstellen.",
     },
-    "docs_env_link": {
-        "en": "Docs' server sets this link in its environment. Enter the value of DOCS_APP_VEREINSHEIM_CAN_READ_TOKEN "
-              "from there as the read token.",
-        "de": "Der Server von Docs legt diese Anbindung in seinen Einstellungen fest. Den Wert von "
-              "DOCS_APP_VEREINSHEIM_CAN_READ_TOKEN von dort als Lese-Token eintragen.",
-    },
     "docs_too_old": {
-        "en": "This Docs is too old: it cannot ask Vereinsheim yet who may read a document. Update Docs.",
-        "de": "Dieses Docs ist zu alt: Es kann Vereinsheim noch nicht fragen, wer etwas lesen darf. Bitte Docs "
-              "aktualisieren.",
+        "en": "This Docs is too old for this Vereinsheim. Update Docs.",
+        "de": "Dieses Docs ist zu alt für dieses Vereinsheim. Bitte Docs aktualisieren.",
+    },
+    "docs_search_off": {
+        "en": "There are no documents to search: the club is not connected to Docs, or none of the kinds sent there "
+              "are open to this account.",
+        "de": "Es gibt keine Unterlagen zum Durchsuchen: Der Verein ist nicht mit Docs verbunden, oder dieses Konto "
+              "darf keine der Arten öffnen, die dorthin gehen.",
     },
     "docs_internal": {
         "en": "The run stopped at an unexpected error ({0}); the server's log says more.",
@@ -55,10 +54,6 @@ MESSAGES: dict[str, dict[str, str]] = {
     "docs_paused": {
         "en": "The link is paused after a restore. Continue it first, or forget it here.",
         "de": "Die Verbindung ist nach dem Einspielen einer Sicherung angehalten. Erst fortsetzen oder hier vergessen.",
-    },
-    "docs_read_token_short": {
-        "en": "The read token is too short (at least 20 characters).",
-        "de": "Das Lese-Token ist zu kurz (mindestens 20 Zeichen).",
     },
     "docs_refused": {"en": "Docs refused: {0}", "de": "Docs hat abgelehnt: {0}"},
     "docs_token_missing": {"en": "The service token from Docs is missing.", "de": "Das Dienst-Token aus Docs fehlt."},

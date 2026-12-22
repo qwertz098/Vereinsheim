@@ -81,6 +81,7 @@ def load_commands() -> None:
     from .competitions import public as _comp_public  # noqa: F401
     from .competitions import settings as _comp_settings  # noqa: F401
     from .docslink import admin as _docs_admin  # noqa: F401
+    from .docslink import search as _docs_search  # noqa: F401
     from .donations import admin as _don_admin  # noqa: F401
     from .donations import bank as _don_bank  # noqa: F401
     from .donations import receipts as _don_receipts  # noqa: F401
@@ -145,7 +146,6 @@ def create_app() -> FastAPI:
             log.warning("VH_ADMIN_PASSWORD is still set; remove it from .env, it is only used for the first start.")
     load_commands()
     from . import demo, worker
-    from .docslink import ask as docs_ask
     from .docslink import sync as docs_sync
 
     if cfg.demo:
@@ -195,7 +195,6 @@ def create_app() -> FastAPI:
     api.install_error_handlers(app)
     app.include_router(api.auth_router())
     app.include_router(api.command_router())
-    app.include_router(docs_ask.router())
     from .memberarea import signin
 
     app.include_router(signin.router())  # the members' area: its routes set a cookie, like the sign-in above

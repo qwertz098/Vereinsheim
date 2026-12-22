@@ -9,6 +9,7 @@ import ConfirmBox from "../../components/ConfirmBox.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
+import { loadMe } from "../../session";
 import { look } from "../../theme";
 
 interface Kind {
@@ -23,8 +24,6 @@ interface Kind {
 interface Link {
   connected: boolean;
   url: string;
-  own_url: string;
-  web_url: string;
   paused: boolean;
   leaving: boolean;
   kinds: Kind[];
@@ -33,7 +32,6 @@ interface Link {
   last_ok_at: string;
   error: string;
   next_try_at: string;
-  asked_at: string;
 }
 
 const { t, d } = useI18n();
@@ -41,7 +39,7 @@ const { error, busy, run } = useAction();
 const view = ref<Link | null>(null);
 const changing = ref(false);
 // the addresses when both run on one server (compose.docs.yaml)
-const form = reactive({ url: "http://docs:8080", own_url: "http://vereinsheim:8000", web_url: "", token: "", read_token: "" });
+const form = reactive({ url: "http://docs:8080", token: "" });
 // Docs holds documents this database does not know: how many, and what goes on once the board agrees
 const continuing = ref(false); // asks before a paused link goes on
 const chosen = reactive<Record<string, boolean>>({}); // before connecting: what is to be sent
@@ -87,16 +85,18 @@ const asking = (step: (removeUnknown: boolean) => Promise<unknown>) =>
 const connect = () =>
   asking(async (remove_unknown) => {
     await api.post("/docs/link", { ...form, kinds: chosen, remove_unknown });
-    Object.assign(form, { token: "", read_token: "" });
+    form.token = "";
     unknown.value = null;
     changing.value = false;
     await load();
+    await loadMe(); // the menu now offers the search
   });
 const runNow = () =>
   asking(async (remove_unknown) => {
     await api.post("/docs/link/run", { remove_unknown });
     unknown.value = null;
     await load();
+    await loadMe();
   });
 function goOn(): void {
   continuing.value = false;
@@ -104,17 +104,22 @@ function goOn(): void {
 }
 const toggle = (k: Kind, on: boolean) => {
   if (!view.value?.connected) chosen[k.kind] = on;
-  else void run(async () => show(await api.patch<Link>("/docs/link", { kinds: { [k.kind]: on } })));
+  else
+    void run(async () => {
+      show(await api.patch<Link>("/docs/link", { kinds: { [k.kind]: on } }));
+      await loadMe();
+    });
 };
 const disconnect = (leave_copies: boolean) =>
   run(async () => {
     unknown.value = null;
     changing.value = false;
     show(await api.post<Link>("/docs/link/disconnect", { leave_copies }));
+    await loadMe();
   });
 
 function change(): void {
-  if (view.value) Object.assign(form, { url: view.value.url, own_url: view.value.own_url, web_url: view.value.web_url, token: "", read_token: "" });
+  if (view.value) Object.assign(form, { url: view.value.url, token: "" });
   changing.value = true;
 }
 </script>
@@ -139,10 +144,6 @@ function change(): void {
         </p>
         <p v-else-if="!view.paused && !view.leaving" class="muted">
           {{ view.last_ok_at ? t("settings.docs.lastOk", { at: when(view.last_ok_at) }) : t("settings.docs.neverRan") }}
-          <template v-if="view.asked_at"><br />{{ t("settings.docs.asked", { at: when(view.asked_at) }) }}</template>
-        </p>
-        <p v-if="view.web_url && !view.leaving">
-          <a :href="`${view.web_url}/documents?app=vereinsheim`" target="_blank" rel="noopener noreferrer">{{ t("settings.docs.open") }}</a>
         </p>
       </template>
 
@@ -157,23 +158,8 @@ function change(): void {
             <span>{{ t("settings.docs.token") }}</span>
             <input v-model.trim="form.token" type="password" autocomplete="off" maxlength="500" :required="!view.connected" :placeholder="view.connected ? t('settings.docs.tokenKept') : ''" />
           </label>
-          <label class="field">
-            <span>{{ t("settings.docs.ownUrl") }}</span>
-            <input v-model.trim="form.own_url" required maxlength="300" inputmode="url" autocomplete="off" spellcheck="false" />
-          </label>
-          <label class="field">
-            <span>{{ t("settings.docs.webUrl") }}</span>
-            <input v-model.trim="form.web_url" maxlength="300" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://" />
-          </label>
         </div>
         <p v-if="view.paused" class="note warn">{{ t("settings.docs.continueAsk") }}</p>
-        <details class="plain">
-          <summary>{{ t("settings.docs.more") }}</summary>
-          <label class="field">
-            <span>{{ t("settings.docs.readToken") }}</span>
-            <input v-model.trim="form.read_token" type="password" autocomplete="off" maxlength="500" />
-          </label>
-        </details>
         <div class="actions">
           <button class="primary" type="submit" :disabled="busy">{{ view.paused ? t("settings.docs.saveContinue") : view.connected ? t("common.save") : t("settings.docs.connect") }}</button>
           <button v-if="changing" type="button" @click="changing = false">{{ t("common.cancel") }}</button>

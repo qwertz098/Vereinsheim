@@ -6,6 +6,7 @@ import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { loadModules, modules } from "../../modules";
+import { loadMe } from "../../session";
 
 const { t } = useI18n();
 const { error, run } = useAction();
@@ -19,6 +20,7 @@ onMounted(async () => {
 const toggle = (key: string, on: boolean) =>
   run(async () => {
     Object.assign(modules, await api.patch<Record<string, boolean>>("/club/modules", { [key]: on }));
+    await loadMe(); // whether there are documents to search depends on the modules
   });
 </script>
 

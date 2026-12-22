@@ -20,6 +20,7 @@ Role = Literal["board", "treasurer", "members", "messages", "homepage", "pettyca
                "childprotection", "backup"]
 ROLES: tuple[str, ...] = get_args(Role)
 
+DOCUMENT_SEARCH = "documents.search"  # only in /me, for the menu: docslink/search.py, which checks each document
 ANY = "any"  # every signed-in administrator (their own account, version facts)
 
 # right -> roles that grant it

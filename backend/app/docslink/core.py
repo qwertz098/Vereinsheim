@@ -16,16 +16,13 @@ STATE_KEY = "docs_state"
 
 
 class DocsConfig(BaseModel):
-    """What the board set (stored under "docs"). Secrets only encrypted or as a hash, never answered."""
+    """What the board set (stored under "docs"). The token only encrypted, never answered."""
 
     url: str = ""  # "" not connected
-    own_url: str = ""  # where Docs reaches Vereinsheim
-    web_url: str = ""  # Docs in the browser, for a link on the page ("" none; never called from here)
     token_enc: str = ""  # the service token Docs gave us
-    read_token_hash: str = ""  # SHA-256 of the token Docs shows when it asks who may read (ask.py)
     kinds: dict[str, bool] = {}  # only what differs from the kinds' own default
     lang: str = "de"  # titles in Docs and its reasons
-    # Nothing is sent, removed or answered until the board says so: a restored database may be older than Docs, or be a
+    # Nothing is sent, removed or searched until the board says so: a restored database may be older than Docs, or be a
     # second copy of the club on another server
     paused: bool = False
     leaving: bool = False  # disconnecting: the copies are being removed, then the link is forgotten
@@ -34,9 +31,9 @@ class DocsConfig(BaseModel):
         return self.kinds.get(kind, KINDS[kind].default)
 
     @property
-    def answers(self) -> bool:
-        """Whether Docs' question who may read is answered."""
-        return bool(self.url and self.read_token_hash) and not self.paused and not self.leaving
+    def active(self) -> bool:
+        """Connected and neither paused nor disconnecting: the documents can be searched."""
+        return bool(self.url) and not self.paused and not self.leaving
 
 
 class DocsState(BaseModel):

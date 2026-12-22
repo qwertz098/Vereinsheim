@@ -575,15 +575,17 @@ def _docs(f: Facts, lang: str) -> str:
     return _l(lang,
               f"**Dokumentenablage.** Kopien dieser Unterlagen liegen durchsuchbar in unserer Dokumentenablage "
               f"(Software Docs): {kinds}. Zweck ist, sie wiederzufinden (Art. 6 Abs. 1 lit. f DSGVO). Die Kopien sind "
-              f"dort nicht verschlüsselt gespeichert.{bank} Die Ablage zeigt sie nur Konten, die die Unterlage auch in "
-              "der Vereinssoftware öffnen dürfen; technisch zugänglich sind sie außerdem denen, die die Ablage "
-              "betreiben. Wird eine Unterlage in der Vereinssoftware gelöscht, kommt die Kopie in den Papierkorb der "
+              f"dort nicht verschlüsselt gespeichert.{bank} Gesucht und geöffnet werden sie in der Vereinssoftware, "
+              "nach den Aufgaben im Verein. In der Ablage selbst liest sie nur, wem dort ausdrücklich das Leserecht "
+              "dafür gegeben wurde; technisch zugänglich sind sie außerdem denen, die die Ablage betreiben. "
+              "Wird eine Unterlage in der Vereinssoftware gelöscht, kommt die Kopie in den Papierkorb der "
               "Ablage und wird nach dessen Frist (üblich sind 30 Tage) gelöscht; in Sicherungen der Ablage bleibt sie, "
               "bis diese ablaufen.",
               f"**Document archive.** Copies of these documents are kept searchable in our document archive (software "
               f"Docs): {kinds}. The purpose is to find them again (Art. 6(1)(f) GDPR). The copies are not stored "
-              f"encrypted there.{bank} The archive shows them only to accounts that may open the document in the club "
-              "software too; those who run the archive also have technical access. When a document is deleted in the "
+              f"encrypted there.{bank} They are searched and opened in the club software, according to each person's "
+              "task in the club. In the archive itself only people who were expressly given read access there can read "
+              "them; those who run the archive also have technical access. When a document is deleted in the "
               "club software, its copy goes to the archive's trash and is deleted after the trash's period (usually 30 "
               "days); backups of the archive keep it until they expire.")
 

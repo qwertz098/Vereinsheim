@@ -1,6 +1,6 @@
 """The kinds of documents that may have a copy in Docs. A kind is defined by where the app references its files, never
 by a file's name: what no table references as such a document is never sent, and a copy whose reference is gone is
-removed. Who may read a copy in Docs is whoever may download the document here: the right of the same command, the
+removed. The search (search.py) shows a document to whoever may download it here: the right of the same command, the
 module switched on, and the same limits (`visible`)."""
 
 from collections.abc import Callable, Collection
@@ -30,12 +30,19 @@ class Kind:
     command: str  # the download of the same document: its right counts
     file_id: InstrumentedAttribute[Any]  # the column that references the file
     title: Callable[[Session, int, str], str]
+    ids: dict[str, InstrumentedAttribute[Any]]  # what the download's path needs
     default: bool = False
     # of these files the ones the caller may see (None: all)
     visible: Callable[[Context, Collection[int]], set[int]] | None = None
 
     def files(self) -> Select[Any]:
         return select(self.file_id).where(self.file_id.is_not(None))
+
+    def paths(self, s: Session, file_ids: Collection[int]) -> dict[int, str]:
+        """The download of each of these files, below /api/v1."""
+        rows = s.execute(select(self.file_id, *self.ids.values()).where(self.file_id.in_(file_ids)))
+        return {file_id: REGISTRY[self.command].path.format(**dict(zip(self.ids, found, strict=True)))
+                for file_id, *found in rows}
 
 
 def _name(m: Member | None, lang: str) -> str:
@@ -108,22 +115,32 @@ def _not_hidden_in_archive(ctx: Context, ids: Collection[int]) -> set[int]:
 
 
 KINDS: dict[str, Kind] = {k.key: k for k in (
-    Kind("receipt", "pettycash", "pettycash_receipt", PcEntry.receipt_file_id, _receipt_title, True, _own_boxes),
-    Kind("minutes", "assembly", "assembly_minutes_pdf", AsmMeeting.file_id, _minutes_title, True),
-    Kind("donation", "donations", "donation_receipt_file", DonReceipt.file_id, _donation_title, True),
-    Kind("attachment", "assembly", "assembly_attachment_file", AsmAttachment.file_id, _attachment_title),
+    Kind("receipt", "pettycash", "pettycash_receipt", PcEntry.receipt_file_id, _receipt_title,
+         {"id": PcEntry.id}, True, _own_boxes),
+    Kind("minutes", "assembly", "assembly_minutes_pdf", AsmMeeting.file_id, _minutes_title,
+         {"id": AsmMeeting.id}, True),
+    Kind("donation", "donations", "donation_receipt_file", DonReceipt.file_id, _donation_title,
+         {"id": DonReceipt.id}, True),
+    Kind("attachment", "assembly", "assembly_attachment_file", AsmAttachment.file_id, _attachment_title,
+         {"id": AsmAttachment.id}),
     Kind("membership", "", "member_document_file", MemberDocument.file_id, _member_title,
-         visible=_not_hidden_in_archive),
-    Kind("declaration", "coachpay", "coachpay_declaration_file", CpDeclaration.file_id, _declaration_title),
-    Kind("qualification", "qualifications", "qualification_scan", QualRecord.scan_file_id, _qualification_title),
+         {"id": MemberDocument.member_id, "document_id": MemberDocument.id}, visible=_not_hidden_in_archive),
+    Kind("declaration", "coachpay", "coachpay_declaration_file", CpDeclaration.file_id, _declaration_title,
+         {"id": CpDeclaration.id}),
+    Kind("qualification", "qualifications", "qualification_scan", QualRecord.scan_file_id, _qualification_title,
+         {"id": QualRecord.id}),
 )}
+
+
+def allowed(ctx: Context, kind: Kind) -> bool:
+    """Whether the caller may use the download of this kind at all."""
+    return (ctx.rights is None or roles.allows(ctx.rights, REGISTRY[kind.command].right)) and (
+        not kind.module or modules.enabled(ctx.session).get(kind.module, False))
 
 
 def readable(ctx: Context, kind: Kind, file_ids: Collection[int]) -> set[int]:
     """Of these files the ones the caller could download as documents of this kind right now."""
-    if not file_ids or (ctx.rights is not None and not roles.allows(ctx.rights, REGISTRY[kind.command].right)):
-        return set()
-    if kind.module and not modules.enabled(ctx.session).get(kind.module):
+    if not file_ids or not allowed(ctx, kind):
         return set()
     there = {x for x in ctx.session.scalars(kind.files().where(kind.file_id.in_(file_ids)))}
     return kind.visible(ctx, there) if kind.visible else there

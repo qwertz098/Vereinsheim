@@ -1370,7 +1370,7 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Docs link 11 The daily comparison wrote every row | `test_docslink::test_review_11_…` |
 | Docs link 13 The steps of `docs/ops/docs.md` broke at the code block | seen in the built page, no test |
 | Docs link 14 Untested: the thread, confirming, tokens, data key, names of kinds | `test_docslink::test_review_14_…` |
-| Docs link 2, 12 Same login is the same person; no audit entry for reading in Docs | said on the page and in the guide, no code (decisions 2026-12-22) |
+| Docs link 2, 12 Same login was the same person; no audit entry for reading in Docs | replaced: access through Vereinsheim, `test_docslink::test_everyone_finds_exactly_what_they_may_download_here`, `…::test_docs_network_reaches_nothing` (decisions 2026-12-22) |
 
 ### Members' area (2026-12-22)
 
