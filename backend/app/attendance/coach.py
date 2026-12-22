@@ -61,6 +61,7 @@ def _own_group(coach: coachlinks.Coach, group_id: int) -> None:
 class CoachSession(core.SessionOut):
     group_name: str
     editable: bool
+    told: int  # members of today's list who said ahead that they will not come
 
 
 class CoachSessions(Out):
@@ -77,11 +78,15 @@ def coach_sessions(ctx: Context, p: CoachIn) -> CoachSessions:
     t = today()
     names = {g.id: g.name for g in coachlinks.group_refs(s, coach.groups)}
     items = []
-    for x in core.sessions(s, list(coach.groups), t - timedelta(days=max(back, 1)), t + timedelta(days=AHEAD_DAYS)):
+    first, last = t - timedelta(days=max(back, 1)), t + timedelta(days=AHEAD_DAYS)
+    told = core.absences(s, list(coach.groups), first.isoformat(), last.isoformat())
+    listed = {gid: set(core.roster(s, gid, t.isoformat())) for gid in coach.groups} if told else {}
+    for x in core.sessions(s, list(coach.groups), first, last):
         day = date.fromisoformat(x.day)
         editable = plan.editable(day, t, back, plan.overnight(x.start_time, x.end_time))
         if day >= t - timedelta(days=back) or editable:  # yesterday only for a session past midnight
-            items.append(CoachSession(**x.model_dump(), group_name=names[x.group_id], editable=editable))
+            items.append(CoachSession(**x.model_dump(), group_name=names[x.group_id], editable=editable,
+                                      told=len(told.get(core.session_key(x), set()) & listed.get(x.group_id, set()))))
     return CoachSessions(items=items)
 
 

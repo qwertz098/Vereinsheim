@@ -545,6 +545,7 @@ class PlanOut(Out):
     feedback_worked: str
     feedback_at: str | None
     feedback_link: FeedbackLink | None
+    shared: bool  # the participants see its parts in the members' area
     answers: Answers | None
     cycles: list[CycleOut]
     slot_template_id: int | None
@@ -583,7 +584,7 @@ def plan_out(s: Session, plan: TrPlan | None, *, ref: SessionRef | None = None, 
         minutes=sum(i.minutes for i in outs), reported=bool(plan and plan.feedback_at),
         rating=plan.rating if plan else None, feedback_note=plan.feedback_note if plan else "",
         feedback_worked=plan.feedback_worked if plan else "", feedback_at=plan.feedback_at if plan else None,
-        feedback_link=link, answers=answers(s, plan.id, cfg) if plan else None,
+        feedback_link=link, shared=bool(plan and plan.shared), answers=answers(s, plan.id, cfg) if plan else None,
         cycles=cycles_on(s, group_id, day), slot_template_id=template)
 
 

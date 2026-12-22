@@ -9,7 +9,8 @@ modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them (tests/test
   a plan keeps them when its slot goes; the trigger `tr_plan_keeps_record` then moves it to the record of its day, if
   there is one (that stays as a single session), so a held session keeps its plan. The coach's feedback lives on the
   plan; `coach_member_id` is who leads it (`coach_forgotten`: a deleted person). `feedback_link_id`: the participants'
-  link (a personal link of kind "feedback", hashed like every link).
+  link (a personal link of kind "feedback", hashed like every link). `shared`: the participants see its parts in the
+  members' area.
 - `tr_item`: one part of a plan or template in its phase (warm-up, main part, cool-down …): an exercise or free text,
   planned minutes, done minutes (the coach's feedback), note.
 - `tr_cycle`: the season plan of a group: macro cycles and meso cycles inside them, with goals.
@@ -67,6 +68,7 @@ CREATE TABLE tr_plan (
     feedback_at TEXT,
     feedback_by TEXT NOT NULL DEFAULT '',
     feedback_link_id INTEGER REFERENCES personal_link(id) ON DELETE SET NULL,
+    shared INTEGER NOT NULL DEFAULT 0,
     created_by TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,

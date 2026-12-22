@@ -72,3 +72,18 @@ class AttEntry(Base):
     status: Mapped[str]  # present | excused | absent
     recorded_by: Mapped[str]
     recorded_at: Mapped[str] = mapped_column(default=utcnow)
+
+
+class AttAbsence(Base):
+    """Told ahead in the members' area: this member will not come to this session (a weekly slot on a day, or an added
+    session). No reason is asked. It is no attendance: the coach sees it on the list and enters who was there."""
+
+    __tablename__ = "att_absence"
+    __table_args__ = (UniqueConstraint("member_id", "schedule_id", "day"), UniqueConstraint("member_id", "session_id"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"))
+    group_id: Mapped[int] = mapped_column(ForeignKey("sport_group.id", ondelete="CASCADE"))
+    schedule_id: Mapped[int | None] = mapped_column(ForeignKey("att_schedule.id", ondelete="CASCADE"), default=None)
+    session_id: Mapped[int | None] = mapped_column(ForeignKey("att_session.id", ondelete="CASCADE"), default=None)
+    day: Mapped[str]
+    created_at: Mapped[str] = mapped_column(default=utcnow)

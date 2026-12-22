@@ -26,6 +26,7 @@ class AttendanceSettings(BaseModel):
     coach_sessions_per_day: int = 2  # at most this many added sessions per group and day (they count for payment)
     coach_duty: bool = False  # coaches may send "club duty" messages (reach those who opted out of information)
     helper_messages: bool = False  # helpers may send messages too (else only coaches)
+    member_absence: bool = True  # members (and parents) may say in the members' area that they will not come
     contact_topic: str | None = None
 
 
@@ -49,6 +50,7 @@ class SettingsOut(Out):
     coach_sessions_per_day: int
     coach_duty: bool
     helper_messages: bool
+    member_absence: bool
     contact_topic: str | None
     contact_ok: bool  # set and asked (not retired)
     choices: list[TopicChoice]
@@ -59,7 +61,8 @@ def _out(s: Session, lang: str) -> SettingsOut:
     current = {t.topic: t for t in consents.current_texts(s)}
     return SettingsOut(back_days=cfg.back_days, coach_sessions=cfg.coach_sessions,
                        coach_sessions_per_day=cfg.coach_sessions_per_day, coach_duty=cfg.coach_duty,
-                       helper_messages=cfg.helper_messages, contact_topic=cfg.contact_topic,
+                       helper_messages=cfg.helper_messages, member_absence=cfg.member_absence,
+                       contact_topic=cfg.contact_topic,
                        contact_ok=bool(cfg.contact_topic and cfg.contact_topic in current),
                        choices=[TopicChoice(topic=k, title=consents.wording(v, lang).title)
                                 for k, v in current.items()])
@@ -80,6 +83,7 @@ class SettingsUpdate(In):
     coach_sessions_per_day: int | None = Field(default=None, ge=1, le=10)
     coach_duty: bool | None = None
     helper_messages: bool | None = None
+    member_absence: bool | None = None
 
 
 @command("attendance_settings_update", "Change the settings of the attendance lists; fields left out stay.",
