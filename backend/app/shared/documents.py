@@ -21,10 +21,13 @@ import time
 import unicodedata
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from .. import crypto, filestore
+from ..config import settings
 from . import folder
 
 log = logging.getLogger("vereinsheim.shared")
@@ -55,13 +58,15 @@ _WORDS = {
     "pc_entry": "SELECT day, 'receipt', label, text FROM pc_entry WHERE id = :id",
     "asm_meeting": "SELECT day, title, :stem FROM asm_meeting WHERE id = :id",
     "don_receipt": "SELECT issued_on, :stem, donor_name FROM don_receipt WHERE id = :id",
-    "member": "SELECT substr(d.created_at, 1, 10), d.kind, m.first_name, m.last_name FROM member_document d "
+    "member": "SELECT d.created_at, d.kind, m.first_name, m.last_name FROM member_document d "
               "JOIN member m ON m.id = d.member_id WHERE d.file_id = :file",
     "cp_declaration": "SELECT d.declared_on, 'declaration', d.year, m.first_name, m.last_name FROM cp_declaration d "
                       "LEFT JOIN member m ON m.id = d.member_id WHERE d.id = :id",
     "qual_record": "SELECT q.obtained_on, t.name, m.first_name, m.last_name FROM qual_record q "
                    "JOIN qual_type t ON t.id = q.type_id JOIN member m ON m.id = q.member_id WHERE q.id = :id",
 }
+
+_OURS = ("pc_entry", "member", "cp_declaration")  # their first word is one of ours, not the club's
 
 
 @dataclass
@@ -121,13 +126,22 @@ def _clean(text: str) -> str:
     return text.rstrip(". ")
 
 
+def _day(value: str) -> str:
+    """The club's day of a time that is kept in UTC; a day stays as it is."""
+    if len(value) <= 10:
+        return value
+    at = datetime.fromisoformat(value)
+    return (at if at.tzinfo else at.replace(tzinfo=UTC)).astimezone(ZoneInfo(settings().timezone)).date().isoformat()
+
+
 def _readable_path(conn: sqlite3.Connection, row: Row, lang: str) -> str:
     kind, _, number = row.owner.partition(":")
     ending = Path(row.name).suffix.lower()
     words = conn.execute(_WORDS[kind], {"id": number, "file": row.id, "stem": Path(row.name).stem}).fetchone()
-    day, *rest = words or (row.created_at[:10], Path(row.name).stem)
-    day = day or row.created_at[:10]
-    named = [_NAMES[w][lang] if n == 0 and w in _NAMES else str(w) for n, w in enumerate(rest) if w]
+    day, *rest = words or (row.created_at, Path(row.name).stem)
+    day = _day(day or row.created_at)
+    ours = words is not None and kind in _OURS  # a word the club typed stays as it is
+    named = [_NAMES[w][lang] if n == 0 and ours and w in _NAMES else str(w) for n, w in enumerate(rest) if w]
     return f"{day[:4]}/{_NAMES[kind][lang]}/{_clean(' '.join([day, *named]))}{ending}"
 
 

@@ -131,6 +131,41 @@ def test_an_empty_club_starts_with_the_guided_procedures(window):
         == "/admin"
 
 
+def test_an_empty_club_starts_there_with_a_password_too(window):
+    assert window.put("/api/v1/local/password", json={"new_password": "correct horse"}).status_code == 200
+    where = lambda t: window.get(local.OPEN_PATH, params={"ticket": t},  # noqa: E731
+                                 follow_redirects=False).headers["location"]
+    window.cookies.clear()
+    assert where(local.new_ticket()) == "/admin/guides"  # the sign-in stands before it and leads there
+    assert window.get("/api/v1/me").status_code == 401
+    with db.session(write=True) as s:
+        s.add(Member(first_name="Eva", last_name="Kern", joined_on="2026-01-01"))
+    assert where(local.new_ticket()) == "/admin"
+
+
+def test_the_set_up_file_leaves_out_what_only_a_server_has(window):
+    from app.setup_prompt import PROMPTS
+
+    text = json.dumps({"format": "vereinsheim-setup", "version": 1, "club": {"short_name": "TSV"},
+                       "modules": {"portal": True, "homepage": False, "attendance": True},
+                       "terms": {"imprint_url": "https://tsv.example/impressum"}})
+    for way in ("preview", "apply"):
+        got = window.post(f"/api/v1/setup/{way}", json={"text": text}).json()
+        assert [p["path"] for p in got["problems"]] == ["modules.portal", "terms"], got
+        assert all("server" in p["text"] for p in got["problems"])
+        assert {x["section"] for x in got["steps"]} == {"club", "modules"}
+        assert next(x for x in got["steps"] if x["section"] == "modules")["after"].keys() <= {"attendance"}
+    schema = window.get("/api/v1/setup/schema").json()
+    assert "terms" not in schema["properties"] and "TermsPart" not in schema["$defs"]
+    assert "portal" not in json.dumps(schema)
+    for lang in ("de", "en"):
+        prompt = window.get("/api/v1/setup/prompt", params={"lang": lang}).json()["text"]
+        assert not re.search(r"portal|terms_url|imprint_url|\"terms\"", prompt)
+        assert len(PROMPTS[lang]) - len(prompt) > 300
+        example = prompt[prompt.rindex('{\n  "format"'):]
+        assert json.loads(example[:example.rindex("}") + 1])["letterhead"]
+
+
 def test_the_procedures_have_no_steps_for_a_server(window):
     """Kristian, 2026-12-22: „Der ganze online Kram ist ja eher nix für die Desktop App“."""
     window.patch("/api/v1/club/modules", json={m: True for m in ("attendance", "coachpay", "workhours", "facilities",
@@ -371,6 +406,22 @@ def test_the_privacy_notice_speaks_of_a_computer_not_of_a_server(window, lang):
         assert word not in notice, word
     assert ("Rechner des Vereins" if lang != "en" else "a computer of the club") in notice
     assert "hosting_provider" not in answers.missing(answers.Answers(), f.model_dump())
+    # answers a server's backup brought along: nobody hosts a computer of the club
+    hosted = answers.Answers(hosting="provider", hosting_provider="Hoster GmbH", hosting_third_country=True)
+    assert "osting" not in (told := texts.generate(f, hosted, lang[:2], date(2026, 12, 22))) and "Hoster" not in told
+    assert "Veröffentlichung von" not in told and "before publishing" not in told
+    assert "für ihre Gruppen)" not in told and "for their groups)" not in told  # nobody but who works here sees data
+    assert "Zuständigen per" not in told and "those responsible by e-mail" not in told
+
+
+def test_what_was_in_force_is_said_so(window):
+    """The desktop app publishes nothing, so it does not speak of it."""
+    window.headers["Accept-Language"] = "de"
+    run = window.post("/api/v1/guides", json={"kind": "setup"}).json()
+    steps = {x["key"]: x for x in run["steps"]}
+    assert "als gültig festgelegt" in json.dumps(steps["legal"], ensure_ascii=False)
+    offered = len(__import__("app.modules", fromlist=["x"]).MODULES) - 4
+    assert f"von {offered}" in json.dumps(steps["modules"], ensure_ascii=False)
 
 
 def test_folder_names_of_any_kind_work(tmp_path):

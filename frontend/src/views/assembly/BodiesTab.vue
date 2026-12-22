@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The bodies with the rules of the statutes (invitation, who may vote, proxies, quorum), their offices with today's
 // holders and the history; terms that end soon on top. Changing is the board's.
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
@@ -13,6 +13,7 @@ import { formatDay, todayIso } from "../../dates";
 import { can } from "../../session";
 import { departmentOptions } from "../../structure";
 import type { Structure } from "../../types";
+import { look } from "../../theme";
 import type { Body, Office, Term } from "./types";
 import { BODY_KINDS, FORMS, OFFICE_KINDS, searchPeople } from "./types";
 
@@ -20,6 +21,7 @@ type BodyForm = Omit<Body, "id" | "offices" | "meetings" | "department_name"> & 
 type OfficeForm = Omit<Office, "id" | "holders" | "vacant"> & { id?: number };
 const { t, locale } = useI18n();
 const { error, busy, run } = useAction();
+const forms = computed(() => FORMS.filter((f) => f !== "website" || !look.local));
 const bodies = ref<Body[]>([]);
 const expiring = ref<Term[]>([]);
 const structure = ref<Structure | null>(null);
@@ -199,12 +201,12 @@ const rules = (b: Body) =>
       </div>
       <fieldset class="checks">
         <legend>{{ t("assembly.inviteForms") }}</legend>
-        <label v-for="f in FORMS" :key="f" class="check"><input v-model="bodyForm.invite_forms" type="checkbox" :value="f" /> {{ t(`assembly.forms.${f}`) }}</label>
+        <label v-for="f in forms" :key="f" class="check"><input v-model="bodyForm.invite_forms" type="checkbox" :value="f" /> {{ t(`assembly.forms.${f}`) }}</label>
       </fieldset>
       <label class="check"><input v-model="bodyForm.active_only" type="checkbox" /> {{ t("assembly.activeOnly") }}</label>
       <label class="check"><input v-model="bodyForm.proxies" type="checkbox" /> {{ t("assembly.proxiesAllowed") }}</label>
       <label class="check"><input v-model="bodyForm.abstentions_count" type="checkbox" /> {{ t("assembly.abstentionsCountBody") }}</label>
-      <label class="check"><input v-model="bodyForm.calendar" type="checkbox" /> {{ t("assembly.inCalendar") }}</label>
+      <label v-if="!look.local" class="check"><input v-model="bodyForm.calendar" type="checkbox" /> {{ t("assembly.inCalendar") }}</label>
       <label class="check"><input v-model="bodyForm.active" type="checkbox" /> {{ t("assembly.active") }}</label>
       <p class="muted small">{{ t("assembly.noLegalAdvice") }}</p>
       <div class="actions">

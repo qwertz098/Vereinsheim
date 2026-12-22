@@ -42,7 +42,8 @@ const pay: StepTools = { links: [member("joining"), tab("guides.links.rates", "c
 const keys: StepTools = { links: [tab("guides.links.keys", "facilities", "keys", "facilities", "facilities"), tab("guides.links.inventory", "facilities", "inventory", "facilities", "facilities")] };
 const newLink: StepTools = { tools: [lazy(() => import("../../components/CoachLinks.vue"), (g) => ({ only: ids(g.joining) }))] };
 // the desktop app has no public pages, so no imprint
-const papers = [...(look.local ? [] : [tab("guides.links.imprint", "settings", "terms", "club")]), tab("guides.links.privacy", "settings", "privacy", "club")];
+// (asked when a step is shown: the look may arrive after this file is read)
+const papers = () => [...(look.local ? [] : [tab("guides.links.imprint", "settings", "terms", "club")]), tab("guides.links.privacy", "settings", "privacy", "club")];
 
 export const TOOLS: Record<string, StepTools> = {
   "setup.file": { tools: [lazy(() => import("../settings/SetupView.vue"), embedded)] },
@@ -56,7 +57,7 @@ export const TOOLS: Record<string, StepTools> = {
   },
   "setup.fees": { tools: [lazy(() => import("../fees/FeeSettings.vue")), lazy(() => import("../fees/FeeRates.vue"))] },
   "setup.messages": { tools: [lazy(() => import("../messages/MessageSettings.vue"))] },
-  "setup.legal": { links: papers },
+  "setup.legal": { get links() { return papers(); } },
   "setup.accounts": { tools: [accounts()] },
   "setup.backup": { tools: [backup()] },
   "coach_new.person": { links: [member("joining")] },
@@ -82,7 +83,7 @@ export const TOOLS: Record<string, StepTools> = {
   "board_change.backup_access": { tools: [backup()] },
   "board_change.cash": { links: [tab("guides.links.boxes", "pettycash", "boxes", "pettycash.all", "pettycash")] },
   "board_change.contacts": { tools: [structure()] },
-  "board_change.papers": { links: [tab("guides.links.letterhead", "settings", "letterhead", "club"), ...papers] },
+  "board_change.papers": { get links() { return [tab("guides.links.letterhead", "settings", "letterhead", "club"), ...papers()]; } },
   "board_change.mail": { links: [tab("guides.links.mailAddresses", "mail", "addresses", "club", "mail")] },
   "board_change.return": keys,
 };
