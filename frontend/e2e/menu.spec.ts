@@ -20,7 +20,7 @@ async function withModules(api: Api, on: (key: string) => boolean, work: () => P
 }
 
 const GROUPS = {
-  Members: ["Members", "Families", "Structure", "Sign-ups", "Consents"],
+  Members: ["Members", "Families", "Structure", "Sign-ups", "Consents", "Members' area"],
   Money: ["Fees", "Petty cash", "Coach payments", "Donations"],
   Sport: ["Attendance", "Training plan", "Competitions", "Halls", "Qualifications"],
   Club: ["Assemblies", "Work hours", "Honours", "Reports", "Procedures"],
@@ -44,9 +44,9 @@ test("the menu with every module on a phone: one button, every page in it", asyn
     for (const [group, pages] of Object.entries(GROUPS)) {
       const list = menu.getByRole("list", { name: group, exact: true });
       await expect(list.getByRole("link")).toHaveCount(pages.length);
-      for (const name of pages) await expect(list.getByRole("link", { name })).toBeVisible();
+      for (const name of pages) await expect(list.getByRole("link", { name, exact: true })).toBeVisible();
     }
-    await expect(menu.getByRole("link", { name: "Members" })).toHaveAttribute("aria-current", "page");
+    await expect(menu.getByRole("link", { name: "Members", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(admin.getByRole("button", { name: "Sign out" })).toBeVisible();
     await expectNoOverflow(admin, "the open menu");
     // Escape closes it and the focus is on the button again
@@ -82,7 +82,7 @@ for (const width of [1100, DESKTOP.width]) {
         await expect(menu.getByRole("link", { name: pages.at(-1), exact: true })).toBeHidden();
         await group(name).click(); // opening one closes the one before
         await expect(menu.locator('[aria-expanded="true"]')).toHaveCount(1);
-        for (const page of pages) await expect(menu.getByRole("link", { name: page })).toBeInViewport({ ratio: 1 });
+        for (const page of pages) await expect(menu.getByRole("link", { name: page, exact: true })).toBeInViewport({ ratio: 1 });
       }
       await admin.locator("main h1").first().click(); // a click beside it closes it
       await expect(menu.locator('[aria-expanded="true"]')).toHaveCount(0);

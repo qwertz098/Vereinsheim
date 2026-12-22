@@ -94,6 +94,8 @@ def load_commands() -> None:
     from .homepage import public as _hp_public  # noqa: F401
     from .homepage import topics as _hp_topics  # noqa: F401
     from .honours import admin as _ho_admin  # noqa: F401
+    from .memberarea import admin as _ma_admin  # noqa: F401
+    from .memberarea import pages as _ma_pages  # noqa: F401
     from .payments import admin as _pay_admin  # noqa: F401
     from .payments import imports as _pay_imports  # noqa: F401
     from .payments import papers as _pay_papers  # noqa: F401
@@ -187,6 +189,9 @@ def create_app() -> FastAPI:
     api.install_error_handlers(app)
     app.include_router(api.auth_router())
     app.include_router(api.command_router())
+    from .memberarea import signin
+
+    app.include_router(signin.router())  # the members' area: its routes set a cookie, like the sign-in above
 
     @app.get("/health", include_in_schema=False)
     def health() -> JSONResponse:

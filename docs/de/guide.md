@@ -314,7 +314,7 @@ Texte entstehen in Markdown oder im visuellen Editor; *Text*, *Visuell* und *Vor
 *Homepage › Kalender › Neuer Termin*: Titel, Datum, Uhrzeit (ohne Uhrzeit ganztägig), letzter Tag bei mehrtägigen Terminen, Ort (wird zum Link auf OpenStreetMap; es wird keine Karte eingebettet), Bereich, Beschreibung, Kontakt und ein Anhang (PDF oder Bild, bis 5 MB, z. B. eine Einladung).
 
 - **Kontakt:** Ein Mitglied als Kontakt erscheint auf der Homepage (Name, E-Mail, Telefon) nur, wenn es der Nennung als Kontakt zugestimmt hat; sonst nur der Text unter *Kontakt für alle*, z. B. die Funktionsadresse des Vereins.
-- **Nur für Mitglieder:** Solche Termine erscheinen nie auf der Homepage und nie im Kalender-Abo. Einen Mitgliederbereich gibt es noch nicht; sie sind nur in der Verwaltung zu sehen.
+- **Nur für Mitglieder:** Solche Termine erscheinen nie auf der Homepage und nie im Kalender-Abo. Mitglieder sehen sie nach der Anmeldung im [Mitgliederbereich](#mitgliederbereich); ohne dieses Modul sieht sie nur die Verwaltung.
 - **Abonnieren:** Die Kalenderseite zeigt *Abonnieren* mit Link und QR-Code; der Kalender des Handys zeigt dann die Termine des Vereins und hält sie aktuell. Die Adresse ist `/calendar.ics` (ein Bereich: `/calendar.ics?department=<Adresse seiner Seite>`).
 - **Ein Termin:** *In den Kalender* gibt eine Datei für den eigenen Kalender; *Teilen* zeigt seinen Kurzlink und QR-Code.
 
@@ -1219,3 +1219,33 @@ Mit dem Modul *Nachrichten* und einem Mailserver schickt der tägliche Lauf jede
 - Ist die **Übungsleiter-Abrechnung** an, stehen gültige Trainerlizenzen neben der Person und ihrem eigenen Satz, damit sich ein Satz „mit Lizenz“ prüfen lässt.
 - Wird ein **Mitglied endgültig gelöscht**, gehen seine Qualifikationen mit den Scans, die Vermerke und seine Erinnerungen mit. Archivierte Mitglieder sind hier ausgeblendet.
 - Jede Änderung steht im Prüfprotokoll mit den Namen der Felder, nie mit Nummern, Notizen oder Namen. Das Modul lässt sich unter *Einstellungen › Module* abschalten; seine Daten bleiben, außer Vermerken zu Führungszeugnissen, deren Zeit um ist.
+
+## Mitgliederbereich
+
+Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden sich Mitglieder und Eltern auf der öffentlichen Seite des Vereins unter `/my` an. Sie sehen ihre eigenen Daten, die ihrer Kinder und die Termine des Vereins, auch die nur für Mitglieder. Ändern lässt sich dort nichts; Bankdaten, Beiträge und Notizen erscheinen nicht. Jede öffentliche Seite führt dann unten zum Mitgliederbereich.
+
+### Wer was sieht
+
+- **Mitglieder** ab einem einstellbaren Alter (Vorgabe 14 Jahre) sehen ihre eigenen Daten.
+- **Eltern** sehen die Daten ihrer Kinder **unter 18**. Eltern sind die Kontaktpersonen der Art *Erziehungsberechtigt* auf der Mitgliedsseite des Kindes und das Mitglied, das für die Familie zahlt. Wer mit gleichem Namen und gleicher E-Mail-Adresse (oder in derselben Familie) bei mehreren Kindern steht, hat einen Zugang für alle. Wer selbst Mitglied ist, hat einen Zugang für sich und die Kinder, wenn an beiden Stellen dieselbe E-Mail-Adresse steht; der Name allein zählt nicht, weil Vater und Sohn gleich heißen können. Wird der Name eines Elternteils berichtigt oder ändert er sich durch Heirat, bleibt der Zugang, solange Vorname, E-Mail-Adresse und Kind gleich bleiben.
+- Von anderen Kontaktpersonen des Kindes sehen Eltern nur Name und Beziehung, nicht Telefon und E-Mail: Eltern leben manchmal getrennt.
+- Ein Kind ohne Geburtstag wird Eltern nicht gezeigt: bitte den Geburtstag eintragen.
+- Das alles wird jedes Mal neu bestimmt: Am 18. Geburtstag des Kindes, wenn eine Kontaktperson entfernt wird oder wenn eine Mitgliedschaft endet, endet der Zugang von selbst.
+
+### Wege zur Anmeldung
+
+*Mitgliederbereich › Einstellungen* legt die Wege fest, mindestens einen der ersten beiden:
+
+- **Persönlicher Link:** öffnet den Bereich ohne Passwort, immer wieder, so viele Tage wie eingestellt (365). Gut für alle, die kein Passwort möchten. Wer den Link hat, sieht die Daten; er gehört nur in die Hände der Person.
+- **Passwort:** Nach der ersten Anmeldung wählen Mitglieder unter *Zugang* selbst Anmeldename und Passwort. Ohne persönliche Links enthält die Einladung dafür einen einmaligen Link.
+- **Anmelde-Link per E-Mail:** Mit dem Modul *Nachrichten*, einem E-Mail-Konto und der öffentlichen Adresse des Vereins schickt die Anmeldeseite auch einen Link, der einmal und eine Stunde lang gilt, an die Adresse, die der Verein hat. So geht es auch nach einem vergessenen Passwort weiter. Anfangs darf ihn jeder anfordern, dessen Adresse der Verein hat; abgeschaltet nur noch, wer eingeladen wurde, einen Link bekommen hat oder den Bereich schon nutzt. Nach 20 solchen E-Mails an eine Adresse an einem Tag gibt es nur noch eine je Stunde. Die Seite verrät nie, ob eine Adresse bekannt ist.
+
+### Einladungen, Links, Sperren
+
+*Mitgliederbereich › Zugänge* zeigt alle, die sich anmelden dürfen, mit dem Stand ihres Zugangs.
+
+- *Alle ohne Zugang einladen* schickt jeder Person eine E-Mail mit ihrem eigenen Link; *Einladen* macht es für eine. Links, die jemand schon hat, gelten weiter.
+- *Link erstellen* zeigt einen Link einmal, zum Ausdrucken oder selbst Verschicken. Bisherige Links funktionieren dann nicht mehr, alle Geräte werden abgemeldet, und ein gewähltes Passwort gilt nicht mehr: Das ist der Weg, wenn ein Link in falsche Hände geraten ist.
+- *Sperren* meldet alle Geräte ab und beendet Link und Passwort; auch ein neuer Link lässt sich nicht anfordern. *Wieder erlauben* hebt das auf; die Person braucht dann einen neuen Link. Eine Sperre bleibt, auch wenn ein Mitglied archiviert wird und zurückkommt.
+
+Vorstand und die Rolle *Mitgliederverwaltung* verwalten den Bereich. Wer archiviert oder gelöscht wird, verliert den Zugang; ein Zugang, der seit 90 Tagen nichts mehr zeigt, wird entfernt. Nach fünf falschen Passwörtern von einem Anschluss wartet die Anmeldung bis zu 15 Minuten; der Link per E-Mail geht währenddessen weiter.

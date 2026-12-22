@@ -149,6 +149,13 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   (`tools.ts`) are the existing pages' components (prop `embedded`) or links; texts under `guides.steps.<kind>.<step>`
   (`title`, `text`, optional `points`, one per line). `guides.ts` keeps the way back shown by `AdminLayout.vue`. A new
   module that a new coach or board has to think of gets a step here.
+- **Members' area:** module "memberarea" (off by default) in `backend/app/memberarea/` (tables `ma_*` in `schema.py`,
+  appended to migration 1; pure rules in `rules.py`: ages, one parent behind several contacts; texts in `messages.py`;
+  right "memberarea": board and membership). Members and guardians sign in at `/my` (`signin.py`: personal link, link
+  that works once, password; cookie `__Host-vh_member`, never the administration's). Commands of signed-in members have
+  `access="member"` under `/public/my/`, call `access.viewer(ctx)` first and take every member id through
+  `viewer.person(id)`. A module adds its page with `@access.part("<module>")` on the server and an entry in
+  `frontend/src/views/my/parts.ts` (page and a short block for the start; tab text `my.tabs.<module>`).
 - **Layout:** the tabs of a page only through `frontend/src/components/SectionTabs.vue`; buttons of a table row in
   `<div class="row-actions">` inside the cell; a form opened from a list gets `v-reveal="key"` (`composables.ts`; a key
   that survives saving; `.edit` for a form that is always there); lists in a `.card`; shared rules in `styles.css`, not

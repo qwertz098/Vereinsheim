@@ -231,9 +231,20 @@ onMounted(() =>
 .mail {
   display: block;
 }
-/* a very long name or address breaks instead of making the page wider */
+/* a very long name or address breaks instead of making the page wider; in a table the usual ones stay whole */
 table.list td:not(.num) {
   overflow-wrap: anywhere;
+}
+@media (min-width: 1000px) {
+  table.list td:not(.num) {
+    min-width: 11ch;
+  }
+  table.list td:nth-child(2) {
+    min-width: 18ch;
+  }
+  table.list td:last-child {
+    min-width: 27ch;
+  }
 }
 @media (max-width: 719px) {
   /* phone and mail are tapped here */

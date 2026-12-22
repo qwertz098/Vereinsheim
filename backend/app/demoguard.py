@@ -46,6 +46,7 @@ TEST_IBANS = (
 REFUSED = frozenset({
     "admin_user_create", "admin_user_update", "admin_user_delete", "api_token_create", "api_token_delete",
     "join_link_create", "consent_links_create", "cancel_link_create", "coach_link_create",
+    "memberarea_link", "memberarea_invite", "memberarea_block",
     "training_feedback_link", "coach_training_feedback_link",
     "mail_mailbox_link", "mail_mailbox_create",
     "mail_mailbox_password", "mail_server_setup", "mail_connect",
