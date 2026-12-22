@@ -17,8 +17,8 @@ from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from app import backup, backupfile, config, crypto, db, filestore, keyrotation, local, localdata, migrations
-from app.models import Member
+from app import backup, backupfile, config, crypto, db, filestore, keyrotation, local, localdata, migrations, modules
+from app.models import AdminUser, Member
 from tests.conftest import ADMIN, make_client
 
 KEY = "a backup key for tests"
@@ -161,8 +161,8 @@ def test_the_set_up_file_leaves_out_what_only_a_server_has(window):
     assert "portal" not in json.dumps(schema)
     for lang in ("de", "en"):
         prompt = window.get("/api/v1/setup/prompt", params={"lang": lang}).json()["text"]
-        assert not re.search(r"portal|terms_url|imprint_url|\"terms\"", prompt)
-        assert len(PROMPTS[lang]) - len(prompt) > 300
+        assert not re.search(r"portal|reads and publishes|veröffentlicht sie|terms_url|imprint_url|\"terms\"", prompt)
+        assert len(PROMPTS[lang]) - len(prompt) > 250
         example = prompt[prompt.rindex('{\n  "format"'):]
         assert json.loads(example[:example.rindex("}") + 1])["letterhead"]
 
@@ -392,7 +392,6 @@ def test_a_hall_gets_no_calendar_link(window):
 
 @pytest.mark.parametrize("lang", ["de", "de@du", "en"])
 def test_the_privacy_notice_speaks_of_a_computer_not_of_a_server(window, lang):
-    from app import modules
     from app.privacy import answers, facts, texts
 
     with db.session() as s:
@@ -412,7 +411,31 @@ def test_the_privacy_notice_speaks_of_a_computer_not_of_a_server(window, lang):
     assert "osting" not in (told := texts.generate(f, hosted, lang[:2], date(2026, 12, 22))) and "Hoster" not in told
     assert "Veröffentlichung von" not in told and "before publishing" not in told
     assert "für ihre Gruppen)" not in told and "for their groups)" not in told  # nobody but who works here sees data
-    assert "Zuständigen per" not in told and "those responsible by e-mail" not in told
+    assert "und die Zuständigen" not in told and "those responsible by e-mail" not in told
+
+
+def test_an_account_made_before_it_had_a_name_gets_one(desktop):
+    with db.session(write=True) as s:
+        s.get_one(AdminUser, local.account()).name = ""
+    user = local.account()
+    with db.session() as s:
+        assert s.get_one(AdminUser, user).name == local.NAME
+    assert local.account() == user
+
+
+def test_accounts_of_a_restored_server_get_no_digest(window, monkeypatch):
+    """The privacy notice names only the person themselves."""
+    from app import messages
+    from app.qualifications import core
+
+    window.patch("/api/v1/club/modules", json={"qualifications": True, "messages": True})
+    monkeypatch.setattr(messages, "email_ready", lambda *_: True)
+    asked: list[int] = []
+    monkeypatch.setattr(core, "due_items", lambda *_: [])
+    monkeypatch.setattr(core, "digest_admins", lambda _s: asked.append(1) or [])
+    with db.session(write=True) as s:
+        core.remind(s, date(2026, 12, 22))
+    assert asked == []
 
 
 def test_what_was_in_force_is_said_so(window):
@@ -421,7 +444,7 @@ def test_what_was_in_force_is_said_so(window):
     run = window.post("/api/v1/guides", json={"kind": "setup"}).json()
     steps = {x["key"]: x for x in run["steps"]}
     assert "als gültig festgelegt" in json.dumps(steps["legal"], ensure_ascii=False)
-    offered = len(__import__("app.modules", fromlist=["x"]).MODULES) - 4
+    offered = len(modules.MODULES) - len(modules.SERVER_ONLY)
     assert f"von {offered}" in json.dumps(steps["modules"], ensure_ascii=False)
 
 

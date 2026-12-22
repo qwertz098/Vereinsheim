@@ -954,7 +954,7 @@ def generate(f: Facts, a: Answers, lang: str, day: date) -> str:
         n += 1
         return f"## {n}. {_l(lang, title_de, title_en, title_du)}"
 
-    before_de, before_en = ("vor der Weitergabe", "before handing it out") if f.local else (
+    before_de, before_en = ("vor der Weitergabe an Mitglieder", "before handing it out") if f.local else (
         "vor der Veröffentlichung", "before publishing")
     parts = [
         _l(lang, f"# Datenschutzerklärung – {club}", f"# Privacy notice – {club}"),

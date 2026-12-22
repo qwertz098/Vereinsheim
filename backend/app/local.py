@@ -79,7 +79,7 @@ def account() -> int:
     """The id of the one account; made when it is not there (first start, or a restored backup of a server)."""
     query = select(AdminUser.id).where(AdminUser.login == LOGIN)
     with db.session() as s:
-        found = s.scalar(query)
+        found = s.scalar(query.where(AdminUser.name != ""))
     if found is not None:
         return found
     with db.session(write=True) as s:
@@ -90,6 +90,8 @@ def account() -> int:
             s.flush()
             auth.forget_sample(s)
             found = user.id
+        else:  # made before it had a name
+            s.get_one(AdminUser, found).name = NAME
         return found
 
 

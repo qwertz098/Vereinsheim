@@ -91,7 +91,7 @@ test("opens without signing in, hides what needs a server, asks once a password 
 });
 
 // Kristian, 2026-12-22: „Der ganze online Kram ist ja eher nix für die Desktop App“. Every page, tab and step of the
-// procedures is read, in German with its forms open, in English too; a word of a server on it fails, unless the page means
+// procedures is read, with its forms open, in both languages; a word of a server on it fails, unless the page means
 // something outside the app.
 const ONLINE = {
   de: /portal|\blinks?\b|-link|homepage|website|server|internet|mitgliederbereich|browser|verwaltungsnutzer|\bkonto\b.*\brolle|\bkonten und rollen|\bvpn\b|api-token|impressum|handy\b|veröffentlich|docker|\.env|\blocal\b/i,
@@ -159,9 +159,8 @@ test("no page speaks of what only a server has", async ({ page }) => {
       await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
       for (const more of [...(await links(".tabs a")), ...(await links("main nav a"))]) pages.add(more);
       await read(path, lang);
-      if (lang === "en") continue; // the same texts, said the same way (check-i18n.mjs)
       // what opens a form; none of them writes anything
-      const openers = page.locator("main button[type=button]:enabled").filter({ hasText: /^(Neue?r?s?\b.*|.+ (anlegen|hinzufügen|eintragen)|Bearbeiten)$/ });
+      const openers = page.locator("main button[type=button]:enabled").filter({ hasText: /^(Neue?r?s?\b.*|.+ (anlegen|hinzufügen|eintragen)|Bearbeiten|New\b.*|Add\b.*|Edit)$/ });
       for (const name of new Set((await openers.allInnerTexts()).map((x) => x.trim()))) {
         const button = openers.filter({ hasText: name }).first();
         if (!(await button.isVisible())) continue; // an earlier form took its place
@@ -171,7 +170,7 @@ test("no page speaks of what only a server has", async ({ page }) => {
       }
     }
   }
-  expect(forms).toBeGreaterThan(30);
+  expect(forms).toBeGreaterThan(60);
   expect(pages.size).toBeGreaterThan(110);
   expect([...new Set(found)]).toEqual([]);
 });
@@ -182,14 +181,15 @@ test("the privacy notice goes on paper without the page around it", async ({ pag
   await page.addInitScript(() => localStorage.setItem("vh-locale", "de"));
   await page.goto(await open());
   await page.evaluate(() => fetch("/api/v1/club/terms", { method: "POST", headers: { "Content-Type": "application/json", "X-Vereinsheim": "1" },
-    body: JSON.stringify({ doc: "privacy", mode: "text", text: { de: "Wir verarbeiten Daten." } }) }));
+    body: JSON.stringify({ doc: "privacy", mode: "text", text: { de: "Wir verarbeiten Daten. [Mehr](https://example.org)" } }) }));
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto(new URL("/terms/privacy", page.url()).href);
   const around = [page.getByRole("button", { name: "Drucken" }), page.getByLabel("Sprache"), page.locator(".terms-links")];
   for (const part of around) await expect(part).toBeVisible();
   await page.emulateMedia({ media: "print", colorScheme: "dark" });
   for (const part of around) await expect(part).toBeHidden();
-  await expect(page.getByText("Wir verarbeiten Daten.")).toBeVisible();
+  await expect(page.getByText("Wir verarbeiten Daten.", { exact: false })).toBeVisible();
   const colours = await page.locator("article").evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(document.documentElement).backgroundColor]);
+  await expect(page.getByRole("link", { name: "Mehr" })).toHaveCSS("color", "rgb(27, 35, 48)");
   expect(colours).toEqual(["rgb(255, 255, 255)", "rgb(255, 255, 255)"]);
 });

@@ -47,6 +47,9 @@
     --panel: #ffffff;
     --fg: #1b2330;
     --muted: #5b6575;
+    --line: #d5dbe3;
+    --panel2: #f5f7fa;
+    --accent-text: var(--fg) !important; /* theme.ts made it for the dark panel */
     color-scheme: light;
   }
 }
