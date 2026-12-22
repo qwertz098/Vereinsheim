@@ -7,7 +7,8 @@
 - The same parent stands in the contacts of each of their children. Two such contacts are one person when their names
   agree and also their e-mail address, or the children's family unless two addresses speak against it; the name alone
   is not enough (two Anna Müllers), nor is the address (parents who share one mailbox keep an account each).
-- A contact is a member only by name and e-mail address together: in one family father and son may share a name.
+- A contact is a member only by name and e-mail address together, and if the member could be the parent by age: in one
+  family father and son may share a name, and also the mailbox.
 """
 
 import unicodedata
@@ -19,6 +20,9 @@ from ..dates import age_on
 from ..db import plain
 
 ADULT = 18
+PARENT_YEARS = 16  # so much older than the child a member is before a contact of the same name is taken for them
+TITLES = {"dr", "prof", "med", "dent", "vet", "phil", "nat", "rer", "jur", "ing", "dipl", "mag", "herr", "frau", "mr",
+          "mrs", "ms"}
 
 
 @dataclass(frozen=True)
@@ -30,6 +34,8 @@ class Guardian:
     name: str
     email: str
     family_id: int | None  # the child's family
+    surname: str = ""  # the child's
+    birth: str | None = None  # the child's
 
 
 def _age(birth: str | None, day: date) -> int | None:
@@ -106,10 +112,23 @@ def is_member(person: Person, name: str, email: str) -> bool:
         and plain_name(person[0].name) == plain_name(name)
 
 
-def find(persons: Iterable[Person], name: str, email: str, children: Collection[int]) -> Person | None:
-    """The person an account was made for (all three as remembered then): by name and address, else by name and one of
+def could_be_parent(birth: str | None, person: Person) -> bool:
+    """Whether a member born then is old enough to be the parent these contacts name: an elder brother is not."""
+    return birth is not None and all(c.birth is None or age_on(date.fromisoformat(birth), date.fromisoformat(c.birth))
+                                     >= PARENT_YEARS for c in person)
+
+
+def given_name(name: str, surname: str) -> str:
+    """The first name of a contact, who stands in one field: without titles and the child's surname ("Klein Eva")."""
+    skip = TITLES | set(plain_name(surname).replace("-", " ").split())
+    return next((w for w in plain_name(name).replace(".", " ").split() if w not in skip), "")
+
+
+def find(persons: Iterable[Person], name: str, email: str, children: Collection[int],
+         contacts: Collection[int] = ()) -> Person | None:
+    """The person an account was made for (all of it as remembered then): by name and address, else by name and one of
     the children (their address changed, or there was none). A name put right or changed by marriage is still the same
-    person when address, a child and the first name agree; another first name in the same mailbox is the other
+    person when it stands in the same contact row and address and first name agree; another first name is the other
     parent."""
     persons = list(persons)
     named = [p for p in persons if plain_name(p[0].name) == name]
@@ -121,5 +140,6 @@ def find(persons: Iterable[Person], name: str, email: str, children: Collection[
         return any(c.child_id in children for c in p)
 
     return next((p for p in named if here(p)), None) or next((p for p in named if child(p)), None) \
-        or next((p for p in persons if here(p) and child(p)
-                 and plain_name(p[0].name).partition(" ")[0] == name.partition(" ")[0]), None)
+        or next((p for p in persons if here(p) and any(
+            c.contact_id in contacts and (first := given_name(name, c.surname))
+            and first == given_name(c.name, c.surname) for c in p)), None)

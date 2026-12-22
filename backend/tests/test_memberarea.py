@@ -1072,3 +1072,79 @@ def test_second_27_a_link_works_to_the_end_of_the_day_people_are_told(club):
     club.settings(link_days=5)
     made = club.link(f"m{club.member('Mara', 'Muster', born(40))}")
     assert made["expires_at"] == end_of_day(today() + timedelta(days=5))
+
+
+# --- third look at these fixes (Fable, 2026-12-22) -------------------------------------------------------------------
+
+@pytest.mark.parametrize(("eva", "uwe"), [("Klein Eva", "Klein Uwe"), ("Dr. Eva Klein", "Dr. Uwe Klein"),
+                                          ("Eva Klein", "Eva-Maria Klein")])
+def test_third_1_the_account_never_goes_to_the_other_parent(club, eva, uwe):
+    kim = club.member("Kim", "Klein", born(9), contacts=[{"name": uwe, "email": "fam@example.org"},
+                                                         {"name": eva, "email": "fam@example.org"}])
+    c = enter(club.token(club.row(eva)["key"]))
+    block(club, eva)
+    contacts = ok(club.a.get(f"{API}/members/{kim}"))["contacts"]
+    other = [{k: x[k] for k in ("id", "kind", "name", "email")} for x in contacts if x["name"] == uwe]
+    ok(club.a.patch(f"{API}/members/{kim}", json={"contacts": other}))
+    assert code(c.get(f"{MY}/start")) == "ma_sign_in" and club.row(uwe)["state"] == "none"
+
+
+@pytest.mark.parametrize(("before", "after"), [("Dr. Eva Klein", "Dr. Eva Groß"), ("Klein Eva", "Eva Klein"),
+                                               ("Eva Klein", "Dr. Eva Klein")])
+def test_third_1_the_right_parent_keeps_the_account(club, before, after):
+    kim = club.member("Kim", "Klein", born(9), contacts=[{"name": before, "email": "fam@example.org"}])
+    c = enter(club.token(club.row(before)["key"]))
+    edit_contact(club, kim, name=after)
+    assert people(c) == ["Kim"] and club.row(after)["state"] == "active"
+
+
+@pytest.mark.parametrize("how", ["left", "archived", "blocked", "grown up"])
+def test_third_2_a_son_whose_own_record_does_not_name_the_father(club, how):
+    son = club.member("Hans", "Meier", born(19 if how == "grown up" else 15), "fam@example.org")
+    lisa = club.member("Lisa", "Meier", born(10), contacts=[{"name": "Hans Meier", "email": "fam@example.org"}])
+    c = enter(club.token(f"m{son}"))
+    assert people(c) == ["Hans"] and code(c.get(f"{MY}/people/{lisa}")) == "not_found"
+    if how == "blocked":
+        member = next(r for r in club.rows(limit=200)["items"] if r["key"] == f"m{son}")
+        ok(club.a.post(f"{API}/memberarea/accounts/{member['account_id']}/block"))
+    if how in ("left", "blocked"):
+        ok(club.a.patch(f"{API}/members/{son}", json={"left_on": "2021-01-01"}))
+    elif how == "archived":
+        club.archive(son)
+    if how != "grown up":
+        assert code(c.get(f"{MY}/start")) in ("ma_nothing_to_see", "ma_sign_in")
+    father = next(r for r in club.rows(limit=200)["items"] if r["guardian"])
+    assert father["children"] == ["Lisa"] and father["state"] == "none"
+
+
+def test_third_5_deleting_a_child_leaves_other_people_of_the_same_name_alone(club):
+    other = club.member("Ole", "Klein", born(9), contacts=[{"name": "Eva Klein"}])
+    club.token(club.row("Eva Klein")["key"])
+    ok(club.a.patch(f"{API}/members/{other}", json={"birth_date": None}))  # shows nothing for the moment
+    ok(delete_member(club.a, club.member("Kim", "Klein", born(9), contacts=[{"name": "Eva Klein"}])))
+    with db.session() as s:
+        assert s.scalar(select(MaAccount)) is not None
+
+
+def test_third_6_a_block_stays_while_another_child_may_come_back(club):
+    kim, lea = guardians(club, "Kim", "Lea")
+    club.token(club.row("Eva Klein")["key"])
+    block(club, "Eva Klein")
+    club.archive(lea)
+    ok(delete_member(club.a, kim))
+    ok(club.a.post(f"{API}/members/{lea}/unarchive", json={}))
+    ok(club.a.patch(f"{API}/members/{lea}", json={"left_on": None}))
+    assert club.row("Eva Klein")["state"] == "blocked"
+
+
+def test_third_6_joined_accounts_keep_the_invitation(club):
+    club.member("Kim", "Klein", born(9), contacts=[EVA])
+    lea = club.member("Lea", "Klein", born(9), contacts=[{"name": "Eva Klein"}])
+    for r in [r for r in club.rows(limit=200)["items"] if r["name"] == "Eva Klein"]:
+        club.token(r["key"])
+    with db.session(write=True) as s:  # the one that stays was not invited, the other was
+        s.scalars(select(MaAccount).order_by(MaAccount.id)).first().invited_at = None
+    edit_contact(club, lea, email=EVA["email"])
+    with db.session(write=True) as s:
+        found, h = access.by_key(s, club.row("Eva Klein")["key"])
+        assert access.settle(s, found, h).invited_at

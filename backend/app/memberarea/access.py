@@ -126,7 +126,7 @@ class Club:
         self.s, self.cfg, self.day = s, load(s), today()
         contacts = select(
             MemberContact.id, MemberContact.member_id, MemberContact.name, MemberContact.email, Member.family_id,
-            MemberContact.receives_messages, Member.archived_on).join(
+            Member.last_name, Member.birth_date, MemberContact.receives_messages, Member.archived_on).join(
             Member, Member.id == MemberContact.member_id).where(MemberContact.kind == "guardian")
         near = set(boxes) - {""}
         if names is not None:
@@ -139,11 +139,10 @@ class Club:
                 MemberContact.kind == "guardian", here))}
             contacts = contacts.where(named_so.in_(names))
         rows = s.execute(contacts).all()
-        self.receives = {row[0]: row[5] for row in rows}
-        self.persons = rules.people(rules.Guardian(*row[:5]) for row in rows
-                                    if row[6] is None and row[1] != without)
+        self.receives = {row.id: row.receives_messages for row in rows}
+        self.persons = rules.people(rules.Guardian(*row[:7]) for row in rows if row.archived_on is None)
         # whose own record names a guardian called like this: a son is never taken for the father of the same name
-        self.namesakes = {(row[1], rules.plain_name(row[2])) for row in rows}
+        self.namesakes = {(row.member_id, rules.plain_name(row.name)) for row in rows}
         query = select(Member).where(Member.archived_on.is_(None), member_current(self.day.isoformat()),
                                      Member.id != (without or 0))
         payers = select(Family.payer_member_id, Family.id).where(Family.payer_member_id.is_not(None))
@@ -173,6 +172,7 @@ class Club:
             name = rules.plain_name(_full_name(m))
             p = named.get((name, rules.mailbox(m.email)))
             if p and (m.id, name) not in self.namesakes and rules.grown_up(m.birth_date, self.day) \
+                    and rules.could_be_parent(m.birth_date, p) \
                     and p[0].contact_id not in self.member_of:
                 self.person_of[m.id], self.member_of[p[0].contact_id] = p, m
         self.by_name: dict[str, list[rules.Person]] = {}
@@ -217,11 +217,12 @@ class Club:
         m = self.members.get(account.member_id) if account.member_id is not None else None
         if m is not None and (h := self.member(m)):
             return h
-        if account.member_id is not None and (account.member_id, account.name) in self.namesakes:
-            return None
+        contacts = json.loads(account.contacts)
+        if account.member_id is not None and (
+                not contacts or (account.member_id, account.name) in self.namesakes):
+            return None  # was never a parent here: a contact of the same name is somebody else
         near = [*self.by_name.get(account.name, []), *self.by_box.get(account.email, [])]
-        person = rules.find(near, account.name, account.email,
-                            json.loads(account.children))
+        person = rules.find(near, account.name, account.email, json.loads(account.children), contacts)
         return self.guardian(person) if person else None
 
     def holders(self) -> list[Holder]:
@@ -283,6 +284,7 @@ def remember(account: MaAccount, h: Holder) -> None:
     """Keep what finds the person again (rules.find)."""
     account.name, account.email = rules.plain_name(h.name), rules.mailbox(h.email)
     account.children = json.dumps(sorted(c.id for c in h.children))
+    account.contacts = json.dumps(sorted(g.contact_id for g in h.person))
     account.idle_since = None
 
 
@@ -506,7 +508,7 @@ def _known(s: Session, member_id: int) -> list[MaAccount]:
         MemberContact.member_id == member_id, MemberContact.kind == "guardian")).all()}
 
     def theirs(a: MaAccount) -> bool:
-        return any(a.name == name and (a.email == email or not a.email or not email) for name, email in guardians)
+        return any(a.name == name and a.email == email != "" for name, email in guardians)
 
     return [a for a in s.scalars(select(MaAccount)) if a.member_id == member_id
             or member_id in json.loads(a.children) or theirs(a)]
