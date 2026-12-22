@@ -25,7 +25,7 @@ Jeder weitere Start von `start.bat` holt den neuesten Stand und baut neu. `docke
       und eine Kopie außerhalb des Servers aufbewahren ([warum](data.md#der-datenschlüssel)).
     - `VH_SITE` (die Domain), `VH_PUBLIC_URL` (`https://` und die Domain), `VH_PUBLIC_BIND=0.0.0.0`, `VH_HSTS=on`.
     - `VH_ADMIN_BIND` (WireGuard- oder LAN-Adresse des Servers), `VH_ADMIN_URL` (wie man die Adresse der Verwaltung eintippt).
-3. `docker compose up -d --build` (oder mit veröffentlichten Images bzw. Images aus der eigenen Registry `docker compose pull && docker compose up -d`).
+3. `docker compose up -d --build` (oder mit veröffentlichten Images bzw. Images aus der eigenen Registry `docker compose pull && docker compose up -d --force-recreate`).
 4. Die Verwaltung unter `https://<VH_SITE>:8443/admin` aus dem VPN oder LAN öffnen und den ersten Verwaltungsnutzer anlegen. Für Einrichtungen per Skript legen `VH_ADMIN_LOGIN` und `VH_ADMIN_PASSWORD` ihn stattdessen beim ersten Start an; das Passwort danach aus der `.env` entfernen (das Log warnt, solange es dort steht).
 
 `docker compose ps` zeigt beide Container als *healthy*, sobald sie laufen; `docker compose logs app` zeigt, was die App meldet.

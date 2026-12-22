@@ -5,8 +5,9 @@
 # this file everything works as before (messages go out through an SMTP account).
 #
 # Addresses, mailboxes and lists come from Vereinsheim, which talks to Stalwart's management API (JMAP, port 8080)
-# over the network "mail" only; that port is never published. The mail container is on no other network: it cannot
-# reach Caddy's admin site, and the app refuses the administration to the whole network (VH_UNTRUSTED_NETS).
+# over the network "mail" only; that port is never published. The mail container is on no other network. Caddy and the
+# app are on it too, so it can open Caddy's admin site, but gets nothing there: the app refuses the administration to
+# the whole network (VH_UNTRUSTED_NETS; Caddy names the client's address).
 # Published are the mail ports: 25 SMTP (other servers deliver to the club), 465 submission with TLS (phones and
 # Vereinsheim send), 993 IMAP with TLS. Port 587 (STARTTLS) is not used: Stalwart's default listeners and the
 # autoconfig answer use 465.
@@ -22,8 +23,9 @@ services:
     environment:
       # Vereinsheim's first access to the management API (the recovery administrator Stalwart accepts in every mode).
       # Set VH_MAIL_ADMIN_PASSWORD in .env (at least 24 random characters). Once Vereinsheim has its own account
-      # (Mail > Settings > Own account), remove this line and run `docker compose up -d`.
-      STALWART_RECOVERY_ADMIN: "admin:${VH_MAIL_ADMIN_PASSWORD:?set VH_MAIL_ADMIN_PASSWORD in .env}"
+      # (Mail > Settings > Make own account), remove it from .env and run `docker compose up -d`: empty, there is no
+      # recovery administrator. Nothing to edit here.
+      STALWART_RECOVERY_ADMIN: "${VH_MAIL_ADMIN_PASSWORD:+admin:${VH_MAIL_ADMIN_PASSWORD}}"
       STALWART_PUBLIC_URL: "https://${VH_MAIL_HOST:?set VH_MAIL_HOST in .env}"
       # Once after an update within v1 (new permissions for roles): STALWART_UPDATE_ROLE_PERMISSIONS=1 in .env,
       # docker compose up -d, then empty it again (docs/ops/mail.md).

@@ -66,12 +66,26 @@ def test_every_container_is_hardened():
             if "image" not in cfg:
                 continue  # additions to a service of compose.yaml
             assert cfg["cap_drop"] == ["ALL"], (name, service)
+            assert cfg["read_only"] is True and cfg["tmpfs"], (name, service)
             assert "no-new-privileges:true" in cfg["security_opt"], (name, service)
             assert set(cfg.get("cap_add", [])) <= {"NET_BIND_SERVICE"}, (name, service)
             if service != "caddy":
-                assert cfg["read_only"] is True and cfg["tmpfs"] and cfg["mem_limit"], (name, service)
+                assert cfg["mem_limit"], (name, service)
     # Stalwart's program file carries this capability: without it the container does not start
     assert compose("compose.mail.yaml")["services"]["mail"]["cap_add"] == ["NET_BIND_SERVICE"]
+
+
+def test_the_demos_caddy_does_not_get_the_key():
+    """Both containers read `.env.demo`, which holds the key of the data."""
+    assert compose("compose.demo.yaml")["services"]["caddy"]["environment"]["VH_DATA_KEY"] == ""
+
+
+def test_the_recovery_administrator_goes_without_editing_a_file():
+    """Without VH_MAIL_ADMIN_PASSWORD the variable is empty: Stalwart then has no recovery administrator."""
+    value = compose("compose.mail.yaml")["services"]["mail"]["environment"]["STALWART_RECOVERY_ADMIN"]
+    assert value == "${VH_MAIL_ADMIN_PASSWORD:+admin:${VH_MAIL_ADMIN_PASSWORD}}"
+    for file in ("docs/guide.md", "docs/de/guide.md", "frontend/src/locales/en.json", "frontend/src/locales/de.json"):
+        assert "STALWART_RECOVERY_ADMIN" not in (ROOT / file).read_text(), file
 
 
 def test_the_demo_has_no_way_out():
@@ -87,8 +101,18 @@ def test_caddy_offers_only_what_is_published():
         assert "\n\tservers {\n\t\tprotocols h1 h2\n\t}\n" in (ROOT / "caddy" / file).read_text()
 
 
-def test_a_changed_caddyfile_is_taken_over_by_an_update():
-    """`docker compose up -d` leaves Caddy running when only its file changed."""
-    assert "docker compose restart caddy" in (ROOT / "start.bat").read_text()
-    for doc in ("docs/ops/updates.md", "docs/de/ops/updates.md"):
-        assert (ROOT / doc).read_text().count("docker compose restart caddy") >= 3
+@pytest.mark.parametrize("name", ["start.bat", "deploy.bat", "compose.yaml", "README.md", *(
+    f"docs/{lang}{doc}" for lang in ("", "de/")
+    for doc in ("ops/updates.md", "ops/installation.md", "ops/mail.md", "ops/demo.md", "guide.md"))])
+def test_an_update_makes_new_containers(name):
+    """`up -d` alone leaves Caddy running when only its Caddyfile changed; and when the network changed, it connects
+    the old Caddy container without its fixed address, so the app no longer knows the visitors' addresses."""
+    content = (ROOT / name).read_text()
+    assert "restart caddy" not in content
+    if name.endswith((".bat", "updates.md")):  # every start there is an update
+        starts = re.findall(r"docker compose[^`&\n]* up -d[^`&\n]*", content)
+        assert starts and all("--force-recreate" in x for x in starts), starts
+    else:  # wherever images are fetched, and in the demo's paragraph on updates
+        starts = re.findall(r"docker compose pull && docker compose up -d[^`\n]*", content)
+        assert all("--force-recreate" in x for x in starts), starts
+        assert "up -d --build --force-recreate" in content if "demo" in name else starts or "README" in name

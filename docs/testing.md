@@ -1237,7 +1237,7 @@ where they differed.
 | The mail server's network and the demo's had the same default | `test_stacks::test_the_networks_do_not_collide` |
 | "app" could mean the address on the mail network, where Caddy is not trusted | `test_stacks::test_caddy_reaches_the_app_through_the_edge_network_only` |
 | HTTP/3 announced though no UDP port is published | `test_stacks::test_caddy_offers_only_what_is_published` |
-| `up -d` leaves Caddy running with its old Caddyfile | `test_stacks::test_a_changed_caddyfile_is_taken_over_by_an_update` |
+| `up -d` leaves Caddy running with its old Caddyfile | `test_stacks::test_an_update_makes_new_containers` |
 | The mail container ran with more rights than it needs | `test_stacks::test_every_container_is_hardened` |
 | Expressions come back with an empty `match`, scripts without the last line break: the sender check was taken for one set by hand, lists stayed away, every sync changed the script again | `test_mailserver::test_sync_creates_everything_reloads_and_is_idempotent` |
 | `list+x@` went past the list's sender check | `test_mailserver::test_list_script_rules` |
@@ -1246,3 +1246,23 @@ where they differed.
 | Certificates never managed when only the provider had been made | `test_mailserver::test_certificates_are_managed_also_when_only_the_provider_was_made` |
 | A password the mail server finds too easy: its English words with "502" | `test_mailserver::test_password_link` |
 | Messages to more than ten people stopped at the 11th (ten per connection) | `test_messages::test_a_server_that_takes_few_messages_per_connection` |
+
+### Review of the stacks and the mail server (Fable, 2026-12-22)
+
+Tried with the real containers as well: the update of an installation made by the version before (network, mail server
+account), the relay on port 465 with a wrong and an accepted certificate, and all browser tests against the image behind
+Caddy (`E2E_URL`, read-only containers). Without a test, as nothing changes for the user: 10, 11, 14, 15 (texts).
+
+| Finding | Test |
+|---|---|
+| 1 An own account with the rights of an older version: named with its remedy in the overview, the sync and the errors; addresses still follow | `test_mailserver::test_an_older_own_account_says_what_to_do` |
+| 2 The relay only together with its encryption rule; a way chosen by hand keeps its encryption | `test_mailserver::test_relay_and_its_encryption_are_one_decision` |
+| 3 The strategy waits for route and TLS rule, removing waits for the strategy | `test_mailserver::test_the_relay_is_used_only_when_route_and_encryption_are_there` |
+| 4 The limit per connection answered at MAIL FROM, RCPT or DATA | `test_messages::test_a_server_that_takes_few_messages_per_connection` |
+| 5, 6 Every update and step back makes new containers (Caddyfile, Caddy's fixed address) | `test_stacks::test_an_update_makes_new_containers` |
+| 7 The recovery administrator goes with the line in `.env`, no file is edited | `test_stacks::test_the_recovery_administrator_goes_without_editing_a_file` |
+| 8 "Make own account" names the access that was refused | `test_mailserver::test_making_the_account_names_the_access_that_was_refused` |
+| 9 The password page names the upper limit | `test_mailserver::test_password_link`, `frontend/e2e/app.spec.ts` ("the mailbox password page …") |
+| 12 The relay's encryption has a name of its own in the sync list | `test_mailserver::test_relay_and_its_encryption_are_one_decision` |
+| 13 The server's role ids read from an object or a list | `test_mailserver::test_wire_encoding` |
+| Outside the diff: Caddy read-only; the demo's Caddy without the data key | `test_stacks::test_every_container_is_hardened`, `test_the_demos_caddy_does_not_get_the_key` |

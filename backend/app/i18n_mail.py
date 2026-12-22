@@ -1,6 +1,19 @@
 """Server texts of the module "mail" (mailserver.py, stalwart.py), merged into `i18n.MESSAGES`. Kept apart so the
 module's texts stay together; the same rules apply (English base, German complete)."""
 
+# as an error, as a warning of the sync and as the state of the server
+MAIL_RIGHTS_OLD = {
+    "en": "Vereinsheim's account on the mail server lacks rights this version needs. Set VH_MAIL_ADMIN_PASSWORD in "
+          ".env again (at least 24 characters), run “docker compose up -d”, then Mail › Settings › Access › Make "
+          "own account; remove the password from .env afterwards. Until then mailboxes cannot be made, changed or "
+          "locked, and outgoing mail stays as it was set up.",
+    "de": "Dem Konto von Vereinsheim auf dem Mailserver fehlen Rechte, die diese Version braucht. "
+          "VH_MAIL_ADMIN_PASSWORD wieder in .env eintragen (mindestens 24 Zeichen), „docker compose up -d“, dann "
+          "Mail › Einstellungen › Zugang › Eigenes Konto anlegen; das Passwort danach wieder aus .env entfernen. "
+          "Bis dahin lassen sich Postfächer nicht anlegen, ändern oder sperren, und der Versand bleibt, wie er "
+          "eingerichtet war.",
+}
+
 MAIL_MESSAGES: dict[str, dict[str, str]] = {
     "mail_unreachable": {
         "en": "The mail server does not answer ({0}). Is the mail container running (compose.mail.yaml)?",
@@ -14,10 +27,18 @@ MAIL_MESSAGES: dict[str, dict[str, str]] = {
         "en": "The mail server refused the change: {0}",
         "de": "Der Mailserver hat die Änderung abgelehnt: {0}",
     },
+    "mail_rights_old": MAIL_RIGHTS_OLD,
+    "mail_recovery_refused": {
+        "en": "This needs the mail server's recovery administrator, and the server does not accept it. Set "
+              "VH_MAIL_ADMIN_PASSWORD in .env (at least 24 characters), run “docker compose up -d”, then try again.",
+        "de": "Dafür ist der Notfall-Administrator des Mailservers nötig, und der Server nimmt ihn nicht an. "
+              "VH_MAIL_ADMIN_PASSWORD in .env eintragen (mindestens 24 Zeichen), „docker compose up -d“, dann noch "
+              "einmal versuchen.",
+    },
     "mail_password_weak": {
-        "en": "This password is too easy to guess. Better: several unusual words, without a name or a sequence.",
+        "en": "This password is too easy to guess. Better: several unusual words, no name, no row of numbers or keys.",
         "de": "Dieses Passwort ist zu leicht zu erraten. Besser: mehrere ungewöhnliche Wörter, ohne Namen und ohne "
-              "Reihenfolgen.",
+              "Zahlen- oder Tastenfolgen.",
     },
     "mail_no_credentials": {
         "en": "No access data for the mail server yet (VH_MAIL_ADMIN_PASSWORD in .env).",
@@ -68,6 +89,22 @@ MAIL_MESSAGES: dict[str, dict[str, str]] = {
         "en": "The encryption of outgoing mail was changed on the mail server by hand; Vereinsheim leaves it.",
         "de": "Die Verschlüsselung ausgehender Mails wurde auf dem Mailserver von Hand geändert; Vereinsheim lässt "
               "sie so.",
+    },
+    "mail_warn_tls_no_relay": {
+        "en": "The encryption of outgoing mail was changed on the mail server by hand. Vereinsheim leaves it, and mail "
+              "does not go through the provider (relay): its password would not be protected. Set the encryption back "
+              "to the server's default, then sync.",
+        "de": "Die Verschlüsselung ausgehender Mails wurde auf dem Mailserver von Hand geändert. Vereinsheim lässt sie "
+              "so, und Mails gehen nicht über den Anbieter (Relay): Sein Passwort wäre nicht geschützt. Die "
+              "Verschlüsselung dort auf die Vorgabe zurückstellen, dann abgleichen.",
+    },
+    "mail_warn_tls_relay_open": {
+        "en": "The encryption of outgoing mail was changed on the mail server by hand, while mail goes through the "
+              "provider (relay): the provider's password may be sent to a server with a wrong certificate. "
+              "Set the encryption back to the server's default, then sync.",
+        "de": "Die Verschlüsselung ausgehender Mails wurde auf dem Mailserver von Hand geändert, während Mails über "
+              "den Anbieter (Relay) gehen: Sein Passwort kann an einen Server mit falschem Zertifikat gehen. Die "
+              "Verschlüsselung dort auf die Vorgabe zurückstellen, dann abgleichen.",
     },
     "mail_warn_script_custom": {
         "en": "The mail server runs another script at RCPT; the allowed senders of lists are not checked.",
@@ -150,6 +187,7 @@ MAIL_MESSAGES: dict[str, dict[str, str]] = {
         "en": "The mail server answers and is set up.",
         "de": "Der Mailserver antwortet und ist eingerichtet.",
     },
+    "mail_state_rights_old": MAIL_RIGHTS_OLD,
     "mail_state_setup": {
         "en": "The mail server is new and waits for its first set-up.",
         "de": "Der Mailserver ist neu und wartet auf seine erste Einrichtung.",

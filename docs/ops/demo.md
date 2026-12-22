@@ -91,6 +91,14 @@ each an address of its own with `VH_PUBLIC_BIND`. A second demo also needs its o
 The interface language can be switched in the demo as everywhere; the club's data stays in the language it was
 seeded in.
 
+**Updating the demo:** fetch the newest files (`git pull`), then
+
+```sh
+docker compose --env-file .env.demo -f compose.demo.yaml up -d --build --force-recreate
+```
+
+`--force-recreate` is needed for a changed Caddyfile or network ([Updates](updates.md)).
+
 ## Reset
 
 A reset builds a fresh demo club in a new database file next to the live one (nothing of the build can reach the

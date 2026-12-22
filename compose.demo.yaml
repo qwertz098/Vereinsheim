@@ -50,6 +50,8 @@ services:
     env_file:
       - path: .env.demo
         required: true
+    environment:
+      VH_DATA_KEY: ""  # in the same file, but only the app needs it
     ports:
       - "${VH_PUBLIC_BIND:-0.0.0.0}:80:80"
       - "${VH_PUBLIC_BIND:-0.0.0.0}:443:443"
@@ -57,9 +59,9 @@ services:
       - ./caddy/Caddyfile.demo:/etc/caddy/Caddyfile:ro
       - demo-caddy-data:/data
       - demo-caddy-config:/config
-    cap_drop: [ALL]
+    <<: *hardened  # it writes only to its two volumes
+    tmpfs: ["/tmp:size=16m"]
     cap_add: [NET_BIND_SERVICE]
-    security_opt: ["no-new-privileges:true"]
     networks:
       edge:
         ipv4_address: ${VH_EDGE_NET:-172.31.252}.2

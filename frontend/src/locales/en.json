@@ -1706,6 +1706,7 @@
       "list": "address or list",
       "account": "mailbox",
       "route": "outgoing mail",
+      "tls": "encryption of outgoing mail",
       "script": "list senders",
       "acme": "certificate"
     },
@@ -1861,8 +1862,8 @@
       "fromEnv": "Set in .env (VH_MAIL_DOMAIN, VH_MAIL_HOST); change it there and run docker compose up -d. A new domain also needs new DNS records and the mailboxes' addresses change with it.",
       "apiAt": "Management API: {0} (only in the container network; set by VH_MAIL_API_URL).",
       "ownAccount": "Vereinsheim uses its own account {0} with only the rights it needs.",
-      "recovery": "Vereinsheim still uses the recovery administrator (VH_MAIL_ADMIN_PASSWORD). Make its own account, then remove STALWART_RECOVERY_ADMIN from compose.mail.yaml and run docker compose up -d.",
-      "connected": "Done. Now remove STALWART_RECOVERY_ADMIN from compose.mail.yaml (and VH_MAIL_ADMIN_PASSWORD from .env) and run docker compose up -d.",
+      "recovery": "Vereinsheim still uses the recovery administrator (VH_MAIL_ADMIN_PASSWORD). Make its own account, then remove VH_MAIL_ADMIN_PASSWORD from .env and run docker compose up -d.",
+      "connected": "Done. Now remove VH_MAIL_ADMIN_PASSWORD from .env and run docker compose up -d.",
       "connect": "Make own account",
       "renew": "Renew account password"
     },
@@ -1872,6 +1873,7 @@
     "title": "Password for your club mailbox",
     "intro": "Choose the password for {0}. Only you will know it; Vereinsheim does not keep it.",
     "new": "New password (at least {0} characters)",
+    "tooLong": "At most {0} characters are possible.",
     "again": "Password again",
     "differ": "The two passwords differ.",
     "save": "Save password",

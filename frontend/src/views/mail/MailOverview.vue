@@ -22,7 +22,7 @@ async function load(): Promise<void> {
     api.get<MailStatus>("/mail/status"),
     api.get<{ items: SyncEntry[] }>("/mail/sync/log").then((r) => r.items),
   ]);
-  if (status.value.server === "ready") preview.value = await api.get("/mail/sync/preview");
+  if (["ready", "rights_old"].includes(status.value.server)) preview.value = await api.get("/mail/sync/preview");
 }
 
 onMounted(() => run(load));

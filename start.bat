@@ -88,10 +88,9 @@ if errorlevel 1 echo Images konnten nicht geholt werden ^(offline?^), nehme die 
 echo Baue %APP_NAME% ...
 docker compose build --pull
 if errorlevel 1 goto fail
-docker compose up -d --remove-orphans
-if errorlevel 1 goto fail
-rem "up" does not notice a changed caddy/Caddyfile: Caddy reads it when it starts.
-docker compose restart caddy
+rem New containers every time: "up" alone does not notice a changed caddy/Caddyfile, and Caddy could lose its fixed
+rem address when the network changed.
+docker compose up -d --force-recreate --remove-orphans
 if errorlevel 1 goto fail
 
 call :wait_health

@@ -164,7 +164,7 @@ if defined COMMIT (echo Fertig: die Images liegen in %REGISTRY% mit den Tags lat
 echo Anzeigen: curl.exe -s %SCHEME%://%REGISTRY%/v2/_catalog
 echo Auf dem Server in .env: REGISTRY=%REGISTRY%   ^(TAG=%COMMIT% legt genau diesen Stand fest^)
 echo   docker compose pull
-echo   docker compose up -d
+echo   docker compose up -d --force-recreate
 
 if not defined INTERACTIVE goto done
 if not exist "%~dp0deploy-verknuepfung.bat" goto done

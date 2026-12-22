@@ -52,7 +52,7 @@ DEFAULT_TLS_EXPR = {"match": {"0": {"if": "retry_num > 0 && last_error == 'tls'"
 RELAY_TLS_EXPR = {"match": {}, "else": f"'{RELAY_TLS}'"}
 NO_SCRIPT = {"match": {}, "else": "false"}
 LIST_SCRIPT_EXPR = {"match": {}, "else": f"'{LIST_SCRIPT}'"}
-CONFIG_AREAS = ("route", "script", "acme")  # need ReloadSettings
+CONFIG_AREAS = ("route", "tls", "script", "acme")  # need ReloadSettings
 # What Vereinsheim's own administrator account on the mail server may do (mailcommands.mail_connect), beside the
 # rights of ordinary accounts: the server lets nobody give an account rights he does not have himself, and every
 # mailbox gets those of the default user role. Each action needs a right of its own beside "sysActionCreate".
@@ -67,8 +67,8 @@ API_PERMISSIONS = sorted(
 
 class MailServerError(Exception):
     """The mail server could not be reached or refused a call. `code` is an i18n key (mail_unreachable,
-    mail_unauthorized, mail_refused, mail_password_weak); `detail` a short text without secrets (JMAP
-    error type and description)."""
+    mail_unauthorized, mail_refused, mail_rights_old, mail_password_weak); `detail` a short text without secrets
+    (JMAP error type and description)."""
 
     def __init__(self, code: str, detail: str = ""):
         super().__init__(f"{code}: {detail}" if detail else code)
@@ -96,6 +96,13 @@ def as_set(value: Any) -> set[str]:
     if isinstance(value, dict):
         return {str(k).lower() for k, v in value.items() if v}
     return {str(x).lower() for x in (value or [])}
+
+
+def ids_on(value: Any) -> list[str]:
+    """The ids of a set as the server wrote them (`as_set` drops their case)."""
+    if isinstance(value, dict):
+        return [str(k) for k, on in value.items() if on]
+    return [str(x) for x in (value or [])]
 
 
 def same_expression(have: Any, want: dict[str, Any]) -> bool:
@@ -144,13 +151,18 @@ TRANSPORT: list[Transport] = [http_transport]
 
 
 class Client:
-    def __init__(self, url: str, user: str, secret: str, timeout: float = 20.0):
+    def __init__(self, url: str, user: str, secret: str, timeout: float = 20.0, own: bool = False):
         self.base = url.rstrip("/")
         self.timeout = timeout
+        self.own = own  # Vereinsheim's own account: a missing right means it was made by an older version
         if secret.startswith("API_"):
             self._auth = f"Bearer {secret}"
         else:
             self._auth = "Basic " + base64.b64encode(f"{user}:{secret}".encode()).decode()
+
+    def _refused(self, problem: dict[str, Any] | None) -> MailServerError:
+        old = self.own and (problem or {}).get("type") == "forbidden"
+        return MailServerError("mail_rights_old" if old else "mail_refused", _problem(problem))
 
     def call(self, calls: list[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
         """Run method calls in one request; returns their answers in order. A method error raises."""
@@ -170,7 +182,7 @@ class Client:
         out = []
         for name, args, _ in answers:
             if name == "error":
-                raise MailServerError("mail_refused", _problem(args))
+                raise self._refused(args)
             out.append(args)
         return out
 
@@ -220,7 +232,7 @@ class Client:
             problem = next(iter(problems.values())) or {}
             if str(problem.get("description", "")).startswith("Password is too weak"):
                 raise MailServerError("mail_password_weak")
-            raise MailServerError("mail_refused", _problem(problem))
+            raise self._refused(problem)
         return answer
 
     def create(self, obj: str, fields: dict[str, Any]) -> str:
@@ -274,13 +286,13 @@ class Desired:
 
 @dataclass
 class Remote:
-    """What the server has, read in one request."""
+    """What the server has."""
 
     domain: dict[str, Any] | None
     lists: dict[str, dict[str, Any]]
     accounts: dict[str, dict[str, Any]]
     routes: dict[str, dict[str, Any]]
-    tls: dict[str, dict[str, Any]]
+    tls: dict[str, dict[str, Any]] | None  # None: the own account may not read them (made by an older version)
     scripts: dict[str, dict[str, Any]]
     acme: list[dict[str, Any]]
     strategy: dict[str, Any]
@@ -296,7 +308,13 @@ class Remote:
 
 def read(client: Client, domain: str) -> Remote:
     got = client.fetch({"Domain": None, "MailingList": None, "Account": None, "MtaRoute": None,
-                        "MtaTlsStrategy": None, "SieveSystemScript": None, "AcmeProvider": None})
+                        "SieveSystemScript": None, "AcmeProvider": None})
+    try:  # on its own: addresses and lists still follow with the rights of an older version
+        tls = {str(r.get("name", "")): r for r in client.all("MtaTlsStrategy")}
+    except MailServerError as exc:
+        if exc.code != "mail_rights_old":
+            raise
+        tls = None
     dom = next((d for d in got["Domain"] if str(d.get("name", "")).lower() == domain), None)
     did = str(dom["id"]) if dom else None
 
@@ -307,21 +325,21 @@ def read(client: Client, domain: str) -> Remote:
                            ("x:MtaStageRcpt/get", {"ids": ["singleton"]})])
     first = [(a.get("list") or [{}])[0] for a in singles]
     return Remote(dom, on_domain(got["MailingList"]), on_domain(got["Account"]),
-                  {str(r.get("name", "")): r for r in got["MtaRoute"]},
-                  {str(r.get("name", "")): r for r in got["MtaTlsStrategy"]},
+                  {str(r.get("name", "")): r for r in got["MtaRoute"]}, tls,
                   {str(x.get("name", "")): x for x in got["SieveSystemScript"]}, got["AcmeProvider"],
                   first[0], first[1])
 
 
 @dataclass
 class Change:
-    area: str  # domain | list | account | route | script | acme
+    area: str  # domain | list | account | route | tls | script | acme
     action: str  # create | update | delete | lock | unlock | keep | reload
     name: str
     detail: str = ""
     restricted: bool = False  # a list only allowed senders may write to
     remote_id: str = ""
     run: Callable[["Client"], None] | None = field(default=None, repr=False, compare=False)
+    needs: "list[Change]" = field(default_factory=list, repr=False, compare=False)  # not run when one of them failed
 
 
 @dataclass
@@ -431,27 +449,36 @@ def _plan_accounts(remote: Remote, want: Desired, did: str) -> tuple[list[Change
     return changes, warnings
 
 
+def _plan_strategy(remote: Remote, relaying: bool) -> tuple[Change | None, list[Warning]]:
+    """Which way outgoing mail takes and how it is encrypted: one decision, because the relay gets the club's
+    password. The relay is used only together with its encryption rule; what somebody changed by hand stays."""
+    now = {"route": remote.strategy.get("route"), "tls": remote.strategy.get("tls")}
+    direct: dict[str, dict[str, Any]] = {"route": DEFAULT_ROUTE, "tls": DEFAULT_TLS_EXPR}
+    relayed: dict[str, dict[str, Any]] = {"route": RELAY_ROUTE_EXPR, "tls": RELAY_TLS_EXPR}
+    custom = {k for k, v in now.items()
+              if v is not None and not same_expression(v, direct[k]) and not same_expression(v, relayed[k])}
+    if "route" in custom:
+        return None, [("mail_warn_route_custom", ())]
+    if "tls" in custom and relaying:
+        open_relay = same_expression(now["route"], RELAY_ROUTE_EXPR)
+        return None, [("mail_warn_tls_relay_open" if open_relay else "mail_warn_tls_no_relay", ())]
+    wanted = relayed if relaying else direct
+    fields = {k: v for k, v in wanted.items() if k not in custom and not same_expression(now[k], v)}
+    warnings: list[Warning] = [("mail_warn_tls_custom", ())] if custom else []
+    if not fields:
+        return None, warnings
+
+    def set_strategy(c: Client) -> None:
+        c.set("MtaOutboundStrategy", update={"singleton": fields})
+    return Change("route", "update", "outbound", "relay" if relaying else "direct", run=set_strategy), warnings
+
+
 def _plan_outgoing(remote: Remote, want: Desired, applied: str) -> tuple[list[Change], list[Warning], str]:
+    if remote.tls is None:
+        return [], [("mail_rights_old", ())], applied
     changes: list[Change] = []
-    warnings: list[Warning] = []
-    route = remote.routes.get(RELAY_ROUTE)
-    relaying = want.relay is not None
-    fields: dict[str, Any] = {}
-    for key, direct, relayed in (("route", DEFAULT_ROUTE, RELAY_ROUTE_EXPR), ("tls", DEFAULT_TLS_EXPR, RELAY_TLS_EXPR)):
-        current = remote.strategy.get(key)
-        wanted = relayed if relaying else direct
-        if same_expression(current, wanted):
-            continue
-        if current is None or same_expression(current, direct) or same_expression(current, relayed):
-            fields[key] = wanted
-        else:
-            warnings.append((f"mail_warn_{key}_custom", ()))
-    strategy: Change | None = None
-    if fields:
-        def set_strategy(c: Client) -> None:
-            c.set("MtaOutboundStrategy", update={"singleton": fields})
-        strategy = Change("route", "update", "outbound", "relay" if relaying else "direct", run=set_strategy)
-    tls = remote.tls.get(RELAY_TLS)
+    route, tls = remote.routes.get(RELAY_ROUTE), remote.tls.get(RELAY_TLS)
+    strategy, warnings = _plan_strategy(remote, want.relay is not None)
     if want.relay is not None:
         relay = want.relay
         auth = {"@type": "Basic", "username": relay.user, "secret": {"@type": "Value", "secret": relay.secret}} \
@@ -472,24 +499,28 @@ def _plan_outgoing(remote: Remote, want: Desired, applied: str) -> tuple[list[Ch
             def create_tls(c: Client) -> None:
                 c.create("MtaTlsStrategy", {"name": RELAY_TLS, "description": f"{MARKER} relay: always encrypted",
                                             **RELAY_TLS_FIELDS})
-            changes.append(Change("route", "create", f"{RELAY_TLS} (TLS)", run=create_tls))
+            changes.append(Change("tls", "create", RELAY_TLS, run=create_tls))
         elif any(tls.get(k) != v for k, v in RELAY_TLS_FIELDS.items()):
             def update_tls(c: Client, oid: str = str(tls["id"])) -> None:
                 c.set("MtaTlsStrategy", update={oid: dict(RELAY_TLS_FIELDS)})
-            changes.append(Change("route", "update", f"{RELAY_TLS} (TLS)", run=update_tls))
-        if strategy is not None:
-            changes.append(strategy)  # route and encryption first, then point to them
+            changes.append(Change("tls", "update", RELAY_TLS, run=update_tls))
+        if strategy is not None:  # route and encryption first, then point to them
+            strategy.needs = list(changes)
+            changes.append(strategy)
         return changes, warnings, relay.fingerprint
     if strategy is not None:
         changes.append(strategy)  # first away from the relay, then remove it
+    away = list(changes)
+    if warnings:
+        return changes, warnings, applied  # rules made by hand may still name the relay
     if route is not None and ours(route):
         def delete(c: Client, oid: str = str(route["id"])) -> None:
             c.set("MtaRoute", destroy=[oid])
-        changes.append(Change("route", "delete", RELAY_ROUTE, run=delete))
+        changes.append(Change("route", "delete", RELAY_ROUTE, run=delete, needs=away))
     if tls is not None and ours(tls):
         def delete_tls(c: Client, oid: str = str(tls["id"])) -> None:
             c.set("MtaTlsStrategy", destroy=[oid])
-        changes.append(Change("route", "delete", f"{RELAY_TLS} (TLS)", run=delete_tls))
+        changes.append(Change("tls", "delete", RELAY_TLS, run=delete_tls, needs=away))
     return changes, warnings, ""
 
 
@@ -606,6 +637,8 @@ def apply(client: Client, p: Plan, progress: Callable[[Change, bool], None] | No
         if change.run is None:
             return True
         try:
+            if any(f is n for f, _ in result.failed for n in change.needs):
+                raise MailServerError("mail_refused", "left as it is, because a step before it failed")
             change.run(client)
             result.done.append(change)
             ok = True

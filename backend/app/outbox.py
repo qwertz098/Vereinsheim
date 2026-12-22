@@ -128,7 +128,8 @@ class Mailer:
                 # an address with a non-ASCII local part and a server without SMTPUTF8: only this recipient
                 raise SendError(_smtp_reason(exc)) from exc
             except (smtplib.SMTPRecipientsRefused, smtplib.SMTPDataError, smtplib.SMTPSenderRefused) as exc:
-                code = getattr(exc, "smtp_code", 0)
+                code = next(iter(exc.recipients.values()), (0, b""))[0] \
+                    if isinstance(exc, smtplib.SMTPRecipientsRefused) else exc.smtp_code
                 if 400 <= code < 500 and self.sent and attempt == 1:
                     self.close()  # enough messages on this connection: this one was not taken, a new one takes it
                     continue

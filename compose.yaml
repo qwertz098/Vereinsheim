@@ -3,7 +3,8 @@
 #   start.bat   builds and runs it locally
 #   ghcr.io     GitHub builds it on every push (REGISTRY=ghcr.io/qwertz098, TAG=v1 or latest)
 #   deploy.bat  builds and pushes it to your registry (REGISTRY=<host>:<port>)
-#   the server  sets REGISTRY (and TAG to pin a commit) in .env: docker compose pull && docker compose up -d
+#   the server  sets REGISTRY (and TAG to pin a commit) in .env:
+#               docker compose pull && docker compose up -d --force-recreate   (docs/ops/updates.md)
 #
 # Two doors (plan, "Sicherheit und Zugriff"), both served by Caddy:
 #   public  ports 80/443 on VH_PUBLIC_BIND: website, sign-up portal, attendance links; nothing of the administration
@@ -60,9 +61,9 @@ services:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
-    cap_drop: [ALL]
+    <<: *hardened  # it writes only to its two volumes
+    tmpfs: ["/tmp:size=16m"]
     cap_add: [NET_BIND_SERVICE]
-    security_opt: ["no-new-privileges:true"]
     networks:
       edge:
         ipv4_address: ${VH_EDGE_NET:-172.31.250}.2

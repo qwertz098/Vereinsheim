@@ -162,8 +162,8 @@ def mail_settings_update(ctx: Context, p: MailSettingsUpdate) -> MailSettingsOut
 
 # --- status ----------------------------------------------------------------------------------------------------------
 
-ServerState = Literal["ready", "setup", "restart", "unreachable", "unauthorized", "no_credentials", "weak_secret",
-                      "not_configured"]
+ServerState = Literal["ready", "rights_old", "setup", "restart", "unreachable", "unauthorized", "no_credentials",
+                      "weak_secret", "not_configured"]
 _STATUS: dict[str, tuple[float, str, str]] = {}  # key -> (expires, state, version)
 
 
@@ -181,7 +181,7 @@ def _server_state(cfg: ms.MailConfig) -> tuple[str, str]:
         client = ms.client_for(cfg, timeout=3.0)
         try:
             client.all("Domain")
-            state, version = "ready", client.version()
+            state, version = "ready" if ms.rights_current(cfg) else "rights_old", client.version()
         except stalwart.MailServerError as exc:
             if exc.code != "mail_refused":
                 raise
@@ -200,7 +200,7 @@ class MailStatus(Out):
     configured: bool
     server: ServerState
     server_text: str  # the state in the reader's language
-    own_account: bool  # Vereinsheim uses its own account (STALWART_RECOVERY_ADMIN can be removed)
+    own_account: bool  # Vereinsheim uses its own account (VH_MAIL_ADMIN_PASSWORD can be removed)
     stalwart_version: str  # the version this module was built for
     server_version: str  # what the server names ("" if it does not)
     version_warning: str
@@ -263,7 +263,7 @@ def mail_server_setup(ctx: Context, _: Empty) -> Ok:
 
 
 @command("mail_connect", "Give Vereinsheim its own administrator account on the mail server with only the rights it "
-         "needs; afterwards STALWART_RECOVERY_ADMIN can be removed from the mail container.", input=Empty,
+         "needs; afterwards VH_MAIL_ADMIN_PASSWORD can be removed from .env.", input=Empty,
          output=MailSettingsOut, method="POST", path="/mail/connect", tag="mail", write=False, audit=False)
 def mail_connect(ctx: Context, _: Empty) -> MailSettingsOut:
     _require(ctx)
@@ -276,7 +276,7 @@ def mail_connect(ctx: Context, _: Empty) -> MailSettingsOut:
         remote = stalwart.read(client, domain)
         if remote.domain is None:
             raise CommandError("mail_sync_first", 409)
-        users = [str(k) for k, on in (client.singleton("Authentication").get("defaultUserRoleIds") or {}).items() if on]
+        users = stalwart.ids_on(client.singleton("Authentication").get("defaultUserRoleIds"))
         roles = [r for r in client.all("Role") if str(r.get("description", "")).startswith(stalwart.MARKER)]
         perms = stalwart.jset(stalwart.API_PERMISSIONS)
         if roles:
@@ -302,8 +302,11 @@ def mail_connect(ctx: Context, _: Empty) -> MailSettingsOut:
 
     def save(s: Session) -> ms.MailConfig:
         c = ms.load_config(s)
-        c.api_user, c.api_secret_enc = login, crypto.encrypt(password)
+        c.api_user, c.api_secret_enc, c.api_rights = login, crypto.encrypt(password), ms.rights_fingerprint()
         club_settings.store(s, "mail", c)
+        state = ms.load_state(s)
+        state.wanted_fingerprint, state.failures = "", 0  # the next check syncs what the account could not do before
+        club_settings.store(s, "mail_state", state)
         return c
 
     _STATUS.clear()
@@ -965,6 +968,7 @@ def mail_orphan_delete(ctx: Context, p: OrphanDelete) -> MailboxList:
 class PasswordPage(Out):
     address: str
     min_length: int
+    max_length: int
 
 
 class PasswordSet(links.TokenIn):
@@ -989,7 +993,8 @@ def _link_box(ctx: Context, token: str) -> tuple[Any, ms.Mailbox, ms.MailConfig]
          method="POST", path="/public/mail/password/page", access="link", tag="mail", write=False)
 def mail_password_page(ctx: Context, p: links.TokenIn) -> PasswordPage:
     _, box, cfg = _link_box(ctx, p.token)
-    return PasswordPage(address=f"{box.local}@{ms.domain_of(cfg)[0]}", min_length=MIN_MAILBOX_PASSWORD)
+    return PasswordPage(address=f"{box.local}@{ms.domain_of(cfg)[0]}", min_length=MIN_MAILBOX_PASSWORD,
+                        max_length=stalwart.MAX_PASSWORD)
 
 
 @command("mail_password_set", "Choose the mailbox's password with a personal link (once).", input=PasswordSet,

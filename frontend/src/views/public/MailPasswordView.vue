@@ -13,7 +13,7 @@ import { forgetLink, linkToken } from "../../publicLink";
 const KIND = "mail_password";
 const { t } = useI18n();
 const token = linkToken(KIND, useRouter());
-const page = ref<{ address: string; min_length: number } | null>(null);
+const page = ref<{ address: string; min_length: number; max_length: number } | null>(null);
 const state = ref<"loading" | "form" | "sent" | "invalid" | "failed">("loading");
 const loadError = ref<unknown>(null);
 const password = ref("");
@@ -75,6 +75,7 @@ async function send(): Promise<void> {
         <span>{{ t("mailPassword.new", [page.min_length]) }}</span>
         <input v-model="password" type="password" autocomplete="new-password" required :minlength="page.min_length" />
       </label>
+      <p v-if="password.length > page.max_length" class="note error">{{ t("mailPassword.tooLong", [page.max_length]) }}</p>
       <label class="field">
         <span>{{ t("mailPassword.again") }}</span>
         <input v-model="again" type="password" autocomplete="new-password" required />
@@ -82,7 +83,7 @@ async function send(): Promise<void> {
       <p v-if="again && again !== password" class="note error">{{ t("mailPassword.differ") }}</p>
       <ErrorNote :error="error" />
       <div class="actions">
-        <button class="primary" type="submit" :disabled="busy || password !== again">{{ t("mailPassword.save") }}</button>
+        <button class="primary" type="submit" :disabled="busy || password !== again || password.length > page.max_length">{{ t("mailPassword.save") }}</button>
       </div>
     </form>
   </PublicFrame>

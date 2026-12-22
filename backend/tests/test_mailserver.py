@@ -23,8 +23,8 @@ class FakeStalwart:
     """Enough of Stalwart's JMAP management API: x:<Object>/query, /get (with #ids), /set, actions. As seen on the
     real server (1.3.2): expressions always come with a `match`, and one left out of an update keeps the old one; a
     script loses its last line break; secrets are shown as "****"; easy passwords are refused; an account needs a
-    right for every object and action, and may only make accounts with rights it has itself; the session names no
-    version."""
+    right for every object and action, and may only make or change accounts with rights it has itself; the session
+    names no version."""
 
     def __init__(self) -> None:
         self.objects: dict[str, dict[str, dict]] = {}
@@ -100,7 +100,7 @@ class FakeStalwart:
         """Why the server does not take these fields."""
         if obj == "Account":
             roles = self.roles_of_caller()
-            if "roles" in fields and roles is not None and USER_ROLE not in roles:
+            if roles is not None and USER_ROLE not in roles:  # for every change, even of the quota
                 return {"type": "forbidden", "description": "You are not authorized to grant permissions: emailSend, "
                                                             "emailReceive and 291 more"}
             for cred in stalwart.as_list(fields.get("credentials")):
@@ -328,6 +328,73 @@ def test_own_account_gets_new_rights_through_the_recovery_admin(mail, fake):
     assert "actionReloadSettings" in stalwart.API_PERMISSIONS
 
 
+RIGHTS_BEFORE = [p for p in stalwart.API_PERMISSIONS
+                 if "MtaTlsStrategy" not in p and p not in ("authenticate", "actionReloadSettings")]
+
+
+@pytest.fixture
+def old_account(mail, fake, monkeypatch):
+    """An installation of an older version after the update: Vereinsheim's own account has fewer rights (not those of
+    ordinary accounts either), and the recovery administrator is gone."""
+    from app import db, mailcommands, mailserver
+    vol = member(mail, "Vera", "vera@home.example")
+    sync(mail)
+    assert mail.post("/api/v1/mail/mailboxes", json={"member_id": vol, "local": "vera"}).status_code == 200
+    assert mail.post("/api/v1/mail/connect").status_code == 200
+    role = next(iter(fake.objects["Role"].values()))
+    role["enabledPermissions"] = stalwart.jset(RIGHTS_BEFORE)
+    fake.named("Account", "vereinsheim-api")["roles"]["roleIds"] = {role["id"]: True}
+    with db.session(write=True) as s:
+        cfg = mailserver.load_config(s)
+        cfg.api_rights = ""
+        mailserver.club_settings.store(s, "mail", cfg)
+    monkeypatch.delenv("VH_MAIL_ADMIN_PASSWORD")
+    del fake.logins["admin"]
+    mailcommands._STATUS.clear()
+    return mail
+
+
+def test_an_older_own_account_says_what_to_do(old_account, fake, monkeypatch):
+    mail = old_account
+    for lang, words in (("en", "lacks rights"), ("de", "fehlen Rechte")):
+        head = {"Accept-Language": lang}
+        status = mail.get("/api/v1/mail/status", headers=head).json()
+        assert status["server"] == "rights_old" and words in status["server_text"]
+        assert "VH_MAIL_ADMIN_PASSWORD" in status["server_text"]
+        preview = mail.get("/api/v1/mail/sync/preview", headers=head)
+        assert preview.status_code == 200 and any(words in w for w in preview.json()["warnings"])
+    # addresses still follow; a mailbox cannot be locked (as on the real server), and the reason is named
+    mail.post("/api/v1/mail/addresses", json={"local": "info", "kind": "function", "member_ids": [1]})
+    mail.patch("/api/v1/mail/settings", json={"relay_host": "smtp.other.example"})
+    assert sync(mail)["ok"] and fake.named("MailingList", "info")
+    assert fake.named("MtaRoute", stalwart.RELAY_ROUTE)["host"] == "smtp.provider.example"  # left as it was
+    out = mail.patch("/api/v1/mail/mailboxes/1", json={"locked": True}).json()
+    assert "lacks rights" in out["server_error"]
+    entry = sync(mail)
+    assert not entry["ok"] and "lacks rights" in entry["error"]
+    r = mail.post("/api/v1/mail/connect")
+    assert r.status_code == 409 and r.json()["code"] == "mail_recovery_refused"
+    # the remedy: the recovery administrator back, the account made again
+    monkeypatch.setenv("VH_MAIL_ADMIN_PASSWORD", API_PASSWORD)
+    fake.logins["admin"] = API_PASSWORD
+    assert mail.post("/api/v1/mail/connect").status_code == 200
+    assert mail.get("/api/v1/mail/status").json()["server"] == "ready"
+    from app import mailserver
+    mailserver.tick(mailserver.time.monotonic())  # what was left undone comes by itself, not only after an hour
+    assert stalwart.locked(fake.named("Account", "vera"))
+    assert fake.named("MtaRoute", stalwart.RELAY_ROUTE)["host"] == "smtp.other.example"
+
+
+def test_making_the_account_names_the_access_that_was_refused(mail, fake):
+    sync(mail)
+    assert mail.post("/api/v1/mail/connect").status_code == 200
+    fake.logins.pop("admin")  # gone on the mail server, still in .env; the own account works
+    assert mail.get("/api/v1/mail/status").json()["server"] == "ready"
+    r = mail.post("/api/v1/mail/connect")
+    assert r.status_code == 502 and r.json()["code"] == "mail_recovery_refused"
+    assert "VH_MAIL_ADMIN_PASSWORD" in r.json()["detail"]
+
+
 def test_wrong_credentials_and_unreachable(mail, fake):
     fake.logins = {}
     assert mail.get("/api/v1/mail/status").json()["server"] == "unauthorized"
@@ -525,6 +592,43 @@ def test_relay_password_only_over_a_checked_connection(mail, fake):
     assert any("encryption" in w for w in warnings)
 
 
+def test_relay_and_its_encryption_are_one_decision(mail, fake):
+    out = lambda: fake.singletons["MtaOutboundStrategy"]  # noqa: E731
+    preview = lambda: mail.get("/api/v1/mail/sync/preview").json()["warnings"]  # noqa: E731
+    out()["tls"] = mine = {"match": {}, "else": "'invalid-tls'"}
+    entry = sync(mail)
+    assert entry["ok"] and {"route create vereinsheim-relay", "tls create vereinsheim-relay"} <= set(names(entry))
+    assert out()["route"] == stalwart.DEFAULT_ROUTE and out()["tls"] == mine  # the relay is not used without protection
+    assert any("does not go through the provider" in w for w in preview())
+    out()["route"] = stalwart.RELAY_ROUTE_EXPR  # changed while the relay is in use: said, not touched
+    assert any("password may be sent" in w for w in preview())
+    # a way chosen by hand: its encryption is not touched either
+    out()["route"], out()["tls"] = {"match": {}, "else": f"'{stalwart.RELAY_ROUTE}'"}, stalwart.DEFAULT_TLS_EXPR
+    assert sync(mail)["ok"] and out()["tls"] == stalwart.DEFAULT_TLS_EXPR
+    out()["tls"] = stalwart.RELAY_TLS_EXPR
+    mail.patch("/api/v1/mail/settings", json={"outgoing": "direct"})
+    assert sync(mail)["ok"] and out()["tls"] == stalwart.RELAY_TLS_EXPR
+    # and what it names stays
+    assert fake.named("MtaRoute", stalwart.RELAY_ROUTE) and fake.named("MtaTlsStrategy", stalwart.RELAY_TLS)
+
+
+@pytest.mark.parametrize("kind", ["MtaRoute", "MtaTlsStrategy"])
+def test_the_relay_is_used_only_when_route_and_encryption_are_there(mail, fake, kind):
+    fake.refuse.add(kind)
+    entry = sync(mail)
+    assert not entry["ok"] and any("step before" in f["error"] for f in entry["failed"])
+    out = lambda: fake.singletons["MtaOutboundStrategy"]  # noqa: E731
+    assert out() == {"route": stalwart.DEFAULT_ROUTE, "tls": stalwart.DEFAULT_TLS_EXPR}
+    fake.refuse.clear()
+    assert sync(mail)["ok"]
+    assert out()["route"] == stalwart.RELAY_ROUTE_EXPR and out()["tls"] == stalwart.RELAY_TLS_EXPR
+    # back to direct delivery: nothing is removed that is still in use
+    mail.patch("/api/v1/mail/settings", json={"outgoing": "direct"})
+    fake.refuse.add("MtaOutboundStrategy")
+    assert not sync(mail)["ok"]
+    assert fake.named("MtaRoute", stalwart.RELAY_ROUTE) and fake.named("MtaTlsStrategy", stalwart.RELAY_TLS)
+
+
 def test_certificates_are_managed_also_when_only_the_provider_was_made(mail, fake):
     fake.refuse.add("Domain")
     did = fake.add("Domain", name="tsv.example", certificateManagement={"@type": "Manual"})
@@ -612,6 +716,7 @@ def test_password_link(mail, fake):
     link = mail.post(f"/api/v1/mail/mailboxes/{vol}/link").json()
     token = link["path"].split("#", 1)[1]
     page = mail.post("/api/v1/public/mail/password/page", json={"token": token}).json()
+    assert page["max_length"] == stalwart.MAX_PASSWORD
     assert page["address"] == "vera@tsv.example"
     r = mail.post("/api/v1/public/mail/password", json={"token": token, "password": "short"})
     assert r.status_code == 422
@@ -781,6 +886,7 @@ def test_slug_and_addresses():
 
 
 def test_wire_encoding():
+    assert stalwart.ids_on({"aB": True, "c": False}) == ["aB"] == stalwart.ids_on(["aB"]) and not stalwart.ids_on(None)
     assert stalwart.jlist(["a", "b"]) == {"0": "a", "1": "b"}
     assert stalwart.as_list({"1": "b", "0": "a"}) == ["a", "b"]
     assert stalwart.as_set({"a": True, "b": False}) == {"a"}

@@ -1706,6 +1706,7 @@
       "list": "Adresse oder Verteiler",
       "account": "Postfach",
       "route": "ausgehende Mails",
+      "tls": "Verschlüsselung ausgehender Mails",
       "script": "Absender der Verteiler",
       "acme": "Zertifikat"
     },
@@ -1861,8 +1862,8 @@
       "fromEnv": "Steht in .env (VH_MAIL_DOMAIN, VH_MAIL_HOST); dort ändern und docker compose up -d ausführen. Eine neue Domain braucht auch neue DNS-Einträge, und die Adressen der Postfächer ändern sich mit.",
       "apiAt": "Verwaltungs-API: {0} (nur im Container-Netz; gesetzt über VH_MAIL_API_URL).",
       "ownAccount": "Vereinsheim nutzt sein eigenes Konto {0} mit nur den nötigen Rechten.",
-      "recovery": "Vereinsheim nutzt noch den Notfall-Administrator (VH_MAIL_ADMIN_PASSWORD). Eigenes Konto anlegen, dann STALWART_RECOVERY_ADMIN aus compose.mail.yaml entfernen und docker compose up -d ausführen.",
-      "connected": "Erledigt. Jetzt STALWART_RECOVERY_ADMIN aus compose.mail.yaml (und VH_MAIL_ADMIN_PASSWORD aus .env) entfernen und docker compose up -d ausführen.",
+      "recovery": "Vereinsheim nutzt noch den Notfall-Administrator (VH_MAIL_ADMIN_PASSWORD). Eigenes Konto anlegen, dann VH_MAIL_ADMIN_PASSWORD aus .env entfernen und docker compose up -d ausführen.",
+      "connected": "Erledigt. Jetzt VH_MAIL_ADMIN_PASSWORD aus .env entfernen und docker compose up -d ausführen.",
       "connect": "Eigenes Konto anlegen",
       "renew": "Passwort des Kontos erneuern"
     },
@@ -1872,6 +1873,7 @@
     "title": "Passwort für Ihr Vereinspostfach",
     "intro": "Wählen Sie das Passwort für {0}. Nur Sie kennen es; Vereinsheim behält es nicht.",
     "new": "Neues Passwort (mindestens {0} Zeichen)",
+    "tooLong": "Höchstens {0} Zeichen sind möglich.",
     "again": "Passwort wiederholen",
     "differ": "Die beiden Passwörter sind verschieden.",
     "save": "Passwort speichern",

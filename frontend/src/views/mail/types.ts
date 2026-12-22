@@ -4,7 +4,7 @@ export type Role = "participant" | "coach" | "helper";
 
 export interface MailStatus {
   configured: boolean;
-  server: "ready" | "setup" | "restart" | "unreachable" | "unauthorized" | "no_credentials" | "weak_secret" | "not_configured";
+  server: "ready" | "rights_old" | "setup" | "restart" | "unreachable" | "unauthorized" | "no_credentials" | "weak_secret" | "not_configured";
   server_text: string;
   own_account: boolean;
   stalwart_version: string;

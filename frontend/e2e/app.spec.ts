@@ -2212,4 +2212,21 @@ test("qualifications: an archived person's scan opens, nothing else", async ({ a
   await expect(admin.getByRole("button", { name: "Change", exact: true })).toHaveCount(0);
   await expect(admin.getByRole("button", { name: "Renew" })).toHaveCount(0);
   await expectNoOverflow(admin, "an archived person's qualifications");
+test("the mailbox password page names a password that is too long instead of cutting it (phone)", async ({ page, problems }) => {
+  // no mail server here: only the page's own answer is given
+  await page.route("**/api/v1/public/mail/password/page", (route) =>
+    route.fulfill({ json: { address: "vera@tsv.example", min_length: 12, max_length: 128 } }));
+  await page.setViewportSize(PHONE);
+  await page.goto("/mail-password#some-token-0000000000000000000000000000000");
+  const save = page.getByRole("button", { name: "Save password" });
+  for (const [length, fits] of [[129, false], [128, true]] as const) {
+    await page.getByLabel(/^New password/).fill("x".repeat(length));
+    await page.getByLabel("Password again").fill("x".repeat(length));
+    await expect(page.getByLabel(/^New password/)).toHaveValue("x".repeat(length));
+    await expect(page.getByText("At most 128 characters are possible.")).toBeVisible({ visible: !fits });
+    if (fits) await expect(save).toBeEnabled();
+    else await expect(save).toBeDisabled();
+  }
+  await expectNoOverflow(page, "the mailbox password page");
+  expect(problems).toEqual([]);
 });

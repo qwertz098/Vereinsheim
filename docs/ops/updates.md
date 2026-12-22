@@ -6,19 +6,18 @@ After the update the new app starts, migrates the database (each step in its own
 
 The files on the server belong to the version too: whoever does not use Git fetches `compose.yaml` and `caddy/Caddyfile` (with the mail server also `compose.mail.yaml` and `caddy/mail.caddy`) again together with a new image, always all of them.
 
+`--force-recreate` belongs to every update and every step back: it makes new containers (the data is in volumes and stays; the site is away for a few seconds). Without it Docker does not notice a changed `caddy/Caddyfile`. And when the network in `compose.yaml` changed, Caddy loses its fixed address: the app then sees Caddy's address instead of the visitors', and `VH_ADMIN_NETS` cannot tell them apart any more. To check it: `docker compose exec caddy hostname -i` must name an address that ends in `.2` (default `172.31.250.2`).
+
 ## A server that builds itself (from Git)
 
-The server has a Git checkout of the repository and builds the image there (as after [Installation](installation.md) with `docker compose up -d --build`):
+The server has a Git checkout of the repository and builds the image there (as after [Installation](installation.md)):
 
 ```sh
 git pull
-docker compose up -d --build
-docker compose restart caddy
+docker compose up -d --build --force-recreate
 ```
 
-The last line matters when `caddy/Caddyfile` changed: Caddy reads it only when it starts, and `up -d` does not notice the change.
-
-**Going back:** `git checkout <commit>` (a hash from `git log --oneline`), then `docker compose up -d --build`. Back to the newest state: `git checkout main && git pull`, then build again.
+**Going back:** `git checkout <commit>` (a hash from `git log --oneline`), then `docker compose up -d --build --force-recreate`. Back to the newest state: `git checkout main && git pull`, then the same command.
 
 ## A server that takes the published images (ghcr.io)
 
@@ -32,10 +31,10 @@ TAG=v1        # version 1; "latest" follows the main branch
 Without `TAG`, compose takes `latest`, which follows the main branch: for version 1 set `TAG=v1`. Then, for the first start and for every update:
 
 ```sh
-docker compose pull && docker compose up -d && docker compose restart caddy
+docker compose pull && docker compose up -d --force-recreate
 ```
 
-**Going back:** every image also carries the tag `sha-<commit>` (the first seven characters of the commit, listed on the package's page on GitHub). Set `TAG=sha-<commit>`, then `docker compose pull && docker compose up -d`; set `TAG=v1` again to follow version 1.
+**Going back:** every image also carries the tag `sha-<commit>` (the first seven characters of the commit, listed on the package's page on GitHub). Set `TAG=sha-<commit>`, then `docker compose pull && docker compose up -d --force-recreate`; set `TAG=v1` again to follow version 1.
 
 ## A server that takes images from your registry
 
@@ -48,10 +47,10 @@ A computer with the checkout builds, the server only pulls. On Windows:
 The server needs `REGISTRY=<host>:<port>` in `.env` and the files listed under [Installation](installation.md#first-start-on-a-server). Then:
 
 ```sh
-docker compose pull && docker compose up -d && docker compose restart caddy
+docker compose pull && docker compose up -d --force-recreate
 ```
 
-**Going back:** set `TAG=<commit>` in `.env` (the hash that `deploy.bat` printed), then `docker compose pull && docker compose up -d`. Remove `TAG` again to follow `latest`.
+**Going back:** set `TAG=<commit>` in `.env` (the hash that `deploy.bat` printed), then `docker compose pull && docker compose up -d --force-recreate`. Remove `TAG` again to follow `latest`.
 
 ## When the older version refuses the database
 

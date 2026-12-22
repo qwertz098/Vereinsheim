@@ -258,8 +258,15 @@ def test_fatal_error_stops_and_cancel(admin):
         assert s.scalars(select(Job)).all() == []
 
 
-def test_a_server_that_takes_few_messages_per_connection(admin, monkeypatch):
-    """Stalwart answers "452 4.4.5" to the 11th message of a connection: a new connection takes it, once."""
+ENOUGH = (452, b"4.4.5 Maximum number of messages per session exceeded.")
+
+
+@pytest.mark.parametrize("refusal", [
+    smtplib.SMTPDataError(*ENOUGH),  # Stalwart 1.3.2
+    smtplib.SMTPSenderRefused(*ENOUGH, "a@b.example"), smtplib.SMTPRecipientsRefused({"c@d.example": ENOUGH})])
+def test_a_server_that_takes_few_messages_per_connection(admin, monkeypatch, refusal):
+    """Stalwart answers "452 4.4.5" to the 11th message of a connection: a new connection takes it, once. Other
+    servers may say so at another command."""
     opened: list = []
     limit = [0]
 
@@ -269,14 +276,17 @@ def test_a_server_that_takes_few_messages_per_connection(admin, monkeypatch):
 
         def send_message(self, msg):
             if opened[-1] == limit[0]:
-                raise smtplib.SMTPDataError(452, b"4.4.5 Maximum number of messages per session exceeded.")
+                raise refusal
             opened[-1] += 1
             super().send_message(msg)
 
     club(admin)
     setup_mail(admin)
     monkeypatch.setattr(outbox, "smtp_connect", Limited)
-    for limit[0], counts, connections in ((2, {"sent": 3}, [2, 1]), (0, {"failed": 1, "pending": 2}, [0])):
+    # on a fresh connection it is no question of the connection: only this recipient, or trouble for everyone
+    stuck = ({"failed": 3}, [0]) if isinstance(refusal, smtplib.SMTPRecipientsRefused) else \
+        ({"failed": 1, "pending": 2}, [0])
+    for limit[0], (counts, connections) in ((2, ({"sent": 3}, [2, 1])), (0, stuck)):
         opened.clear()
         sent = admin.post("/api/v1/messages", json=compose("club", route="email")).json()
         assert worker.wait(10)

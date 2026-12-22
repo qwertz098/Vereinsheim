@@ -26,7 +26,10 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Containers:** `compose.yaml` runs everything; built image `${REGISTRY:-local}/vereinsheim-app:${TAG:-latest}`
   (API and web app in one), plus Caddy. `start.bat` starts locally, `deploy.bat <host> <port>` pushes to the
   registry, `deploy-verknuepfung.bat` makes the desktop shortcut. SQLite in the volume `data` (no database
-  container).
+  container). `compose.mail.yaml` adds the mail server, `compose.demo.yaml` is the public demo. Caddy has the fixed
+  address `.2` in the network `edge` (the app believes forwarded addresses only from there; Docker gives out addresses
+  from `ip_range` only) and calls the app `app-edge`, never `app`. Updates always with `up -d --force-recreate`. All of
+  this is checked by `tests/test_stacks.py`.
 - **Architecture:** every feature is a command in the registry (`backend/app/commands.py`, `@command`); the HTTP API
   is generated from it (`app/api.py`, OpenAPI at `/api/openapi.json`, shown in the app under Settings › API
   reference); the web app only calls these routes. Commands that

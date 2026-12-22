@@ -60,6 +60,7 @@ class MailConfig(BaseModel):
     hostname: str = ""  # as typed; VH_MAIL_HOST wins when set
     api_user: str = ""  # Vereinsheim's own account on the mail server (made by mail_connect); "" = recovery admin
     api_secret_enc: str = ""
+    api_rights: str = ""  # fingerprint of the rights that account was given (rights_current)
     outgoing: Literal["relay", "direct"] = "relay"
     relay_host: str = ""
     relay_port: int = 587
@@ -204,16 +205,32 @@ def credentials(cfg: MailConfig) -> tuple[str, str, bool]:
 
 
 def client_for(cfg: MailConfig, timeout: float = 20.0) -> stalwart.Client:
-    user, secret, _ = credentials(cfg)
-    return stalwart.Client(api_url(), user, secret, timeout)
+    user, secret, own = credentials(cfg)
+    return stalwart.Client(api_url(), user, secret, timeout, own)
 
 
 def recovery_client(cfg: MailConfig) -> stalwart.Client:
-    """The recovery administrator while .env still has it (only it may make roles, also when Vereinsheim's own
-    account needs new rights later), else whatever `client_for` uses."""
-    if os.environ.get("VH_MAIL_ADMIN_PASSWORD", ""):
-        cfg = cfg.model_copy(update={"api_user": "", "api_secret_enc": ""})
-    return client_for(cfg)
+    """The recovery administrator from .env: only it may make roles, also when Vereinsheim's own account needs new
+    rights later. The errors name this access, because the own account may work well."""
+    if cfg.api_user and not os.environ.get("VH_MAIL_ADMIN_PASSWORD", ""):
+        raise CommandError("mail_recovery_refused", 409)
+    client = client_for(cfg.model_copy(update={"api_user": "", "api_secret_enc": ""}))
+    try:
+        client.all("Domain")
+    except stalwart.MailServerError as exc:
+        if exc.code == "mail_unauthorized":
+            raise CommandError("mail_recovery_refused", 502) from None
+        raise
+    return client
+
+
+def rights_fingerprint() -> str:
+    return mailrules.fingerprint(stalwart.API_PERMISSIONS)
+
+
+def rights_current(cfg: MailConfig) -> bool:
+    """False when Vereinsheim's own account was made by a version that needed other rights."""
+    return not cfg.api_user or cfg.api_rights == rights_fingerprint()
 
 
 def ready(cfg: MailConfig) -> tuple[str, str]:
@@ -480,6 +497,8 @@ def _sync(actor: str, on_total: Callable[[int], None] | None,
         entry.error, entry.error_detail = exc.code, exc.detail
     except CommandError as exc:
         entry.error, entry.error_detail = exc.code, " ".join(str(a) for a in exc.args_)
+    if entry.failed and not rights_current(snap.cfg):
+        entry.error = "mail_rights_old"
     entry.ok = not entry.failed and not entry.error
 
     def record(s: Session) -> None:

@@ -97,6 +97,14 @@ eigenen Ordner, einen eigenen Projektnamen (`docker compose -p vereinsheim-demo-
 Die Sprache der Oberfläche lässt sich in der Demo wie überall umschalten; die Daten des Vereins bleiben in der
 Sprache, in der er angelegt wurde.
 
+**Die Demo aktualisieren:** die neuesten Dateien holen (`git pull`), dann
+
+```sh
+docker compose --env-file .env.demo -f compose.demo.yaml up -d --build --force-recreate
+```
+
+`--force-recreate` braucht es für eine geänderte Caddyfile oder ein geändertes Netz ([Aktualisieren](updates.md)).
+
 ## Zurücksetzen
 
 Ein Reset baut einen frischen Demo-Verein in einer neuen Datenbankdatei neben der laufenden (nichts davon erreicht die

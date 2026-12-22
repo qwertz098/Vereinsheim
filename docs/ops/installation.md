@@ -25,7 +25,7 @@ Every later start of `start.bat` fetches the newest state and rebuilds. `docker 
       and keep a copy outside the server ([why](data.md#the-data-key)).
     - `VH_SITE` (the domain), `VH_PUBLIC_URL` (`https://` and the domain), `VH_PUBLIC_BIND=0.0.0.0`, `VH_HSTS=on`.
     - `VH_ADMIN_BIND` (the server's WireGuard or LAN address), `VH_ADMIN_URL` (how people type the administration's address).
-3. `docker compose up -d --build` (or, with published images or images from your registry, `docker compose pull && docker compose up -d`).
+3. `docker compose up -d --build` (or, with published images or images from your registry, `docker compose pull && docker compose up -d --force-recreate`).
 4. Open the administration at `https://<VH_SITE>:8443/admin` from the VPN or LAN and create the first administrator. For set-ups by script, `VH_ADMIN_LOGIN` and `VH_ADMIN_PASSWORD` create it at the first start instead; remove the password from `.env` afterwards (the log warns while it is there).
 
 `docker compose ps` shows both containers as *healthy* once they run; `docker compose logs app` shows what the app says.

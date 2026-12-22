@@ -79,9 +79,12 @@ Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md`
 
 ## Noch nie getestet
 
-- Die drei Stacks und der echte Mailserver liefen am 2026-12-22 (Entscheidungen, `tests/test_stacks.py`). Offen bleibt,
-  was das Internet braucht: Zertifikate von Let's Encrypt (Caddy und Stalwart per HTTP-01), Zustellung an fremde Server,
-  das Relay eines echten Anbieters, DNS-Prüfungen, die arm64-Images, Docker Desktop unter Windows.
+- Die drei Stacks (Caddy 2, Stalwart 1.3.2) liefen am 2026-12-22 mit echten Containern, auch das Update einer
+  Installation des älteren Stands und alle Browser-Tests gegen den Container durch Caddy (Entscheidungen,
+  `tests/test_stacks.py`). Offen bleibt, was das Internet oder andere Rechner braucht: Zertifikate von Let's Encrypt (Caddy
+  und Stalwart per HTTP-01), Zustellung an fremde Server, das Relay eines echten Anbieters (gegen einen nachgebauten auf
+  Port 465 geprüft; STARTTLS auf 587 nicht), DNS-Prüfungen, der Start der arm64-Images, `start.bat` und Docker Desktop
+  unter Windows, Stalwart, der mit einer Version vor 1.3.2 eingerichtet wurde.
 - SEPA-Dateien gegen die XSD geprüft, aber bei keiner Bank eingereicht. Die Schweizer QR-Rechnung hat kein Prüfwerkzeug von
   SIX gesehen.
 - Read the Docs und GitHub Pages.
