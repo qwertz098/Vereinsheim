@@ -639,7 +639,12 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
               "board checks and deletes their data by hand, it is not deleted automatically."),
            _l(lang, "Nachweise über Einwilligungen bewahren wir auf, solange die Einwilligung gilt und wir sie "
                     "nachweisen müssen.",
-              "Records of consents are kept as long as the consent applies and we must be able to prove it.")]
+              "Records of consents are kept as long as the consent applies and we must be able to prove it."),
+           _l(lang, "Wer Aufgaben als Übungsleitung oder im Vorstand übernimmt oder abgibt, steht in einer Liste der "
+                    "Schritte dafür; sie wird ein Jahr nach dem Abschluss gelöscht, spätestens zwei Jahre nach der "
+                    "letzten Änderung.",
+              "Whoever takes on or hands over tasks as a coach or on the board is named in a list of the steps for it; "
+              "it is deleted a year after it is finished, at the latest two years after its last change.")]
     on = f.modules
     books = [_l(lang, de, en) for key, de, en in (("fees", "Beitragsläufe und Zahlungen", "fee runs and payments"),
                                                   ("coachpay", "Übungsleiter-Abrechnungen", "coach payments"))
