@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { loadMe, type Me, me, ROLES, type Role } from "../../session";
 
 const { t, d } = useI18n();
@@ -88,25 +88,27 @@ onMounted(() => run(load));
             <td :data-label="t('settings.admins.email')">{{ u.email }}</td>
             <td :data-label="t('roles.title')">{{ roleNames(u.roles) }}</td>
             <td :data-label="t('settings.admins.since')" class="num">{{ d(new Date(u.created_at), "date") }}</td>
-            <td class="row-actions">
-              <template v-if="u.id === me?.id">
-                <button type="button" @click="startEdit(u)">{{ t("roles.editOwn") }}</button>
-                <RouterLink :to="{ name: 'settings', params: { tab: 'account' } }">{{ t("settings.tabs.account") }}</RouterLink>
-              </template>
-              <template v-else>
-                <button type="button" @click="startEdit(u)">{{ t("common.edit") }}</button>
-                <button type="button" @click="toggle(u)">
-                  {{ u.disabled ? t("settings.admins.enable") : t("settings.admins.disable") }}
-                </button>
-                <DeleteButton :label="t('common.delete')" :question="t('settings.admins.confirmDelete', [u.login])" :busy="busy" @confirm="remove(u)" />
-              </template>
+            <td>
+              <div class="row-actions">
+                <template v-if="u.id === me?.id">
+                  <button type="button" @click="startEdit(u)">{{ t("roles.editOwn") }}</button>
+                  <RouterLink class="button" :to="{ name: 'settings', params: { tab: 'account' } }">{{ t("settings.tabs.account") }}</RouterLink>
+                </template>
+                <template v-else>
+                  <button type="button" @click="startEdit(u)">{{ t("common.edit") }}</button>
+                  <button type="button" @click="toggle(u)">
+                    {{ u.disabled ? t("settings.admins.enable") : t("settings.admins.disable") }}
+                  </button>
+                  <DeleteButton :label="t('common.delete')" :question="t('settings.admins.confirmDelete', [u.login])" :busy="busy" @confirm="remove(u)" />
+                </template>
+              </div>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <form v-if="editing" class="card stack" @submit.prevent="saveEdit">
+    <form v-if="editing" v-reveal="editing.id" class="card stack" @submit.prevent="saveEdit">
       <h2>{{ t("settings.admins.editTitle", [editing.login]) }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("settings.admins.name") }}</span><input v-model="edit.name" maxlength="200" /></label>
@@ -173,11 +175,5 @@ onMounted(() => run(load));
 .roles legend {
   font-weight: 600;
   margin-bottom: 4px;
-}
-.row-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 </style>

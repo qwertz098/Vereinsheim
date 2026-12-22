@@ -112,13 +112,14 @@ async function submit(): Promise<void> {
 }
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 .head h1 {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
+  max-width: calc(100% - 48px);
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word; /* the language goes below before the name breaks */
 }
 </style>

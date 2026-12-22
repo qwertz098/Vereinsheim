@@ -8,7 +8,7 @@ import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { fromMinor, money } from "../../money";
 import type { MemberHit } from "../../types";
@@ -160,7 +160,7 @@ onMounted(load);
       </div>
       <p v-if="sent" class="note">{{ t("facilities.remindSent", [sent.emails, sent.without_email]) }}</p>
     </section>
-    <form v-if="back" class="card stack" @submit.prevent="doReturn">
+    <form v-if="back" v-reveal="back.lending.id" class="card stack" @submit.prevent="doReturn">
       <h2>{{ t("facilities.takeBackTitle", [back.lending.item_name, back.lending.borrower]) }}</h2>
       <label v-if="back.lending.quantity > 1" class="field"><span>{{ t("facilities.missing") }}</span><input v-model.number="back.missing" type="number" min="0" :max="back.lending.quantity" /></label>
       <label v-else class="check"><input v-model="back.missing" type="checkbox" :true-value="1" :false-value="0" /> {{ t("facilities.notGivenBack") }}</label>
@@ -189,7 +189,7 @@ onMounted(load);
       <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'inventory', format: 'csv', category, retired }" :label="t('facilities.asCsv')" @error="error = $event" />
       <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'inventory', format: 'pdf', category, retired }" :label="t('facilities.asPdf')" @error="error = $event" />
     </div>
-    <form v-if="form" class="card stack" @submit.prevent="saveItem">
+    <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="saveItem">
       <h2>{{ form.stock ? t("facilities.stockItem") : t("facilities.singleItem") }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("facilities.itemName") }}</span><input v-model="form.name" required maxlength="200" /></label>
@@ -231,7 +231,7 @@ onMounted(load);
         <DeleteButton v-if="form.id" :label="t('facilities.deleteItem')" :question="t('facilities.confirmDeleteItem')" :busy="busy" @confirm="removeItem(form.id)" />
       </div>
     </form>
-    <form v-if="lend" class="card stack" @submit.prevent="doLend">
+    <form v-if="lend" v-reveal="lend.item.id" class="card stack" @submit.prevent="doLend">
       <h2>{{ t("facilities.lendTitle", [lend.item.name]) }}</h2>
       <p v-if="lend.member" class="row">
         <span class="grow">{{ lend.member.first_name }} {{ lend.member.last_name }}</span>
@@ -296,20 +296,22 @@ onMounted(load);
       <div v-else class="actions"><button type="button" @click="note = { kind: 'damage', quantity: 1, text: '' }">{{ t("facilities.addNote") }}</button></div>
     </section>
     <p v-if="!shown.length" class="muted">{{ t("facilities.noItems") }}</p>
-    <div v-for="i in shown" :key="i.id" class="row item" :class="{ gone: i.condition === 'lost' || i.condition === 'retired' }">
-      <span class="grow">
-        <strong>{{ i.name }}</strong> <span class="muted">{{ i.number }}</span>
-        <span v-if="i.overdue" class="warn"> · {{ t("facilities.overdueN", [i.overdue]) }}</span>
-        <br />
-        <small class="muted">
-          {{ [i.category, i.facility_name, i.location, i.department_name].filter(Boolean).join(" · ") }}
-          · {{ t(`facilities.conditions.${i.condition}`) }} · {{ t("facilities.availableOf", [i.available, i.quantity]) }}<template v-if="i.value !== null"> · {{ amount(i.value) }}</template>
-        </small>
-      </span>
-      <button type="button" :disabled="!i.available" @click="lend = { item: i, quantity: 1, member: null, group_id: null, due_on: '', note: '' }">{{ t("facilities.lend") }}</button>
-      <button type="button" @click="openItem(i.id)">{{ t("facilities.details") }}</button>
-      <button type="button" @click="editItem(i)">{{ t("common.edit") }}</button>
-    </div>
+    <section v-if="shown.length" class="card rows">
+      <div v-for="i in shown" :key="i.id" class="row item" :class="{ gone: i.condition === 'lost' || i.condition === 'retired' }">
+        <span class="grow">
+          <strong>{{ i.name }}</strong> <span class="muted">{{ i.number }}</span>
+          <span v-if="i.overdue" class="warn"> · {{ t("facilities.overdueN", [i.overdue]) }}</span>
+          <br />
+          <small class="muted">
+            {{ [i.category, i.facility_name, i.location, i.department_name].filter(Boolean).join(" · ") }}
+            · {{ t(`facilities.conditions.${i.condition}`) }} · {{ t("facilities.availableOf", [i.available, i.quantity]) }}<template v-if="i.value !== null"> · {{ amount(i.value) }}</template>
+          </small>
+        </span>
+        <button type="button" :disabled="!i.available" @click="lend = { item: i, quantity: 1, member: null, group_id: null, due_on: '', note: '' }">{{ t("facilities.lend") }}</button>
+        <button type="button" @click="openItem(i.id)">{{ t("facilities.details") }}</button>
+        <button type="button" @click="editItem(i)">{{ t("common.edit") }}</button>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -342,10 +344,18 @@ onMounted(load);
 .row.gone {
   opacity: 0.6;
 }
+.rows .row:last-child {
+  border-bottom: 0;
+}
 .grow {
   flex: 1;
   min-width: 200px;
   overflow-wrap: anywhere;
+}
+@media (max-width: 719px) {
+  .grow {
+    flex-basis: 100%; /* the buttons together below the text */
+  }
 }
 .warn {
   color: var(--warn);

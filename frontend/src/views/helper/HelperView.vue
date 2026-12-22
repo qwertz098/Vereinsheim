@@ -256,6 +256,15 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
   gap: 8px;
   align-items: center;
 }
+@media (max-width: 479px) {
+  .slots li {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .slot-text {
+    flex: none;
+  }
+}
 .pill {
   padding: 1px 8px;
   border-radius: 999px;

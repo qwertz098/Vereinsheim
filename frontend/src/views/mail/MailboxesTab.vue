@@ -9,7 +9,7 @@ import CopyLink from "../../components/CopyLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import type { MemberHit } from "../../types";
 import { type Boxes, copy, type Mailbox, slug } from "./types";
 
@@ -131,7 +131,7 @@ const server = (b: Mailbox) => t(`mail.mailboxes.server.${b.on_server}`);
     </form>
   </section>
 
-  <form v-if="deleting" class="card stack danger-zone" @submit.prevent="remove">
+  <form v-if="deleting" v-reveal="deleting" class="card stack danger-zone" @submit.prevent="remove">
     <p>{{ t("mail.mailboxes.confirmDelete", [deleting.address]) }}</p>
     <label class="field">
       <span>{{ t("mail.address") }}</span>
@@ -143,42 +143,46 @@ const server = (b: Mailbox) => t(`mail.mailboxes.server.${b.on_server}`);
     </div>
   </form>
 
-  <table v-if="boxes?.items.length" class="list">
-    <thead>
-      <tr>
-        <th>{{ t("mail.address") }}</th>
-        <th>{{ t("mail.mailboxes.member") }}</th>
-        <th>{{ t("mail.mailboxes.size") }}</th>
-        <th>{{ t("mail.mailboxes.state") }}</th>
-        <th />
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="b in boxes.items" :key="b.member_id">
-        <td :data-label="t('mail.address')">
-          <strong>{{ b.address }}</strong>
-          <div v-if="b.created_at" class="muted small">{{ t("mail.mailboxes.since", [d(new Date(b.created_at), "date")]) }}</div>
-        </td>
-        <td :data-label="t('mail.mailboxes.member')">
-          <RouterLink v-if="b.member_status !== 'deleted'" :to="{ name: 'member', params: { id: b.member_id } }">{{ b.member_name }}</RouterLink>
-          <span v-if="b.member_status !== 'current'" class="bad"> {{ t(`mail.mailboxes.status.${b.member_status}`) }}</span>
-        </td>
-        <td :data-label="t('mail.mailboxes.size')" class="num">{{ b.quota_mb ? `${b.quota_mb} MB` : "–" }}</td>
-        <td :data-label="t('mail.mailboxes.state')">
-          <span :class="{ bad: b.locked_effective }">{{ b.locked_effective ? t("mail.mailboxes.locked") : t("mail.mailboxes.open") }}</span>
-          <div class="muted small">{{ t("mail.mailboxes.onServer", [server(b)]) }}</div>
-          <div v-if="b.locked_effective && !b.locked" class="muted small">{{ t("mail.mailboxes.lockedLeft") }}</div>
-        </td>
-        <td class="row-actions">
-          <button v-if="b.locked" type="button" @click="setLocked(b, false)">{{ t("mail.mailboxes.unlock") }}</button>
-          <button v-else-if="!b.locked_effective" type="button" @click="setLocked(b, true)">{{ t("mail.mailboxes.lock") }}</button>
-          <button type="button" @click="makeLink(b)">{{ t("mail.mailboxes.link") }}</button>
-          <DeleteButton :label="t('mail.mailboxes.newPassword')" :question="t('mail.mailboxes.confirmPassword', [b.address])" tone="" :busy="busy" @confirm="newPassword(b)" />
-          <button type="button" class="danger" @click="deleting = { address: b.address, typed: '', member_id: b.member_id }">{{ t("common.delete") }}</button>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+  <div v-if="boxes?.items.length" class="card">
+    <table class="list">
+      <thead>
+        <tr>
+          <th>{{ t("mail.address") }}</th>
+          <th>{{ t("mail.mailboxes.member") }}</th>
+          <th>{{ t("mail.mailboxes.size") }}</th>
+          <th>{{ t("mail.mailboxes.state") }}</th>
+          <th />
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="b in boxes.items" :key="b.member_id">
+          <td :data-label="t('mail.address')">
+            <strong>{{ b.address }}</strong>
+            <div v-if="b.created_at" class="muted small">{{ t("mail.mailboxes.since", [d(new Date(b.created_at), "date")]) }}</div>
+          </td>
+          <td :data-label="t('mail.mailboxes.member')">
+            <RouterLink v-if="b.member_status !== 'deleted'" :to="{ name: 'member', params: { id: b.member_id } }">{{ b.member_name }}</RouterLink>
+            <span v-if="b.member_status !== 'current'" class="bad"> {{ t(`mail.mailboxes.status.${b.member_status}`) }}</span>
+          </td>
+          <td :data-label="t('mail.mailboxes.size')" class="num">{{ b.quota_mb ? `${b.quota_mb} MB` : "–" }}</td>
+          <td :data-label="t('mail.mailboxes.state')">
+            <span :class="{ bad: b.locked_effective }">{{ b.locked_effective ? t("mail.mailboxes.locked") : t("mail.mailboxes.open") }}</span>
+            <div class="muted small">{{ t("mail.mailboxes.onServer", [server(b)]) }}</div>
+            <div v-if="b.locked_effective && !b.locked" class="muted small">{{ t("mail.mailboxes.lockedLeft") }}</div>
+          </td>
+          <td>
+            <div class="row-actions">
+              <button v-if="b.locked" type="button" @click="setLocked(b, false)">{{ t("mail.mailboxes.unlock") }}</button>
+              <button v-else-if="!b.locked_effective" type="button" @click="setLocked(b, true)">{{ t("mail.mailboxes.lock") }}</button>
+              <button type="button" @click="makeLink(b)">{{ t("mail.mailboxes.link") }}</button>
+              <DeleteButton :label="t('mail.mailboxes.newPassword')" :question="t('mail.mailboxes.confirmPassword', [b.address])" tone="" :busy="busy" @confirm="newPassword(b)" />
+              <button type="button" class="danger" @click="deleting = { address: b.address, typed: '', member_id: b.member_id }">{{ t("common.delete") }}</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
   <p v-else-if="boxes" class="muted">{{ t("mail.mailboxes.none") }}</p>
 
   <section v-if="boxes?.orphans.length" class="card stack orphans">
@@ -205,7 +209,7 @@ form.card {
 }
 .phone dl {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 4px 16px;
   margin: 8px 0;
 }
@@ -214,6 +218,7 @@ form.card {
 }
 .phone dd {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 .danger-zone {
   border-color: var(--danger);
@@ -223,12 +228,6 @@ form.card {
 }
 .small {
   font-size: 0.85rem;
-}
-.row-actions {
-  text-align: right;
-}
-.row-actions button {
-  margin: 2px 0 2px 6px;
 }
 .orphans li {
   display: flex;

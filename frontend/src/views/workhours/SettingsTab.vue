@@ -96,9 +96,6 @@ const save = () =>
 label.check {
   display: flex;
 }
-.narrow {
-  max-width: 260px;
-}
 .small {
   font-size: 0.88rem;
 }

@@ -6,6 +6,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ErrorNote from "../../components/ErrorNote.vue";
+import WbIcon from "../../components/WbIcon.vue";
 import { useLatest } from "../../composables";
 import { categoryLabel, phaseLabel } from "./labels";
 import { insertPart, movePart, neighbour, setPhase } from "./parts";
@@ -65,9 +66,9 @@ function remove(index: number): void {
             <input :value="item.note" maxlength="1000" :disabled="disabled" @input="change(n, { note: ($event.target as HTMLInputElement).value })" />
           </label>
           <div v-if="!disabled" class="tools">
-            <button type="button" :aria-label="t('training.up', [item.title])" :disabled="neighbour(items, n, -1) < 0" @click="put(movePart(items, n, -1))">↑</button>
-            <button type="button" :aria-label="t('training.down', [item.title])" :disabled="neighbour(items, n, 1) < 0" @click="put(movePart(items, n, 1))">↓</button>
-            <button type="button" class="danger" :aria-label="t('training.removePart', [item.title])" @click="remove(n)">✕</button>
+            <button type="button" :aria-label="t('training.up', [item.title])" :disabled="neighbour(items, n, -1) < 0" @click="put(movePart(items, n, -1))"><WbIcon name="chevLeft" class="turn" /></button>
+            <button type="button" :aria-label="t('training.down', [item.title])" :disabled="neighbour(items, n, 1) < 0" @click="put(movePart(items, n, 1))"><WbIcon name="chevRight" class="turn" /></button>
+            <button type="button" class="danger" :aria-label="t('training.removePart', [item.title])" @click="remove(n)"><WbIcon name="close" /></button>
           </div>
         </div>
       </li>

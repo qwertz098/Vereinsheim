@@ -39,12 +39,12 @@ const save = () =>
         <label class="field">
           <span>{{ t("training.categoriesLabel") }}</span>
           <textarea v-model="categories" rows="7" />
-          <small class="muted">{{ s.categories.map((k) => categoryLabel(t, k)).join(", ") }}</small>
+          <small class="muted">{{ t("common.shownAs", [s.categories.map((k) => categoryLabel(t, k)).join(", ")]) }}</small>
         </label>
         <label class="field">
           <span>{{ t("training.phasesLabel") }}</span>
           <textarea v-model="phases" rows="7" />
-          <small class="muted">{{ s.phases.map((k) => phaseLabel(t, k)).join(", ") }}</small>
+          <small class="muted">{{ t("common.shownAs", [s.phases.map((k) => phaseLabel(t, k)).join(", ")]) }}</small>
         </label>
       </div>
       <p class="muted small">{{ t("training.listsHint") }}</p>

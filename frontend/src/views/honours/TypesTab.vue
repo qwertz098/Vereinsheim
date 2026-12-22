@@ -103,10 +103,4 @@ label.check {
 .small {
   font-size: 0.88rem;
 }
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-}
 </style>

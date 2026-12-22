@@ -77,18 +77,15 @@ const decide = (to: "confirmed" | "rejected" | "open", ids = chosen.value) =>
 </template>
 
 <style scoped>
-.narrow {
-  max-width: 260px;
-}
 .small {
   font-size: 0.88rem;
 }
 .cards {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin-bottom: 0;
   display: grid;
-  gap: 8px;
+  gap: 12px;
 }
 .row {
   display: flex;

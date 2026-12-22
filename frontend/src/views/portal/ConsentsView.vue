@@ -7,7 +7,7 @@ import { api } from "../../api";
 import ConfirmBox from "../../components/ConfirmBox.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay } from "../../dates";
 import { LOCALES } from "../../i18n";
 import { can } from "../../session";
@@ -171,7 +171,7 @@ onMounted(() => run(load));
           </li>
         </ul>
       </div>
-      <div v-if="versions" class="stack versions">
+      <div v-if="versions" v-reveal="versions" class="stack versions">
         <div class="actions">
           <h3>{{ titles.get(versions.topic) }}: {{ t("consents.versions") }}</h3>
           <button type="button" @click="versions = null">{{ t("common.close") }}</button>
@@ -183,7 +183,7 @@ onMounted(() => run(load));
           <div v-for="(w, lang) in v.content" :key="lang" class="body"><strong>{{ w.title }}</strong> ({{ lang }})<br />{{ w.body }}</div>
         </details>
       </div>
-      <form v-if="editing" class="stack" @submit.prevent="asking = true">
+      <form v-if="editing" v-reveal="editing" class="stack" @submit.prevent="asking = true">
         <label class="check"><input v-model="editing.required" type="checkbox" /> {{ t("consents.requiredHint") }}</label>
         <label v-if="!editing.fresh" class="check"><input v-model="editing.editorial" type="checkbox" /> {{ t("consents.editorialHint") }}</label>
         <div v-for="(w, lang) in editing.content" :key="lang" class="stack">
@@ -207,7 +207,7 @@ onMounted(() => run(load));
           <tbody>
             <tr v-for="m in overview.missing" :key="m.member_id">
               <td><input type="checkbox" :checked="chosen.has(m.member_id)" :aria-label="`${m.first_name} ${m.last_name}`" @change="chosen.has(m.member_id) ? chosen.delete(m.member_id) : chosen.add(m.member_id)" /></td>
-              <td><RouterLink :to="{ name: 'member', params: { id: m.member_id } }">{{ m.last_name }}, {{ m.first_name }}</RouterLink></td>
+              <td class="name"><RouterLink :to="{ name: 'member', params: { id: m.member_id } }">{{ m.last_name }}, {{ m.first_name }}</RouterLink></td>
               <td>
                 <span v-if="m.topics.length">{{ t("consents.open") }}: {{ named(m.topics) }}</span>
                 <span v-if="m.declined.length" class="muted"> {{ t("consents.declined") }}: {{ named(m.declined) }}</span>
@@ -251,6 +251,24 @@ onMounted(() => run(load));
 }
 .grow {
   flex: 1;
+}
+.name {
+  white-space: nowrap;
+}
+@media (max-width: 719px) {
+  /* the title and its version on lines of their own, the buttons together below */
+  .texts li {
+    gap: 4px 8px;
+  }
+  .texts li > :is(strong, .grow) {
+    flex: 1 1 100%;
+  }
+  .texts li > :is(button, .button) {
+    padding: 0 10px;
+  }
+  .name {
+    white-space: normal;
+  }
 }
 .versions h3 {
   margin: 0;

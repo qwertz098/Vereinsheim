@@ -8,7 +8,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { look } from "../../theme";
 import { formatDay, todayIso } from "../../dates";
 import { money as shownMoney, toMinor } from "../../money";
@@ -208,7 +208,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
     <p v-if="loaded && !boxes.length" class="note">{{ t("pettycash.book.noBoxes") }}</p>
 
     <section v-if="current" class="card head">
-      <label v-if="boxes.length > 1" class="field">
+      <label v-if="boxes.length > 1" class="field narrow">
         <span>{{ t("pettycash.box") }}</span>
         <select :value="boxId" @change="chooseBox(Number(($event.target as HTMLSelectElement).value))">
           <option v-for="b in boxes" :key="b.id" :value="b.id">{{ b.name }}</option>
@@ -266,13 +266,13 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
       </div>
     </form>
 
-    <div v-if="current && !current.closed_on" class="actions more">
+    <div v-if="current && !current.closed_on" class="actions">
       <button type="button" :aria-expanded="panel === 'transfer'" :disabled="!otherBoxes.length" @click="open('transfer')">{{ t("pettycash.book.transfer") }}</button>
       <button type="button" :aria-expanded="panel === 'bank'" @click="open('bank')">{{ t("pettycash.book.bank") }}</button>
       <button type="button" :aria-expanded="panel === 'count'" @click="open('count')">{{ t("pettycash.book.count") }}</button>
     </div>
 
-    <form v-if="panel === 'transfer'" class="card stack" @submit.prevent="transfer">
+    <form v-if="panel === 'transfer'" v-reveal class="card stack" @submit.prevent="transfer">
       <h2>{{ t("pettycash.book.transfer") }}</h2>
       <div class="fields">
         <label class="field">
@@ -288,7 +288,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
       <div class="actions"><button type="submit" class="primary" :disabled="busy || !toMinor(move.amount)">{{ t("pettycash.book.transferDo") }}</button></div>
     </form>
 
-    <form v-if="panel === 'bank'" class="card stack" @submit.prevent="bank">
+    <form v-if="panel === 'bank'" v-reveal class="card stack" @submit.prevent="bank">
       <h2>{{ t("pettycash.book.bank") }}</h2>
       <div class="switch" role="group" :aria-label="t('pettycash.book.bank')">
         <button type="button" :class="{ on: move.bankDirection === 'out' }" :aria-pressed="move.bankDirection === 'out'" @click="move.bankDirection = 'out'">{{ t("pettycash.book.toBank") }}</button>
@@ -302,7 +302,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
       <div class="actions"><button type="submit" class="primary" :disabled="busy || !toMinor(move.amount)">{{ t("pettycash.book.bankDo") }}</button></div>
     </form>
 
-    <form v-if="panel === 'count'" class="card stack" @submit.prevent="countCash">
+    <form v-if="panel === 'count'" v-reveal class="card stack" @submit.prevent="countCash">
       <h2>{{ t("pettycash.book.count") }}</h2>
       <p class="muted">{{ t("pettycash.book.countHint") }}</p>
       <div class="fields">
@@ -456,11 +456,12 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
 }
 .switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
 }
 .switch button {
   border-radius: 0;
+  white-space: normal;
 }
 .switch button:first-child {
   border-radius: var(--radius) 0 0 var(--radius);
@@ -488,22 +489,19 @@ button.link {
   color: var(--accent-text);
   text-decoration: underline;
 }
-.more {
-  margin-top: 0;
-}
 .period {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
 }
 .period .field {
-  flex: 1 1 140px;
+  flex: 0 1 200px;
 }
 .sums {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 8px;
-  margin: 0;
+  margin: 12px 0 0;
 }
 .sums div {
   background: var(--panel2);
@@ -544,9 +542,7 @@ tr.reversed .entry-text {
   text-decoration-color: var(--muted);
 }
 .row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  justify-content: flex-start;
   margin-top: 4px;
 }
 .row-actions:empty {
@@ -557,10 +553,10 @@ tr.reversed .entry-text {
   padding: 0 10px;
   font-size: 0.85rem;
 }
-.inline-box {
-  background: var(--panel2);
-  border-radius: var(--radius);
-  padding: 10px;
+@media (pointer: coarse) {
+  .small-button {
+    min-height: 40px;
+  }
 }
 .counts h3 {
   font-size: 1rem;

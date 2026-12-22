@@ -7,7 +7,7 @@ import { useI18n } from "vue-i18n";
 import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { loadGroups, type GroupChoice } from "./groups";
 
@@ -94,7 +94,7 @@ onMounted(load);
   <div class="stack">
     <ErrorNote :error="error" />
     <p class="muted">{{ t("attendance.planIntro") }}</p>
-    <form v-if="form" class="card stack" @submit.prevent="saveSchedule">
+    <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="saveSchedule">
       <h2>{{ groupName(form.group_id) }}</h2>
       <div class="fields">
         <label class="field">

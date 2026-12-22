@@ -208,9 +208,6 @@ const exportFile = (format: string) => run(() => download("/workhours/export", {
   align-items: flex-end;
   justify-content: space-between;
 }
-.narrow {
-  max-width: 200px;
-}
 .sums {
   display: flex;
   flex-wrap: wrap;
@@ -238,11 +235,5 @@ const exportFile = (format: string) => run(() => download("/workhours/export", {
 }
 .small {
   font-size: 0.88rem;
-}
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
 }
 </style>

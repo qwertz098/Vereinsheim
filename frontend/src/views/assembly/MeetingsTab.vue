@@ -60,20 +60,22 @@ const when = (m: MeetingRow) => `${formatDay(m.day, locale.value)}${m.start_time
     <section v-for="[title, list] in [[t('assembly.coming'), coming], [t('assembly.past'), past]] as const" :key="title" class="stack">
       <h2>{{ title }}</h2>
       <p v-if="!list.length" class="muted">{{ t("assembly.noMeetings") }}</p>
-      <ul class="list">
-        <li v-for="m in list" :key="m.id">
-          <button type="button" class="row" @click="open(m.id)">
-            <strong>{{ m.title }}</strong>
-            <span class="muted">{{ [when(m), m.body_name, m.place].filter(Boolean).join(" · ") }}</span>
-            <span class="tags">
-              <span class="state" :class="m.status">{{ t(`assembly.status.${m.status}`) }}</span>
-              <span v-if="m.locked" class="state paid">{{ t("assembly.signed") }}</span>
-              <span v-if="m.late" class="state returned">{{ t("assembly.late") }}</span>
-              <span v-else-if="m.status === 'planned' && m.latest_invite_day" class="muted small">{{ t("assembly.inviteBy", [formatDay(m.latest_invite_day, locale)]) }}</span>
-            </span>
-          </button>
-        </li>
-      </ul>
+      <div v-if="list.length" class="card">
+        <ul class="list">
+          <li v-for="m in list" :key="m.id">
+            <button type="button" class="row" @click="open(m.id)">
+              <strong>{{ m.title }}</strong>
+              <span class="muted">{{ [when(m), m.body_name, m.place].filter(Boolean).join(" · ") }}</span>
+              <span class="tags">
+                <span class="state" :class="m.status">{{ t(`assembly.status.${m.status}`) }}</span>
+                <span v-if="m.locked" class="state paid">{{ t("assembly.signed") }}</span>
+                <span v-if="m.late" class="state returned">{{ t("assembly.late") }}</span>
+                <span v-else-if="m.status === 'planned' && m.latest_invite_day" class="muted small">{{ t("assembly.inviteBy", [formatDay(m.latest_invite_day, locale)]) }}</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
     </section>
   </div>
 </template>

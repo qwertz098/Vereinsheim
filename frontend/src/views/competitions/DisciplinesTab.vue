@@ -7,7 +7,7 @@ import { useI18n } from "vue-i18n";
 import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import type { Discipline, Measure } from "./types";
 import { MEASURES } from "./types";
 
@@ -54,7 +54,7 @@ async function remove(): Promise<void> {
     <ErrorNote :error="error" />
     <p class="muted">{{ t("competitions.disciplinesIntro") }}</p>
     <div v-if="!form" class="actions"><button type="button" class="primary" @click="form = fresh()">{{ t("competitions.addDiscipline") }}</button></div>
-    <form v-if="form" class="card stack" @submit.prevent="save">
+    <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="save">
       <div class="fields">
         <label class="field"><span>{{ t("competitions.name") }}</span><input v-model="form.name" required maxlength="200" /></label>
         <label class="field">
@@ -87,16 +87,18 @@ async function remove(): Promise<void> {
         <DeleteButton :key="form.id" v-if="form.id && !form.used" :label="t('competitions.deleteDiscipline')" :question="t('competitions.deleteDisciplineSure')" :busy="busy" @confirm="remove" />
       </div>
     </form>
-    <ul class="list">
-      <li v-for="d in items" :key="d.id">
-        <button type="button" class="row" @click="form = { ...d }">
-          <strong>{{ d.name }}</strong>
-          <span class="muted">
-            {{ [t(`competitions.measures.${d.measure}`), d.unit, d.measure === "place" ? "" : t(d.better === "lower" ? "competitions.lowerBetter" : "competitions.higherBetter"), d.team ? t("competitions.team") : "", d.active ? "" : t("competitions.inactive")].filter(Boolean).join(" · ") }}
-          </span>
-        </button>
-      </li>
-    </ul>
+    <div v-if="items.length" class="card">
+      <ul class="list">
+        <li v-for="d in items" :key="d.id">
+          <button type="button" class="row" @click="form = { ...d }">
+            <strong>{{ d.name }}</strong>
+            <span class="muted">
+              {{ [t(`competitions.measures.${d.measure}`), d.unit, d.measure === "place" ? "" : t(d.better === "lower" ? "competitions.lowerBetter" : "competitions.higherBetter"), d.team ? t("competitions.team") : "", d.active ? "" : t("competitions.inactive")].filter(Boolean).join(" · ") }}
+            </span>
+          </button>
+        </li>
+      </ul>
+    </div>
   </div>
 </template>
 

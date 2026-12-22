@@ -1326,6 +1326,18 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Found by the full run: a new key opened before the page had its settings started without the usual deposit | browser "halls: what is there can be changed …" (slow answer) |
 | Kristian, 2026-12-22: a new general assembly votes from 18 | `test_assembly::test_a_new_general_assembly_votes_from_18`, `review.test.ts` ("a new body") |
 
+### Layout and usability of every page (Fable, 2026-12-22)
+
+66 findings in the first look and 32 in the second, of three kinds; the tests cover the kinds, not single pages.
+
+| Finding | Test |
+|---|---|
+| Pages wider than the window, texts or fields over each other, the open tab scrolled out of sight (also after turning the phone), icons between two pixels | `frontend/e2e/layout.spec.ts` "every page and tab …" at 360, 768 and 1280 px; the pages come from the menu, new ones are covered by themselves |
+| A form opened from a long list appeared out of sight; one that is always there scrolled when the page opened | `frontend/e2e/layout.spec.ts` "a form opened from a long list …" |
+| 17 copies of the tab bar, table cells turned into flex boxes, characters instead of icons, boxes without a frame | `frontend/src/layout.test.ts` |
+| An icon moves by at most half a device pixel | `frontend/src/layout.test.ts` "icons on whole pixels" |
+| Six buttons per office at once in the assemblies | browser "assemblies: a cancelled meeting's letters, holders corrected …" (they come with *Edit*) |
+
 ### Desktop app (2026-12-22)
 
 | What | Test |

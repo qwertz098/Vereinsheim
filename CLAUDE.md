@@ -153,6 +153,11 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   (`.github/workflows/desktop.yml`). Rust licences: `scripts/check_crates.py`.
 - **Key rotation:** `app/keyrotation.py` finds encrypted values by the name `*_enc` (columns and stored settings): name
   new ones so.
+- **Layout:** the tabs of a page only through `frontend/src/components/SectionTabs.vue`; buttons of a table row in
+  `<div class="row-actions">` inside the cell; a form opened from a list gets `v-reveal="key"` (`composables.ts`; a key
+  that survives saving; `.edit` for a form that is always there); lists in a `.card`; shared rules in `styles.css`, not
+  copied into views. Icons only through `WbIcon` (`snap.ts` keeps them on whole pixels; the set is a copy from
+  Konventionen, new icons go there first). `e2e/layout.spec.ts` checks every page and tab of the menu at three widths.
 - **Asking first:** one way for every step that deletes or cannot be taken back: the question in the page with
   `frontend/src/components/DeleteButton.vue` (a button that asks; `tone` for steps that are not red) or `ConfirmBox.vue`
   (asked in the middle of a step, or with more in its slot). It says what is lost. No `confirm()`, `alert()`,

@@ -8,7 +8,7 @@ import { useI18n } from "vue-i18n";
 import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { KINDS, coachingMark, type QualType } from "./types";
 
 type Form = Omit<QualType, "id" | "used"> & { id?: number; used: number; validity: string; hours: string };
@@ -59,7 +59,7 @@ const defaults = () =>
       <button type="button" class="primary" @click="form = fresh()">{{ t("qualifications.addType") }}</button>
       <button type="button" :disabled="busy" @click="defaults">{{ t("qualifications.defaults") }}</button>
     </div>
-    <form v-if="form" class="card stack" @submit.prevent="save">
+    <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="save">
       <div class="fields">
         <label class="field"><span>{{ t("qualifications.typeName") }}</span><input v-model="form.name" required maxlength="200" /></label>
         <label class="field">
@@ -79,16 +79,18 @@ const defaults = () =>
         <DeleteButton v-if="form.id && !form.used" :label="t('qualifications.deleteType')" :question="t('qualifications.deleteTypeAsk')" :busy="busy" @confirm="remove" />
       </div>
     </form>
-    <ul class="list">
-      <li v-for="x in items" :key="x.id">
-        <button type="button" class="row" @click="open(x)">
-          <strong>{{ x.name }}</strong>
-          <span class="muted">
-            {{ [t(`qualifications.kinds.${x.kind}`), x.validity_years ? t("qualifications.years", x.validity_years) : t("qualifications.unlimitedShort"), x.renewal_hours ? t("qualifications.hoursShort", [x.renewal_hours]) : "", coachingMark(x) ? t(`qualifications.${coachingMark(x)}`) : "", x.active ? "" : t("qualifications.inactive")].filter(Boolean).join(" · ") }}
-          </span>
-        </button>
-      </li>
-    </ul>
+    <div v-if="items.length" class="card">
+      <ul class="list">
+        <li v-for="x in items" :key="x.id">
+          <button type="button" class="row" @click="open(x)">
+            <strong>{{ x.name }}</strong>
+            <span class="muted">
+              {{ [t(`qualifications.kinds.${x.kind}`), x.validity_years ? t("qualifications.years", x.validity_years) : t("qualifications.unlimitedShort"), x.renewal_hours ? t("qualifications.hoursShort", [x.renewal_hours]) : "", coachingMark(x) ? t(`qualifications.${coachingMark(x)}`) : "", x.active ? "" : t("qualifications.inactive")].filter(Boolean).join(" · ") }}
+            </span>
+          </button>
+        </li>
+      </ul>
+    </div>
   </div>
 </template>
 

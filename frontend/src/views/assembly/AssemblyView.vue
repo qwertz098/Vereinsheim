@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
 import { can } from "../../session";
+import SectionTabs from "../../components/SectionTabs.vue";
 import BodiesTab from "./BodiesTab.vue";
 import MeetingsTab from "./MeetingsTab.vue";
 import SettingsTab from "./SettingsTab.vue";
@@ -23,37 +24,6 @@ const tab = computed<Tab>(() => {
 
 <template>
   <h1>{{ t("nav.assembly") }}</h1>
-  <nav class="tabs" :aria-label="t('nav.assembly')">
-    <RouterLink
-      v-for="name in shown"
-      :key="name"
-      :to="{ name: 'assembly', params: { tab: name } }"
-      :aria-current="tab === name ? 'page' : undefined"
-      :class="{ active: tab === name }"
-    >
-      {{ t(`assembly.tabs.${name}`) }}
-    </RouterLink>
-  </nav>
+  <SectionTabs page="assembly" :tabs="shown" :active="tab" />
   <component :is="all[tab]" />
 </template>
-
-<style scoped>
-.tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 16px;
-  overflow-x: auto;
-}
-.tabs a {
-  padding: 8px 12px;
-  color: var(--muted);
-  text-decoration: none;
-  border-bottom: 2px solid transparent;
-  white-space: nowrap;
-}
-.tabs a.active {
-  color: var(--fg);
-  border-bottom-color: var(--accent);
-}
-</style>

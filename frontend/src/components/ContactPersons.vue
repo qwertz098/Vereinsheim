@@ -80,9 +80,22 @@ dd {
 .edit > :first-child {
   flex: 1;
 }
+/* the role stands above already */
+.edit :deep(label.field > span) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
 button.small {
   min-height: 28px;
   padding: 0 8px;
   font-size: 0.85rem;
+}
+@media (pointer: coarse) {
+  button.small {
+    min-height: 40px;
+  }
 }
 </style>

@@ -73,9 +73,16 @@ const remove = (c: Category) =>
       <h2>{{ t("pettycash.settings.categories") }}</h2>
       <p class="muted small">{{ t("pettycash.settings.categoriesHint") }}</p>
       <table class="list">
+        <thead>
+          <tr>
+            <th>{{ t("pettycash.settings.name") }}</th>
+            <th>{{ t("pettycash.settings.kind") }}</th>
+            <th />
+          </tr>
+        </thead>
         <tbody>
           <tr v-for="c in categories" :key="c.id" :class="{ muted: !c.active }">
-            <td>
+            <td :data-label="t('pettycash.settings.name')">
               <input :value="c.name" maxlength="200" :aria-label="t('pettycash.settings.name')" @change="update(c, { name: ($event.target as HTMLInputElement).value })" />
             </td>
             <td :data-label="t('pettycash.settings.kind')">
@@ -85,10 +92,12 @@ const remove = (c: Category) =>
                 <option value="both">{{ t("pettycash.settings.kinds.both") }}</option>
               </select>
             </td>
-            <td class="row-actions">
-              <label class="check"><input type="checkbox" :checked="c.active" @change="update(c, { active: ($event.target as HTMLInputElement).checked })" /> {{ t("pettycash.settings.active") }}</label>
-              <DeleteButton v-if="!c.used" :label="t('common.delete')" :question="t('pettycash.settings.deleteConfirm', [c.name])" :busy="busy" @confirm="remove(c)" />
-              <span v-else class="muted small">{{ t("pettycash.settings.used", c.used) }}</span>
+            <td>
+              <div class="row-actions">
+                <label class="check"><input type="checkbox" :checked="c.active" @change="update(c, { active: ($event.target as HTMLInputElement).checked })" /> {{ t("pettycash.settings.active") }}</label>
+                <DeleteButton v-if="!c.used" class="last" :label="t('common.delete')" :question="t('pettycash.settings.deleteConfirm', [c.name])" :busy="busy" @confirm="remove(c)" />
+                <span v-else class="muted small last">{{ t("pettycash.settings.used", c.used) }}</span>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -103,7 +112,7 @@ const remove = (c: Category) =>
             <option value="both">{{ t("pettycash.settings.kinds.both") }}</option>
           </select>
         </label>
-        <button type="submit" :disabled="busy || !fresh.name.trim()">{{ t("common.add") }}</button>
+        <button class="primary" type="submit" :disabled="busy || !fresh.name.trim()">{{ t("common.add") }}</button>
       </form>
     </section>
 
@@ -118,12 +127,14 @@ const remove = (c: Category) =>
 .small {
   font-size: 0.88rem;
 }
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  justify-content: flex-end;
+.last {
+  min-width: 7.5em;
+  text-align: right;
+}
+@media (max-width: 719px) {
+  .last {
+    text-align: left;
+  }
 }
 .add {
   align-items: end;

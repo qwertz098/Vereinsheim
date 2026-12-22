@@ -46,7 +46,7 @@ onMounted(() => load(0));
     </thead>
     <tbody>
       <tr v-for="m in items" :key="m.id">
-        <td class="num">
+        <td class="num when">
           <RouterLink :to="{ name: 'message', params: { id: m.id } }">{{ d(new Date(m.created_at), "datetime") }}</RouterLink>
         </td>
         <td :data-label="t('messages.subject')" class="wrap">{{ m.subject || "–" }}</td>
@@ -64,6 +64,9 @@ onMounted(() => load(0));
 </template>
 
 <style scoped>
+.when {
+  white-space: nowrap;
+}
 .wrap {
   overflow-wrap: anywhere;
 }

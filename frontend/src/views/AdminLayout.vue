@@ -127,6 +127,12 @@ async function logout(): Promise<void> {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* On a phone the name gives way, so that the menu's button stays beside it. */
+@media (max-width: 719px) {
+  .brand {
+    flex: 1 1 96px;
+  }
+}
 /* From 1100 px on one row with the menu in it (AdminMenu.vue): a long club name gives way, the help is its icon, and
    the account's name shows where there is room for it. */
 @media (min-width: 1100px) {

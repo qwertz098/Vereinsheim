@@ -157,9 +157,12 @@ async function loadTemplate(doc: Doc): Promise<void> {
 .ask {
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 8px 12px;
+  padding: 12px;
   margin: 0;
   min-width: 0;
+}
+.ask p {
+  padding-left: 24px;
 }
 .ask p,
 .versions {

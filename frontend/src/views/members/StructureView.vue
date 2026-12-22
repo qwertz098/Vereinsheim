@@ -174,9 +174,20 @@ onMounted(() => run(load));
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
+.group .title {
+  margin-bottom: 8px;
+}
 .add {
   display: flex;
   gap: 8px;
+}
+.add input {
+  max-width: 360px;
+}
+@media (max-width: 719px) {
+  .title > :is(h2, strong) {
+    flex: 1 1 100%;
+  }
 }
 section + section,
 form.card {

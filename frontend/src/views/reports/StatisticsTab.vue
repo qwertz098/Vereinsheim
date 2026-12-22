@@ -228,8 +228,7 @@ h2 {
   margin: 0 0 8px;
 }
 .scroll {
-  max-height: 260px;
-  overflow: auto;
+  overflow-x: auto;
   margin-top: 8px;
 }
 .years th[scope="row"] {
