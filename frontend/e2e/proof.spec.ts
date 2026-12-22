@@ -39,12 +39,25 @@ test("the confirmation of a membership: PDF, e-mail, and in the members' area", 
   await sign(admin);
   await admin.getByLabel("Name under the signature").fill("Vera Vorstand");
   await expectNoOverflow(admin, "signing on the phone");
-  await admin.screenshot({ path: "/tmp/sign.png" });
   await send.click();
   await expect(admin.getByText("The confirmation is now on its way to")).toBeVisible();
   await expect(send).toBeDisabled(); // not twice by a second click
   await expectNoOverflow(admin, "the member with the confirmation");
   await admin.setViewportSize(DESKTOP);
+  // a typed name is the name under it too; the pad is empty again at the next member
+  const other = await api<{ id: number }>("POST", "/members", { first_name: "Otto", last_name: `Andere${stamp}`, joined_on: "2020-01-01" });
+  await admin.getByRole("button", { name: "Without a signature" }).click();
+  await admin.getByRole("button", { name: "Sign here" }).click();
+  await admin.getByRole("button", { name: "Cannot draw? Type your name" }).click();
+  await admin.getByLabel("Name under the signature").fill("");
+  await admin.getByLabel("Your name, typed as signature").fill("Hans Zweiter");
+  await admin.locator(".proof-sign input[type=checkbox]").check();
+  await expect(admin.getByLabel("Name under the signature")).toHaveCount(0);
+  await fetchPdf(admin);
+  await admin.evaluate((id) => (window as unknown as { history: History }).history.pushState({}, "", `/admin/members/${id}`), other.id);
+  await admin.evaluate(() => window.dispatchEvent(new PopStateEvent("popstate", { state: {} })));
+  await expect(admin.getByRole("heading", { name: "Otto" })).toBeVisible();
+  await expect(admin.getByRole("button", { name: "Sign here" })).toBeVisible();
   // somebody whose membership has not begun has none to confirm
   const next = await api<{ id: number }>("POST", "/members", { first_name: "Nele", last_name: `Bald${stamp}`, joined_on: "2099-01-01" });
   await admin.goto(`/admin/members/${next.id}`);

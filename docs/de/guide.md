@@ -83,7 +83,7 @@ Für das Bonusprogramm der Krankenkasse, den Arbeitgeber oder einen anderen Vere
 - **Per E-Mail schicken:** dieselbe Bestätigung als Anhang, am Bildschirm unterschrieben oder mit dem Vermerk, dass sie ohne Unterschrift gilt, an das Mitglied, bei Minderjährigen an eine erziehungsberechtigte Person. Den Knopf gibt es mit dem Modul *Nachrichten*, eingerichtetem Mailserver und einer Adresse, für heutige Mitglieder. Den Text änderst du unter *Einstellungen › Texte*; unter *Gesendet* steht, wer eine bekommen hat.
 - **Mitglieder selbst:** im [Mitgliederbereich](#mitgliederbereich) unter *Meine Daten*, auch für ihre Kinder unter 18. Abschalten lässt es sich unter *Mitgliederbereich › Einstellungen*.
 
-Jede entsteht neu aus den heutigen Daten und wird nicht aufbewahrt, auch die Unterschrift nicht (bei einer E-Mail nur, bis sie verschickt ist); im Änderungsprotokoll steht, wer für wen eine erstellt hat.
+Jede entsteht neu aus den heutigen Daten und wird nicht aufbewahrt, auch die Unterschrift nicht: Für eine E-Mail wartet sie verschlüsselt, bis diese verschickt ist, höchstens einen Tag, danach ist neu zu unterschreiben; im Änderungsprotokoll steht, wer für wen eine erstellt hat.
 
 ### Das Archiv
 

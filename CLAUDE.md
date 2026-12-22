@@ -154,8 +154,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   received, accepted), `consents.py` (requests by hand and by the daily round `ask_about_new_texts`), `cancellation.py`.
   Register a kind with `automails.register` (its switch, builder, reason not to send); `send_left` sends at every start
   and night what a job left. Links are made when the e-mail goes out. What is written to somebody who is no member goes with the sign-up (`forget`).
-- **Confirmation of membership:** `app/membership_letter.py` (no module, no table: made anew each time, never stored):
-  PDF and e-mail on the member (right "members"), signed on screen if wanted (table `message_signature` until sent), `my_proof` in the members' area (setting `proof`).
+- **Confirmation of membership:** `app/membership_letter.py` (no module: made anew each time, never stored):
+  PDF and e-mail on the member (right "members"), signed on screen if wanted (table `message_signature` until sent, a day at most; `messages.RECIPIENT` tells a mail builder whose e-mail it makes), `my_proof` in the members' area (setting `proof`).
 - **Desktop app:** one computer, no Docker (`VH_LOCAL`, set only by the app itself). `desktop/` is the Tauri window
   (`src-tauri/src/main.rs` window, menu, links, downloads; `server.rs` the child process), `backend/app/desktop.py`
   the process it starts (JSON lines on stdout, ends when stdin closes), `local.py` who gets in (one-time ticket,

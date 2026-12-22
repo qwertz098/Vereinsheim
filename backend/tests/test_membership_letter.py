@@ -2,13 +2,14 @@
 make it, by e-mail to the member or a guardian, and fetched by members themselves for nobody but their own people."""
 
 import io
-from datetime import timedelta
+import zipfile
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from pypdf import PdfReader
 from sqlalchemy import select, update
 
-from app import db, messages, outbox, worker
+from app import backup, db, demoguard, messages, outbox, worker
 from app.dates import shown, today
 from app.models import AuditLog, Message, MessageRecipient, MessageSignature, StoredFile
 
@@ -44,6 +45,10 @@ def mail_on(a) -> None:
     ok(a.patch(f"{API}/messages/settings", json={
         "smtp_host": "mail.example.org", "smtp_user": "verein", "smtp_password": "pw-123456",
         "sender_address": "verein@example.org"}))
+
+
+def down(cfg, password):
+    raise OSError("down")
 
 
 def sent() -> list[tuple[str, str, str, str]]:
@@ -176,9 +181,6 @@ def test_sent_again_from_the_log_after_the_member_left(admin, monkeypatch):
     mail_on(admin)
     m = add(admin, email="jo@example.org")
 
-    def down(cfg, password):
-        raise OSError("down")
-
     monkeypatch.setattr(outbox, "smtp_connect", down)
     ok(admin.post(f"{API}/members/{m}/proof/mail"))
     assert worker.wait(10)
@@ -233,9 +235,6 @@ def test_a_signature_waits_encrypted_for_the_mail_server(admin, monkeypatch):
     mail_on(admin)
     m = add(admin, email="jo@example.org")
 
-    def down(cfg, password):
-        raise OSError("down")
-
     monkeypatch.setattr(outbox, "smtp_connect", down)
     ok(admin.post(f"{API}/members/{m}/proof/mail", json=SIGNED))
     assert worker.wait(10)
@@ -247,25 +246,134 @@ def test_a_signature_waits_encrypted_for_the_mail_server(admin, monkeypatch):
     assert "Vera Vorstand" in sent()[0][3] and kept() == []
 
 
-def test_a_signature_left_by_a_crash_is_not_taken_for_the_next(admin, monkeypatch):
-    """A row still "sending" from before a stop keeps its signature; the next e-mail has none of its own."""
+def signed_as(a, member_id: int, name: str) -> int:
+    """Sent with that signature; the message's id."""
+    ok(a.post(f"{API}/members/{member_id}/proof/mail", json={**SIGNED, "signed_by": name}))
+    assert worker.wait(10)
+    return ok(a.get(f"{API}/messages"))["items"][0]["id"]
+
+
+def rows() -> list[tuple[str, str]]:
+    with db.session() as s:
+        return [tuple(r) for r in s.execute(select(MessageRecipient.status, MessageRecipient.error).order_by(
+            MessageRecipient.id))]
+
+
+def cut_off(message_id: int) -> None:
+    """As a stop of the program leaves an e-mail handed to the server."""
+    with db.session(write=True) as s:
+        s.execute(update(MessageRecipient).where(MessageRecipient.message_id == message_id).values(status="sending"))
+
+
+def test_each_mail_goes_out_with_its_own_signature(admin, monkeypatch):
+    """Two e-mails of one member at once (only a stop at a bad moment leaves that): the first one's is not the
+    second one's."""
     mail_on(admin)
     m = add(admin, email="jo@example.org")
-    monkeypatch.setattr(outbox, "smtp_connect", lambda cfg, password: (_ for _ in ()).throw(OSError("down")))
-    ok(admin.post(f"{API}/members/{m}/proof/mail", json=SIGNED))
-    assert worker.wait(10)
-    with db.session(write=True) as s:
-        s.execute(update(MessageRecipient).values(status="sending"))
+    monkeypatch.setattr(outbox, "smtp_connect", down)
+    first = signed_as(admin, m, "Vera Erste")
+    with db.session() as s:
+        (secret,) = s.scalars(select(MessageSignature.signature_enc))
+    second = signed_as(admin, m, "Hans Zweiter")
+    cut_off(second)
+    with db.session(write=True) as s:  # the first one waits still
+        r = s.scalars(select(MessageRecipient).where(MessageRecipient.message_id == first)).one()
+        r.status, r.error = "failed", "connection_failed"
+        s.add(MessageSignature(recipient_id=r.id, signature_enc=secret))
+    monkeypatch.setattr(outbox, "smtp_connect", FakeSmtp)
+    ok(admin.post(f"{API}/messages/{first}/resume", json={}))
+    pdf = sent()[0][3]
+    assert "Vera Erste" in pdf and "Hans" not in pdf
+    assert len(kept()) == 1  # the other one's
+
+
+@pytest.mark.parametrize("state", ["failed", "sending"])
+def test_a_new_one_replaces_a_signed_one_that_failed_or_was_cut_off(admin, monkeypatch, state):
+    mail_on(admin)
+    m = add(admin, email="jo@example.org")
+    monkeypatch.setattr(outbox, "smtp_connect", down)
+    first = signed_as(admin, m, "Vera Erste")
+    if state == "sending":
+        cut_off(first)
     monkeypatch.setattr(outbox, "smtp_connect", FakeSmtp)
     ok(admin.post(f"{API}/members/{m}/proof/mail"))
     assert "Vera" not in sent()[0][3]
+    assert kept() == [] and rows() == [("skipped", "asked_again"), ("sent", "")]
+
+
+def test_a_signature_is_gone_when_its_mail_will_not_go_out(admin, monkeypatch):
+    mail_on(admin)
+    monkeypatch.setattr(outbox, "smtp_connect", down)
+    m = add(admin, email="jo@example.org")
+    first = signed_as(admin, m, "Vera Erste")
+    cut_off(first)
+    ok(admin.post(f"{API}/messages/{first}/resume", json={"unsure": "skip"}))
+    assert kept() == [] and rows() == [("sent", "unsure")]
+    second = signed_as(admin, m, "Vera Erste")
+    assert len(kept()) == 1
+    ok(admin.patch(f"{API}/members/{m}", json={"left_on": day(-1)}))
+    ok(admin.post(f"{API}/messages/{second}/resume", json={}))
+    assert worker.wait(10)
+    assert kept() == [] and rows()[1] == ("skipped", "removed")
+
+
+def test_a_signature_counts_for_a_day(admin, monkeypatch):
+    """Later what was signed may not be true any more: sign again, never sent without or with the old one."""
+    mail_on(admin)
+    monkeypatch.setattr(outbox, "smtp_connect", down)
+    m, n = add(admin, email="jo@example.org"), add(admin, email="ab@example.org")
+    first = signed_as(admin, m, "Vera Erste")
+    signed_as(admin, n, "Vera Erste")
+    messages.drop_old_signatures()
+    assert len(kept()) == 2
+    with db.session(write=True) as s:
+        s.execute(update(Message).values(created_at=(datetime.now(UTC) - timedelta(hours=25)).isoformat()))
+    monkeypatch.setattr(outbox, "smtp_connect", FakeSmtp)
+    ok(admin.post(f"{API}/messages/{first}/resume", json={}))
+    assert worker.wait(10)
+    assert sent() == [] and ("skipped", "sign_again") in rows()
+    messages.drop_old_signatures()
+    assert kept() == [] and rows() == [("skipped", "sign_again")] * 2
+
+
+def test_a_stopped_mail_keeps_its_signature_and_a_guardian_gets_it(admin, monkeypatch):
+    mail_on(admin)
+    kid = add(admin, email="kid@example.org", birth_date=born(9), joined_on="2024-01-01",
+              contacts=[{"kind": "guardian", "name": "Mara Neu", "email": "mara@example.org",
+                         "receives_messages": True}])
+    monkeypatch.setattr(outbox, "smtp_connect", down)
+    mid = signed_as(admin, kid, "Vera Erste")
+    ok(admin.post(f"{API}/messages/{mid}/cancel"))
+    assert len(kept()) == 1
+    monkeypatch.setattr(outbox, "smtp_connect", FakeSmtp)
+    ok(admin.post(f"{API}/messages/{mid}/resume", json={}))
+    ((to, *_, pdf),) = sent()
+    assert "mara@example.org" in to and "Vera Erste" in pdf
+
+
+def test_a_waiting_signature_is_not_in_the_readable_export_nor_in_the_demo(admin, monkeypatch, tmp_path):
+    mail_on(admin)
+    m = add(admin, email="jo@example.org")
+    monkeypatch.setattr(outbox, "smtp_connect", down)
+    signed_as(admin, m, "Vera Erste")
+    backup.write_export(tmp_path / "export.zip", "de")
+    with zipfile.ZipFile(tmp_path / "export.zip") as z:
+        assert "message_recipient.csv" in z.namelist() and "message_signature.csv" not in z.namelist()
+        assert not any(b"Vera Erste" in z.read(n) for n in z.namelist())
+    n = add(admin, email="ab@example.org")
+    before = len(kept())
+    monkeypatch.setattr(demoguard, "active", lambda: True)
+    ok(admin.post(f"{API}/members/{n}/proof/mail", json=SIGNED))
+    assert len(kept()) == before
+
+
+def test_a_typed_signature_and_the_name_under_it_are_the_same(admin):
+    pdf = text(admin.post(f"{API}/members/{add(admin)}/proof", json={**TYPED, "signed_by": "Hans Zweiter"}))
+    assert "Vera Vorstand" in pdf and "Hans" not in pdf
 
 
 def test_a_waiting_signature_goes_with_the_member_and_with_the_log(admin, monkeypatch):
     mail_on(admin)
-
-    def down(cfg, password):
-        raise OSError("down")
 
     monkeypatch.setattr(outbox, "smtp_connect", down)
     gone, logged, old = (add(admin, last_name=n, email=f"{n}@example.org") for n in ("Ab", "Bc", "Cd"))
@@ -280,7 +388,7 @@ def test_a_waiting_signature_goes_with_the_member_and_with_the_log(admin, monkey
     assert len(kept()) == 1
     with db.session(write=True) as s:
         s.execute(update(Message).values(created_at="2020-01-01T00:00:00+00:00"))
-    messages.clear_old_texts()
+    messages.drop_old_signatures()
     assert kept() == []
 
 

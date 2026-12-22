@@ -515,7 +515,7 @@ class MessageRecipient(Base):
 
 class MessageSignature(Base):
     """Who signed the paper in one recipient's e-mail on screen and how (membership_letter.py), encrypted. Gone once it
-    is sent, at the latest with the address."""
+    is sent, after a day at the latest (messages.drop_old_signatures)."""
 
     __tablename__ = "message_signature"
     id: Mapped[int] = mapped_column(primary_key=True)

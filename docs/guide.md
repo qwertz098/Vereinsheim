@@ -83,7 +83,7 @@ For a health insurer's bonus programme, an employer or another club: open the me
 - **Send by e-mail:** the same as an attachment, signed on the screen or with the note that it is valid without a signature, to the member or for a minor to a guardian. The button is there with the module *Messages*, a mail server and an address, for today's members. Change the text under *Settings › Texts*; *Sent* lists who got one.
 - **Members themselves:** in the [members' area](#members-area) under *My data*, also for their children under 18. Switch it off under *Members' area › Settings*.
 
-Each one is made anew from today's data and not kept, nor is the signature (for an e-mail only until it is sent); the audit log says who made one for whom.
+Each one is made anew from today's data and not kept, nor is the signature: for an e-mail it waits encrypted until that is sent, for a day at most, after which it has to be signed again; the audit log says who made one for whom.
 
 ### The archive
 

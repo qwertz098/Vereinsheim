@@ -197,17 +197,25 @@ def _messages(f: Facts, a: Answers, lang: str) -> str:
     if auto:
         auto += _l(lang, " Bei Minderjährigen gehen diese E-Mails an eine erziehungsberechtigte Person.",
                    " For minors these e-mails go to a guardian.")
+    signed_de = signed_en = ""
+    if f.email != "none":
+        signed_de = (" Unterschreibt jemand im Verein eine Mitgliedschaftsbestätigung am Bildschirm, steht die "
+                     "Unterschrift mit Name und Datum darin; für eine E-Mail bewahren wir sie verschlüsselt auf, bis "
+                     "diese verschickt ist, höchstens etwa einen Tag.")
+        signed_en = (" When somebody in the club signs a confirmation of membership on screen, it carries the "
+                     "signature with name and date; for an e-mail we keep it encrypted until that is sent, for about "
+                     "a day at most.")
     return _l(lang,
               f"**Nachrichten.** Wir informieren Mitglieder und ihre Kontaktpersonen (z. B. Eltern){by}. "
               "Pflichtmitteilungen (Beiträge, Einladungen zur Mitgliederversammlung) beruhen auf Art. 6 "
               "Abs. 1 lit. b DSGVO, allgemeine Vereinsinformationen auf unserem berechtigten Interesse (lit. f); "
               f"ein Widerspruch dagegen ist jederzeit möglich{stop}.{auto} Im Versandprotokoll "
-              f"löschen wir Inhalte und Adressen nach {f.message_keep_days} Tagen." + wa,
+              f"löschen wir Inhalte und Adressen nach {f.message_keep_days} Tagen.{signed_de}" + wa,
               f"**Messages.** We inform members and their contacts (e.g. parents){by}. Obligatory "
               "messages (fees, invitations to the general meeting) rest on Art. 6(1)(b) GDPR, general club news on "
               f"our legitimate interest (point (f)); you can object to these at any time{stop}.{auto} "
               f"In the log of sent messages, contents and addresses are deleted after {f.message_keep_days} "
-              "days." + wa)
+              f"days.{signed_en}" + wa)
 
 
 def _exports(f: Facts, a: Answers, lang: str) -> str:

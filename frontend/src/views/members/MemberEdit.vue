@@ -479,8 +479,9 @@ const proofTo = ref<ProofTo | null>(null);
 const proofSent = ref(false);
 // signed on screen: for the PDF and the e-mail alike, until the page is left (nothing of it is kept)
 const proofSign = ref<{ signature: Signature | null; signed_by: string } | null>(null);
-const proofReady = computed(() => !proofSign.value || !!(proofSign.value.signature && proofSign.value.signed_by.trim()));
-const proofBody = () => (proofSign.value ? { signature: proofSign.value.signature, signed_by: proofSign.value.signed_by.trim() } : {});
+const proofTyped = computed(() => (proofSign.value?.signature && "typed" in proofSign.value.signature ? proofSign.value.signature.typed : "")); // the name under it too
+const proofReady = computed(() => !proofSign.value || !!(proofSign.value.signature && (proofTyped.value || proofSign.value.signed_by.trim())));
+const proofBody = () => (proofSign.value ? { signature: proofSign.value.signature, signed_by: proofTyped.value || proofSign.value.signed_by.trim() } : {});
 const proofPdf = () =>
   run(async () => {
     const path = `/members/${route.params.id}/proof`;
@@ -786,11 +787,11 @@ watch(
         <p class="muted small">{{ t("members.proofHint") }}</p>
         <div v-if="proofSign" class="stack inline-form proof-sign" @keydown.enter="($event.target as HTMLElement).tagName === 'INPUT' && $event.preventDefault()">
           <SignaturePad v-model="proofSign.signature" :label="t('members.proofSignature')" :name="proofSign.signed_by" />
-          <label class="field"><span>{{ t("members.proofSigner") }}</span><input v-model="proofSign.signed_by" maxlength="100" /></label>
+          <label v-if="!proofTyped" class="field"><span>{{ t("members.proofSigner") }}</span><input v-model="proofSign.signed_by" maxlength="100" /></label>
           <p class="muted small">{{ t("members.proofSignNote") }}</p>
         </div>
         <div class="actions">
-          <button v-if="!proofSign" type="button" @click="proofSign = { signature: null, signed_by: me?.name ?? '' }">{{ t("members.proofSign") }}</button>
+          <button v-if="!proofSign" type="button" @click="proofSign = { signature: null, signed_by: look.local ? '' : (me?.name ?? '') }">{{ t("members.proofSign") }}</button>
           <button v-else type="button" @click="proofSign = null">{{ t("members.proofUnsign") }}</button>
           <button type="button" :disabled="busy || dirty || !proofReady" @click="proofPdf">{{ t("members.proofDownload") }}</button>
           <button v-if="proofTo?.email" type="button" class="proof-mail" :disabled="busy || dirty || proofSent || !proofReady" @click="proofMail">{{ t("members.proofMail", [proofTo.name]) }}</button>

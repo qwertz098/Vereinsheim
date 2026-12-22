@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from . import messages, modules, owntexts, worker
+from . import demoguard, messages, modules, owntexts, worker
 from . import settings as club_settings
 from .archive import on_daily
 from .commands import CommandError, Context, command
@@ -183,7 +183,12 @@ def queue(ctx: Context, ref: str, log: str, people: list[tuple[To, int]], *,
         for r in waiting.get(f"{ref}:{i}", []):
             if r.status == "pending":
                 r.status, r.error = "skipped", "asked_again"
-                s.execute(delete(MessageSignature).where(MessageSignature.recipient_id == r.id))
+    refs = {f"{ref}:{i}" for _, i in people}
+    for r in s.scalars(select(MessageRecipient).join(  # signed on screen and failed or cut off: this one instead
+            MessageSignature, MessageSignature.recipient_id == MessageRecipient.id).where(_of(ref))).all():
+        if r.mail_ref in refs:
+            r.status, r.error = "skipped", "asked_again"
+            messages.drop_signature(s, r.id)
     msg = Message(created_by=ctx.actor, audience_kind="members",
                   **messages.named([(to.member_id, to.name) for to, _ in people]), channels="email",
                   subject=log, body="automail_log_body",  # codes: shown in the reader's language
@@ -196,7 +201,7 @@ def queue(ctx: Context, ref: str, log: str, people: list[tuple[To, int]], *,
             channel="email", address=to.email, lang=to.lang if to.lang in LANGUAGES else ctx.lang, status="pending",
             people=json.dumps([to.key] if to.key else []), as_member=to.key.startswith("m"), mail_ref=f"{ref}:{ident}")
         s.add(r)
-        if signature:  # signed on screen, encrypted (membership_letter.py)
+        if signature and not demoguard.active():  # signed on screen, encrypted; the demo sends nothing
             s.flush()
             s.add(MessageSignature(recipient_id=r.id, signature_enc=signature))
     s.flush()
