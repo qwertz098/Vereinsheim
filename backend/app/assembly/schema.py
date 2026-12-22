@@ -1,5 +1,5 @@
-"""Tables of assemblies and bodies (module "assembly"); appended to migration 1 until the first release, like the other
-modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them (tests/test_basics.py checks both agree).
+"""Tables of assemblies and bodies (module "assembly"), made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`. `models.py` mirrors them (tests/test_basics.py checks both agree).
 
 - `asm_body`: a body of the club (general assembly, board, a department's or the youth's assembly, a committee) with
   its rules from the statutes: invitation deadline and forms, who may vote (all members, a department's members or

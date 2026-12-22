@@ -571,6 +571,7 @@ def _older_state() -> None:
     with db.engine().execution_options(sqlite_begin="IMMEDIATE").begin() as conn:
         conn.exec_driver_sql("DROP TABLE qual_reminder")
         conn.exec_driver_sql("ALTER TABLE member DROP COLUMN prev_signed_on")
+        conn.exec_driver_sql("PRAGMA user_version = 1")
 
 
 def test_final_c4_a_database_with_gaps_is_refused_at_the_start(keyed, tmp_path, caplog, capsys):

@@ -1,4 +1,5 @@
-"""Table of the link to Docs; appended to migration 1 until the first release, like the modules' tables. `models.py`
+"""Table of the link to Docs, made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`. `models.py`
 mirrors it (tests/test_basics.py checks both agree).
 
 - `docs_copy`: a document's copy in Docs. `file_id` has no foreign key on purpose: the row outlives its file until the

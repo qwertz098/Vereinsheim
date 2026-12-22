@@ -3,7 +3,7 @@
 The club chooses the ways in: a personal link, a password, or both; whoever has an e-mail address in the member list
 can ask for a sign-in link there.
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `rules.py`: pure rules (who may sign in, whose data a person sees)
 - `access.py`: settings, accounts, sessions, `viewer` (who asks and for whom), `part` (pages of other modules)
 - `signin.py`: the routes that set the cookie; `mails.py`: invitations and sign-in links by e-mail

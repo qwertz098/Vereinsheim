@@ -254,7 +254,7 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 
 **Vor der ersten Version (0.1.0), Checkliste** (ergänzt 21.12.2026):
 
-- Die Tabellen der Module (`backend/app/<modul>/schema.py`) hängen bis dahin an Migration 1; vor der ersten Version werden sie eine eigene Migration (wie alle Änderungen danach).
+- Erledigt am 22.12.2026: Die Tabellen der Module (`backend/app/<modul>/schema.py`) sind eine eigene Migration (2); jede Änderung danach ist eine weitere.
 
 ## Noch offen
 

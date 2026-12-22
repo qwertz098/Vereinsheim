@@ -1,7 +1,7 @@
 """Halls and inventory (Kristian, 2026-12-21: "Hallen & Inventar – Hallen-/Platzbelegung, Raumbuchung, Material- und
 Schlüsselverwaltung mit Ausgabe/Rückgabe"; module "facilities", off by default):
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `rules.py`: pure rules (which parts a facility takes up, overlaps, days of a booking, opening hours)
 - `core.py`: settings, closures, occupancy from trainings and bookings, conflicts
 - `admin.py`: facilities, closures and school holidays, settings, trainings' facilities, occupancy, bookings,

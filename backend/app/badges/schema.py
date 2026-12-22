@@ -1,4 +1,5 @@
-"""Tables of the Sports Badge (appended to migration 1, see `app/migrations.py`).
+"""Tables of the Sports Badge, made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`.
 
 - `bdg_result`: one try in one of the four areas, with the points the club read from the official table: 1 bronze,
   2 silver, 3 gold, 0 not enough yet. Several per area and year are fine; the best counts.

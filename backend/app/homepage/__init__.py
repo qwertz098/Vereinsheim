@@ -2,7 +2,7 @@
 introduction, one page per department, a year calendar, a blog with photos, and free pages (contact, imprint,
 privacy).
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `markdown.py`: Markdown to safe HTML (no raw HTML, own photos only)
 - `images.py`, `consent.py`: photos, their tags and the consent check before anything is public
 - `content.py`: pages, events and posts, shared by the editors (`admin.py`) and coaches (`coach.py`)
