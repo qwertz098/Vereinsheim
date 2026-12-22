@@ -36,6 +36,7 @@ const save = () =>
       <label class="field"><span>{{ t("memberarea.settings.linkDays") }}</span><input v-model.number="form.link_days" type="number" min="1" max="1825" required /></label>
     </div>
     <p class="muted">{{ t("memberarea.settings.minAgeHint") }}</p>
+    <label class="check"><input v-model="form.proof" type="checkbox" /> {{ t("memberarea.settings.proof") }}</label>
     <label class="field"><span>{{ t("memberarea.settings.contactEmail") }}</span><input v-model="form.contact_email" type="email" maxlength="200" /></label>
     <p class="muted">{{ t("memberarea.settings.contactHint") }}</p>
     <div class="actions">

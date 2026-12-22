@@ -27,6 +27,7 @@ class SettingsOut(Out):
     self_service: bool
     min_age: int
     link_days: int
+    proof: bool
     contact_email: str
     mail_ready: bool  # links can go out by e-mail
 
@@ -48,6 +49,7 @@ class SettingsUpdate(In):
     self_service: bool | None = None
     min_age: Annotated[int, Field(ge=7, le=18)] | None = None
     link_days: Annotated[int, Field(ge=1, le=5 * 365)] | None = None
+    proof: bool | None = None
     contact_email: Email | None = None
 
 

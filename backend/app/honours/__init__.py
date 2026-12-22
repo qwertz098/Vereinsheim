@@ -3,7 +3,7 @@ anniversaries of membership (all memberships together, breaks move the day on), 
 honours (pins, honorary membership with the fee exemption), honours given with day and reason, certificates as PDF and
 the year's list for the general assembly.
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `rules.py`: pure rules (anniversaries over breaks, 29 February, round birthdays)
 - `admin.py`: the commands; `demo.py`
 

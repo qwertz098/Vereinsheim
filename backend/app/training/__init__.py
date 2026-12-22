@@ -4,7 +4,7 @@ and minutes, templates (also for one weekly slot), copying the week before, a li
 cycles, the coach's feedback after a session, the participants' anonymous feedback through a short link, and
 statistics.
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `rules.py`: pure rules (minutes planned and done, the week before, cycles, statistics, correlation)
 - `core.py`: exercises, items, sessions and plans, feedback, links, forget hook (shared by administration and coach)
 - `admin.py`: the administration's commands; `coach.py`: the coach link's; `public.py`: the participants' page;

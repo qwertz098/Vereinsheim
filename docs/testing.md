@@ -407,6 +407,15 @@ What the step's task asked for, each with its test; the review's findings follow
 | Coach page installable (manifest only on /coach) | `test_attendance::test_coach_page_installs_as_an_app` |
 | Coach page at 390 px: enter, contacts, message, statistics; the token leaves the address and stays on the device | `frontend/e2e/app.spec.ts` ("the coach's link on the phone") |
 
+### Missing consents in the coach's list
+
+| What | Test |
+|---|---|
+| Marked until answered; recorded with way, coach, time; "no" counts as an answer; no answer replaced; the address book's topic left out | `test_attendance_consent::test_coach_asks_in_person_and_the_answer_is_kept` |
+| A minor needs the guardian's name; a required text is never entered as "no" | `test_attendance_consent::test_minor_and_required_text` |
+| Helpers, other groups, people no longer in the group, the setting off, a new version meanwhile | `test_attendance_consent::test_who_may_ask`, `test_new_version_meanwhile` |
+| On the phone: tag, texts, saving; ticks not saved yet stay | `frontend/e2e/app.spec.ts` ("a missing consent in the coach's list") |
+
 ### Attendance lists: review (Fable)
 
 | Finding | Test |
@@ -1714,3 +1723,28 @@ Looked for dead ends and for things that were possible though they should not be
 | Who left kept the shifts after the last day | `test_who_leaves_gives_up_the_shifts_after_the_last_day` |
 | A meeting opened by mistake could be neither moved nor cancelled | `test_a_meeting_opened_by_mistake_can_be_moved_again` |
 | An exercise with a discipline could not be saved with competitions off | `test_an_exercise_with_a_discipline_can_be_saved_with_competitions_off` |
+
+## Confirmation of membership (2026-12-22)
+
+`test_membership_letter.py`: what the PDF says for current, resting, leaving, former and future members, who may make one, by e-mail to the member or a guardian, nothing sent once the person has left, and that members fetch only their own and their children's. Browser: `frontend/e2e/proof.spec.ts` (the member's page and the members' area, phone and desktop).
+
+## The modules' tables in a migration of their own (2026-12-22)
+
+| Behaviour | Test |
+|---|---|
+| Migrations 1 and 2 never change; the core's tables refer to none of a module | `test_migrations::test_migrations_1_and_2_never_change`, `test_the_core_stands_alone` |
+| A database with the core only gets the modules' tables and keeps its data | `test_migrations::test_a_core_database_gets_the_modules_tables` |
+| A complete database of a development state (all tables in version 1) starts, only its number changes; its backup is restored, its demo stays | `test_migrations::test_a_complete_development_database_starts`, `test_a_backup_of_a_development_state_is_restored`, `test_the_demo_of_a_complete_development_state_stays` |
+| One with gaps is refused before anything changes, also when it has only the core | `test_migrations::test_a_development_database_with_gaps_is_refused_unchanged`, `test_a_core_database_with_gaps_is_refused` |
+| App and command line starting at once: the second finds the migrations done | `test_migrations::test_two_programs_starting_at_once` |
+
+Findings of the review (Fable, 10; two are guide texts, one was settled by checking the installers' data):
+
+| Finding | Test |
+|---|---|
+| A later migration that rebuilds a table would delete the rows that refer to it | `test_migrations::test_a_migration_may_rebuild_a_table`, `test_a_migration_that_loses_rows_others_refer_to_changes_nothing` |
+| One that uses `vh_plain` would break every start after it | `test_migrations::test_a_migration_may_use_the_apps_own_functions` |
+| Renumbering beside a faster second program | `test_migrations::test_a_development_database_goes_on_to_later_migrations_once` |
+| The refusal named images and volumes in the desktop app, and called damage a development state | `test_migrations::test_the_refusal_says_what_fits` |
+| Tables without a version ended in a raw error | `test_migrations::test_tables_without_a_version_are_refused` |
+| Demo with gaps, state of an earlier installer in the shared folder | `test_migrations::test_the_demo_with_gaps_is_dropped`, `test_shared::test_a_state_from_before_the_modules_had_their_migration` |

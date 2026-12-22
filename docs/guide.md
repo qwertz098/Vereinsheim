@@ -75,6 +75,16 @@ Choose who leaves and who joins; either side may be empty. The steps cover the o
 
 No reason is stored. Who leaves and joins again starts without a rest: an open one ends with the old membership, one planned for after the new start stays (taking back the joining again does not reopen it). A rest until further notice reminds nobody: look through the list *Resting* from time to time.
 
+### Confirmation of membership
+
+For a health insurer's bonus programme, an employer or another club: open the member, *Confirmation of membership* in the card *Membership*. It says who is a member since when, earlier memberships and the departments, and also when the membership rests now or ends on a day already known. Fees, groups and notes are not in it. For former members it says from when to when they were one.
+
+- **Download as PDF:** on the club's letterhead, in the member's language, with room for place, date and signature.
+- **Send by e-mail:** the same as an attachment, valid without a signature, to the member or for a minor to a guardian. The button is there with the module *Messages*, a mail server and an address, for today's members. Change the text under *Settings › Texts*; *Sent* lists who got one.
+- **Members themselves:** in the [members' area](#members-area) under *My data*, also for their children under 18. Switch it off under *Members' area › Settings*.
+
+Each one is made anew from today's data and not kept; the audit log says who made one for whom.
+
 ### The archive
 
 *Members* › *Archive* keeps former members out of sight: they appear in no list, count, search, picker (also on the website), family, message, mail list or export. Their data stays, with documents, consents and fee history, and statistics and the federation report of earlier days still count them, because they were members then. Only a member after their leaving day, or one who withdrew before the start, can be archived: *Archive* at the bottom of their page. *Take out of the archive* brings them back unchanged; *Join again* on their page does that too. The page of an archived member can still be opened (from the archive), but not changed. The archive has a search and filters (left or withdrawn, the day the membership ended, only those past retention) and works on the phone as well. The board and the membership role archive and take out; the member export offers the status *Archived* to them only.
@@ -210,7 +220,7 @@ The club always starts a cancellation: on the member, *Enter cancellation* (rece
 
 **Texts:** privacy information, club rules, photos and whatever else members agree to or acknowledge, each in English and German. *Required* texts must be agreed to join. A changed wording is published as a **new version**; old versions stay as proof of what people agreed to (*Versions*), and everyone counts as open for the new one. Only a typo or a better wording? Tick *Only a correction*: the answers given stay valid. A text no longer needed is *no longer asked* (its answers stay; *Ask again* brings it back). On a member, every answer ever given is kept with its version.
 
-**Open answers:** which of today's members have not answered the current versions, or declined. Choose members and *Ask by e-mail* (with a mail server set up): each gets their personal link (60 days) to answer on their phone, for minors a guardian does. Or *Make confirmation links* and pass them on yourself, for example by WhatsApp. A new link ends the earlier one. Vereinsheim can also ask about new versions by itself ([Automatic e-mails](#automatic-e-mails)). For members without e-mail, the coach asks and the answer is recorded on the member (*Received on paper*, with who took it).
+**Open answers:** which of today's members have not answered the current versions, or declined. Choose members and *Ask by e-mail* (with a mail server set up): each gets their personal link (60 days) to answer on their phone, for minors a guardian does. Or *Make confirmation links* and pass them on yourself, for example by WhatsApp. A new link ends the earlier one. Vereinsheim can also ask about new versions by itself ([Automatic e-mails](#automatic-e-mails)). Members without e-mail are asked by their coach at training ([Missing consents in the list](#missing-consents-in-the-list)), or the answer is recorded on the member (*Received on paper*, with who took it).
 
 **Good to know:** for running the membership itself no consent is needed (contract), only the information; consents matter above all for photos and publications. This is no legal advice.
 
@@ -827,6 +837,16 @@ On the phone the coach opens the link once and adds the page to the home screen:
 ### Saying ahead that one cannot come
 
 With the module *Members' area* on, members and parents see their coming trainings there and press *Cannot come* until the training begins, or take it back. No reason is asked. In the coach's list and in the month the person then carries the tag **will not come**, and the button that marks the rest as present marks them as excused. It is no attendance by itself: the coach still enters who was there. The club can switch this off under *Attendance › Settings*. What was told ahead is deleted 90 days after the training.
+
+### Missing consents in the list
+
+Whoever has not answered a current text under *Consents* carries the tag **Consent missing** in the coach's list. A tap shows the open texts: the coach explains them or lets the person read them, chooses *agrees* or *does not agree* for each, and saves. For minors a parent or guardian answers, and their name goes with it. On the member the answer stands with the way *coach*, the coach's name and the time.
+
+- Only **coaches** of the group see the tag, not helpers, and only for people who are in the group today.
+- Who has answered already, also with no, is not asked again; the coach does not change an answer given. The board does that on the member, or the member through their link.
+- A *required* text can only be entered as agreed. If somebody does not agree, it stays open and the board settles it.
+- The consent that opens **phone and e-mail in the coaches' address book** is not asked by coaches, because they would open that access for themselves. It comes through the confirmation link or the board.
+- Recording needs the network. All of it can be switched off under *Attendance › Settings*.
 
 ### Month, corrections and export
 

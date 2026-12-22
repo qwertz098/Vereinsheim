@@ -1,5 +1,5 @@
-"""Tables of the coach payments (module "coachpay"); appended to migration 1 until the first release, like the other
-modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them.
+"""Tables of the coach payments (module "coachpay"), made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`. `models.py` mirrors them.
 
 Settlements are bookkeeping: items of a final run are never changed by the program (a run is cancelled as a whole,
 with a reason); only the names of people deleted for good are anonymised once the run's own retention is over."""

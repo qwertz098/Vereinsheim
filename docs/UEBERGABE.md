@@ -39,8 +39,6 @@ Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Ze
 
 - Offen zum individuellen Touch: Adressfeld nach DIN 5008 anfangs aus?
 - Familienverwaltung: Kristian „Schaue später. Lass im todo“.
-- Vor Version 0.1.0: Checkliste in `docs/PLAN.md` (eigene Migration für die Modultabellen). Bis dahin ändert sich
-  Migration 1; bestehende Testdatenbanken müssen neu angelegt werden.
 - Doku-Werkzeug auf Zensical umstellen, sobald es stabil ist (Material endet am 5.5.2027).
 
 - Anbindung an Docs: Sie braucht Docs mit dem Leserecht für Gruppen (`app_readers_set`, 2026-12-22). Ein älteres Docs

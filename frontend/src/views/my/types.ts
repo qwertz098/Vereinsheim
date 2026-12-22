@@ -44,6 +44,7 @@ export interface Profile {
   groups: { name: string; role: string }[];
   contacts: { kind: string; name: string; relation: string; phone: string; email: string }[];
   contact_email: string;
+  proof: boolean;
 }
 export interface Access {
   login: string;

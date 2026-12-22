@@ -136,6 +136,12 @@ def _attendance(f: Facts, a: Answers, lang: str) -> str:
             " In the members' area somebody can say ahead that they will miss a training. Stored is only who will not "
             f"come on which day, no reason; it is deleted after {ABSENCE_DAYS} days.") \
         if f.absences else ("", "")
+    asked = (" Übungsleiter sehen außerdem, wer zu einem Text (z. B. Fotos) noch nicht geantwortet hat, und tragen "
+             "mündliche Antworten ein, mit ihrem Namen, dem Zeitpunkt und, wenn jemand anderes antwortet (etwa ein "
+             "Elternteil), dessen Namen (Art. 7 Abs. 1 DSGVO).",
+             " Coaches also see who has not answered a text yet (e.g. photos) and record answers given in person, "
+             "with their name, the time and, if somebody else answers (such as a parent), that person's name "
+             "(Art. 7(1) GDPR).") if f.coach_consents else ("", "")
     return _l(lang,
               "**Anwesenheitslisten.** Übungsleiter führen über einen persönlichen Link (mit PIN, auch als App auf dem "
               "Telefon) die Anwesenheit ihrer Gruppen; sie sehen dabei die Namen der Teilnehmer, ob deren "
@@ -143,13 +149,13 @@ def _attendance(f: Facts, a: Answers, lang: str) -> str:
               "Zweck sind die Aufsicht im Training, Nachweise gegenüber "
               "Versicherung und Zuschussgebern und gegebenenfalls die Abrechnung der Übungsleiter (Art. 6 Abs. 1 "
               "lit. b und f DSGVO; unser berechtigtes Interesse ist ein geordneter und sicherer Trainingsbetrieb)."
-              + told[0],
+              + asked[0] + told[0],
               "**Attendance lists.** Coaches keep the attendance of their groups through a personal link (with a PIN, "
               "also as an app on their phone); they see the participants' names, whether their "
               "membership rests at the time (without a reason) and, where these agreed, their "
               "contact details. The purposes are supervision in training, evidence for insurance and funding bodies "
               "and, where applicable, paying the coaches (Art. 6(1)(b) and (f) GDPR; our legitimate interest is "
-              "safe and orderly training)." + told[1])
+              "safe and orderly training)." + asked[1] + told[1])
 
 
 def _messages(f: Facts, a: Answers, lang: str) -> str:
@@ -489,8 +495,9 @@ def _memberarea(f: Facts, a: Answers, lang: str) -> str:
               f"Abteilungen, Gruppen, Kontaktpersonen{more}, keine Bankdaten; von anderen Kontaktpersonen des "
               "Kindes sehen Eltern nur Name und Beziehung. Dafür speichern wir Name, E-Mail-Adresse, zugehörige "
               "Kinder, eine Sperre, Anmeldename, das Passwort nur als "
-              "Prüfwert, angemeldete Geräte mit Art, Beginn und Ende, die letzte Nutzung und die Anmeldungen im "
-              "Änderungsprotokoll." + mail + " Versuche zählt der Server 15 Minuten im Arbeitsspeicher, "
+              "Prüfwert, angemeldete Geräte mit Art, Beginn und Ende, die letzte Nutzung und im Änderungsprotokoll "
+              "die Anmeldungen und wer eine Mitgliedschaftsbestätigung abgerufen hat." + mail +
+              " Versuche zählt der Server 15 Minuten im Arbeitsspeicher, "
               "je Anschluss (IP-Adresse) und eingegebenem Anmeldenamen oder "
               "E-Mail-Adresse. Zweck ist die Information der Mitglieder (Art. 6 Abs. 1 lit. b DSGVO).",
               "**Members' area.** Members from a set age and parents of members under 18 can sign in on the internet "
@@ -501,7 +508,8 @@ def _memberarea(f: Facts, a: Answers, lang: str) -> str:
               "contact persons parents see only name and relation. For this we store name, e-mail address, the "
               "children concerned, a block, sign-in name, the password only as a check value, signed-in "
               "devices with kind, start and end, the last use and "
-              "the sign-ins in the log of changes." + mail + " Attempts are counted for 15 minutes in working "
+              "in the log of changes the sign-ins and who fetched a confirmation of membership." + mail +
+              " Attempts are counted for 15 minutes in working "
               "memory, per connection (IP address) and sign-in name or e-mail address typed. "
               "The purpose is informing the members (Art. 6(1)(b) GDPR).")
 

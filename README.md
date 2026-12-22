@@ -18,7 +18,7 @@ The pictures show the invented demo club.
 
 ## Status
 
-The features below are built and covered by automated tests, but there is no release yet. Until version 0.1.0 the database may change in a way that needs a new installation, so do not keep a real club's data in it yet. Not tried in practice so far:
+The features below are built and covered by automated tests, but there is no release yet. No club uses it for real yet. Updates bring the database along by themselves, except from development versions before 22 December 2026 (see [updates](docs/ops/updates.md)). Not tried in practice so far:
 
 - SEPA files are checked against the official schema, but no bank has received one. The Swiss QR-bill has not been through SIX's validation tool.
 - Certificates from Let's Encrypt, mail delivery to other providers, the arm64 image and `start.bat` on a Windows computer.
@@ -60,6 +60,7 @@ The plan and the decisions (both in German) are in [docs/PLAN.md](docs/PLAN.md) 
 
 - **Members and families:** contacts such as parents and emergency contacts, bank data stored encrypted, departments and groups with contact persons, families with one payer.
 - **The whole membership:** joining, resting for a while (free of fees unless you set a share), giving notice, leaving and joining again; an archive with retention periods, and final deletion only by hand.
+- **Confirmation of membership:** as a PDF to sign or by e-mail, in English or German, for example for a health insurer or an employer.
 - **Consents:** texts in versions (photos, privacy, club rules), with every answer on record and a personal link to answer.
 - **Guided procedures:** first set-up, new coach, change of coach and change of the board, step by step. Many steps tick themselves once the data shows that they are done.
 - **The club's own look:** name, logo, colours, letterhead for every PDF, own wording, and formal or informal German (Sie or Du).
@@ -79,10 +80,10 @@ Switched on and off under *Settings › Modules*; the data of a module that is o
 |---|---|
 | **Fees and SEPA** | Rates by department, age and category, family and admission fees; fee runs with a draft to check first; SEPA direct debit file (pain.008); payment requests as PDF, e-mail or WhatsApp text, with GiroCode or Swiss QR-bill; other currencies; open items, returned debits, bank statements (CAMT, MT940), reminders |
 | **Sign-up portal** (server) | New members fill in their data, sign on the screen and give the SEPA mandate; the board accepts them, and the application is filed as a PDF |
-| **Attendance lists** | Weekly times, breaks and lists that follow the group; entered by coaches on the phone; members can say ahead that they cannot come; hours and statistics |
+| **Attendance lists** | Weekly times, breaks and lists that follow the group; entered by coaches on the phone; members can say ahead that they cannot come; the list marks whose consent is missing, and the coach can ask and record the answer; hours and statistics |
 | **Messages** | E-mail and WhatsApp to groups, departments or the whole club, from your own phone or over the club's number; a log of who got what; automatic confirmations of sign-ups and cancellations and requests for consent, each switched on by the club |
 | **Exports and statistics** | Membership statistics, the yearly report to the sports federation, member lists as Excel or CSV with saved column sets |
-| **Members' area** (server) | Members and parents see their data, the club's dates, trainings and plans, results and Sports Badge progress; no fees or bank data |
+| **Members' area** (server) | Members and parents see their data, the club's dates, trainings and plans, results and Sports Badge progress, and download their confirmation of membership; no fees or bank data |
 | **Website** (server) | Pages, calendar to subscribe to, news with photos; coaches can contribute; a photo appears only when everybody tagged in it agreed |
 | **Mail server** (server) | Function addresses that follow the office, mailboxes and mailing lists on the club's own mail server (Stalwart) |
 | **Coach payments** | Settlement from the attendance lists, rates per session or hour, German tax allowances, SEPA transfer file (pain.001), statements for each coach |

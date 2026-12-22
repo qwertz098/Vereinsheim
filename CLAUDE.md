@@ -34,15 +34,17 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   is generated from it (`app/api.py`, OpenAPI at `/api/openapi.json`, shown in the app under Settings › API
   reference); the web app only calls these routes. Commands that
   strangers may call (`access="public"` or `"link"`) live under `/public/`, administration commands never do;
-  Caddy's public site passes only `/api/v1/public/*`. Schema changes: a new entry in `app/migrations.py` plus the
-  ORM class in `app/models.py` (a test checks both agree). Settings that a club changes are stored settings
+  Caddy's public site passes only `/api/v1/public/*`. Schema changes: always a new entry in `app/migrations.py`
+  plus the ORM class in `app/models.py` or the module's (a test checks both agree). Migrations 1 (core) and 2 (the
+  modules' `schema.py`) never change, before 0.1.0 too (`tests/test_migrations.py` holds them). A migration may
+  rebuild a table: foreign keys are off while it runs and checked before it is committed. Settings that a club changes are stored settings
   (`app/settings.py`), not code.
 - **Modules:** everything but the member list is an optional module (`app/modules.py`); a module's commands call
   `modules.require(ctx, "<module>")` first, the app hides switched-off modules.
 - **Menu:** a new administration page gets its route in `frontend/src/router.ts` and its entry (right, module, group) in
   `frontend/src/menu.ts`; the menu and the first page after signing in follow that list. The web app loads only the
   chosen language's texts (`i18n.ts`); `scripts/check-bundle.mjs` limits the entry script.
-- **Website:** module "homepage" in `backend/app/homepage/` (its tables in `schema.py`, appended to migration 1;
+- **Website:** module "homepage" in `backend/app/homepage/` (its tables in `schema.py`, made by migration 2;
   its server texts in `messages.py`; right "homepage" in `roles.py`). Addresses come from the page structure
   (`paths.py`: resolve, redirects of old addresses, short links `/p/<code>`, reserved names); public pages are one
   catch-all route in `frontend/src/views/site/`, editing in `views/homepage/`. Markdown is rendered on the server
@@ -68,70 +70,71 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   transaction (`jobs.step`); a failure is logged and shown to the board on the start page. A message that names members
   stores their ids too (`messages.named`), so the log can forget them. Fee runs keep deleted people until their own retention ends
   (`app/feeforget.py`).
-- **Attendance:** module "attendance" in `backend/app/attendance/` (tables in `schema.py`, appended to migration 1;
+- **Attendance:** module "attendance" in `backend/app/attendance/` (tables in `schema.py`, made by migration 2;
   pure plan rules in `plan.py`; texts in `messages.py`; right "attendance"). The coach's personal link is general
   (`app/coachlinks.py`, kind "coach", `/coach#<token>`, tag/right "coaches") and also opens the website part
   (`homepage/coach.py`); the coach page is `frontend/src/views/coach/` and installs as an app (`app/pwa.py`,
   `frontend/public/coach-sw.js`, offline queue `src/coachQueue.ts`, the link on the device `src/coachLink.ts`). Links
   are made only with the right "attendance"; the PIN count sits on the link row (`check_pin`, its own short write
-  before the request's session); audited reads run without the write lock (`commands.run_new`).
+  before the request's session); missing consents in
+  the coach's list, asked in person: `consent.py` (coach role only, never the address book's topic); audited reads run without the write lock (`commands.run_new`).
 - **Petty cash:** module "pettycash" (off by default) in `backend/app/pettycash/` (tables and triggers in `schema.py`,
-  appended to migration 1; texts in `messages.py`; rights "pettycash" for keepers' own boxes and "pettycash.all").
+  made by migration 2; texts in `messages.py`; rights "pettycash" for keepers' own boxes and "pettycash.all").
   Entries are never deleted or changed in what they booked (triggers; `PRAGMA recursive_triggers` in `db.py`);
   amounts in the club's currency (`money.py`; `settings.on_currency_change` refuses a change once booked); files are
   background jobs with temporary files (`reports.py`); PDF receipts are checked with pypdf, never rewritten.
-- **Coach payments:** module "coachpay" (off by default) in `backend/app/coachpay/` (tables in `schema.py`, appended to
-  migration 1; texts in `messages.py`; right "coachpay": board and treasurer, "coachpay.confirm": board). Runs per period from the
+- **Coach payments:** module "coachpay" (off by default) in `backend/app/coachpay/` (tables in `schema.py`, made by
+  migration 2; texts in `messages.py`; right "coachpay": board and treasurer, "coachpay.confirm": board). Runs per period from the
   attendance lists (`core.compute`, idempotent; sessions coaches added count once confirmed), rates inherited club →
   department → group → person, allowances per year (`cp_allowance`, defaults in `core.DEFAULT_ALLOWANCES`). Transfer
   file pain.001.001.09 in `app/sepa_transfer.py` (XSD-checked in the tests); statements by e-mail through
   `messages.MAIL_BUILDERS` (`message_recipient.mail_ref`); anonymised after the retention through `archive.on_daily`.
 - **Competitions:** module "competitions" (off by default) in `backend/app/competitions/` (tables in `schema.py`,
-  appended to migration 1; pure rules in `rules.py`: age classes, typed results as integers in thousandths, order,
+  made by migration 2; pure rules in `rules.py`: age classes, typed results as integers in thousandths, order,
   personal bests, seasons; texts in `messages.py`; right "competitions"). Coaches enter their groups' results through
   the coach link (`coach.py`; `coachlinks.Coach.competition_groups`); results on the website only with the consent
   topic of the template "results_public" (`public.py`); deleted members stay as "(deleted person)" (`core.forget_member`).
-- **Training plan:** module "training" (off by default) in `backend/app/training/` (tables `tr_*` in `schema.py`, appended
-  to migration 1; pure rules in `rules.py`: minutes, the week before, cycles, statistics, correlation; texts in
+- **Training plan:** module "training" (off by default) in `backend/app/training/` (tables `tr_*` in `schema.py`, made
+  by migration 2; pure rules in `rules.py`: minutes, the week before, cycles, statistics, correlation; texts in
   `messages.py`; right "training"). Plans belong to attendance sessions by slot and day or record, or are free;
   coaches plan through the coach link (`coach.py`, `coachlinks.Coach.training_groups`, online only); participants'
   anonymous feedback through `/feedback#<token>` (`public.py`, off by default); web app `frontend/src/views/training/`
   (the plan editor is shared with the coach page).
-- **Privacy notice:** `backend/app/privacy/` (tag "privacy", board only; table in `schema.py`, appended to migration 1):
+- **Privacy notice:** `backend/app/privacy/` (tag "privacy", board only; table in `schema.py`, made by migration 2):
   facts from the modules and settings (`facts.py`, never member data), questionnaire (`answers.py`), the notice per
   GDPR Art. 13/14 in de/en (`texts.py`; **every module in `modules.MODULES` needs a paragraph in `MODULE_TEXTS`**, a
   test fails otherwise), AI prompt (`prompt.py`), versions with diff, publishing (each version once) as the club's
   privacy notice (`terms.publish_info`, /terms/privacy). It states what the code does: change retention, deletion,
   encryption, recipients or browser storage and its sentence changes too. German texts neutral or in both address forms (`_l(…, du)`, a test checks).
 - **Donations:** module "donations" (off by default) in `backend/app/donations/` (tables and triggers in `schema.py`,
-  appended to migration 1; texts in `messages.py`, the official German receipt wording in `messages.FORM`, never
+  made by migration 2; texts in `messages.py`, the official German receipt wording in `messages.FORM`, never
   translated; right "donations": board and treasurer). Receipts (Zuwendungsbestätigungen) after the BMF samples of
   2013 (`forms.py`, euros only, on the letterhead with the issuer on top, one page, amounts in words `words.py`),
   checked against the notice's age on the day of issue (`core.valid_until`, § 63 Abs. 5 AO), numbered per year, stored as the club's copy, duplicates are the stored
   copy stamped, cancelled never deleted, a donation certified once (trigger `don_line_once`). Membership fees are never
   donations. Bank rows become donations through `payments.core.on_booked_elsewhere` (`bank.py`); retention through
   `archive.on_daily`, deleted members through `archive.on_forget`.
-- **Work hours:** module "workhours" (off by default) in `backend/app/workhours/` (tables in `schema.py`, appended to
-  migration 1; pure rules in `rules.py`: what a member owes, families together, the amount; texts in `messages.py`;
+- **Work hours:** module "workhours" (off by default) in `backend/app/workhours/` (tables in `schema.py`, made by
+  migration 2; pure rules in `rules.py`: what a member owes, families together, the amount; texts in `messages.py`;
   rights "workhours": board and membership, "workhours.charge": board). Shifts with places and waiting lists; members
   sign up through their helper link (`link.py`, kind "helper", `/helper#<token>`, at most `CHANGES` per 15 minutes),
   leads confirm there or in the coach link (`coachlinks.Coach.workhours`); closing a year (`years.py`, once, with the
   balances' check) makes further claims (`payments` `fee_claim`, kind "charge"), keeps each account with its people
   (`wh_charge_person`) and locks the year.
-- **Honours:** module "honours" (off by default) in `backend/app/honours/` (tables in `schema.py`, appended to migration
-  1; pure rules in `rules.py`: anniversaries over every membership, 29 February, birthdays; right "honours": board and
+- **Honours:** module "honours" (off by default) in `backend/app/honours/` (tables in `schema.py`, made by migration
+  2; pure rules in `rules.py`: anniversaries over every membership, 29 February, birthdays; right "honours": board and
   membership, "honours.birthdays": board). Certificates with the letterhead's name, logo and colour only, a text per
   occasion, placeholders replaced without `str.format`;
   congratulations in public only with the consent template "congratulations_public".
-- **Assemblies:** module "assembly" (off by default) in `backend/app/assembly/` (tables in `schema.py`, appended to
-  migration 1; pure rules in `rules.py`: invitation deadline with holidays, voting rights on the day, quorum, majorities,
+- **Assemblies:** module "assembly" (off by default) in `backend/app/assembly/` (tables in `schema.py`, made by
+  migration 2; pure rules in `rules.py`: invitation deadline with holidays, voting rights on the day, quorum, majorities,
   elections, terms; texts in `messages.py`; rights "assembly" for the board and "assembly.minutes" also for the role
   "secretary"). Counts only, never who voted how. The body's rules are fixed on the meeting when it opens (`asm_meeting.rules`,
   `core.keep_rules`): read them with `core.meeting_body`, never from the body. Every other change of what the minutes
   say calls `core.unsign` (takes the first signature back); both signatures store the PDF and lock the meeting. Invitations by e-mail through
   `messages.MAIL_BUILDERS`, letters and minutes in `papers.py`; terms end through the archive hooks (`core.py`).
 - **Halls and inventory:** module "facilities" (off by default) in `backend/app/facilities/` (tables in `schema.py`,
-  appended to migration 1; pure rules in `rules.py`: parts that overlap (`footprint`), days of recurring bookings,
+  made by migration 2; pure rules in `rules.py`: parts that overlap (`footprint`), days of recurring bookings,
   opening hours; texts in `messages.py` with "de@du" for member texts; right and role "facilities"). Trainings come
   from the attendance plan without changing it (`fac_schedule_link`, else the place text matched by name,
   `core.trainings`); bookings and coaches' requests (`coach.py`, `coachlinks.Coach.facility_groups`) are checked by
@@ -139,7 +142,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   reminders (`inventory.py`, `messages.MAIL_BUILDERS`), keys with signatures (`keys.py`; `archive.on_deletable` refuses
   deleting a holder, `on_forget` leaves "(deleted person)"); renters' data ends with the retention (`keys.daily`).
 - **Qualifications:** module "qualifications" (off by default) in `backend/app/qualifications/` (tables in `schema.py`,
-  appended to migration 1; pure rules in `rules.py`: validity, renewals, traffic lights, certificate interval and age,
+  made by migration 2; pure rules in `rules.py`: validity, renewals, traffic lights, certificate interval and age,
   who needs what; texts in `messages.py`, "de" formal and "de@du" where a person is addressed; rights "qualifications":
   board, membership, role "childprotection"; "qualifications.certificates": board and childprotection). Police
   certificates only as § 72a (5) SGB VIII notes (seen, date of issue, by whom, relevant entries), deleted by the daily job
@@ -151,6 +154,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   received, accepted), `consents.py` (requests by hand and by the daily round `ask_about_new_texts`), `cancellation.py`.
   Register a kind with `automails.register` (its switch, builder, reason not to send); `send_left` sends at every start
   and night what a job left. Links are made when the e-mail goes out. What is written to somebody who is no member goes with the sign-up (`forget`).
+- **Confirmation of membership:** `app/membership_letter.py` (no module, no table: made anew each time, never stored):
+  PDF and e-mail on the member (right "members"), `my_proof` in the members' area (setting `proof`).
 - **Desktop app:** one computer, no Docker (`VH_LOCAL`, set only by the app itself). `desktop/` is the Tauri window
   (`src-tauri/src/main.rs` window, menu, links, downloads; `server.rs` the child process), `backend/app/desktop.py`
   the process it starts (JSON lines on stdout, ends when stdin closes), `local.py` who gets in (one-time ticket,
@@ -170,7 +175,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   `shared.json`, never in the database.
 - **Key rotation:** `app/keyrotation.py` finds encrypted values by the name `*_enc` (columns and stored settings): name
   new ones so.
-- **Guided procedures:** `backend/app/guides/` (always there, no module; tables in `schema.py`, appended to migration 1; tag
+- **Guided procedures:** `backend/app/guides/` (always there, no module; tables in `schema.py`, made by migration 2; tag
   "guides", right "members", set-up and change of the board also "club"): `steps.STEPS` lists the steps of each kind with
   their check, module and right; a step's state is computed from the data, only people, ticks and skips are stored.
   `POST /guides/{id}/groups` changes both coaches at once. Web app `frontend/src/views/guides/`: the tools of a step
@@ -178,7 +183,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   (`title`, `text`, optional `points`, one per line). `guides.ts` keeps the way back shown by `AdminLayout.vue`. A new
   module that a new coach or board has to think of gets a step here.
 - **Members' area:** module "memberarea" (off by default) in `backend/app/memberarea/` (tables `ma_*` in `schema.py`,
-  appended to migration 1; pure rules in `rules.py`: ages, one parent behind several contacts; texts in `messages.py`;
+  made by migration 2; pure rules in `rules.py`: ages, one parent behind several contacts; texts in `messages.py`;
   right "memberarea": board and membership). Members and guardians sign in at `/my` (`signin.py`: personal link, link
   that works once, password; cookie `__Host-vh_member`, never the administration's). Commands of signed-in members have
   `access="member"` under `/public/my/`, call `access.viewer(ctx)` first and take every member id through
@@ -188,8 +193,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   told ahead, no reason, no attendance; kept `KEEP_DAYS`), `training/member.py` (only plans with `tr_plan.shared`, never
   notes or feedback), `competitions/member.py` (no fee, no note); pages in `frontend/src/views/my/`, `useWho`/`WhoSelect`
   for the person; lines over time through `components/LineChart.vue` (`competitions/ResultCurve.vue`).
-- **Sports Badge:** module "badges" (off by default) in `backend/app/badges/` (tables `bdg_*` in `schema.py`, appended to
-  migration 1; pure rules in `rules.py`: points, levels, age in the year, how long swimming counts; right "badges": board
+- **Sports Badge:** module "badges" (off by default) in `backend/app/badges/` (tables `bdg_*` in `schema.py`, made by
+  migration 2; pure rules in `rules.py`: points, levels, age in the year, how long swimming counts; right "badges": board
   and membership). The DOSB's performance tables are not shipped: the club enters the points. Coaches enter results and
   swimming on their link (`coach.py`, `coachlinks.Coach.badge_groups`, this and the last year); badges only the board.
   Everything goes with the member (CASCADE).
@@ -209,7 +214,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   never off in the desktop app, for the store's temporary files or for `*_enc` values). A new kind of file needs a folder and a query in `app/filenames.py` (names for people, a
   test asks); `app/docexport.py` writes all documents decrypted into a zip.
 - **Docs:** `backend/app/docslink/` (optional; tag "docs", board only but for the search; table `docs_copy` in
-  `schema.py`, appended to migration 1): readable copies of chosen kinds of documents in Docs (qwertz098/Docs); the
+  `schema.py`, made by migration 2): readable copies of chosen kinds of documents in Docs (qwertz098/Docs); the
   original always stays in `filestore`. No module knows of it: a thread (`sync.py`) compares the tables named in
   `kinds.py` with `docs_copy`. **A new module that stores documents people look for gets a `Kind` there** (its download
   command decides who finds it, `search.py`, and gives the path; the web app's name for it, `privacy/texts.DOCS_KINDS`).
@@ -220,8 +225,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
   `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests). A changed mandate or creditor: `app/amendments.py`
   (`member.prev_*`: what the bank last saw; carried by the next final run; a new mandate is the member's explicit choice).
-- **Payments:** `backend/app/payments/` (module "fees", tag/right "fees"; tables in `schema.py`, appended to migration
-  1; texts in `messages.py`): a claim is a fee item of a final run, its state is computed from sums of its entries
+- **Payments:** `backend/app/payments/` (module "fees", tag/right "fees"; tables in `schema.py`, made by migration
+  2; texts in `messages.py`): a claim is a fee item of a final run, its state is computed from sums of its entries
   per way (`core.py`, never stored); entries are never deleted or changed (triggers, CHECKs): undo is a reversal
   entry; the daily job takes SEPA debits as collected; further claims (return fees), credits and carrying
   open amounts into runs in `claims.py` (hooks in `feeruns` finalize/cancel and `_compute`; extra runs of kind

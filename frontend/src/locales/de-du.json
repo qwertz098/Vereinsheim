@@ -35,7 +35,10 @@
     "unavailable": "Dein Link funktioniert im Moment nicht: vielleicht wurde er gesperrt, deine Rolle in der Gruppe ruht oder der Verein hat die Anwesenheitslisten abgeschaltet. Er bleibt auf diesem Gerät und funktioniert wieder, sobald der Vorstand es erlaubt; sonst bitte ihn um einen neuen.",
     "offlineStart": "Ohne Verbindung kann die Seite deine Gruppen nicht zeigen. Auf dem Handy gespeicherte Einträge bleiben und werden gesendet, sobald wieder eine Verbindung besteht.",
     "notReachedByHand": "Nicht per WhatsApp von deinem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}.",
-    "install": "Tipp: Leg diese Seite auf den Startbildschirm; sie öffnet dann wie eine App. Der Link bleibt auf diesem Gerät."
+    "install": "Tipp: Leg diese Seite auf den Startbildschirm; sie öffnet dann wie eine App. Der Link bleibt auf diesem Gerät.",
+    "consent": {
+      "intro": "Erkläre {0}, worum es in jedem Text geht, oder lass ihn lesen, und trag die Antwort ein. Dein Name und der Zeitpunkt werden dazu gespeichert. Niemand muss zustimmen; was nicht beantwortet wird, bleibt offen."
+    }
   },
   "coachpay": {
     "coach": {

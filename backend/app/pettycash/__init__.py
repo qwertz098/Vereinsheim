@@ -2,7 +2,7 @@
 balance per cash box, receipts as photo or PDF, cash counts, transfers between boxes and to or from the bank account,
 reports and exports for the board and the treasurer.
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `core.py`: the rules (who sees a box, balances, what is fixed, receipts, money)
 - `boxes.py`: boxes with keepers, categories, settings; `entries.py`: entries, reversals, transfers, cash counts,
   receipts; `reports.py`: report, CSV/Excel, PDF cash book, receipts as ZIP

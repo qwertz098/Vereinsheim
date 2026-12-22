@@ -54,6 +54,7 @@ def load_commands() -> None:
     from . import mailcommands as _mailcommands  # noqa: F401
     from . import member_import as _member_import  # noqa: F401
     from . import members as _members  # noqa: F401
+    from . import membership_letter as _membership_letter  # noqa: F401
     from . import messages as _messages  # noqa: F401
     from . import modules as _modules  # noqa: F401
     from . import owntexts as _owntexts  # noqa: F401

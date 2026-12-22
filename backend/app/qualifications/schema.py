@@ -1,5 +1,5 @@
-"""Tables of qualifications (module "qualifications"); appended to migration 1 until the first release, like the other
-modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them (tests/test_basics.py checks both agree).
+"""Tables of qualifications (module "qualifications"), made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`. `models.py` mirrors them (tests/test_basics.py checks both agree).
 
 - `qual_type`: a kind of qualification the club keeps (a DOSB coaching licence, the Juleica, first aid, lifeguard,
   referee …) with its validity in years and the hours of further training a renewal asks for.
