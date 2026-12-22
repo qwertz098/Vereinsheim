@@ -5,6 +5,7 @@ import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { Option } from "../../structure";
+import { look } from "../../theme";
 import { kindLabel, levelLabel } from "./labels";
 
 export interface EventInput {
@@ -76,7 +77,7 @@ function submit(): void {
       </label>
     </div>
     <label v-if="admin" class="field"><span>{{ t("competitions.note") }}</span><textarea v-model="f.note" rows="2" maxlength="1000" /></label>
-    <label v-if="admin" class="check"><input v-model="f.results_public" type="checkbox" /> {{ t("competitions.resultsPublic") }}</label>
+    <label v-if="admin && !look.local" class="check"><input v-model="f.results_public" type="checkbox" /> {{ t("competitions.resultsPublic") }}</label>
     <div class="actions">
       <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
       <button type="button" @click="emit('cancel')">{{ t("common.cancel") }}</button>

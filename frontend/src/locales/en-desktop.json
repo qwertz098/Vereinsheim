@@ -20,6 +20,15 @@
     },
     "workhours": {
       "text": "Hours members owe per year, shift lists for festivals and a substitute fee for missing hours."
+    },
+    "badges": {
+      "text": "The German Sports Badge: who achieved what, what is still missing, badges per year."
+    },
+    "facilities": {
+      "text": "Occupancy of halls, pitches and rooms with bookings, the inventory with lending, and keys with their holders."
+    },
+    "training": {
+      "text": "Exercise library, templates and session plans, the season and its statistics."
     }
   },
   "messages": {
@@ -27,13 +36,32 @@
       "infoHint": "Whoever opted out of information does not get it. Every e-mail says that a reply is enough to opt out."
     },
     "settings": {
-      "modeApiText": "The app sends each message itself. Needs a WhatsApp Business account at Meta with its own phone number."
-    }
+      "modeApiText": "The app sends each message itself. Needs a WhatsApp Business account at Meta with its own phone number.",
+      "modeLinks": "By hand from your own WhatsApp (no club number)",
+      "modeLinksText": "Vereinsheim prepares the text and opens WhatsApp's page for the chat with each recipient (WhatsApp on this computer or WhatsApp Web); it is sent from your own WhatsApp. Vereinsheim itself sends nothing."
+    },
+    "missing": {
+      "unsure": "counted as sent after an interruption"
+    },
+    "status": {
+      "unsure": "unclear (interrupted while sending)"
+    },
+    "job": {
+      "interrupted": "interrupted (Vereinsheim was closed)",
+      "retrying": "No answer; trying again …"
+    },
+    "detail": {
+      "unsure": "Vereinsheim was closed while sending to one recipient; they may have got it. | Vereinsheim was closed while sending to {n} recipients; they may have got it.",
+      "whatsappByHand": "WhatsApp by hand"
+    },
+    "draftKept": "Your draft is kept until it is sent or you close Vereinsheim.",
+    "byHandNote": "WhatsApp goes from your own WhatsApp: after sending, a button per recipient opens WhatsApp's page with the text (WhatsApp on this computer or WhatsApp Web)."
   },
   "reports": {
     "export": {
-      "defused": "No cell is run as a formula: in Excel files every text is a text cell; in CSV files, cells that start with = + - or {'@'} get an apostrophe. You choose where the file is kept when you save it.",
-      "ready": "The file is ready and can be saved once."
+      "defused": "No cell is run as a formula: in Excel files every text is a text cell; in CSV files, cells that start with = + - or {'@'} get an apostrophe. The file goes to the Downloads folder; Vereinsheim keeps no copy.",
+      "ready": "The file is ready. It goes to the Downloads folder; Vereinsheim keeps no copy.",
+      "saved": "Saved in the Downloads folder. While this page is open the file can be saved again; Vereinsheim keeps no copy."
     }
   },
   "attendance": {
@@ -60,7 +88,7 @@
     "publishConfirm": "Make version {version} the club's privacy notice? This publishes nothing: give it to members on paper or put it on your website.",
     "placeholders": "Still to fill in:",
     "checked": "A professional has checked the notice: put it in force without the note \"Template – not legal advice\"",
-    "publishedBy": "in force since {day}",
+    "publishedBy": "put in force on {day}",
     "elsewhere": "The privacy notice in force was not made here. A version put in force here replaces it.",
     "hostingHead": "Providers"
   },
@@ -89,7 +117,7 @@
       "setup": {
         "legal": {
           "title": "Privacy",
-          "text": "The privacy notice is drafted from the modules that are on. New members get it with the application form."
+          "text": "The privacy notice is drafted from the modules that are on. Give it to new members with your application form."
         },
         "backup": {
           "text": "The app backs itself up on every day it is used. Choose a key and a place away from this computer, such as a USB stick (menu Vereinsheim › Backup folder), and make a first backup now."
@@ -117,6 +145,88 @@
           "text": "Names of the board are in the letterhead and often in the privacy notice. Please enter the new ones."
         }
       }
+    }
+  },
+  "pettycash": {
+    "boxes": {
+      "keeperMembers": "Keepers",
+      "keeperMembersHint": "Members who are responsible for the box."
+    }
+  },
+  "qualifications": {
+    "mailNotReady": "Reminders go by e-mail: switch on the module Messages and enter the club's mailbox (Messages › Settings).",
+    "settingsHint": "Each item is reminded once when it becomes due and once when it has expired."
+  },
+  "fees": {
+    "runs": {
+      "requests": {
+        "noEmail": "E-mail is not set up: switch on the module Messages and enter the club's mailbox (Messages › Settings)."
+      }
+    },
+    "settings": {
+      "directDebitHint": "Off: members pay by transfer or in cash after a payment request (PDF or e-mail, with a QR code)."
+    }
+  },
+  "coachpay": {
+    "runs": {
+      "sendNeeds": "Sending by e-mail needs the module Messages with the club's mailbox.",
+      "downloaded": "Transfer file last saved on {0}."
+    }
+  },
+  "members": {
+    "docWithdrawn": "taken back on {0}"
+  },
+  "assembly": {
+    "noMail": "E-mail needs the module Messages with the club's mailbox; without it everybody gets a letter."
+  },
+  "archive": {
+    "failedJobs": "The daily tasks failed for: {0}. Deadlines (deleting, anonymising, reminders) wait until they work again; the app tries again every day. The reason is in the logs (folder “logs” in the data folder, see Settings › Password and data)."
+  },
+  "errors": {
+    "offline": "Vereinsheim does not answer. Please close it and open it again.",
+    "internal": "Something went wrong in Vereinsheim."
+  },
+  "training": {
+    "pictureHint": "A drawing or the set-up; better no recognisable people. Vereinsheim stores a newly made version of the picture."
+  },
+  "consents": {
+    "confirmRetire": "Stop asking “{0}”? It disappears from the overview; the answers stay.",
+    "textsIntro": "Texts people agree to or acknowledge: privacy information, club rules, photos. A changed text becomes a new version; members then answer again. Old versions stay for the record.",
+    "publish": "Put in force",
+    "confirmPublish": "Put this in force as a new version? Every member counts as open for it until they answer again.",
+    "confirmPublishNew": "Put this text in force? Every member counts as open for it until they answer.",
+    "confirmEditorial": "Put this in force as a correction? The answers given stay valid.",
+    "templatesHint": "Ready-made texts for photos and their publication, one place at a time. Adapt them to your club before using them; they are suggestions, not legal advice.",
+    "useTemplate": "Adapt and use"
+  },
+  "facilities": {
+    "confirmDelete": "Delete {0} with its closures?"
+  },
+  "backup": {
+    "key": {
+      "generated": "Your new backup key. It is shown only now: write it down and keep it somewhere else than on this computer."
+    },
+    "list": {
+      "confirmDelete": "Delete backup {0} from the backup folder?",
+      "folderMissing": "The backup folder {0} is not there. Is the USB stick plugged in, the network drive connected? No backups are made until it is there."
+    },
+    "restore": {
+      "warning": "Every member, setting and file of now is replaced by the state of this backup. A backup of the current state is made first and kept. The backup settings of this computer, the audit entries since then and your sign-in stay."
+    }
+  },
+  "login": {
+    "reopen": "Close Vereinsheim and open it again. There is no password: only the app itself gets in when it starts."
+  },
+  "honours": {
+    "settings": {
+      "fromTemplate": "Use the shipped text"
+    }
+  },
+  "setup": {
+    "drafts": {
+      "intro": "Read and correct each text; it counts only once you put it in force. Members are then listed as open under Consents until their answer is entered. No legal advice.",
+      "publish": "Put in force",
+      "confirmPublish": "“{0}” already has a version {1} in force. This makes a new version, and every member has to agree again. Put it in force?"
     }
   }
 }

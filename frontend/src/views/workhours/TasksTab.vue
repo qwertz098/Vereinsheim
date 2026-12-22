@@ -139,7 +139,7 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
             <span>
               {{ t("workhours.tasks.places", [x.signed, x.needed]) }}
               <span v-if="x.waiting" class="pill warn">{{ t("workhours.tasks.waiting", [x.waiting]) }}</span>
-              <span v-if="!x.open" class="pill">{{ t("workhours.tasks.closed") }}</span>
+              <span v-if="!x.open && !look.local" class="pill">{{ t("workhours.tasks.closed") }}</span>
             </span>
             <WbIcon name="chevRight" class="go" />
           </button>

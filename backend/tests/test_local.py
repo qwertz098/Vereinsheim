@@ -17,8 +17,8 @@ from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from app import backup, backupfile, config, crypto, db, filestore, keyrotation, local, localdata, migrations
-from app.models import Member
+from app import backup, backupfile, config, crypto, db, filestore, keyrotation, local, localdata, migrations, modules
+from app.models import AdminUser, Member
 from tests.conftest import ADMIN, make_client
 
 KEY = "a backup key for tests"
@@ -130,6 +130,41 @@ def test_an_empty_club_starts_with_the_guided_procedures(window):
     assert where() == "/admin"
     assert window.get(local.OPEN_PATH, params={"ticket": "made up"}, follow_redirects=False).headers["location"] \
         == "/admin"
+
+
+def test_an_empty_club_starts_there_with_a_password_too(window):
+    assert window.put("/api/v1/local/password", json={"new_password": "correct horse"}).status_code == 200
+    where = lambda t: window.get(local.OPEN_PATH, params={"ticket": t},  # noqa: E731
+                                 follow_redirects=False).headers["location"]
+    window.cookies.clear()
+    assert where(local.new_ticket()) == "/admin/guides"  # the sign-in stands before it and leads there
+    assert window.get("/api/v1/me").status_code == 401
+    with db.session(write=True) as s:
+        s.add(Member(first_name="Eva", last_name="Kern", joined_on="2026-01-01"))
+    assert where(local.new_ticket()) == "/admin"
+
+
+def test_the_set_up_file_leaves_out_what_only_a_server_has(window):
+    from app.setup_prompt import PROMPTS
+
+    text = json.dumps({"format": "vereinsheim-setup", "version": 1, "club": {"short_name": "TSV"},
+                       "modules": {"portal": True, "homepage": False, "attendance": True},
+                       "terms": {"imprint_url": "https://tsv.example/impressum"}})
+    for way in ("preview", "apply"):
+        got = window.post(f"/api/v1/setup/{way}", json={"text": text}).json()
+        assert [p["path"] for p in got["problems"]] == ["modules.portal", "terms"], got
+        assert all("server" in p["text"] for p in got["problems"])
+        assert {x["section"] for x in got["steps"]} == {"club", "modules"}
+        assert next(x for x in got["steps"] if x["section"] == "modules")["after"].keys() <= {"attendance"}
+    schema = window.get("/api/v1/setup/schema").json()
+    assert "terms" not in schema["properties"] and "TermsPart" not in schema["$defs"]
+    assert "portal" not in json.dumps(schema)
+    for lang in ("de", "en"):
+        prompt = window.get("/api/v1/setup/prompt", params={"lang": lang}).json()["text"]
+        assert not re.search(r"portal|reads and publishes|veröffentlicht sie|terms_url|imprint_url|\"terms\"", prompt)
+        assert len(PROMPTS[lang]) - len(prompt) > 250
+        example = prompt[prompt.rindex('{\n  "format"'):]
+        assert json.loads(example[:example.rindex("}") + 1])["letterhead"]
 
 
 def test_the_procedures_have_no_steps_for_a_server(window):
@@ -357,7 +392,6 @@ def test_a_hall_gets_no_calendar_link(window):
 
 @pytest.mark.parametrize("lang", ["de", "de@du", "en"])
 def test_the_privacy_notice_speaks_of_a_computer_not_of_a_server(window, lang):
-    from app import modules
     from app.privacy import answers, facts, texts
 
     with db.session() as s:
@@ -372,6 +406,46 @@ def test_the_privacy_notice_speaks_of_a_computer_not_of_a_server(window, lang):
         assert word not in notice, word
     assert ("Rechner des Vereins" if lang != "en" else "a computer of the club") in notice
     assert "hosting_provider" not in answers.missing(answers.Answers(), f.model_dump())
+    # answers a server's backup brought along: nobody hosts a computer of the club
+    hosted = answers.Answers(hosting="provider", hosting_provider="Hoster GmbH", hosting_third_country=True)
+    assert "osting" not in (told := texts.generate(f, hosted, lang[:2], date(2026, 12, 22))) and "Hoster" not in told
+    assert "Veröffentlichung von" not in told and "before publishing" not in told
+    assert "für ihre Gruppen)" not in told and "for their groups)" not in told  # nobody but who works here sees data
+    assert "und die Zuständigen" not in told and "those responsible by e-mail" not in told
+
+
+def test_an_account_made_before_it_had_a_name_gets_one(desktop):
+    with db.session(write=True) as s:
+        s.get_one(AdminUser, local.account()).name = ""
+    user = local.account()
+    with db.session() as s:
+        assert s.get_one(AdminUser, user).name == local.NAME
+    assert local.account() == user
+
+
+def test_accounts_of_a_restored_server_get_no_digest(window, monkeypatch):
+    """The privacy notice names only the person themselves."""
+    from app import messages
+    from app.qualifications import core
+
+    window.patch("/api/v1/club/modules", json={"qualifications": True, "messages": True})
+    monkeypatch.setattr(messages, "email_ready", lambda *_: True)
+    asked: list[int] = []
+    monkeypatch.setattr(core, "due_items", lambda *_: [])
+    monkeypatch.setattr(core, "digest_admins", lambda _s: asked.append(1) or [])
+    with db.session(write=True) as s:
+        core.remind(s, date(2026, 12, 22))
+    assert asked == []
+
+
+def test_what_was_in_force_is_said_so(window):
+    """The desktop app publishes nothing, so it does not speak of it."""
+    window.headers["Accept-Language"] = "de"
+    run = window.post("/api/v1/guides", json={"kind": "setup"}).json()
+    steps = {x["key"]: x for x in run["steps"]}
+    assert "als gültig festgelegt" in json.dumps(steps["legal"], ensure_ascii=False)
+    offered = len(modules.MODULES) - len(modules.SERVER_ONLY)
+    assert f"von {offered}" in json.dumps(steps["modules"], ensure_ascii=False)
 
 
 def test_folder_names_of_any_kind_work(tmp_path):

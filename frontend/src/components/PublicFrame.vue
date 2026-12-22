@@ -66,6 +66,17 @@ h1.name {
 main {
   padding-bottom: 24px;
 }
+@media print {
+  .lang,
+  .terms-links,
+  .made-with {
+    display: none;
+  }
+  .public {
+    max-width: none;
+    padding: 0;
+  }
+}
 .demo-forms {
   border: 2px solid #e0a24a;
 }
