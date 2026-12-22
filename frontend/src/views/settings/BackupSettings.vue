@@ -3,7 +3,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { api } from "../../api";
+import { api, tellChanged } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
@@ -150,6 +150,7 @@ async function finished(j: Job): Promise<void> {
     fetchDownload();
   }
   await run(load);
+  tellChanged("/backup/run");
 }
 
 function started(j: Job | undefined): void {
@@ -307,7 +308,7 @@ onBeforeUnmount(() => clearTimeout(timer));
         <summary>{{ t("backup.now.plainTitle") }}</summary>
         <div class="stack">
           <p class="note warn">{{ t("backup.now.plainWarning") }}</p>
-          <label class="check"><input v-model="plainUnderstood" type="checkbox" /> {{ t("backup.now.understood") }}</label>
+          <label class="check"><input v-model="plainUnderstood" type="checkbox" data-not-saved /> {{ t("backup.now.understood") }}</label>
           <div class="actions">
             <button type="button" :disabled="!plainUnderstood || busy || job?.running" @click="prepare('export')">{{ t("backup.now.export") }}</button>
             <button type="button" :disabled="!plainUnderstood || busy || job?.running" @click="prepare('plain')">{{ t("backup.now.plain") }}</button>

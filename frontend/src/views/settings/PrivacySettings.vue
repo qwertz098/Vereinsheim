@@ -115,7 +115,7 @@ const note = ref("");
 const shown = ref<Version | null>(null);
 
 const LANGS: Lang[] = ["de", "en"];
-const MAX_TEXT = 20000; // what the terms page takes (backend terms.MAX_TEXT); the server refuses more
+const MAX_TEXT = 30000; // what the terms page takes (backend terms.MAX_TEXT); the server refuses more
 
 async function loadAll(): Promise<void> {
   const a = await api.get<{ answers: Answers; club_name: string; authorities: Authority[] }>("/privacy/answers");

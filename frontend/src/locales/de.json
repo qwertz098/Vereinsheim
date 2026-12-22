@@ -52,7 +52,10 @@
       "sport": "Sport",
       "club": "Verein",
       "communication": "Kommunikation"
-    }
+    },
+    "guides": "Abläufe",
+    "memberarea": "Mitgliederbereich",
+    "my": "Mitgliederbereich"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -273,7 +276,8 @@
       "askTitle": "Wer wird nach dieser Fassung gefragt?",
       "askNew": "Nur neue Anmeldungen",
       "askAll": "Auch bestehende Mitglieder fragen",
-      "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Das Veröffentlichen verschickt nichts. Sonst ist niemand offen, frühere Zustimmungen gelten weiter."
+      "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Das Veröffentlichen verschickt nichts. Sonst ist niemand offen, frühere Zustimmungen gelten weiter.",
+      "confirmGaps": "Im Text stehen noch Lücken der Vorlage in eckigen Klammern. Trotzdem veröffentlichen?"
     },
     "local": {
       "intro": "Diese App läuft nur auf diesem Rechner. Ins Internet geht nichts, außer du verschickst es, zum Beispiel eine E-Mail.",
@@ -366,6 +370,10 @@
     "donations": {
       "name": "Spenden",
       "text": "Spender, Geld- und Sachzuwendungen, Aufwandsverzichte und Zuwendungsbestätigungen nach amtlichem Muster."
+    },
+    "memberarea": {
+      "name": "Mitgliederbereich",
+      "text": "Mitglieder und Eltern melden sich auf der öffentlichen Seite an, per persönlichem Link oder mit Passwort, und sehen ihre Daten, die ihrer Kinder und die Termine des Vereins."
     }
   },
   "members": {
@@ -552,7 +560,8 @@
     "mandateSameDayConfirm": "Auch das neue Mandat wurde am {0} unterschrieben",
     "mandateChoose": "Bitte wählen, ob das Mandat gleich bleibt oder ein neues unterschrieben wurde.",
     "mandateAmendmentPending": "Die nächste Lastschrift teilt der Bank die Änderung mit: {what}.",
-    "cancelLinkRevokeAsk": "Diesen Link sperren? Er funktioniert dann nicht mehr; ein neuer lässt sich erstellen."
+    "cancelLinkRevokeAsk": "Diesen Link sperren? Er funktioniert dann nicht mehr; ein neuer lässt sich erstellen.",
+    "groupUntil": "bis {0}"
   },
   "families": {
     "family": "Familie",
@@ -581,7 +590,7 @@
     "newDepartment": "Neuer Bereich …",
     "addDepartment": "Bereich hinzufügen",
     "memberCount": "{0} Mitglieder",
-    "groupCount": "{0} Teilnehmer, {1} Übungsleiter",
+    "groupCount": "Teilnehmer: {0}, Übungsleiter: {1}",
     "contact": "Ansprechpartner",
     "deputy": "Vertretung",
     "nobody": "noch niemand",
@@ -1519,9 +1528,9 @@
   "setup": {
     "intro": "Umstieg auf Vereinsheim: Ein KI-Assistent sammelt die Angaben eures Vereins aus Website und Material, hier werden sie geprüft und übernommen, dazu wird die Mitgliederliste eingelesen. Jeder Schritt ist optional.",
     "prompt": {
-      "title": "1. Prompt für einen KI-Assistenten",
+      "title": "Prompt für einen KI-Assistenten",
       "intro": "Kopiere diesen Prompt in einen KI-Assistenten deiner Wahl. Er fragt nach eurer Website und eurem Material (Flyer, Broschüren, Beitragsordnung, Satzung, Datenschutzhinweise) und antwortet mit einer Einrichtungsdatei.",
-      "privacy": "Gib der KI nie die Mitgliederliste oder Bankdaten von Mitgliedern: Die Mitgliederliste wird unten in Vereinsheim selbst eingelesen.",
+      "privacy": "Gib der KI nie die Mitgliederliste oder Bankdaten von Mitgliedern: Die Mitgliederliste wird in Vereinsheim selbst eingelesen.",
       "language": "Sprache des Prompts",
       "copy": "Prompt kopieren",
       "copied": "Kopiert. In den KI-Assistenten einfügen.",
@@ -1529,7 +1538,7 @@
       "schema": "Schema herunterladen"
     },
     "file": {
-      "title": "2. Einrichtungsdatei",
+      "title": "Einrichtungsdatei",
       "intro": "Wähle die Datei des Assistenten oder füge sie ein und prüfe sie. Die Vorschau zeigt, was sich ändern würde; geschrieben wird erst beim Übernehmen.",
       "choose": "Einrichtungsdatei wählen …",
       "paste": "oder hier einfügen",
@@ -1578,7 +1587,7 @@
       "confirmPublish": "„{0}“ hat eine veröffentlichte Fassung {1}. Veröffentlichen macht eine neue Fassung, und alle Mitglieder müssen erneut zustimmen. Veröffentlichen?"
     },
     "import": {
-      "title": "3. Mitgliederliste",
+      "title": "Mitgliederliste",
       "intro": "Lies eure Mitgliederliste aus Excel, LibreOffice oder einem CSV-Export der bisherigen Software ein. Spalten werden an ihrer Überschrift erkannt; jede lässt sich ändern.",
       "privacy": "Die Mitgliederliste wird nur hier gelesen; sie geht an keine KI.",
       "templateXlsx": "Vorlage herunterladen (Excel, LibreOffice)",
@@ -1706,8 +1715,9 @@
       "mandate_ref": "Mandatsreferenz",
       "mandate_signed_on": "Mandatsdatum",
       "notes": "Bemerkungen",
-      "account_details": "Bankverbindung"
-    }
+      "account_details": "Kontoangaben (keine IBAN)"
+    },
+    "guided": "Lieber Schritt für Schritt? Zur geführten Einrichtung."
   },
   "signature": {
     "hint": "Mit Finger, Stift oder Maus im Feld unterschreiben.",
@@ -2455,7 +2465,7 @@
   },
   "coachLinks": {
     "title": "Übungsleiter-Links",
-    "intro": "Jeder Übungsleiter und Helfer bekommt einen persönlichen Link fürs Handy: Anwesenheit der Gruppen, Adressbuch, Nachrichten, Statistik und, falls gewählt, die Website. Gespeichert wird nur ein Hash; der Link wird einmal gezeigt.",
+    "intro": "Jeder Übungsleiter und Helfer bekommt einen persönlichen Link fürs Handy: Anwesenheit der Gruppen, Adressbuch, Nachrichten, Statistik und, falls gewählt, die Website. Der Link wird nur einmal gezeigt; danach lässt er sich nur erneuern.",
     "made": "Link für {0} (nur jetzt sichtbar; ein früherer Link dieser Person gilt nicht mehr):",
     "none": "Heute leitet niemand eine Gruppe.",
     "website": "Website",
@@ -2476,7 +2486,8 @@
     "removePin": "PIN entfernen",
     "confirmBlock": "Den Link von {0} jetzt sperren? Eingetragene Anwesenheit bleibt.",
     "failures": "{0} falsche PINs",
-    "manageNote": "Links erstellen, erneuern und sperren Vorstand und Mitgliederverwaltung."
+    "manageNote": "Links erstellen, erneuern und sperren Vorstand und Mitgliederverwaltung.",
+    "noneHere": "Diese Person leitet heute keine Gruppe, daher gibt es keinen Link."
   },
   "pettycash": {
     "tabs": {
@@ -5015,6 +5026,460 @@
       "key": "Die neuesten Daten im gemeinsamen Ordner ({0}) lassen sich mit dem Sicherungsschlüssel dieses Rechners nicht öffnen. Du kannst weiterarbeiten, aber deine Änderungen bleiben vorerst auf diesem Rechner.",
       "too_new": "Die neuesten Daten im gemeinsamen Ordner ({0}) stammen von einer neueren Version von Vereinsheim. Installiere sie auch hier. Bis dahin bleiben deine Änderungen auf diesem Rechner.",
       "damaged": "Die neuesten Daten im gemeinsamen Ordner ({0}) sind beschädigt. Du kannst weiterarbeiten, aber deine Änderungen bleiben vorerst auf diesem Rechner."
+    }
+  },
+  "guides": {
+    "intro": "Schritt für Schritt durch größere Aufgaben im Verein. Jeder Schritt zeigt, was noch fehlt, hat das passende Formular dabei und lässt sich überspringen. Ein Ablauf kann jederzeit verlassen und später weitergeführt werden, auch von jemand anderem.",
+    "start": "Ablauf starten",
+    "begin": "Starten",
+    "open": "Öffnen",
+    "underWay": "In Arbeit",
+    "finished": "Abgeschlossen",
+    "all": "Alle Abläufe",
+    "startedBy": "seit {0}, {1}",
+    "progress": "{0} von {1} Schritten geklärt",
+    "finishedOn": "Abgeschlossen am {0}",
+    "reopen": "Wieder öffnen",
+    "confirmDelete": "Diesen Ablauf löschen? Die Häkchen gehen verloren; was in den Schritten erledigt wurde, bleibt.",
+    "wayBack": "Zurück zu: {0}",
+    "wayBackClose": "Rückweg ausblenden",
+    "kinds": {
+      "setup": {
+        "name": "Ersteinrichtung",
+        "text": "Von der leeren App zum startbereiten Verein: Name, Module, Struktur, Mitglieder, Beiträge, Konten und Sicherung."
+      },
+      "coach_new": {
+        "name": "Neue Übungsleitung",
+        "text": "Jemand beginnt, Gruppen zu leiten: Nachweis, Gruppen, Vergütung, Schlüssel, persönlicher Link."
+      },
+      "coach_change": {
+        "name": "Übungsleiterwechsel",
+        "text": "Jemand gibt Gruppen ab oder hört auf: Wechsel zum Stichtag, Ansprechpartner, Abrechnung, Schlüssel, Links."
+      },
+      "board_change": {
+        "name": "Vorstandswechsel",
+        "text": "Nach der Wahl: Ämter, Vereinsregister, Konten, Bank, Kasse, Ansprechpartner, Papiere, Schlüssel."
+      }
+    },
+    "people": {
+      "coach_new": {
+        "joining": "Wer wird Übungsleiter oder Übungsleiterin?"
+      },
+      "coach_change": {
+        "leaving": "Wer gibt ab?",
+        "joining": "Wer übernimmt?",
+        "optional": "Darf erst einmal offen bleiben und später ergänzt werden."
+      },
+      "board_change": {
+        "leaving": "Wer scheidet aus dem Vorstand aus?",
+        "joining": "Wer kommt neu in den Vorstand?",
+        "optional": "Leer lassen, wenn es niemanden gibt."
+      },
+      "search": "Mitglied suchen",
+      "remove": "{0} herausnehmen",
+      "addNew": "Noch kein Mitglied: anlegen",
+      "addNote": "Die Person wird sofort als gewöhnliches Mitglied angelegt, auch wenn der Ablauf dann doch nicht gestartet wird. Beitrag und alles Weitere stehen auf der Seite des Mitglieds.",
+      "addSave": "Mitglied anlegen",
+      "change": "Personen ändern",
+      "nobody": "Noch niemand gewählt"
+    },
+    "groups": {
+      "leads": "Welche Gruppen?",
+      "which": "Welche Gruppen werden übergeben?",
+      "roleIn": "Rolle in {0}",
+      "until": "bis {0}",
+      "firstDay": "Erster Tag von {0}",
+      "lastDay": "Letzter Tag von {0}",
+      "then": "Danach ist {0}",
+      "thenNone": "nicht mehr in der Gruppe",
+      "contactOver": "{0} wird auch Ansprechpartner oder Vertretung, wo es {1} ist",
+      "contactNew": "{0} wird Ansprechpartner der Gruppen, die noch keine haben",
+      "assign": "Gruppen zuordnen",
+      "handOver": "Gruppen übergeben",
+      "saved": "Gespeichert.",
+      "given": "übergeben, erster Tag {0}",
+      "givenNobody": "abgegeben zum {0}, noch ohne Nachfolge",
+      "assigned": "zugeordnet ab {0}",
+      "allGiven": "Keine Gruppe mehr zu übergeben. Um Tage zu berichtigen, eine Gruppe noch einmal anhaken.",
+      "none": "Es gibt noch keine Gruppen. Bitte zuerst unter Struktur anlegen.",
+      "nobody": "Noch übernimmt niemand: Nach dem letzten Tag fehlt den Gruppen diese Übungsleitung. Die Nachfolge lässt sich später unter „Personen ändern“ ergänzen.",
+      "noProof": "Für {0} liegt kein gültiger Nachweis vor, nötig ist er für: {1}.",
+      "anyway": "Trotzdem zuordnen"
+    },
+    "states": {
+      "open": "offen",
+      "waiting": "später",
+      "done": "erledigt",
+      "skipped": "übersprungen"
+    },
+    "marked": {
+      "done": "Abgehakt am {0} von {1}",
+      "skipped": "Übersprungen am {0} von {1}"
+    },
+    "stepOf": "Schritt {0} von {1}",
+    "notYours": "Dieses Konto darf den Schritt nicht ausführen. Jemand mit der passenden Rolle erledigt ihn; danach lässt er sich hier abhaken.",
+    "back": "Zurück",
+    "next": "Weiter",
+    "later": "Später",
+    "skip": "Nicht nötig",
+    "done": "Erledigt, weiter",
+    "unmark": "Zurücknehmen",
+    "finish": "Ablauf abschließen",
+    "unsaved": "In diesem Schritt ist noch etwas nicht gespeichert. Weitergehen und es verlieren?",
+    "goOnAnyway": "Ohne Speichern weiter",
+    "stay": "Hier bleiben",
+    "end": {
+      "title": "Abschluss",
+      "open": "Noch offen:",
+      "later": "Das darf offen bleiben: Der Ablauf merkt es sich, bis er abgeschlossen wird. Er lässt sich auch so abschließen.",
+      "setup": "Alles ist eingerichtet. Weitere Einstellungen stehen unter Einstellungen und in jedem Modul.",
+      "coach_new": "Alle Schritte sind erledigt. Es kann losgehen.",
+      "coach_change": "Alle Schritte sind erledigt. Die Gruppen sind in neuen Händen.",
+      "board_change": "Alle Schritte sind erledigt. Der neue Vorstand kann arbeiten."
+    },
+    "links": {
+      "leaving": "Seite der abgebenden Person",
+      "joining": "Seite der neuen Person",
+      "qualTypes": "Arten von Qualifikationen",
+      "rates": "Abrechnung: Sätze",
+      "coachpayPeople": "Abrechnung: Pauschalen",
+      "keys": "Schlüssel",
+      "inventory": "Inventar",
+      "imprint": "Impressum und Bedingungen",
+      "privacy": "Datenschutzerklärung",
+      "texts": "Anrede und Texte",
+      "runs": "Abrechnungen",
+      "websiteCoaches": "Übungsleiter der Website",
+      "message": "Nachricht schreiben",
+      "bodies": "Gremien und Ämter",
+      "meetings": "Sitzungen",
+      "boxes": "Kassen",
+      "letterhead": "Briefkopf",
+      "mailAddresses": "Funktionsadressen"
+    },
+    "steps": {
+      "label": "Schritte",
+      "setup": {
+        "file": {
+          "title": "Einrichtungsdatei",
+          "text": "Ein KI-Assistent kann die Angaben des Vereins aus Website und Unterlagen in einer Datei sammeln. Hier übernommen, füllt sie die nächsten Schritte vor. Ohne eine solche Datei einfach weitergehen: Alles lässt sich von Hand eintragen."
+        },
+        "look": {
+          "title": "Name und Aussehen",
+          "text": "Name, Logo und Farben des Vereins erscheinen in der App, in E-Mails und auf Papieren."
+        },
+        "modules": {
+          "title": "Module",
+          "text": "Einschalten, was der Verein braucht. So bleibt das Menü kurz, und jedes Modul lässt sich später ohne Datenverlust ein- und ausschalten.",
+          "points": "Für den Anfang reichen oft Mitglieder, Beiträge und Anwesenheit.\nDie folgenden Schritte richten sich nach dem, was hier eingeschaltet ist."
+        },
+        "letterhead": {
+          "title": "Briefkopf",
+          "text": "Anschrift, Kontakt und Fußzeile für alle Briefe, Quittungen und PDFs."
+        },
+        "structure": {
+          "title": "Bereiche und Gruppen",
+          "text": "Bereiche sind die Sportarten, Gruppen trainieren zusammen. Mitglieder, Beiträge, Anwesenheit und Nachrichten bauen darauf auf."
+        },
+        "members": {
+          "title": "Mitglieder",
+          "text": "Die vorhandene Liste als Excel- oder CSV-Datei einlesen oder Mitglieder einzeln anlegen."
+        },
+        "fees": {
+          "title": "Beiträge",
+          "text": "Die Bankdaten des Vereins für Lastschriften und die Beitragssätze.",
+          "points": "Die Gläubiger-ID für Lastschriften gibt es kostenlos bei der Bundesbank.\nDer erste Beitragslauf zeigt eine Vorschau, bevor etwas gebucht wird."
+        },
+        "messages": {
+          "title": "E-Mail",
+          "text": "Das Postfach, aus dem die App Einladungen, Erinnerungen und Nachrichten verschickt. Eine Test-Mail zeigt, ob es klappt."
+        },
+        "legal": {
+          "title": "Impressum und Datenschutz",
+          "text": "Beides sollte veröffentlicht sein, bevor Mitglieder oder Gäste Seiten des Vereins nutzen. Die Datenschutzerklärung entsteht als Entwurf aus den eingeschalteten Modulen."
+        },
+        "accounts": {
+          "title": "Konten",
+          "text": "Wer mit der App arbeitet, bekommt ein eigenes Konto mit passenden Rollen.",
+          "points": "Mindestens zwei Personen sollten die Rolle „Vorstand“ haben, damit sich niemand aussperrt.\nFür Sicherungen braucht es die Rolle „Sicherung“; der Vorstand hat sie nicht von selbst.\nKonten nie teilen: Das Protokoll zeigt, wer was getan hat."
+        },
+        "backup": {
+          "title": "Sicherung",
+          "text": "Die App sichert sich jede Nacht selbst. Schlüssel und einen Ort außerhalb dieses Servers festlegen und jetzt eine erste Sicherung anlegen.",
+          "points": "Ohne den Sicherungsschlüssel lässt sich eine Sicherung nicht lesen. Bitte außerhalb der App aufbewahren, zum Beispiel ausgedruckt bei den Vereinsunterlagen."
+        }
+      },
+      "coach_new": {
+        "person": {
+          "title": "Kontaktdaten",
+          "text": "E-Mail oder Telefon braucht es, um den persönlichen Link zu schicken und die Person zu erreichen."
+        },
+        "proof": {
+          "title": "Nachweise und Lizenzen",
+          "text": "Wer Minderjährige trainiert, braucht in der Regel ein erweitertes Führungszeugnis, das jemand eingesehen hat; auch Lizenzen und Erste-Hilfe-Kurse werden hier eingetragen.",
+          "points": "Vermerkt wird nur, dass das Zeugnis eingesehen wurde, nie das Zeugnis selbst.\nFür wen es nötig ist, regelt die Vereinbarung mit dem Jugendamt."
+        },
+        "groups": {
+          "title": "Gruppen",
+          "text": "Welche Gruppen leitet die Person, und ab welchem Tag? Ab diesem Tag erscheinen sie in ihrem persönlichen Link."
+        },
+        "pay": {
+          "title": "Vergütung",
+          "text": "Bei bezahlter Übungsleitung braucht es Bankdaten und einen Satz. Sätze gelten für den Verein, einen Bereich, eine Gruppe oder eine einzelne Person.",
+          "points": "Wer ehrenamtlich ohne Vergütung trainiert: Schritt überspringen.\nDie Erklärung zur Nutzung des Übungsleiterfreibetrags unterschreiben lassen."
+        },
+        "keys": {
+          "title": "Schlüssel und Material",
+          "text": "Schlüssel gegen Unterschrift ausgeben und Material verleihen."
+        },
+        "link": {
+          "title": "Persönlicher Link",
+          "text": "Mit dem persönlichen Link öffnet die Übungsleitung Anwesenheitslisten und mehr auf dem Handy, ohne Konto. Er wird nur einmal gezeigt: am besten gleich verschicken.",
+          "points": "Eine PIN schützt den Link, falls das Handy verloren geht.\nEinen Link bekommt nur, wer heute eine Gruppe leitet."
+        },
+        "briefing": {
+          "title": "Einweisung",
+          "text": "Nicht alles steht in der App. Das gehört besprochen:",
+          "points": "Trainingszeiten, Halle und Hausordnung\nErste-Hilfe-Kasten, Notrufnummern und wie Unfälle gemeldet werden\nWer bei Krankheit vertritt\nKinderschutz und wer dafür ansprechbar ist\nFotos nur mit Einwilligung\nDen persönlichen Link einmal gemeinsam ausprobieren"
+        }
+      },
+      "coach_change": {
+        "proof": {
+          "title": "Nachweise und Lizenzen",
+          "text": "Wer Gruppen mit Minderjährigen übernimmt, braucht in der Regel ein erweitertes Führungszeugnis, das jemand eingesehen hat. Am besten vor dem Wechsel prüfen."
+        },
+        "handover": {
+          "title": "Gruppen übergeben",
+          "text": "Der Wechsel geschieht zum Stichtag: Bis dahin leitet die eine Person die Gruppen, danach die andere. Beides wird zusammen geändert."
+        },
+        "contacts": {
+          "title": "Ansprechpartner",
+          "text": "Wo die abgebende Person noch als Ansprechpartner oder Vertretung steht, jemand anderen eintragen."
+        },
+        "pay": {
+          "title": "Vergütung",
+          "text": "Bei bezahlter Übungsleitung braucht es Bankdaten und einen Satz.",
+          "points": "Wer ehrenamtlich ohne Vergütung trainiert: Schritt überspringen."
+        },
+        "settle": {
+          "title": "Stunden abrechnen",
+          "text": "Die letzten Stunden der abgebenden Person abrechnen, sobald das letzte Training eingetragen ist.",
+          "points": "Prüfen, ob alle Termine in den Anwesenheitslisten stehen.\nOffene Auslagen gleich mit erstatten."
+        },
+        "return": {
+          "title": "Schlüssel und Material zurücknehmen",
+          "text": "Schlüssel und Geliehenes zurücknehmen oder gegen Unterschrift an die Nachfolge weitergeben."
+        },
+        "link": {
+          "title": "Neuer persönlicher Link",
+          "text": "Die neue Übungsleitung bekommt ab dem ersten Tag einen persönlichen Link. Er wird nur einmal gezeigt: am besten gleich verschicken."
+        },
+        "old_link": {
+          "title": "Alter Link",
+          "text": "Der Link der abgebenden Person öffnet keine Gruppen mehr, sobald sie keine mehr leitet; Eigenes (etwa Abrechnungen) bleibt einsehbar. Soll er sofort enden, hier sperren; auch das Schreiben für die Website entziehen."
+        },
+        "inform": {
+          "title": "Gruppe informieren",
+          "text": "Teilnehmenden und Eltern sagen, wer ab wann trainiert."
+        },
+        "briefing": {
+          "title": "Übergabegespräch",
+          "text": "Beide sollten miteinander besprechen:",
+          "points": "Stand des Trainings, Pläne und schon gemeldete Wettkämpfe\nKinder mit Allergien, Krankheiten oder besonderen Absprachen, mit Einverständnis der Eltern\nChatgruppen: Verwaltung übergeben, dann austreten\nUnterschriebene Zettel und Listen auf Papier\nEin gemeinsames Training"
+        }
+      },
+      "board_change": {
+        "offices": {
+          "title": "Ämter",
+          "text": "Eintragen, wer ab wann welches Amt hat. Das Protokoll der Wahl ist die Grundlage für alle weiteren Schritte.",
+          "points": "Die Gewählten haben die Wahl angenommen.\nDas Protokoll ist so unterschrieben, wie die Satzung es verlangt.\nUnter „Gremien und Ämter“ das Amt bearbeiten: den letzten Tag der alten Amtszeit eintragen, dann die neue Person hinzufügen."
+        },
+        "register": {
+          "title": "Vereinsregister",
+          "text": "Jede Änderung des vertretungsberechtigten Vorstands (§ 26 BGB) muss zum Vereinsregister angemeldet werden. Das geschieht außerhalb der App.",
+          "points": "Anmelden müssen die neuen vertretungsberechtigten Vorstandsmitglieder, so viele, wie die Satzung verlangt\nUnterschriften öffentlich beglaubigen lassen, in der Regel beim Notariat; es reicht die Anmeldung meist auch ein\nEine Abschrift des Protokolls beilegen\nViele Registergerichte möchten auch von einer Wiederwahl erfahren\nDas Transparenzregister übernimmt die Daten in der Regel von selbst; eine eigene Meldung ist zum Beispiel nötig, wenn jemand im Ausland wohnt oder nicht nur die deutsche Staatsangehörigkeit hat"
+        },
+        "accounts": {
+          "title": "Konten und Rollen",
+          "text": "Konten für den neuen Vorstand anlegen, danach den Ausgeschiedenen Rollen entziehen oder ihre Konten abschalten.",
+          "points": "Erst die neuen Konten, dann die alten: Jemand muss immer die Rolle „Vorstand“ haben.\nAuch API-Tokens und gemeinsam genutzte Passwörter prüfen."
+        },
+        "backup_access": {
+          "title": "Sicherung",
+          "text": "Wer hat den Sicherungsschlüssel? Bitte übergeben und einen neuen erzeugen, wenn Ausgeschiedene ihn noch kennen.",
+          "points": "Ältere Sicherungen lassen sich nur mit dem Schlüssel lesen, mit dem sie gemacht wurden: den alten aufbewahren."
+        },
+        "bank": {
+          "title": "Bank",
+          "text": "Die Bank braucht die neuen Zeichnungsberechtigten. Das geschieht außerhalb der App.",
+          "points": "Protokoll oder neuen Registerauszug und Ausweise mitnehmen\nAlte Vollmachten und Karten löschen lassen, auch im Online-Banking\nDaueraufträge und Lastschriften prüfen, die auf eine Person laufen"
+        },
+        "cash": {
+          "title": "Handkasse",
+          "text": "Die Kasse gemeinsam zählen, die Zählung eintragen und die Kasse mit den Belegen übergeben. Danach die neue Kassenführung eintragen."
+        },
+        "contacts": {
+          "title": "Ansprechpartner",
+          "text": "Wo Ausgeschiedene noch Ansprechpartner des Vereins, eines Bereichs oder einer Gruppe sind, jemand anderen eintragen."
+        },
+        "papers": {
+          "title": "Briefkopf und Impressum",
+          "text": "Namen des Vorstands stehen im Briefkopf, im Impressum und oft in der Datenschutzerklärung. Bitte die neuen eintragen."
+        },
+        "mail": {
+          "title": "Mail-Adressen",
+          "text": "Adressen wie vorstand{'@'}… auf die neuen Personen leiten und neue Postfach-Passwörter vergeben."
+        },
+        "return": {
+          "title": "Schlüssel und Material zurücknehmen",
+          "text": "Schlüssel und Geliehenes zurücknehmen oder gegen Unterschrift an die Nachfolge weitergeben."
+        },
+        "others": {
+          "title": "Wer es noch wissen muss",
+          "text": "Außerhalb der App meist auch diese:",
+          "points": "Landessportbund und Fachverbände\nStadt oder Gemeinde, Eigentümer der Halle\nFinanzamt\nVersicherungen\nInternet-Domain, soziale Medien und andere Online-Konten\nMitglieder, Sponsoren und Partner\nOrdner, Verträge und Stempel des Vereins"
+        }
+      }
+    }
+  },
+  "my": {
+    "tabs": {
+      "start": "Start",
+      "data": "Meine Daten",
+      "dates": "Termine",
+      "access": "Zugang"
+    },
+    "signInTitle": "Mitgliederbereich",
+    "off": "Dieser Verein hat keinen Mitgliederbereich.",
+    "login": "Anmeldename oder E-Mail-Adresse",
+    "password": "Passwort",
+    "stay": "Auf diesem Gerät 90 Tage angemeldet bleiben",
+    "signIn": "Anmelden",
+    "byMail": "Ohne Passwort anmelden",
+    "byMailText": "Wir schicken einen Anmelde-Link an die E-Mail-Adresse, die der Verein von Ihnen hat. Er gilt einmal und eine Stunde lang. So kommen Sie auch wieder hinein, wenn Sie Ihr Passwort vergessen haben.",
+    "email": "E-Mail-Adresse",
+    "sendLink": "Link schicken",
+    "linkSent": "Wenn der Verein diese Adresse kennt, ist der Link unterwegs. Bitte auch im Spam-Ordner nachsehen.",
+    "linkOnly": "Öffnen Sie den persönlichen Link, den Sie vom Verein bekommen haben. Wenn Sie keinen haben, fragen Sie bitte den Verein.",
+    "linkHint": "Auch der persönliche Link vom Verein öffnet diesen Bereich.",
+    "demo": "Als Mitglied umsehen",
+    "demoText": "In der Demo sehen Sie sich als eines der erfundenen Mitglieder um.",
+    "onceTitle": "Jetzt anmelden?",
+    "onceText": "Dieser Link gilt einmal. Er meldet Sie auf diesem Gerät an.",
+    "hello": "Guten Tag {0}",
+    "people": "Mitglieder",
+    "me": "Sie selbst",
+    "show": "Daten ansehen",
+    "nextDates": "Nächste Termine",
+    "allDates": "Alle Termine",
+    "noDates": "Keine Termine in nächster Zeit.",
+    "membersOnly": "Nur für Mitglieder",
+    "pickPassword": "Mit einem Passwort können Sie sich auch ohne den Link anmelden.",
+    "choosePassword": "Passwort wählen",
+    "changePassword": "Passwort ändern",
+    "who": "Wessen Daten",
+    "person": "Person",
+    "name": "Name",
+    "birthDate": "Geburtstag",
+    "memberNo": "Mitgliedsnummer",
+    "since": "Mitglied seit",
+    "until": "Mitgliedschaft endet",
+    "reach": "Anschrift und Kontakt",
+    "address": "Anschrift",
+    "phone": "Telefon",
+    "mail": "E-Mail",
+    "sport": "Abteilungen und Gruppen",
+    "sinceDay": "seit {0}",
+    "roles": {
+      "participant": "nimmt teil",
+      "coach": "Übungsleitung",
+      "helper": "Helfer/in"
+    },
+    "contacts": "Kontaktpersonen",
+    "kinds": {
+      "guardian": "Erziehungsberechtigt",
+      "emergency": "Im Notfall",
+      "other": "Kontakt"
+    },
+    "wrong": "Etwas stimmt nicht oder hat sich geändert? Bitte dem Verein Bescheid geben.",
+    "wrongMail": "Etwas stimmt nicht oder hat sich geändert? Dann genügt eine E-Mail an",
+    "contactAsk": "Ansprechperson",
+    "attachment": "Anhang: {0}",
+    "newPassword": "Neues Passwort",
+    "oldPassword": "Aktuelles Passwort",
+    "forgotOld": "Vergessen? Melden Sie sich ab und fordern Sie einen Anmelde-Link per E-Mail an; eine Stunde lang ist das aktuelle Passwort dann nicht nötig.",
+    "forgotOldAsk": "Vergessen? Lassen Sie sich vom Verein einen neuen Link geben.",
+    "chooseLogin": "Anmeldename",
+    "loginHint": "Die E-Mail-Adresse, die der Verein von Ihnen hat, oder ein Name ohne {'@'}.",
+    "passwordSaved": "Das Passwort ist gespeichert.",
+    "passwordHint": "Mindestens {0} Zeichen.",
+    "device": "Dieses Gerät",
+    "via": {
+      "link": "Angemeldet mit dem persönlichen Link.",
+      "password": "Angemeldet mit dem Passwort.",
+      "mail": "Angemeldet mit einem einmaligen Link."
+    },
+    "linkUntil": "Der Link gilt bis {0}.",
+    "linkSecret": "Wer den Link hat, sieht alles hier. Ist er in fremde Hände geraten, lassen Sie sich vom Verein einen neuen geben.",
+    "others": "Auf {n} weiterem Gerät angemeldet | Auf {n} weiteren Geräten angemeldet",
+    "signOutOthers": "Andere abmelden",
+    "signOut": "Abmelden"
+  },
+  "memberarea": {
+    "tabs": {
+      "access": "Zugänge",
+      "settings": "Einstellungen"
+    },
+    "intro": "Wer sich unter {0} anmelden darf: Mitglieder ab {1} Jahren und Eltern für ihre Kinder unter 18. Eltern sind die Kontaktpersonen der Art „Erziehungsberechtigt“ und das Mitglied, das für die Familie zahlt. Wer mit gleichem Namen und gleicher E-Mail-Adresse (oder in derselben Familie) bei mehreren Kindern steht, hat einen Zugang für alle.",
+    "inviteAll": "Alle ohne Zugang einladen ({0})",
+    "inviteAllAsk": "{0} Personen eine E-Mail mit ihrem eigenen Link schicken?",
+    "inviteYes": "Senden",
+    "invited": "Einladungen sind unterwegs: {0}.",
+    "noMail": "Einladungen per E-Mail brauchen das Modul „Nachrichten“ mit E-Mail-Konto und die öffentliche Adresse des Vereins. Bis dahin lassen sich Links weitergeben.",
+    "search": "Name oder E-Mail-Adresse",
+    "state": "Stand",
+    "any": "Alle ({0})",
+    "count": {
+      "none": "Noch ohne Zugang ({0})",
+      "invited": "Eingeladen, noch nicht benutzt ({0})",
+      "active": "In Benutzung ({0})",
+      "blocked": "Gesperrt ({0})"
+    },
+    "states": {
+      "none": "noch ohne Zugang",
+      "invited": "eingeladen",
+      "active": "in Benutzung",
+      "blocked": "gesperrt"
+    },
+    "withPassword": "mit Passwort",
+    "person": "Person",
+    "email": "E-Mail",
+    "noEmail": "keine E-Mail-Adresse",
+    "lastUsed": "Zuletzt benutzt",
+    "parentOf": "Elternteil von {0}",
+    "alsoFor": "auch für {0}",
+    "invite": "Einladen",
+    "inviteAgain": "Erneut einladen",
+    "link": "Link erstellen",
+    "linkAsk": "Neuen Link für {0} erstellen? Bisherige Links funktionieren dann nicht mehr, alle Geräte werden abgemeldet, und ein gewähltes Passwort gilt nicht mehr.",
+    "linkMade": "Link für {0}, nur jetzt sichtbar. Er gilt bis {1}. Bitte nur an diese Person geben.",
+    "linkMadeOnce": "Link für {0} zum einmaligen Anmelden und Wählen eines Passworts, nur jetzt sichtbar. Er gilt bis {1}.",
+    "block": "Sperren",
+    "blockAsk": "Den Zugang von {0} sperren? Alle Geräte werden abgemeldet; Link und Passwort gehen verloren, und die Person kann keinen neuen Link anfordern.",
+    "unblock": "Wieder erlauben",
+    "more": "Mehr anzeigen",
+    "settings": {
+      "ways": "Wege zur Anmeldung",
+      "link": "Persönlicher Link: öffnet den Bereich ohne Passwort, immer wieder",
+      "login": "Passwort: Mitglieder wählen Anmeldename und Passwort",
+      "waysHint": "Mindestens einer von beiden. Ohne persönliche Links enthalten Einladungen einen einmaligen Link, um das Passwort zu wählen.",
+      "selfService": "Alle, deren E-Mail-Adresse der Verein hat, dürfen sich einen Anmelde-Link schicken lassen, auch ohne Einladung",
+      "selfServiceHint": "Anmelde-Links per E-Mail gelten einmal und eine Stunde. Die Seite verrät nie, ob eine Adresse bekannt ist.",
+      "minAge": "Eigener Zugang ab (Jahre)",
+      "minAgeHint": "Die Daten Jüngerer sehen nur die Eltern. Eltern sehen die Daten ihres Kindes, bis es 18 wird, auch wenn es einen eigenen Zugang hat.",
+      "linkDays": "Persönliche Links gelten (Tage)",
+      "contactEmail": "E-Mail-Adresse für Änderungen",
+      "contactHint": "Steht bei den Daten, wenn jemand einen Fehler findet. Leer: nur der Hinweis, dem Verein Bescheid zu geben."
     }
   }
 }

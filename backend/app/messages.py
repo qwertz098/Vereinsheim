@@ -222,7 +222,7 @@ def message_settings_update(ctx: Context, p: SettingsUpdate) -> SettingsOut:
     return _settings_out(cfg)
 
 
-def _club_name(s: Session) -> str:
+def club_name(s: Session) -> str:
     look = club_settings.load(s, "look", club_settings.ClubLook)
     return look.name
 
@@ -252,7 +252,7 @@ def message_settings_test(ctx: Context, p: TestIn) -> Ok:
     worker.write(record)
     s = ctx.session
     cfg = sending_settings(s)
-    club = _club_name(s)
+    club = club_name(s)
     try:
         if p.channel == "email":
             if not email_ready(cfg):
@@ -1201,7 +1201,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
         m = s.get(Message, run.target_id)
         if m is None:
             return
-        club = _club_name(s)
+        club = club_name(s)
         own = owntexts.load(s)
         subject, body, reply_to, kind, fallback = m.subject, m.body, m.reply_to, m.kind, m.lang
         rows = list(s.execute(select(MessageRecipient.id, MessageRecipient.channel).where(

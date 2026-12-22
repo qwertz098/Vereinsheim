@@ -79,6 +79,7 @@ td {
 @media (max-width: 479px) {
   tbody th {
     white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 .bar-col {

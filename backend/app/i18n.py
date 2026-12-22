@@ -225,9 +225,9 @@ MESSAGES: dict[str, dict[str, str]] = {
               "eingetragen ist.",
     },
     "import_no_mandate_date_count": {
-        "en": "{0} rows have an IBAN but no mandate date; they are not debited until the date is entered.",
-        "de": "{0} Zeilen haben eine IBAN, aber kein Mandatsdatum; sie werden erst nach Eintragen des Datums "
-              "eingezogen.",
+        "en": "Rows with an IBAN but no mandate date: {0}. No direct debit until the date is entered.",
+        "de": "Zeilen mit IBAN, aber ohne Mandatsdatum: {0}. Eingezogen wird erst, wenn das Datum eingetragen "
+              "ist.",
     },
     "import_landline_in_notes": {
         "en": "Mobile and landline: the mobile is taken as phone (WhatsApp, text messages), the landline {0} goes "
@@ -1326,8 +1326,10 @@ def _merge_module_texts() -> None:
     from .competitions.messages import MESSAGES as competitions
     from .donations.messages import MESSAGES as donations
     from .facilities.messages import MESSAGES as facilities
+    from .guides.messages import MESSAGES as guides
     from .homepage.messages import MESSAGES as homepage
     from .honours.messages import MESSAGES as honours
+    from .memberarea.messages import MESSAGES as memberarea
     from .payments.messages import MESSAGES as payments
     from .pettycash.messages import MESSAGES as pettycash
     from .privacy.messages import MESSAGES as privacy
@@ -1340,7 +1342,7 @@ def _merge_module_texts() -> None:
                         *coachpay.items(), *competitions.items(), *training.items(), *privacy.items(),
                         *donations.items(), *workhours.items(), *honours.items(),
                         *assembly.items(), *facilities.items(), *qualifications.items(),
-                        *shared.items()]:
+                        *guides.items(), *memberarea.items(), *shared.items()]:
         if code in MESSAGES:
             raise RuntimeError(f"duplicate message {code}")
         MESSAGES[code] = texts
@@ -1435,7 +1437,7 @@ MEMBER_FACING_PREFIXES = ("doc_", "pr_", "prenotice", "receipt_", "qrb_", "cp_ma
                           "comp_coach_", "tr_", "wh_pdf_", "wh_why_", "asm_mail_", "asm_pdf_", "asm_minutes_",
                           "asm_post_", "asm_when_", "asm_item_", "asm_kind_", "asm_count_", "asm_majority_",
                           "asm_outcome_", "fac_mail_", "fac_lending_mail_", "fac_key_mail_", "fac_pdf_key_",
-                          "qual_mail_", "qual_letter_")
+                          "qual_mail_", "qual_letter_", "ma_mail_")
 MEMBER_FACING_CODES = frozenset({
     "consent_required", "consent_required_member", "consent_outdated", "nothing_answered", "guardian_required",
     "link_invalid", "signature_required", "signer_required", "mandate_required", "payment_consent_required",
@@ -1449,6 +1451,9 @@ MEMBER_FACING_CODES = frozenset({
     "fac_not_own_group", "fac_request_window", "fac_too_many_requests", "fac_not_requested", "fac_no_days",
     "fac_bad_days", "fac_too_long", "fac_repeat_needs_end", "fac_bad_times",
     "mail_password_weak",
+    # the members' area (memberarea/)
+    "ma_sign_in", "ma_nothing_to_see", "ma_bad_login", "ma_link_off", "ma_login_off", "ma_login_taken",
+    "ma_login_foreign",
 })
 
 

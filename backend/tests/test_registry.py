@@ -23,7 +23,8 @@ PW = "long enough pass"
 
 # A value for each path parameter that names nothing (so allowed calls end in 404/409/422, not in a change).
 PATH_VALUES = {"id": "999999", "member_id": "999999", "document_id": "999999", "recipient_id": "999999",
-               "name": "nothing.vhbak", "topic": "nothing", "item_id": "999999", "token": "x" * 43}
+               "name": "nothing.vhbak", "topic": "nothing", "item_id": "999999", "token": "x" * 43,
+               "step": "nothing"}
 
 
 def url(cmd, **values: str) -> str:
@@ -56,7 +57,7 @@ def test_every_command_is_declared_consistently():
     for cmd in REGISTRY.values():
         assert cmd.right in roles.RIGHTS, cmd.name
         assert cmd.path.startswith("/public/") == (cmd.access != "admin"), cmd.name
-        assert cmd.access in ("public", "admin", "link"), cmd.name
+        assert cmd.access in ("public", "admin", "link", "member"), cmd.name
         assert cmd.method in ("GET", "POST", "PATCH", "PUT", "DELETE"), cmd.name
         assert set(re.findall(r"{(\w+)}", cmd.path)) <= set(cmd.input.model_fields), cmd.name
         assert set(re.findall(r"{(\w+)}", cmd.path)) <= set(PATH_VALUES), f"{cmd.name}: add a value to PATH_VALUES"
@@ -279,6 +280,20 @@ def test_decisions_about_roles_hold():
         expected = {"honours_birthdays": "honours.birthdays", "honours_topic_update": "members",
                     "honours_topic_from_template": "members"}.get(cmd.name, "honours")
         assert cmd.right == expected, cmd.name
+    # members' area (decisions 2026-12-22): board and membership role manage it; before signing in two public commands;
+    # everything a signed-in member calls lives under /public/my/ (by name: each must keep to the viewer's people)
+    assert {role for role in roles.ROLES if "memberarea" in may[role]} == {"board", "members"}
+    area = {c.name: c for c in REGISTRY.values() if c.tags[0] == "memberarea"}
+    assert {n for n, c in area.items() if c.access == "admin"} == {
+        "memberarea_settings", "memberarea_settings_update", "memberarea_access", "memberarea_invite",
+        "memberarea_link", "memberarea_block", "memberarea_unblock"}
+    assert all(c.right == "memberarea" for c in area.values() if c.access == "admin")
+    assert {n for n, c in area.items() if c.access == "public"} == {"my_options", "my_mail_link"}
+    assert {c.name for c in REGISTRY.values() if c.access == "member"} == {
+        "my_start", "my_profile", "my_dates", "my_date_attachment", "my_access", "my_password", "my_sign_out_others"}
+    for cmd in REGISTRY.values():
+        if cmd.access == "member":
+            assert cmd.path.startswith("/public/my/"), cmd.name
     for cmd in REGISTRY.values():
         # the privacy notice generator (decisions 2026-12-21): what the club tells everyone, so the board's
         if cmd.tags[0] in ("mail", "admins", "settings", "setup", "privacy") and cmd.access == "admin":
@@ -534,9 +549,10 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  "pettycash": "pettycash", "coachpay": "coachpay", "competitions": "competitions",
                  "training": "training", "donations": "donations",
                  "workhours": "workhours", "honours": "honours", "assembly": "assembly",
-                 "facilities": "facilities", "qualifications": "qualifications"}
+                 "facilities": "facilities", "qualifications": "qualifications",
+                 "memberarea": "memberarea"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
-             "system", "jobs", "backup", "privacy", "shared"}
+             "system", "jobs", "backup", "privacy", "shared", "guides"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far
 # While its module is off, a public command answers 404 (strangers learn nothing about the module), a link command
 # module_off or "invalid link", an administration command 409 module_off. Exceptions, with the reason:
@@ -583,7 +599,7 @@ def test_module_commands_refuse_when_switched_off(admin, module):
                     wrong.append((cmd.name, "ran"))
             except CommandError as exc:
                 allowed = {"public": {"not_found"}, "link": {"module_off", "link_invalid"},
-                           "admin": {"module_off"}}[cmd.access]
+                           "admin": {"module_off"}, "member": {"module_off"}}[cmd.access]
                 if exc.code not in allowed:
                     wrong.append((cmd.name, exc.code))
             except Exception as exc:  # noqa: BLE001 - anything else ran before the module check

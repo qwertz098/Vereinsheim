@@ -93,7 +93,7 @@ def test_german_csv(admin):
     assert any("Kontoinhaber" in t for t in rows[3]["texts"])  # Lena: account holder taken from her name
     assert any("0351 1" in t for t in rows[2]["texts"])  # Jörg: the landline goes to the notes
     assert p["unknown_departments"] == {"Schach": 1}
-    assert any("2 Zeilen haben eine IBAN, aber kein Mandatsdatum" in n for n in p["notices"])
+    assert any("Zeilen mit IBAN, aber ohne Mandatsdatum: 2." in n for n in p["notices"])
     assert [(f["name"], f["members"], f["payer"], f["made"]) for f in p["families"]] == [
         ("Müller", ["Jörg Müller", "Lena Müller"], "Jörg Müller", True)]
     assert p["families_total"] == 1

@@ -424,12 +424,13 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
   "/admin/assembly", "/admin/assembly/bodies", "/admin/assembly/settings",
   "/admin/facilities", "/admin/facilities/bookings", "/admin/facilities/inventory",
   "/admin/facilities/keys", "/admin/facilities/facilities", "/admin/facilities/settings",
-  "/admin/qualifications", "/admin/qualifications/types", "/admin/qualifications/settings"];
+  "/admin/qualifications", "/admin/qualifications/types", "/admin/qualifications/settings",
+  "/admin/memberarea", "/admin/memberarea/settings"];
 
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin, api }) => {
   test.setTimeout(ADMIN_PAGES.length * 2_000); // the list grows with every module
   await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true, training: true, donations: true,
-    workhours: true, honours: true, assembly: true, facilities: true, qualifications: true }); // off by default
+    workhours: true, honours: true, assembly: true, facilities: true, qualifications: true, memberarea: true }); // off by default
   await admin.setViewportSize(PHONE);
   for (const path of ADMIN_PAGES) {
     await admin.goto(path);

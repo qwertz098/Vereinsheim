@@ -90,6 +90,8 @@ RIGHTS: dict[str, frozenset[str]] = {
     # the extended police certificates (§ 72a SGB VIII) and self-declarations, what each person needs, the invitation
     # letters and the module's settings: only the board and the child protection officer (a small, fixed circle)
     "qualifications.certificates": frozenset({"board", "childprotection"}),
+    # the members' area (decisions 2026-12-22): who has an access, invitations, links, blocking, settings
+    "memberarea": frozenset({"board", "members"}),
 }
 
 # role -> rights it grants
@@ -101,6 +103,9 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "members": ("members.read", "members"),
     "families": ("members.read", "members"),
     "structure": ("members.read", "members"),
+    # guided procedures: coaches' ones for board and membership role; first set-up and change of the board need "club"
+    # too (guides/admin.py)
+    "guides": ("members", "members"),
     "portal": ("members", "members"),
     "consents": ("members", "members"),
     "shared": ("backup", "backup"),  # the desktop app's folder for several computers
@@ -122,6 +127,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "assembly": ("assembly.minutes", "assembly"),
     "facilities": ("facilities", "facilities"),
     "qualifications": ("qualifications", "qualifications"),  # certificates need "qualifications.certificates"
+    "memberarea": ("memberarea", "memberarea"),
     "mail": ("club", "club"),  # the club's own mail server: addresses, mailboxes, DNS; board only
     "backup": ("backup", "backup"),
     "exports": ("exports", "exports"),

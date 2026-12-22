@@ -40,7 +40,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 ### Mitgliederportal und Aufnahme
 
 - Neue Mitglieder erhalten einen persönlichen Link mit Token, geben dort ihre Daten ein und erteilen das SEPA-Mandat.
-- Das Portal kann nur Daten abgeben, nie Daten lesen.
+- Das Aufnahmeportal kann nur Daten abgeben, nie Daten lesen. Lesen können angemeldete Mitglieder und Eltern im Mitgliederbereich (Modul `memberarea`, umgesetzt 22.12.2026): nur die eigenen Daten und die ihrer Kinder unter 18, ohne Bankdaten.
 - Zustimmung zu Datenschutzerklärung, Vereinsregeln und Datenverwendung (z. B. dass Namen für Übungsleiter in der App sichtbar sind).
 - Gesonderte Einwilligung für Fotos und deren Veröffentlichung (Veranstaltungen, Homepage).
 
@@ -166,7 +166,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 ## Sicherheit und Zugriff
 
 - Gestufter Zugang nach Zugangsweg:
-  - **Öffentlich:** Homepage, Mitgliederportal (nur schreibend) und Anwesenheits-Links.
+  - **Öffentlich:** Homepage, Aufnahmeportal (nur schreibend), Mitgliederbereich (nur nach Anmeldung, nur eigene Daten) und Anwesenheits-Links.
   - **Nur über VPN:** die Verwaltung mit allen Bankdaten (SEPA, IBANs, Exporte, Beitragslauf).
 - WireGuard läuft als Container im selben Docker-Aufbau. Der Vorstand lädt Nutzer aus der App per QR-Code ein und kann Zugänge per Klick sperren. Auf dem Handy wird einmalig die WireGuard-App installiert.
 - Einfacher Login mit Rollen (Vorstand, Kasse, Mitgliederverwaltung, Nachrichten, Sicherung; mehrere je Konto, ergänzt 20.12.2026). Später optional ein robusteres Zugangssystem.

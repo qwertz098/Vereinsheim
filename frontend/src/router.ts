@@ -31,6 +31,8 @@ export const router = createRouter({
     { path: "/terms/:doc", name: "terms", component: () => import("./views/public/TermsView.vue") },
     // a member's helper link: shifts to sign up for, the year's hours (module "workhours")
     { path: "/helper", name: "helper", component: () => import("./views/helper/HelperView.vue") },
+    // the members' area (module "memberarea"): signing in, /my#<token> from a personal link, and its pages
+    { path: "/my/:tab?", name: "my", component: () => import("./views/my/MyApp.vue") },
     {
       path: "/admin",
       component: () => import("./views/AdminLayout.vue"),
@@ -44,6 +46,9 @@ export const router = createRouter({
         { path: "structure", name: "structure", component: () => import("./views/members/StructureView.vue"), meta: { right: "members.read" } },
         { path: "portal", name: "portal", component: () => import("./views/portal/PortalView.vue"), meta: { right: "members" } },
         { path: "consents", name: "consents", component: () => import("./views/portal/ConsentsView.vue"), meta: { right: "members" } },
+        // guided procedures: the list, and one of them step by step (?step=…)
+        { path: "guides", name: "guides", component: () => import("./views/guides/GuidesView.vue"), meta: { right: "members" } },
+        { path: "guides/:id(\\d+)", name: "guide", component: () => import("./views/guides/GuideRun.vue"), meta: { right: "members" } },
         { path: "fees/:tab?", name: "fees", component: () => import("./views/fees/FeesView.vue"), meta: { right: "fees" } },
         { path: "messages/sent/:id(\\d+)", name: "message", component: () => import("./views/messages/MessageDetail.vue"), meta: { right: "messages" } },
         { path: "messages/:tab?", name: "messages", component: () => import("./views/messages/MessagesView.vue"), meta: { right: "messages" } },
@@ -56,6 +61,7 @@ export const router = createRouter({
         { path: "workhours/:tab?", name: "workhours", component: () => import("./views/workhours/WorkhoursView.vue"), meta: { right: "workhours" } },
         { path: "honours/:tab?", name: "honours", component: () => import("./views/honours/HonoursView.vue"), meta: { right: "honours" } },
         { path: "qualifications/:tab?", name: "qualifications", component: () => import("./views/qualifications/QualificationsView.vue"), meta: { right: "qualifications" } },
+        { path: "memberarea/:tab?", name: "memberarea", component: () => import("./views/memberarea/MemberAreaView.vue"), meta: { right: "memberarea" } },
         { path: "pettycash/:tab?", name: "pettycash", component: () => import("./views/pettycash/PettyCashView.vue"), meta: { right: "pettycash" } },
         { path: "donations/:tab?", name: "donations", component: () => import("./views/donations/DonationsView.vue"), meta: { right: "donations" } },
         { path: "facilities/:tab?", name: "facilities", component: () => import("./views/facilities/FacilitiesView.vue"), meta: { right: "facilities" } },

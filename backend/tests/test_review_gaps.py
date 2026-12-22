@@ -108,10 +108,10 @@ def test_fee_categories_can_be_changed(admin):
 def test_link_guesses_count_per_ipv6_64_and_the_table_is_bounded(monkeypatch):
     """Step 4: failed link guesses count per address, for IPv6 per /64 (one household's addresses); the table of
     addresses cannot grow without end."""
-    a = links._guess_key("2001:db8:1:2::10")
-    assert a == links._guess_key("2001:db8:1:2:ffff:1:2:3")
-    assert a != links._guess_key("2001:db8:1:3::10")
-    assert links._guess_key("192.0.2.1") != links._guess_key("192.0.2.2")
+    a = links.guess_key("2001:db8:1:2::10")
+    assert a == links.guess_key("2001:db8:1:2:ffff:1:2:3")
+    assert a != links.guess_key("2001:db8:1:3::10")
+    assert links.guess_key("192.0.2.1") != links.guess_key("192.0.2.2")
     t = Throttle()
     monkeypatch.setattr(Throttle, "MAX_KEYS", 50)
     for i in range(500):
@@ -176,7 +176,7 @@ def test_prune_keeps_manual_backups_30_days_and_never_touches_copied_ones(monkey
 def test_production_scrypt_cost_is_unchanged():
     """The tests hash with a small scrypt cost (conftest.py); the server keeps N=2^15, r=8, p=1. The dummy hash is
     made when the module is imported, before the tests lower the cost, so it shows the server's parameters."""
-    kind, n, r, p, _salt, _digest = auth._DUMMY_HASH.split("$")
+    kind, n, r, p, _salt, _digest = auth.DUMMY_HASH.split("$")
     assert (kind, n, r, p) == ("scrypt", "32768", "8", "1")
     source = Path(auth.__file__).read_text(encoding="utf-8")
     assert '_SCRYPT = {"n": 2**15, "r": 8, "p": 1}' in source
