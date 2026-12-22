@@ -2,7 +2,7 @@
 with who was there (participants, coaches, helpers), the coach's link for the phone with address book, messages and
 statistics, and the board's overview, export and statistics.
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `plan.py`: pure rules (days of a schedule, breaks, lengths, the days a coach may still enter)
 - `core.py`: sessions and their lists, saving, what happens when members or groups are deleted
 - `admin.py`: the administration's commands; `coach.py`: the coach's; `stats.py`: counting; `settings.py`

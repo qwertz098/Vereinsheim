@@ -1,4 +1,5 @@
-"""Tables of the guided procedures (core); appended to migration 1 until the first release, like the modules'.
+"""Tables of the guided procedures (core), made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`.
 `models.py` mirrors them (tests/test_basics.py checks both agree).
 
 - `guide_run`: a procedure under way or finished. `marks`: JSON, step -> {state, by, on} for what a person ticked or

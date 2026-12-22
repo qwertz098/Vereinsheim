@@ -1694,3 +1694,13 @@ Findings of the review (Fable, 21; those without a test are texts, guide sentenc
 | 16 One query more per session | `test_pauses::test_review_16_the_list_needs_no_query_more` |
 | 21 Cases without a test | `test_pauses::test_review_21_*`, `pauses.spec.ts` "the settings of resting memberships" |
 | Second look (Fable): a long name of an honour left the card on a phone | `app.spec.ts` "anniversaries at phone size: a long name of an honour wraps inside the card" |
+
+## The modules' tables in a migration of their own (2026-12-22)
+
+| Behaviour | Test |
+|---|---|
+| Migrations 1 and 2 never change; the core's tables refer to none of a module | `test_migrations::test_migrations_1_and_2_never_change`, `test_the_core_stands_alone` |
+| A database with the core only gets the modules' tables and keeps its data | `test_migrations::test_a_core_database_gets_the_modules_tables` |
+| A complete database of a development state (all tables in version 1) starts, only its number changes; its backup is restored, its demo stays | `test_migrations::test_a_complete_development_database_starts`, `test_a_backup_of_a_development_state_is_restored`, `test_the_demo_of_a_complete_development_state_stays` |
+| One with gaps is refused before anything changes, also when it has only the core | `test_migrations::test_a_development_database_with_gaps_is_refused_unchanged`, `test_a_core_database_with_gaps_is_refused` |
+| App and command line starting at once: the second finds the migrations done | `test_migrations::test_two_programs_starting_at_once` |

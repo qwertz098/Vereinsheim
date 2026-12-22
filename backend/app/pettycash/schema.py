@@ -1,5 +1,6 @@
-"""Tables of the petty cash. Part of migration 1 until the first release (decisions 2026-12-20), like the website's;
-kept here so the module stays in one place. `models.py` mirrors it (tests/test_basics.py checks both agree).
+"""Tables of the petty cash, made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`; kept here so the module stays in one place.
+`models.py` mirrors it (tests/test_basics.py checks both agree).
 
 Entries are vouchers of the club's books: the database itself refuses to delete one or to change what it booked
 (box, number, day, direction, amount, kind, reversal, when it was booked and until when it may be changed); a receipt

@@ -1,5 +1,5 @@
-"""Tables of the module "facilities" (halls, pitches, rooms; bookings; inventory; keys); appended to migration 1 until
-the first release, like the other modules' (PLAN.md, checklist before 0.1.0). `models.py` mirrors them.
+"""Tables of the module "facilities" (halls, pitches, rooms; bookings; inventory; keys), made by migration 2
+and never changed here: a change is a new entry in `app/migrations.py`. `models.py` mirrors them.
 
 - `fac_facility`: a hall, pitch, room or lane; a part of one (a third of a hall) has `parent_id`. A part that spans
   others of the same parent (the left two thirds) lists them in `covers` (JSON ids); two facilities overlap when

@@ -1,4 +1,5 @@
-"""Tables of the members' area (part of migration 1 until the first release).
+"""Tables of the members' area, made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`.
 
 - `ma_account`: who may sign in: a member (`member_id`), or a guardian who is none. A guardian is a person, not a row
   of a child's contacts: `name` and `email` (as `rules.py` compares them), `children` (member ids, JSON) and `contacts`

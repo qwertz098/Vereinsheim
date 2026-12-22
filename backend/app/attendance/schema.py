@@ -1,5 +1,5 @@
-"""Tables of the attendance lists (module "attendance"); appended to migration 1 until the first release, like the
-website's (PLAN.md, checklist before 0.1.0). `models.py` mirrors them."""
+"""Tables of the attendance lists (module "attendance"), made by migration 2 and never changed here:
+a change is a new entry in `app/migrations.py`. `models.py` mirrors them."""
 
 SQL = """
 CREATE TABLE att_schedule (

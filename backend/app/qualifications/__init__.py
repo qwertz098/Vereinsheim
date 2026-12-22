@@ -4,7 +4,7 @@ scans; the extended police certificate (§ 72a SGB VIII, § 30a BZRG) as the law
 coach and helper of a group with minors needs; reminders by e-mail, a dashboard with traffic lights, a check when
 somebody becomes coach or helper, the coach's own view on their link and the licences beside the coach payments.
 
-- `schema.py`, `models.py`: tables (part of migration 1 until the first release)
+- `schema.py`, `models.py`: tables (made by migration 2; changes are new entries in `app/migrations.py`)
 - `rules.py`: pure rules (validity, renewals, traffic lights, certificate interval and age, who needs what)
 - `core.py`: settings, leads and minors, proofs, the lead check hook, reminders, retention, forgetting
 - `admin.py`: kinds, records, scans, dashboard, person, lead check, settings; `certificates.py`: certificate notes,

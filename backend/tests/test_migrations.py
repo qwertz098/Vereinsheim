@@ -1,0 +1,174 @@
+"""The schema's versions: migration 1 is the core, 2 the modules' tables (decisions 2026-12-22). Databases of
+development states, which had all tables in migration 1, are taken over when complete and refused when not."""
+
+import hashlib
+import sqlite3
+
+import pytest
+
+from app import backup, db, demoguard, migrations
+from app.config import settings
+
+from .conftest import make_client
+
+KEY = "correct horse battery staple"
+
+
+def _digest(script: str) -> str:
+    return hashlib.sha256("\n".join(" ".join(s.split()) for s in migrations.statements(script)).encode()).hexdigest()
+
+
+def test_migrations_1_and_2_never_change():
+    """Databases exist that they made. A change of the schema is a new entry in `migrations.MIGRATIONS`."""
+    assert migrations.MIGRATIONS[:2] == [migrations.V1, migrations.V2]
+    assert [_digest(m) for m in migrations.MIGRATIONS[:2]] == [
+        "f9a6cbe4929de83b2d5d6f1498655c7ae7afdbd6727e95147a773256931f2503",
+        "77febf6c76f8c823759c3b38caaf6e0e851e86a5485e6a6d723c1191d22c0755"]
+
+
+def _version(path) -> int:
+    conn = sqlite3.connect(path)
+    try:
+        return conn.execute("PRAGMA user_version").fetchone()[0]
+    finally:
+        conn.close()
+
+
+def _content(path) -> list[str]:
+    conn = sqlite3.connect(path)
+    try:
+        return list(conn.iterdump())
+    finally:
+        conn.close()
+
+
+def _set_back(path, *statements: str) -> None:
+    """The database as a development state made it: every table, and version 1."""
+    conn = sqlite3.connect(path)
+    for statement in (*statements, "PRAGMA user_version = 1"):
+        conn.execute(statement)
+    conn.commit()
+    conn.close()
+
+
+def _made(path, version: int) -> None:
+    conn = sqlite3.connect(path)
+    for script in migrations.MIGRATIONS[:version]:
+        conn.executescript(script)
+    conn.execute(f"PRAGMA user_version = {version}")
+    conn.commit()
+    conn.close()
+
+
+@pytest.fixture
+def filled(admin):
+    """A club with data in the core and in a module; the app is closed. Returns the database's path."""
+    assert admin.post("/api/v1/backup/key", json={"passphrase": KEY}).status_code == 200
+    r = admin.post("/api/v1/members", json={"first_name": "Eva", "last_name": "Kern", "joined_on": "2026-01-01"})
+    assert r.status_code == 200, r.text
+    with db.engine().execution_options(sqlite_begin="IMMEDIATE").begin() as conn:
+        conn.exec_driver_sql("INSERT INTO pc_box (name, opening_on, created_at) "
+                             "VALUES ('Bar', '2026-01-01', '2026-01-01T00:00:00Z')")
+    db.engine().dispose()
+    return settings().db_path
+
+
+def test_the_core_stands_alone():
+    """The core's tables refer to no table of a module, so version 1 is a database of its own."""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(migrations.V1)
+    tables = {t for t, in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    for table in tables:
+        assert {f[2] for f in conn.execute(f"PRAGMA foreign_key_list({table})")} <= tables, table
+    conn.close()
+
+
+def test_a_core_database_gets_the_modules_tables(tmp_path):
+    path = tmp_path / "core.sqlite3"
+    _made(path, 1)
+    conn = sqlite3.connect(path)
+    conn.execute("INSERT INTO setting (key, value) VALUES ('kept', '1')")
+    conn.commit()
+    conn.close()
+    assert migrations.gaps(path) == []
+    engine = db.make_engine(path)
+    with engine.connect() as c:
+        assert c.exec_driver_sql("SELECT value FROM setting WHERE key = 'kept'").scalar() == "1"
+        assert c.exec_driver_sql("SELECT count(*) FROM pc_entry").scalar() == 0
+    engine.dispose()
+    assert _version(path) == len(migrations.MIGRATIONS)
+    assert migrations.gaps(path) == []
+
+
+def test_a_complete_development_database_starts(filled):
+    _set_back(filled)
+    before = _content(filled)
+    assert migrations.gaps(filled) == []
+    db.make_engine(filled).dispose()
+    assert _version(filled) == len(migrations.MIGRATIONS)
+    assert _content(filled) == before  # only its number changed
+    assert make_client().get("/health").status_code == 200
+
+
+@pytest.mark.parametrize("statement, lacks", [
+    ("DROP TABLE qual_reminder", "qual_reminder"),
+    ("ALTER TABLE member DROP COLUMN prev_signed_on", "member.prev_signed_on"),
+    ("DROP TRIGGER pc_entry_no_delete", "trigger pc_entry_no_delete"),
+])
+def test_a_development_database_with_gaps_is_refused_unchanged(filled, statement, lacks):
+    _set_back(filled, statement)
+    before = _content(filled)
+    assert migrations.gaps(filled) == [lacks]
+    with pytest.raises(migrations.SchemaError, match="earlier development version"):
+        db.make_engine(filled)
+    assert _version(filled) == 1
+    assert _content(filled) == before
+
+
+def test_a_core_database_with_gaps_is_refused(tmp_path):
+    """A development state from before the modules, with fewer columns: migration 2 would hide what is missing."""
+    path = tmp_path / "core.sqlite3"
+    _made(path, 1)
+    _set_back(path, "ALTER TABLE member DROP COLUMN prev_signed_on")
+    assert migrations.gaps(path) == ["member.prev_signed_on"]
+    with pytest.raises(migrations.SchemaError):
+        db.make_engine(path)
+    assert _version(path) == 1
+
+
+def test_a_backup_of_a_development_state_is_restored(filled, tmp_path):
+    good = tmp_path / "old.vhbak"
+    _set_back(filled)
+    backup.write_backup(good, KEY)
+    assert _version(filled) == 1  # so the backup holds one
+    db.make_engine(filled).dispose()
+    assert backup.test_restore(good, KEY)["ok"]
+    backup.restore(good, KEY, KEY)
+    db.engine().dispose()
+    assert _version(filled) == len(migrations.MIGRATIONS)
+    conn = sqlite3.connect(filled)
+    assert conn.execute("SELECT first_name FROM member").fetchall() == [("Eva",)]
+    conn.close()
+
+
+def test_two_programs_starting_at_once(tmp_path, monkeypatch):
+    """The command line beside the app: who comes second finds the migrations done."""
+    path = tmp_path / "x.sqlite3"
+    check = migrations.check_complete
+
+    def slower(engine):
+        version = check(engine)
+        monkeypatch.setattr(migrations, "check_complete", check)
+        db.make_engine(path).dispose()
+        return version
+
+    monkeypatch.setattr(migrations, "check_complete", slower)
+    db.make_engine(path).dispose()
+    assert _version(path) == len(migrations.MIGRATIONS)
+    assert migrations.gaps(path) == []
+
+
+def test_the_demo_of_a_complete_development_state_stays(filled):
+    _set_back(filled)
+    demoguard.drop_outdated(filled)
+    assert filled.exists()
