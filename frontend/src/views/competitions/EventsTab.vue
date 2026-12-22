@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { api, ApiError } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -35,7 +36,6 @@ const adding = ref(false);
 const editing = ref(false);
 const detail = ref<AdminEvent | null>(null);
 const calendarChoices = ref<{ id: number; title: string; start_date: string; status: string; taken: boolean }[]>([]);
-const confirmDelete = ref(false);
 
 const eventId = computed(() => (typeof route.query.event === "string" ? Number(route.query.event) : null));
 const fresh = (): EventInput => ({
@@ -68,7 +68,6 @@ async function loadDetail(): Promise<void> {
     detail.value = await api.get<AdminEvent>(`/competitions/events/${eventId.value}`);
   });
   editing.value = false;
-  confirmDelete.value = false;
   calendarChoices.value = [];
 }
 
@@ -197,8 +196,7 @@ const chooseDate = () =>
       <p v-if="detail.note">{{ detail.note }}</p>
       <div v-if="!editing" class="actions">
         <button type="button" @click="editing = true">{{ t("competitions.edit") }}</button>
-        <button v-if="!confirmDelete" type="button" class="danger" @click="confirmDelete = true">{{ t("competitions.delete") }}</button>
-        <button v-else type="button" class="primary danger" @click="removeEvent">{{ t("competitions.deleteSure") }}</button>
+        <DeleteButton :key="detail.id" :label="t('competitions.delete')" :question="t('competitions.deleteSure', [detail.name])" :busy="busy" @confirm="removeEvent" />
       </div>
       <EventForm v-if="editing && settings" :value="asInput(detail)" :kinds="settings.kinds" :levels="settings.levels" :groups="groups" :departments="departments" admin :busy="busy" @save="update" @cancel="editing = false" />
 

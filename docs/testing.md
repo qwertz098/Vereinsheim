@@ -167,7 +167,8 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | 13: earlier memberships can be corrected | `test_review3c::test_correct_an_earlier_membership` |
 | Cash at a family member: the payer decides | `test_admission::test_family_payer_in_cash_pays_the_admission` |
 | 17: a department with charged admission fees stays | `test_review3c::test_department_with_charged_admission_cannot_be_deleted` |
-| Confirmations in the form instead of browser dialogs; "Later" on the notice | Not covered (web app) |
+| Confirmations in the page instead of browser dialogs | vitest `confirm.test.ts` "nowhere with the browser's dialog …" |
+| "Later" on the notice | Not covered (web app) |
 
 ### Step 4 (portal, consents)
 
@@ -1304,3 +1305,13 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Found on the way: a member with a very long name pushed the member list wider than the phone | `frontend/e2e/menu.spec.ts` ("the menu with every module on a phone …") |
 | 9, 10 The coach's sections all in sight at 390 px, sessions from the left | `frontend/e2e/menu.spec.ts` ("the coach's page with every module …") |
 | 11 Only the chosen language's texts are loaded, English for a missing text, du over Sie; size of the first load | `frontend/src/i18n.test.ts`, `frontend/e2e/menu.spec.ts` ("a visitor loads …"), `frontend/scripts/check-bundle.mjs` (part of `npm run build`) |
+
+### Final review C, finding 6: one way of asking (Fable, 2026-12-22)
+
+| Finding | Test |
+|---|---|
+| Browser dialogs in 26 files: refused in all of `frontend/src` but for the guard on unsaved input | vitest `confirm.test.ts` "nowhere with the browser's dialog …"; any dialog fails a browser test |
+| The question takes the focus, Escape cancels, the focus goes back to the button | vitest `confirm.test.ts`; every step in `frontend/e2e/confirm.spec.ts` |
+| Fee run (also a period not ended), fee category, website page; a weekly time, a break and a sign-up link asked nothing | `frontend/e2e/confirm.spec.ts` "deleting asks in the page …" (phone, desktop) |
+| Buttons that turned into "really delete": cash box, category, competition, coach rate; a group | `frontend/e2e/confirm.spec.ts` "red buttons that turned into another button …" (phone, desktop) |
+| Outside the finding: long group names made the website's page list, the weekly times and the structure wider than a phone | `frontend/e2e/confirm.spec.ts` on the phone, in the full run (with the long names of the tests before it) |

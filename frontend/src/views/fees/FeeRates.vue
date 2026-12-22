@@ -5,6 +5,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -99,9 +100,7 @@ function editCategory(c: Category): void {
 }
 
 const removeCategory = (c: Category) =>
-  act(async () => {
-    if (confirm(t("fees.rates.confirmDeleteCategory", [c.name]))) await api.del(`/fees/categories/${c.id}`);
-  });
+  act(() => api.del(`/fees/categories/${c.id}`));
 
 function editRate(r: Rate): void {
   Object.assign(rate, {
@@ -130,9 +129,7 @@ async function saveRate(): Promise<void> {
 }
 
 const removeRate = (r: Rate) =>
-  act(async () => {
-    if (confirm(t("fees.rates.confirmDeleteRate"))) await api.del(`/fees/rates/${r.id}`);
-  });
+  act(() => api.del(`/fees/rates/${r.id}`));
 
 onMounted(() => run(load));
 </script>
@@ -167,7 +164,7 @@ onMounted(() => run(load));
             </td>
             <td class="row-actions">
               <button type="button" @click="editRate(r)">{{ t("common.edit") }}</button>
-              <button type="button" class="danger" @click="removeRate(r)">{{ t("common.delete") }}</button>
+              <DeleteButton :label="t('common.delete')" :question="t('fees.rates.confirmDeleteRate')" :busy="busy" @confirm="removeRate(r)" />
             </td>
           </tr>
         </tbody>
@@ -222,7 +219,7 @@ onMounted(() => run(load));
             {{ c.age_from === null && c.age_to === null ? t("fees.rates.byHand") : t("fees.rates.ages", [c.age_from ?? 0, c.age_to ?? "∞"]) }}
           </span>
           <button type="button" @click="editCategory(c)">{{ t("common.edit") }}</button>
-          <button type="button" class="danger" @click="removeCategory(c)">{{ t("common.delete") }}</button>
+          <DeleteButton :label="t('common.delete')" :question="t('fees.rates.confirmDeleteCategory', [c.name])" :busy="busy" @confirm="removeCategory(c)" />
         </li>
       </ul>
       <form class="fields" @submit.prevent="saveCategory">

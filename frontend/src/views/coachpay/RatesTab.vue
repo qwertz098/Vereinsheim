@@ -6,6 +6,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
@@ -21,7 +22,6 @@ const rates = ref<Rate[]>([]);
 const structure = ref<Structure | null>(null);
 const groups = groupOptions(structure);
 const departments = departmentOptions(structure);
-const removing = ref<number | null>(null);
 type Form = { id: number | null; scope: Rate["scope"]; scope_id: number; scope_name: string; role: Rate["role"]; unit: Rate["unit"]; amount: string; valid_from: string };
 const blank = (): Form => ({ id: null, scope: "club", scope_id: 0, scope_name: "", role: "coach", unit: "session", amount: "", valid_from: todayIso() });
 const form = ref<Form>(blank());
@@ -59,7 +59,6 @@ const save = () =>
 const remove = (r: Rate) =>
   run(async () => {
     await api.del(`/coachpay/rates/${r.id}`);
-    removing.value = null;
     await load();
   });
 const scopeLabel = (r: Rate) => (r.scope === "club" ? t("coachpay.rates.scopes.club") : `${t(`coachpay.rates.scopes.${r.scope}`)}: ${r.scope_name}`);
@@ -92,8 +91,7 @@ const amountLabel = (r: Rate) => t(`coachpay.rates.per.${r.unit}`, [money(r.amou
                 <span v-if="r.used" class="muted small">{{ t("coachpay.rates.used") }}</span>
                 <template v-else>
                   <button type="button" @click="edit(r)">{{ t("common.edit") }}</button>
-                  <button v-if="removing !== r.id" type="button" class="danger" @click="removing = r.id">{{ t("common.delete") }}</button>
-                  <button v-else type="button" class="primary danger" :disabled="busy" @click="remove(r)">{{ t("coachpay.rates.deleteConfirm") }}</button>
+                  <DeleteButton :label="t('common.delete')" :question="t('coachpay.rates.deleteConfirm')" :busy="busy" @confirm="remove(r)" />
                 </template>
               </div>
             </td>

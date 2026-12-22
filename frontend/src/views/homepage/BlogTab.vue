@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import PhotoPanel from "../../components/homepage/PhotoPanel.vue";
 import PostForm from "../../components/homepage/PostForm.vue";
@@ -68,7 +69,7 @@ const unpublish = () =>
   });
 const remove = () =>
   run(async () => {
-    if (!current.value || !confirm(t("homepage.posts.confirmDelete", [current.value.title]))) return;
+    if (!current.value) return;
     await api.del(`/homepage/posts/${current.value.id}`);
     current.value = null;
     draft.value = null;
@@ -111,7 +112,7 @@ onMounted(async () => {
         <button v-else type="button" @click="unpublish">{{ t("homepage.unpublish") }}</button>
         <a v-if="current?.status === 'published' && current.path" class="button" :href="href(current.path)" target="_blank" rel="noopener">{{ t("homepage.view") }}</a>
         <button type="button" @click="draft = null; current = null">{{ t("common.close") }}</button>
-        <button v-if="current" type="button" class="danger" @click="remove">{{ t("common.delete") }}</button>
+        <DeleteButton :key="current.id" v-if="current" :label="t('common.delete')" :question="t('homepage.posts.confirmDelete', [current.title])" :busy="busy" @confirm="remove" />
       </div>
       <section v-if="current" class="stack">
         <h3>{{ t("homepage.tabs.photos") }}</h3>

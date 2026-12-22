@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 
 import { ApiError } from "../../api";
 import CopyLink from "../../components/CopyLink.vue";
+import ConfirmBox from "../../components/ConfirmBox.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -158,13 +159,7 @@ async function show(id: number): Promise<void> {
       </ul>
     </div>
     <ErrorNote :error="error" />
-    <div v-if="askReplace" class="note warn">
-      <p>{{ t("training.replaceAsk") }}</p>
-      <div class="actions">
-        <button type="button" class="danger" @click="copy(askReplace.source, true)">{{ t("training.replace") }}</button>
-        <button type="button" @click="askReplace = null">{{ t("common.cancel") }}</button>
-      </div>
-    </div>
+    <ConfirmBox v-if="askReplace" :text="t('training.replaceAsk')" :yes="t('training.replace')" danger :busy="busy" @yes="copy(askReplace.source, true)" @no="askReplace = null" />
     <div v-if="!current.cancelled || current.id" class="actions tools">
       <button type="button" :disabled="busy" @click="copy('last_week')">{{ t("training.copyLastWeek") }}</button>
       <template v-if="templates.length">

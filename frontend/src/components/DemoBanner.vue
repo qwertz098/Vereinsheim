@@ -8,6 +8,7 @@ import { useI18n } from "vue-i18n";
 import { useAction } from "../composables";
 import { demo, loadDemo, resetDemo } from "../demo";
 import { look } from "../theme";
+import ConfirmBox from "./ConfirmBox.vue";
 import ErrorNote from "./ErrorNote.vue";
 
 const SEEN = "vh-demo-banner-seen";
@@ -59,11 +60,7 @@ async function confirmReset(): Promise<void> {
       </div>
       <div class="actions">
         <button v-if="!asking" type="button" @click="asking = true">{{ t("demo.reset") }}</button>
-        <template v-else>
-          <span>{{ t("demo.resetConfirm") }}</span>
-          <button type="button" class="danger" :disabled="busy" @click="confirmReset">{{ t("demo.resetYes") }}</button>
-          <button type="button" :disabled="busy" @click="asking = false">{{ t("common.cancel") }}</button>
-        </template>
+        <ConfirmBox v-else :text="t('demo.resetConfirm')" :yes="t('demo.resetYes')" danger :busy="busy" @yes="confirmReset" @no="asking = false" />
       </div>
     </div>
   </aside>

@@ -3,6 +3,7 @@ import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { me, type Role } from "../../session";
@@ -35,7 +36,7 @@ const create = () =>
   });
 const remove = (tok: Token) =>
   run(async () => {
-    if (confirm(t("settings.tokens.confirmDelete", [tok.name]))) await api.del(`/api-tokens/${tok.id}`);
+    await api.del(`/api-tokens/${tok.id}`);
     await load();
   });
 
@@ -75,7 +76,7 @@ onMounted(() => run(load));
             <td :data-label="t('settings.tokens.lastUsed')" class="num">
               {{ tok.last_used_at ? d(new Date(tok.last_used_at), "datetime") : "–" }}
             </td>
-            <td><button type="button" class="danger" @click="remove(tok)">{{ t("common.delete") }}</button></td>
+            <td><DeleteButton :label="t('common.delete')" :question="t('settings.tokens.confirmDelete', [tok.name])" :busy="busy" @confirm="remove(tok)" /></td>
           </tr>
         </tbody>
       </table>

@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "v
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -196,20 +197,17 @@ async function saveRepo(): Promise<void> {
 const forgetToken = () => run(async () => { await api.patch("/backup/settings", { repo_token: "" }); await load(); });
 const makeSshKey = () =>
   run(async () => {
-    if (view.value?.settings.ssh_public && !confirm(t("backup.repo.replaceKey"))) return;
     await api.post("/backup/ssh-key");
     await load();
   });
 const testRepo = () => run(async () => { repoTest.value = await api.post("/backup/repo/test"); });
 const pushNow = (force = false) =>
   run(async () => {
-    if (force && !confirm(t("backup.repo.forceConfirm"))) return;
     started(await api.post<Job>("/backup/repo/push", { force }));
   });
 const keep = (b: Backup) => run(async () => { await api.patch(`/backup/files/${encodeURIComponent(b.name)}`, { keep: !b.keep }); await load(); });
 const remove = (b: Backup) =>
   run(async () => {
-    if (!confirm(t("backup.list.confirmDelete", [b.name]))) return;
     await api.del(`/backup/files/${encodeURIComponent(b.name)}`);
     await load();
   });
@@ -362,7 +360,7 @@ onBeforeUnmount(() => clearTimeout(timer));
                   <button type="button" class="danger" :disabled="job?.running" @click="openRow(b, 'restore')">{{ t("backup.list.restore") }}</button>
                 </template>
                 <button type="button" @click="keep(b)">{{ b.keep ? t("backup.list.unkeep") : t("backup.list.keep") }}</button>
-                <button type="button" class="danger" :disabled="job?.running" @click="remove(b)">{{ t("common.delete") }}</button>
+                <DeleteButton :label="t('common.delete')" :question="t('backup.list.confirmDelete', [b.name])" :busy="busy || job?.running" @confirm="remove(b)" />
               </td>
             </tr>
             <tr v-if="rowForm?.name === b.name" class="row-form">
@@ -437,7 +435,10 @@ onBeforeUnmount(() => clearTimeout(timer));
       <template v-if="repoKind === 'ssh'">
         <p class="muted">{{ t("backup.repo.sshHint") }}</p>
         <code v-if="view.settings.ssh_public" class="secret">{{ view.settings.ssh_public }}</code>
-        <div><button type="button" :disabled="busy" @click="makeSshKey">{{ view.settings.ssh_public ? t("backup.repo.newKey") : t("backup.repo.makeKey") }}</button></div>
+        <div>
+          <DeleteButton v-if="view.settings.ssh_public" :label="t('backup.repo.newKey')" :question="t('backup.repo.replaceKey')" tone="" :busy="busy" @confirm="makeSshKey" />
+          <button v-else type="button" :disabled="busy" @click="makeSshKey">{{ t("backup.repo.makeKey") }}</button>
+        </div>
       </template>
       <template v-else-if="repoKind === 'https'">
         <div class="fields">
@@ -469,7 +470,7 @@ onBeforeUnmount(() => clearTimeout(timer));
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button type="button" :disabled="busy || !view.settings.repo_url" @click="testRepo">{{ t("backup.repo.test") }}</button>
         <button type="button" :disabled="busy || job?.running || !view.settings.repo_url || !view.backups.length" @click="pushNow(false)">{{ t("backup.repo.push") }}</button>
-        <button v-if="needsForce" type="button" class="danger" :disabled="busy || job?.running" @click="pushNow(true)">{{ t("backup.repo.force") }}</button>
+        <DeleteButton v-if="needsForce" :label="t('backup.repo.force')" :question="t('backup.repo.forceConfirm')" :busy="busy || job?.running" @confirm="pushNow(true)" />
       </div>
     </form>
 

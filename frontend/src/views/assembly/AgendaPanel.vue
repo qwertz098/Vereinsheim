@@ -96,7 +96,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
           <li v-for="a in i.attachments" :key="a.id">
             <button type="button" class="link" @click="fetchAttachment(a)">{{ a.name }}</button>
             <span class="muted small">{{ kb(a.size) }}</span>
-            <button v-if="!locked" type="button" class="link" @click="removeAttachment(a)">{{ t("common.remove") }}</button>
+            <DeleteButton v-if="!locked" :label="t('common.remove')" :question="t('assembly.sure.attachment', [a.name])" tone="link" :busy="busy" @confirm="removeAttachment(a)" />
           </li>
         </ul>
         <div v-if="!locked" class="actions">
@@ -159,7 +159,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
       <li v-for="a in meeting.attachments" :key="a.id">
         <button type="button" class="link" @click="fetchAttachment(a)">{{ a.name }}</button>
         <span class="muted small">{{ kb(a.size) }}</span>
-        <button v-if="!locked" type="button" class="link" @click="removeAttachment(a)">{{ t("common.remove") }}</button>
+        <DeleteButton v-if="!locked" :label="t('common.remove')" :question="t('assembly.sure.attachment', [a.name])" tone="link" :busy="busy" @confirm="removeAttachment(a)" />
       </li>
     </ul>
   </section>

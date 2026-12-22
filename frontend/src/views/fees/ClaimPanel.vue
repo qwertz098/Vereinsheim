@@ -7,6 +7,7 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api, download } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -77,12 +78,10 @@ const recordReturn = () =>
 const writeOff = () => run(async () => adopt(await api.post<ClaimDetail>(`/payments/claims/${props.itemId}/write-off`, { note: off.value.note })));
 const moveCredit = () => run(async () => adopt(await api.post<ClaimDetail>(`/payments/claims/${props.itemId}/credit`, { to_item_id: credit.value.to })));
 
-// undoing books a reversal entry (the history keeps both); asked right in the row, no browser dialog
-const undoing = ref<number | null>(null);
+// undoing books a reversal entry (the history keeps both)
 const undo = (id: number) =>
   run(async () => {
     adopt(await api.post<ClaimDetail>(`/payments/entries/${id}/reverse`, {}));
-    undoing.value = null;
   });
 const receipt = (id: number) => run(() => download(`/payments/entries/${id}/receipt`));
 const reminder = (level: number) => run(() => download(`/payments/claims/${props.itemId}/reminder`, { level }));
@@ -145,14 +144,7 @@ const owed = computed(() => !!claim.value && ["open", "part", "returned"].includ
           </td>
           <td class="acts">
             <button v-if="e.receipt_no" type="button" class="link" @click="receipt(e.id)">{{ t("payments.receipt", [e.receipt_label || e.receipt_no]) }}</button>
-            <template v-if="e.reversible">
-              <button v-if="undoing !== e.id" type="button" class="link" :disabled="busy" @click="undoing = e.id">{{ t("payments.undo") }}</button>
-              <span v-else class="confirm">
-                {{ t("payments.confirmUndo") }}
-                <button type="button" class="link" :disabled="busy" @click="undo(e.id)">{{ t("payments.undoYes") }}</button>
-                <button type="button" class="link" @click="undoing = null">{{ t("common.cancel") }}</button>
-              </span>
-            </template>
+            <DeleteButton v-if="e.reversible" :label="t('payments.undo')" :question="t('payments.confirmUndo')" :yes="t('payments.undoYes')" tone="link" :busy="busy" @confirm="undo(e.id)" />
           </td>
         </tr>
       </tbody>
@@ -342,9 +334,6 @@ tr.undone td {
 }
 tr.undone td.num {
   text-decoration: line-through;
-}
-.confirm {
-  white-space: normal;
 }
 button.link {
   border: 0;

@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
 import { api, fetchFile, type FetchedFile, saveFile } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
 import { useAction, useLatest } from "../../composables";
@@ -119,10 +120,10 @@ async function savePreset(): Promise<void> {
   presetName.value = "";
   preset.value = `name:${name}`;
 }
+const chosenPreset = computed(() => options.value?.presets.find((x) => presetKey(x) === preset.value));
 async function deletePreset(): Promise<void> {
-  if (!options.value) return;
-  const p = options.value.presets.find((x) => presetKey(x) === preset.value);
-  if (!p || !confirm(t("reports.export.presetDeleteConfirm", [p.label]))) return;
+  const p = chosenPreset.value;
+  if (!options.value || !p) return;
   await storePresets(options.value.presets.filter((x) => x !== p));
   preset.value = "";
 }
@@ -305,7 +306,7 @@ const percent = computed(() => (job.value && job.value.total ? Math.round((job.v
             <option v-for="p in options.presets" :key="presetKey(p)" :value="presetKey(p)">{{ p.label }}</option>
           </select>
         </label>
-        <button v-if="preset" type="button" class="link" @click="deletePreset">{{ t("reports.export.presetDelete") }}</button>
+        <DeleteButton :key="preset" v-if="chosenPreset" :label="t('reports.export.presetDelete')" :question="t('reports.export.presetDeleteConfirm', [chosenPreset.label])" tone="link" :busy="busy" @confirm="deletePreset" />
       </div>
       <fieldset class="cols">
         <legend class="sr">{{ t("reports.export.columns") }}</legend>

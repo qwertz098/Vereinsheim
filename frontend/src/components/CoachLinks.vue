@@ -12,6 +12,7 @@ import { formatDay } from "../dates";
 import { can } from "../session";
 import { publicBase } from "../theme";
 import CopyLink from "./CopyLink.vue";
+import ConfirmBox from "./ConfirmBox.vue";
 import ErrorNote from "./ErrorNote.vue";
 import QrCode from "./site/QrCode.vue";
 
@@ -139,13 +140,7 @@ defineExpose({ load });
           <button type="button" @click="pinFor = null">{{ t("common.cancel") }}</button>
         </div>
       </form>
-      <div v-if="blocking === r" class="note warn">
-        <p>{{ t("coachLinks.confirmBlock", [r.name]) }}</p>
-        <div class="actions">
-          <button type="button" class="danger" :disabled="busy" @click="block">{{ t("coachLinks.block") }}</button>
-          <button type="button" @click="blocking = null">{{ t("common.cancel") }}</button>
-        </div>
-      </div>
+      <ConfirmBox v-if="blocking === r" :text="t('coachLinks.confirmBlock', [r.name])" :yes="t('coachLinks.block')" danger :busy="busy" @yes="block" @no="blocking = null" />
     </div>
   </div>
 </template>

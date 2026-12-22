@@ -6,6 +6,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
@@ -41,7 +42,6 @@ const boxes = ref<Box[]>([]);
 const accounts = ref<Account[]>([]);
 const departments = ref<{ id: number; name: string }[]>([]);
 const draft = ref<Draft | null>(null);
-const removing = ref<number | null>(null);
 const money = (minor: number) => shownMoney(minor, locale.value);
 
 async function load(): Promise<void> {
@@ -112,7 +112,6 @@ const setClosed = (b: Box, closed: boolean) =>
 const remove = (b: Box) =>
   run(async () => {
     await api.del(`/pettycash/boxes/${b.id}`);
-    removing.value = null;
     await load();
   });
 </script>
@@ -201,10 +200,7 @@ const remove = (b: Box) =>
                 <button type="button" @click="edit(b)">{{ t("common.edit") }}</button>
                 <button v-if="!b.closed_on" type="button" :disabled="busy || b.balance !== 0" :title="b.balance !== 0 ? t('pettycash.boxes.closeHint') : ''" @click="setClosed(b, true)">{{ t("pettycash.boxes.close") }}</button>
                 <button v-else type="button" :disabled="busy" @click="setClosed(b, false)">{{ t("pettycash.boxes.reopen") }}</button>
-                <template v-if="!b.entries && !b.last_count">
-                  <button v-if="removing !== b.id" type="button" class="danger" @click="removing = b.id">{{ t("common.delete") }}</button>
-                  <button v-else type="button" class="primary danger" :disabled="busy" @click="remove(b)">{{ t("pettycash.boxes.deleteConfirm") }}</button>
-                </template>
+                <DeleteButton v-if="!b.entries && !b.last_count" :label="t('common.delete')" :question="t('pettycash.boxes.deleteConfirm', [b.name])" :busy="busy" @confirm="remove(b)" />
               </div>
             </td>
           </tr>

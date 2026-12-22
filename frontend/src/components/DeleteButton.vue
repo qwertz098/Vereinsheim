@@ -1,10 +1,16 @@
 <script setup lang="ts">
-// A delete button that asks first (ConfirmBox takes its place), with what goes along.
+// A button that asks first (ConfirmBox takes its place): a red one to delete, with `tone` also another step that
+// cannot be taken back ("" plain, "primary", or "link": a red step that looks like a link). `yes` names the step in
+// the question when the button's own label does not fit there, `no` the way back when "Cancel" could mean the step. Where the item can change under it, give it a :key.
 import { ref } from "vue";
 
 import ConfirmBox from "./ConfirmBox.vue";
 
-defineProps<{ label: string; question: string; busy?: boolean }>();
+withDefaults(defineProps<{ label: string; question: string; yes?: string; no?: string; tone?: "danger" | "primary" | "link" | ""; busy?: boolean }>(), {
+  tone: "danger",
+  yes: undefined,
+  no: undefined,
+});
 const emit = defineEmits<{ confirm: [] }>();
 const asking = ref(false);
 function sure(): void {
@@ -14,6 +20,6 @@ function sure(): void {
 </script>
 
 <template>
-  <button v-if="!asking" type="button" class="danger" :disabled="busy" @click="asking = true">{{ label }}</button>
-  <ConfirmBox v-else :text="question" :yes="label" danger :busy="busy" @yes="sure" @no="asking = false" />
+  <button v-if="!asking" type="button" :class="tone" :disabled="busy" @click="asking = true">{{ label }}</button>
+  <ConfirmBox v-else :text="question" :yes="yes ?? label" :no="no" :danger="tone === 'danger' || tone === 'link'" :busy="busy" @yes="sure" @no="asking = false" />
 </template>

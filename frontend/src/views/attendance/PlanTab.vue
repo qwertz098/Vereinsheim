@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -125,7 +126,7 @@ onMounted(load);
           <small class="muted"> · {{ t("attendance.fromUntil", [formatDay(s.valid_from, locale), s.valid_until ? formatDay(s.valid_until, locale) : "…"]) }}</small>
         </span>
         <button type="button" @click="form = { ...s }">{{ t("common.edit") }}</button>
-        <button type="button" class="danger" @click="removeSchedule(s.id)">{{ t("common.delete") }}</button>
+        <DeleteButton :label="t('common.delete')" :question="t('attendance.confirmDeleteWeekly')" :busy="busy" @confirm="removeSchedule(s.id)" />
       </div>
     </section>
     <section class="card stack">
@@ -156,7 +157,7 @@ onMounted(load);
       <div v-for="b in breaks" :key="b.id" class="row">
         <span class="grow">{{ formatDay(b.first_day, locale) }} – {{ formatDay(b.last_day, locale) }} · {{ groupName(b.group_id) }}<template v-if="b.label"> · {{ b.label }}</template></span>
         <button type="button" @click="pause = { ...b }">{{ t("common.edit") }}</button>
-        <button type="button" class="danger" @click="removeBreak(b.id)">{{ t("common.delete") }}</button>
+        <DeleteButton :label="t('common.delete')" :question="t('attendance.confirmDeleteBreak')" :busy="busy" @confirm="removeBreak(b.id)" />
       </div>
     </section>
   </div>
@@ -169,6 +170,10 @@ onMounted(load);
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+}
+.head,
+.row {
+  overflow-wrap: anywhere;
 }
 .row {
   display: flex;

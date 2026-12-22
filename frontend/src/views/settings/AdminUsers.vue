@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { loadMe, type Me, me, ROLES, type Role } from "../../session";
@@ -57,9 +58,7 @@ async function saveEdit(): Promise<void> {
 
 const toggle = (u: Me) => act(() => api.patch(`/admin-users/${u.id}`, { disabled: !u.disabled }));
 const remove = (u: Me) =>
-  act(async () => {
-    if (confirm(t("settings.admins.confirmDelete", [u.login]))) await api.del(`/admin-users/${u.id}`);
-  });
+  act(() => api.del(`/admin-users/${u.id}`));
 
 onMounted(() => run(load));
 </script>
@@ -99,7 +98,7 @@ onMounted(() => run(load));
                 <button type="button" @click="toggle(u)">
                   {{ u.disabled ? t("settings.admins.enable") : t("settings.admins.disable") }}
                 </button>
-                <button type="button" class="danger" @click="remove(u)">{{ t("common.delete") }}</button>
+                <DeleteButton :label="t('common.delete')" :question="t('settings.admins.confirmDelete', [u.login])" :busy="busy" @confirm="remove(u)" />
               </template>
             </td>
           </tr>

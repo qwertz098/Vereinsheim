@@ -5,6 +5,7 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vu
 
 import { api, ApiError } from "../../api";
 import CopyLink from "../../components/CopyLink.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
 import TypedConfirm from "../../components/TypedConfirm.vue";
@@ -690,10 +691,10 @@ watch(
         :intro="t('members.cancelLinkMade')"
         :invite="{ code: 'own_invite_cancel', first_name: loaded?.first_name ?? '', lang: loaded?.language ?? '', valid_until: cancelUntil }"
       />
-      <p v-if="linkState?.open && !loaded?.left_on && !loaded?.withdrawn_on" class="muted small">
+      <div v-if="linkState?.open && !loaded?.left_on && !loaded?.withdrawn_on" class="muted small">
         {{ t("members.cancelLinkOpen", [formatDay(linkState.created_at?.slice(0, 10), locale), formatDay(linkState.expires_at?.slice(0, 10), locale)]) }}
-        <button type="button" class="link" :disabled="busy" @click="revokeCancelLink">{{ t("members.cancelLinkRevoke") }}</button>
-      </p>
+        <DeleteButton :label="t('members.cancelLinkRevoke')" :question="t('members.cancelLinkRevokeAsk')" tone="link" :busy="busy" @confirm="revokeCancelLink" />
+      </div>
       <div v-if="loaded?.cancellation_id && !takeBackAsk" class="actions">
         <button type="button" :disabled="busy || dirty" @click="takeBackAsk = true">{{ t("members.takeBack") }}</button>
       </div>

@@ -3,11 +3,13 @@
 // collects by direct debit) and payment requests for everyone else (PDF with a QR code, or by e-mail). A final run is
 // never deleted, only cancelled (for instance when the bank refused the file); who joins after the main run of a period
 // is collected by a supplementary run. The claims of every run can be downloaded as CSV or XLSX.
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
 import { ApiError, api, download, fetchFile, saveFile } from "../../api";
+import ConfirmBox from "../../components/ConfirmBox.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -202,16 +204,19 @@ const show = (id: number) =>
     sentNote.value = "";
   });
 
-async function create(): Promise<void> {
-  const body = { period_start: newPeriod.value, kind: newKind.value, unfinished_ok: false };
+// a period that has not ended: the board decides (who joins later goes into a supplementary run)
+const unfinished = ref(""); // the period's last day while the page asks
+watch([newPeriod, newKind], () => (unfinished.value = ""));
+async function create(anyway = false): Promise<void> {
+  const body = { period_start: newPeriod.value, kind: newKind.value, unfinished_ok: anyway };
+  unfinished.value = "";
   await run(async () => {
     try {
       open.value = await api.post("/fees/runs", body);
     } catch (err) {
-      // a period that has not ended: the board decides (who joins later goes into a supplementary run)
       if (!(err instanceof ApiError && err.code === "period_not_ended")) throw err;
-      if (!confirm(t("fees.runs.confirmUnfinished", [formatDay(err.args[0] ?? "", locale.value)]))) return;
-      open.value = await api.post("/fees/runs", { ...body, unfinished_ok: true });
+      unfinished.value = err.args[0] ?? "";
+      return;
     }
     await load();
   });
@@ -243,13 +248,13 @@ const recalculate = () =>
     await load();
   });
 
+const finalizeQuestion = (r: Run) =>
+  noDebit.value
+    ? t("fees.runs.confirmFinalizeRequests", [money(r.total_cents, locale.value), formatDay(dueOn.value, locale.value)])
+    : t("fees.runs.confirmFinalize", [formatDay(collection.value, locale.value), money(r.collectable_cents, locale.value)]);
 async function finalize(): Promise<void> {
   const r = open.value;
   if (!r) return;
-  const question = noDebit.value
-    ? t("fees.runs.confirmFinalizeRequests", [money(r.total_cents, locale.value), formatDay(dueOn.value, locale.value)])
-    : t("fees.runs.confirmFinalize", [formatDay(collection.value, locale.value), money(r.collectable_cents, locale.value)]);
-  if (!confirm(question)) return;
   const others = requested(r) > 0 ? { due_on: dueOn.value } : {};
   await run(async () => {
     open.value = await api.post(`/fees/runs/${r.id}/finalize`, noDebit.value ? others : { collection_date: collection.value, ...others });
@@ -265,7 +270,7 @@ async function finalize(): Promise<void> {
 const remove = () =>
   run(async () => {
     const r = open.value;
-    if (!r || !confirm(t("fees.runs.confirmDelete"))) return;
+    if (!r) return;
     await api.del(`/fees/runs/${r.id}`);
     open.value = null;
     await load();
@@ -303,14 +308,11 @@ const loadOverview = () =>
     if (open.value) overview.value = await api.get<Overview>(`/fees/runs/${open.value.id}/requests/overview`);
   });
 
-// by default only to those not sent one yet; "again" sends to everyone with an address (after asking)
+// by default only to those not sent one yet; "again" sends to everyone with an address
+const reachable = computed(() => (overview.value ? overview.value.items.length - overview.value.without_email : 0));
 async function sendRequests(again = false): Promise<void> {
   const r = open.value;
-  const o = overview.value;
-  if (!r || !o) return;
-  const reachable = again ? o.items.length - o.without_email : o.not_sent;
-  const question = again ? "fees.runs.requests.confirmSendAgain" : "fees.runs.requests.confirmSend";
-  if (!confirm(t(question, { n: reachable }, reachable))) return;
+  if (!r) return;
   await run(async () => {
     const sent = await api.post<{ message_id: number; emails: number; without_email: number }>(`/fees/runs/${r.id}/requests/send`, { again });
     sentNote.value = t("fees.runs.requests.sent", { n: sent.emails }, sent.emails);
@@ -365,7 +367,7 @@ onMounted(async () => {
         <button type="button" @click="later(r)">{{ t("fees.runs.autoLater") }}</button>
       </span>
     </div>
-    <form class="card actions new" @submit.prevent="create">
+    <form class="card actions new" @submit.prevent="create()">
       <label class="field">
         <span>{{ t("fees.runs.dayInPeriod") }}</span>
         <input v-model="newPeriod" type="date" required />
@@ -377,7 +379,8 @@ onMounted(async () => {
           <option value="supplement">{{ t("fees.runs.kinds.supplement") }}</option>
         </select>
       </label>
-      <button class="primary" type="submit" :disabled="busy">{{ t("fees.runs.create") }}</button>
+      <button v-if="!unfinished" class="primary" type="submit" :disabled="busy">{{ t("fees.runs.create") }}</button>
+      <ConfirmBox v-else :text="t('fees.runs.confirmUnfinished', [formatDay(unfinished, locale)])" :yes="t('fees.runs.create')" :busy="busy" @yes="create(true)" @no="unfinished = ''" />
       <p class="muted hint">{{ t(newKind === "main" ? "fees.runs.createHint" : "fees.runs.supplementHint") }}</p>
     </form>
 
@@ -415,13 +418,7 @@ onMounted(async () => {
         <span v-if="!cappingAsked" class="actions">
           <button type="button" :disabled="busy" @click="cappingAsked = true">{{ t("fees.runs.familyCapButton") }}</button>
         </span>
-        <template v-else>
-          <span>{{ t("fees.runs.familyCapConfirm") }}</span>
-          <span class="actions">
-            <button type="button" class="primary" :disabled="busy" @click="capFamilies">{{ t("fees.runs.familyCapYes") }}</button>
-            <button type="button" :disabled="busy" @click="cappingAsked = false">{{ t("common.cancel") }}</button>
-          </span>
-        </template>
+        <ConfirmBox v-else :text="t('fees.runs.familyCapConfirm')" :yes="t('fees.runs.familyCapYes')" :busy="busy" @yes="capFamilies" @no="cappingAsked = false" />
       </div>
       <p v-if="open.status === 'draft' && open.family_free" class="note" data-test="family-free">
         {{ t("fees.runs.familyFree", { n: open.family_free }, open.family_free) }}
@@ -485,7 +482,7 @@ onMounted(async () => {
           <span>{{ t("fees.runs.dueOn") }}</span>
           <input v-model="dueOn" type="date" :min="todayIso()" required />
         </label>
-        <button class="primary" type="button" :disabled="busy" @click="finalize">{{ t(noDebit ? "fees.runs.finalizeRequests" : "fees.runs.finalize") }}</button>
+        <DeleteButton :key="open.id" :label="t(noDebit ? 'fees.runs.finalizeRequests' : 'fees.runs.finalize')" :question="finalizeQuestion(open)" tone="primary" :busy="busy" @confirm="finalize" />
       </div>
       <p v-if="open.status === 'draft'" class="muted small">{{ t(noDebit ? "fees.runs.finalizeRequestsHint" : "fees.runs.collectionHint") }}</p>
       <div v-else class="actions">
@@ -532,24 +529,29 @@ onMounted(async () => {
             </li>
           </ul>
           <div class="actions">
-            <button v-if="overview.may_send" type="button" class="primary" :disabled="busy || !overview.email_ready || !overview.not_sent" @click="sendRequests(false)">
-              {{ t("fees.runs.requests.send", { n: overview.not_sent }, overview.not_sent) }}
-            </button>
-            <button
-              v-if="overview.may_send && overview.not_sent < overview.items.length - overview.without_email"
-              type="button"
-              :disabled="busy || !overview.email_ready"
-              @click="sendRequests(true)"
-            >
-              {{ t("fees.runs.requests.sendAgain") }}
-            </button>
+            <DeleteButton
+              v-if="overview.may_send"
+              :label="t('fees.runs.requests.send', { n: overview.not_sent }, overview.not_sent)"
+              :question="t('fees.runs.requests.confirmSend', { n: overview.not_sent }, overview.not_sent)"
+              tone="primary"
+              :busy="busy || !overview.email_ready || !overview.not_sent"
+              @confirm="sendRequests(false)"
+            />
+            <DeleteButton
+              v-if="overview.may_send && overview.not_sent < reachable"
+              :label="t('fees.runs.requests.sendAgain')"
+              :question="t('fees.runs.requests.confirmSendAgain', { n: reachable }, reachable)"
+              tone=""
+              :busy="busy || !overview.email_ready"
+              @confirm="sendRequests(true)"
+            />
             <span v-if="!overview.may_send" class="muted small">{{ t("fees.runs.requests.noRight") }}</span>
           </div>
         </template>
         <p v-if="sentNote" class="note ok">{{ sentNote }} <RouterLink :to="{ name: 'messages' }">{{ t("fees.runs.requests.follow") }}</RouterLink></p>
       </section>
       <div class="actions">
-        <button v-if="open.status === 'draft'" type="button" class="danger" :disabled="busy" @click="remove">{{ t("fees.runs.delete") }}</button>
+        <DeleteButton :key="open.id" v-if="open.status === 'draft'" :label="t('fees.runs.delete')" :question="t('fees.runs.confirmDelete')" :busy="busy" @confirm="remove" />
         <button v-if="open.status === 'final' && !cancelling" type="button" class="danger" :disabled="busy" @click="cancelling = { reason: '', collected: 0 }">{{ t("fees.runs.cancel") }}</button>
       </div>
       <form v-if="open.status === 'final' && cancelling" class="inline-box stack" @submit.prevent="cancel">

@@ -6,6 +6,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api, download } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -157,7 +158,7 @@ const level = (p: Person) => (p.limit === null ? "" : p.percent > 100 ? "over" :
               <span>{{ t("coachpay.people.declared", [formatDay(p.declaration.declared_on, locale)]) }}</span>
               <button v-if="p.declaration.file_name" type="button" class="link" @click="paper(p)">{{ p.declaration.file_name }}</button>
               <span v-if="p.declaration.note" class="muted">{{ p.declaration.note }}</span>
-              <button type="button" class="link" :disabled="busy" @click="undeclare(p)">{{ t("common.remove") }}</button>
+              <DeleteButton :label="t('common.remove')" :question="t('coachpay.people.declarationConfirm')" tone="link" :busy="busy" @confirm="undeclare(p)" />
             </template>
             <template v-else>
               <span class="warn">{{ t("coachpay.warnings.no_declaration") }}</span>

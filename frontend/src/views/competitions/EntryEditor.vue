@@ -47,7 +47,6 @@ const blank = (): Form => ({
 const form = ref<Form | null>(null);
 const query = ref("");
 const found = ref<PersonRef[]>([]);
-const confirmDelete = ref(false);
 
 const discipline = computed(() => props.disciplines.find((d) => d.id === form.value?.discipline_id) ?? null);
 const usable = computed(() => props.disciplines.filter((d) => d.active || d.id === form.value?.discipline_id));
@@ -64,7 +63,6 @@ const people = computed(() => {
 
 function edit(entry: Entry): void {
   if (!props.editable) return;
-  confirmDelete.value = false;
   form.value = {
     id: entry.id, who: entry.member_id ? `m${entry.member_id}` : entry.team_id ? `t${entry.team_id}` : "",
     whoName: entry.name || t("competitions.deletedPerson"), discipline_id: entry.discipline_id, category: entry.category,
@@ -205,10 +203,7 @@ const groups = computed(() => {
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button type="button" @click="form = null">{{ t("common.cancel") }}</button>
-        <template v-if="form.id">
-          <button v-if="!confirmDelete" type="button" class="danger" @click="confirmDelete = true">{{ t("competitions.removeEntry") }}</button>
-          <button v-else type="button" class="primary danger" @click="remove">{{ t("competitions.removeEntrySure") }}</button>
-        </template>
+        <DeleteButton :key="form.id" v-if="form.id" :label="t('competitions.removeEntry')" :question="t('competitions.removeEntrySure')" :busy="busy" @confirm="remove" />
       </div>
     </form>
   </section>
@@ -235,7 +230,7 @@ const groups = computed(() => {
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button type="button" @click="team = null">{{ t("common.cancel") }}</button>
-        <button v-if="team.id" type="button" class="danger" @click="removeTeam">{{ t("competitions.removeTeam") }}</button>
+        <DeleteButton :key="team.id" v-if="team.id" :label="t('competitions.removeTeam')" :question="t('competitions.removeTeamSure')" :busy="busy" @confirm="removeTeam" />
       </div>
     </form>
   </section>

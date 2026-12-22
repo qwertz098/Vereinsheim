@@ -4,6 +4,7 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { useStructure } from "./structure";
@@ -88,7 +89,7 @@ const save = () =>
 
 const remove = (x: MailList) =>
   run(async () => {
-    if (confirm(t("mail.lists.confirmDelete", [x.address]))) items.value = (await api.del<{ items: MailList[] }>(`/mail/lists/${x.id}`)).items;
+    items.value = (await api.del<{ items: MailList[] }>(`/mail/lists/${x.id}`)).items;
   });
 </script>
 
@@ -173,7 +174,7 @@ const remove = (x: MailList) =>
         </td>
         <td class="row-actions">
           <button type="button" @click="edit(x)">{{ t("common.edit") }}</button>
-          <button type="button" class="danger" @click="remove(x)">{{ t("common.delete") }}</button>
+          <DeleteButton :label="t('common.delete')" :question="t('mail.lists.confirmDelete', [x.address])" :busy="busy" @confirm="remove(x)" />
         </td>
       </tr>
     </tbody>

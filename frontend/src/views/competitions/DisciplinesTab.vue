@@ -5,6 +5,7 @@ import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import type { Discipline, Measure } from "./types";
@@ -83,7 +84,7 @@ async function remove(): Promise<void> {
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button type="button" @click="form = null">{{ t("common.cancel") }}</button>
-        <button v-if="form.id && !form.used" type="button" class="danger" @click="remove">{{ t("competitions.deleteDiscipline") }}</button>
+        <DeleteButton :key="form.id" v-if="form.id && !form.used" :label="t('competitions.deleteDiscipline')" :question="t('competitions.deleteDisciplineSure')" :busy="busy" @confirm="remove" />
       </div>
     </form>
     <ul class="list">

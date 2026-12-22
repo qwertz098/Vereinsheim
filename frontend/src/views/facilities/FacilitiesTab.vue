@@ -212,7 +212,7 @@ onMounted(load);
       </div>
       <div class="actions">
         <button type="button" @click="makeFeed(m)">{{ m.feed ? t("facilities.newFeed") : t("facilities.makeFeed") }}</button>
-        <button v-if="m.feed" type="button" @click="stopFeed(m)">{{ t("facilities.stopFeed") }}</button>
+        <DeleteButton v-if="m.feed" :label="t('facilities.stopFeed')" :question="t('facilities.confirmStopFeed')" :busy="busy" @confirm="stopFeed(m)" />
       </div>
       <CopyLink v-if="feed?.id === m.id" :link="feed.path" :intro="t('facilities.feedShownOnce')" />
     </section>

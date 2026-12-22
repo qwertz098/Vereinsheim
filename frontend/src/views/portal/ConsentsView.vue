@@ -4,6 +4,8 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import ConfirmBox from "../../components/ConfirmBox.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -67,16 +69,20 @@ async function load(): Promise<void> {
 
 /** Edit a new version of `text`, a new text from a template (`fresh`), or a new text (null). */
 function edit(text: Text | null, fresh = false): void {
+  asking.value = false;
   const content = Object.fromEntries(Object.keys(LOCALES).map((l) => [l, { title: text?.content[l]?.title ?? "", body: text?.content[l]?.body ?? "" }]));
   editing.value = { topic: text?.topic ?? null, fresh: fresh || !text, required: text?.required ?? false, editorial: false, content };
 }
 
+const asking = ref(false); // publishing is asked once more
+const publishQuestion = computed(() =>
+  t(editing.value?.fresh ? "consents.confirmPublishNew" : editing.value?.editorial ? "consents.confirmEditorial" : "consents.confirmPublish"),
+);
 const publish = () =>
   run(async () => {
     const e = editing.value;
     if (!e) return;
-    const ask = e.fresh ? "consents.confirmPublishNew" : e.editorial ? "consents.confirmEditorial" : "consents.confirmPublish";
-    if (!confirm(t(ask))) return;
+    asking.value = false;
     const content = Object.fromEntries(Object.entries(e.content).filter(([, w]) => w.title.trim()));
     await api.post("/consents/texts", { ...(e.topic ? { topic: e.topic } : {}), required: e.required, editorial: e.editorial, content });
     editing.value = null;
@@ -85,7 +91,6 @@ const publish = () =>
 
 const retire = (text: Text, retired: boolean) =>
   run(async () => {
-    if (retired && !confirm(t("consents.confirmRetire", [titleOf(text)]))) return;
     await api.post(`/consents/texts/${text.topic}/retire`, { retired });
     await load();
   });
@@ -150,7 +155,8 @@ onMounted(() => run(load));
           <RouterLink v-if="text.topic === 'terms' && can('club')" class="button" :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("consents.termsSettings") }}</RouterLink>
           <template v-else-if="text.topic !== 'terms'">
             <button v-if="!text.retired" type="button" @click="edit(text)">{{ t("consents.newVersion") }}</button>
-            <button type="button" :class="{ danger: !text.retired }" @click="retire(text, !text.retired)">{{ text.retired ? t("consents.askAgain") : t("consents.retire") }}</button>
+            <button v-if="text.retired" type="button" @click="retire(text, false)">{{ t("consents.askAgain") }}</button>
+            <DeleteButton v-else :label="t('consents.retire')" :question="t('consents.confirmRetire', [titleOf(text)])" :busy="busy" @confirm="retire(text, true)" />
           </template>
         </li>
       </ul>
@@ -177,14 +183,15 @@ onMounted(() => run(load));
           <div v-for="(w, lang) in v.content" :key="lang" class="body"><strong>{{ w.title }}</strong> ({{ lang }})<br />{{ w.body }}</div>
         </details>
       </div>
-      <form v-if="editing" class="stack" @submit.prevent="publish">
+      <form v-if="editing" class="stack" @submit.prevent="asking = true">
         <label class="check"><input v-model="editing.required" type="checkbox" /> {{ t("consents.requiredHint") }}</label>
         <label v-if="!editing.fresh" class="check"><input v-model="editing.editorial" type="checkbox" /> {{ t("consents.editorialHint") }}</label>
         <div v-for="(w, lang) in editing.content" :key="lang" class="stack">
           <label class="field"><span>{{ t("consents.title") }} ({{ LOCALES[lang as keyof typeof LOCALES] }})</span><input v-model="w.title" maxlength="200" /></label>
           <label class="field"><span>{{ t("consents.body") }} ({{ LOCALES[lang as keyof typeof LOCALES] }})</span><textarea v-model="w.body" rows="6" maxlength="20000" /></label>
         </div>
-        <div class="actions">
+        <ConfirmBox v-if="asking" :text="publishQuestion" :yes="t('consents.publish')" :busy="busy" @yes="publish" @no="asking = false" />
+        <div v-else class="actions">
           <button class="primary" type="submit" :disabled="busy">{{ t("consents.publish") }}</button>
           <button type="button" @click="editing = null">{{ t("common.cancel") }}</button>
         </div>

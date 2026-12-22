@@ -8,6 +8,7 @@ import { useAction } from "../../composables";
 import { type Editing, photoMarkdown } from "../../site/editing";
 import { photoForUpload } from "../../site/resize";
 import type { GroupChoice, Photo, PhotoChange } from "../../site/types";
+import DeleteButton from "../DeleteButton.vue";
 import ErrorNote from "../ErrorNote.vue";
 import TagField, { type TagEntry } from "./TagField.vue";
 
@@ -70,7 +71,6 @@ const tagged = (photo: Photo) => photo.tags.map((x) => x.member_id).filter((x): 
 const entries = (photo: Photo): TagEntry[] => photo.tags.map((x) => ({ key: String(x.id), member_id: x.member_id, name: x.name }));
 const remove = (photo: Photo) =>
   run(async () => {
-    if (!confirm(t("homepage.photos.confirmDelete"))) return;
     await props.editing.deletePhoto(photo.id);
     list.value = list.value.filter((p) => p.id !== photo.id);
     emit("changed", list.value);
@@ -148,7 +148,7 @@ const presetTagged = computed(() => preset.tags.map((x) => x.member_id).filter((
           <button v-if="postId" type="button" :disabled="coverId === photo.id" @click="emit('cover', photo.id)">{{ coverId === photo.id ? t("homepage.photos.isCover") : t("homepage.photos.makeCover") }}</button>
           <button v-if="postId && list.length > 1 && photo.tags.length" type="button" @click="tagAll(photo)">{{ t("homepage.photos.tagAll") }}</button>
           <button v-if="chooseLabel" type="button" @click="emit('choose', photo)">{{ chooseLabel }}</button>
-          <button type="button" class="danger" @click="remove(photo)">{{ t("common.delete") }}</button>
+          <DeleteButton :label="t('common.delete')" :question="t('homepage.photos.confirmDelete')" :busy="busy" @confirm="remove(photo)" />
         </div>
       </div>
     </div>

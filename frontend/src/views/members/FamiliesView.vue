@@ -3,6 +3,7 @@ import { nextTick, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
@@ -58,7 +59,6 @@ async function save(): Promise<void> {
 
 const remove = (f: Family) =>
   run(async () => {
-    if (!confirm(t("families.confirmDelete", [f.name]))) return;
     await api.del(`/families/${f.id}`);
     draft.value = null;
     await load();
@@ -120,7 +120,7 @@ onMounted(() => run(load));
           </td>
           <td v-if="can('members')" class="row-actions">
             <button type="button" @click="edit(f)">{{ t("common.edit") }}</button>
-            <button type="button" class="danger" @click="remove(f)">{{ t("common.delete") }}</button>
+            <DeleteButton :label="t('common.delete')" :question="t('families.confirmDelete', [f.name])" :busy="busy" @confirm="remove(f)" />
           </td>
         </tr>
       </tbody>

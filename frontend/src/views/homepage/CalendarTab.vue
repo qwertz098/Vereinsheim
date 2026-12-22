@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import EventForm from "../../components/homepage/EventForm.vue";
 import { useAction } from "../../composables";
@@ -54,7 +55,6 @@ const unpublish = (e: EventItem) =>
   });
 const remove = (e: EventItem) =>
   run(async () => {
-    if (!confirm(t("homepage.events.confirmDelete", [e.title]))) return;
     await api.del(`/homepage/events/${e.id}`);
     editing.value = null;
     await load();
@@ -85,7 +85,7 @@ onMounted(async () => {
         <a v-if="editing.item?.attachment_name" class="button" :href="`/api/v1/homepage/events/${editing.item.id}/attachment`">{{ editing.item.attachment_name }}</a>
         <a v-if="editing.item?.status === 'published' && editing.item.path" class="button" :href="href(editing.item.path)" target="_blank" rel="noopener">{{ t("homepage.view") }}</a>
         <button type="button" @click="editing = null">{{ t("common.close") }}</button>
-        <button v-if="editing.item" type="button" class="danger" @click="remove(editing.item)">{{ t("common.delete") }}</button>
+        <DeleteButton :key="editing.item.id" v-if="editing.item" :label="t('common.delete')" :question="t('homepage.events.confirmDelete', [editing.item.title])" :busy="busy" @confirm="remove(editing.item)" />
       </div>
       <CopyLink v-if="editing.item" :link="`${publicBase()}/p/${editing.item.code}`" :intro="t('homepage.shortLink')" />
     </form>

@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 
 import { api, call } from "../../api";
 import CopyLink from "../../components/CopyLink.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
@@ -50,7 +51,6 @@ const setLocked = (b: Mailbox, locked: boolean) =>
 
 const newPassword = (b: Mailbox) =>
   run(async () => {
-    if (!confirm(t("mail.mailboxes.confirmPassword", [b.address]))) return;
     secret.value = await api.post<{ address: string; password: string }>(`/mail/mailboxes/${b.member_id}/password`);
   });
 
@@ -173,7 +173,7 @@ const server = (b: Mailbox) => t(`mail.mailboxes.server.${b.on_server}`);
           <button v-if="b.locked" type="button" @click="setLocked(b, false)">{{ t("mail.mailboxes.unlock") }}</button>
           <button v-else-if="!b.locked_effective" type="button" @click="setLocked(b, true)">{{ t("mail.mailboxes.lock") }}</button>
           <button type="button" @click="makeLink(b)">{{ t("mail.mailboxes.link") }}</button>
-          <button type="button" @click="newPassword(b)">{{ t("mail.mailboxes.newPassword") }}</button>
+          <DeleteButton :label="t('mail.mailboxes.newPassword')" :question="t('mail.mailboxes.confirmPassword', [b.address])" tone="" :busy="busy" @confirm="newPassword(b)" />
           <button type="button" class="danger" @click="deleting = { address: b.address, typed: '', member_id: b.member_id }">{{ t("common.delete") }}</button>
         </td>
       </tr>

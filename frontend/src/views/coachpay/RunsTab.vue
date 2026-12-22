@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { api, download } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
@@ -30,7 +31,6 @@ const acceptUnpaid = ref(false);
 const confirmCancelledFile = ref(false);
 const cancelReason = ref("");
 const cancelling = ref(false);
-const deleting = ref(false);
 const sent = ref("");
 const selected = computed(() => Number(route.query.run) || null);
 const overItems = computed(() => detail.value?.items.filter((i) => i.warnings.includes("over_allowance")) ?? []);
@@ -111,7 +111,6 @@ const cancel = () =>
 const remove = () =>
   run(async () => {
     await api.del(`/coachpay/runs/${selected.value}`);
-    deleting.value = false;
     show(null);
     await loadList();
   });
@@ -227,7 +226,7 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
                   <td colspan="3" :data-label="t('coachpay.runs.correction')">{{ c.reason }}</td>
                   <td class="num">
                     {{ m(c.amount) }}
-                    <button v-if="detail.status === 'draft'" type="button" class="link" :disabled="busy" @click="removeFix(c.id)">{{ t("common.remove") }}</button>
+                    <DeleteButton v-if="detail.status === 'draft'" :label="t('common.remove')" :question="t('coachpay.runs.correctionConfirm')" tone="link" :busy="busy" @confirm="removeFix(c.id)" />
                   </td>
                 </tr>
               </tbody>
@@ -284,8 +283,7 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
         <div class="actions">
           <button type="button" class="primary" :disabled="busy || !ready || detail.notices.period_open" @click="finalize">{{ t("coachpay.runs.finalizeButton", [m(detail.total)]) }}</button>
           <button type="button" :disabled="busy" @click="recompute">{{ t("coachpay.runs.recompute") }}</button>
-          <button v-if="!deleting" type="button" class="danger" @click="deleting = true">{{ t("coachpay.runs.delete") }}</button>
-          <button v-else type="button" class="primary danger" :disabled="busy" @click="remove">{{ t("coachpay.runs.deleteConfirm") }}</button>
+          <DeleteButton :key="detail.id" :label="t('coachpay.runs.delete')" :question="t('coachpay.runs.deleteConfirm')" :busy="busy" @confirm="remove" />
         </div>
       </div>
 

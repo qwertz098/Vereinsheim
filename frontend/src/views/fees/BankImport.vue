@@ -8,6 +8,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
 import { api, download } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -167,7 +168,6 @@ const book = () =>
   });
 const remove = (id: number) =>
   run(async () => {
-    if (!confirm(t("payments.import.confirmDelete"))) return;
     await api.del(`/payments/imports/${id}`);
     if (open.value?.id === id) open.value = null;
     await loadList();
@@ -284,7 +284,7 @@ const sample = () => run(() => download("/payments/imports/sample"));
             <td class="muted small">{{ formatDay(x.created_at.slice(0, 10), locale) }}</td>
             <td>{{ t(`payments.import.status.${x.status}`) }}</td>
             <td class="small">{{ t("payments.import.counts", [x.booked, x.entries]) }}</td>
-            <td><button type="button" class="danger" :disabled="busy" @click="remove(x.id)">{{ t("common.remove") }}</button></td>
+            <td><DeleteButton :label="t('common.remove')" :question="t('payments.import.confirmDelete')" :busy="busy" @confirm="remove(x.id)" /></td>
           </tr>
         </tbody>
       </table>

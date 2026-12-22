@@ -10,6 +10,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api, ApiError } from "../../api";
+import ConfirmBox from "../../components/ConfirmBox.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import PublicFrame from "../../components/PublicFrame.vue";
 import { addressToken, forgetCoach, openCoach, registerCoachWorker, storedToken, storeLink, type Auth } from "../../coachLink";
@@ -243,13 +244,7 @@ onBeforeUnmount(() => {
     <footer v-if="hasStored && state !== 'loading'" class="muted small stack coach-foot">
       <p v-if="state === 'ready' && start?.expires_at">{{ t("homepage.coaches.until", [formatDay(start.expires_at.slice(0, 10), locale)]) }}</p>
       <p v-if="state === 'ready'">{{ t("coachApp.install") }}</p>
-      <div v-if="confirmForget" class="note warn">
-        <p>{{ t("coachApp.confirmForget") }}</p>
-        <div class="actions">
-          <button type="button" class="danger" @click="forget">{{ t("coachApp.forget") }}</button>
-          <button type="button" @click="confirmForget = false">{{ t("common.cancel") }}</button>
-        </div>
-      </div>
+      <ConfirmBox v-if="confirmForget" :text="t('coachApp.confirmForget')" :yes="t('coachApp.forget')" danger @yes="forget" @no="confirmForget = false" />
       <button v-else type="button" class="link-button" @click="confirmForget = true">{{ t("coachApp.forget") }}</button>
     </footer>
   </PublicFrame>

@@ -105,7 +105,7 @@ const removePerson = (id: number) =>
     await api.del(`/workhours/signups/${id}`);
     await loadTask();
   });
-const confirm = (slotId: number, outcomes: Record<number, string>) =>
+const confirmShift = (slotId: number, outcomes: Record<number, string>) =>
   run(async () => {
     await api.post(`/workhours/slots/${slotId}/confirm`, { outcomes });
     await loadTask();
@@ -210,7 +210,7 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
 
         <template v-if="pastShifts.length">
           <h2>{{ t("workhours.confirm.title") }}</h2>
-          <ShiftConfirm :shifts="pastShifts" :busy="busy" @confirm="confirm" />
+          <ShiftConfirm :shifts="pastShifts" :busy="busy" @confirm="confirmShift" />
         </template>
       </template>
     </template>

@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import CopyLink from "../../components/CopyLink.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -88,7 +89,6 @@ const create = () =>
 const revoke = (l: Link) => run(async () => { await api.post(`/portal/links/${l.id}/revoke`); await load(); });
 const forget = (l: Link) =>
   run(async () => {
-    if (!confirm(t("portal.confirmDeleteLink", [l.label || "–"]))) return;
     await api.del(`/portal/links/${l.id}`);
     await load();
   });
@@ -106,7 +106,7 @@ const accept = () =>
   });
 const remove = () =>
   run(async () => {
-    if (!open.value || !confirm(t("portal.confirmDelete", [open.value.display_name]))) return;
+    if (!open.value) return;
     await api.del(`/portal/applications/${open.value.id}`);
     open.value = null;
     await load();
@@ -168,7 +168,7 @@ onMounted(() => run(load));
         <label class="field"><span>{{ t("members.joinedOn") }}</span><input v-model="joinedOn" type="date" /></label>
         <button class="primary" type="button" :disabled="busy" @click="accept">{{ t("portal.accept") }}</button>
       </div>
-      <div class="actions"><button type="button" class="danger" @click="remove">{{ t("portal.delete") }}</button></div>
+      <div class="actions"><DeleteButton :key="open.id" :label="t('portal.delete')" :question="t('portal.confirmDelete', [open.display_name])" :busy="busy" @confirm="remove" /></div>
     </section>
 
     <section class="card">
@@ -197,8 +197,8 @@ onMounted(() => run(load));
             <td class="num">{{ d(new Date(l.created_at), "date") }}</td>
             <td>{{ t(`portal.linkState.${linkState(l)}`) }}</td>
             <td class="row-actions">
-              <button v-if="linkState(l) === 'open'" type="button" class="danger" @click="revoke(l)">{{ t("portal.revoke") }}</button>
-              <button type="button" @click="forget(l)">{{ t("common.delete") }}</button>
+              <DeleteButton v-if="linkState(l) === 'open'" :label="t('portal.revoke')" :question="t('portal.confirmRevoke', [l.label || '–'])" :busy="busy" @confirm="revoke(l)" />
+              <DeleteButton :label="t('common.delete')" :question="t('portal.confirmDeleteLink', [l.label || '–'])" :busy="busy" @confirm="forget(l)" />
             </td>
           </tr>
         </tbody>

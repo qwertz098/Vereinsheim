@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
@@ -159,9 +160,7 @@ const counts = (p: Preview) => ({
 
 const send = () =>
   run(async () => {
-    const p = preview.value;
-    if (!p || !canSend.value) return;
-    if (!confirm(t("messages.confirmSend", counts(p)))) return;
+    if (!canSend.value) return;
     const made = await api.post<MessageDetail>("/messages", request.value);
     sessionStorage.removeItem(DRAFT);
     await router.push({ name: "message", params: { id: made.id } });
@@ -253,7 +252,7 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
     </p>
     <div class="actions">
       <button type="submit" :disabled="busy || !canPreview">{{ t("messages.preview") }}</button>
-      <button type="button" class="primary" :disabled="!canSend" @click="send">{{ t("messages.send") }}</button>
+      <DeleteButton :label="t('messages.send')" :question="preview ? t('messages.confirmSend', counts(preview)) : ''" tone="primary" :busy="!canSend" @confirm="send" />
     </div>
   </form>
 

@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import CoachLinks from "../../components/CoachLinks.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 
@@ -26,7 +27,6 @@ const { t } = useI18n();
 const candidates = ref<Candidate[]>([]);
 const coaches = ref<WebsiteCoach[]>([]);
 const chosen = ref<number | null>(null);
-const removing = ref<WebsiteCoach | null>(null);
 const form = reactive({ departments: new Set<number>(), club_wide: false });
 const links = ref<InstanceType<typeof CoachLinks> | null>(null);
 const { error, busy, run } = useAction();
@@ -58,11 +58,9 @@ const save = () =>
     await links.value?.load();
   });
 
-const remove = () =>
+const remove = (c: WebsiteCoach) =>
   run(async () => {
-    if (!removing.value) return;
-    await api.del(`/homepage/coaches/${removing.value.member_id}`);
-    removing.value = null;
+    await api.del(`/homepage/coaches/${c.member_id}`);
     await load();
     await links.value?.load();
   });
@@ -104,14 +102,7 @@ onMounted(load);
           <template v-if="!c.active"> · {{ t("homepage.coaches.inactive") }}</template>
         </span>
         <button type="button" @click="choose(c.member_id)">{{ t("common.edit") }}</button>
-        <button type="button" class="danger" @click="removing = c">{{ t("homepage.coaches.remove") }}</button>
-      </div>
-      <div v-if="removing" class="note warn">
-        <p>{{ t("homepage.coaches.confirmRemove", [removing.name]) }}</p>
-        <div class="actions">
-          <button type="button" class="danger" :disabled="busy" @click="remove">{{ t("homepage.coaches.remove") }}</button>
-          <button type="button" @click="removing = null">{{ t("common.cancel") }}</button>
-        </div>
+        <DeleteButton :label="t('homepage.coaches.remove')" :question="t('homepage.coaches.confirmRemove', [c.name])" :busy="busy" @confirm="remove(c)" />
       </div>
     </section>
     <section class="card stack">

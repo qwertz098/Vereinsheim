@@ -6,6 +6,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { currentLocale } from "../../i18n";
@@ -150,14 +151,12 @@ function setState(s: State): void {
 }
 const askTerms = ref(false); // the terms of use: ask existing members too, not only who signs up
 async function publish(d: Draft): Promise<void> {
-  if (d.published_version && d.topic !== "terms" && !confirm(t("setup.drafts.confirmPublish", [d.topic, d.published_version]))) return;
   const s = await stateAction.run(() =>
     api.post<State>(`/setup/drafts/${d.topic}/publish`, { content: editing.value[d.topic], ...(d.topic === "terms" ? { ask_members: askTerms.value } : {}) }),
   );
   if (s) setState(s);
 }
 async function discard(d: Draft): Promise<void> {
-  if (!confirm(t("setup.drafts.confirmDiscard", [d.topic]))) return;
   const s = await stateAction.run(() => api.del<State>(`/setup/drafts/${d.topic}`));
   if (s) setState(s);
 }
@@ -349,8 +348,9 @@ onMounted(async () => {
           </div>
           <label v-if="d.topic === 'terms'" class="check"><input v-model="askTerms" type="checkbox" /> {{ t("settings.terms.askAll") }}</label>
           <div class="row">
-            <button class="primary" type="button" :disabled="stateAction.busy.value" @click="publish(d)">{{ t("setup.drafts.publish") }}</button>
-            <button class="danger" type="button" :disabled="stateAction.busy.value" @click="discard(d)">{{ t("setup.drafts.discard") }}</button>
+            <DeleteButton v-if="d.published_version && d.topic !== 'terms'" :label="t('setup.drafts.publish')" :question="t('setup.drafts.confirmPublish', [d.topic, d.published_version])" tone="primary" :busy="stateAction.busy.value" @confirm="publish(d)" />
+            <button v-else class="primary" type="button" :disabled="stateAction.busy.value" @click="publish(d)">{{ t("setup.drafts.publish") }}</button>
+            <DeleteButton :label="t('setup.drafts.discard')" :question="t('setup.drafts.confirmDiscard', [d.topic])" :busy="stateAction.busy.value" @confirm="discard(d)" />
           </div>
         </details>
       </div>

@@ -5,6 +5,7 @@ import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import type { Category, PettyCashSettings } from "./types";
@@ -16,7 +17,6 @@ const settings = ref<PettyCashSettings | null>(null);
 const lockDays = ref(7);
 const categories = ref<Category[]>([]);
 const fresh = ref<{ name: string; kind: Category["kind"] }>({ name: "", kind: "expense" });
-const removing = ref<number | null>(null);
 
 async function load(): Promise<void> {
   const [s, c] = await Promise.all([
@@ -48,7 +48,6 @@ const update = (c: Category, change: Partial<Category>) =>
 const remove = (c: Category) =>
   run(async () => {
     await api.del(`/pettycash/categories/${c.id}`);
-    removing.value = null;
     await load();
   });
 </script>
@@ -88,10 +87,7 @@ const remove = (c: Category) =>
             </td>
             <td class="row-actions">
               <label class="check"><input type="checkbox" :checked="c.active" @change="update(c, { active: ($event.target as HTMLInputElement).checked })" /> {{ t("pettycash.settings.active") }}</label>
-              <template v-if="!c.used">
-                <button v-if="removing !== c.id" type="button" class="danger" @click="removing = c.id">{{ t("common.delete") }}</button>
-                <button v-else type="button" class="primary danger" :disabled="busy" @click="remove(c)">{{ t("pettycash.settings.deleteConfirm") }}</button>
-              </template>
+              <DeleteButton v-if="!c.used" :label="t('common.delete')" :question="t('pettycash.settings.deleteConfirm', [c.name])" :busy="busy" @confirm="remove(c)" />
               <span v-else class="muted small">{{ t("pettycash.settings.used", c.used) }}</span>
             </td>
           </tr>

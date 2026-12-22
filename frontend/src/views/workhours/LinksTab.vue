@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import CopyLink from "../../components/CopyLink.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
@@ -64,7 +65,7 @@ const block = (row: LinkRow) =>
             <td>
               <div class="row-actions">
                 <button type="button" :disabled="busy" @click="make(r.member_id)">{{ t("workhours.links.renew") }}</button>
-                <button v-if="r.state === 'active'" type="button" class="danger" :disabled="busy" @click="block(r)">{{ t("workhours.links.block") }}</button>
+                <DeleteButton v-if="r.state === 'active'" :label="t('workhours.links.block')" :question="t('workhours.links.confirmBlock', [r.name])" :busy="busy" @confirm="block(r)" />
               </div>
             </td>
           </tr>

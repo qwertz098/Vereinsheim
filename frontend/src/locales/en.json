@@ -531,7 +531,8 @@
     "mandateSameDay": "The new mandate has the same signature day as the old one. Enter the day it was signed, or confirm the day.",
     "mandateSameDayConfirm": "The new mandate was signed on {0} too",
     "mandateChoose": "Choose whether the mandate stays the same or a new one was signed.",
-    "mandateAmendmentPending": "The next direct debit tells the bank what changed: {what}."
+    "mandateAmendmentPending": "The next direct debit tells the bank what changed: {what}.",
+    "cancelLinkRevokeAsk": "Stop this link? It no longer works; a new one can be made."
   },
   "families": {
     "family": "Family",
@@ -1252,7 +1253,8 @@
     "returnFeeClause": "The mandate says that bank fees for a return debit the member is responsible for are passed on",
     "duplicateArchived": "An archived former member comes back by joining again on their page (same record and number), not by accepting this sign-up as a new member.",
     "paymentYes": "agreed to pay by transfer",
-    "copyInvite": "Copy text with link"
+    "copyInvite": "Copy text with link",
+    "confirmRevoke": "Withdraw the link “{0}”? It stops working at once."
   },
   "brand": {
     "madeWith": "Made with Vereinsheim"
@@ -1384,7 +1386,8 @@
       "askSent": "Sent to {name}?",
       "askYes": "Yes, tick off",
       "askNo": "Not yet",
-      "noLinkText": "The text is too long for a link: copy it first (button below), then paste it in each chat."
+      "noLinkText": "The text is too long for a link: copy it first (button below), then paste it in each chat.",
+      "goOn": "Go on sending"
     },
     "settings": {
       "email": "E-mail (SMTP)",
@@ -2380,7 +2383,9 @@
     "coachSessionsPerDay": "Sessions a coach may add per group and day",
     "coachDuty": "Coaches may send club duty messages (they also reach who unsubscribed from information)",
     "helperMessages": "Helpers may send messages to their groups too",
-    "addedByCoach": "added by a coach"
+    "addedByCoach": "added by a coach",
+    "confirmDeleteWeekly": "Delete this weekly time? Its planned sessions go; sessions already recorded stay.",
+    "confirmDeleteBreak": "Delete this break? The weekly times count on its days again."
   },
   "coachLinks": {
     "title": "Coaches' links",
@@ -2506,7 +2511,7 @@
       "close": "Close",
       "closeHint": "A box is closed when it is no longer used; first move what is left to another box or the bank. Only a box without entries can be deleted.",
       "reopen": "Open again",
-      "deleteConfirm": "Delete for good",
+      "deleteConfirm": "Delete the cash box “{0}” for good? It has no entries.",
       "openingInvalid": "Not an amount, e.g. 50 or 50.00.",
       "noKeeper": "Nobody keeps this box yet: name at least one keeper.",
       "noKeeperShort": "no keeper"
@@ -2538,7 +2543,7 @@
         "both": "Both"
       },
       "active": "in use",
-      "deleteConfirm": "Delete for good",
+      "deleteConfirm": "Delete the category “{0}” for good? No entry uses it.",
       "used": "{n} entry | {n} entries",
       "newCategory": "New category"
     },
@@ -2865,7 +2870,7 @@
       "acceptOver": "Over the yearly allowance (taxable beyond it): tick each person to pay anyway",
       "finalizeButton": "Make final ({0})",
       "delete": "Delete draft",
-      "deleteConfirm": "Really delete",
+      "deleteConfirm": "Delete this draft with its corrections?",
       "files": "Files",
       "sepaFile": "SEPA transfer file",
       "listXlsx": "List as Excel",
@@ -2886,7 +2891,8 @@
       "allowanceYearHint": "The period ends in another year than the pay day. Payments count in the year they are paid (§ 11 EStG); regular payments paid shortly after New Year may count for the year they are for (§ 11 short period; for employees § 38a (1) EStG). Check with your tax adviser.",
       "acceptUnpaid": "Make final although {0} sessions are not paid now (waiting for confirmation or without a rate): they come with a later run once settled",
       "cancelledFileConfirm": "I keep this file for the records; it must not go to the bank",
-      "cancelledFile": "Transfer file of the cancelled run"
+      "cancelledFile": "Transfer file of the cancelled run",
+      "correctionConfirm": "Remove this correction?"
     },
     "confirm": {
       "intro": "Coaches can add sessions on their phone that are not in the weekly times (a match, an extra training). They are paid only once confirmed here.",
@@ -2931,7 +2937,7 @@
         "hour": "{0} per hour"
       },
       "used": "paid with: stays",
-      "deleteConfirm": "Really delete",
+      "deleteConfirm": "Delete this rate?",
       "none": "No rates yet: add the club's first.",
       "add": "Add a rate",
       "change": "Change the rate"
@@ -2955,7 +2961,8 @@
       "declaredOn": "Declared on",
       "note": "Note",
       "paper": "Signed paper (photo or PDF, optional)",
-      "noAdvice": "The allowance holds once a year for all such activities together. No tax advice: check with your tax adviser."
+      "noAdvice": "The allowance holds once a year for all such activities together. No tax advice: check with your tax adviser.",
+      "declarationConfirm": "Remove this declaration with its file? This is for one recorded by mistake."
     },
     "settings": {
       "period": "A run covers",
@@ -3039,7 +3046,7 @@
     "back": "‹ All competitions",
     "edit": "Change",
     "delete": "Delete competition",
-    "deleteSure": "Delete it with all entries",
+    "deleteSure": "Delete “{0}” with all entries?",
     "name": "Name",
     "firstDay": "First day",
     "lastDay": "Last day (if more than one)",
@@ -3076,7 +3083,7 @@
     "ageByHand": "Set the age class by hand",
     "ageClass": "Age class",
     "removeEntry": "Remove entry",
-    "removeEntrySure": "Really remove",
+    "removeEntrySure": "Remove this entry with its result?",
     "addTeam": "New team",
     "noTeams": "No teams.",
     "teamName": "Team name",
@@ -3162,7 +3169,9 @@
     "allowNegative": "Values below zero (penalties)",
     "overall": "Overall",
     "linkAnyway": "Link it anyway",
-    "makeAnyway": "Make a new date anyway"
+    "makeAnyway": "Make a new date anyway",
+    "removeTeamSure": "Delete this team with its entries?",
+    "deleteDisciplineSure": "Delete this discipline? No entry uses it."
   },
   "terms": {
     "read": "Read the terms of use",
@@ -3604,7 +3613,8 @@
     "confirmDeleteItem": "Delete the item with its lendings and notes? To keep its history, set it to retired instead.",
     "confirmDeleteLending": "Delete the lending to {0}? This is for one entered by mistake; else take it back.",
     "confirmDeleteKey": "Delete the key with its history and receipts? To keep them, set it to retired instead.",
-    "confirmLost": "Report key {0} as lost? The hand-out ends; if the key turns up, it is handed out anew with a signature."
+    "confirmLost": "Report key {0} as lost? The hand-out ends; if the key turns up, it is handed out anew with a signature.",
+    "confirmStopFeed": "Stop the calendar link? Calendars that use it get nothing any more."
   },
   "assembly": {
     "tabs": {
@@ -3990,7 +4000,8 @@
       "motion": "Remove the motion “{0}”?",
       "body": "Delete the body “{0}”?",
       "office": "Delete the office “{0}”?",
-      "term": "Remove the term of {0} as entered by mistake? A term that is over is ended instead."
+      "term": "Remove the term of {0} as entered by mistake? A term that is over is ended instead.",
+      "attachment": "Remove the file “{0}”?"
     }
   },
   "workhours": {
@@ -4140,7 +4151,8 @@
         "blocked": "blocked",
         "expired": "expired",
         "former": "no longer a member"
-      }
+      },
+      "confirmBlock": "Block the link of {0}? It stops working at once."
     },
     "settings": {
       "owed": "What members owe",

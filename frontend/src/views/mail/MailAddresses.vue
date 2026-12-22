@@ -4,6 +4,7 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
@@ -72,8 +73,7 @@ const save = () =>
 
 const remove = (a: FunctionAddress) =>
   run(async () => {
-    if (confirm(t("mail.addresses.confirmDelete", [a.address])))
-      items.value = (await api.del<{ items: FunctionAddress[] }>(`/mail/addresses/${a.id}`)).items;
+    items.value = (await api.del<{ items: FunctionAddress[] }>(`/mail/addresses/${a.id}`)).items;
   });
 
 const generate = () =>
@@ -171,7 +171,7 @@ function target(a: FunctionAddress): string {
         </td>
         <td class="row-actions">
           <button type="button" @click="edit(a)">{{ t("common.edit") }}</button>
-          <button type="button" class="danger" @click="remove(a)">{{ t("common.delete") }}</button>
+          <DeleteButton :label="t('common.delete')" :question="t('mail.addresses.confirmDelete', [a.address])" :busy="busy" @confirm="remove(a)" />
         </td>
       </tr>
     </tbody>

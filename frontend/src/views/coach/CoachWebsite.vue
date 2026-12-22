@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api, ApiError } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import EventForm from "../../components/homepage/EventForm.vue";
 import PhotoPanel from "../../components/homepage/PhotoPanel.vue";
@@ -80,7 +81,6 @@ const savePost = (submit: boolean) =>
   run(async () => {
     const p = post.value;
     if (!p) return;
-    if (submit && !confirm(t("homepage.coach.confirmSubmit"))) return;
     const item = await api.post<PostDetail>("/public/homepage/coach/post/save", { ...auth, ...p.draft, ...(p.item ? { id: p.item.id } : {}), submit });
     post.value = { item, draft: postDraft(item, today) };
     await load();
@@ -90,7 +90,6 @@ const saveEvent = (submit: boolean) =>
   run(async () => {
     const e = event.value;
     if (!e) return;
-    if (submit && !confirm(t("homepage.coach.confirmSubmit"))) return;
     const item = await api.post<EventItem>("/public/homepage/coach/event/save", { ...auth, ...eventPayload(e.draft), ...(e.item ? { id: e.item.id } : {}), submit });
     event.value = { item, draft: eventDraft(item, today) };
     await load();
@@ -107,7 +106,6 @@ const takeBack = (kind: "post" | "event", id: number) =>
 
 const removeItem = (kind: "post" | "event", id: number) =>
   run(async () => {
-    if (!confirm(t("homepage.coach.confirmDelete"))) return;
     await api.post(`/public/homepage/coach/${kind}/delete`, { ...auth, id });
     post.value = null;
     event.value = null;
@@ -150,8 +148,8 @@ onMounted(load);
           <PostForm v-model="post.draft" :editing="editing" :departments="departments" :pages="pages" :events="ownEvents" :no-department="start.club_wide" />
           <div class="actions">
             <button class="primary" type="submit" :disabled="busy">{{ t("homepage.coach.saveDraft") }}</button>
-            <button type="button" :disabled="busy" @click="savePost(true)">{{ t("homepage.coach.submit") }}</button>
-            <button v-if="post.item" type="button" class="danger" @click="removeItem('post', post.item.id)">{{ t("common.delete") }}</button>
+            <DeleteButton :key="`send ${post.item?.id}`" :label="t('homepage.coach.submit')" :question="t('homepage.coach.confirmSubmit')" tone="" :busy="busy" @confirm="savePost(true)" />
+            <DeleteButton :key="post.item.id" v-if="post.item" :label="t('common.delete')" :question="t('homepage.coach.confirmDelete')" :busy="busy" @confirm="removeItem('post', post.item.id)" />
             <button type="button" @click="post = null">{{ t("common.close") }}</button>
           </div>
           <section v-if="post.item" class="stack">
@@ -175,8 +173,8 @@ onMounted(load);
           <EventForm v-model="event.draft" :editing="editing" :departments="departments" :no-department="start.club_wide" />
           <div class="actions">
             <button class="primary" type="submit" :disabled="busy">{{ t("homepage.coach.saveDraft") }}</button>
-            <button type="button" :disabled="busy" @click="saveEvent(true)">{{ t("homepage.coach.submit") }}</button>
-            <button v-if="event.item" type="button" class="danger" @click="removeItem('event', event.item.id)">{{ t("common.delete") }}</button>
+            <DeleteButton :key="`send ${event.item?.id}`" :label="t('homepage.coach.submit')" :question="t('homepage.coach.confirmSubmit')" tone="" :busy="busy" @confirm="saveEvent(true)" />
+            <DeleteButton :key="event.item.id" v-if="event.item" :label="t('common.delete')" :question="t('homepage.coach.confirmDelete')" :busy="busy" @confirm="removeItem('event', event.item.id)" />
             <button type="button" @click="event = null">{{ t("common.close") }}</button>
           </div>
         </template>

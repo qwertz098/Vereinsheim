@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { audienceText, stateText } from "./texts";
@@ -146,13 +147,11 @@ const resume = (unsure: "ask" | "resend" | "skip" = "ask") =>
   });
 const cancel = () =>
   run(async () => {
-    if (!confirm(t("messages.detail.confirmCancel"))) return;
     message.value = await api.post<MessageDetail>(`/messages/${id.value}/cancel`);
     follow();
   });
 const remove = () =>
   run(async () => {
-    if (!confirm(t("messages.detail.confirmDelete"))) return;
     await api.del(`/messages/${id.value}`);
     await router.push({ name: "messages", params: { tab: "log" } });
   });
@@ -191,9 +190,9 @@ const remove = () =>
       <p v-if="message.body_cleared" class="muted">{{ t("messages.detail.textCleared") }}</p>
       <pre v-else class="body wrap">{{ message.body }}</pre>
       <div class="actions">
-        <button v-if="jobActive(job)" type="button" :disabled="busy" @click="cancel">{{ t("messages.detail.cancel") }}</button>
+        <DeleteButton v-if="jobActive(job)" :label="t('messages.detail.cancel')" :question="t('messages.detail.confirmCancel')" :no="t('messages.detail.goOn')" tone="" :busy="busy" @confirm="cancel" />
         <button v-if="canResume" type="button" class="primary" :disabled="busy" @click="resume()">{{ t("messages.detail.resume") }}</button>
-        <button v-if="!jobActive(job)" type="button" class="danger" :disabled="busy" @click="remove">{{ t("messages.detail.delete") }}</button>
+        <DeleteButton v-if="!jobActive(job)" :label="t('messages.detail.delete')" :question="t('messages.detail.confirmDelete')" :busy="busy" @confirm="remove" />
       </div>
     </section>
 

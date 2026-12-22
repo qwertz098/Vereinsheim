@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ContactPersons from "../../components/ContactPersons.vue";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { can } from "../../session";
@@ -16,7 +17,7 @@ const club = ref<Contacts | null>(null);
 const newDepartment = ref("");
 const newGroup = ref<Record<string, string>>({});
 const editing = ref<{ kind: "department" | "group"; id: number; name: string; description: string; department_id: string } | null>(null);
-const { error, run } = useAction();
+const { error, busy, run } = useAction();
 const editForm = ref<HTMLFormElement | null>(null);
 
 async function load(): Promise<void> {
@@ -67,11 +68,7 @@ const saveEdit = () =>
     editing.value = null;
   });
 
-const remove = (kind: "departments" | "groups", item: { id: number; name: string }) =>
-  act(async () => {
-    if (confirm(t(kind === "departments" ? "structure.confirmDeleteDepartment" : "structure.confirmDeleteGroup", [item.name])))
-      await api.del(`/${kind}/${item.id}`);
-  });
+const remove = (kind: "departments" | "groups", id: number) => act(() => api.del(`/${kind}/${id}`));
 
 const setContacts = (path: string, body: object) => act(() => api.patch(path, body));
 
@@ -114,7 +111,7 @@ onMounted(() => run(load));
         <RouterLink class="muted" :to="{ name: 'members', query: { department_id: dep.id } }">{{ t("structure.memberCount", [dep.members]) }}</RouterLink>
         <span class="spacer" />
         <button v-if="can('members')" type="button" @click="startEdit('department', dep)">{{ t("common.edit") }}</button>
-        <button v-if="can('members')" type="button" class="danger" @click="remove('departments', dep)">{{ t("common.delete") }}</button>
+        <DeleteButton v-if="can('members')" :label="t('common.delete')" :question="t('structure.confirmDeleteDepartment', [dep.name])" :busy="busy" @confirm="remove('departments', dep.id)" />
       </div>
       <p v-if="dep.description" class="muted">{{ dep.description }}</p>
       <ContactPersons :contacts="dep.contacts" @change="(body) => setContacts(`/departments/${dep.id}`, body)" />
@@ -124,7 +121,7 @@ onMounted(() => run(load));
           <RouterLink class="muted" :to="{ name: 'members', query: { group_id: g.id } }">{{ t("structure.groupCount", [g.members, g.coaches]) }}</RouterLink>
           <span class="spacer" />
           <button v-if="can('members')" type="button" @click="startEdit('group', g)">{{ t("common.edit") }}</button>
-          <button v-if="can('members')" type="button" class="danger" @click="remove('groups', g)">{{ t("common.delete") }}</button>
+          <DeleteButton v-if="can('members')" :label="t('common.delete')" :question="t('structure.confirmDeleteGroup', [g.name])" :busy="busy" @confirm="remove('groups', g.id)" />
         </div>
         <ContactPersons :contacts="g.contacts" @change="(body) => setContacts(`/groups/${g.id}`, body)" />
       </div>
@@ -142,7 +139,7 @@ onMounted(() => run(load));
           <RouterLink class="muted" :to="{ name: 'members', query: { group_id: g.id } }">{{ t("structure.groupCount", [g.members, g.coaches]) }}</RouterLink>
           <span class="spacer" />
           <button v-if="can('members')" type="button" @click="startEdit('group', g)">{{ t("common.edit") }}</button>
-          <button v-if="can('members')" type="button" class="danger" @click="remove('groups', g)">{{ t("common.delete") }}</button>
+          <DeleteButton v-if="can('members')" :label="t('common.delete')" :question="t('structure.confirmDeleteGroup', [g.name])" :busy="busy" @confirm="remove('groups', g.id)" />
         </div>
         <ContactPersons :contacts="g.contacts" @change="(body) => setContacts(`/groups/${g.id}`, body)" />
       </div>
@@ -161,6 +158,7 @@ onMounted(() => run(load));
 
 <style scoped>
 .title {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 8px;

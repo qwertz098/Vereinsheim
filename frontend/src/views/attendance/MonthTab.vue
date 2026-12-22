@@ -5,6 +5,7 @@ import { onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api, download } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -36,7 +37,6 @@ const open = ref<SessionDetail | null>(null);
 const marks = reactive(new Map<number, Status | null>());
 const edit = reactive({ start_time: "", end_time: "", place: "", note: "" });
 const adding = ref<{ day: string; start_time: string; end_time: string; place: string } | null>(null);
-const confirmDelete = ref(false);
 const { error, busy, run } = useAction();
 const STATUSES: Status[] = ["present", "excused", "absent"];
 const LETTER: Record<string, string> = { present: "✓", excused: "e", absent: "✗", "": "", "-": "·" };
@@ -56,7 +56,6 @@ const load = () =>
 function show(d: SessionDetail): void {
   open.value = d;
   adding.value = null;
-  confirmDelete.value = false;
   marks.clear();
   for (const p of d.people) if (p.member_id !== null) marks.set(p.member_id, p.status);
   Object.assign(edit, { start_time: d.session.start_time, end_time: d.session.end_time, place: d.session.place, note: d.session.note });
@@ -170,15 +169,8 @@ onMounted(() =>
         <button class="primary" type="button" :disabled="busy" @click="save()">{{ t("common.save") }}</button>
         <button v-if="open.session.cancelled" type="button" :disabled="busy" @click="save({ cancelled: false })">{{ t("coachApp.held") }}</button>
         <button v-else type="button" :disabled="busy" @click="save({ cancelled: true })">{{ t("coachApp.cancel") }}</button>
-        <button v-if="open.session.session_id && !confirmDelete" type="button" class="danger" @click="confirmDelete = true">{{ t("common.delete") }}</button>
+        <DeleteButton :key="open.session.session_id" v-if="open.session.session_id" :label="t('common.delete')" :question="t('attendance.confirmDelete')" :busy="busy" @confirm="remove" />
         <button type="button" @click="open = null">{{ t("common.close") }}</button>
-      </div>
-      <div v-if="confirmDelete" class="note warn">
-        <p>{{ t("attendance.confirmDelete") }}</p>
-        <div class="actions">
-          <button type="button" class="danger" :disabled="busy" @click="remove">{{ t("common.delete") }}</button>
-          <button type="button" @click="confirmDelete = false">{{ t("common.cancel") }}</button>
-        </div>
       </div>
     </section>
 

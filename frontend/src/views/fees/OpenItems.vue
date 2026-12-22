@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
 import { api, fetchFile, saveFile } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction, useLatest } from "../../composables";
@@ -112,11 +113,12 @@ function follow(id: number): void {
     if (["queued", "running"].includes(printJob.value.status)) follow(id);
   }, 600);
 }
+const remindQuestion = computed(() =>
+  t(remind.value.way === "email" ? "payments.confirmRemindEmail" : "payments.confirmRemindPrint", { n: chosen.value.size, level: remind.value.level }, chosen.value.size),
+);
 async function sendReminders(): Promise<void> {
   const ids = [...chosen.value];
   if (!ids.length) return;
-  const question = remind.value.way === "email" ? "payments.confirmRemindEmail" : "payments.confirmRemindPrint";
-  if (!confirm(t(question, { n: ids.length, level: remind.value.level }, ids.length))) return;
   await run(async () => {
     const body = { item_ids: ids, level: remind.value.level, way: remind.value.way, due_on: remind.value.due_on || undefined };
     const out = await api.post<{ reminded: number; without_email: number; message_id: number | null; job_id: number | null }>("/payments/reminders", body);
@@ -183,13 +185,12 @@ const createClaim = () =>
   });
 const dropClaim = (id: number) =>
   run(async () => {
-    if (!confirm(t("payments.further.confirmDelete"))) return;
     await api.del(`/payments/further/${id}`);
     await loadFurther();
   });
 const requestNow = () =>
   run(async () => {
-    if (!further.value.length || !confirm(t("payments.further.confirmRequest", { n: further.value.length }, further.value.length))) return;
+    if (!further.value.length) return;
     const out = await api.post<{ run_id: number }>("/payments/further/request", { ids: further.value.map((f) => f.id) });
     await loadFurther();
     await router.push({ name: "fees", params: { tab: "runs" }, query: { run: String(out.run_id) } });
@@ -298,9 +299,13 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
           <span>{{ t("payments.payBy") }}</span>
           <input v-model="remind.due_on" type="date" :min="todayIso()" />
         </label>
-        <button type="button" class="primary" :disabled="busy || !chosen.size || (remind.way === 'email' && !can('messages'))" @click="sendReminders">
-          {{ t("payments.remindChosen", { n: chosen.size }, chosen.size) }}
-        </button>
+        <DeleteButton
+          :label="t('payments.remindChosen', { n: chosen.size }, chosen.size)"
+          :question="remindQuestion"
+          tone="primary"
+          :busy="busy || !chosen.size || (remind.way === 'email' && !can('messages'))"
+          @confirm="sendReminders"
+        />
       </div>
       <p v-if="remind.way === 'email' && !can('messages')" class="muted small">{{ t("fees.runs.requests.noRight") }}</p>
       <p v-if="printJob && ['queued', 'running'].includes(printJob.status)" class="muted" role="status">{{ t("fees.runs.requests.making", [printJob.done, printJob.total]) }}</p>
@@ -334,13 +339,13 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
             <td>{{ furtherKind(f) }}</td>
             <td class="muted small">{{ formatDay(f.created_at.slice(0, 10), locale) }}</td>
             <td class="num">{{ money(f.amount_cents, locale) }}</td>
-            <td><button type="button" class="danger" :disabled="busy" @click="dropClaim(f.id)">{{ t("common.delete") }}</button></td>
+            <td><DeleteButton :label="t('common.delete')" :question="t('payments.further.confirmDelete')" :busy="busy" @confirm="dropClaim(f.id)" /></td>
           </tr>
         </tbody>
       </table>
       <p v-else class="muted">{{ t("payments.further.none") }}</p>
       <div class="actions">
-        <button v-if="further.length" type="button" :disabled="busy" @click="requestNow">{{ t("payments.further.requestNow") }}</button>
+        <DeleteButton v-if="further.length" :label="t('payments.further.requestNow')" :question="t('payments.further.confirmRequest', { n: further.length }, further.length)" tone="" :busy="busy" @confirm="requestNow" />
         <button v-if="!newClaim" type="button" @click="newClaim = { member: null, amount: '', note: '' }">{{ t("payments.further.add") }}</button>
       </div>
       <form v-if="newClaim" class="inline-box stack" @submit.prevent="createClaim">

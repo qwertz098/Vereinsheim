@@ -7,6 +7,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api, ApiError } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { flushWith, loadQueue, merge, refusedFor, storeQueue, type QueuedSave } from "../../coachQueue";
 import { useAction } from "../../composables";
@@ -22,7 +23,6 @@ const note = ref("");
 const waiting = ref(0);
 const info = ref("");
 const adding = ref<{ group_id: number; start_time: string; end_time: string; place: string } | null>(null);
-const confirmCancel = ref(false);
 const { error, busy, run } = useAction();
 const STATUSES: Status[] = ["present", "excused", "absent"];
 
@@ -65,7 +65,6 @@ function show(detail: SessionDetail & { editable: boolean }): void {
   marks.clear();
   for (const p of detail.people) if (p.member_id !== null) marks.set(p.member_id, p.status);
   note.value = detail.session.note;
-  confirmCancel.value = false;
 }
 
 const choose = (s: CoachSession) =>
@@ -191,16 +190,9 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
         <button v-if="open.editable && !open.session.cancelled" class="primary" type="button" :disabled="busy" @click="save">{{ t("common.save") }}</button>
         <template v-if="open.editable || mayCancel(open.session)">
           <button v-if="open.session.cancelled && !open.session.board_cancelled" type="button" :disabled="busy" @click="setCancelled(false)">{{ t("coachApp.held") }}</button>
-          <button v-else-if="!open.session.cancelled && !confirmCancel" type="button" @click="confirmCancel = true">{{ t("coachApp.cancel") }}</button>
+          <DeleteButton v-else-if="!open.session.cancelled" :key="`${open.session.day} ${open.session.start_time} ${open.session.group_id}`" :label="t('coachApp.cancel')" :question="t('coachApp.confirmCancel')" :no="t('common.close')" tone="" :busy="busy" @confirm="setCancelled(true)" />
         </template>
         <button type="button" @click="open = null">{{ t("common.close") }}</button>
-      </div>
-      <div v-if="confirmCancel" class="note warn">
-        <p>{{ t("coachApp.confirmCancel") }}</p>
-        <div class="actions">
-          <button type="button" class="danger" :disabled="busy" @click="setCancelled(true)">{{ t("coachApp.cancel") }}</button>
-          <button type="button" @click="confirmCancel = false">{{ t("common.close") }}</button>
-        </div>
       </div>
     </section>
 

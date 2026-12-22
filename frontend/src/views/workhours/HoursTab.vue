@@ -55,7 +55,7 @@ function edit(b: Booking): void {
   form.value = { id: b.id, member_id: b.member_id, name: b.name, day: b.day, hours: hm(b.minutes), note: b.note };
   void nextTick(() => formBox.value?.scrollIntoView({ block: "center" }));
 }
-const confirm = (b: Booking) =>
+const confirmHours = (b: Booking) =>
   run(async () => {
     await api.post(`/workhours/bookings/${b.id}/confirm`);
     await load();
@@ -113,7 +113,7 @@ const remove = (b: Booking) =>
             <td :data-label="t('workhours.hours.time')" class="num">{{ hm(b.minutes) }}</td>
             <td>
               <div class="row-actions">
-                <button v-if="b.state === 'proposed'" type="button" class="primary" :disabled="busy" @click="confirm(b)">{{ t("workhours.hours.confirm") }}</button>
+                <button v-if="b.state === 'proposed'" type="button" class="primary" :disabled="busy" @click="confirmHours(b)">{{ t("workhours.hours.confirm") }}</button>
                 <span v-if="b.from_shift" class="muted small">{{ t("workhours.hours.fromShift") }}</span>
                 <template v-else>
                   <button type="button" :aria-label="t('workhours.hours.editOf', [b.name])" @click="edit(b)">{{ t("common.edit") }}</button>

@@ -142,6 +142,11 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   after the activity ends (`archive.on_daily`); the lead check hooks into `members.LEAD_HOOKS`; reminders through
   `messages.MAIL_BUILDERS` (and `MAIL_FOOTERS`) once per item (`qual_reminder`); licences beside the coach payments via
   `coachpay.core.PERSON_LABELS`; coaches see their own on the link (`coach.py`).
+- **Asking first:** one way for every step that deletes or cannot be taken back: the question in the page with
+  `frontend/src/components/DeleteButton.vue` (a button that asks; `tone` for steps that are not red) or `ConfirmBox.vue`
+  (asked in the middle of a step, or with more in its slot). It says what is lost. No `confirm()`, `alert()`,
+  `prompt()` (`src/confirm.test.ts` refuses them), no button that turns into "really delete"; only the guard on leaving
+  unsaved input asks with the browser's dialog, as the browser does itself on a reload.
 - **Files:** what people upload is checked once in `app/filecheck.py` (PDF kept, picture made anew; pettycash,
   assembly, coachpay, qualifications); generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
   `data/files`, encrypted when they hold personal data; Docs (qwertz098/Docs, app link) is the second way.

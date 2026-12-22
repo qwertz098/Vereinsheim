@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MarkdownEditor from "../../components/homepage/MarkdownEditor.vue";
 import PhotoChooser from "../../components/homepage/PhotoChooser.vue";
@@ -100,13 +101,11 @@ const unpublish = (p: Page) =>
   });
 const dropRedirect = (r: Redirect) =>
   run(async () => {
-    if (!confirm(t("homepage.pages.confirmDropRedirect", [r.path]))) return;
     await api.del(`/homepage/redirects/${r.id}`);
     await load();
   });
 const remove = (p: Page) =>
   run(async () => {
-    if (!confirm(t("homepage.pages.confirmDelete", [p.title]))) return;
     await api.del(`/homepage/pages/${p.id}`);
     draft.value = null;
     await load();
@@ -187,7 +186,7 @@ onMounted(load);
         <button v-else type="button" @click="unpublish(current)">{{ t("homepage.unpublish") }}</button>
         <a v-if="current?.status === 'published'" class="button" :href="href(current.path)" target="_blank" rel="noopener">{{ t("homepage.view") }}</a>
         <button type="button" @click="draft = null">{{ t("common.close") }}</button>
-        <button v-if="current" type="button" class="danger" @click="remove(current)">{{ t("common.delete") }}</button>
+        <DeleteButton :key="current.id" v-if="current" :label="t('common.delete')" :question="t('homepage.pages.confirmDelete', [current.title])" :busy="busy" @confirm="remove(current)" />
       </div>
       <template v-if="current">
         <p class="muted small">{{ t("homepage.pages.address") }}: <code>{{ href(current.path) }}</code> · {{ t("homepage.pages.slugMove") }}</p>
@@ -202,7 +201,7 @@ onMounted(load);
         <li v-for="r in redirects" :key="r.id">
           <code>/{{ r.path }}</code> → <code v-if="r.to !== null">/{{ r.to }}</code><span v-else class="muted">{{ t("homepage.pages.leadsNowhere") }}</span>
           <span class="grow" />
-          <button type="button" class="danger" @click="dropRedirect(r)">{{ t("common.delete") }}</button>
+          <DeleteButton :label="t('common.delete')" :question="t('homepage.pages.confirmDropRedirect', [r.path])" :busy="busy" @confirm="dropRedirect(r)" />
         </li>
       </ul>
     </section>
@@ -266,6 +265,8 @@ onMounted(load);
 }
 .suggest button {
   min-height: 30px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .grow {
   flex: 1;
