@@ -67,6 +67,10 @@ interface Overview {
   job: Job;
   free_bytes: number | null;
 }
+interface FileState {
+  encrypted: boolean;
+  waiting: number; // files that still lie the other way
+}
 type DownloadKind = "encrypted" | "plain" | "export" | "documents";
 
 const { t, d, locale } = useI18n();
@@ -79,6 +83,8 @@ const mismatch = ref(false);
 const schedule = reactive({ nightly: true, hour: 2, keep_daily: 14, keep_monthly: 12 });
 const repo = reactive({ repo_url: "", repo_branch: "", repo_user: "", repo_token: "", repo_nightly: true });
 const repoTest = ref<{ ok: boolean; text: string; host_keys: string[] } | null>(null);
+const files = ref<FileState | null>(null);
+const keepEncrypted = ref(true);
 const plainUnderstood = ref(false);
 const ready = ref<string | null>(null);
 // a small form under one row of the list: test with an earlier key, or restore
@@ -86,6 +92,7 @@ const rowForm = ref<{ name: string; action: "test" | "restore" } | null>(null);
 const rowInput = reactive({ confirm: "", passphrase: "" });
 const rowFirst = ref<HTMLInputElement[]>([]);
 let timer: ReturnType<typeof setTimeout> | undefined;
+let filesTimer: ReturnType<typeof setTimeout> | undefined;
 
 const hours = Array.from({ length: 24 }, (_, h) => h);
 // the way of access follows the address (backend backupgit.url_kind)
@@ -127,6 +134,37 @@ async function load(): Promise<void> {
     repo_nightly: v.settings.repo_nightly,
   });
   if (v.job.running) poll();
+}
+
+const plainHint = computed(() => {
+  if (look.local) return "backup.local.plainHint";
+  return files.value?.encrypted === false ? "backup.now.plainHintOpen" : "backup.now.plainHint";
+});
+
+async function loadFiles(): Promise<void> {
+  files.value = await api.get<FileState>("/backup/file-encryption");
+  keepEncrypted.value = files.value.encrypted;
+}
+
+const saveFiles = () =>
+  run(async () => {
+    files.value = await api.put<FileState>("/backup/file-encryption", { encrypted: keepEncrypted.value });
+    watchFiles(files.value.waiting);
+  });
+
+/** Follow the files being turned over while their number falls; what cannot be turned over now waits for the next hour. */
+function watchFiles(before: number, idle = 0): void {
+  clearTimeout(filesTimer);
+  if (!before || idle > 10) return;
+  filesTimer = setTimeout(async () => {
+    try {
+      files.value = await api.get<FileState>("/backup/file-encryption");
+    } catch (err) {
+      error.value = err;
+      return;
+    }
+    watchFiles(files.value.waiting, files.value.waiting < before ? 0 : idle + 1);
+  }, 1000);
 }
 
 /** Ask for the job's progress every second while it runs; reload the list when it ends. */
@@ -235,9 +273,16 @@ function testBackup(b: Backup): void {
 
 // the public demo makes, restores and hands out no backups (the server refuses): no buttons that only fail
 onMounted(() => {
-  if (!look.demo) void run(load);
+  if (look.demo) return;
+  void run(async () => {
+    await load();
+    if (!look.local) await loadFiles();
+  });
 });
-onBeforeUnmount(() => clearTimeout(timer));
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  clearTimeout(filesTimer);
+});
 </script>
 
 <template>
@@ -316,7 +361,7 @@ onBeforeUnmount(() => clearTimeout(timer));
           <ul class="muted hints">
             <li>{{ t("backup.now.documentsHint") }}</li>
             <li>{{ t("backup.now.exportHint") }}</li>
-            <li>{{ t(look.local ? "backup.local.plainHint" : "backup.now.plainHint") }}</li>
+            <li>{{ t(plainHint) }}</li>
           </ul>
         </div>
       </details>
@@ -402,6 +447,17 @@ onBeforeUnmount(() => clearTimeout(timer));
         </tbody>
       </table>
     </section>
+
+    <form v-if="files" class="card stack" @submit.prevent="saveFiles">
+      <h2>{{ t("backup.files.title") }}</h2>
+      <label class="check"><input v-model="keepEncrypted" type="checkbox" /> {{ t("backup.files.keep") }}</label>
+      <p class="muted">{{ t("backup.files.hint") }}</p>
+      <p v-if="!keepEncrypted" class="note warn">{{ t("backup.files.warning") }}</p>
+      <p v-if="files.waiting" class="muted" role="status">{{ t("backup.files.waiting", [files.waiting]) }}</p>
+      <div class="actions">
+        <button class="primary" type="submit" :disabled="busy || keepEncrypted === files.encrypted">{{ t("common.save") }}</button>
+      </div>
+    </form>
 
     <form v-if="view" class="card stack" @submit.prevent="saveSchedule">
       <h2>{{ t("backup.schedule.title") }}</h2>

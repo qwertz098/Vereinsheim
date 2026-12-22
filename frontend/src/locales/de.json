@@ -1992,6 +1992,7 @@
       "documentsHint": "Unterlagen: alle Anträge, Belege, Protokolle, SEPA-Dateien und Bilder, entschlüsselt und mit lesbaren Namen in einem Ordner je Jahr und Art.",
       "exportHint": "Lesbarer Export: eine CSV-Datei je Tabelle für Tabellenprogramme, ohne die Unterlagen.",
       "plainHint": "Unverschlüsselte Sicherung: zum Zurückspielen. Die Unterlagen darin bleiben mit dem Datenschlüssel des Servers (VH_DATA_KEY) verschlüsselt.",
+      "plainHintOpen": "Unverschlüsselte Sicherung: zum Zurückspielen. Die Unterlagen darin sind für alle lesbar, die Bankdaten bleiben mit dem Datenschlüssel des Servers (VH_DATA_KEY) verschlüsselt.",
       "ready": "Dein Download ist bereit; falls er nicht startet:"
     },
     "phase": {
@@ -2039,6 +2040,13 @@
       "confirm": "Zur Bestätigung den Tag der Sicherung eingeben ({0})",
       "oldKey": "Sicherungsschlüssel, falls sie mit einem früheren erstellt wurde",
       "go": "Zurückspielen"
+    },
+    "files": {
+      "title": "Unterlagen auf dem Server",
+      "keep": "Unterlagen verschlüsselt ablegen",
+      "hint": "Anträge, Belege, Protokolle, SEPA-Dateien und Bilder liegen mit dem Datenschlüssel (VH_DATA_KEY) verschlüsselt auf dem Server. Bankdaten und Passwörter in der Datenbank sowie die Sicherungen selbst sind in jedem Fall verschlüsselt.",
+      "warning": "Ohne Verschlüsselung kann jeder, der an die Festplatte des Servers, eine Kopie davon oder eine unverschlüsselte Sicherung kommt, diese Unterlagen lesen, auch Bankdaten und Unterschriften darin. Sie sind dann ohne Vereinsheim und ohne Datenschlüssel lesbar.",
+      "waiting": "Noch umzustellende Dateien: {0}. Das läuft im Hintergrund; was sich jetzt nicht umstellen lässt, wird jede Stunde wieder versucht."
     },
     "schedule": {
       "title": "Zeitplan und Aufbewahrung",

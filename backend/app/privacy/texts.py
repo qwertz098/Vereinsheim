@@ -285,7 +285,7 @@ def _training(f: Facts, a: Answers, lang: str) -> str:
 
 def _donations(f: Facts, a: Answers, lang: str) -> str:
     # with a shared folder the copies may lie there readable (_club_wide)
-    sealed_de, sealed_en = ("", "") if f.shared == "readable" else (
+    sealed_de, sealed_en = ("", "") if f.shared == "readable" or not f.files_encrypted else (
         "; die Doppel speichern wir verschlüsselt", "; the copies are stored encrypted")
     return _l(lang,
               "**Spenden.** Von Spendern, auch wenn sie nicht Mitglied sind, verarbeiten wir Name, Anschrift, Tag, "
@@ -395,7 +395,8 @@ def _qualifications(f: Facts, a: Answers, lang: str) -> str:
               "Zuständigen.",
               " When something runs out, where set up, we remind the person and those responsible by e-mail.") \
         if f.modules.get("messages") else ""
-    scan_de, scan_en = ("", "") if f.shared == "readable" else ("verschlüsselt abgelegten ", " stored encrypted")
+    scan_de, scan_en = ("", "") if f.shared == "readable" or not f.files_encrypted else (
+        "verschlüsselt abgelegten ", " stored encrypted")
     pay = _l(lang,
              " Gültige Trainerlizenzen erscheinen auch bei der Übungsleiter-Abrechnung.",
              " Valid coaching licences also appear with the coach payments.") if f.modules.get("coachpay") else ""
@@ -537,15 +538,19 @@ def _core(f: Facts, a: Answers, lang: str) -> list[str]:
                      "without their contents, IBANs and account numbers are stored encrypted (Art. 32 GDPR)."
                      f"{backups}{pushed}")
         return [members, consent, hosting]  # no pages on the internet
+    sealed_de, sealed_en = "IBANs und Kontonummern", "IBANs and account numbers"
+    if f.files_encrypted:
+        sealed_de = "IBANs, Kontonummern und abgelegte Dateien (z. B. Anträge, Belege, Bilder)"
+        sealed_en = "IBANs, account numbers and stored files (e.g. applications, receipts, pictures)"
     hosting = _l(lang,
                  f"**Betrieb und Datensicherung.** Wir nutzen die Vereinssoftware Vereinsheim. {where} Die Verwaltung "
                  "ist nur aus dem Vereinsnetz bzw. über ein VPN erreichbar; jeder Zugriff erfolgt mit eigenem Konto "
-                 "und Rolle, Änderungen werden ohne Inhalte protokolliert, IBANs, Kontonummern und abgelegte "
-                 f"Dateien (z. B. Anträge, Belege, Bilder) verschlüsselt gespeichert (Art. 32 DSGVO).{backups}{pushed}",
+                 f"und Rolle, Änderungen werden ohne Inhalte protokolliert, {sealed_de} "
+                 f"verschlüsselt gespeichert (Art. 32 DSGVO).{backups}{pushed}",
                  f"**Operation and backups.** We use the club software Vereinsheim. {where} The administration can "
                  "be reached only from the club's network or through a VPN; everyone works with their own account and "
-                 "role, changes are logged without their contents, IBANs, account numbers and stored files (e.g. "
-                 f"applications, receipts, pictures) are stored encrypted (Art. 32 GDPR).{backups}{pushed}")
+                 f"role, changes are logged without their contents, {sealed_en} are stored encrypted "
+                 f"(Art. 32 GDPR).{backups}{pushed}")
     return [members, consent, hosting, _online(f, lang)]
 
 

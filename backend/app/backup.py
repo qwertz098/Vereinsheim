@@ -708,12 +708,10 @@ def _carry_over(live: Path, new: Path, since: str, keep_session: str | None) -> 
     kept = False
     try:
         with dst:
-            row = src.execute("SELECT value FROM setting WHERE key = 'backup'").fetchone()
-            if row is not None:
-                dst.execute("INSERT INTO setting (key, value) VALUES ('backup', ?) "
-                            "ON CONFLICT (key) DO UPDATE SET value = excluded.value", row)
-            else:
-                dst.execute("DELETE FROM setting WHERE key = 'backup'")
+            for key in ("backup", "files"):  # how this server backs up, and whether it encrypts its files
+                dst.execute("DELETE FROM setting WHERE key = ?", (key,))
+                if row := src.execute("SELECT key, value FROM setting WHERE key = ?", (key,)).fetchone():
+                    dst.execute("INSERT INTO setting (key, value) VALUES (?, ?)", row)
             # newer than the backup: written at or after its time and after its last entry (ids only grow)
             last_id = dst.execute("SELECT coalesce(max(id), 0) FROM audit_log").fetchone()[0]
             for r in src.execute("SELECT at, actor, command, target, detail FROM audit_log WHERE at >= ? AND id > ? "

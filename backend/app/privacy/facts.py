@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from .. import archive, backup, backupgit, consents, feeruns, mailserver, messages, modules, money
+from .. import archive, backup, backupgit, consents, feeruns, filestore, mailserver, messages, modules, money
 from .. import settings as club_settings
 from ..commands import address_form
 from ..competitions import settings as comp_settings
@@ -22,6 +22,7 @@ class Facts(BaseModel):
     local: bool  # the desktop app: one computer of the club, no server, nothing on the internet
     # the desktop app's folder for several computers (app/shared): none, all encrypted, or documents readable
     shared: Literal["none", "sealed", "readable"] = "none"
+    files_encrypted: bool = True  # the server keeps the club's files encrypted (backup_files_update)
     modules: dict[str, bool]
     club_name: str
     address_form: Literal["sie", "du"]  # how German texts address the reader (setting "address")
@@ -61,6 +62,7 @@ def collect(s: Session) -> Facts:
     return Facts(
         local=settings().local,
         shared="none" if shared.view.mode == "off" else "readable" if shared.kept.readable else "sealed",
+        files_encrypted=filestore.encrypts(s),
         modules=on,
         club_name=club_settings.load(s, "look", club_settings.ClubLook).name,
         address_form="du" if address_form(s) == "du" else "sie",

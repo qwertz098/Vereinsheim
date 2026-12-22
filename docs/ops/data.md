@@ -12,7 +12,7 @@
 
 ## The data key
 
-`VH_DATA_KEY` encrypts IBANs, waiting sign-ups, stored passwords (mail server, WhatsApp token) and every stored file: applications, receipts, minutes, SEPA files, pictures (Fernet). Names, addresses and the other entries lie in the database unencrypted; the key lies on the same server. Encryption of the files protects a copied volume or backup, not a server somebody took over: encrypt the server's disk too (LUKS). The app does not start without it, except in development mode. Keep a copy outside the server, e.g. in the club's password manager, separate from the backups.
+`VH_DATA_KEY` encrypts IBANs, waiting sign-ups, stored passwords (mail server, WhatsApp token) and every stored file: applications, receipts, minutes, SEPA files, pictures (Fernet). *Settings › Backup › Documents on the server* switches the encryption of the files off; everything else stays encrypted. Names, addresses and the other entries lie in the database unencrypted; the key lies on the same server. Encryption of the files protects a copied volume or backup, not a server somebody took over: encrypt the server's disk too (LUKS). The app does not start without it, except in development mode. Keep a copy outside the server, e.g. in the club's password manager, separate from the backups.
 
 **Change the key:**
 

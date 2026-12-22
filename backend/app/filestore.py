@@ -5,6 +5,8 @@ through its app link. Callers only use `save`, `read` and `delete` with the `Sto
 that holds it, so files stay readable when a club changes the way later.
 Every file is encrypted at rest with the data key (Kristian, 2026-12-22: „Unterlagen bei Serverbetrieb
 verschlüsseln“), pictures of the website too: many show people who have not agreed yet, or lie there unpublished.
+A club may switch that off on its server („verschlüssung auch auf Server optional“; `encrypts`); each row says how its
+file lies there, and `fileencryption.follow_setting` turns the files over that lie the other way.
 
 Files and rows move together: a file written in a transaction that is rolled back is removed again, and a file is
 only removed from the folder once the deletion of its row is committed.
@@ -21,6 +23,7 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from . import crypto
+from . import settings as club_settings
 from .config import settings
 from .models import StoredFile
 
@@ -39,9 +42,15 @@ class FileStore(Protocol):
 
     def rewrite(self, row: StoredFile, data: bytes) -> None: ...
 
-    def encrypt(self, s: Session, row: StoredFile) -> None: ...
+    def turn(self, s: Session, row: StoredFile) -> None: ...
 
     def delete(self, s: Session, row: StoredFile) -> None: ...
+
+
+def encrypts(s: Session) -> bool:
+    """Whether new files are encrypted. The desktop app has no such switch: what others may read there is decided by
+    its shared folder."""
+    return settings().local or club_settings.load(s, "files", club_settings.FileSettings).encrypted
 
 
 def _safe(name: str) -> str:
@@ -62,19 +71,21 @@ class FolderStore:
         tmp.write_bytes(content)
         tmp.replace(target)  # never a half-written file under the real name
 
-    def _new(self, s: Session, folder: str, name: str, data: bytes) -> str:
+    def _new(self, s: Session, folder: str, name: str, data: bytes, encrypt: bool) -> str:
         relative = Path(folder) / f"{uuid.uuid4().hex}-{_safe(name)}"
         target = self.root / relative
-        self._write(target, crypto.encrypt_bytes(data))
+        self._write(target, crypto.encrypt_bytes(data) if encrypt else data)
         s.info.setdefault(_WRITTEN, []).append(target)
         return relative.as_posix()
 
     def save(self, s: Session, name: str, media_type: str, data: bytes, owner: str,
              temporary: bool = False) -> StoredFile:
-        # temporary files (prepared downloads) go to a hidden folder that backups leave out
-        location = self._new(s, TEMPORARY if temporary else str(datetime.now(UTC).year), name, data)
+        # temporary files (prepared downloads) go to a hidden folder that backups leave out, always encrypted
+        encrypt = temporary or encrypts(s)
+        location = self._new(s, TEMPORARY if temporary else str(datetime.now(UTC).year), name, data,
+                             encrypt)
         row = StoredFile(store=self.name, owner=owner, name=name, media_type=media_type, size=len(data),
-                         sha256=hashlib.sha256(data).hexdigest(), location=location, encrypted=True)
+                         sha256=hashlib.sha256(data).hexdigest(), location=location, encrypted=encrypt)
         s.add(row)
         s.flush()
         return row
@@ -101,11 +112,12 @@ class FolderStore:
         """Write the same content again (with the current data key)."""
         self._write(self._path(row.location), crypto.encrypt_bytes(data) if row.encrypted else data)
 
-    def encrypt(self, s: Session, row: StoredFile) -> None:
-        """Encrypt a file that lies open (stored before every file was encrypted), under a new location."""
+    def turn(self, s: Session, row: StoredFile) -> None:
+        """Encrypt a file that lies open, or the other way round, under a new location: until the commit, the row and
+        its file stay as they were."""
         old = self._path(row.location)
-        row.location = self._new(s, Path(row.location).parent.as_posix(), row.name, self.read(row))
-        row.encrypted = True
+        row.location = self._new(s, Path(row.location).parent.as_posix(), row.name, self.read(row), not row.encrypted)
+        row.encrypted = not row.encrypted
         s.info.setdefault(_DOOMED, []).append(old)
 
     def delete(self, s: Session, row: StoredFile) -> None:

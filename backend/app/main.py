@@ -47,6 +47,7 @@ def load_commands() -> None:
     from . import documents as _documents  # noqa: F401
     from . import exports as _exports  # noqa: F401
     from . import feeruns as _feeruns  # noqa: F401
+    from . import fileencryption as _fileencryption  # noqa: F401
     from . import letterhead as _letterhead  # noqa: F401
     from . import local as _local  # noqa: F401
     from . import mailcommands as _mailcommands  # noqa: F401

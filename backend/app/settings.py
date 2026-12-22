@@ -102,6 +102,12 @@ class Logo(BaseModel):
         return self.version or (hashlib.sha256(self.data.encode()).hexdigest()[:16] if self.data else "")
 
 
+class FileSettings(BaseModel):
+    """How the file store keeps the club's files (stored setting "files"; filestore.py)."""
+
+    encrypted: bool = True
+
+
 def load[T: BaseModel](s: Session, key: str, model: type[T]) -> T:
     row = s.get(Setting, key)
     return model.model_validate_json(row.value) if row else model()

@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from . import crypto, db, filestore, worker
+from . import crypto, db, filestore
 from .models import Base, StoredFile
 
 log = logging.getLogger("vereinsheim.keys")
@@ -63,22 +63,6 @@ def _rotate(s: Session, store: filestore.FileStore) -> Rotated:
         log.warning("%d encrypted values or files cannot be read with any data key and stay as they are",
                     done.unreadable)
     return done
-
-
-@worker.housekeeping
-def encrypt_open_files() -> None:
-    """Files stored before every file was encrypted (pictures of the website and of exercises, attachments of events),
-    also from a restored backup. Each gets a new place, so an interrupted run leaves the row and its file as they
-    were; one short transaction per file."""
-    with db.session() as s:
-        waiting = list(s.scalars(select(StoredFile.id).where(StoredFile.encrypted.is_(False))))
-    for file_id in waiting:
-        try:
-            with db.session(write=True) as s:
-                if (row := s.get(StoredFile, file_id)) is not None and not row.encrypted:
-                    filestore.store_of(row).encrypt(s, row)
-        except (OSError, ValueError) as exc:  # missing, or not to be written now: tried again within the hour
-            log.warning("file %s is not encrypted yet: %s", file_id, type(exc).__name__)
 
 
 def rotate() -> Rotated:

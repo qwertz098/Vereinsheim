@@ -51,7 +51,7 @@ REFUSED = frozenset({
     "mail_mailbox_link", "mail_mailbox_create",
     "mail_mailbox_password", "mail_server_setup", "mail_connect",
     "backup_restore", "backup_download_prepare", "backup_download_get", "backup_key_set", "backup_ssh_key_create",
-    "backup_settings_update", "backup_push", "backup_repo_test", "backup_run", "backup_test",
+    "backup_settings_update", "backup_push", "backup_repo_test", "backup_run", "backup_test", "backup_files_update",
 })
 LOOK_FIELDS = frozenset({"name", "short_name", "logo", "icon"})  # colours may change, the identity may not
 # the website's design: layout, fonts and pictures may change; own CSS and the texts over the start picture and in

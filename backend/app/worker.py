@@ -129,6 +129,14 @@ def start() -> None:
     _put(_HOUSEKEEP)
 
 
+def housekeep_after_commit(s: Session) -> None:
+    """Do the housekeeping now, not within the hour: a setting it follows has changed."""
+
+    @event.listens_for(s, "after_commit", once=True)
+    def _go(_session) -> None:
+        _put(_HOUSEKEEP)
+
+
 def _put(item: int) -> None:
     global _thread
     with _lock:

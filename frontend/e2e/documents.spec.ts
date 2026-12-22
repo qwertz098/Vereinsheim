@@ -29,4 +29,30 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     expect(zip.includes(`Fest ${label}.jpg`)).toBe(true);
     await expect(admin.getByText("The documents are ready")).toBeVisible();
   });
+
+  test(`switch the encryption of documents off and on (${label})`, async ({ admin }) => {
+    await admin.setViewportSize(size);
+    await admin.goto("/admin/settings/backup");
+    const form = admin.locator("form", { hasText: "Documents on the server" });
+    const keep = form.getByLabel("Keep documents encrypted");
+    const save = form.getByRole("button", { name: "Save" });
+    await expect(keep).toBeChecked();
+    await expect(save).toBeDisabled();
+    await keep.uncheck();
+    await expect(form.getByText("Without encryption, anybody")).toBeVisible();
+    await expectNoOverflow(admin, "the encryption switch");
+    await form.screenshot({ path: test.info().outputPath(`encryption-${label}.png`) });
+    await save.click();
+    await expect(save).toBeDisabled();
+    await expect(form.getByText("Files still to be converted")).toBeHidden({ timeout: 15000 });
+    await admin.reload();
+    await expect(keep).not.toBeChecked();
+    await admin.getByText("Unencrypted downloads").click();
+    await expect(admin.getByText("The documents in it are readable by anybody")).toBeVisible();
+    await keep.check();
+    await save.click();
+    await expect(save).toBeDisabled();
+    await admin.reload();
+    await expect(keep).toBeChecked();
+  });
 }

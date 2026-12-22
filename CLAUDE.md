@@ -171,7 +171,8 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   unsaved input asks with the browser's dialog, as the browser does itself on a reload.
 - **Files:** what people upload is checked once in `app/filecheck.py` (PDF kept, picture made anew; pettycash,
   assembly, coachpay, qualifications); generated files and receipts go through `app/filestore.py` (`store()`); without Docs they land in
-  `data/files`, always encrypted. A new kind of file needs a folder and a query in `app/filenames.py` (names for people, a
+  `data/files`, encrypted unless the server's club switched that off (`filestore.encrypts`, `app/fileencryption.py`;
+  never off in the desktop app, for prepared downloads or for `*_enc` values). A new kind of file needs a folder and a query in `app/filenames.py` (names for people, a
   test asks); `app/docexport.py` writes all documents decrypted into a zip; Docs (qwertz098/Docs, app link) is the second way.
 - **Fees:** pure rules in `app/fees.py` (tested without a database), commands in `app/feeruns.py`, SEPA XML in
   `app/sepa.py` (pain.008.001.08, validated against the XSD in the tests). A changed mandate or creditor: `app/amendments.py`

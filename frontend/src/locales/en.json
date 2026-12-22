@@ -1992,6 +1992,7 @@
       "documentsHint": "Documents: every application, receipt, set of minutes, SEPA file and picture, decrypted, with readable names in a folder per year and kind.",
       "exportHint": "Readable export: one CSV per table for spreadsheet programs, without the documents.",
       "plainHint": "Unencrypted backup: for restoring. The documents in it stay encrypted with the server's data key (VH_DATA_KEY).",
+      "plainHintOpen": "Unencrypted backup: for restoring. The documents in it are readable by anybody, the bank details stay encrypted with the server's data key (VH_DATA_KEY).",
       "ready": "Your download is ready; if it did not start:"
     },
     "phase": {
@@ -2039,6 +2040,13 @@
       "confirm": "To confirm, enter the day it was made ({0})",
       "oldKey": "Backup key, if it was made with an earlier one",
       "go": "Restore"
+    },
+    "files": {
+      "title": "Documents on the server",
+      "keep": "Keep documents encrypted",
+      "hint": "Applications, receipts, minutes, SEPA files and pictures lie on the server encrypted with the data key (VH_DATA_KEY). Bank details and passwords in the database and the backups themselves are encrypted in any case.",
+      "warning": "Without encryption, anybody who gets at the server's disk, a copy of it or an unencrypted backup can read these documents, bank details and signatures in them included. They are then readable without Vereinsheim and without the data key.",
+      "waiting": "Files still to be converted: {0}. This runs in the background; what cannot be converted now is tried again every hour."
     },
     "schedule": {
       "title": "Schedule and retention",

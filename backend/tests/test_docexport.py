@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 
-from app import backup, backupfile, cli, crypto, db, docexport, filenames, filestore, keyrotation
+from app import backup, backupfile, cli, crypto, db, docexport, fileencryption, filenames, filestore
 from app.config import settings
 from app.models import AuditLog, StoredFile
 
@@ -227,14 +227,14 @@ def test_files_that_lie_open_are_encrypted_later(admin):
             (root / row.location).write_bytes(b"a picture")
         before = s.get(StoredFile, file_id).location
         (root / s.get(StoredFile, gone).location).unlink()
-    keyrotation.encrypt_open_files()
+    fileencryption.follow_setting()
     with db.session() as s:
         row = s.get(StoredFile, file_id)
         assert row.encrypted and filestore.read(row) == b"a picture"
         assert b"picture" not in (root / row.location).read_bytes() and not (root / before).exists()
         assert not s.get(StoredFile, gone).encrypted  # missing: stays as it is, and keeps nothing back
         kept = row.location
-    keyrotation.encrypt_open_files()
+    fileencryption.follow_setting()
     with db.session() as s:
         assert s.get(StoredFile, file_id).location == kept
 

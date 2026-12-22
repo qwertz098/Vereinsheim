@@ -1219,6 +1219,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "The download is ready.",
         "de": "Der Download ist bereit.",
     },
+    "files_desktop": {
+        "en": "The app on one computer has no such switch: there the files are always encrypted.",
+        "de": "Die App auf einem Rechner hat diesen Schalter nicht: Dort sind die Dateien immer verschlüsselt.",
+    },
     "docexport_ready": {
         "en": "The documents are ready ({0} files).",
         "de": "Die Unterlagen sind bereit ({0} Dateien).",
