@@ -615,7 +615,7 @@ For a computer, *Save as file* gives the same as a file for WireGuard on Windows
 
 **One code per device,** shown only once and stored nowhere. Whoever has it gets into the VPN, though not into an account: signing in is still needed. So let the person scan it from your screen and send no photo of it. If it got lost, or there is a new phone, *New QR code* makes another and the old one stops working.
 
-**Blocking.** *Block* cuts the device off within seconds, for example when a phone is lost; *Let in again* takes that back, with the same QR code. *Delete* is for good. An account that is disabled takes its accesses along, a deleted one too. If you block the access you are using at that moment, you lose the connection yourself.
+**Blocking.** *Block* cuts the device off within seconds, for example when a phone is lost; *Let in again* takes that back, with the same QR code. *Delete* is for good. An account that is disabled takes its accesses along, a deleted one too. An account without any role counts as switched off here; who leaves the board but keeps another role keeps the access too, until you block it. The first access, made on the server, belongs to no account: choose its account in the list, or it stays when the person goes. *New QR code* lets a blocked access in again with the new code. If you block the access you are using at that moment, you lose the connection yourself.
 
 **Good to know:** the VPN can stay switched on: only Vereinsheim goes through it, everything else on the phone takes its usual way. The list shows when each device last connected, for the board only; what somebody does is not recorded there.
 

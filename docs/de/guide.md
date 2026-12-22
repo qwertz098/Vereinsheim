@@ -615,7 +615,7 @@ Für einen Rechner gibt *Als Datei speichern* dasselbe als Datei für WireGuard 
 
 **Ein Code je Gerät,** nur einmal gezeigt und nirgends gespeichert. Wer ihn hat, kommt ins VPN, aber noch in kein Konto: Anmelden muss man sich trotzdem. Lass die Person ihn deshalb von deinem Bildschirm scannen und verschicke kein Foto davon. Ging er verloren oder gibt es ein neues Handy, erstellt *Neuer QR-Code* einen anderen, und der alte gilt nicht mehr.
 
-**Sperren.** *Sperren* trennt das Gerät nach wenigen Sekunden, zum Beispiel, wenn ein Handy verloren ging; *Wieder zulassen* nimmt das zurück, mit demselben QR-Code. *Löschen* ist endgültig. Ein deaktiviertes Konto nimmt seine Zugänge mit, ein gelöschtes auch. Sperrst du den Zugang, über den du gerade verbunden bist, verlierst du selbst die Verbindung.
+**Sperren.** *Sperren* trennt das Gerät nach wenigen Sekunden, zum Beispiel, wenn ein Handy verloren ging; *Wieder zulassen* nimmt das zurück, mit demselben QR-Code. *Löschen* ist endgültig. Ein deaktiviertes Konto oder eines ohne Rolle nimmt seine Zugänge mit, ein gelöschtes auch; wer den Vorstand verlässt, aber eine andere Rolle behält, behält auch den Zugang, bis du ihn sperrst. Der erste Zugang, auf dem Server erstellt, gehört zu keinem Konto: Ordne ihn in der Liste zu, sonst bleibt er, wenn die Person geht. *Neuer QR-Code* lässt einen gesperrten Zugang mit dem neuen Code wieder zu. Sperrst du den Zugang, über den du gerade verbunden bist, verlierst du selbst die Verbindung.
 
 **Gut zu wissen:** Das VPN darf eingeschaltet bleiben: Nur Vereinsheim geht hindurch, alles andere auf dem Handy nimmt seinen gewohnten Weg. Die Liste zeigt nur dem Vorstand, wann jedes Gerät zuletzt verbunden war; was jemand tut, wird dort nicht festgehalten.
 

@@ -284,6 +284,7 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Unencrypted downloads need "understood" on the server too | `test_backup::test_downloads_plain_encrypted_and_export` |
 | Every stored file is encrypted, pictures of the website too | `test_docexport::test_every_file_is_encrypted_pictures_too` |
 | All documents out readable: names, doubles, unreadable ones named, deleted meanwhile, no room, only the backup role, command line | `test_docexport`, `e2e/documents.spec.ts` |
+| The day in a document's name and in the list is the club's, also shortly after midnight (found by a run at that hour) | `test_docexport::test_the_day_is_the_clubs_not_the_servers` |
 | Files stored open before are encrypted by the background run | `test_docexport::test_files_that_lie_open_are_encrypted_later` |
 | Encryption of the files switched off and on: files turned over both ways, downloads stay encrypted, restore keeps this server's choice, not in the desktop app, privacy notice follows; stopped half-way no copy stays, a backup gets its turn, full disk, busy database, files read while they move, a worker that is stopping | `test_fileencryption`, `e2e/documents.spec.ts` |
 | A photo's note wraps on a phone | `e2e/layout.spec.ts` with the photos of `e2e/documents.spec.ts` before it |
@@ -1770,3 +1771,12 @@ published. Not tried: the WireGuard apps on real phones, a router's port forward
 | Blocking, a new code, a disabled or deleted account cut off | `test_vpn::test_blocking_and_letting_in_again`, `test_a_new_code_ends_the_one_before`, `test_an_access_goes_with_its_account`; real: `smoke-vpn.sh` |
 | An older backup shuts nobody out and lets nobody back in | `test_vpn::test_a_restore_keeps_this_servers_accesses`, `test_a_new_server_takes_the_backups_accesses` |
 | The club's name never leads past the VPN (also not by IPv6); other containers and networks stay closed | `smoke-vpn.sh` |
+
+Review of the VPN over the whole cycle (Opus): dead ends, and accesses that stayed after somebody left.
+
+| Finding | Test |
+|---|---|
+| The first access, made on the server, belonged to nobody and stayed when the person left | `test_vpn::test_the_first_access_gets_its_account_and_ends_with_it`, `vpn.spec.ts` "the first access gets its account" |
+| Roles taken away (as the change of the board says), the access stayed | `test_vpn::test_an_account_without_a_role_keeps_no_access` |
+| A new code for a blocked access never connected | `test_vpn::test_a_new_code_for_a_blocked_access_works` |
+| Restoring a backup from before let somebody in whose account was disabled since | `test_vpn::test_a_restore_does_not_let_in_who_left_since` |

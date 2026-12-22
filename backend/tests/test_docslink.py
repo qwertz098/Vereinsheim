@@ -750,6 +750,7 @@ def test_a_receipt_is_read_and_stored_nowhere(club, docs):
     assert reads(club)
     assert ok(read(club, box)) == {"day": "2026-03-12", "amount": 1796}
     sent = docs.inspected[0]
+    assert sent["amounts"] == "gross"  # what was paid
     assert sent["ops"] == ["read"] and sent["content_type"] == "image/jpeg"  # made anew: no camera data leaves
     assert docs.docs == {} and copies() == []
     with db.session() as s:
