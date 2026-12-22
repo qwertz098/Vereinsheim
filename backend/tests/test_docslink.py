@@ -709,6 +709,9 @@ def test_review_5_an_unreadable_file_does_not_stop_the_others(club, docs, monkey
     monkeypatch.setattr(filestore, "read", broken)
     sync.run()
     assert [d["data"] for d in docs.docs.values()] == ["%PDF 3"]
+    assert [c.state for c in copies()] == ["refused", "waiting", "stored"]  # a missing file gets a second look
+    ok(club.post(f"{API}/docs/link/run", json={}))
+    sync.run()
     assert len({r["reason"] for r in link(club)["refused"]}) == 2 and link(club)["error"] == ""
 
 

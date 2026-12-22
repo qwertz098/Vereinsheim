@@ -330,6 +330,10 @@ def _upload(docs: Client, cfg: core.DocsConfig, copy_id: int) -> bool:
             data, reason = None, "docs_unreadable"
         except crypto.InvalidToken as exc:
             raise DocsError("data_key_wrong") from exc
+    if data is None and reason == "file_missing" and attempts == 1:
+        # it may just be written anew under another name (encryption switched, key rotated): look again before giving up
+        _change(copy_id, attempts=attempts, next_try_at=(_now() + timedelta(minutes=5)).isoformat())
+        return False
     if data is None:
         _change(copy_id, state="refused", attempts=attempts, reason=reason)
         return False
