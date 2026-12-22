@@ -495,8 +495,9 @@ def _memberarea(f: Facts, a: Answers, lang: str) -> str:
               f"Abteilungen, Gruppen, Kontaktpersonen{more}, keine Bankdaten; von anderen Kontaktpersonen des "
               "Kindes sehen Eltern nur Name und Beziehung. Dafür speichern wir Name, E-Mail-Adresse, zugehörige "
               "Kinder, eine Sperre, Anmeldename, das Passwort nur als "
-              "Prüfwert, angemeldete Geräte mit Art, Beginn und Ende, die letzte Nutzung und die Anmeldungen im "
-              "Änderungsprotokoll." + mail + " Versuche zählt der Server 15 Minuten im Arbeitsspeicher, "
+              "Prüfwert, angemeldete Geräte mit Art, Beginn und Ende, die letzte Nutzung und im Änderungsprotokoll "
+              "die Anmeldungen und wer eine Mitgliedschaftsbestätigung abgerufen hat." + mail +
+              " Versuche zählt der Server 15 Minuten im Arbeitsspeicher, "
               "je Anschluss (IP-Adresse) und eingegebenem Anmeldenamen oder "
               "E-Mail-Adresse. Zweck ist die Information der Mitglieder (Art. 6 Abs. 1 lit. b DSGVO).",
               "**Members' area.** Members from a set age and parents of members under 18 can sign in on the internet "
@@ -507,7 +508,8 @@ def _memberarea(f: Facts, a: Answers, lang: str) -> str:
               "contact persons parents see only name and relation. For this we store name, e-mail address, the "
               "children concerned, a block, sign-in name, the password only as a check value, signed-in "
               "devices with kind, start and end, the last use and "
-              "the sign-ins in the log of changes." + mail + " Attempts are counted for 15 minutes in working "
+              "in the log of changes the sign-ins and who fetched a confirmation of membership." + mail +
+              " Attempts are counted for 15 minutes in working "
               "memory, per connection (IP address) and sign-in name or e-mail address typed. "
               "The purpose is informing the members (Art. 6(1)(b) GDPR).")
 
@@ -638,6 +640,12 @@ def _core(f: Facts, a: Answers, lang: str) -> list[str]:
                  "be reached only from the club's network or through a VPN; everyone works with their own account and "
                  f"role, changes are logged without their contents, {sealed_en} are stored encrypted "
                  f"(Art. 32 GDPR).{backups}{pushed}")
+    if f.vpn:
+        hosting += _l(lang,
+                      " Für das VPN speichern wir je Zugang die Person, den Namen des Geräts, seinen öffentlichen "
+                      "Schlüssel und den Zeitpunkt der letzten Verbindung, bis der Zugang gelöscht wird.",
+                      " For the VPN we store per access the person, the device's name, its public key and the time of "
+                      "the last connection, until the access is deleted.")
     archive = [_docs(f, lang)] if f.docs_kinds else []
     return [members, consent, hosting, *archive, _online(f, lang)]
 

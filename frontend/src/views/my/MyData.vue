@@ -3,7 +3,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { api } from "../../api";
+import { api, download } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -13,7 +13,7 @@ import WhoSelect from "./WhoSelect.vue";
 
 const props = defineProps<{ people: PersonRef[] }>();
 const { t, locale } = useI18n();
-const { error, run } = useAction();
+const { error, busy, run } = useAction();
 const profile = ref<Profile | null>(null);
 const who = useWho(() => props.people);
 watch(who, (id) => {
@@ -23,6 +23,8 @@ watch(who, (id) => {
     if (p.id === who.value) profile.value = p; // not a late answer for somebody chosen before
   });
 }, { immediate: true });
+// fetched, not a plain link: an ended sign-in must not be saved as the file
+const proof = (id: number) => run(() => download(`/public/my/people/${id}/proof`));
 const country = computed(() => {
   const code = profile.value?.country ?? "";
   try {
@@ -73,6 +75,13 @@ const country = computed(() => {
         <div v-for="(c, i) in profile.contacts" :key="i" class="contact">
           <strong>{{ c.name }}</strong> <span class="muted">{{ t(`my.kinds.${c.kind}`) }}<template v-if="c.relation"> · {{ c.relation }}</template></span>
           <div v-if="c.phone || c.email">{{ [c.phone, c.email].filter(Boolean).join(" · ") }}</div>
+        </div>
+      </section>
+      <section v-if="profile.proof" class="card stack">
+        <h2>{{ t("my.proof") }}</h2>
+        <p class="muted">{{ t("my.proofHint") }}</p>
+        <div class="actions">
+          <button type="button" :disabled="busy" @click="proof(profile.id)">{{ t("my.proofDownload") }}</button>
         </div>
       </section>
       <p v-if="profile.contact_email" class="muted">{{ t("my.wrongMail") }} <a :href="`mailto:${profile.contact_email}`">{{ profile.contact_email }}</a>.</p>

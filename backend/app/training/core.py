@@ -202,7 +202,8 @@ def apply_exercise(s: Session, e: TrExercise, p: ExerciseFields) -> None:
     check_name(s, TrExercise.title, p.title, e.id, "tr_exercise_exists")
     if p.department_id is not None and s.get(Department, p.department_id) is None:
         raise CommandError("tr_unknown_department", 400)
-    if p.discipline_id is not None:
+    # an exercise keeps its discipline while competitions are switched off (the form sends it back unseen)
+    if p.discipline_id is not None and p.discipline_id != e.discipline_id:
         from ..competitions.models import CompDiscipline
 
         if not modules.enabled(s).get("competitions") or s.get(CompDiscipline, p.discipline_id) is None:

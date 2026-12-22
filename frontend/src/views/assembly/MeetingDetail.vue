@@ -57,7 +57,7 @@ function set(m: Meeting): void {
 function counted(c: Checkin): void {
   if (!meeting.value) return;
   const { entitled, present_votes, quorum_needed, quorum_met } = c;
-  set({ ...meeting.value, entitled_count: entitled, present_votes, quorum_needed, quorum_met, chair_signed: null, taker_signed: null });
+  set({ ...meeting.value, entitled_count: entitled, present_votes, quorum_needed, quorum_met, recorded: true, chair_signed: null, taker_signed: null });
 }
 const act = async (path: string, body: unknown = {}) => {
   const got = await run(() => api.post<Meeting>(`/assembly/meetings/${props.id}/${path}`, body));
@@ -133,6 +133,7 @@ const when = computed(() => {
           <button v-if="['planned', 'invited', 'closed'].includes(meeting.status)" type="button" :class="{ primary: meeting.status !== 'closed' && meeting.day <= todayIso() }" :disabled="busy" @click="open">
             {{ meeting.status === "closed" ? t("assembly.reopen") : early ? t("assembly.openAnyway") : t("assembly.openMeeting") }}
           </button>
+          <button v-if="meeting.status === 'open' && !meeting.recorded" type="button" :disabled="busy" @click="act('unopen')">{{ t("assembly.unopen") }}</button>
           <button v-if="meeting.status === 'open'" type="button" :disabled="busy" @click="act('close')">{{ t("assembly.closeMeeting") }}</button>
           <span class="spacer" />
           <button v-if="can('assembly') && ['planned', 'invited'].includes(meeting.status)" type="button" class="danger" @click="cancelling = !cancelling">{{ t("assembly.cancelMeeting") }}</button>

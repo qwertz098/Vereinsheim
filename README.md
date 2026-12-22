@@ -18,10 +18,11 @@ The pictures show the invented demo club.
 
 ## Status
 
-The features below are built and covered by automated tests, but there is no release yet. Until version 0.1.0 the database may change in a way that needs a new installation, so do not keep a real club's data in it yet. Not tried in practice so far:
+The features below are built and covered by automated tests, but there is no release yet. No club uses it for real yet. Updates bring the database along by themselves, except from development versions before 22 December 2026 (see [updates](docs/ops/updates.md)). Not tried in practice so far:
 
 - SEPA files are checked against the official schema, but no bank has received one. The Swiss QR-bill has not been through SIX's validation tool.
 - Certificates from Let's Encrypt, mail delivery to other providers, the arm64 image and `start.bat` on a Windows computer.
+- The VPN on real phones and behind a home router.
 - The desktop app has been started on Linux only, not yet on Windows or a Mac, and its shared folder not yet with a real cloud service such as OneDrive.
 - The privacy notice and the donation receipts are templates: have them checked before you use them.
 
@@ -33,12 +34,13 @@ The plan and the decisions (both in German) are in [docs/PLAN.md](docs/PLAN.md) 
 |---|---|---|---|
 | **Own server** | A club where several people work at the same time and members, parents and coaches use their phones | A small server with Docker; a domain for the public pages | [Deployment](#deployment), [installation](docs/ops/installation.md) |
 | **Own server with mail server** | A club that also wants its own addresses, mailboxes and lists | The server above, the mail ports open to the internet and a mail domain | [Mail server](docs/ops/mail.md) |
+| **Own server with VPN** | A club whose board administers from home or on the way | The server above and one UDP port open to the internet; can be combined with the mail server | [VPN](docs/ops/vpn.md) |
 | **Desktop app, one computer** | A small club where one person does the administration | Windows 10 or 11, a Mac with an Apple chip, Debian or Ubuntu; no Docker, no server | [Desktop app](docs/ops/desktop.md) |
 | **Desktop app, shared folder** | A few people who take turns: one works, the others read meanwhile | A folder all of them reach (OneDrive, Nextcloud, a network drive) | [Several computers](docs/ops/desktop.md#several-computers) |
 | **Trying it out** | Anyone curious | Docker Desktop on Windows, or Docker elsewhere; an invented club can be filled in | [Quick start](#quick-start-windows) |
 | **Public demo** | Whoever wants to show Vereinsheim to others | A server with Docker; open to everyone, sends nothing, resets every night | [Demo](docs/ops/demo.md) |
 
-**What the desktop app leaves out:** everything others would open from outside, that is the sign-up portal, the members' area, the website, the mail server and all personal links. All other modules work there. Installers for Windows, macOS and Linux are built with every published release; until the first one you [build them yourself](docs/ops/desktop.md#building-the-installer). A club can move to a server later with a backup.
+**What the desktop app leaves out:** everything others would open from outside, that is the sign-up portal, the members' area, the website, the mail server, the VPN and all personal links. All other modules work there. Installers for Windows, macOS and Linux are built with every published release; until the first one you [build them yourself](docs/ops/desktop.md#building-the-installer). A club can move to a server later with a backup.
 
 **Docs, the document archive (optional, server only):** Vereinsheim can put readable copies of chosen documents, such as receipts and minutes, into [Docs](https://github.com/qwertz098/docs) and search their text. The originals stay in Vereinsheim. See [docs/ops/docs.md](docs/ops/docs.md).
 
@@ -60,6 +62,7 @@ The plan and the decisions (both in German) are in [docs/PLAN.md](docs/PLAN.md) 
 
 - **Members and families:** contacts such as parents and emergency contacts, bank data stored encrypted, departments and groups with contact persons, families with one payer.
 - **The whole membership:** joining, resting for a while (free of fees unless you set a share), giving notice, leaving and joining again; an archive with retention periods, and final deletion only by hand.
+- **Confirmation of membership:** as a PDF to sign or by e-mail, in English or German, for example for a health insurer or an employer.
 - **Consents:** texts in versions (photos, privacy, club rules), with every answer on record and a personal link to answer.
 - **Guided procedures:** first set-up, new coach, change of coach and change of the board, step by step. Many steps tick themselves once the data shows that they are done.
 - **The club's own look:** name, logo, colours, letterhead for every PDF, own wording, and formal or informal German (Sie or Du).
@@ -82,7 +85,7 @@ Switched on and off under *Settings › Modules*; the data of a module that is o
 | **Attendance lists** | Weekly times, breaks and lists that follow the group; entered by coaches on the phone; members can say ahead that they cannot come; the list marks whose consent is missing, and the coach can ask and record the answer; hours and statistics |
 | **Messages** | E-mail and WhatsApp to groups, departments or the whole club, from your own phone or over the club's number; a log of who got what; automatic confirmations of sign-ups and cancellations and requests for consent, each switched on by the club |
 | **Exports and statistics** | Membership statistics, the yearly report to the sports federation, member lists as Excel or CSV with saved column sets |
-| **Members' area** (server) | Members and parents see their data, the club's dates, trainings and plans, results and Sports Badge progress; no fees or bank data |
+| **Members' area** (server) | Members and parents see their data, the club's dates, trainings and plans, results and Sports Badge progress, and download their confirmation of membership; no fees or bank data |
 | **Website** (server) | Pages, calendar to subscribe to, news with photos; coaches can contribute; a photo appears only when everybody tagged in it agreed |
 | **Mail server** (server) | Function addresses that follow the office, mailboxes and mailing lists on the club's own mail server (Stalwart) |
 | **Coach payments** | Settlement from the attendance lists, rates per session or hour, German tax allowances, SEPA transfer file (pain.001), statements for each coach |
@@ -105,7 +108,7 @@ Switched on and off under *Settings › Modules*; the data of a module that is o
 
 ### Security
 
-- **Two doors:** the internet reaches only the public pages. The administration with bank data answers only through a VPN (WireGuard) or the local network.
+- **Two doors:** the internet reaches only the public pages. The administration with bank data answers only through a VPN (WireGuard) or the local network. With the club's own VPN container the board invites people by QR code and blocks a device with a click; the VPN reaches nothing else in the server's network. A WireGuard you run yourself works too.
 - **Encrypted:** bank data, stored passwords and the nightly backups always; documents unless the club switches it off. The key stays with the club.
 - **Roles:** board, treasurer, membership, messages, website, petty cash, secretary, halls and equipment, child protection, backup. The server checks every request.
 
@@ -143,6 +146,8 @@ Your own registry instead: `deploy.bat <host> <port>` builds the image and pushe
 Two doors, both through Caddy: the public site on 80/443 passes only the website, the sign-up portal, the members' area, the personal links and `/api/v1/public/*`; the administration listens on port 8443, published only on `VH_ADMIN_BIND`. Bind that to the WireGuard or LAN address of the server, never to `0.0.0.0` on a server on the internet.
 
 **With the mail server:** add `compose.mail.yaml` in `.env` (`COMPOSE_FILE=compose.yaml:compose.mail.yaml`); see [docs/ops/mail.md](docs/ops/mail.md).
+
+**With the VPN:** add `compose.vpn.yaml` the same way; the first access is made on the command line, everybody else is invited under Settings › VPN. See [docs/ops/vpn.md](docs/ops/vpn.md).
 
 **Public demo:** `compose.demo.yaml` runs the invented demo club ("Die Vereinsheimer" / "Sporting Chance Club") with the administration open to everyone, nothing sent and a nightly reset; see [docs/ops/demo.md](docs/ops/demo.md).
 

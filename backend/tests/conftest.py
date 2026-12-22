@@ -79,3 +79,12 @@ def _names_have_their_ids(_mapper, _conn, msg: Message) -> None:
 
 
 from tests.sharing import computers, shared, two  # noqa: E402, F401 (fixtures)
+
+
+def drop_later_tables() -> list[str]:
+    """Statements that take away the tables of the migrations after 2: a development state (version 1 with the modules'
+    tables) never had them."""
+    from app import migrations
+
+    now, then = ({t for t, _ in migrations._expected(v)[0]} for v in (len(migrations.MIGRATIONS), 2))
+    return [f"DROP TABLE IF EXISTS {t}" for t in sorted(now - then)]

@@ -13,7 +13,7 @@ supplementary run, which takes only what the final runs of the period have not c
 
 import json
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
@@ -994,23 +994,60 @@ def _key(c: fees.Charge, member_id: int) -> str:
     return f"{owner}:{c.department_id or 0}"
 
 
-def _collected(s: Session, run: FeeRun) -> tuple[dict[str, int], set[str]]:
-    """What the final runs of the run's period have charged so far, per key (for a supplementary run), and the keys
-    of family fees they capped (to the individual sum, or to nothing)."""
-    out: dict[str, int] = {}
-    capped: set[str] = set()
+@dataclass
+class _Collected:
+    """What the final runs of a period have charged so far."""
+
+    amounts: dict[str, int] = field(default_factory=dict)  # per key of a charge (`_key`)
+    capped: set[str] = field(default_factory=set)  # keys of family fees they capped (to the single sum, or nothing)
+    # whom a fee covered: key -> (department, members); after a change of families a fee has another key
+    covers: dict[str, tuple[int | None, set[int]]] = field(default_factory=dict)
+
+    def still_due(self, key: str, c: fees.Charge, amount: int, current: set[str]) -> int:
+        """What of a charge is not collected yet. Somebody the period's runs charged as a family is not charged again
+        alone (or the other way round) because the family was formed or dissolved since; a fee that is no longer due
+        in its old form counts for whoever joined them."""
+        due = amount - self.amounts.get(key, 0)
+        if due <= 0:
+            return due
+        others = [k for k, (dep, mids) in self.covers.items()
+                  if k != key and dep == c.department_id and mids & set(c.member_ids)]
+        if key not in self.covers and set(c.member_ids) <= {m for k in others for m in self.covers[k][1]}:
+            return 0
+        for k in others:
+            if k not in current:
+                used = min(due, self.amounts.get(k, 0))
+                self.amounts[k] = self.amounts.get(k, 0) - used  # counts once
+                due -= used
+        return due
+
+
+def _collected(s: Session, run: FeeRun) -> _Collected:
+    """What the other final runs of the run's period have charged. An item of a family without payer asked nobody:
+    it does not count, unless the board booked something on it, so the next run asks the payer chosen since."""
+    from .payments import claims as further  # imports this module
+
+    out = _Collected()
     finals = list(s.scalars(select(FeeRun).where(
         FeeRun.period_start == run.period_start, FeeRun.period_end == run.period_end,
         FeeRun.status == "final", FeeRun.id != run.id)))
+    if not finals:
+        return out
     for r in finals:
-        capped.update(json.loads(r.capped_free))
-    rows = s.scalars(select(FeeItem).where(FeeItem.run_id.in_([r.id for r in finals])))
-    for item in rows:
+        out.capped.update(json.loads(r.capped_free))
+    items = list(s.scalars(select(FeeItem).where(FeeItem.run_id.in_([r.id for r in finals]))))
+    unasked = further.unasked(s, items)
+    for item in items:
+        if item.id in unasked:
+            continue
         for x in json.loads(item.lines):
-            out[x["key"]] = out.get(x["key"], 0) + x["amount_cents"]
+            key = x["key"]
+            out.amounts[key] = out.amounts.get(key, 0) + x["amount_cents"]
             if x.get("capped"):
-                capped.add(x["key"])
-    return out, capped
+                out.capped.add(key)
+            if x["kind"] in ("person", "family"):
+                out.covers.setdefault(key, (x["department_id"], set()))[1].add(x["member_id"])
+    return out
 
 
 def _previous_family_fees(s: Session, run: FeeRun) -> dict[str, tuple[int, bool]]:
@@ -1120,7 +1157,8 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> tuple[list[_Item], list
     facts, members = _facts(s, period)
     payers = {fam.id: fam.payer_member_id for fam in s.scalars(select(Family))}
     names = department_names(s)
-    collected, capped_before = _collected(s, run) if run.kind == "supplement" else ({}, set())
+    # also for a main run: one made again after the first was cancelled, while its supplementary run stands
+    collected = _collected(s, run)
     previous = _previous_family_fees(s, run) if run.kind == "main" else {}
     free: list[str] = []
     grouped: dict[tuple[int | None, int | None], list[Line]] = {}
@@ -1136,15 +1174,16 @@ def _compute(s: Session, run: FeeRun, f: FeeSettings) -> tuple[list[_Item], list
             department=_department_name(names, due.department_id), kind="admission", months=0,
             amount_cents=due.to_pay, due_on=due.due_on))
         members.setdefault(m.id, m)
-    for c in fees.charges(facts, rates, _categories(s), payers, period, f.proration, f.family_cap,
-                          f.paused_percent):
+    charges = fees.charges(facts, rates, _categories(s), payers, period, f.proration, f.family_cap, f.paused_percent)
+    current = {_key(c, c.member_ids[0]) for c in charges}
+    for c in charges:
         key = _key(c, c.member_ids[0])
         amount = c.amount_cents
-        if key in capped_before and c.individual_cents is not None:
+        if key in collected.capped and c.individual_cents is not None:
             # the period's final run capped this family fee: a supplementary run bills only what the individual sum
             # grew by (a new member), never the rest of the family fee, even with the cap off now
             amount = min(amount, c.individual_cents)
-        amount -= collected.get(key, 0)
+        amount = collected.still_due(key, c, amount, current)
         if c.capped and c.amount_cents == 0:
             free.append(key)  # capped to nothing: no line, the run counts it
         # the family cap changes the debit against the previous period: first capped, or another capped amount

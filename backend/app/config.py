@@ -61,6 +61,10 @@ class Settings:
     local: bool = False
     # VH_SHARED_DIR: the desktop app's folder for several computers, as picked in its menu (app/shared)
     shared_dir: Path | None = None
+    # VH_VPN_DIR: the folder shared with the VPN's container (compose.vpn.yaml, app/vpn); None: no VPN
+    vpn_dir: Path | None = None
+    vpn_endpoint: str = ""  # VH_VPN_ENDPOINT: host:port where phones reach it
+    vpn_clients: str = "10.13.13"  # VH_VPN_CLIENTS: the first three numbers of the addresses in the VPN
     demo_max_data_mb: int = 200  # VH_DEMO_MAX_DATA_MB: above this the demo takes no more changes until its reset
 
     @property
@@ -134,6 +138,15 @@ def _timezone(name: str) -> str:
     return name
 
 
+def _vpn_clients(value: str) -> str:
+    try:
+        if not ipaddress.IPv4Network(f"{value}.0/24").is_private:
+            raise ValueError
+    except ValueError as exc:
+        raise ConfigError(f"VH_VPN_CLIENTS: '{value}' is not the start of a private network (e.g. 10.13.13).") from exc
+    return value
+
+
 def _open_to_all(nets: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...], demo: bool) -> None:
     if not demo and any(n.prefixlen == 0 for n in nets):
         raise ConfigError("VH_ADMIN_NETS opens the administration to every address; that is only allowed for the "
@@ -198,6 +211,10 @@ def load() -> Settings:
         demo=demo,
         local=local,
         shared_dir=Path(os.environ["VH_SHARED_DIR"]) if local and os.environ.get("VH_SHARED_DIR") else None,
+        vpn_dir=Path(os.environ["VH_VPN_DIR"].strip())
+        if os.environ.get("VH_VPN_DIR", "").strip() and not (demo or local) else None,
+        vpn_endpoint=os.environ.get("VH_VPN_ENDPOINT", "").strip(),
+        vpn_clients=_vpn_clients(os.environ.get("VH_VPN_CLIENTS", "").strip() or "10.13.13"),
         demo_lang=_demo_lang(os.environ.get("VH_DEMO_LANG", "").strip() or "de"),
         demo_reset_at=_reset_at(os.environ.get("VH_DEMO_RESET_AT", "").strip() or "03:30"),
         demo_reset_hours=_int("VH_DEMO_RESET_HOURS", 0, 0, 168),

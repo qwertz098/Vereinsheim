@@ -16,6 +16,9 @@ restore <file> [--replace]
 export-documents <file.zip> [de|en]
               write all documents (applications, receipts, minutes, SEPA files …) decrypted into a zip, with names
               people can read. The file is NOT encrypted; keep it safe. Works while the app runs.
+vpn-invite <name> [login]
+              the first access to the VPN (compose.vpn.yaml), before anybody reaches the administration: shows the QR
+              code for the WireGuard app here. All others are invited in the app (Settings › VPN).
 test-restore <file>
               check that a backup decrypts, is complete and its database opens; changes nothing.
 """
@@ -25,6 +28,7 @@ import os
 import sys
 from pathlib import Path
 
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select
 
 from . import auth, crypto, db
@@ -33,6 +37,7 @@ from .config import ConfigError, settings
 from .i18n import message
 from .migrations import SchemaError
 from .models import AdminUser, AuditLog
+from .vpn import core as vpn  # its file follows a changed account (set-password enables one)
 
 
 def set_password(login: str) -> int:
@@ -114,6 +119,39 @@ def export_documents(file: str, lang: str) -> int:
     return 0 if result.ok else 1
 
 
+def vpn_invite(name: str, login: str) -> int:
+    from . import qrpay
+    from .schemas import Name
+
+    try:
+        name = TypeAdapter(Name).validate_python(name.strip())
+    except ValidationError:
+        print("The name needs 1 to 200 characters in one line.", file=sys.stderr)
+        return 1
+    db.open_db(settings().db_path)
+    with db.session(write=True) as s:
+        user = s.scalar(select(AdminUser).where(AdminUser.login == login)) if login else None
+        if login and user is None:
+            print(f"No administrator '{login}'.", file=sys.stderr)
+            return 1
+        invitation = vpn.invite(s, name, user.id if user else None)
+        s.add(AuditLog(actor="cli", command="vpn_invite", target=str(invitation.device.id),
+                       detail='{"fields": ["name"]}'))
+    # two rows of the code per line, always black on white, whatever the terminal's colours are
+    rows = [[False] * 4 + row + [False] * 4 for row in qrpay.matrix(invitation.conf)]
+    empty = [False] * len(rows[0])
+    rows = [empty] * 4 + rows + [empty] * (4 + len(rows) % 2)
+    for upper, lower in zip(rows[::2], rows[1::2], strict=True):
+        print("\033[30;107m" + "".join(" ▄▀█"[2 * a + b] for a, b in zip(upper, lower, strict=True)) + "\033[0m")
+    print("Scan this with the WireGuard app (Add a tunnel › From QR code). For a computer, save this as a .conf file "
+          "and import it there:\n")
+    print(invitation.conf)
+    print("It is shown only now. Whoever has it gets into the VPN.")
+    if settings().admin_url:
+        print(f"Then switch the VPN on and open {settings().admin_url}")
+    return 0
+
+
 def test_restore(file: str) -> int:
     from . import backup
 
@@ -177,11 +215,13 @@ def main(argv: list[str]) -> int:
             return make_backup()
         if len(argv) in (2, 3) and argv[0] == "export-documents" and argv[2:] in ([], ["de"], ["en"]):
             return export_documents(argv[1], "".join(argv[2:]) or "en")
+        if len(argv) in (2, 3) and argv[0] == "vpn-invite":
+            return vpn_invite(argv[1], "".join(argv[2:]))
         if len(argv) == 2 and argv[0] == "test-restore":
             return test_restore(argv[1])
         if len(argv) in (2, 3) and argv[0] == "restore" and argv[2:] in ([], ["--replace"]):
             return restore(argv[1], replace=argv[2:] == ["--replace"])
-    except (ConfigError, SchemaError) as exc:
+    except (ConfigError, SchemaError, CommandError) as exc:
         print(exc, file=sys.stderr)
         return 2
     print(__doc__, file=sys.stderr)

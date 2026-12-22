@@ -63,7 +63,7 @@ Choose who leaves and who joins; either side may be empty. The steps cover the o
 
 **Leaving:** enter *Notice received on* and *Member until*. Until that day the member stays in the list marked *gave notice*, then moves to *Former members*; their department memberships end on the same day. Someone who joins later is listed under *Joining later* until their first day. Former members can be **archived** (see *The archive* below). **Delete member** is for someone entered by mistake, or whose data must go entirely: only the board deletes, after typing the member's first and last name.
 
-**Joining again:** open a former member, enter *Joins again on* (after the last leaving day) and *Join again*. The member keeps their record and member number and gets a new membership; the earlier ones are listed under the dates, with their fees, admission fees and consents. Add the departments again in the form. An archived member comes out of the archive when they join again. Entered by mistake? *Take back the joining again* shows what goes (the new membership's departments and open admission fees) and, once confirmed, makes the last membership current again; this is refused once a final fee run charged anything for the new membership (cancel that run first). A new membership can start the day after the leaving day at the earliest. Dates of an earlier membership are corrected with *Correct* beside the list, then *Save*.
+**Joining again:** open a former member, enter *Joins again on* (after the last leaving day) and *Join again*. The member keeps their record and member number and gets a new membership; the earlier ones are listed under the dates, with their fees, admission fees and consents. Departments and groups end with the old membership; add them again in the form. An archived member comes out of the archive when they join again. Entered by mistake? *Take back the joining again* shows what goes (the new membership's departments, groups and open admission fees) and, once confirmed, makes the last membership current again; this is refused once a final fee run charged anything for the new membership (cancel that run first). A new membership can start the day after the leaving day at the earliest. Dates of an earlier membership are corrected with *Correct* beside the list, then *Save*.
 
 **Resting membership:** for a year abroad, parental leave or a long break, press *Let the membership rest* on the member's page, enter *Resting from* and *Resting until* and save (empty: until further notice; both days count). The person stays a member, is marked *resting* in the list and can be found there with the status *Resting*. During that time:
 
@@ -74,6 +74,16 @@ Choose who leaves and who joins; either side may be empty. The steps cover the o
 - **Attendance:** who rests stands at the end of their role on the list, marked *resting*; *Everybody else present* leaves them out. Everybody still gets messages.
 
 No reason is stored. Who leaves and joins again starts without a rest: an open one ends with the old membership, one planned for after the new start stays (taking back the joining again does not reopen it). A rest until further notice reminds nobody: look through the list *Resting* from time to time.
+
+### Confirmation of membership
+
+For a health insurer's bonus programme, an employer or another club: open the member, *Confirmation of membership* in the card *Membership*. It says who is a member since when, earlier memberships and the departments, and also when the membership rests now or ends on a day already known. Fees, groups and notes are not in it. For former members it says from when to when they were one.
+
+- **Download as PDF:** on the club's letterhead, in the member's language, with room for place, date and signature.
+- **Send by e-mail:** the same as an attachment, valid without a signature, to the member or for a minor to a guardian. The button is there with the module *Messages*, a mail server and an address, for today's members. Change the text under *Settings › Texts*; *Sent* lists who got one.
+- **Members themselves:** in the [members' area](#members-area) under *My data*, also for their children under 18. Switch it off under *Members' area › Settings*.
+
+Each one is made anew from today's data and not kept; the audit log says who made one for whom.
 
 ### The archive
 
@@ -127,7 +137,7 @@ A rate of the kind *Admission fee* is charged once: the club's base amount on jo
 2. Check the list: who pays how much for whom. Payers without a complete SEPA mandate (IBAN, mandate reference, date signed) are marked; complete the data and *Compute again*, or collect from them another way.
 3. Choose the collection date (a bank business day at least two business days ahead; if it does not fit, the first possible day is put in), and the day payment requests ask to pay by, and *Make final and write SEPA file*. Without direct debit (or when nobody in the run pays by direct debit) it is *Make final (payment requests, no SEPA file)*, without a collection date. If members, rates or bank data changed since the draft was computed, Vereinsheim asks you to compute it again first. *Download SEPA file* and upload it in the club's online banking (SEPA direct debit, file upload).
 
-**Good to know:** one main run per period; a period that has not ended yet only after a question. Who joins after the main run is collected by a *supplementary run* of the same period (only what has not been collected yet). A final run is never deleted: if the bank refuses the file, *Cancel run* with the reason, correct, and make the period again; the cancelled run stays for the record. Payers who cannot be collected by direct debit stay in the run, marked with the reason (no mandate, a mandate not used for 36 months, an IBAN from outside the EEA without address and BIC, a family without payer); transfer and cash payers are listed apart. The run list shows each run's total, and for runs with cash payers how much of it is cash and how much direct debit. *Cancel run* asks for the reason right below the button. The SEPA file holds IBANs: it is stored encrypted (unless that is switched off under *Settings › Backup*), and every download is written to the audit log.
+**Good to know:** one main run per period; a period that has not ended yet only after a question. Who joins after the main run is collected by a *supplementary run* of the same period (only what has not been collected yet). If a family is formed or dissolved afterwards, nobody pays twice for that period: whose fee a final run already contains is not charged again, the new division counts from the next period. If a family had no payer in the run, choose the payer and make a supplementary run: it asks for the fee, and the old claim counts as carried over. A final run is never deleted: if the bank refuses the file, *Cancel run* with the reason, correct, and make the period again; the cancelled run stays for the record. Payers who cannot be collected by direct debit stay in the run, marked with the reason (no mandate, a mandate not used for 36 months, an IBAN from outside the EEA without address and BIC, a family without payer); transfer and cash payers are listed apart. The run list shows each run's total, and for runs with cash payers how much of it is cash and how much direct debit. *Cancel run* asks for the reason right below the button. The SEPA file holds IBANs: it is stored encrypted (unless that is switched off under *Settings › Backup*), and every download is written to the audit log.
 
 ### Currencies and payment requests
 
@@ -591,6 +601,24 @@ Each encrypted file is a [Fernet](https://cryptography.io/en/latest/fernet/) tok
 
 **Privacy notice:** once connected, the generated notice names the archive and the kinds. Publish a new version. If Docs runs at a provider and not on the club's own server, name the provider under the other recipients.
 
+### VPN
+
+*Settings › VPN* (board only) lets people reach the administration from anywhere. Because of the bank data it cannot be opened from the internet; the VPN is the closed way there for those you invite. Whoever looks after the server switches it on once ([VPN](../ops/vpn.md) under Operations). The desktop app does not need it.
+
+**Inviting someone:**
+
+1. Choose the account, name the device (“Anna's phone”), *Make QR code*. The account must exist already (*Settings › Administrators*).
+2. On the phone: install the free app **WireGuard**, tap “+”, choose the QR code, scan it, switch the connection on.
+3. Open the administration's address in the browser and sign in as usual. The page says *Connected* as soon as the phone has reached the VPN.
+
+For a computer, *Save as file* gives the same as a file for WireGuard on Windows, macOS or Linux. Delete the file after importing it.
+
+**One code per device,** shown only once and stored nowhere. Whoever has it gets into the VPN, though not into an account: signing in is still needed. So let the person scan it from your screen and send no photo of it. If it got lost, or there is a new phone, *New QR code* makes another and the old one stops working.
+
+**Blocking.** *Block* cuts the device off within seconds, for example when a phone is lost; *Let in again* takes that back, with the same QR code. *Delete* is for good. An account that is disabled takes its accesses along, a deleted one too. If you block the access you are using at that moment, you lose the connection yourself.
+
+**Good to know:** the VPN can stay switched on: only Vereinsheim goes through it, everything else on the phone takes its usual way. The list shows when each device last connected, for the board only; what somebody does is not recorded there.
+
 ### My account
 
 Your name, e-mail and language, and your password (the current one is needed to set a new one; the new one twice). A new password signs you out on your other devices.
@@ -944,7 +972,7 @@ The module *Coach payments* (Settings › Modules, off by default) pays coaches 
 
 ### Confirming sessions coaches added
 
-*Coach payments › To confirm* lists sessions coaches added on their phone, with who added and who led them. The **board** ticks and **confirms** or **rejects** them (the treasurer sees the list but pays, not confirms). *Decided* shows earlier decisions; a decision can be taken back while no final run paid the session. A decision holds for the session as it was: if its times or the people who led it change later, it is *Changed since the decision* and waits again.
+*Coach payments › To confirm* lists sessions coaches added on their phone, with who added and who led them. The **board** ticks and **confirms** or **rejects** them (the treasurer sees the list but pays, not confirms). *Decided* shows earlier decisions; a decision can be taken back while no final run paid the session. Nor can a paid session be deleted (cancel the run first): entered again, it would be paid once more. A decision holds for the session as it was: if its times or the people who led it change later, it is *Changed since the decision* and waits again.
 
 ### Paying
 
@@ -1197,7 +1225,7 @@ When the year is over, the board closes it: *Close the year…* shows how many f
 
 ### Good to know
 
-- Archiving a former member stops their helper link and takes them off shifts still ahead; a closed year shows them as "(former member)" on the page, in statements and exports, until they are taken out of the archive. **Deleting** a member for good deletes their shifts and hours; a closed year keeps its account and what they owed and did without the name. A further claim that waits for a fee run holds the deletion back (as every further claim does).
+- Archiving a former member stops their helper link and takes them off shifts still ahead (who leaves is taken off the shifts after their last day in the night after it); a closed year shows them as "(former member)" on the page, in statements and exports, until they are taken out of the archive. **Deleting** a member for good deletes their shifts and hours; a closed year keeps its account and what they owed and did without the name. A further claim that waits for a fee run holds the deletion back (as every further claim does).
 - Everything that changes something, and every file, is in the audit log with the names of the fields, never hours, names or amounts.
 - The module can be switched off under *Settings › Modules*; its data stays.
 
@@ -1252,7 +1280,7 @@ Each body has **offices** (chair, deputy, treasurer, secretary, youth warden, au
 
 ### On the day
 
-*Open the meeting* (before its day the app asks once more, because nobody can be invited afterwards): those entitled on its day are counted for the quorum, and the body's **rules of that moment** (name, who may vote, proxies, quorum, abstentions) are fixed for this meeting: changing the body later changes no meeting already opened. **Check-in** is made for a phone: votes present against the quorum on top, a search, one tap on *Here*. *Proxy* gives an absent member's vote to a present one (refused beyond the body's limit); for a minor whose guardian votes, *Guardian here* with the guardian's name; *Leaves* takes the vote (and the proxies carried) away; guests have no vote. Who is checked in and turns out not to be entitled (a birth date corrected) is listed apart and can be taken off.
+*Open the meeting* (before its day the app asks once more, because nobody can be invited afterwards; opened by mistake? *Take the opening back* works while nothing is recorded yet): those entitled on its day are counted for the quorum, and the body's **rules of that moment** (name, who may vote, proxies, quorum, abstentions) are fixed for this meeting: changing the body later changes no meeting already opened. **Check-in** is made for a phone: votes present against the quorum on top, a search, one tap on *Here*. *Proxy* gives an absent member's vote to a present one (refused beyond the body's limit); for a minor whose guardian votes, *Guardian here* with the guardian's name; *Leaves* takes the vote (and the proxies carried) away; guests have no vote. Who is checked in and turns out not to be entitled (a birth date corrected) is listed apart and can be taken off.
 
 **Votes:** yes, no, abstentions and invalid, as counts (never who voted how), and the wording decided; the outcome follows the item's majority. A tie is rejected; more votes than present are refused, also when nobody is checked in: a body that does not use the check-in fills in *Votes present* with the count. Without a **quorum** the page warns, and a vote is recorded only after *Record anyway*; the minutes then say so. Once counted, the majority of an item is fixed; *Take back* the result to change it. **Elections:** candidates (members, or a name), votes per candidate, for several seats the number of valid ballots; equal votes for the last seat elect nobody: *A further ballot* keeps the first in the minutes, and *Further ballot between …* leaves only those with equal votes. Whoever is elected already keeps the seat and does not stand in the further ballot: it fills the seats still open, and only its own votes count. Elected candidates *accept*; then *Apply to the office …* shows the new terms (from the meeting's day for the office's years) and the terms that end the day before (with several seats the longest-serving, or whom you choose), and *Apply* makes them, also after the minutes are signed. Only the board applies.
 

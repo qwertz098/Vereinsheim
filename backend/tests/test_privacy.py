@@ -59,7 +59,7 @@ def _facts(form="sie", **on: bool) -> facts.Facts:
                        backups=True, backups_nightly=True, backup_keep_daily=14, backup_keep_monthly=12,
                        backup_host="github.com", photos_consent=True, results_consent=True, training_feedback=True,
                        badge_coaches=True, coach_consents=True, absences=True, certificate_keep_months=6,
-                       docs_kinds=list(texts.DOCS_KINDS), docs_reads_receipts=True)
+                       docs_kinds=list(texts.DOCS_KINDS), docs_reads_receipts=True, vpn=True)
 
 
 def test_every_module_has_a_paragraph():

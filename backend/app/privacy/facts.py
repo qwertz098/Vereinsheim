@@ -34,6 +34,7 @@ from ..homepage import topics as hp_topics
 from ..qualifications import core as qual_core
 from ..shared import core as shared
 from ..training import settings as training_settings
+from ..vpn.models import VpnDevice
 
 
 class Facts(BaseModel):
@@ -64,6 +65,7 @@ class Facts(BaseModel):
     docs_kinds: list[str]  # kinds of documents with readable copies in the club's archive Docs (docslink/kinds.py)
     docs_reads_receipts: bool  # Docs reads a new receipt while it is booked (docslink/reading.py)
     coach_consents: bool  # coaches see who has not answered a consent text, and record the answer
+    vpn: bool  # the club's own VPN has accesses (app/vpn)
     absences: bool  # members say in the members' area that they will not come to a training
     badge_coaches: bool  # coaches enter Sports Badge results through their link
     training_feedback: bool  # participants are asked for anonymous feedback on training sessions
@@ -112,6 +114,7 @@ def collect(s: Session) -> Facts:
         docs_kinds=_docs_kinds(s, on),
         docs_reads_receipts=_docs_reads_receipts(s, on),
         coach_consents=att_settings.load(s).coach_consents,
+        vpn=not settings().local and s.scalar(select(VpnDevice.id).limit(1)) is not None,
         absences=on.get("memberarea", False) and att_settings.load(s).member_absence,
         badge_coaches=not settings().local and on.get("badges", False)
         and badges.load_settings(s).coach_entries,

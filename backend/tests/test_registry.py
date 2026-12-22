@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app import db, i18n, modules, roles
+from app import coachlinks, db, i18n, modules, roles
 from app.commands import REGISTRY, CommandError, Context
 from app.main import load_commands
 
@@ -182,7 +182,8 @@ def test_decisions_about_roles_hold():
     assert {role for role in roles.ROLES if "assembly" in may[role]} == {"board"}
     assert {role for role in roles.ROLES if "assembly.minutes" in may[role]} == {"board", "secretary"}
     assert may["secretary"] == {roles.ANY, "assembly.minutes"}
-    conduct = {"assembly_meeting_open", "assembly_meeting_close", "assembly_checkin", "assembly_guest",
+    conduct = {"assembly_meeting_open", "assembly_meeting_unopen", "assembly_meeting_close",
+               "assembly_checkin", "assembly_guest",
                "assembly_item_vote", "assembly_candidates", "assembly_election_vote", "assembly_candidate_accept",
                "assembly_minutes_update", "assembly_minutes_sign", "assembly_minutes_pdf", "assembly_checkin_list",
                "assembly_people"}
@@ -294,7 +295,7 @@ def test_decisions_about_roles_hold():
     assert {n for n, c in area.items() if c.access == "public"} == {"my_options", "my_mail_link"}
     assert {c.name for c in REGISTRY.values() if c.access == "member"} == {
         "my_start", "my_profile", "my_dates", "my_date_attachment", "my_access", "my_password", "my_sign_out_others",
-        "my_training", "my_absence", "my_training_plan", "my_training_picture", "my_results", "my_badges"}
+        "my_proof", "my_training", "my_absence", "my_training_plan", "my_training_picture", "my_results", "my_badges"}
     # the Sports Badge (decisions 2026-12-22): board and membership role; coaches through their link
     assert {role for role in roles.ROLES if "badges" in may[role]} == {"board", "members"}
     assert all(c.right == "badges" for c in REGISTRY.values() if c.tags[0] == "badges" and c.access == "admin")
@@ -303,7 +304,7 @@ def test_decisions_about_roles_hold():
             assert cmd.path.startswith("/public/my/"), cmd.name
     for cmd in REGISTRY.values():
         # the privacy notice generator (decisions 2026-12-21): what the club tells everyone, so the board's
-        if cmd.tags[0] in ("mail", "admins", "settings", "setup", "privacy", "docs") and cmd.access == "admin":
+        if cmd.tags[0] in ("mail", "admins", "settings", "setup", "privacy", "docs", "vpn") and cmd.access == "admin":
             assert cmd.right in ("club", roles.ANY), cmd.name  # accounts, look, modules, mail server: board only
         if cmd.tags[0] in ("privacy", "docs"):
             # the search is for everyone, but finds only what the caller may download (decisions 2026-12-22)
@@ -562,7 +563,7 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  "facilities": "facilities", "qualifications": "qualifications",
                  "memberarea": "memberarea", "badges": "badges"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
-             "system", "jobs", "backup", "privacy", "shared", "guides", "docs"}
+             "system", "jobs", "backup", "privacy", "shared", "guides", "docs", "vpn"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far
 # While its module is off, a public command answers 404 (strangers learn nothing about the module), a link command
 # module_off or "invalid link", an administration command 409 module_off. Exceptions, with the reason:
@@ -590,11 +591,9 @@ def test_every_tag_is_core_or_a_module():
 def test_module_commands_refuse_when_switched_off(admin, module):
     """With the module off, each of its commands stops at modules.require before it looks at its input (the input
     here is empty and unvalidated, so anything that runs before the check fails the test)."""
-    # the coach link (tag "coaches") also opens the website, competitions, training, the shifts a coach leads and
-    # the halls: it is off only with all of them off
+    # the coach link (tag "coaches") also opens other modules' parts: it is off only with all of them off
     admin.patch("/api/v1/club/modules", json={
-        m: m != module and not (module == "attendance" and m in ("homepage", "competitions", "training",
-                                                              "workhours", "facilities", "badges"))
+        m: m != module and not (module == "attendance" and m in coachlinks.MODULES)
         for m in modules.MODULES})
     wrong = []
     for cmd in REGISTRY.values():

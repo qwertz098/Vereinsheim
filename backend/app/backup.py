@@ -742,7 +742,10 @@ def _carry_over(live: Path, new: Path, since: str, keep_session: str | None) -> 
     """Into the restored (and already migrated) database: this server's backup settings, the audit entries written
     after the backup was made, and the acting administrator's sign-in when the account exists in the backup too.
     The link to Docs is this server's own too, and paused (docslink.core.after_restore).
+    So is the VPN (vpn.core.carry_over).
     Returns whether the sign-in was kept."""
+    from .vpn import core as vpn
+
     _pause_docs(live, new)
     if not live.exists():
         return False
@@ -755,6 +758,7 @@ def _carry_over(live: Path, new: Path, since: str, keep_session: str | None) -> 
                 dst.execute("DELETE FROM setting WHERE key = ?", (key,))
                 if row := src.execute("SELECT key, value FROM setting WHERE key = ?", (key,)).fetchone():
                     dst.execute("INSERT INTO setting (key, value) VALUES (?, ?)", row)
+            vpn.carry_over(src, dst)
             # newer than the backup: written at or after its time and after its last entry (ids only grow)
             last_id = dst.execute("SELECT coalesce(max(id), 0) FROM audit_log").fetchone()[0]
             for r in src.execute("SELECT at, actor, command, target, detail FROM audit_log WHERE at >= ? AND id > ? "
@@ -816,6 +820,7 @@ def restore(path: Path, passphrase: str | None, before_passphrase: str | None, *
        if that fails, the old file folder is put back and the error names the backup of the state before.
     Nothing has changed when it fails in step 1 or 2."""
     from .docslink import sync as docs_sync
+    from .vpn import core as vpn
 
     cfg = settings()
     scratch = cfg.data_dir / f".restore-{uuid.uuid4().hex[:8]}"  # same disk as data/files: the swap is a rename
@@ -852,6 +857,7 @@ def restore(path: Path, passphrase: str | None, before_passphrase: str | None, *
             raise CommandError("backup_restore_failed", 500, before or "–") from exc
         shutil.rmtree(old, ignore_errors=True)
         db.open_db(cfg.db_path)  # a fresh engine on the restored file
+        vpn.try_apply()
         return Restored(manifest, fits, before, kept)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)

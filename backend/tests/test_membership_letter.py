@@ -1,0 +1,214 @@
+"""The confirmation of a membership on request (app/membership_letter.py): what it says for each kind of member, who may
+make it, by e-mail to the member or a guardian, and fetched by members themselves for nobody but their own people."""
+
+import io
+from datetime import timedelta
+
+import pytest
+from pypdf import PdfReader
+from sqlalchemy import select
+
+from app import db, outbox, worker
+from app.dates import shown, today
+from app.models import AuditLog, StoredFile
+
+from .test_memberarea import API, MY, Club, FakeSmtp, born, browser, code, ok, quiet  # noqa: F401 - quiet: a fixture
+from .test_registry import account
+
+
+def text(r) -> str:
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "application/pdf" and r.headers["cache-control"] == "no-store"
+    return read(r.content)
+
+
+def read(data: bytes) -> str:
+    return " ".join(" ".join(p.extract_text() for p in PdfReader(io.BytesIO(data)).pages).split())
+
+
+def day(offset: int) -> str:
+    return (today() + timedelta(days=offset)).isoformat()
+
+
+def add(a, **kw) -> int:
+    return ok(a.post(f"{API}/members", json={"first_name": "Jo", "last_name": "Alt", "birth_date": "1990-05-04",
+                                             "joined_on": "2015-02-01", "language": "de", **kw}))["id"]
+
+
+def proof(a, member_id: int):
+    return a.get(f"{API}/members/{member_id}/proof")
+
+
+def mail_on(a) -> None:
+    ok(a.patch(f"{API}/messages/settings", json={
+        "smtp_host": "mail.example.org", "smtp_user": "verein", "smtp_password": "pw-123456",
+        "sender_address": "verein@example.org"}))
+
+
+def sent() -> list[tuple[str, str, str, str]]:
+    """(to, subject, body, the text of the attached PDF)"""
+    assert worker.wait(10)
+    out = []
+    for m in FakeSmtp.sent:
+        files = list(m.iter_attachments())
+        assert [f.get_content_type() for f in files] == ["application/pdf"]
+        out.append((str(m["To"]), str(m["Subject"]), m.get_body(("plain",)).get_content(),
+                    read(files[0].get_content())))
+    return out
+
+
+@pytest.fixture
+def club_name(admin) -> str:
+    ok(admin.patch(f"{API}/club/look", json={"name": "TSV Muster e.V."}))
+    return "TSV Muster e.V."
+
+
+# --- what it says ----------------------------------------------------------------------------------------------------
+
+def test_a_member_of_today(admin, club_name):
+    dep = ok(admin.post(f"{API}/departments", json={"name": "Turnen"}))["id"]
+    old = ok(admin.post(f"{API}/departments", json={"name": "Boxen"}))["id"]
+    m = add(admin, notes="zahlt schlecht", departments=[
+        {"department_id": dep, "joined_on": "2016-03-01"},
+        {"department_id": old, "joined_on": "2015-02-01", "left_on": "2016-02-28"}])
+    r = proof(admin, m)
+    pdf = text(r)
+    assert f"{club_name} bestätigt, dass Jo Alt am {shown(today().isoformat(), 'de')} Mitglied des Vereins ist." in pdf
+    assert "Mitglied seit 01.02.2015" in pdf or f"Mitglied seit {shown('2015-02-01', 'de')}" in pdf
+    assert shown("1990-05-04", "de") in pdf and f"Turnen (seit {shown('2016-03-01', 'de')})" in pdf
+    assert "Unterschrift" in pdf and "Maschinell" not in pdf
+    for never in ("Boxen", "schlecht", "ruht", "Mitglied bis", "Frühere"):
+        assert never not in pdf
+    assert "mitgliedschaft-" in r.headers["content-disposition"]
+    with db.session() as s:  # nothing is kept but the entry in the log
+        assert s.scalars(select(StoredFile)).all() == []
+        assert s.scalars(select(AuditLog.target).where(AuditLog.command == "member_proof")).all() == [str(m)]
+
+
+def test_the_members_language_wins_over_the_callers(admin):
+    admin.headers["Accept-Language"] = "de"
+    assert "Confirmation of membership" in text(proof(admin, add(admin, language="en")))
+    assert "Mitgliedschaftsbestätigung" in text(proof(admin, add(admin, language="")))
+
+
+def test_a_resting_and_an_ending_membership_are_named(admin):
+    """Who reads it would else take somebody for active who is not, or for a member of next year."""
+    until = add(admin, pauses=[{"first_day": day(-40), "last_day": day(40)}, {"first_day": day(100), "last_day": None}])
+    span = f"vom {shown(day(-40), 'de')} bis zum {shown(day(40), 'de')}"
+    assert f"Mitgliedschaft ruht {span}" in text(proof(admin, until))
+    open_end = add(admin, pauses=[{"first_day": day(-3), "last_day": None}])
+    assert f"Mitgliedschaft ruht seit {shown(day(-3), 'de')}" in text(proof(admin, open_end))
+    over = add(admin, pauses=[{"first_day": day(-40), "last_day": day(-1)}])
+    assert "ruht" not in text(proof(admin, over))
+    leaving = add(admin, left_on=day(30))
+    pdf = text(proof(admin, leaving))
+    assert "Mitglied des Vereins ist" in pdf and f"Mitglied bis {shown(day(30), 'de')}" in pdf
+
+
+def test_former_members_and_earlier_memberships(admin):
+    m = add(admin, left_on="2019-12-31")
+    pdf = text(proof(admin, m))
+    assert f"vom {shown('2015-02-01', 'de')} bis zum {shown('2019-12-31', 'de')} Mitglied des Vereins war" in pdf
+    ok(admin.post(f"{API}/members/{m}/rejoin", json={"joined_on": "2022-01-01"}))
+    pdf = text(proof(admin, m))
+    assert "Mitglied des Vereins ist" in pdf and f"Mitglied seit {shown('2022-01-01', 'de')}" in pdf
+    assert f"Frühere Mitgliedschaft {shown('2015-02-01', 'de')} – {shown('2019-12-31', 'de')}" in pdf
+
+
+def test_nothing_to_confirm_before_the_start(admin):
+    m = add(admin, joined_on=day(10))
+    assert code(proof(admin, m)) == "proof_no_member"
+    ok(admin.post(f"{API}/members/{m}/cancel", json={"notice_on": today().isoformat()}))  # withdrawn
+    assert code(proof(admin, m)) == "proof_no_member"
+    assert proof(admin, 999).status_code == 404
+
+
+def test_the_address_stands_in_the_window_only(admin):
+    m = add(admin, street="Am Weg 7", postcode="80331", city="München")
+    assert "Am Weg 7" not in text(proof(admin, m))
+    ok(admin.patch(f"{API}/club/letterhead", json={"window": "b"}))
+    assert "Am Weg 7" in text(proof(admin, m))
+
+
+def test_only_who_looks_after_members(admin):
+    m = add(admin)
+    for role, status in (("members", 200), ("treasurer", 403), ("messages", 403)):
+        assert proof(account(admin, f"p-{role}", [role]), m).status_code == status
+
+
+# --- by e-mail -------------------------------------------------------------------------------------------------------
+
+def test_by_mail_to_the_member_or_a_guardian(admin):
+    grown = add(admin, email="jo@example.org")
+    guardian = {"kind": "guardian", "name": "Mama Alt", "email": "mama@example.org", "receives_messages": True}
+    child = add(admin, first_name="Kim", birth_date=born(9), joined_on="2024-01-01", email="kim@example.org",
+                contacts=[guardian])
+    nobody = {"name": "", "email": ""}
+    assert ok(admin.get(f"{API}/members/{grown}/proof/mail")) == nobody  # no mail server
+    assert code(admin.post(f"{API}/members/{grown}/proof/mail")) == "proof_nobody"
+    mail_on(admin)
+    ok(admin.patch(f"{API}/club/texts", json={"texts": {"proof_mail": {"de": "anbei das Gewünschte von {club}."}}}))
+    assert ok(admin.get(f"{API}/members/{child}/proof/mail")) == {"name": "Mama Alt", "email": "mama@example.org"}
+    ok(admin.post(f"{API}/members/{grown}/proof/mail"))
+    ok(admin.post(f"{API}/members/{child}/proof/mail"))
+    (to, subject, body, pdf), (to2, _, body2, pdf2) = sorted(sent())
+    assert "jo@example.org" in to and "mama@example.org" in to2
+    assert "Mitgliedschaftsbestätigung" in subject and "anbei das Gewünschte" in body
+    assert "Jo Alt" in pdf and "ohne Unterschrift gültig" in pdf and "Ort, Datum" not in pdf
+    assert "Mama Alt" in body2 and "Kim Alt" in body2 and "Kim Alt" in pdf2
+    logged = ok(admin.get(f"{API}/messages", headers={"Accept-Language": "de"}))["items"]
+    assert {x["subject"] for x in logged} == {"Mitgliedschaftsbestätigung"}
+
+
+def test_no_mail_without_an_address_or_a_membership(admin):
+    mail_on(admin)
+    for m in (add(admin), add(admin, email="ex@example.org", left_on="2019-12-31"),
+              add(admin, email="neu@example.org", joined_on=day(5)),
+              add(admin, first_name="Kim", birth_date=born(9), joined_on="2024-01-01", email="kim@example.org")):
+        assert ok(admin.get(f"{API}/members/{m}/proof/mail"))["email"] == ""
+        assert code(admin.post(f"{API}/members/{m}/proof/mail")) == "proof_nobody"
+    assert sent() == []
+
+
+def test_sent_again_from_the_log_after_the_member_left(admin, monkeypatch):
+    """What failed is not sent once the person is no member any more."""
+    mail_on(admin)
+    m = add(admin, email="jo@example.org")
+
+    def down(cfg, password):
+        raise OSError("down")
+
+    monkeypatch.setattr(outbox, "smtp_connect", down)
+    ok(admin.post(f"{API}/members/{m}/proof/mail"))
+    assert worker.wait(10)
+    monkeypatch.setattr(outbox, "smtp_connect", FakeSmtp)
+    ok(admin.patch(f"{API}/members/{m}", json={"left_on": day(-1)}))
+    message_id = ok(admin.get(f"{API}/messages"))["items"][0]["id"]
+    ok(admin.post(f"{API}/messages/{message_id}/resume", json={}))
+    assert sent() == []
+
+
+# --- in the members' area --------------------------------------------------------------------------------------------
+
+def test_members_fetch_their_own_and_their_childrens(admin):
+    club = Club(admin)
+    mum = club.member("Mara", "Neu", born(40), "mara@example.org")
+    kid = club.member("Kim", "Neu", born(9), contacts=[{"name": "Mara Neu", "email": "mara@example.org"}])
+    other = club.member("Ute", "Fremd", born(50), "ute@example.org")
+    path = ok(admin.post(f"{API}/memberarea/link", json={"key": f"m{mum}"}))["path"]
+    c = browser()
+    ok(c.post(f"{MY}/open", json={"token": path.partition("#")[2]}))
+    c.headers["Accept-Language"] = "de"
+    pdf = text(c.get(f"{MY}/people/{mum}/proof"))
+    assert "Mara Neu" in pdf and "ohne Unterschrift gültig" in pdf
+    assert "Kim Neu" in text(c.get(f"{MY}/people/{kid}/proof"))
+    assert c.get(f"{MY}/people/{other}/proof").status_code == 404
+    assert browser().get(f"{MY}/people/{mum}/proof").status_code == 401
+    with db.session() as s:
+        rows = s.execute(select(AuditLog.actor, AuditLog.target).where(AuditLog.command == "my_proof")).all()
+    assert [t for _, t in rows] == [str(mum), str(kid)] and all(a.startswith("member:") for a, _ in rows)
+    # switched off by the club
+    assert ok(c.get(f"{MY}/people/{mum}"))["proof"] is True
+    assert club.settings(proof=False)["proof"] is False
+    assert ok(c.get(f"{MY}/people/{mum}"))["proof"] is False
+    assert c.get(f"{MY}/people/{mum}/proof").status_code == 404

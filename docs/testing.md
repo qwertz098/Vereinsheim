@@ -1711,6 +1711,30 @@ Findings of the review (Fable, 21; those without a test are texts, guide sentenc
 | 21 Cases without a test | `test_pauses::test_review_21_*`, `pauses.spec.ts` "the settings of resting memberships" |
 | Second look (Fable): a long name of an honour left the card on a phone | `app.spec.ts` "anniversaries at phone size: a long name of an honour wraps inside the card" |
 
+## Review of every function from set-up to leaving (2026-12-22)
+
+Looked for dead ends and for things that were possible though they should not be. Tests in
+`test_lifecycle_review.py`.
+
+| Finding | Test |
+|---|---|
+| A family formed or dissolved after the main run was charged again by the supplementary run | `test_a_family_formed_after_the_run_is_not_charged_again`, `test_a_family_dissolved_after_the_run_is_not_charged_again`, `test_somebody_new_is_still_charged_by_the_supplementary_run` |
+| A main run made again charged those of a standing supplementary run twice | `test_a_main_run_made_again_leaves_out_what_the_supplementary_run_collected` |
+| A family without payer in a final run could never be asked | `test_a_family_that_gets_its_payer_after_the_run_can_be_asked` |
+| Joining again brought old groups back (and with them a coach's link) | `test_joining_again_does_not_bring_the_old_groups_back` |
+| A notice after the last day blocked joining again | `test_a_notice_entered_after_the_last_day_does_not_block_joining_again` |
+| The consent link of an archived member still took answers | `test_the_consent_link_ends_with_the_archive` |
+| A paid session, deleted and entered again, was paid twice | `test_a_paid_session_is_not_deleted_and_paid_again` |
+| Deleting a weekly time made its recorded sessions wait for the board | `test_planned_sessions_stay_payable_when_the_weekly_time_is_deleted` |
+| Coach links could not be listed or blocked with only coach payments, work hours or qualifications on | `test_a_coach_link_that_opens_can_be_seen_and_blocked` |
+| Who left kept the shifts after the last day | `test_who_leaves_gives_up_the_shifts_after_the_last_day` |
+| A meeting opened by mistake could be neither moved nor cancelled | `test_a_meeting_opened_by_mistake_can_be_moved_again` |
+| An exercise with a discipline could not be saved with competitions off | `test_an_exercise_with_a_discipline_can_be_saved_with_competitions_off` |
+
+## Confirmation of membership (2026-12-22)
+
+`test_membership_letter.py`: what the PDF says for current, resting, leaving, former and future members, who may make one, by e-mail to the member or a guardian, nothing sent once the person has left, and that members fetch only their own and their children's. Browser: `frontend/e2e/proof.spec.ts` (the member's page and the members' area, phone and desktop).
+
 ## The modules' tables in a migration of their own (2026-12-22)
 
 | Behaviour | Test |
@@ -1731,3 +1755,18 @@ Findings of the review (Fable, 10; two are guide texts, one was settled by check
 | The refusal named images and volumes in the desktop app, and called damage a development state | `test_migrations::test_the_refusal_says_what_fits` |
 | Tables without a version ended in a raw error | `test_migrations::test_tables_without_a_version_are_refused` |
 | Demo with gaps, state of an earlier installer in the shared folder | `test_migrations::test_the_demo_with_gaps_is_dropped`, `test_shared::test_a_state_from_before_the_modules_had_their_migration` |
+
+## VPN (2026-12-22)
+
+Server tests in `test_vpn.py`, the compose file in `test_stacks.py`, the page in `frontend/e2e/vpn.spec.ts` (both play the
+container through its state file). `scripts/smoke-vpn.sh` starts the real containers, invites a device on the command
+line, connects through a real tunnel and checks what can be reached; it runs with `./ci.sh image` and before images are
+published. Not tried: the WireGuard apps on real phones, a router's port forwarding, arm64.
+
+| Behaviour | Test |
+|---|---|
+| Both ends of an invitation fit; only the server goes through the tunnel | `test_vpn::test_an_invitation_fits_the_servers_side` |
+| The private key is stored nowhere | `test_vpn::test_no_private_key_stays_behind` |
+| Blocking, a new code, a disabled or deleted account cut off | `test_vpn::test_blocking_and_letting_in_again`, `test_a_new_code_ends_the_one_before`, `test_an_access_goes_with_its_account`; real: `smoke-vpn.sh` |
+| An older backup shuts nobody out and lets nobody back in | `test_vpn::test_a_restore_keeps_this_servers_accesses`, `test_a_new_server_takes_the_backups_accesses` |
+| The club's name never leads past the VPN (also not by IPv6); other containers and networks stay closed | `smoke-vpn.sh` |

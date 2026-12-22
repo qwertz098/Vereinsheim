@@ -11,6 +11,8 @@ to claims.
   owed. A debit whose amount changes so is pre-notified (papers.prenotify).
 - A payer with a return for a reason that rules out another debit (MD06, AC04 …, `core.STOP_CODES`) on the mandate
   they have now is a "return_stop" problem until a new mandate is given: such payers get a payment request instead.
+- A family without payer is asked nothing: once it has one, a supplementary run of the period asks for its fees and
+  settles the claim of the first run with a "carry" entry too (`unasked`, `_take_over_unasked`).
 - Cancelling a run puts carried amounts, used credits and its further claims back; refused once money has been
   booked on its claims by hand or from a bank statement, and debits the daily job took as collected are reversed
   only when confirmed.
@@ -19,7 +21,7 @@ to claims.
 import json
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..amendments import aliases
@@ -120,9 +122,51 @@ def changed_debits(s: Session, run: FeeRun) -> list[FeeItem]:
             if any(changes_debit(x) for x in json.loads(i.lines))]
 
 
+def unasked(s: Session, items: list[FeeItem]) -> set[int]:
+    """Items of families without payer that nobody was asked to pay and nothing was booked on (what a later run took
+    over does not count: it says so itself)."""
+    ids = [i.id for i in items if i.problem == "no_payer"]
+    if not ids:
+        return set()
+    booked = select(Payment.item_id).where(Payment.item_id.in_(ids), Payment.way != "carry").group_by(
+        Payment.item_id).having(func.sum(Payment.amount_cents) != 0)
+    return set(ids) - set(s.scalars(booked))
+
+
+def _take_over_unasked(s: Session, run: FeeRun) -> None:
+    """A family without payer has one now, and this run asks for the fees of a period that an earlier final run could
+    ask nobody for: the earlier claim is settled as carried into the new one. Admission fees wait for the next run of
+    any period; that part of the claim goes with them."""
+    earlier = list(s.scalars(select(FeeItem).join(FeeRun).where(
+        FeeRun.status == "final", FeeRun.id != run.id, FeeRun.kind != "extra", FeeItem.problem == "no_payer")))
+    left = unasked(s, earlier)
+    if not left:
+        return
+    fees_of: dict[int, int] = {}  # member -> the new item with their fees of the period
+    admissions: dict[str, int] = {}  # an admission fee's key -> the new item with it
+    for item in s.scalars(select(FeeItem).where(FeeItem.run_id == run.id, FeeItem.problem != "no_payer")):
+        for line in _lines(item):
+            if line.kind in ("person", "family"):
+                fees_of.setdefault(line.member_id, item.id)
+            elif line.kind == "admission":
+                admissions[line.key] = item.id
+    for st in core.claims(s, [i for i in earlier if i.id in left]):
+        lines = _lines(st.item)
+        amount, into = 0, None
+        if (st.run.period_start, st.run.period_end) == (run.period_start, run.period_end):
+            into = next((fees_of[x.member_id] for x in lines if x.kind != "admission" and x.member_id in fees_of), None)
+            amount = st.open_cents if into is not None else 0
+        if into is None and (waiting := [x for x in lines if x.key in admissions]):
+            into = admissions[waiting[0].key]
+            amount = min(st.open_cents, sum(x.amount_cents for x in waiting))
+        if into is not None and amount > 0:
+            core.book(s, None, st.item, amount, "carry", today(), carried_to=into, actor="system")
+
+
 def on_finalize(s: Session, run: FeeRun) -> None:
     """A run was made final: carried open amounts and used credits are settled by it (entries on the earlier
     claims), its further claims are charged by it."""
+    _take_over_unasked(s, run)
     for item in s.scalars(select(FeeItem).where(FeeItem.run_id == run.id)):
         if item.problem == "no_payer":
             continue

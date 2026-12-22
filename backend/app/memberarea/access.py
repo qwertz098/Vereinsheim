@@ -55,6 +55,7 @@ class MemberAreaSettings(BaseModel):
     self_service: bool = True  # a sign-in link by e-mail also for who was not invited yet
     min_age: int = 14  # from this age a member has an access of their own
     link_days: int = 365
+    proof: bool = True  # members fetch the confirmation of their membership themselves
     contact_email: str = ""  # whom to tell when something in one's data is wrong
 
 

@@ -143,6 +143,7 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "settings": ("club", "club"),
     "setup": ("club", "club"),
     "docs": ("club", "club"),  # the link to Docs: which documents leave for another program; board only
+    "vpn": ("club", "club"),  # who reaches the administration from outside; board only
     "privacy": ("club", "club"),  # the privacy notice generator: board only (what the club tells its members)
     "admins": ("club", "club"),
     "auth": ("club", "club"),

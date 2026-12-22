@@ -22,6 +22,7 @@ import PrivacySettings from "./settings/PrivacySettings.vue";
 import SetupView from "./settings/SetupView.vue";
 import TermsSettings from "./settings/TermsSettings.vue";
 import TextsSettings from "./settings/TextsSettings.vue";
+import VpnSettings from "./settings/VpnSettings.vue";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -36,6 +37,7 @@ const tabs = {
   admins: AdminUsers,
   backup: BackupSettings,
   docs: DocsSettings,
+  vpn: VpnSettings,
   tokens: ApiTokens,
   api: ApiReference,
   account: AccountSettings,
@@ -55,11 +57,12 @@ const needs: Partial<Record<Tab, string>> = {
   admins: "club",
   backup: "backup",
   docs: "club",
+  vpn: "club",
   shared: "backup",
 };
 // the desktop app has one account with every right: its page takes the place of accounts, passwords and tokens; it has
 // no public pages, so no terms and no imprint on them
-const SERVER_TABS: Tab[] = ["terms", "admins", "docs", "tokens", "api", "account"];
+const SERVER_TABS: Tab[] = ["terms", "admins", "docs", "vpn", "tokens", "api", "account"];
 const LOCAL_TABS: Tab[] = ["shared", "local"];
 const shown = computed(() =>
   (Object.keys(tabs) as Tab[]).filter((name) => can(needs[name] ?? "any") && !(look.local ? SERVER_TABS : LOCAL_TABS).includes(name)),

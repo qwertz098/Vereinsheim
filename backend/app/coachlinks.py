@@ -53,6 +53,9 @@ KIND = "coach"
 PATH = "/coach"
 COACH_ROLES = ("coach", "helper")
 TAG = "coaches"
+# the modules a link can open: while one of them is on, links work, so they can be blocked and get a PIN too
+MODULES = ("attendance", "homepage", "coachpay", "competitions", "training", "workhours", "facilities",
+           "qualifications", "badges")
 PIN_LIMIT = 5  # wrong PINs per link within the throttle's window (15 minutes)
 PIN_BLOCK = 20  # wrong PINs in a row in all: the link is locked (a guesser gets 20 of 10,000 or more tries)
 PIN_THROTTLE = Throttle(window=900.0)
@@ -177,8 +180,7 @@ class Coach:
 
 def _modules_on(ctx: Context) -> dict[str, bool]:
     on = modules.enabled(ctx.session)
-    if not (on.get("attendance") or on.get("homepage") or on.get("competitions") or on.get("training")
-            or on.get("facilities") or on.get("badges")):
+    if not any(on.get(m) for m in MODULES):
         raise CommandError("module_off", 409, "attendance")
     return on
 
@@ -193,9 +195,7 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     s.commit()
     check_pin(token, pin)
     on = modules.enabled(ctx.session)
-    if not (on.get("attendance") or on.get("homepage") or on.get("coachpay") or on.get("competitions")
-            or on.get("training") or on.get("workhours") or on.get("facilities")
-            or on.get("qualifications") or on.get("badges")):
+    if not any(on.get(m) for m in MODULES):
         raise CommandError("module_off", 409, "attendance")
     link = links.resolve(s, KIND, token, ctx.client_ip)
     member = s.get(Member, link.member_id) if link.member_id else None

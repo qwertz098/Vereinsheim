@@ -9,7 +9,7 @@ import pytest
 from app import backup, db, demoguard, migrations
 from app.config import settings
 
-from .conftest import make_client
+from .conftest import drop_later_tables, make_client
 
 KEY = "correct horse battery staple"
 
@@ -43,9 +43,9 @@ def _content(path) -> list[str]:
 
 
 def _set_back(path, *statements: str) -> None:
-    """The database as a development state made it: every table, and version 1."""
+    """The database as a development state made it: every table up to migration 2, and version 1."""
     conn = sqlite3.connect(path)
-    for statement in (*statements, "PRAGMA user_version = 1"):
+    for statement in (*drop_later_tables(), *statements, "PRAGMA user_version = 1"):
         conn.execute(statement)
     conn.commit()
     conn.close()
@@ -106,7 +106,9 @@ def test_a_complete_development_database_starts(filled):
     assert migrations.gaps(filled) == []
     db.make_engine(filled).dispose()
     assert _version(filled) == len(migrations.MIGRATIONS)
-    assert _content(filled) == before  # only its number changed
+    after = _content(filled)
+    assert [line for line in after if line in before] == before  # what was there stays, later migrations only add
+    assert migrations.gaps(filled) == []
     assert make_client().get("/health").status_code == 200
 
 
