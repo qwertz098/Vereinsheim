@@ -50,12 +50,12 @@ class MyPlan(Out):
     parts: list[MyPart]
 
 
-def _plan(ctx: Context, member_id: int, plan_id: int) -> TrPlan:
+def _plan(ctx: Context, p: MyPlanIn) -> TrPlan:
     from ..attendance.member import groups_between, in_group
 
     modules.require(ctx, "training")
-    m = access.viewer(ctx).person(member_id)
-    plan = ctx.session.get(TrPlan, plan_id)
+    m = access.viewer(ctx).person(p.member_id)
+    plan = ctx.session.get(TrPlan, p.plan_id)
     if plan is None or not plan.shared:
         raise NotFound()
     day = date.fromisoformat(plan.day)
@@ -68,7 +68,7 @@ def _plan(ctx: Context, member_id: int, plan_id: int) -> TrPlan:
          output=MyPlan, method="GET", path="/public/my/training/{member_id}/plans/{plan_id}", access="member",
          tag=TAG)
 def my_training_plan(ctx: Context, p: MyPlanIn) -> MyPlan:
-    plan = _plan(ctx, p.member_id, p.plan_id)
+    plan = _plan(ctx, p)
     s = ctx.session
     items = core.items_of(s, plan_id=plan.id)
     exercises = {e.id: e for e in core.exercise_outs(s, list(s.scalars(select(TrExercise).where(
@@ -96,7 +96,7 @@ class MyPictureIn(MyPlanIn):
          output=None, method="GET", path="/public/my/training/{member_id}/plans/{plan_id}/pictures/{exercise_id}",
          access="member", tag=TAG)
 def my_training_picture(ctx: Context, p: MyPictureIn) -> FileResult:
-    plan = _plan(ctx, p.member_id, p.plan_id)
+    plan = _plan(ctx, p)
     s = ctx.session
     if p.exercise_id not in {i.exercise_id for i in core.items_of(s, plan_id=plan.id)}:
         raise NotFound()

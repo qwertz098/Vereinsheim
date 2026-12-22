@@ -22,7 +22,7 @@ async function withModules(api: Api, on: (key: string) => boolean, work: () => P
 const GROUPS = {
   Members: ["Members", "Families", "Structure", "Sign-ups", "Consents", "Members' area"],
   Money: ["Fees", "Petty cash", "Coach payments", "Donations"],
-  Sport: ["Attendance", "Training plan", "Competitions", "Halls", "Qualifications"],
+  Sport: ["Attendance", "Training plan", "Competitions", "Sports Badge", "Halls", "Qualifications"],
   Club: ["Assemblies", "Work hours", "Honours", "Reports"],
   Communication: ["Messages", "Mail", "Website"],
 };

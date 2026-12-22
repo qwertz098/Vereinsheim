@@ -72,6 +72,9 @@ def load_commands() -> None:
     from .attendance import coach as _att_coach  # noqa: F401
     from .attendance import member as _att_member  # noqa: F401
     from .attendance import settings as _att_settings  # noqa: F401
+    from .badges import admin as _bdg_admin  # noqa: F401
+    from .badges import coach as _bdg_coach  # noqa: F401
+    from .badges import member as _bdg_member  # noqa: F401
     from .coachpay import coach as _cp_coach  # noqa: F401
     from .coachpay import rates as _cp_rates  # noqa: F401
     from .coachpay import runs as _cp_runs  # noqa: F401

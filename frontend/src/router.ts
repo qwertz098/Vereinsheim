@@ -56,6 +56,7 @@ export const router = createRouter({
         { path: "competitions/:tab?", name: "competitions", component: () => import("./views/competitions/CompetitionsView.vue"), meta: { right: "competitions" } },
         { path: "training/:tab?", name: "training", component: () => import("./views/training/TrainingView.vue"), meta: { right: "training" } },
         { path: "workhours/:tab?", name: "workhours", component: () => import("./views/workhours/WorkhoursView.vue"), meta: { right: "workhours" } },
+        { path: "badges/:tab?", name: "badges", component: () => import("./views/badges/BadgesView.vue"), meta: { right: "badges" } },
         { path: "honours/:tab?", name: "honours", component: () => import("./views/honours/HonoursView.vue"), meta: { right: "honours" } },
         { path: "qualifications/:tab?", name: "qualifications", component: () => import("./views/qualifications/QualificationsView.vue"), meta: { right: "qualifications" } },
         { path: "memberarea/:tab?", name: "memberarea", component: () => import("./views/memberarea/MemberAreaView.vue"), meta: { right: "memberarea" } },

@@ -166,12 +166,14 @@ class Coach:
     # led today, with the module "facilities" on and coaches' requests allowed
     facility_groups: dict[int, str] = field(default_factory=dict)
     qualifications: bool = False  # the own qualifications (module "qualifications", read only)
+    # led today, with the module "badges" on and coaches' entries allowed
+    badge_groups: dict[int, str] = field(default_factory=dict)
 
 
 def _modules_on(ctx: Context) -> dict[str, bool]:
     on = modules.enabled(ctx.session)
     if not (on.get("attendance") or on.get("homepage") or on.get("competitions") or on.get("training")
-            or on.get("facilities")):
+            or on.get("facilities") or on.get("badges")):
         raise CommandError("module_off", 409, "attendance")
     return on
 
@@ -184,7 +186,7 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     on = modules.enabled(ctx.session)
     if not (on.get("attendance") or on.get("homepage") or on.get("coachpay") or on.get("competitions")
             or on.get("training") or on.get("workhours") or on.get("facilities")
-            or on.get("qualifications")):
+            or on.get("qualifications") or on.get("badges")):
         raise CommandError("module_off", 409, "attendance")
     link = links.resolve(s, KIND, token, ctx.client_ip)
     day = today().isoformat()
@@ -194,11 +196,12 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     current = s.scalar(select(Member.id).where(Member.id == member.id, member_current(day))) is not None
     led = led_groups(s, member.id, day) if current and (
         on.get("attendance") or on.get("competitions") or on.get("training") or on.get("facilities")
-        or on.get("qualifications")) else {}
+        or on.get("qualifications") or on.get("badges")) else {}
     groups = led if on.get("attendance") else {}
     competition_groups = led if on.get("competitions") else {}
     training_groups = led if on.get("training") else {}
     facility_groups = led if on.get("facilities") and _facility_requests(s) else {}
+    badge_groups = led if on.get("badges") and _badge_entries(s) else {}
     website = current and bool(on.get("homepage")) and _website(s, member.id)
     # a former coach (no group any more, or no longer a member) keeps the own payments while there are sessions or
     # runs of this or last year (review of the coach payments): the link then opens that part only
@@ -207,11 +210,17 @@ def resolve(ctx: Context, token: str, pin: str) -> Coach:
     # the own qualifications: whoever leads a group today, or holds one (module "qualifications")
     quals = current and bool(on.get("qualifications")) and (bool(led) or _has_qualifications(s, member.id))
     if not (groups or website or payments or competition_groups or training_groups or workhours or facility_groups
-            or quals):
+            or quals or badge_groups):
         raise CommandError("link_invalid", 404)
     ctx.actor = links.actor(link)
     return Coach(link, member, groups, website, payments, competition_groups, training_groups, workhours,
-                 facility_groups, quals)
+                 facility_groups, quals, badge_groups)
+
+
+def _badge_entries(s: Session) -> bool:
+    from .badges.core import load_settings
+
+    return load_settings(s).coach_entries
 
 
 def _leads_shifts(s: Session, member_id: int) -> bool:
@@ -258,12 +267,13 @@ class CoachStart(Out):
     competitions: bool  # the competitions of the groups led today
     training: bool  # the training plans of the groups led today
     facilities: bool  # the halls: occupancy and booking requests for the groups led today
-    groups: list[GroupRef]  # led today (attendance, competitions, training or facilities)
+    groups: list[GroupRef]  # led today (attendance, competitions, training, facilities or the Sports Badge)
     back_days: int  # attendance may be entered for today and this many days back
     own_sessions: bool  # the coach may add sessions that are not in the plan
     payments: bool  # the own coach payments (module "coachpay", read only)
     workhours: bool  # shifts of tasks the coach leads, to confirm who helped (module "workhours")
     qualifications: bool  # the own qualifications and certificate due day (module "qualifications", read only)
+    badges: bool  # the Sports Badge of the people in the groups led today (module "badges")
 
 
 def _competition_entries(s: Session) -> bool:
@@ -307,10 +317,10 @@ def coach_start(ctx: Context, p: CoachIn) -> CoachStart:
                       training=bool(coach.training_groups) and _training_access(ctx.session),
                       facilities=bool(coach.facility_groups),
                       groups=group_refs(ctx.session, coach.groups or coach.competition_groups
-                                        or coach.training_groups or coach.facility_groups),
+                                        or coach.training_groups or coach.facility_groups or coach.badge_groups),
                       back_days=cfg.back_days, own_sessions=cfg.coach_sessions,
                       payments=coach.payments, workhours=coach.workhours,
-                      qualifications=coach.qualifications)
+                      qualifications=coach.qualifications, badges=bool(coach.badge_groups))
 
 
 # --- the board makes, renews and blocks links ------------------------------------------------------------------------
@@ -366,7 +376,7 @@ def _rows(s: Session, on: dict[str, bool]) -> list[CoachRow]:
         out.append(CoachRow(
             member_id=m.id, name=f"{m.first_name} {m.last_name}", groups=group_refs(s, groups), website=m.id in site,
             candidate=bool(groups and (on.get("attendance") or on.get("competitions") or on.get("training")
-                                       or on.get("facilities")))
+                                       or on.get("facilities") or on.get("badges")))
             or bool(website and on.get("homepage")),
             link=LinkState(id=link.id, state=_state(link), created_at=link.created_at, expires_at=link.expires_at,
                            pin=bool(link.pin_hash), pin_failures=link.pin_failures) if link else None))

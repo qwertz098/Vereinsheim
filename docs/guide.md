@@ -373,7 +373,7 @@ Everything except the member list is a module you can switch off if your club do
 - **Draft:** shows the notice in both languages as it is now. The German text addresses the reader the way the club does (*Settings › Texts*: Sie or du). *Still missing* lists what a version needs; placeholders and a text that is too long are shown too. With unsaved answers, *Save as version* waits until you save them.
 - **Improve the wording with an AI:** *Copy prompt* copies a prompt with the facts of the app, your answers and the draft, asking an AI assistant to improve the wording without inventing anything and to list open questions. It holds nothing from the member list, but your answers (e.g. the names in *Represented by*). Paste the answer under *Edit text*; *Preview* shows it as on the page.
 - **Versions:** *Save as version* keeps the text (generated or edited, with a note) and what it was made from. *Compare* shows the lines added and removed between two versions in the language chosen above. *Edit* opens a version to save it as a new one. A version that was never published can be deleted; published ones stay as the record of what members were told.
-- **Publish:** makes the version the club's privacy notice, as the next version of the privacy document that the sign-up portal, the coach page and the website link in their footer. It appears under *Settings › Terms* as the published privacy notice and opens at */terms/privacy*. At most 20,000 characters per language. With the tick that a professional has checked it, the note "Template – not legal advice" is left out in both languages; without it, the note stays. A version with placeholders cannot be published, and each version only once: to publish an earlier one again, *Edit* it and save it as a new version.
+- **Publish:** makes the version the club's privacy notice, as the next version of the privacy document that the sign-up portal, the coach page and the website link in their footer. It appears under *Settings › Terms* as the published privacy notice and opens at */terms/privacy*. At most 30,000 characters per language. With the tick that a professional has checked it, the note "Template – not legal advice" is left out in both languages; without it, the note stays. A version with placeholders cannot be published, and each version only once: to publish an earlier one again, *Edit* it and save it as a new version.
 
 Good to know: the notice describes what the app does. It never deletes members by itself: after the retention period it reminds you of archived members, and the board has to delete them. So archive who has left. That the administration is reachable only from the club's network or a VPN and that the server keeps no access logs is true for the installation as shipped; if you run it differently, change these sentences. The notice changes when you switch a module on or off or change a setting it names; save and publish a new version then.
 
@@ -700,6 +700,10 @@ On the phone the coach opens the link once and adds the page to the home screen:
 - **Statistics:** the own sessions and hours per month, and per group how often each member on today's list was there, counted from the day the coach began to lead the group.
 - **Website:** if the person writes for the website (see *Website › Coaches write along*).
 
+### Saying ahead that one cannot come
+
+With the module *Members' area* on, members and parents see their coming trainings there and press *Cannot come* until the training begins, or take it back. No reason is asked. In the coach's list and in the month the person then carries the tag **cannot come**, and the button that marks the rest as present marks them as excused. It is no attendance by itself: the coach still enters who was there. The club can switch this off under *Attendance › Settings*. What was told ahead is deleted 90 days after the training.
+
 ### Month, corrections and export
 
 *Attendance › Month*: choose the group and the month. The table shows people by sessions (✓ present, e excused, ✗ absent, · not in the group on that day) with sums; *Excel* and *CSV* download it. Tap a session to correct it on any day, change its times or place, cancel it or hold it after all; *Add a session* adds a single one. Deleting a recorded session brings a planned one back as planned.
@@ -933,6 +937,37 @@ In the coach link the tab *Training* lists the sessions of the groups the coach 
 - Every change is in the audit log with who made it and the names of the fields, never texts or ratings; the participants' anonymous answers are not in it.
 - Notes, feedback and comments stay until their plan is deleted: better write nothing about injuries or other private matters of a person.
 - The module can be switched off under *Settings âº Modules*; its data stays.
+
+## Sports Badge
+
+The module *Sports Badge* (Settings › Modules, off by default) helps members on the way to the **German Sports Badge** (Deutsches Sportabzeichen): who achieved what this year, what is still missing, and how many badges the club gave per year. The examination card, the performance tables and the confirmation stay with the sports federation and its examiners.
+
+### How the badge works
+
+- There are four areas: **endurance, strength, speed and coordination**. In each area one exercise is enough. The official performance table for age and sex says whether a result is bronze (1 point), silver (2) or gold (3).
+- Every area needs at least one point. Together 4 to 7 points are bronze, 8 to 10 silver, 11 and 12 gold.
+- On top comes a **proof of swimming**. A child's counts until the end of the year they turn 17, an adult's for its own year and the four after. For somebody's first badge it has to be from the same year.
+- It is possible from the calendar year in which somebody turns 6. What counts is the age reached in that year.
+
+### Entering
+
+*Sports Badge › People* lists everybody with an entry in the year, or a whole group. A click on a name opens the person; *Add somebody* finds anybody else.
+
+- *Enter a result*: area, exercise (with the official ones suggested, free text works too), the result as you wrote it down, and what it is enough for. The app does not contain the performance tables: look the result up there. Several tries are fine, the best one of an area counts; *not enough yet* keeps a try without points.
+- *Enter swimming*: the day and how it was shown.
+- *Enter badge*: once the examination card is confirmed. Badges of earlier years, also from other clubs, can be entered with their year, so the count is right.
+
+**Coaches** enter results and swimming for the people of the groups they lead today in their coach link, under *Sports Badge*, for this and the last year. Badges are entered by the board and the role *Members* only. The setting *Coaches enter results* switches the coaches' part off.
+
+### What members see
+
+In the members' area the tab *Sports Badge* appears as soon as there is an entry: the points per area, what is missing for the next badge, how long the swimming counts, and earlier badges. Parents see it for their children under 18. Nobody sees other people, and nothing is published.
+
+### Good to know
+
+- Enter only people who want to take part.
+- Archived members stay as they are and are hidden here; when a member is deleted for good, their results, proofs and badges go too.
+- The module can be switched off under *Settings › Modules*; its data stays.
 
 ## Donations
 
@@ -1185,7 +1220,7 @@ With the module *Messages* and a mail server, the daily job e-mails each person 
 
 ## Members' area
 
-The module *Members' area* (Settings › Modules, off by default) lets members and parents sign in on the club's public site, at `/my`. They see their own data, their children's and the club's dates, also those only for members. They change nothing there; bank data, fees and notes do not appear. Every public page then links to the area at the bottom.
+The module *Members' area* (Settings › Modules, off by default) lets members and parents sign in on the club's public site, at `/my`. They see their own data, their children's and the club's dates, also those only for members. The only thing they can enter is that somebody cannot come to a training; bank data, fees and notes do not appear. Every public page then links to the area at the bottom.
 
 ### Who sees what
 
@@ -1194,6 +1229,15 @@ The module *Members' area* (Settings › Modules, off by default) lets members a
 - Of the child's other contact persons a parent sees only name and relation, not phone and e-mail: parents may live apart.
 - A child without a birth date is not shown to parents: add the birth date.
 - All of this is worked out anew each time: on the child's 18th birthday, when a contact person is taken out, or when a membership ends, the access ends by itself.
+
+### Trainings, results, Sports Badge
+
+More tabs appear by themselves when their module is on and there is something to show for a person. Each shows only that person, never others.
+
+- **Training** (module *Attendance lists*): the trainings of the own groups in the next four weeks with cancellations and holidays, *Cannot come* until the training begins, the last four weeks with what the coach entered, and how often somebody was there this year and the last. The next training also stands on the start page. Notes on a session are never shown.
+- **Training plan** (module *Training plan*): only plans a coach or the board opened, with *Participants may see this plan in the members' area* in the plan. They show the parts and exercises, never notes, ratings or feedback.
+- **Competitions**: coming starts, personal bests, all results, and from two results in a discipline on a line that shows the progress. Entry fees and notes are never shown.
+- **Sports Badge**: see the chapter *Sports Badge*.
 
 ### Ways to sign in
 

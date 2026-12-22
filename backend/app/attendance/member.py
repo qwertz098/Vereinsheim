@@ -103,7 +103,7 @@ def _training(s: Session, m: Member) -> MyTraining:
     can_tell = load_settings(s).member_absence
     told = core.absences(s, ids, first.isoformat(), last.isoformat())
     entered = dict(s.execute(select(AttEntry.session_id, AttEntry.status).join(AttSession).where(
-        AttEntry.member_id == m.id, AttSession.day >= first.isoformat())).tuples().all())
+        AttEntry.member_id == m.id, AttSession.day >= first.isoformat())).all())
     plans: dict[core.SessionKey, int] = {}
     free: list[MySession] = []
     if modules.enabled(s).get("training"):

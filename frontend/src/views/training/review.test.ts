@@ -30,7 +30,7 @@ const shown = (items: ItemInput[]) => items.map((i) => `${i.phase}:${i.title}`).
 const PLAN: Plan = {
   id: 7, group_id: 1, group_name: "U12", day: "2026-12-21", schedule_id: 3, session_id: null, start_time: "17:00", end_time: "18:30", place: "", session_minutes: 90,
   cancelled: false, linked: true, note: "", coach_member_id: null, coach_name: "", leaders: [], minutes: 30, reported: false, rating: null, feedback_note: "",
-  feedback_worked: "", feedback_at: null, feedback_link: null, answers: { count: 2, needed: 5, shown: false, average: null, comments: [] }, cycles: [], slot_template_id: null,
+  feedback_worked: "", feedback_at: null, feedback_link: null, answers: { count: 2, needed: 5, shown: false, average: null, comments: [] }, cycles: [], slot_template_id: null, shared: false,
   items: [{ id: 11, phase: "main", exercise_id: null, title: "Game", minutes: 30, done_minutes: null, note: "", category: "", intensity: "", exercise_active: true }],
 };
 

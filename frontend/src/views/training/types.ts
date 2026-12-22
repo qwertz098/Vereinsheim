@@ -101,6 +101,7 @@ export interface Plan {
   answers: Answers | null;
   cycles: Cycle[];
   slot_template_id: number | null;
+  shared: boolean; // the participants see its parts in the members' area
 }
 
 export interface SessionRow {
@@ -193,4 +194,5 @@ export interface PlanApi {
   copy(plan: Plan, source: "last_week" | "template", templateId: number | null, replace: boolean): Promise<Plan>;
   feedback(plan: Plan, input: FeedbackInput): Promise<Plan>;
   link(plan: Plan, close: boolean): Promise<{ path: string; plan: Plan }>;
+  share(plan: Plan, shared: boolean): Promise<Plan>;
 }

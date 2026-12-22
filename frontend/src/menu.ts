@@ -21,7 +21,7 @@ export const MENU: { key: GroupKey; entries: MenuEntry[] }[] = [
     { key: "members", right: "members.read" }, { key: "families", right: "members.read" }, { key: "structure", right: "members.read" },
     { key: "portal", right: "members", module: "portal" }, { key: "consents", right: "members" }, own("memberarea")] },
   { key: "money", entries: [own("fees"), own("pettycash"), own("coachpay"), own("donations")] },
-  { key: "sport", entries: [own("attendance"), own("training"), own("competitions"), own("facilities"), own("qualifications")] },
+  { key: "sport", entries: [own("attendance"), own("training"), own("competitions"), own("badges"), own("facilities"), own("qualifications")] },
   { key: "club", entries: [
     { key: "assembly", right: "assembly.minutes", module: "assembly" }, own("workhours"), own("honours"),
     { key: "reports", right: "statistics", module: "exports" }] },

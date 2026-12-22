@@ -54,7 +54,8 @@
       "communication": "Kommunikation"
     },
     "memberarea": "Mitgliederbereich",
-    "my": "Mitgliederbereich"
+    "my": "Mitgliederbereich",
+    "badges": "Sportabzeichen"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -352,6 +353,10 @@
     "memberarea": {
       "name": "Mitgliederbereich",
       "text": "Mitglieder und Eltern melden sich auf der öffentlichen Seite an, per persönlichem Link oder mit Passwort, und sehen ihre Daten, die ihrer Kinder und die Termine des Vereins."
+    },
+    "badges": {
+      "name": "Sportabzeichen",
+      "text": "Das Deutsche Sportabzeichen: wer was erreicht hat, was noch fehlt, Abzeichen je Jahr. Übungsleiter tragen ein, Mitglieder sehen ihren Stand."
     }
   },
   "members": {
@@ -2252,7 +2257,8 @@
       "qualifications": "Qualifikationen",
       "facilities": "Hallen",
       "workhours": "Schichten",
-      "training": "Training"
+      "training": "Training",
+      "badges": "Sportabzeichen"
     },
     "install": "Tipp: Legen Sie diese Seite auf den Startbildschirm; sie öffnet dann wie eine App. Der Link bleibt auf diesem Gerät.",
     "confirmForget": "Den Link von diesem Gerät entfernen? Zum Wiederkommen brauchen Sie den Link erneut.",
@@ -2343,7 +2349,9 @@
     "offlineStart": "Ohne Verbindung kann die Seite Ihre Gruppen nicht zeigen. Auf dem Handy gespeicherte Einträge bleiben und werden gesendet, sobald wieder eine Verbindung besteht.",
     "boardCancelled": "Vom Vorstand abgesagt: nur der Vorstand kann sie doch stattfinden lassen.",
     "addedByCoach": "von Übungsleiter angelegt",
-    "notReachedByHand": "Nicht per WhatsApp von Ihrem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}."
+    "notReachedByHand": "Nicht per WhatsApp von Ihrem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}.",
+    "told": "abgemeldet",
+    "toldCount": "· {n} abgemeldet"
   },
   "attendance": {
     "tabs": {
@@ -2396,7 +2404,8 @@
     "helperMessages": "Auch Helfer dürfen ihren Gruppen Nachrichten senden",
     "addedByCoach": "von Übungsleiter angelegt",
     "confirmDeleteWeekly": "Diese Trainingszeit löschen? Ihre geplanten Einheiten entfallen; schon erfasste Einheiten bleiben.",
-    "confirmDeleteBreak": "Diese Pause löschen? An ihren Tagen gelten die Trainingszeiten wieder."
+    "confirmDeleteBreak": "Diese Pause löschen? An ihren Tagen gelten die Trainingszeiten wieder.",
+    "memberAbsence": "Mitglieder und Eltern dürfen im Mitgliederbereich ein Training absagen"
   },
   "coachLinks": {
     "title": "Übungsleiter-Links",
@@ -3142,8 +3151,8 @@
     "unit": "Einheit",
     "decimals": "Nachkommastellen",
     "better": "Besser ist",
-    "lowerBetter": "weniger (Zeiten)",
-    "higherBetter": "mehr (Punkte, Weiten)",
+    "lowerBetter": "weniger ist besser",
+    "higherBetter": "mehr ist besser",
     "sort": "Reihenfolge",
     "teamDiscipline": "Mannschaftsdisziplin (Staffel, Spiel)",
     "active": "In Gebrauch",
@@ -3182,7 +3191,10 @@
     "linkAnyway": "Trotzdem verknüpfen",
     "makeAnyway": "Trotzdem neuen Termin anlegen",
     "removeTeamSure": "Diese Mannschaft mit ihren Einträgen löschen?",
-    "deleteDisciplineSure": "Diese Disziplin löschen? Kein Eintrag benutzt sie."
+    "deleteDisciplineSure": "Diese Disziplin löschen? Kein Eintrag benutzt sie.",
+    "curve": "Verlauf",
+    "curveUnit": "in {0}",
+    "curveLabel": "Ergebnisse in {0} im Verlauf; die Werte stehen in der Liste"
   },
   "terms": {
     "read": "Nutzungsbedingungen lesen",
@@ -4535,7 +4547,9 @@
     "statsRest": "Mit Rückmeldung: {0}; nicht gehalten (abgesagt oder noch voraus): {1}.",
     "ledByLabel": "Leitung",
     "keepAsTemplate": "Als Vorlage speichern",
-    "templateName": "Name der Vorlage"
+    "templateName": "Name der Vorlage",
+    "share": "Teilnehmende dürfen diesen Plan im Mitgliederbereich sehen",
+    "shareHint": "Zu sehen sind die Teile und Übungen, nie Notizen, Bewertungen oder Rückmeldungen."
   },
   "feedbackPage": {
     "title": "Wie war das Training?",
@@ -4845,7 +4859,10 @@
       "start": "Start",
       "data": "Meine Daten",
       "dates": "Termine",
-      "access": "Zugang"
+      "access": "Zugang",
+      "attendance": "Training",
+      "competitions": "Wettkämpfe",
+      "badges": "Sportabzeichen"
     },
     "signInTitle": "Mitgliederbereich",
     "off": "Dieser Verein hat keinen Mitgliederbereich.",
@@ -4918,7 +4935,36 @@
     "linkSecret": "Wer den Link hat, sieht alles hier. Ist er in fremde Hände geraten, lassen Sie sich vom Verein einen neuen geben.",
     "others": "Auf {n} weiterem Gerät angemeldet | Auf {n} weiteren Geräten angemeldet",
     "signOutOthers": "Andere abmelden",
-    "signOut": "Abmelden"
+    "signOut": "Abmelden",
+    "training": {
+      "next": "Nächstes Training",
+      "all": "Alle Trainings",
+      "coming": "Die nächsten vier Wochen",
+      "past": "Die letzten vier Wochen",
+      "none": "In den nächsten vier Wochen steht kein Training an.",
+      "hint": "„Kann nicht kommen“ sagt dem Übungsleiter Bescheid. Ein Grund ist nicht nötig, und bis zum Beginn lässt es sich zurücknehmen.",
+      "cannot": "Kann nicht kommen",
+      "comes": "Kommt doch",
+      "told": "Abgemeldet",
+      "cancelled": "Fällt aus",
+      "plan": "Plan ansehen",
+      "planHide": "Plan schließen",
+      "planEmpty": "Dieser Plan ist noch leer.",
+      "counts": "Wie oft dabei",
+      "group": "Gruppe",
+      "status": {
+        "present": "Dabei",
+        "excused": "Entschuldigt",
+        "absent": "Gefehlt"
+      }
+    },
+    "results": {
+      "coming": "Kommende Wettkämpfe",
+      "all": "Ergebnisse",
+      "none": "Noch keine Ergebnisse.",
+      "place": "{0}. Platz",
+      "pb": "Bestleistung"
+    }
   },
   "memberarea": {
     "tabs": {
@@ -4976,5 +5022,80 @@
       "contactEmail": "E-Mail-Adresse für Änderungen",
       "contactHint": "Steht bei den Daten, wenn jemand einen Fehler findet. Leer: nur der Hinweis, dem Verein Bescheid zu geben."
     }
+  },
+  "badges": {
+    "tabs": {
+      "people": "Personen",
+      "settings": "Einstellungen"
+    },
+    "intro": "Hier steht, wer für das Deutsche Sportabzeichen was geschafft hat. Die Punkte (1 Bronze, 2 Silber, 3 Gold) stehen in der offiziellen Leistungstabelle. Die Prüfung selbst nimmt eine Prüferin oder ein Prüfer des Sportbunds ab.",
+    "coachIntro": "Einen Namen antippen, um Ergebnisse einzutragen. Die Punkte stehen in der offiziellen Leistungstabelle.",
+    "year": "Jahr",
+    "group": "Gruppe",
+    "everybody": "Alle mit einem Eintrag",
+    "pick": "Person hinzufügen",
+    "people": "Sportabzeichen {0}",
+    "nobody": "Für dieses Jahr hat noch niemand einen Eintrag. Zum Anfangen eine Person suchen oder eine Gruppe wählen.",
+    "nobodyInGroup": "In dieser Gruppe ist heute niemand.",
+    "perYear": "Abzeichen je Jahr",
+    "sum": "Zusammen",
+    "name": "Name",
+    "stand": "Stand",
+    "age": "Alter im Jahr {1}: {0}. Es gilt die Leistungstabelle für dieses Alter.",
+    "noBirthDate": "Ohne Geburtsdatum gelten hier die Regeln für Erwachsene.",
+    "areas": {
+      "endurance": "Ausdauer",
+      "strength": "Kraft",
+      "speed": "Schnelligkeit",
+      "coordination": "Koordination"
+    },
+    "levels": {
+      "bronze": "Bronze",
+      "silver": "Silber",
+      "gold": "Gold"
+    },
+    "points": "{n} Punkt | {n} Punkte",
+    "open": "noch offen",
+    "notYet": "reicht noch nicht",
+    "swimming": "Schwimmen",
+    "swim": {
+      "valid": "nachgewiesen",
+      "first": "noch einmal nötig",
+      "expired": "abgelaufen",
+      "missing": "noch offen"
+    },
+    "swimMissing": "Für das Abzeichen braucht es einen Nachweis, dass die Person schwimmen kann.",
+    "swimFirst": "Für das erste Abzeichen muss der Nachweis aus {0} sein.",
+    "swimUntil": "gilt bis Ende {0}",
+    "swimUntilPast": "galt bis Ende {0}",
+    "given": "{0} {1} verliehen",
+    "ready": "{0} geschafft",
+    "areasMissing": "Für Bronze fehlt noch ein Bereich. | Für Bronze fehlen noch {0} Bereiche.",
+    "enoughFor": "Die Punkte reichen für {0} ({1} von 12).",
+    "moreFor": "Noch ein Punkt bis {1}. | Noch {0} Punkte bis {1}.",
+    "swimLeft": "Es fehlt noch das Schwimmen.",
+    "tooYoung": "Möglich ab dem Jahr, in dem die Person 6 wird.",
+    "results": "Ergebnisse",
+    "area": "Bereich",
+    "discipline": "Übung",
+    "result": "Ergebnis (z. B. 4:12 min)",
+    "reached": "Erreicht",
+    "day": "Tag",
+    "tableHint": "In der offiziellen Leistungstabelle nachsehen, wofür das Ergebnis in diesem Alter reicht.",
+    "addResult": "Ergebnis eintragen",
+    "deleteResult": "Das Ergebnis „{0}“ löschen? Es ist dann weg.",
+    "how": "Womit nachgewiesen",
+    "howHint": "z. B. 200 m in höchstens 11 Minuten",
+    "addSwim": "Schwimmen eintragen",
+    "deleteSwim": "Diesen Schwimmnachweis löschen? Er ist dann weg.",
+    "awards": "Bisherige Abzeichen",
+    "badge": "Abzeichen",
+    "awardHint": "Ein Abzeichen eintragen, sobald die Prüfkarte bestätigt ist. Auch frühere zählen mit: einfach deren Jahr eingeben.",
+    "give": "Abzeichen eintragen",
+    "deleteAward": "Das Abzeichen von {0} löschen? Es ist dann weg.",
+    "count": "Bisher {n} Abzeichen | Bisher {n} Abzeichen",
+    "standOf": "Stand {0}",
+    "memberHint": "Der Verein trägt ein, was geschafft ist. Das Abzeichen bestätigt eine Prüferin oder ein Prüfer des Sportbunds.",
+    "coachEntries": "Übungsleiter tragen über ihren Link Ergebnisse für ihre Gruppen ein"
   }
 }

@@ -152,7 +152,7 @@ onMounted(() =>
       <label class="field"><span>{{ t("coachApp.note") }}</span><input v-model="edit.note" maxlength="1000" /></label>
       <ul v-if="!open.session.cancelled" class="people">
         <li v-for="p in open.people" :key="p.member_id ?? p.name">
-          <span>{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small><small v-if="!p.in_group" class="muted"> · {{ t("attendance.notInGroup") }}</small></span>
+          <span>{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small><small v-if="!p.in_group" class="muted"> · {{ t("attendance.notInGroup") }}</small> <span v-if="p.told" class="state open">{{ t("coachApp.told") }}</span></span>
           <span v-if="p.member_id !== null" class="marks">
             <button
               v-for="st in STATUSES"

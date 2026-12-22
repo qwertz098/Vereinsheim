@@ -49,6 +49,7 @@ const coachApi: PlanApi = {
       target_id: p.id ?? undefined, ...(p.linked ? {} : { start_time: p.start_time, end_time: p.end_time }),
     }),
   feedback: (p: Plan, input: FeedbackInput) => post<Plan>("training/feedback", { plan_id: p.id, ...input }),
+  share: (p: Plan, shared: boolean) => post<Plan>("training/plan/share", { plan_id: p.id, shared }),
   link: (p: Plan, close: boolean) => post<{ path: string; plan: Plan }>("training/feedback-link", { plan_id: p.id, close }),
 };
 
@@ -71,7 +72,7 @@ function openFree(): void {
   plan.value = {
     id: null, group_id: f.group_id, group_name: props.start.groups.find((g) => g.id === f.group_id)?.name ?? "", day: f.day, schedule_id: null, session_id: null,
     start_time: f.start_time, end_time: f.end_time, place: "", session_minutes: 0, cancelled: false, linked: false, note: "", coach_member_id: null, coach_name: "", leaders: [],
-    items: [], minutes: 0, reported: false, rating: null, feedback_note: "", feedback_worked: "", feedback_at: null, feedback_link: null, answers: null, cycles: [], slot_template_id: null,
+    items: [], minutes: 0, reported: false, rating: null, feedback_note: "", feedback_worked: "", feedback_at: null, feedback_link: null, answers: null, cycles: [], slot_template_id: null, shared: false,
   };
   free.value = null;
 }

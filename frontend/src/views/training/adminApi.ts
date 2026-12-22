@@ -20,6 +20,7 @@ export const adminPlanApi: PlanApi = {
       ...(p.linked ? {} : { start_time: p.start_time, end_time: p.end_time }),
     }),
   feedback: (p: Plan, input: FeedbackInput) => api.post<Plan>(`/training/plans/${p.id}/feedback`, input),
+  share: (p: Plan, shared: boolean) => api.put<Plan>(`/training/plans/${p.id}/shared`, { shared }),
   link: async (p: Plan, close: boolean) =>
     close ? { path: "", plan: await api.del<Plan>(`/training/plans/${p.id}/feedback-link`) } : api.post<{ path: string; plan: Plan }>(`/training/plans/${p.id}/feedback-link`, {}),
 };
