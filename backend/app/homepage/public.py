@@ -212,7 +212,7 @@ def contacts(s: Session, rows: list[HpEvent]) -> dict[int, PublicContact]:
             for e in rows if e.contact_member_id and (m := people.get(e.contact_member_id))}
 
 
-def _event_outs(s: Session, rows: list[HpEvent], idx: paths.Index | None = None) -> list[PublicEvent]:
+def event_outs(s: Session, rows: list[HpEvent], idx: paths.Index | None = None) -> list[PublicEvent]:
     if not rows:
         return []
     idx = idx or paths.Index(s)
@@ -264,7 +264,7 @@ def homepage_public_events(ctx: Context, p: EventsQuery) -> PublicEvents:
     start = p.start or today()
     end = min(p.end or start + timedelta(days=366), start + timedelta(days=731))
     did = _department_of(s, p.department) if p.department else None
-    return PublicEvents(items=_event_outs(s, _events(s, start.isoformat(), end.isoformat(), did)))
+    return PublicEvents(items=event_outs(s, _events(s, start.isoformat(), end.isoformat(), did)))
 
 
 class EventId(In):
@@ -388,7 +388,7 @@ def _post(s: Session, idx: paths.Index, post: HpPost) -> PublicPost:
     return PublicPost(**_cards(s, [post], idx)[0].model_dump(), short=f"/p/{post.code}",
                       page=_link(idx, page) if page else None, html=shown.html(post.body),
                       photos=[_photo(x) for x in gallery if x.id in shown.photos],
-                      event=_event_outs(s, [event], idx)[0] if event else None)
+                      event=event_outs(s, [event], idx)[0] if event else None)
 
 
 # --- pages -----------------------------------------------------------------------------------------------------------
@@ -412,7 +412,7 @@ def _page(s: Session, idx: paths.Index, page: HpPage) -> PublicPage:
     events: list[PublicEvent] = []
     if page.kind == "department" and page.department_id:
         start = today()
-        events = _event_outs(s, _events(s, start.isoformat(), (start + timedelta(days=366)).isoformat(),
+        events = event_outs(s, _events(s, start.isoformat(), (start + timedelta(days=366)).isoformat(),
                                         page.department_id, limit=5), idx)
     parent = idx.pages.get(page.parent_id) if page.parent_id else None
     children = tree([p for p in idx.pages.values() if p.parent_id == page.id and p.status == "published"])
@@ -452,7 +452,7 @@ def _home(s: Session, idx: paths.Index, home: HpPage | None) -> Home:
         page=_page(s, idx, home) if home else None,
         departments=[DepartmentCard(path=idx.path(x) or "", title=x.title, summary=x.summary,
                                     photo=shown.photo(x.photo_id)) for x in departments],
-        events=_event_outs(s, _events(s, start.isoformat(), (start + timedelta(days=366)).isoformat(), None,
+        events=event_outs(s, _events(s, start.isoformat(), (start + timedelta(days=366)).isoformat(), None,
                                       limit=6), idx),
         posts=_posts_page(s, idx, _page_posts(None), 6, 0).items)
 
@@ -482,7 +482,7 @@ def resolved(s: Session, path: str) -> Resolved:
     if found.kind == "post" and found.post is not None:
         return Resolved(kind="post", post=_post(s, idx, found.post))
     if found.kind == "event" and found.event is not None:
-        return Resolved(kind="event", event=_event_outs(s, [found.event], idx)[0],
+        return Resolved(kind="event", event=event_outs(s, [found.event], idx)[0],
                         page=_page(s, idx, found.page) if found.page else None)
     assert found.page is not None  # noqa: S101 - a page was found
     return Resolved(kind="page", page=_page(s, idx, found.page))

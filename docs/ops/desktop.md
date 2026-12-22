@@ -6,7 +6,7 @@ For a small club there is Vereinsheim as an ordinary program: an installer with 
 
 1. Run the installer (`Vereinsheim_…-setup.exe` for Windows 10 and 11). It needs no administrator rights. Windows 11 has all it needs; on an older Windows 10 the installer may fetch Microsoft's WebView2 from the internet once. The program is not signed: Windows may say “Windows protected your PC”; then choose *More info › Run anyway*. On a Mac with an Apple chip (M1 or newer, macOS 13 or newer) open the `.dmg` and drag Vereinsheim into *Applications*; the first start is refused, then choose *System Settings › Privacy & Security › Open Anyway*. Older Macs with an Intel chip are not supported. On Debian and Ubuntu install the `.deb` (Debian 13, Ubuntu 24.04 or newer).
 2. Open *Vereinsheim* from the start menu or *Applications*. The first start takes a little longer.
-3. Enter the club's name, colours and logo under *Settings › Club look*.
+3. Start the *First set-up* under *Procedures*: it leads through name and logo, modules, structure, members, fees and backups. Or enter everything one by one under *Settings*.
 
 About 140 MB (Windows) to 230 MB (Linux) on the disk and 400 to 600 MB of memory are needed. Closing the window ends the program. Before that it lets a running job finish and makes a backup if something changed, so it may take a moment.
 
@@ -35,7 +35,7 @@ The program opens without a password: whoever uses the computer under your accou
 
 ## What it does not have
 
-Whatever others would open from outside needs a server: the sign-up portal, the website, the club's own mail server, and the personal links for coaches, helpers, consents, cancellations and hall calendars. E-mails go out through the club's mailbox as usual (*Messages › Settings*). A mailing goes on only while the program is open and continues at the next start. The same is true of the daily work, such as counting direct debits as collected or reminders. Nothing else goes to the internet by itself.
+Whatever others would open from outside needs a server: the sign-up portal, the members' area, the website, the club's own mail server, and the personal links for coaches, helpers, consents, cancellations and hall calendars. The program shows none of it, nor settings for it. You enter attendance, results and helpers yourself, and the privacy notice can be printed. E-mails go out through the club's mailbox as usual (*Messages › Settings*). A mailing goes on only while the program is open and continues at the next start. The same is true of the daily work, such as counting direct debits as collected or reminders. Nothing else goes to the internet by itself.
 
 Do not put the data folder itself into OneDrive or a similar service; the database can break there. For that there is the shared folder.
 

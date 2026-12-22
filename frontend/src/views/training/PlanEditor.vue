@@ -138,6 +138,15 @@ async function toggleLink(close: boolean): Promise<void> {
   fill(got.plan, { plan: true, feedback: true, sent: got.plan.items.map((i) => i.id) });
   emit("changed", got.plan);
 }
+async function share(box: HTMLInputElement): Promise<void> {
+  const got = await run(() => props.api.share(current.value, box.checked));
+  if (!got) {
+    box.checked = current.value.shared; // refused: the box says what holds
+    return;
+  }
+  fill(got, { plan: true, feedback: true, sent: got.items.map((i) => i.id) });
+  emit("changed", got);
+}
 async function show(id: number): Promise<void> {
   shown.value = (await run(() => props.api.exercise(id))) ?? null;
 }
@@ -189,6 +198,12 @@ async function show(id: number): Promise<void> {
       <span v-if="saved && !dirty" class="muted">{{ t("common.saved") }}</span>
       <span v-else-if="dirty" class="muted">{{ t("common.unsaved") }}</span>
     </div>
+
+    <!-- its own switch, not part of the plan: notes and feedback stay with coaches and board either way -->
+    <label v-if="current.id && current.can_share" class="check">
+      <input type="checkbox" :checked="current.shared" :disabled="busy" @change="share($event.target as HTMLInputElement)" /> {{ t("training.share") }}
+    </label>
+    <p v-if="current.id && current.can_share" class="muted small">{{ t("training.shareHint") }}</p>
 
     <section v-if="current.id && past && !current.cancelled" class="card stack" @input="fbDirty = true">
       <h3>{{ t("training.feedbackTitle") }}</h3>

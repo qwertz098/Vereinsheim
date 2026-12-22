@@ -91,8 +91,9 @@ const changedEntries = computed(() => {
 });
 
 function allPresent(): void {
-  // whose membership rests is not expected: only marked by hand
-  for (const p of open.value?.people ?? []) if (p.member_id !== null && !p.resting && !marks.get(p.member_id)) marks.set(p.member_id, "present");
+  // whose membership rests is not expected and only marked by hand; who said ahead that they will not come is excused
+  for (const p of open.value?.people ?? [])
+    if (p.member_id !== null && !p.resting && !marks.get(p.member_id)) marks.set(p.member_id, p.told ? "excused" : "present");
 }
 
 async function send(item: QueuedSave): Promise<void> {
@@ -169,7 +170,7 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
         <div v-if="open.editable" class="actions"><button type="button" @click="allPresent">{{ t("coachApp.allPresent") }}</button></div>
         <ul class="people">
           <li v-for="p in open.people" :key="p.member_id ?? p.name">
-            <span class="who">{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small> <span v-if="p.resting" class="pill">{{ t("coachApp.resting") }}</span></span>
+            <span class="who">{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small> <span v-if="p.resting" class="pill">{{ t("coachApp.resting") }}</span> <span v-if="p.told" class="state open">{{ t("coachApp.told") }}</span></span>
             <span v-if="p.member_id !== null" class="marks" role="group" :aria-label="p.name">
               <button
                 v-for="st in STATUSES"
@@ -229,6 +230,7 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
             <template v-else-if="s.added_by_coach && !s.recorded">{{ t("coachApp.addedByCoach") }}</template>
             <template v-else-if="s.recorded">{{ t("coachApp.presentCount", [s.present, s.recorded]) }}</template>
             <template v-else-if="s.editable">{{ t("coachApp.open") }}</template>
+            <template v-if="s.told && !s.cancelled"> {{ t("coachApp.toldCount", s.told) }}</template>
           </span>
         </button>
       </template>
@@ -238,6 +240,14 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
 </template>
 
 <style scoped>
+h2,
+p,
+.session {
+  overflow-wrap: anywhere;
+}
+.session > * {
+  min-width: 0;
+}
 .part {
   font-size: 1rem;
   margin: 8px 0 0;

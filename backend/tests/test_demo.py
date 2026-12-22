@@ -718,3 +718,27 @@ def test_the_demo_has_qualifications_with_an_expiring_licence_and_a_certificate_
     assert "due" in states and "valid" in states and "expired" in states
     proofs = [p["proof"]["state"] for p in people if p["proof"]]
     assert "due" in proofs and "valid" in proofs and "missing" in proofs
+
+
+def test_the_demo_opens_the_members_area_as_one_of_its_parents(demo_env):
+    c = make_client(headers={"X-Vereinsheim": "1", "X-Vereinsheim-Site": "public"})
+    assert c.get("/api/v1/public/my/options").json() == {"login": False, "mail": False, "demo": True}
+    assert c.post("/api/v1/public/my/demo", json={}).status_code == 200
+    start = c.get("/api/v1/public/my/start").json()
+    assert start["people"][0]["me"] and len(start["people"]) > 1 and not start["can_login"]
+    r = c.put("/api/v1/public/my/access", json={"login": "x", "new_password": "long enough pass"})
+    assert r.status_code == 409 and r.json()["code"] == "ma_login_off"
+
+
+def test_the_demo_parent_has_trainings_results_and_the_sports_badge(demo_env):
+    """The members' area of the demo shows every page with something on it."""
+    c = _client()
+    c.headers["X-Vereinsheim-Site"] = "public"
+    assert c.post("/api/v1/public/my/demo").status_code == 200
+    parts = c.get("/api/v1/public/my/start").json()["parts"]
+    assert {"attendance", "competitions", "badges"} <= set(parts)
+    child = parts["badges"][0]
+    training = c.get(f"/api/v1/public/my/attendance/{child}").json()
+    assert any(x["absent"] for x in training["coming"])
+    assert any(x["plan_id"] for x in [*training["coming"], *training["past"]])
+    assert len(c.get(f"/api/v1/public/my/competitions/{child}").json()["results"]) >= 2

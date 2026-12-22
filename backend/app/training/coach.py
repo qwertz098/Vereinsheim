@@ -160,6 +160,23 @@ def coach_training_plan_copy(ctx: Context, p: CoachCopyIn) -> core.PlanOut:
     return core.plan_out(s, plan, lang=ctx.lang)
 
 
+class CoachShareIn(CoachIn):
+    plan_id: int
+    shared: bool
+
+
+@command("coach_training_plan_share", "Open a plan of the own groups for the participants in the members' area (its "
+         "parts and exercises, never notes or feedback), or close it again.", input=CoachShareIn, output=core.PlanOut,
+         method="POST", path="/public/coach/training/plan/share", access="link", tag=TAG)
+def coach_training_plan_share(ctx: Context, p: CoachShareIn) -> core.PlanOut:
+    s = ctx.session
+    coach, cfg = _coach(ctx, p)
+    plan = _own_plan(s, coach, cfg, p.plan_id)
+    plan.shared = p.shared
+    ctx.audit_target = str(plan.id)
+    return core.plan_out(s, plan, lang=ctx.lang)
+
+
 class CoachFeedbackIn(CoachIn, core.FeedbackIn):
     plan_id: int
 

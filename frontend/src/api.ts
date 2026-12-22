@@ -24,6 +24,29 @@ export function whenSignedOut(handler: () => void): void {
   signedOutHandlers.push(handler);
 }
 
+/** Called after every change the server accepted, with its path (a guided procedure looks again at how far its steps
+ * are). Returns how to stop. */
+const changeHandlers = new Set<(path: string) => void>();
+export function whenChanged(handler: (path: string) => void): () => void {
+  changeHandlers.add(handler);
+  return () => void changeHandlers.delete(handler);
+}
+
+/** A background job changed something: the same as after a change the page asked for itself. */
+export function tellChanged(path: string): void {
+  changeHandlers.forEach((h) => h(path));
+}
+
+/** The same for the members' area, whose sign-in is another one (/public/my, views/my/MyApp.vue). */
+const memberSignedOutHandlers: (() => void)[] = [];
+export function whenMemberSignedOut(handler: () => void): void {
+  memberSignedOutHandlers.push(handler);
+}
+function signedOut(path: string): void {
+  if (path.startsWith("/auth/")) return;
+  (path.startsWith("/public/") ? memberSignedOutHandlers : signedOutHandlers).forEach((h) => h());
+}
+
 /** Called with the demo's last reset (header X-Vereinsheim-Demo-Reset) on every answer of a demo server. */
 const demoStampHandlers: ((stamp: string) => void)[] = [];
 export function whenDemoStamp(handler: (stamp: string) => void): void {
@@ -64,9 +87,10 @@ export async function call<T>(method: string, path: string, body?: unknown, quer
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     const err = (data ?? {}) as { code?: string; detail?: string; args?: string[]; fields?: string[]; paths?: string[] };
-    if (response.status === 401 && !path.startsWith("/auth/")) signedOutHandlers.forEach((h) => h());
+    if (response.status === 401) signedOut(path);
     throw new ApiError(response.status, err.code ?? "internal", err.detail ?? "", err.args ?? [], err.fields ?? [], err.paths ?? []);
   }
+  if (method !== "GET") tellChanged(path);
   return data as T;
 }
 
@@ -99,7 +123,7 @@ export async function fetchFile(path: string, query?: Query): Promise<FetchedFil
   }
   if (!response.ok) {
     const err = ((await response.json().catch(() => null)) ?? {}) as { code?: string; detail?: string; args?: string[] };
-    if (response.status === 401) signedOutHandlers.forEach((h) => h());
+    if (response.status === 401) signedOut(path);
     throw new ApiError(response.status, err.code ?? "internal", err.detail ?? "", err.args ?? []);
   }
   const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(response.headers.get("Content-Disposition") ?? "")?.[1];

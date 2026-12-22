@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The coach's personal link (/coach#<token>): one page for the phone with the attendance lists of the groups the
-// coach leads today, their address book, messages to them, statistics, their competitions, the shifts they lead,
+// coach leads today, their address book, messages to them, statistics, their competitions, the Sports Badge, the shifts they lead,
 // the halls, and the website part. Installable as an app
 // (manifest and service worker: backend/app/pwa.py, public/coach-sw.js); the link stays on this device
 // (coachLink.ts: stored only once the server took it, replaced only when the coach says so, removed only by
@@ -17,6 +17,7 @@ import { addressToken, forgetCoach, openCoach, registerCoachWorker, storedToken,
 import { loadQueue } from "../../coachQueue";
 import { formatDay } from "../../dates";
 import CoachAttendance from "./CoachAttendance.vue";
+import CoachBadges from "./CoachBadges.vue";
 import CoachBook from "./CoachBook.vue";
 import CoachCompetitions from "./CoachCompetitions.vue";
 import CoachHalls from "./CoachHalls.vue";
@@ -29,7 +30,7 @@ import CoachWebsite from "./CoachWebsite.vue";
 import CoachWorkhours from "./CoachWorkhours.vue";
 import type { CoachStart } from "./types";
 
-type Tab = "attendance" | "training" | "book" | "messages" | "stats" | "payments" | "competitions" | "workhours" | "facilities" | "qualifications" | "website";
+type Tab = "attendance" | "training" | "book" | "messages" | "stats" | "payments" | "competitions" | "workhours" | "facilities" | "qualifications" | "badges" | "website";
 type State = "loading" | "ready" | "pin" | "ask" | "none" | "newInvalid" | "unavailable" | "failed";
 const { t, locale } = useI18n();
 const auth = ref<Auth>({ token: "", pin: "" });
@@ -56,6 +57,7 @@ const tabs = computed<Tab[]>(() => {
   if (s.attendance) out.push("stats");
   if (s.payments) out.push("payments");
   if (s.competitions) out.push("competitions");
+  if (s.badges) out.push("badges");
   if (s.workhours) out.push("workhours");
   if (s.facilities) out.push("facilities");
   if (s.qualifications) out.push("qualifications");
@@ -236,6 +238,7 @@ onBeforeUnmount(() => {
       <CoachStats v-else-if="tab === 'stats'" :key="`s${start.today}`" :auth="auth" :start="start" />
       <CoachPayments v-else-if="tab === 'payments'" :key="`p${start.today}`" :auth="auth" :start="start" />
       <CoachCompetitions v-else-if="tab === 'competitions'" :key="`c${start.today}`" :auth="auth" :start="start" />
+      <CoachBadges v-else-if="tab === 'badges'" :key="`g${start.today}`" :auth="auth" :start="start" />
       <CoachWorkhours v-else-if="tab === 'workhours'" :key="`w${start.today}`" :auth="auth" />
       <CoachHalls v-else-if="tab === 'facilities'" :key="`f${start.today}`" :auth="auth" :start="start" />
       <CoachQualifications v-else-if="tab === 'qualifications'" :key="`q${start.today}`" :auth="auth" />

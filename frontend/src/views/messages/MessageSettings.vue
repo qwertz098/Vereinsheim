@@ -171,7 +171,7 @@ const sendTest = (channel: "email" | "whatsapp") =>
 
   </form>
   <ErrorNote v-else :error="error" />
-  <form v-if="form && loaded" class="stack test" @submit.prevent>
+  <form v-if="form && loaded" class="stack test" data-not-saved @submit.prevent>
     <section class="card stack">
       <h2>{{ t("messages.settings.test") }}</h2>
       <label class="field"><span>{{ t("messages.settings.testTo") }}</span><input v-model="testTo" autocomplete="off" @keydown.enter.prevent /></label>

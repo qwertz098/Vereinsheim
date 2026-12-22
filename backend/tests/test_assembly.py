@@ -618,6 +618,17 @@ def test_terms_past_their_end_last_until_a_successor_unless_the_office_says_othe
     assert "Ann Adult" in [t["name"] for t in ok(a.get(f"{API}/assembly/bodies"))["expiring"]]
 
 
+def test_a_term_ending_today_is_settled_and_neither_overdue_nor_ending_soon(club):
+    a = club.a
+    term = ok(a.post(f"{API}/assembly/terms", json={"office_id": club.chair["id"], "member_id": club.ann,
+                                                      "start_on": "2020-01-01"}))  # ended 2021-12-31 on paper
+    ok(a.post(f"{API}/assembly/terms/{term['id']}/end", json={"ended_on": iso(today()), "reason": "resigned"}))
+    bodies = ok(a.get(f"{API}/assembly/bodies"))
+    assert bodies["expiring"] == []
+    holders = [t for b in bodies["items"] for o in b["offices"] for t in o["holders"] if t["name"] == "Ann Adult"]
+    assert [t["state"] for t in holders] == ["current"]
+
+
 def test_secretary_conducts_the_meeting_but_does_not_invite_or_apply(club):
     a = club.a
     ok(a.post(f"{API}/admin-users", json={"login": "sf", "password": "long enough pass", "roles": ["secretary"]}))

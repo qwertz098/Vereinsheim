@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from .. import archive, backup, backupgit, consents, feeruns, filestore, mailserver, messages, modules, money
 from .. import settings as club_settings
+from ..attendance import settings as att_settings
+from ..badges import core as badges
 from ..commands import address_form
 from ..competitions import settings as comp_settings
 from ..config import settings
@@ -42,6 +44,8 @@ class Facts(BaseModel):
     photos_consent: bool  # the website shows photos only with a chosen consent topic
     results_consent: bool  # competition results with names only with a chosen consent topic
     certificate_keep_months: int  # notes on police certificates go this long after the activity ended
+    absences: bool  # members say in the members' area that they will not come to a training
+    badge_coaches: bool  # coaches enter Sports Badge results through their link
     training_feedback: bool  # participants are asked for anonymous feedback on training sessions
 
 
@@ -83,6 +87,9 @@ def collect(s: Session) -> Facts:
         photos_consent=bool(on.get("homepage") and hp_topics.photos_topic(s)),
         results_consent=bool(on.get("competitions") and on.get("homepage") and comp_settings.results_topic(s)),
         certificate_keep_months=qual_core.load_settings(s).retention_months,
+        absences=on.get("memberarea", False) and att_settings.load(s).member_absence,
+        badge_coaches=not settings().local and on.get("badges", False)
+        and badges.load_settings(s).coach_entries,
         training_feedback=not settings().local and on.get("training", False)
         and training_settings.load(s).participant_feedback,
     )

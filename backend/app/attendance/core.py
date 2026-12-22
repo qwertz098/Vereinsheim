@@ -6,11 +6,12 @@ attendance is entered, the session is cancelled or changed. A session added by h
 coach's phone carries the phone's `client_key`, so sending it again (the offline queue) adds it once.
 
 Who is on a session's list: the members of the group on that day (`group_current` and `member_current` of the day,
-not of today; participants whose membership rests that day are left out), coaches and helpers first, and anyone
-already entered (a member who left the group later stays on the lists of the days they were there). A deleted
-member's rows stay without a name.
+not of today), coaches and helpers first, and anyone already entered (a member who left the group later stays on the
+lists of the days they were there). Members whose membership rests that day are marked and stand last in their role.
+A deleted member's rows stay without a name.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Literal
@@ -26,7 +27,7 @@ from ..members import group_current, member_current, member_paused
 from ..models import Member, MemberGroup, SportGroup, utcnow
 from ..schemas import In, Out
 from . import plan
-from .models import AttBreak, AttEntry, AttSchedule, AttSession
+from .models import AttAbsence, AttBreak, AttEntry, AttSchedule, AttSession
 
 Time = Annotated[str, StringConstraints(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
 Place = Annotated[str, StringConstraints(max_length=200)]
@@ -172,6 +173,7 @@ class PersonRow(Out):
     status: str | None  # present | excused | absent | None (nothing entered)
     in_group: bool  # in the group on that day (False: entered earlier, no longer counted as member that day)
     resting: bool = False  # the membership rests that day: listed last, not expected, marked by hand if they come
+    told: bool = False  # said ahead in the members' area that they will not come
 
 
 def deleted_name(lang: str) -> str:
@@ -196,7 +198,25 @@ def roster(s: Session, group_id: int, day: str) -> dict[int, str]:
     return _roster(s, group_id, day)[0]
 
 
-def people(s: Session, group_id: int, day: str, rec: AttSession | None, lang: str) -> list[PersonRow]:
+SessionKey = tuple[int | None, int | None, str]  # weekly slot, or record of an added session; day
+
+
+def absences(s: Session, group_ids: list[int], first: str, last: str) -> dict[SessionKey, set[int]]:
+    """Who said ahead that they will not come: `session_key` -> member ids."""
+    out: dict[SessionKey, set[int]] = {}
+    for a in s.scalars(select(AttAbsence).where(AttAbsence.group_id.in_(group_ids), AttAbsence.day >= first,
+                                                AttAbsence.day <= last)):
+        out.setdefault((a.schedule_id, a.session_id, a.day), set()).add(a.member_id)
+    return out
+
+
+def session_key(x: SessionOut) -> SessionKey:
+    """What an absence is kept by: the weekly slot and day (also once the session has a record), else the record."""
+    return (x.schedule_id, None, x.day) if x.schedule_id is not None else (None, x.session_id, x.day)
+
+
+def people(s: Session, group_id: int, day: str, rec: AttSession | None, lang: str,
+           told: Collection[int] = ()) -> list[PersonRow]:
     members, resting = _roster(s, group_id, day)
     entries = list(s.scalars(select(AttEntry).where(AttEntry.session_id == rec.id))) if rec else []
     ids = set(members) | {e.member_id for e in entries if e.member_id is not None}
@@ -205,7 +225,7 @@ def people(s: Session, group_id: int, day: str, rec: AttSession | None, lang: st
     for mid, role in members.items():
         last, first = names[mid]
         rows[mid] = PersonRow(member_id=mid, name=f"{first} {last}", role=role, status=None, in_group=True,
-                              resting=mid in resting)
+                              resting=mid in resting, told=mid in told)
     unnamed: list[PersonRow] = []
     for e in entries:
         if e.member_id is None:
@@ -334,8 +354,9 @@ def detail(s: Session, group_id: int, rec: AttSession | None, out: SessionOut | 
         day = date.fromisoformat(rec.day)
         out = next(x for x in sessions(s, [group_id], day, day) if x.session_id == rec.id)
     assert out is not None  # noqa: S101 - callers give one of both
+    told = absences(s, [group_id], out.day, out.day).get(session_key(out), set())
     return SessionDetail(session=out, group_name=group_or_404(s, group_id).name,
-                         people=people(s, group_id, out.day, rec, lang))
+                         people=people(s, group_id, out.day, rec, lang, told))
 
 
 # --- deleting --------------------------------------------------------------------------------------------------------

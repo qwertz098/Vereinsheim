@@ -72,13 +72,18 @@ def load_commands() -> None:
     from .assembly import settings as _asm_settings  # noqa: F401
     from .attendance import admin as _att_admin  # noqa: F401
     from .attendance import coach as _att_coach  # noqa: F401
+    from .attendance import member as _att_member  # noqa: F401
     from .attendance import settings as _att_settings  # noqa: F401
+    from .badges import admin as _bdg_admin  # noqa: F401
+    from .badges import coach as _bdg_coach  # noqa: F401
+    from .badges import member as _bdg_member  # noqa: F401
     from .coachpay import coach as _cp_coach  # noqa: F401
     from .coachpay import rates as _cp_rates  # noqa: F401
     from .coachpay import runs as _cp_runs  # noqa: F401
     from .competitions import admin as _comp_admin  # noqa: F401
     from .competitions import coach as _comp_coach  # noqa: F401
     from .competitions import evaluations as _comp_evaluations  # noqa: F401
+    from .competitions import member as _comp_member  # noqa: F401
     from .competitions import public as _comp_public  # noqa: F401
     from .competitions import settings as _comp_settings  # noqa: F401
     from .donations import admin as _don_admin  # noqa: F401
@@ -89,12 +94,15 @@ def load_commands() -> None:
     from .facilities import inventory as _fac_inventory  # noqa: F401
     from .facilities import keys as _fac_keys  # noqa: F401
     from .facilities import public as _fac_public  # noqa: F401
+    from .guides import admin as _guides_admin  # noqa: F401
     from .homepage import admin as _hp_admin  # noqa: F401
     from .homepage import coach as _hp_coach  # noqa: F401
     from .homepage import design as _hp_design  # noqa: F401
     from .homepage import public as _hp_public  # noqa: F401
     from .homepage import topics as _hp_topics  # noqa: F401
     from .honours import admin as _ho_admin  # noqa: F401
+    from .memberarea import admin as _ma_admin  # noqa: F401
+    from .memberarea import pages as _ma_pages  # noqa: F401
     from .payments import admin as _pay_admin  # noqa: F401
     from .payments import imports as _pay_imports  # noqa: F401
     from .payments import papers as _pay_papers  # noqa: F401
@@ -108,6 +116,7 @@ def load_commands() -> None:
     from .shared import admin as _shared_admin  # noqa: F401
     from .training import admin as _tr_admin  # noqa: F401
     from .training import coach as _tr_coach  # noqa: F401
+    from .training import member as _tr_member  # noqa: F401
     from .training import public as _tr_public  # noqa: F401
     from .training import settings as _tr_settings  # noqa: F401
     from .training import stats as _tr_stats  # noqa: F401
@@ -203,6 +212,9 @@ def create_app() -> FastAPI:
     if cfg.local:
         app.include_router(api.local_router())
     app.include_router(api.command_router())
+    from .memberarea import signin
+
+    app.include_router(signin.router())  # the members' area: its routes set a cookie, like the sign-in above
 
     @app.get("/health", include_in_schema=False)
     def health() -> JSONResponse:

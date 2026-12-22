@@ -375,6 +375,7 @@ ACCESS = {
     "admin": "administrators and API tokens, only through the administration site",
     "public": "anyone (public site)",
     "link": "anyone with a personal link; the command checks the link's token",
+    "member": "members and parents signed in to the members' area (public site)",
 }
 
 

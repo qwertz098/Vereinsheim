@@ -54,4 +54,18 @@ CREATE TABLE att_entry (
     UNIQUE (session_id, member_id)
 );
 CREATE INDEX ix_att_entry_member ON att_entry(member_id);
+
+CREATE TABLE att_absence (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+    group_id INTEGER NOT NULL REFERENCES sport_group(id) ON DELETE CASCADE,
+    schedule_id INTEGER REFERENCES att_schedule(id) ON DELETE CASCADE,
+    session_id INTEGER REFERENCES att_session(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK ((schedule_id IS NULL) <> (session_id IS NULL)),
+    UNIQUE (member_id, schedule_id, day),
+    UNIQUE (member_id, session_id)
+);
+CREATE INDEX ix_att_absence_group_day ON att_absence(group_id, day);
 """

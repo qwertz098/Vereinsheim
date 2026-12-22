@@ -41,7 +41,9 @@ MARK = {"fees": ("**Beiträge und Zahlungen.**", "**Fees and payments.**"),
         "honours": ("**Jubiläen und Ehrungen.**", "**Anniversaries and honours.**"),
         "assembly": ("**Versammlungen und Gremien.**", "**Assemblies and bodies.**"),
         "facilities": ("**Hallen und Inventar.**", "**Halls and inventory.**"),
-        "qualifications": ("**Qualifikationen und Führungszeugnisse.**", "**Qualifications and police certificates.**")}
+        "qualifications": ("**Qualifikationen und Führungszeugnisse.**", "**Qualifications and police certificates.**"),
+        "memberarea": ("**Mitgliederbereich.**", "**Members' area.**"),
+        "badges": ("**Sportabzeichen.**", "**Sports Badge.**")}
 
 
 def ok(r, status=200):
@@ -55,7 +57,7 @@ def _facts(form="sie", **on: bool) -> facts.Facts:
                        mail_relay_host="relay.example.org", mail_lock_when_left=True, whatsapp="api", sepa=True,
                        backups=True, backups_nightly=True, backup_keep_daily=14, backup_keep_monthly=12,
                        backup_host="github.com", photos_consent=True, results_consent=True, training_feedback=True,
-                       certificate_keep_months=6)
+                       badge_coaches=True, absences=True, certificate_keep_months=6)
 
 
 def test_every_module_has_a_paragraph():
@@ -613,7 +615,8 @@ def test_15_a_number_is_never_given_twice(admin):
     assert ok(admin.post(f"{API}/privacy/versions", json={}))["item"]["version"] == 3
 
 
-def test_16_a_draft_too_long_is_reported(admin):
+def test_16_a_draft_too_long_is_reported(admin, monkeypatch):
+    monkeypatch.setattr(terms, "MAX_TEXT", 20000)
     ok(admin.patch(f"{API}/club/modules", json=dict.fromkeys(modules.MODULES, True)))
     ok(admin.patch(f"{API}/privacy/answers", json={
         **FULL, "extra": "x" * 5000, "federations": "*" * 1000, "other_recipients": "*" * 1000}))  # "*" becomes "\\*"
