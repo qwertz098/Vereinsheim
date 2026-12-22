@@ -224,7 +224,7 @@ async function show(id: number): Promise<void> {
         <button v-if="current.feedback_link?.open" type="button" :disabled="busy" @click="toggleLink(true)">{{ t("training.closeLink") }}</button>
       </div>
       <template v-if="current.answers && current.answers.count">
-        <p v-if="current.answers.shown">{{ t("training.answersAverage", [current.answers.count, current.answers.average ?? "–"]) }}</p>
+        <p v-if="current.answers.shown">{{ t("training.answersAverage", [current.answers.count, current.answers.average?.toLocaleString(locale) ?? "–"]) }}</p>
         <p v-else class="muted">{{ t("training.answersHidden", { n: current.answers.count, needed: current.answers.needed }, current.answers.count) }}</p>
         <ul v-if="current.answers.comments.length" class="comments">
           <li v-for="(c, n) in current.answers.comments" :key="n">{{ c }}</li>

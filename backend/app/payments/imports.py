@@ -36,7 +36,7 @@ from .. import archive, db, filestore, modules, money, qrpay, worker
 from .. import settings as club_settings
 from ..commands import CommandError, Context, FileResult, NotFound, command
 from ..config import settings as env
-from ..dates import today
+from ..dates import shown, today
 from ..db import fold
 from ..feeruns import MODULE, fee_settings
 from ..models import FeeItem, FeeRun, Job, Member, StoredFile, utcnow
@@ -107,6 +107,26 @@ class Matcher:
         for c in self.claims.values():
             if c.state == "expected":
                 self.expected[c.run.id] = self.expected.get(c.run.id, 0) + c.item.amount_cents
+        # and what the daily job has booked as collected on its own, per run
+        self.assumed: dict[int, int] = {run: int(total) for run, total in s.execute(
+            select(FeeItem.run_id, func.sum(Payment.amount_cents)).join(Payment, Payment.item_id == FeeItem.id)
+            .where(Payment.way == "sepa", Payment.actor == "system").group_by(FeeItem.run_id))}
+
+    def collected_before(self, e: camt.BankEntry) -> bool:
+        """The collection of a run whose debits are all booked already (assumed collected): the money must not be
+        booked a second time, neither as fees nor as a donation."""
+        if e.returned or not e.credit:
+            return False
+        named = (self.by_message.get(e.message_id) or self.by_message.get(e.message_id.rsplit("-", 1)[0])) \
+            if e.message_id else None
+        if named is None and e.batch <= 1 and e.end_to_end_id:
+            return False  # a single transfer, not a collection
+        for r in [named] if named is not None else list(self.runs.values()):
+            when = date.fromisoformat(r.collection_date or "")
+            if not self.expected.get(r.id) and self.assumed.get(r.id) == e.amount_minor and \
+                    (named is not None or when - timedelta(days=3) <= e.booked_on <= when + timedelta(days=21)):
+                return True
+        return False
 
     def item(self, run_id: int, item_id: int) -> core.ClaimState | None:
         c = self.claims.get(item_id)
@@ -298,6 +318,8 @@ def _read_statement(run_: worker.Run, import_id: int) -> Iterator[worker.Step]:
                 problem, item_id, run_id, how = elsewhere[e.ref], None, None, ""
             elif e.ref in seen:
                 problem = "twice"
+            elif item_id is None and matcher.collected_before(e):
+                problem, run_id, how, difference = "collected_before", None, "", 0
             seen.add(e.ref)
             kind = "return" if e.returned else "credit" if e.credit else "debit"
             if kind == "credit" and run_id is not None:
@@ -360,7 +382,7 @@ class EntryOut(Out):
     match_payer_id: int | None  # the suggested claim's payer (a split goes to claims of this payer only)
     difference_cents: int  # a run's collection: the amount less the debits still expected
     suggested: bool  # preselected for booking: a sure match without a problem
-    problem: str  # not_booked | currency | booked_before | twice | donation (booked as a donation)
+    problem: str  # not_booked | currency | booked_before | twice | collected_before | donation (booked as a donation)
     payment_id: int | None  # booked
 
 
@@ -368,13 +390,15 @@ class ImportDetail(ImportOut):
     rows: list[EntryOut]
 
 
-def _label(c: core.ClaimState | None, run: FeeRun | None) -> str:
+def _label(c: core.ClaimState | None, run: FeeRun | None, lang: str) -> str:
     if c is not None:
         r = c.run
-        period = r.period_start if r.kind == "extra" else f"{r.period_start} – {r.period_end}"
+        period = shown(r.period_start, lang)
+        if r.kind != "extra":
+            period = f"{period} – {shown(r.period_end, lang)}"
         return f"{c.item.payer_name} · {period}"
     if run is not None:
-        return f"{run.period_start} – {run.period_end} · {run.file_count}"
+        return f"{shown(run.period_start, lang)} – {shown(run.period_end, lang)} · {run.file_count}"
     return ""
 
 
@@ -403,7 +427,7 @@ def payment_import_get(ctx: Context, p: ById) -> ImportDetail:
             kind=e.kind, reason=e.reason, charges_cents=e.charges_cents, charges_high=high,
             counterparty=e.counterparty, remittance=e.remittance, reference=e.reference,
             end_to_end_id=e.end_to_end_id, match_item_id=e.match_item_id if c is not None else None,
-            match_run_id=e.match_run_id, match_how=e.match_how, match_label=_label(c, run),
+            match_run_id=e.match_run_id, match_how=e.match_how, match_label=_label(c, run, ctx.lang),
             match_open_cents=c.open_cents if c else None,
             match_payer_id=c.item.payer_member_id if c else None, difference_cents=e.difference_cents,
             suggested=bookable and e.payment_id is None and e.match_how in SURE and not high, problem=e.problem,

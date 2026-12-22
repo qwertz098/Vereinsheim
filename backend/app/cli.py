@@ -37,19 +37,25 @@ from .models import AdminUser, AuditLog
 
 def set_password(login: str) -> int:
     db.open_db(settings().db_path)
-    with db.session(write=True) as s:
-        user = s.scalar(select(AdminUser).where(AdminUser.login == login))
-        if user is None:
+    query = select(AdminUser).where(AdminUser.login == login)
+    with db.session() as s:
+        if s.scalar(query) is None:
             print(f"No administrator '{login}'.", file=sys.stderr)
             return 1
-        password = getpass.getpass("New password: ")
-        if password != getpass.getpass("Repeat: "):
-            print("The two entries differ; nothing changed.", file=sys.stderr)
-            return 1
-        try:
-            auth.check_new_password(password)
-        except CommandError as exc:
-            print(exc, file=sys.stderr)
+    # Ask outside a write transaction: while someone types, the running app must still be able to write.
+    password = getpass.getpass("New password: ")
+    if password != getpass.getpass("Repeat: "):
+        print("The two entries differ; nothing changed.", file=sys.stderr)
+        return 1
+    try:
+        auth.check_new_password(password)
+    except CommandError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    with db.session(write=True) as s:
+        user = s.scalar(query)
+        if user is None:  # deleted while the password was typed
+            print(f"No administrator '{login}'.", file=sys.stderr)
             return 1
         user.password_hash = auth.hash_password(password)
         user.disabled = False

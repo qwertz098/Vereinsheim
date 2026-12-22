@@ -493,3 +493,9 @@ def test_housekeeping_on_fresh_start(admin):
 ])
 def test_phone_table(raw, country, expected):
     assert phones.international(raw, country) == expected
+
+
+def test_footer_of_a_club_whose_name_ends_in_a_stop_has_one_stop():
+    for as_member, about in ((True, ""), (False, "Mia Muster")):
+        text = messages.footer("de", "TSV Muster e.V.", about, as_member)
+        assert "e.V." in text and "e.V.." not in text

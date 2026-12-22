@@ -55,6 +55,9 @@ const save = () =>
     <ErrorNote :error="error" />
     <MemberPicker v-if="!prefill && !honour" :label="t('honours.form.member')" @pick="pick" />
     <p v-if="form.member_id" class="wrap"><strong>{{ form.name }}</strong></p>
+    <p v-if="!active.length" class="note warn">
+      {{ t("honours.form.noTypes") }} <RouterLink :to="{ name: 'honours', params: { tab: 'types' } }">{{ t("honours.form.createTypes") }}</RouterLink>
+    </p>
     <div class="fields">
       <label class="field">
         <span>{{ t("honours.form.type") }}</span>
