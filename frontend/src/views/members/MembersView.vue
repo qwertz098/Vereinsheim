@@ -228,11 +228,9 @@ onMounted(() =>
 .mail {
   display: block;
 }
-@media (max-width: 999px) {
-  /* a very long name or address breaks instead of making the page wider */
-  table.list td:not(.num) {
-    overflow-wrap: anywhere;
-  }
+/* a very long name or address breaks instead of making the page wider */
+table.list td:not(.num) {
+  overflow-wrap: anywhere;
 }
 @media (max-width: 719px) {
   /* phone and mail are tapped here */
