@@ -16,13 +16,14 @@ Für die nächste Sitzung: Diese Datei zuerst lesen, dann `CLAUDE.md`, `docs/tes
 Lauf von `./ci.sh` auf dem Code-Stand `ce1ae24`: 966 Backend-, 66 Frontend- und 30 Browser-Tests grün. Die Korrekturen aus
 der Durchsicht des individuellen Touch hat Fable nicht noch einmal angesehen (so wie bei den anderen Modulen auch).
 
-Acht Zweige sind **gebaut, aber nicht von Fable geprüft** und stehen noch auf dem älteren Stand `c596d88` (vor dem
+Seitdem dazugekommen, jeweils von Fable geprüft und mit behobenen Befunden: SEPA-Änderungsangaben, Trainingsplan.
+Zusammengeführt wird im Zweig `int/v1`.
+
+Die übrigen Zweige sind **gebaut, aber nicht von Fable geprüft** oder in Arbeit; sie standen auf dem älteren Stand `c596d88` (vor dem
 individuellen Touch und den neuen Paketständen). Je Zweig gibt es einen Entwurfs-PR mit Einzelheiten.
 
 | Reihenfolge | Zweig | Inhalt | Zustand |
 |---|---|---|---|
-| 1 | `wip/sepaamend` | SEPA-Änderungsangaben bei geändertem Mandat | fertig; eigene Tests grün, kein ganzer `ci.sh`-Lauf |
-| 2 | `wip/trainingplan` | Trainingsplan mit Feedback und Statistik | fertig; 159 betroffene Tests grün, kein ganzer Lauf |
 | 3 | `wip/privacy` | Generator für die Datenschutzerklärung | fertig; Browser-Test nie gelaufen; hängt am individuellen Touch |
 | 4 | `wip/donations` | Spendenquittungen | fertig; ganzer Lauf bis auf einen Browser-Test grün |
 | 5 | `wip/workhours` | Arbeitsstunden und Ehrungen (zwei Module) | fertig; nach den letzten Korrekturen kein ganzer Lauf |
@@ -48,15 +49,6 @@ individuellen Touch, der in `claude/v1` schon enthalten ist).
 4. Ins Hauptzweig-Ende einreihen (`git merge --ff-only`), pushen. GitHub baut dann das Image `:v1`.
 
 ## Je Zweig: was fehlt
-
-**`wip/sepaamend`**: ganzer Lauf, sonst nichts bekannt. Offen für Kristian: (a) Mandate, die eine frühere Software schon
-eingezogen hat, bekommen keine Änderungsangaben, bis Vereinsheim sie einmal eingezogen hat; immer mitsenden? (b) mehrere
-Änderungen in einer Lastschrift; (c) neue IBAN bei derselben Bank: alte IBAN nennen oder immer SMNDA; (d) Auswahl
-„gleiches oder neues Mandat“ auch in der API erzwingen?
-
-**`wip/trainingplan`**: `/admin/training` in die Seitenliste des Browser-Tests gegen seitliches Rollen; Sie-Form der
-Übungsleiter-Texte. Offen: Feedback-Link über Nachrichten verschicken? Übungsleiter dürfen Übungen vorschlagen? Reiter nur
-online in Ordnung? Statistik nach heutiger Kategorie der Übung? Altershinweis (ab 14 oder Eltern) nur als Hinweis?
 
 **`wip/privacy`**: `privacy/seam.py` hat eigene Kopien von `StoredDoc` und `StoredTerms`; nach dem Rebase löschen und aus
 `..terms` importieren. Jedes neue Modul braucht einen Absatz in `privacy/texts.py` (ein Test erzwingt es), also bei allen
@@ -89,6 +81,22 @@ tests/test_qualifications.py` (zwei unbekannte Fehler, am ehesten der Demo-Test)
 `qualifications` in `src/coachLink.test.ts`), `npm test`, `npm run build`, Browser-Tests, Seiten ansehen. Die Gültigkeit der
 A-Lizenz (2 Jahre) ist ungeprüft. Offen: Rolle „Kinderschutz“; Helfer mit Führungszeugnis oder Selbsterklärung; bei
 fehlendem Nachweis warnen (gebaut) oder sperren?
+
+## Fragen an Kristian aus den zusammengeführten Modulen
+
+Gebaut ist jeweils die vorsichtigste Lesart; Einzelheiten in `docs/decisions.md` („von Kristian zu bestätigen“, 21.12.2026).
+
+- **SEPA-Änderungsangaben:** (a) Mandate, die eine frühere Software schon eingezogen hat, bekommen keine Angaben, bis
+  Vereinsheim einmal eingezogen hat; immer mitsenden? (b) Mehrere Änderungen in einer Lastschrift? (c) Neue IBAN bei
+  derselben Bank: alte IBAN nennen (gebaut) oder immer SMNDA? (d) Auswahl „gleiches oder neues Mandat“ auch in der API
+  erzwingen? (e) Vorgaben 1–6 der Durchsicht (Unterschriftstag nach entferntem Mandat, Löschen der alten IBAN, Storno
+  älterer Läufe, eine Referenz je Mandat).
+- **Trainingsplan:** (a) Feedback-Link über *Nachrichten* verschicken? (b) Übungsleiter dürfen Übungen vorschlagen?
+  (c) Reiter nur online? (d) Statistik nach heutiger Kategorie der Übung? (e) Altershinweis (ab 14 oder Eltern) nur als
+  Hinweis? (f) Reiter der Anwesenheit heißt jetzt „Trainingszeiten“; (g) anonyme Antworten nicht im Prüfprotokoll;
+  (h) Statistik je Übungsleiter sehen Vorstand und Mitgliederverwaltung; (i) Freitexte bleiben ohne Frist, bis der Plan
+  gelöscht wird; (j) 100 Antworten je Link, Netz und Stunde; (k) Helfer dürfen dasselbe wie Übungsleiter; (l) die
+  Mitgliederverwaltung ändert auch die Einstellungen.
 
 ## Danach
 

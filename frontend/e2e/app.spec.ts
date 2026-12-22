@@ -997,7 +997,7 @@ test("amendment details show on the member and in the run, not in a cancelled on
 });
 
 /** Leaving a page with unsaved input asks in the browser's dialog, as on the member form; elsewhere one is a fault. */
-async function answer(page: Page, accept: boolean, leave: () => Promise<void>): Promise<void> {
+async function answerDialog(page: Page, accept: boolean, leave: () => Promise<void>): Promise<void> {
   page.removeAllListeners("dialog");
   const asked = page.waitForEvent("dialog").then((d) => (accept ? d.accept() : d.dismiss()));
   await Promise.all([asked, leave()]);
@@ -1050,11 +1050,11 @@ test("training plan: a new exercise, today's session planned from the library, f
   await admin.getByLabel("Free part (without exercise)").fill("Dehnen");
   await admin.getByRole("button", { name: "Add part" }).click();
   await expect(admin.getByRole("button", { name: "Move “Abschlusskreis” up" })).toBeEnabled();
-  await answer(admin, false, () => admin.getByRole("button", { name: "‹ Back to the week" }).click());
+  await answerDialog(admin, false, () => admin.getByRole("button", { name: "‹ Back to the week" }).click());
   await expect(admin.locator(".title-input")).toHaveCount(2);
-  await answer(admin, false, () => admin.getByRole("link", { name: "Templates" }).click());
+  await answerDialog(admin, false, () => admin.getByRole("link", { name: "Templates" }).click());
   await expect(admin.locator(".title-input")).toHaveCount(2);
-  await answer(admin, true, () => admin.getByRole("button", { name: "‹ Back to the week" }).click());
+  await answerDialog(admin, true, () => admin.getByRole("button", { name: "‹ Back to the week" }).click());
   await expect(admin.getByText(/2 parts · 20 min · reported, rating 4/)).toBeVisible();
   await admin.goto("/admin/training/statistics");
   await expect(admin.getByRole("cell", { name: "balance" })).toBeVisible();
@@ -1115,7 +1115,7 @@ test("training with long names at 390 px: the administration, the coach's phone 
   expect(shared).toContain("/feedback#");
   // another part of the coach's page asks while a plan is not saved (review 9)
   await phone.getByLabel("Note on the plan").fill("Hütchen");
-  await answer(phone, false, () => phone.getByRole("button", { name: "Attendance", exact: true }).click());
+  await answerDialog(phone, false, () => phone.getByRole("button", { name: "Attendance", exact: true }).click());
   await expect(phone.getByLabel("Note on the plan")).toHaveValue("Hütchen");
   await expectNoOverflow(phone, "the coach's plan with feedback");
   // the participants' page: no name asked, one answer per device
