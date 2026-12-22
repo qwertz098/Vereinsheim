@@ -40,8 +40,8 @@ Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Ze
   Migration 1; bestehende Testdatenbanken müssen neu angelegt werden.
 - Doku-Werkzeug auf Zensical umstellen, sobald es stabil ist (Material endet am 5.5.2027).
 
-- Anbindung an Docs: Sie braucht in Docs den Zweig `claude/general-app-link` (Anbindung für beliebige Apps). Bis er in
-  Docs zusammengeführt ist, meldet *Einstellungen › Docs* „Dieses Docs ist zu alt“.
+- Anbindung an Docs: Sie braucht Docs ab dem 2026-12-22 (`main` mit der Anbindung für beliebige Apps). Ein älteres Docs
+  meldet *Einstellungen › Docs* als „zu alt“; dann Docs aktualisieren.
 
 ## Noch nie getestet
 
