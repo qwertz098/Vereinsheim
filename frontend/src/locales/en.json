@@ -220,6 +220,8 @@
         "auto_cancelled": "Cancellation confirmed: text",
         "auto_withdrawn_subject": "Withdrawal confirmed: subject",
         "auto_withdrawn": "Withdrawal confirmed: text",
+        "proof_mail_subject": "Confirmation of membership: subject",
+        "proof_mail": "Confirmation of membership: text",
         "auto_uncancelled_subject": "Cancellation taken back: subject",
         "auto_uncancelled": "Cancellation taken back: text"
       }
@@ -696,6 +698,11 @@
     "cancelLinkRevokeAsk": "Stop this link? It no longer works; a new one can be made.",
     "cancelMail": "Confirmation by e-mail to {0} ({1})",
     "cancelMailNobody": "No confirmation goes out by e-mail: there is no address (for minors, a guardian's).",
+    "proof": "Confirmation of membership",
+    "proofHint": "For example for a health insurer or an employer. The PDF has room for the signature, the e-mail is valid without one.",
+    "proofDownload": "Download as PDF",
+    "proofMail": "Send by e-mail to {0}",
+    "proofSent": "The confirmation is now on its way to {0} ({1}).",
     "statusPaused": "Resting",
     "pauses": "Resting membership",
     "pausesHint": "For example a year abroad or parental leave. The person stays a member; fees, votes and work hours follow their settings. Fees already collected do not change. Please do not record a reason, least of all one about health.",
@@ -5627,6 +5634,9 @@
     },
     "wrong": "Something is wrong or has changed? Please tell the club.",
     "wrongMail": "Something is wrong or has changed? Please write to",
+    "proof": "Confirmation of membership",
+    "proofHint": "For example for a health insurer or an employer. It is valid without a signature.",
+    "proofDownload": "Download as PDF",
     "contactAsk": "Who to ask",
     "attachment": "Attachment: {0}",
     "newPassword": "New password",
@@ -5731,6 +5741,7 @@
       "minAge": "Own access from the age of",
       "minAgeHint": "Younger members are seen by their parents only. Parents see their child's data until the child turns 18, also when the child has their own access.",
       "linkDays": "Personal links work for (days)",
+      "proof": "Members may download the confirmation of their membership themselves",
       "contactEmail": "E-mail address for corrections",
       "contactHint": "Shown beside the data, for members who find a mistake. Empty: only a note to tell the club."
     }

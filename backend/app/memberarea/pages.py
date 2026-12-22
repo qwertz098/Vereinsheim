@@ -12,7 +12,7 @@ from pydantic import Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from .. import demoguard, modules
+from .. import demoguard, membership_letter, modules
 from ..auth import MIN_PASSWORD, THROTTLE, check_new_password, check_password, hash_password, network
 from ..commands import CommandError, Context, FileResult, NotFound, command
 from ..dates import local, today
@@ -179,6 +179,7 @@ class Profile(Out):
     groups: list[MyGroup]
     contacts: list[MyContact]  # a parent sees the phone and address of their own entry only
     contact_email: str  # whom to tell when something is wrong ("" not set)
+    proof: bool  # the confirmation of the membership can be fetched here
 
 
 @command("my_profile", "What the club keeps about a person the signed-in one may see (themselves, or their child "
@@ -204,7 +205,19 @@ def my_profile(ctx: Context, p: PersonIn) -> Profile:
         groups=[MyGroup(name=n, role=role) for n, role in groups],
         contacts=[MyContact(kind=c.kind, name=c.name, relation=c.relation, phone=c.phone if c.id in own else "",
                             email=c.email if c.id in own else "") for c in m.contacts],
-        contact_email=access.load(s).contact_email)
+        contact_email=access.load(s).contact_email, proof=access.load(s).proof)
+
+
+@command("my_proof", "The confirmation of the membership as PDF, for oneself or one's child under 18, where the club "
+         "allows it. Written to the audit log.", input=PersonIn, output=None, method="GET",
+         path="/public/my/people/{member_id}/proof", access="member", tag=TAG, audit=True)
+def my_proof(ctx: Context, p: PersonIn) -> FileResult:
+    v = access.viewer(ctx)
+    m = v.person(p.member_id)
+    if not access.load(ctx.session).proof:
+        raise NotFound()
+    ctx.audit_target = str(m.id)
+    return membership_letter.result(ctx.session, m, ctx.lang, sign=False)
 
 
 # --- the club's dates, also those for members only -------------------------------------------------------------------

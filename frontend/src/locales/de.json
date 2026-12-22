@@ -220,6 +220,8 @@
         "auto_cancelled": "Kündigungsbestätigung: Text",
         "auto_withdrawn_subject": "Rücktrittsbestätigung: Betreff",
         "auto_withdrawn": "Rücktrittsbestätigung: Text",
+        "proof_mail_subject": "Mitgliedschaftsbestätigung: Betreff",
+        "proof_mail": "Mitgliedschaftsbestätigung: Text",
         "auto_uncancelled_subject": "Kündigung zurückgenommen: Betreff",
         "auto_uncancelled": "Kündigung zurückgenommen: Text"
       }
@@ -696,6 +698,11 @@
     "cancelLinkRevokeAsk": "Diesen Link sperren? Er funktioniert dann nicht mehr; ein neuer lässt sich erstellen.",
     "cancelMail": "Bestätigung per E-Mail an {0} ({1})",
     "cancelMailNobody": "Es geht keine Bestätigung per E-Mail hinaus: Es fehlt eine Adresse (bei Minderjährigen die einer erziehungsberechtigten Person).",
+    "proof": "Mitgliedschaftsbestätigung",
+    "proofHint": "Zum Beispiel für die Krankenkasse oder den Arbeitgeber. Die PDF hat Platz für die Unterschrift, die E-Mail gilt ohne.",
+    "proofDownload": "Als PDF herunterladen",
+    "proofMail": "Per E-Mail an {0} schicken",
+    "proofSent": "Die Bestätigung geht jetzt an {0} ({1}).",
     "statusPaused": "Ruhend",
     "pauses": "Ruhende Mitgliedschaft",
     "pausesHint": "Etwa für ein Auslandsjahr oder eine Elternzeit. Das Mitglied bleibt im Verein; was Beitrag, Stimmrecht und Arbeitsstunden angeht, steht in deren Einstellungen. Schon eingezogene Beiträge ändern sich nicht. Einen Grund bitte nicht notieren, schon gar keinen gesundheitlichen.",
@@ -5627,6 +5634,9 @@
     },
     "wrong": "Etwas stimmt nicht oder hat sich geändert? Bitte dem Verein Bescheid geben.",
     "wrongMail": "Etwas stimmt nicht oder hat sich geändert? Dann genügt eine E-Mail an",
+    "proof": "Mitgliedschaftsbestätigung",
+    "proofHint": "Zum Beispiel für die Krankenkasse oder den Arbeitgeber, gültig ohne Unterschrift.",
+    "proofDownload": "Als PDF herunterladen",
     "contactAsk": "Ansprechperson",
     "attachment": "Anhang: {0}",
     "newPassword": "Neues Passwort",
@@ -5731,6 +5741,7 @@
       "minAge": "Eigener Zugang ab (Jahre)",
       "minAgeHint": "Die Daten Jüngerer sehen nur die Eltern. Eltern sehen die Daten ihres Kindes, bis es 18 wird, auch wenn es einen eigenen Zugang hat.",
       "linkDays": "Persönliche Links gelten (Tage)",
+      "proof": "Mitglieder dürfen ihre Mitgliedschaftsbestätigung selbst herunterladen",
       "contactEmail": "E-Mail-Adresse für Änderungen",
       "contactHint": "Steht bei den Daten, wenn jemand einen Fehler findet. Leer: nur der Hinweis, dem Verein Bescheid zu geben."
     }

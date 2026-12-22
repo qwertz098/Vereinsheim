@@ -1503,7 +1503,7 @@ MEMBER_FACING_PREFIXES = ("doc_", "pr_", "prenotice", "receipt_", "qrb_", "cp_ma
                           "comp_coach_", "tr_", "wh_pdf_", "wh_why_", "asm_mail_", "asm_pdf_", "asm_minutes_",
                           "asm_post_", "asm_when_", "asm_item_", "asm_kind_", "asm_count_", "asm_majority_",
                           "asm_outcome_", "fac_mail_", "fac_lending_mail_", "fac_key_mail_", "fac_pdf_key_",
-                          "qual_mail_", "qual_letter_", "ma_mail_", "auto_")
+                          "qual_mail_", "qual_letter_", "ma_mail_", "auto_", "proof_")
 MEMBER_FACING_CODES = frozenset({
     "consent_required", "consent_required_member", "consent_outdated", "nothing_answered", "guardian_required",
     "link_invalid", "signature_required", "signer_required", "mandate_required", "payment_consent_required",

@@ -77,6 +77,9 @@ CATALOG: dict[str, OwnText] = {t.code: t for t in (
     OwnText("auto_uncancelled", "mail", ("club",)),
     OwnText("auto_withdrawn_subject", "mail", ("club",), one_line=True, limit=200),
     OwnText("auto_withdrawn", "mail", ("club", "received")),
+    # the confirmation of a membership, sent on request (membership_letter.py)
+    OwnText("proof_mail_subject", "mail", ("club",), one_line=True, limit=200),
+    OwnText("proof_mail", "mail", ("club",)),
     OwnText("mail_footer_member", "mail", ("club",), limit=500),
     OwnText("mail_footer_contact", "mail", ("about", "club"), limit=500),
     # the small line at the foot of every PDF
