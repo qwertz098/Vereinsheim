@@ -1,6 +1,5 @@
 {
   "common": {
-    "shownAs": "Angezeigt als: {0}",
     "language": "Sprache",
     "save": "Speichern",
     "saved": "Gespeichert.",
@@ -3153,7 +3152,7 @@
     "deleteDiscipline": "Disziplin löschen",
     "settingsTitle": "Wettkämpfe",
     "levelsLabel": "Ebenen (eine je Zeile)",
-    "listsHint": "Die mitgelieferten Einträge (league, tournament …) erscheinen in der Sprache der Lesenden; eigene Namen so, wie sie geschrieben sind.",
+    "listsHint": "Die mitgelieferten Einträge erscheinen in der Sprache der Lesenden; eigene Namen so, wie sie geschrieben sind.",
     "seasonStart": "Eine Saison beginnt im",
     "ageClasses": "Altersklassen",
     "ageBasis": "Alter gezählt als",
