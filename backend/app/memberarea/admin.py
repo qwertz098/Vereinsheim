@@ -119,21 +119,14 @@ def _sort_name(h: access.Holder) -> tuple[str, str]:
 def memberarea_access(ctx: Context, p: AccessQuery) -> AccessPage:
     access.require(ctx)
     s = ctx.session
-    known = access.Accounts.read(s)
-    rows = [_row(h, known.of(h)) for h in sorted(access.holders(s), key=_sort_name)]
+    club = access.Club(s)
+    rows = [_row(h, club.account(h)) for h in sorted(club.holders(), key=_sort_name)]
     words = fold(p.q).split()
     found = [r for r in rows if (p.state is None or r.state == p.state)
              and all(w in fold(" ".join([r.name, r.email, *r.children])) for w in words)]
     return AccessPage(total=len(found), items=found[p.offset:p.offset + p.limit],
                       counts={"none": 0, "invited": 0, "active": 0, "blocked": 0} | Counter(r.state for r in rows),
                       invitable=sum(r.state == "none" and bool(r.email) for r in rows))
-
-
-def _holder(s: Session, key: str) -> access.Holder:
-    for h in access.holders(s):
-        if h.key == key:
-            return h
-    raise CommandError("ma_not_possible", 409)
 
 
 # --- inviting and links ----------------------------------------------------------------------------------------------
@@ -159,18 +152,18 @@ def memberarea_invite(ctx: Context, p: InviteIn) -> Invited:
     s = ctx.session
     if not access.mail_ready(s):
         raise CommandError("ma_mail_off", 409)
-    known = access.Accounts.read(s)
+    club = access.Club(s)
     wanted = set(p.keys)
     chosen: list[tuple[access.Holder, MaAccount]] = []
     skipped = []
-    for h in access.holders(s):
-        account = known.of(h)
+    for h in club.holders():
+        account = club.account(h)
         if (account is not None) if p.everybody else (h.key not in wanted):
             continue
         if not h.email or (account is not None and account.disabled):
             skipped.append(h.name)
             continue
-        chosen.append((h, account or access.account_for(s, h, known)))
+        chosen.append((h, access.account_for(s, club, h)))
     if not chosen:
         raise CommandError("ma_nobody_to_invite", 409)
     return Invited(sent=mails.queue(ctx, mails.INVITE, chosen, ctx.lang), skipped=[] if p.everybody else skipped)
@@ -188,17 +181,19 @@ class LinkMade(Out):
 
 
 @command("memberarea_link", "Make a person's link to hand out (paper, WhatsApp); shown once. The links they had stop "
-         "working and devices signed in with them are signed out.", input=LinkIn, output=LinkMade, method="POST",
+         "working, every device is signed out and the password is gone.", input=LinkIn, output=LinkMade, method="POST",
          path="/memberarea/link", tag=TAG)
 def memberarea_link(ctx: Context, p: LinkIn) -> LinkMade:
     access.require(ctx)
     s = ctx.session
-    h = _holder(s, p.key)
-    account = access.account_for(s, h)
+    club, h = access.by_key(s, p.key)
+    if h is None:
+        raise CommandError("ma_not_possible", 409)
+    account = access.account_for(s, club, h)
     if account.disabled:
         raise CommandError("ma_blocked", 409)
     ctx.audit_target = str(account.id)
-    access.replace_links(s, account)
+    access.shut_out(s, account)
     once = not access.load(s).link
     link, path = access.make_link(s, account, once=once)
     return LinkMade(name=h.name, path=path, expires_at=link.expires_at, once=once)
@@ -218,7 +213,11 @@ def _account(s: Session, account_id: int) -> MaAccount:
          path="/memberarea/accounts/{id}/block", tag=TAG)
 def memberarea_block(ctx: Context, p: ById) -> Ok:
     access.require(ctx)
-    access.close(ctx.session, _account(ctx.session, p.id))
+    s = ctx.session
+    account = _account(s, p.id)
+    club = access.club_of(s, account)
+    h = club.holder(account)
+    access.close(s, (access.settle(s, club, h) if h else None) or account)
     return Ok()
 
 

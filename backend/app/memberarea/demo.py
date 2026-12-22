@@ -13,9 +13,10 @@ from .models import MaAccount
 def seed(ctx: Context, lang: str) -> None:
     s = ctx.session
     run(ctx, "club_modules_update", {"memberarea": True})
-    parents = [h for h in access.holders(s) if h.member is not None and h.me is not None and h.children]
+    club = access.Club(s)
+    parents = [h for h in club.holders() if h.member is not None and h.me is not None and h.children]
     if parents:
-        access.account_for(s, max(parents, key=lambda h: len(h.children)))
+        access.account_for(s, club, max(parents, key=lambda h: len(h.children)))
 
 
 def demo_account(s: Session) -> MaAccount | None:

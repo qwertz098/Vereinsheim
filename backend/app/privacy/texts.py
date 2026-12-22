@@ -21,7 +21,7 @@ from datetime import date
 
 from ..backup import MANUAL_DAYS
 from ..dates import shown
-from ..memberarea.access import SESSION_DAYS
+from ..memberarea.access import IDLE_DAYS, SESSION_DAYS
 from .answers import Answers
 from .authorities import AUTHORITIES
 from .facts import Facts
@@ -412,22 +412,28 @@ def _qualifications(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _memberarea(f: Facts, a: Answers, lang: str) -> str:
+    mail = _l(lang,
+              " E-Mails mit Links stehen ohne den Link im Verzeichnis der gesendeten Nachrichten.",
+              " E-mails with links stand in the log of sent messages without the link.") \
+        if f.modules.get("messages") else ""
     return _l(lang,
-              "**Mitgliederbereich.** Mitglieder ab einem vom Verein festgelegten Alter und die Eltern von Mitgliedern "
-              "unter 18 Jahren können sich im Internet anmelden: über einen persönlichen Link, einen Anmelde-Link per "
-              "E-Mail oder mit Anmeldename und Passwort, je nachdem, was der Verein anbietet. Zu sehen sind dort die "
-              "eigenen Daten (Name, Anschrift, Geburtstag, Kontakt, Mitgliedschaft, Abteilungen, Gruppen, "
-              "Kontaktpersonen) und die ihrer Kinder, aber keine Bankdaten. Eltern sehen die Daten ihres Kindes, bis "
-              "es 18 wird. Dafür speichern wir den Anmeldenamen, das Passwort nur als Prüfwert, aus dem es sich nicht "
-              "zurückrechnen lässt, angemeldete Geräte mit Art, Beginn und Ende der Anmeldung und den Zeitpunkt der "
-              "letzten Nutzung. Zweck ist die Information der Mitglieder (Art. 6 Abs. 1 lit. b DSGVO).",
-              "**Members' area.** Members from an age the club sets and the parents of members under 18 can sign in on "
-              "the internet: with a personal link, a sign-in link by e-mail or a sign-in name and password, whichever "
-              "the club offers. There they see their own data (name, address, birth date, contact, membership, "
-              "departments, groups, contact persons) and that of their children, but no bank data. Parents see their "
-              "child's data until the child turns 18. For this we store the sign-in name, the password only as a "
-              "check value from which it cannot be worked out, signed-in devices with the kind, start and end of the "
-              "sign-in, and the time of the last use. The purpose is informing the members (Art. 6(1)(b) GDPR).")
+              "**Mitgliederbereich.** Mitglieder ab einem festgelegten Alter und Eltern von Mitgliedern unter 18 "
+              "können sich im Internet anmelden (persönlicher Link, Anmelde-Link per E-Mail oder Passwort). Eltern "
+              "sind die eingetragenen Erziehungsberechtigten und wer für die Familie zahlt. Zu sehen sind die eigenen "
+              "Daten und die der Kinder, bis sie 18 werden: Name, Anschrift, Geburtstag, Kontakt, Mitgliedschaft, "
+              "Gruppen, Kontaktpersonen, keine Bankdaten; von anderen Kontaktpersonen des Kindes sehen Eltern nur "
+              "Name und Beziehung. Dafür speichern wir Name, E-Mail-Adresse, Anmeldename, das Passwort nur als "
+              "Prüfwert, angemeldete Geräte mit Art, Beginn und Ende, die letzte Nutzung und die Anmeldungen im "
+              "Änderungsprotokoll." + mail + " Fehlversuche zählt der Server je IP-Adresse 15 Minuten im "
+              "Arbeitsspeicher. Zweck ist die Information der Mitglieder (Art. 6 Abs. 1 lit. b DSGVO).",
+              "**Members' area.** Members from a set age and parents of members under 18 can sign in on the internet "
+              "(personal link, sign-in link by e-mail or password). Parents are the guardians entered and whoever "
+              "pays for the family. They see their own data and that of their children until these turn 18: name, "
+              "address, birth date, contact, membership, groups, contact persons, no bank data; of the child's other "
+              "contact persons parents see only name and relation. For this we store name, e-mail address, sign-in "
+              "name, the password only as a check value, signed-in devices with kind, start and end, the last use and "
+              "the sign-ins in the log of changes." + mail + " Failed attempts are counted per IP address for 15 "
+              "minutes in working memory. The purpose is informing the members (Art. 6(1)(b) GDPR).")
 
 
 ModuleText = Callable[[Facts, Answers, str], str]
@@ -738,9 +744,11 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
                       "deleted automatically."))
     if on.get("memberarea"):
         out.append(_l(lang,
-                      "Zugänge zum Mitgliederbereich: bis das Mitglied archiviert oder die Kontaktperson gelöscht "
-                      f"wird; Anmeldungen von Geräten enden nach spätestens {SESSION_DAYS} Tagen.",
-                      "Accounts of the members' area: until the member is archived or the contact person is deleted; "
+                      "Zugänge zum Mitgliederbereich: bis das Mitglied archiviert wird, sonst bis "
+                      f"{IDLE_DAYS} Tage, nachdem es dort nichts mehr zu sehen gibt (etwa weil die Kinder 18 sind); "
+                      f"Anmeldungen von Geräten enden nach spätestens {SESSION_DAYS} Tagen.",
+                      "Accounts of the members' area: until the member is archived, else until "
+                      f"{IDLE_DAYS} days after there is nothing to see any more (the children turned 18, say); "
                       f"sign-ins of devices end after {SESSION_DAYS} days at the latest."))
     if on.get("qualifications"):
         months = f.certificate_keep_months

@@ -3,7 +3,7 @@
 // (/my#once=<token>, asked first: mail programs open links to check them), a password or a link by e-mail; then the
 // start, one's data, the club's dates, pages of other modules (parts.ts) and the own access. The sign-in itself is an
 // HttpOnly cookie this page never sees. Made for the phone.
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
@@ -30,6 +30,7 @@ const start = ref<Start | null>(null);
 const options = ref<Options | null>(null);
 const problem = ref<unknown>(null); // why the sign-in shows: a link that no longer works, nothing to see
 let once = "";
+const stay = ref(false);
 
 const pages = Object.fromEntries(Object.entries(PARTS).map(([key, p]) => [key, defineAsyncComponent(p.page)]));
 const tabs = computed(() => ["start", "data", ...(start.value?.dates ? ["dates"] : []),
@@ -63,9 +64,9 @@ async function load(): Promise<void> {
   }
 }
 
-async function open(token: string): Promise<void> {
+async function open(token: string, keep = true): Promise<void> {
   try {
-    await api.post("/public/my/open", { token });
+    await api.post("/public/my/open", { token, stay: keep });
   } catch (err) {
     // no connection or a server just starting: the link is still good, "try again" uses it
     if (err instanceof ApiError && (err.status === 0 || err.status >= 500)) {
@@ -97,7 +98,7 @@ async function retry(): Promise<void> {
   pending = "";
   await (token ? open(token) : load());
 }
-const useOnce = () => run(() => open(once));
+const useOnce = () => run(() => open(once, stay.value));
 const signOut = () =>
   run(async () => {
     await api.post("/public/my/logout");
@@ -107,16 +108,32 @@ const signOut = () =>
 
 let here = true;
 whenMemberSignedOut(() => {
-  if (here && state.value === "in") void askSignIn(); // expired or blocked meanwhile
+  // expired, blocked or nothing to see meanwhile: asking again for the start tells which
+  if (!here || state.value !== "in") return;
+  state.value = "loading";
+  void load();
 });
 onBeforeUnmount(() => (here = false));
 onMounted(() => (window.location.hash ? arrive() : load()));
+// a new page: a screen reader reads its heading, and Tab goes on from there
+let seen = false;
+watch([state, tab], async () => {
+  if (state.value === "loading") return;
+  if (!seen) {
+    seen = true; // the first look at the page: the browser reads it from the top
+    return;
+  }
+  await nextTick();
+  const h1 = document.querySelector<HTMLElement>("main h1");
+  h1?.setAttribute("tabindex", "-1");
+  h1?.focus({ preventScroll: true });
+});
 watch(() => route.hash, (hash) => hash && void arrive()); // another link opened in the same tab
 </script>
 
 <template>
   <PublicFrame>
-    <p v-if="state === 'loading'" class="muted">…</p>
+    <p v-if="state === 'loading'" class="muted" role="status">…</p>
     <div v-else-if="state === 'off'" class="card"><p>{{ t("my.off") }}</p></div>
     <div v-else-if="state === 'failed'" class="card stack">
       <ErrorNote :error="problem" />
@@ -125,6 +142,7 @@ watch(() => route.hash, (hash) => hash && void arrive()); // another link opened
     <div v-else-if="state === 'once'" class="card stack">
       <h1>{{ t("my.onceTitle") }}</h1>
       <p>{{ t("my.onceText") }}</p>
+      <label class="check"><input v-model="stay" type="checkbox" /> {{ t("my.stay") }}</label>
       <div class="actions"><button class="primary" type="button" :disabled="busy" @click="useOnce">{{ t("my.signIn") }}</button></div>
     </div>
     <SignIn v-else-if="state === 'sign-in' && options" :options="options" :problem="problem" @done="load" />
@@ -139,3 +157,9 @@ watch(() => route.hash, (hash) => hash && void arrive()); // another link opened
     </template>
   </PublicFrame>
 </template>
+
+<style scoped>
+:deep(h1:focus) {
+  outline: none; /* focused by the page, not by the reader */
+}
+</style>

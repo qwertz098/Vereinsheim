@@ -53,4 +53,5 @@ export interface Access {
   via: "link" | "password" | "mail";
   link_until: string | null;
   others: number;
+  min_password: number;
 }

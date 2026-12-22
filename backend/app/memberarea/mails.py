@@ -2,7 +2,9 @@
 made when their e-mail goes out, so no token ever stands in the message log, in the database or in a queue."""
 
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import db, messages
@@ -28,13 +30,22 @@ def queue(ctx: Context, kind: str, people: list[tuple[access.Holder, MaAccount]]
     s.flush()
     for h, account in people:
         s.add(MessageRecipient(
-            message_id=msg.id, member_id=_member_id(h), contact_id=None if h.member else h.contact_ids[0],
+            message_id=msg.id, member_id=_member_id(h), contact_id=None if h.member else h.person[0].contact_id,
             name=h.name, channel="email", address=h.email, lang=h.language if h.language in LANGUAGES else lang,
             status="pending", people=access.recipient_people(h), as_member=h.member is not None,
             mail_ref=f"{kind}:{account.id}"))
     s.flush()
     messages.start_job(Context(session=s, actor=ctx.actor, via=ctx.via), msg)
     return len(people)
+
+
+def sent_today(s: Session, email: str) -> int:
+    """Sign-in links to this address in the last 24 hours, also those still waiting."""
+    since = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    return s.scalar(select(func.count()).select_from(MessageRecipient).join(
+        Message, Message.id == MessageRecipient.message_id).where(
+        MessageRecipient.mail_ref.like(f"{SIGN_IN}:%"), Message.created_at >= since,
+        func.lower(MessageRecipient.address) == email.strip().lower())) or 0
 
 
 def _member_id(h: access.Holder) -> int:
@@ -68,8 +79,8 @@ def invitation(s: Session, account_id: int, lang: str, name: str) -> Mail:
         holder = access.holder_of(s, s.get_one(MaAccount, account_id))
         own = holder is None or holder.me is not None
         children = ", ".join(c.first_name for c in holder.children) if holder else ""
-        intro = message("ma_mail_invite", lang, club) if own else \
-            message("ma_mail_invite_children", lang, club, children)
+        intro = message("ma_mail_invite_children", lang, club, children) if not own else \
+            message("ma_mail_invite_both", lang, club, children) if children else message("ma_mail_invite", lang, club)
         once = not access.load(s).link
         url, until = _made(account_id, once=once)
         return [intro, message("ma_mail_once" if once else "ma_mail_link", lang, url, until)]

@@ -48,7 +48,7 @@ const send = () =>
       <div class="actions"><button type="button" class="primary" :disabled="busy" @click="lookAround">{{ t("my.demo") }}</button></div>
     </div>
     <form v-if="options.login" class="card stack" @submit.prevent="signIn">
-      <label class="field"><span>{{ t("my.login") }}</span><input v-model="login" autocomplete="username" autocapitalize="none" required maxlength="200" /></label>
+      <label class="field"><span>{{ t("my.login") }}</span><input v-model="login" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required maxlength="200" /></label>
       <label class="field"><span>{{ t("my.password") }}</span><input v-model="password" type="password" autocomplete="current-password" required maxlength="200" /></label>
       <label class="check"><input v-model="stay" type="checkbox" /> {{ t("my.stay") }}</label>
       <ErrorNote :error="error" />

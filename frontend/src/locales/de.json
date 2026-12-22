@@ -4865,7 +4865,7 @@
     "demoText": "In der Demo sehen Sie sich als eines der erfundenen Mitglieder um.",
     "onceTitle": "Jetzt anmelden?",
     "onceText": "Dieser Link gilt einmal. Er meldet Sie auf diesem Gerät an.",
-    "hello": "Hallo {0}",
+    "hello": "Guten Tag {0}",
     "people": "Mitglieder",
     "me": "Sie selbst",
     "show": "Daten ansehen",
@@ -4901,7 +4901,7 @@
       "other": "Kontakt"
     },
     "wrong": "Etwas stimmt nicht oder hat sich geändert? Bitte dem Verein Bescheid geben.",
-    "wrongMail": "Etwas stimmt nicht oder hat sich geändert? Bitte schreiben an",
+    "wrongMail": "Etwas stimmt nicht oder hat sich geändert? Dann genügt eine E-Mail an",
     "contactAsk": "Ansprechperson",
     "attachment": "Anhang: {0}",
     "newPassword": "Neues Passwort",
@@ -4917,7 +4917,7 @@
     },
     "linkUntil": "Der Link gilt bis {0}.",
     "linkSecret": "Wer den Link hat, sieht alles hier. Ist er in fremde Hände geraten, lassen Sie sich vom Verein einen neuen geben.",
-    "others": "Auf {n} weiteren Gerät angemeldet | Auf {n} weiteren Geräten angemeldet",
+    "others": "Auf {n} weiterem Gerät angemeldet | Auf {n} weiteren Geräten angemeldet",
     "signOutOthers": "Andere abmelden",
     "signOut": "Abmelden"
   },
@@ -4926,7 +4926,7 @@
       "access": "Zugänge",
       "settings": "Einstellungen"
     },
-    "intro": "Wer sich unter {0} anmelden darf: Mitglieder ab {1} Jahren und Eltern für ihre Kinder unter 18. Eltern sind die Kontaktpersonen der Art „Erziehungsberechtigt“; wer mit gleichem Namen und gleicher E-Mail-Adresse bei mehreren Kindern steht, hat einen Zugang für alle.",
+    "intro": "Wer sich unter {0} anmelden darf: Mitglieder ab {1} Jahren und Eltern für ihre Kinder unter 18. Eltern sind die Kontaktpersonen der Art „Erziehungsberechtigt“ und das Mitglied, das für die Familie zahlt. Wer mit gleichem Namen und gleicher E-Mail-Adresse (oder in derselben Familie) bei mehreren Kindern steht, hat einen Zugang für alle.",
     "inviteAll": "Alle ohne Zugang einladen ({0})",
     "inviteAllAsk": "{0} Personen eine E-Mail mit ihrem eigenen Link schicken?",
     "inviteYes": "Senden",
@@ -4957,7 +4957,7 @@
     "invite": "Einladen",
     "inviteAgain": "Erneut einladen",
     "link": "Link erstellen",
-    "linkAsk": "Neuen Link für {0} erstellen? Bisherige Links funktionieren dann nicht mehr.",
+    "linkAsk": "Neuen Link für {0} erstellen? Bisherige Links funktionieren dann nicht mehr, alle Geräte werden abgemeldet, und ein gewähltes Passwort gilt nicht mehr.",
     "linkMade": "Link für {0}, nur jetzt sichtbar. Er gilt bis {1}. Bitte nur an diese Person geben.",
     "linkMadeOnce": "Link für {0} zum einmaligen Anmelden und Wählen eines Passworts, nur jetzt sichtbar. Er gilt bis {1}.",
     "block": "Sperren",
@@ -4972,7 +4972,7 @@
       "selfService": "Alle, deren E-Mail-Adresse der Verein hat, dürfen sich einen Anmelde-Link schicken lassen, auch ohne Einladung",
       "selfServiceHint": "Anmelde-Links per E-Mail gelten einmal und eine Stunde. Die Seite verrät nie, ob eine Adresse bekannt ist.",
       "minAge": "Eigener Zugang ab (Jahre)",
-      "minAgeHint": "Jüngere sehen nur die Eltern. Eltern sehen die Daten ihres Kindes, bis es 18 wird, auch wenn es einen eigenen Zugang hat.",
+      "minAgeHint": "Die Daten Jüngerer sehen nur die Eltern. Eltern sehen die Daten ihres Kindes, bis es 18 wird, auch wenn es einen eigenen Zugang hat.",
       "linkDays": "Persönliche Links gelten (Tage)",
       "contactEmail": "E-Mail-Adresse für Änderungen",
       "contactHint": "Steht bei den Daten, wenn jemand einen Fehler findet. Leer: nur der Hinweis, dem Verein Bescheid zu geben."

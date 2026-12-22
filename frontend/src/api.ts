@@ -24,7 +24,7 @@ export function whenSignedOut(handler: () => void): void {
   signedOutHandlers.push(handler);
 }
 
-/** The same for the members' area, whose sign-in is another one (/public/my, views/my/area.ts). */
+/** The same for the members' area, whose sign-in is another one (/public/my, views/my/MyApp.vue). */
 const memberSignedOutHandlers: (() => void)[] = [];
 export function whenMemberSignedOut(handler: () => void): void {
   memberSignedOutHandlers.push(handler);

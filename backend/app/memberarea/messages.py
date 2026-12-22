@@ -53,6 +53,12 @@ MESSAGES: dict[str, dict[str, str]] = {
         "de": "{0} hat einen Mitgliederbereich im Internet. Dort sehen Sie, was der Verein über {1} gespeichert hat.",
         "de@du": "{0} hat einen Mitgliederbereich im Internet. Dort siehst du, was der Verein über {1} gespeichert "
                  "hat."},
+    "ma_mail_invite_both": {
+        "en": "{0} has a members' area on the internet. There you see what the club keeps about you and about {1}.",
+        "de": "{0} hat einen Mitgliederbereich im Internet. Dort sehen Sie, was der Verein über Sie und über {1} "
+              "gespeichert hat.",
+        "de@du": "{0} hat einen Mitgliederbereich im Internet. Dort siehst du, was der Verein über dich und über {1} "
+                 "gespeichert hat."},
     "ma_mail_link": {
         "en": "Your personal link:\n{0}\n\nIt works until {1}, on every device. Please do not pass it on: whoever "
               "has it sees what you see.",

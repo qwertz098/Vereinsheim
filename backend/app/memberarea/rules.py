@@ -5,11 +5,13 @@
   to anybody else: nobody can tell whether they are a minor.
 - Who is a parent: a contact of the kind "guardian" of the child, or the grown-up member who pays for the family.
 - The same parent stands in the contacts of each of their children. Two such contacts are one person when their names
-  agree and also their e-mail address or the children's family; the name alone is not enough (two Anna Müllers), nor
-  is the address (parents who share one mailbox keep an account each).
+  agree and also their e-mail address, or the children's family unless two addresses speak against it; the name alone
+  is not enough (two Anna Müllers), nor is the address (parents who share one mailbox keep an account each).
+- A contact is a member only by name and e-mail address together: in one family father and son may share a name.
 """
 
-from collections.abc import Iterable
+import unicodedata
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import date
 
@@ -40,7 +42,9 @@ def minor(birth: str | None, day: date) -> bool:
 
 
 def grown_up(birth: str | None, day: date) -> bool:
-    return not minor(birth, day)
+    """Known to be: without a birth date nobody is taken for a parent."""
+    age = _age(birth, day)
+    return age is not None and age >= ADULT
 
 
 def old_enough(birth: str | None, day: date, min_age: int) -> bool:
@@ -56,32 +60,55 @@ def plain_name(name: str) -> str:
     return " ".join(fold(name).split())
 
 
-def _tied(email: str, family_id: int | None, other: Guardian) -> bool:
-    return bool(email and mailbox(email) == mailbox(other.email)) \
-        or (family_id is not None and family_id == other.family_id)
+def login_key(login: str) -> str:
+    """Sign-in names compare without case in every alphabet ("JÖRG" is "Jörg")."""
+    return unicodedata.normalize("NFKC", login.strip()).casefold()
 
 
-def people(contacts: Iterable[Guardian]) -> list[list[Guardian]]:
+Person = list[Guardian]
+
+
+def people(contacts: Iterable[Guardian]) -> list[Person]:
     """The contacts grouped by person, each group and the groups in the order of their first contact."""
-    out: list[list[Guardian]] = []
-    by_name: dict[str, list[list[Guardian]]] = {}
+    out: list[Person] = []
+    by_name: dict[str, Person] = {}
     for c in sorted(contacts, key=lambda x: x.contact_id):
-        known = by_name.setdefault(plain_name(c.name), [])
-        same = [g for g in known if any(_tied(c.email, c.family_id, x) for x in g)]
-        if not same:
-            group = [c]
-            known.append(group)
-            out.append(group)
-            continue
-        same[0].append(c)
-        for extra in same[1:]:  # this contact ties two groups together
-            same[0].extend(extra)
-            known.remove(extra)
-            out.remove(extra)
-        same[0].sort(key=lambda x: x.contact_id)
-    return out
+        by_name.setdefault(plain_name(c.name), []).append(c)
+    for same_name in by_name.values():
+        by_box: dict[str, Person] = {}
+        no_box: dict[tuple[str, int], Person] = {}
+        for c in same_name:
+            if mailbox(c.email):
+                by_box.setdefault(mailbox(c.email), []).append(c)
+        for c in same_name:
+            if mailbox(c.email):
+                continue
+            # without an address the family says who it is, if it knows one person of this name only
+            found = [p for p in by_box.values()
+                     if c.family_id is not None and any(x.family_id == c.family_id for x in p)]
+            if len(found) == 1:
+                found[0].append(c)
+            else:
+                key = ("family", c.family_id) if c.family_id is not None else ("contact", c.contact_id)
+                no_box.setdefault(key, []).append(c)
+        out += [sorted(p, key=lambda x: x.contact_id) for p in (*by_box.values(), *no_box.values())]
+    return sorted(out, key=lambda p: p[0].contact_id)
 
 
-def is_member(person: list[Guardian], name: str, email: str, family_id: int | None) -> bool:
-    """Whether the member with this name, address and family is the parent `person` stands for."""
-    return plain_name(person[0].name) == plain_name(name) and any(_tied(email, family_id, c) for c in person)
+def address(person: Person) -> str:
+    """The person's e-mail address, from the first contact that has one."""
+    return next((c.email.strip() for c in person if c.email.strip()), "")
+
+
+def is_member(person: Person, name: str, email: str) -> bool:
+    """Whether the member with this name and address is the parent `person` stands for."""
+    return bool(mailbox(email)) and mailbox(address(person)) == mailbox(email) \
+        and plain_name(person[0].name) == plain_name(name)
+
+
+def find(persons: Iterable[Person], name: str, email: str, children: Collection[int]) -> Person | None:
+    """The person an account was made for (all three as remembered then): by name and address, else by name and one of
+    the children (their address changed, or there was none)."""
+    named = [p for p in persons if plain_name(p[0].name) == name]
+    return next((p for p in named if email and mailbox(address(p)) == email), None) \
+        or next((p for p in named if any(c.child_id in children for c in p)), None)

@@ -46,7 +46,7 @@ test("a parent uses the personal link on the phone, chooses a password and signs
   await phone.reload(); // the address keeps who is shown
   await expect(phone.getByText("Parent or guardian")).toBeVisible();
   // a password
-  await phone.getByRole("link", { name: "Sign-in", exact: true }).click();
+  await phone.getByRole("link", { name: "Access", exact: true }).click();
   await phone.getByLabel("Sign-in name or e-mail address").fill(`mara${stamp}`);
   await phone.getByLabel("New password").fill("long enough pass");
   await phone.getByLabel("Repeat password").fill("long enough pas");
@@ -130,4 +130,33 @@ test("the administration makes, replaces and blocks an access, on the phone too"
     await expect(row.getByText("blocked")).toBeVisible();
     await expect(admin.locator("code.link")).toHaveCount(0);
   }
+});
+
+test("a sign-in that ended says why, and asking for a link by e-mail gives the same answer for every address", async ({ admin, api, browser }) => {
+  void admin;
+  await api("PATCH", "/club/modules", { memberarea: true });
+  const stamp = Date.now();
+  const kid = await api<{ id: number }>("POST", "/members", { first_name: "Kim", last_name: `Bald${stamp}`, birth_date: inDays(-9 * 365), joined_on: "2020-01-01",
+    contacts: [{ kind: "guardian", name: `Eva Bald${stamp}`, email: `eva${stamp}@example.org` }] });
+  const row = (await api<{ items: { key: string }[] }>("GET", `/memberarea/access?q=Eva+Bald${stamp}`)).items[0];
+  const link = await api<{ path: string }>("POST", "/memberarea/link", { key: row?.key });
+  const context = await browser.newContext({ viewport: PHONE });
+  const phone = await context.newPage();
+  const problems: string[] = [];
+  await watch(phone, problems);
+  // this server sends no e-mail: the page is told that it could
+  await phone.route("**/public/my/options", (r) => r.fulfill({ json: { login: true, mail: true, demo: false } }));
+  await phone.route("**/public/my/mail-link", (r) => r.fulfill({ json: { ok: true } }));
+  await phone.goto(link.path);
+  await expect(phone.getByRole("heading", { name: `Hello Eva Bald${stamp}` })).toBeVisible();
+  await api("PATCH", `/members/${kid.id}`, { birth_date: "1990-01-01" });
+  await phone.getByRole("link", { name: "My data" }).click();
+  await expect(phone.getByRole("alert")).toBeVisible(); // nothing to see any more, not just "sign in"
+  await expect(phone.getByRole("heading", { name: "Members' area" })).toBeFocused();
+  await expectNoOverflow(phone, "the sign-in with a link by e-mail");
+  await phone.getByLabel("E-mail address", { exact: true }).fill("somebody@example.org");
+  await phone.getByRole("button", { name: "Send link" }).click();
+  await expect(phone.getByText("If the club knows this address")).toBeVisible();
+  expect(problems).toEqual([]);
+  await context.close();
 });

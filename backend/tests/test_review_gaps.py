@@ -107,10 +107,10 @@ def test_fee_categories_can_be_changed(admin):
 def test_link_guesses_count_per_ipv6_64_and_the_table_is_bounded(monkeypatch):
     """Step 4: failed link guesses count per address, for IPv6 per /64 (one household's addresses); the table of
     addresses cannot grow without end."""
-    a = links._guess_key("2001:db8:1:2::10")
-    assert a == links._guess_key("2001:db8:1:2:ffff:1:2:3")
-    assert a != links._guess_key("2001:db8:1:3::10")
-    assert links._guess_key("192.0.2.1") != links._guess_key("192.0.2.2")
+    a = links.guess_key("2001:db8:1:2::10")
+    assert a == links.guess_key("2001:db8:1:2:ffff:1:2:3")
+    assert a != links.guess_key("2001:db8:1:3::10")
+    assert links.guess_key("192.0.2.1") != links.guess_key("192.0.2.2")
     t = Throttle()
     monkeypatch.setattr(Throttle, "MAX_KEYS", 50)
     for i in range(500):

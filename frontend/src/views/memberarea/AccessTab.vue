@@ -8,7 +8,7 @@ import { api } from "../../api";
 import CopyLink from "../../components/CopyLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction, useLatest } from "../../composables";
+import { useAction, useLatest, vReveal } from "../../composables";
 import { formatDay } from "../../dates";
 import { publicBase } from "../../theme";
 import { type AccessPage, type AccessRow, type AreaSettings, type LinkMade, STATES } from "./types";
@@ -122,7 +122,7 @@ const block = (row: AccessRow, on: boolean) =>
                 </div>
               </td>
             </tr>
-            <tr v-if="made?.key === r.key"><td colspan="5"><CopyLink :link="made.link" :intro="made.intro" /></td></tr>
+            <tr v-if="made?.key === r.key"><td colspan="5"><CopyLink v-reveal="made.link" :link="made.link" :intro="made.intro" /></td></tr>
           </template>
           <tr v-if="!page.items.length"><td colspan="5" class="muted">{{ t("common.noHits") }}</td></tr>
         </tbody>

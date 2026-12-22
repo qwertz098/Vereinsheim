@@ -145,7 +145,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Members' area:** module "memberarea" (off by default) in `backend/app/memberarea/` (tables `ma_*` in `schema.py`,
   appended to migration 1; pure rules in `rules.py`: ages, one parent behind several contacts; texts in `messages.py`;
   right "memberarea": board and membership). Members and guardians sign in at `/my` (`signin.py`: personal link, link
-  that works once, password; cookie `vh_member`, never the administration's). Commands of signed-in members have
+  that works once, password; cookie `__Host-vh_member`, never the administration's). Commands of signed-in members have
   `access="member"` under `/public/my/`, call `access.viewer(ctx)` first and take every member id through
   `viewer.person(id)`. A module adds its page with `@access.part("<module>")` on the server and an entry in
   `frontend/src/views/my/parts.ts` (page and a short block for the start; tab text `my.tabs.<module>`).

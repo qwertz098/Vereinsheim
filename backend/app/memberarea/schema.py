@@ -1,8 +1,10 @@
 """Tables of the members' area (part of migration 1 until the first release).
 
-- `ma_account`: who may sign in: a member, or a guardian (a contact of a child; one account per person, although the
-  person is a contact of each child of their own). What the account shows is worked out on every use (`access.py`),
-  never stored. `login` and `password_hash` only once the person chose a password.
+- `ma_account`: who may sign in: a member (`member_id`), or a guardian who is none. A guardian is a person, not a row
+  of a child's contacts: `name` and `email` (as `rules.py` compares them) and `children` (member ids, JSON) find them
+  again when contacts are written anew or a child leaves (`access.py`). What the account shows is worked out on every
+  use, never stored. `login` (`login_key`: compared without case) and `password_hash` only once the person chose a
+  password. `idle_since`: shows nothing any more since this day; removed some time later.
 - `ma_session`: a browser that is signed in (the cookie's SHA-256): through a personal link (`link_id`: ends with the
   link), a password, or a sign-in link by e-mail.
 
@@ -13,14 +15,18 @@ SQL = """
 CREATE TABLE ma_account (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     member_id INTEGER UNIQUE REFERENCES member(id) ON DELETE CASCADE,
-    contact_id INTEGER UNIQUE REFERENCES member_contact(id) ON DELETE CASCADE,
-    login TEXT UNIQUE COLLATE NOCASE,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL DEFAULT '',
+    children TEXT NOT NULL DEFAULT '[]',
+    login TEXT,
+    login_key TEXT UNIQUE,
     password_hash TEXT NOT NULL DEFAULT '',
     disabled INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     last_used_at TEXT,
-    CHECK ((member_id IS NULL) <> (contact_id IS NULL))
+    idle_since TEXT
 );
+CREATE INDEX ix_ma_account_name ON ma_account(name);
 
 CREATE TABLE ma_session (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

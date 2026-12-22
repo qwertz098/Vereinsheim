@@ -3,11 +3,17 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { download } from "../../api";
+import ErrorNote from "../../components/ErrorNote.vue";
+import { useAction } from "../../composables";
 import { dayParts } from "../../site/dates";
 import type { MyDate } from "./types";
 
 const props = defineProps<{ date: MyDate; short?: boolean }>();
 const { t, locale } = useI18n();
+const { error, busy, run } = useAction();
+// fetched, not a plain link: an ended sign-in must not be saved as the file
+const attachment = () => run(() => download(`/public/my/dates/${props.date.id}/attachment`));
 const when = computed(() => {
   const d = props.date;
   const first = dayParts(d.start_date, locale.value).full;
@@ -35,7 +41,8 @@ const when = computed(() => {
         </template>
         {{ date.contact_text }}
       </p>
-      <a v-if="date.attachment_name" :href="`/api/v1/public/my/dates/${date.id}/attachment`" download>{{ t("my.attachment", [date.attachment_name]) }}</a>
+      <div v-if="date.attachment_name" class="actions"><button type="button" :disabled="busy" @click="attachment">{{ t("my.attachment", [date.attachment_name]) }}</button></div>
+      <ErrorNote :error="error" />
     </template>
   </article>
 </template>

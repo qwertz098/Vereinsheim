@@ -1196,7 +1196,8 @@ Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden
 ### Wer was sieht
 
 - **Mitglieder** ab einem einstellbaren Alter (Vorgabe 14 Jahre) sehen ihre eigenen Daten.
-- **Eltern** sehen die Daten ihrer Kinder **unter 18**. Eltern sind die Kontaktpersonen der Art *Erziehungsberechtigt* auf der Mitgliedsseite des Kindes und das Mitglied, das für die Familie zahlt. Wer mit gleichem Namen und gleicher E-Mail-Adresse (oder in derselben Familie) bei mehreren Kindern steht, hat einen Zugang für alle; wer selbst Mitglied ist, hat einen Zugang für sich und die Kinder.
+- **Eltern** sehen die Daten ihrer Kinder **unter 18**. Eltern sind die Kontaktpersonen der Art *Erziehungsberechtigt* auf der Mitgliedsseite des Kindes und das Mitglied, das für die Familie zahlt. Wer mit gleichem Namen und gleicher E-Mail-Adresse (oder in derselben Familie) bei mehreren Kindern steht, hat einen Zugang für alle. Wer selbst Mitglied ist, hat einen Zugang für sich und die Kinder, wenn an beiden Stellen dieselbe E-Mail-Adresse steht; der Name allein zählt nicht, weil Vater und Sohn gleich heißen können.
+- Von anderen Kontaktpersonen des Kindes sehen Eltern nur Name und Beziehung, nicht Telefon und E-Mail: Eltern leben manchmal getrennt.
 - Ein Kind ohne Geburtstag wird Eltern nicht gezeigt: bitte den Geburtstag eintragen.
 - Das alles wird jedes Mal neu bestimmt: Am 18. Geburtstag des Kindes, wenn eine Kontaktperson entfernt wird oder wenn eine Mitgliedschaft endet, endet der Zugang von selbst.
 
@@ -1213,7 +1214,7 @@ Mit dem Modul *Mitgliederbereich* (Einstellungen › Module, anfangs aus) melden
 *Mitgliederbereich › Zugänge* zeigt alle, die sich anmelden dürfen, mit dem Stand ihres Zugangs.
 
 - *Alle ohne Zugang einladen* schickt jeder Person eine E-Mail mit ihrem eigenen Link; *Einladen* macht es für eine. Links, die jemand schon hat, gelten weiter.
-- *Link erstellen* zeigt einen Link einmal, zum Ausdrucken oder selbst Verschicken. Bisherige Links funktionieren dann nicht mehr, und damit angemeldete Geräte werden abgemeldet: Das ist der Weg, wenn ein Link in falsche Hände geraten ist.
+- *Link erstellen* zeigt einen Link einmal, zum Ausdrucken oder selbst Verschicken. Bisherige Links funktionieren dann nicht mehr, alle Geräte werden abgemeldet, und ein gewähltes Passwort gilt nicht mehr: Das ist der Weg, wenn ein Link in falsche Hände geraten ist.
 - *Sperren* meldet alle Geräte ab und beendet Link und Passwort; auch ein neuer Link lässt sich nicht anfordern. *Wieder erlauben* hebt das auf; die Person braucht dann einen neuen Link.
 
-Vorstand und die Rolle *Mitgliederverwaltung* verwalten den Bereich. Wer archiviert oder gelöscht wird, verliert den Zugang.
+Vorstand und die Rolle *Mitgliederverwaltung* verwalten den Bereich. Wer archiviert oder gelöscht wird, verliert den Zugang; ein Zugang, der seit 90 Tagen nichts mehr zeigt, wird entfernt. Nach fünf falschen Passwörtern von einem Anschluss wartet die Anmeldung bis zu 15 Minuten; der Link per E-Mail geht währenddessen weiter.

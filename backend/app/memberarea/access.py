@@ -13,11 +13,11 @@ think of it. An account only remembers who it belongs to, whether the board bloc
 
 import json
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
 from pydantic import BaseModel
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from .. import archive, links, messages, modules
@@ -26,6 +26,7 @@ from ..auth import new_token, token_hash
 from ..commands import CommandError, Context, NotFound
 from ..config import settings as app_settings
 from ..dates import today
+from ..db import fold
 from ..members import member_current
 from ..models import Family, Member, MemberContact, PersonalLink, utcnow
 from . import rules
@@ -40,6 +41,7 @@ ONCE_MARK = "once="  # before the token in the address: the page asks before it 
 MAIL_LINK_MINUTES = 60  # a sign-in link somebody asked for
 INVITE_DAYS = 14  # a link that works once, in an invitation or handed out by the board
 SESSION_DAYS = 90  # a device that stays signed in
+IDLE_DAYS = 90  # an account that shows nothing any more goes after so long
 SHORT_HOURS = 12  # "stay signed in" not ticked
 FRESH = timedelta(hours=1)  # so long after a sign-in link by e-mail a password is replaced without the old one
 TOUCH_EVERY = timedelta(hours=1)
@@ -74,23 +76,21 @@ def mail_ready(s: Session) -> bool:
 
 @dataclass
 class Holder:
-    """Somebody who may have an access: a member, or a guardian who is no member (`contact`)."""
+    """Somebody who may have an access: a member, or a guardian who is no member (`person`)."""
 
     member: Member | None
-    contact: MemberContact | None
-    contact_ids: list[int]  # every contact that is this person (guardians)
+    person: rules.Person  # every contact that is this person (guardians; also of a member)
+    receives: bool  # a guardian who gets the club's messages
     me: Member | None  # the own data, if it may be seen
     children: list[Member]
 
     @property
     def key(self) -> str:
-        return f"m{self.member.id}" if self.member else f"c{self.contact_ids[0]}"
+        return f"m{self.member.id}" if self.member else f"c{self.person[0].contact_id}"
 
     @property
     def name(self) -> str:
-        if self.member:
-            return f"{self.member.first_name} {self.member.last_name}"
-        return self.contact.name if self.contact else ""
+        return f"{self.member.first_name} {self.member.last_name}" if self.member else self.person[0].name
 
     @property
     def first_name(self) -> str:
@@ -98,7 +98,7 @@ class Holder:
 
     @property
     def email(self) -> str:
-        return (self.member.email if self.member else self.contact.email if self.contact else "").strip()
+        return self.member.email.strip() if self.member else rules.address(self.person)
 
     @property
     def language(self) -> str:
@@ -110,130 +110,194 @@ class Holder:
         return [*([self.me] if self.me else []), *self.children]
 
 
-def _guardians(s: Session) -> list[rules.Guardian]:
-    rows = s.execute(select(MemberContact.id, MemberContact.member_id, MemberContact.name, MemberContact.email,
-                            Member.family_id).join(Member, Member.id == MemberContact.member_id).where(
-        MemberContact.kind == "guardian", Member.archived_on.is_(None))).all()
-    return [rules.Guardian(*row) for row in rows]
+def _full_name(m: Member) -> str:
+    return f"{m.first_name} {m.last_name}"
 
 
-class _Club:
-    """Today's members and guardians as the rules need them; with `only`, read for one person alone."""
+class Club:
+    """Today's members and guardians as the rules need them, with the accounts. `names` (rules.plain_name) and
+    `members` (ids) read only what concerns these people; without them everybody. `without`: as if this member were
+    gone already."""
 
-    def __init__(self, s: Session, cfg: MemberAreaSettings, day: date, only: Member | None = None,
-                 name: str | None = None):
-        self.s, self.cfg, self.day = s, cfg, day
-        wanted = rules.plain_name(name) if name is not None else None
-        self.persons = rules.people(g for g in _guardians(s)
-                                    if wanted is None or rules.plain_name(g.name) == wanted)
-        query = select(Member).where(Member.archived_on.is_(None), member_current(day.isoformat()))
-        payers = select(Family.id, Family.payer_member_id).where(Family.payer_member_id.is_not(None))
-        if name is not None:
-            ids = {g.child_id for p in self.persons for g in p} | ({only.id} if only else set())
-            family = only.family_id if only else None
-            query = query.where(Member.id.in_(ids) | (Member.family_id == family) if family else Member.id.in_(ids))
-            payers = payers.where(Family.id == family)
+    def __init__(self, s: Session, *, names: set[str] | None = None, members: Iterable[int] = (),
+                 without: int | None = None):
+        self.s, self.cfg, self.day = s, load(s), today()
+        rows = s.execute(select(
+            MemberContact.id, MemberContact.member_id, MemberContact.name, MemberContact.email, Member.family_id,
+            MemberContact.receives_messages).join(Member, Member.id == MemberContact.member_id).where(
+            MemberContact.kind == "guardian", Member.archived_on.is_(None), Member.id != (without or 0))).all()
+        self.receives = {row[0]: row[5] for row in rows}
+        self.persons = rules.people(g for row in rows if (g := rules.Guardian(*row[:5])) is not None
+                                    and (names is None or rules.plain_name(g.name) in names))
+        query = select(Member).where(Member.archived_on.is_(None), member_current(self.day.isoformat()),
+                                     Member.id != (without or 0))
+        payers = select(Family.payer_member_id, Family.id).where(Family.payer_member_id.is_not(None))
+        accounts = select(MaAccount).order_by(MaAccount.id)
+        if names is not None:
+            ids = set(members)
+            boxes = {fold(rules.address(p)) for p in self.persons} - {""}
+            ids |= set(s.scalars(select(Member.id).where(func.vh_fold(Member.email).in_(boxes))))
+            payers = payers.where(Family.payer_member_id.in_(ids))
+            accounts = accounts.where(MaAccount.name.in_(names) | MaAccount.member_id.in_(ids))
+        self.pays: dict[int, int] = {mid: fid for mid, fid in s.execute(payers).all() if mid is not None}
+        if names is not None:
+            ids |= {g.child_id for p in self.persons for g in p}
+            query = query.where(Member.id.in_(ids) | Member.family_id.in_(self.pays.values()))
         self.members = {m.id: m for m in s.scalars(query.order_by(Member.first_name.collate("vh_fold"), Member.id))}
-        self.families: dict[int, list[Member]] = {}
+        self.place = {mid: i for i, mid in enumerate(self.members)}
+        self.families: dict[int, list[int]] = {}
         for m in self.members.values():
             if m.family_id is not None:
-                self.families.setdefault(m.family_id, []).append(m)
-        self.pays = {mid: fid for fid, mid in s.execute(payers).all()}
-        self.by_name: dict[str, list[list[rules.Guardian]]] = {}
+                self.families.setdefault(m.family_id, []).append(m.id)
+        # which member a guardian is, both ways
+        named: dict[tuple[str, str], rules.Person] = {
+            (rules.plain_name(p[0].name), rules.mailbox(rules.address(p))): p for p in self.persons if rules.address(p)}
+        self.person_of: dict[int, rules.Person] = {}
+        self.member_of: dict[int, Member] = {}  # by the person's first contact
+        for m in self.members.values():
+            p = named.get((rules.plain_name(_full_name(m)), rules.mailbox(m.email)))
+            if p and rules.grown_up(m.birth_date, self.day) and p[0].contact_id not in self.member_of:
+                self.person_of[m.id], self.member_of[p[0].contact_id] = p, m
+        self.by_name: dict[str, list[rules.Person]] = {}
         for p in self.persons:
             self.by_name.setdefault(rules.plain_name(p[0].name), []).append(p)
+        self.accounts: dict[str, list[MaAccount]] = {}  # by the holder's key
+        for a in s.scalars(accounts):
+            if h := self.holder(a):
+                self.accounts.setdefault(h.key, []).append(a)
 
     def _minors(self, ids: Iterable[int], but: int | None = None) -> list[Member]:
-        wanted = set(ids) - {but}
-        return [m for m in self.members.values() if m.id in wanted and rules.minor(m.birth_date, self.day)]
+        found = [m for i in set(ids) - {but} if (m := self.members.get(i)) and rules.minor(m.birth_date, self.day)]
+        return sorted(found, key=lambda m: self.place[m.id])
 
     def member(self, m: Member) -> Holder | None:
         """The member's access: their own data once old enough, and the children they are a parent of."""
         if m.id not in self.members:
             return None
-        ids: set[int] = set()
-        contact_ids: list[int] = []
-        if rules.grown_up(m.birth_date, self.day):
-            family = self.pays.get(m.id)
-            if family is not None and family == m.family_id:
-                ids |= {x.id for x in self.families.get(family, [])}
-            for person in self.by_name.get(rules.plain_name(f"{m.first_name} {m.last_name}"), []):
-                if rules.is_member(person, f"{m.first_name} {m.last_name}", m.email, m.family_id):
-                    ids |= {g.child_id for g in person}
-                    contact_ids += [g.contact_id for g in person]
+        person = self.person_of.get(m.id, [])
+        ids = {g.child_id for g in person}
+        family = self.pays.get(m.id)
+        # who pays is grown up, also when the club does not know the birth date
+        if family is not None and family == m.family_id and not rules.minor(m.birth_date, self.day):
+            ids |= set(self.families.get(family, []))
         me = m if rules.old_enough(m.birth_date, self.day, self.cfg.min_age) else None
-        holder = Holder(m, None, contact_ids, me, self._minors(ids, but=m.id))
+        holder = Holder(m, person, True, me, self._minors(ids, but=m.id))
         return holder if holder.people else None
 
-    def guardian(self, person: list[rules.Guardian]) -> Holder | None:
+    def guardian(self, person: rules.Person) -> Holder | None:
+        """A parent's access: the member's they are, else one for the children alone."""
+        if m := self.member_of.get(person[0].contact_id):
+            return self.member(m)
         children = self._minors(g.child_id for g in person)
-        contact = self.s.get(MemberContact, person[0].contact_id)
-        if not children or contact is None:
-            return None
-        return Holder(None, contact, [g.contact_id for g in person], None, children)
+        return Holder(None, person, any(self.receives[g.contact_id] for g in person), None, children) \
+            if children else None
+
+    def holder(self, account: MaAccount) -> Holder | None:
+        """Who the account belongs to with everything it shows today; None when that is nothing (any more)."""
+        m = self.members.get(account.member_id) if account.member_id is not None else None
+        if m is not None and (h := self.member(m)):
+            return h
+        person = rules.find(self.by_name.get(account.name, []), account.name, account.email,
+                            json.loads(account.children))
+        return self.guardian(person) if person else None
+
+    def holders(self) -> list[Holder]:
+        """Everybody who may have an access today: members first, then the guardians who are no members."""
+        out = [h for m in self.members.values() if (h := self.member(m)) is not None]
+        return out + [h for p in self.persons if p[0].contact_id not in self.member_of
+                      and (h := self.guardian(p)) is not None]
+
+    def account(self, h: Holder) -> MaAccount | None:
+        """The holder's account. Two of one person (a parent who became a member, contacts tied together later) count
+        as one: a blocked one keeps them out, else the member's, else the one with a password (`settle` joins them)."""
+        found = self.accounts.get(h.key, [])
+        return max(found, key=lambda a: (a.disabled, a.member_id is not None, bool(a.password_hash),
+                                         a.last_used_at or "", -a.id), default=None)
 
 
-def holders(s: Session) -> list[Holder]:
-    """Everybody who may have an access today: members first, then the guardians who are no members."""
-    club = _Club(s, load(s), today())
-    out = [h for m in club.members.values() if (h := club.member(m)) is not None]
-    known = {i for h in out for i in h.contact_ids}
-    s.scalars(select(MemberContact).where(MemberContact.kind == "guardian")).all()  # one query instead of one each
-    out += [h for p in club.persons if p[0].contact_id not in known and (h := club.guardian(p)) is not None]
-    return out
+def club_of(s: Session, account: MaAccount) -> Club:
+    """What concerns this account's person."""
+    m = s.get(Member, account.member_id) if account.member_id is not None else None
+    names = {account.name} | ({rules.plain_name(_full_name(m))} if m else set())
+    return Club(s, names=names, members=[m.id] if m else [])
 
 
 def holder_of(s: Session, account: MaAccount) -> Holder | None:
-    """Who the account belongs to with everything it shows today, or None when that is nothing (any more)."""
-    cfg, day = load(s), today()
-    if account.member_id is not None:
-        m = s.get(Member, account.member_id)
-        if m is None:
-            return None
-        return _Club(s, cfg, day, only=m, name=f"{m.first_name} {m.last_name}").member(m)
-    contact = s.get(MemberContact, account.contact_id) if account.contact_id is not None else None
-    if contact is None or contact.kind != "guardian":
-        return None
-    club = _Club(s, cfg, day, name=contact.name)
-    person = next((p for p in club.persons if any(g.contact_id == contact.id for g in p)), None)
-    return club.guardian(person) if person else None
+    """Who the account belongs to, or None: nothing to see any more, or the person is blocked by another account."""
+    club = club_of(s, account)
+    h = club.holder(account)
+    return None if h is None or any(a.disabled for a in club.accounts.get(h.key, [])) else h
+
+
+def at_mailbox(s: Session, email: str) -> tuple[Club, list[Holder]]:
+    """Everybody whose e-mail address this is (asked for by strangers: reads only what concerns them)."""
+    box = rules.mailbox(email)
+    members = s.scalars(select(Member).where(func.vh_fold(Member.email) == fold(box),
+                                             Member.archived_on.is_(None))).all()
+    contacts = s.scalars(select(MemberContact.name).where(MemberContact.kind == "guardian",
+                                                          func.vh_fold(MemberContact.email) == fold(box))).all()
+    names = {rules.plain_name(n) for n in contacts} | {rules.plain_name(_full_name(m)) for m in members}
+    club = Club(s, names=names, members=[m.id for m in members])
+    return club, [h for h in club.holders() if rules.mailbox(h.email) == box]
+
+
+def by_key(s: Session, key: str) -> tuple[Club, Holder | None]:
+    """The holder with this key (Holder.key), as the administration names them."""
+    number = int(key[1:])
+    if key[0] == "m":
+        m = s.get(Member, number)
+        club = Club(s, names={rules.plain_name(_full_name(m))} if m else set(), members=[number])
+        return club, club.member(m) if m else None
+    c = s.get(MemberContact, number)
+    club = Club(s, names={rules.plain_name(c.name)} if c else set())
+    person = next((p for p in club.persons if any(g.contact_id == number for g in p)), None)
+    return club, club.guardian(person) if person else None
 
 
 # --- accounts --------------------------------------------------------------------------------------------------------
 
-@dataclass
-class Accounts:
-    """Every account, by who it belongs to (read once for a list)."""
-
-    by_member: dict[int, MaAccount] = field(default_factory=dict)
-    by_contact: dict[int, MaAccount] = field(default_factory=dict)
-
-    @classmethod
-    def read(cls, s: Session) -> "Accounts":
-        out = cls()
-        for a in s.scalars(select(MaAccount).order_by(MaAccount.id)):
-            if a.member_id is not None:
-                out.by_member[a.member_id] = a
-            elif a.contact_id is not None:
-                out.by_contact[a.contact_id] = a
-        return out
-
-    def of(self, h: Holder) -> MaAccount | None:
-        if h.member is not None:
-            return self.by_member.get(h.member.id)
-        found = [a for i in h.contact_ids if (a := self.by_contact.get(i)) is not None]
-        # two accounts of one parent (their contacts were tied together later): a blocked one keeps them out
-        return next((a for a in found if a.disabled), found[0] if found else None)
+def remember(account: MaAccount, h: Holder) -> None:
+    """Keep what finds the person again (rules.find)."""
+    account.name, account.email = rules.plain_name(h.name), rules.mailbox(h.email)
+    account.children = json.dumps(sorted(c.id for c in h.children))
+    account.idle_since = None
 
 
-def account_for(s: Session, h: Holder, accounts: Accounts | None = None) -> MaAccount:
+def settle(s: Session, club: Club, h: Holder) -> MaAccount | None:
+    """The holder's one account: several of the same person are joined (sign-ins, links and a password move)."""
+    keep = club.account(h)
+    if keep is None:
+        return None
+    for other in [a for a in club.accounts[h.key] if a is not keep]:
+        s.execute(update(MaSession).where(MaSession.account_id == other.id).values(account_id=keep.id))
+        for link in _links(s, other.id):
+            link.label = str(keep.id)
+        login = (other.login, other.login_key, other.password_hash)
+        keep.last_used_at = max(filter(None, (keep.last_used_at, other.last_used_at)), default=None)
+        s.flush()
+        s.delete(other)
+        s.flush()
+        if login[2] and not keep.password_hash:
+            keep.login, keep.login_key, keep.password_hash = login
+    club.accounts[h.key] = [keep]
+    if h.member is not None:
+        keep.member_id = h.member.id
+    remember(keep, h)
+    if keep.disabled:
+        close(s, keep)
+    s.flush()
+    return keep
+
+
+def account_for(s: Session, club: Club, h: Holder) -> MaAccount:
     """The holder's account, made now if there is none."""
-    account = (accounts or Accounts.read(s)).of(h)
+    account = settle(s, club, h)
     if account is None:
-        account = MaAccount(member_id=h.member.id if h.member else None,
-                            contact_id=None if h.member else h.contact_ids[0])
+        account = MaAccount(member_id=h.member.id if h.member else None, name="")
+        remember(account, h)
         s.add(account)
         s.flush()
+        club.accounts[h.key] = [account]
     return account
 
 
@@ -251,30 +315,34 @@ def _links(s: Session, account_id: int) -> list[PersonalLink]:
 
 def make_link(s: Session, account: MaAccount, *, once: bool, minutes: int | None = None) -> tuple[PersonalLink, str]:
     """A new link and its page with the token: the personal one, or one that works once."""
-    contact = s.get(MemberContact, account.contact_id) if account.contact_id is not None else None
-    member_id = account.member_id if account.member_id is not None else contact.member_id if contact else None
     until = None
     if minutes is not None:
         until = (datetime.now(UTC) + timedelta(minutes=minutes)).replace(microsecond=0).isoformat()
     days = None if minutes is not None else INVITE_DAYS if once else load(s).link_days
-    made = links.make(s, ONCE_KIND if once else LINK_KIND, member_id=member_id, label=str(account.id), days=days,
-                      expires_at=until, single_use=once)
+    made = links.make(s, ONCE_KIND if once else LINK_KIND, member_id=account.member_id, label=str(account.id),
+                      days=days, expires_at=until, single_use=once)
     return made.link, f"{PATH}#{ONCE_MARK if once else ''}{made.token}"
 
 
-def replace_links(s: Session, account: MaAccount) -> None:
-    """A lost phone, a link passed on: every link made so far stops, and who came in through one is signed out."""
+def shut_out(s: Session, account: MaAccount) -> None:
+    """A link in the wrong hands: every link made so far stops and every device is signed out. The password goes too,
+    because whoever had the link could have chosen it."""
     for link in _links(s, account.id):
         links.revoke(link)
-    s.execute(delete(MaSession).where(MaSession.account_id == account.id, MaSession.via == "link"))
+    s.execute(delete(MaSession).where(MaSession.account_id == account.id))
+    account.password_hash = ""
 
 
 def close(s: Session, account: MaAccount) -> None:
     """Block: links, sign-ins and the password end; the account stays, so nobody opens a new one by e-mail."""
-    replace_links(s, account)
-    s.execute(delete(MaSession).where(MaSession.account_id == account.id))
+    shut_out(s, account)
     account.disabled = True
-    account.password_hash = ""
+    account.login = account.login_key = None
+
+
+def remove(s: Session, account: MaAccount) -> None:
+    shut_out(s, account)
+    s.delete(account)
 
 
 # --- sessions --------------------------------------------------------------------------------------------------------
@@ -399,13 +467,41 @@ def parts_of(s: Session, people: list[Member]) -> dict[str, list[int]]:
 
 # --- members who leave -----------------------------------------------------------------------------------------------
 
-@archive.on_archive
-def _archived(s: Session, member_id: int) -> None:
-    """An archived member's access ends (parents of an archived child lose the child by the rules above)."""
-    account = s.scalar(select(MaAccount).where(MaAccount.member_id == member_id))
-    if account is not None:
-        replace_links(s, account)
-        s.delete(account)
+def _gone(s: Session, member_id: int) -> None:
+    """An archived or deleted member's own access ends, and accounts that knew them as a child forget them. Whoever
+    is still a parent of another child keeps the account (and a block stays one)."""
+    known = [a for a in s.scalars(select(MaAccount)) if a.member_id == member_id
+             or member_id in json.loads(a.children)]
+    for account in known:
+        account.children = json.dumps([i for i in json.loads(account.children) if i != member_id])
+        if account.member_id == member_id:
+            for link in s.scalars(select(PersonalLink).where(PersonalLink.label == str(account.id),
+                                                             PersonalLink.kind.in_((LINK_KIND, ONCE_KIND)))):
+                link.member_id = None  # it would go with the member
+            account.member_id = None
+        s.flush()
+        if Club(s, names={account.name}, without=member_id).holder(account) is None:
+            remove(s, account)
+    s.flush()
+
+
+archive.on_archive(_gone)
+archive.on_forget(_gone)
+
+
+@archive.on_daily
+def tidy(s: Session, _years: int, day: date) -> None:
+    """Accounts that show nothing any more (the children grew up, the member left) go after `IDLE_DAYS`; ended
+    sign-ins go at once."""
+    s.execute(delete(MaSession).where(MaSession.expires_at < utcnow()))
+    alive = {a.id for found in Club(s).accounts.values() for a in found}
+    for account in s.scalars(select(MaAccount)).all():
+        if account.id in alive:
+            account.idle_since = None
+        elif account.idle_since is None:
+            account.idle_since = day.isoformat()
+        elif account.idle_since <= (day - timedelta(days=IDLE_DAYS)).isoformat():
+            remove(s, account)
 
 
 def recipient_people(h: Holder) -> str:
@@ -413,4 +509,4 @@ def recipient_people(h: Holder) -> str:
     again right before sending). A contact who gets no club messages still gets their own sign-in link."""
     if h.member is not None:
         return json.dumps([f"m{h.member.id}"])
-    return json.dumps([f"c{h.contact_ids[0]}"] if h.contact and h.contact.receives_messages else [])
+    return json.dumps([f"c{h.person[0].contact_id}"] if h.receives else [])
