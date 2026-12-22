@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
@@ -12,7 +12,9 @@ import { useAction } from "../composables";
 import { setUp, signIn } from "../session";
 import { look, shownName } from "../theme";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+// the desktop app: the help says how to get in again (docs/ops/desktop.md)
+const forgotUrl = computed(() => (locale.value === "de" ? "/help/de/ops/desktop/#passwort" : "/help/ops/desktop/#password"));
 const route = useRoute();
 const router = useRouter();
 const wide = ref(false);
@@ -88,7 +90,7 @@ async function submit(): Promise<void> {
             <span>{{ t("common.repeatPassword") }}</span>
             <input v-model="repeat" type="password" autocomplete="new-password" required />
           </label>
-          <p v-if="look.local" class="muted">{{ t("login.localForgot") }}</p>
+          <p v-if="look.local"><a :href="forgotUrl" target="_blank">{{ t("login.localForgot") }}</a></p>
           <p v-if="mismatch" class="note error" role="alert">{{ t("common.passwordsDiffer") }}</p>
           <ErrorNote :error="error" />
           <button class="primary" type="submit" :disabled="busy">

@@ -1334,4 +1334,5 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | The data key: made once, never replaced, only in encrypted desktop backups; new computer; server with its own key | `test_local.py` |
 | The process: says where it listens, one per data folder, ends with its input, says why it cannot start | `test_local.py` ("the process") |
 | Which pages open inside, downloads never replace a file, the child process ends | `cargo test` in `desktop/src-tauri` |
+| In the browser: opens without signing in, nothing of a server shown, settings at phone size, the password asked at the next start | `e2e/desktop.spec.ts` |
 | `rotate-key` missed the coach payments' accounts and the mail server's secrets | `test_local::test_rotation_reaches_every_encrypted_column` |

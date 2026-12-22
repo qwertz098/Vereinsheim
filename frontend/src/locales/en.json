@@ -70,7 +70,7 @@
     "adminAt": "The administration is at:",
     "setupIntro": "Welcome! Create the first administrator. More can be added later under Settings › Administrators.",
     "setupSubmit": "Create and sign in",
-    "localForgot": "Forgotten? The guide says how to get in again: “On one computer without a server”."
+    "localForgot": "Forgotten the password?"
   },
   "settings": {
     "tabs": {

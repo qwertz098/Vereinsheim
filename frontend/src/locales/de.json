@@ -70,7 +70,7 @@
     "adminAt": "Die Verwaltung ist erreichbar unter:",
     "setupIntro": "Willkommen! Lege den ersten Verwaltungsnutzer an. Weitere kommen später unter Einstellungen › Verwaltungsnutzer dazu.",
     "setupSubmit": "Anlegen und anmelden",
-    "localForgot": "Vergessen? Wie du wieder hineinkommst, steht in der Anleitung unter „Auf einem Rechner ohne Server“."
+    "localForgot": "Passwort vergessen?"
   },
   "settings": {
     "tabs": {
