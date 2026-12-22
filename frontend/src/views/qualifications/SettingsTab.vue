@@ -78,9 +78,6 @@ fieldset {
   margin: 0;
   min-width: 0;
 }
-.narrow {
-  max-width: 320px;
-}
 .small {
   font-size: 0.85rem;
 }

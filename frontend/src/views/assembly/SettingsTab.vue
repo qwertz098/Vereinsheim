@@ -66,9 +66,13 @@ const save = () =>
 .days {
   border: 0;
   padding: 0;
-  margin: 0;
+  margin-inline: 0;
+  margin-bottom: 0;
   display: grid;
   gap: 8px;
+}
+.days input {
+  width: 200px;
 }
 .days p {
   margin: 0;

@@ -183,6 +183,7 @@ onMounted(() =>
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -226,5 +227,20 @@ onMounted(() =>
 }
 .mail {
   display: block;
+}
+@media (max-width: 999px) {
+  /* a very long name or address breaks instead of making the page wider */
+  table.list td:not(.num) {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 719px) {
+  /* phone and mail are tapped here */
+  td > a[href^="tel:"],
+  .mail {
+    display: inline-block;
+    padding: 8px 0;
+    margin-right: 16px;
+  }
 }
 </style>

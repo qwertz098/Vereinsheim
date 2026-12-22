@@ -120,6 +120,5 @@ onMounted(() => run(load));
 }
 form.actions {
   align-items: flex-end;
-  margin-top: 0;
 }
 </style>

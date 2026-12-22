@@ -6,15 +6,16 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
+import CopyLink from "../../components/CopyLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
+import WbIcon from "../../components/WbIcon.vue";
 import MarkdownEditor from "../../components/homepage/MarkdownEditor.vue";
 import PhotoChooser from "../../components/homepage/PhotoChooser.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { setStatus } from "../../site/admin";
 import { adminEditing } from "../../site/editing";
 import { href, type Status } from "../../site/types";
 import { publicBase } from "../../theme";
-import CopyLink from "../../components/CopyLink.vue";
 import StatusBadge from "./StatusBadge.vue";
 
 interface Page {
@@ -132,7 +133,7 @@ onMounted(load);
     <section class="card stack">
       <div class="head">
         <h2>{{ t("homepage.tabs.pages") }}</h2>
-        <button type="button" @click="edit(null)">{{ t("homepage.pages.new") }}</button>
+        <button type="button" class="primary" @click="edit(null)">{{ t("homepage.pages.new") }}</button>
         <button v-if="!has('home')" type="button" @click="edit(null, { kind: 'home', title: t('homepage.pages.welcome') })">{{ t("homepage.pages.newHome") }}</button>
         <button v-if="!has('calendar')" type="button" @click="edit(null, { kind: 'calendar', title: t('site.calendar') })">{{ t("homepage.pages.newCalendar") }}</button>
         <button v-if="!has('blog')" type="button" @click="edit(null, { kind: 'blog', title: t('site.blog') })">{{ t("homepage.pages.newBlog") }}</button>
@@ -144,8 +145,8 @@ onMounted(load);
           <span class="muted small">{{ t(`homepage.pages.kinds.${p.kind}`) }}<template v-if="p.department_name"> · {{ p.department_name }}</template><template v-if="p.show_blog"> · {{ t("homepage.pages.withBlog") }}</template></span>
           <StatusBadge :status="p.status" />
           <span v-if="p.kind !== 'home'" class="order">
-            <button type="button" :aria-label="t('homepage.pages.up')" @click="move(p, -1)">↑</button>
-            <button type="button" :aria-label="t('homepage.pages.down')" @click="move(p, 1)">↓</button>
+            <button type="button" :aria-label="t('homepage.pages.up')" @click="move(p, -1)"><WbIcon name="chevLeft" class="turn" /></button>
+            <button type="button" :aria-label="t('homepage.pages.down')" @click="move(p, 1)"><WbIcon name="chevRight" class="turn" /></button>
           </span>
         </li>
       </ul>
@@ -159,7 +160,7 @@ onMounted(load);
       </p>
     </section>
 
-    <form v-if="draft" class="card stack" @submit.prevent="save()">
+    <form v-if="draft" v-reveal="draft.id ?? 'new'" class="card stack" @submit.prevent="save()">
       <h2>{{ draft.id ? draft.title : t("homepage.pages.new") }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("homepage.pages.title") }}</span><input v-model="draft.title" required maxlength="200" /></label>
@@ -186,6 +187,7 @@ onMounted(load);
         <button v-else type="button" @click="unpublish(current)">{{ t("homepage.unpublish") }}</button>
         <a v-if="current?.status === 'published'" class="button" :href="href(current.path)" target="_blank" rel="noopener">{{ t("homepage.view") }}</a>
         <button type="button" @click="draft = null">{{ t("common.close") }}</button>
+        <span v-if="current" class="spacer" />
         <DeleteButton :key="current.id" v-if="current" :label="t('common.delete')" :question="t('homepage.pages.confirmDelete', [current.title])" :busy="busy" @confirm="remove(current)" />
       </div>
       <template v-if="current">
@@ -252,9 +254,29 @@ onMounted(load);
   font-size: 0.8rem;
   flex: 1;
 }
+@media (max-width: 719px) {
+  .tree .small {
+    flex-basis: 100%;
+    order: 3;
+  }
+}
+.tree li:last-child {
+  border-bottom: 0;
+}
+.order {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
 .order button {
-  min-height: 28px;
+  min-height: 32px;
   padding: 0 8px;
+}
+@media (pointer: coarse) {
+  .order button {
+    min-height: 40px;
+    padding: 0 12px;
+  }
 }
 .suggest {
   display: flex;

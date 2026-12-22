@@ -101,7 +101,7 @@ async function clearSignature(): Promise<void> {
     <div class="fields">
       <label class="field"><span>{{ t("donations.settings.taxOffice") }}</span><input v-model="form.tax_office" maxlength="200" /></label>
       <label class="field"><span>{{ t("donations.settings.taxNumber") }}</span><input v-model="form.tax_number" maxlength="40" /></label>
-      <label class="field">
+      <label class="field wide">
         <span>{{ t("donations.settings.noticeKind") }}</span>
         <select v-model="form.notice_kind">
           <option value="exemption">{{ t("donations.settings.kinds.exemption") }}</option>
@@ -153,9 +153,6 @@ async function clearSignature(): Promise<void> {
 </template>
 
 <style scoped>
-.narrow {
-  max-width: 260px;
-}
 .small {
   font-size: 0.88rem;
 }

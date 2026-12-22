@@ -8,7 +8,7 @@ import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { can } from "../../session";
 import { departmentOptions } from "../../structure";
@@ -28,6 +28,7 @@ const bodyForm = ref<BodyForm | null>(null);
 const officeForm = ref<OfficeForm | null>(null);
 // a new holder, or (with id) the days of one corrected
 const holderFor = ref<{ id?: number; office: Office; member_id: number | null; name: string; start_on: string; end_on: string | null; note: string } | null>(null);
+const managing = ref<number | null>(null); // the office whose terms and settings are being changed
 const ending = ref<{ term: Term; ended_on: string; reason: string } | null>(null);
 const history = ref<Record<number, Term[]>>({});
 
@@ -165,7 +166,7 @@ const rules = (b: Body) =>
       </ul>
     </section>
     <div v-if="can('assembly') && !bodyForm" class="actions"><button type="button" class="primary" @click="bodyForm = freshBody()">{{ t("assembly.newBody") }}</button></div>
-    <form v-if="bodyForm" class="card stack" @submit.prevent="saveBody">
+    <form v-if="bodyForm" v-reveal="bodyForm" class="card stack" @submit.prevent="saveBody">
       <div class="fields">
         <label class="field"><span>{{ t("assembly.bodyName") }}</span><input v-model="bodyForm.name" required maxlength="200" /></label>
         <label class="field">
@@ -183,7 +184,7 @@ const rules = (b: Body) =>
         <label class="field"><span>{{ t("assembly.minAge") }}</span><input v-model="bodyForm.min_age" type="number" min="0" max="120" /></label>
         <label class="field"><span>{{ t("assembly.maxAge") }}</span><input v-model="bodyForm.max_age" type="number" min="0" max="120" /></label>
         <label class="field"><span>{{ t("assembly.minMonths") }}</span><input v-model.number="bodyForm.min_months" type="number" min="0" max="600" /></label>
-        <label class="field">
+        <label class="field wide">
           <span>{{ t("assembly.minorsLabel") }}</span>
           <select v-model="bodyForm.minors"><option v-for="v in ['none', 'guardians_invited', 'guardians_vote']" :key="v" :value="v">{{ t(`assembly.minors.${v}`) }}</option></select>
         </label>
@@ -229,10 +230,10 @@ const rules = (b: Body) =>
           </div>
           <ul class="plain">
             <li v-for="h in o.holders" :key="h.id">
-              {{ h.name }} <span class="muted">· {{ period(h) }}</span>
+              <span class="holder">{{ h.name }} <span class="muted">· {{ period(h) }}</span>
               <span v-if="h.state !== 'current'" class="state" :class="{ returned: h.state === 'overdue', expected: h.state === 'future' }">{{ t(`assembly.termState.${h.state}`) }}</span>
-              <span v-if="h.meeting_title" class="muted small"> · {{ t("assembly.electedAt", [h.meeting_title]) }}</span>
-              <div v-if="can('assembly') && !h.ended_on" class="actions">
+              <span v-if="h.meeting_title" class="muted small"> · {{ t("assembly.electedAt", [h.meeting_title]) }}</span></span>
+              <div v-if="managing === o.id && !h.ended_on" class="actions holder-actions">
                 <button type="button" class="quiet" @click="ending = { term: h, ended_on: todayIso(), reason: 'resigned' }">{{ t("assembly.endTerm") }}</button>
                 <button type="button" class="quiet" @click="editHolder(o, h)">{{ t("assembly.correct") }}</button>
                 <DeleteButton :label="t('common.remove')" :question="t('assembly.sure.term', [h.name])" :busy="busy" @confirm="removeTerm(h)" />
@@ -255,13 +256,16 @@ const rules = (b: Body) =>
           <div class="actions">
             <button v-if="can('assembly')" type="button" @click="newHolder(o)">{{ t("assembly.addHolder") }}</button>
             <button type="button" @click="showHistory(o)">{{ t("assembly.history") }}</button>
-            <button v-if="can('assembly')" type="button" class="quiet" @click="editOffice(o)">{{ t("common.change") }}</button>
+            <button v-if="can('assembly')" type="button" :aria-expanded="managing === o.id" @click="managing = managing === o.id ? null : o.id">{{ t("common.edit") }}</button>
+            <button v-if="managing === o.id" type="button" @click="editOffice(o)">{{ t("assembly.changeOffice") }}</button>
           </div>
-          <form v-if="holderFor?.office.id === o.id" class="inline-box stack" @submit.prevent="saveHolder">
+          <form v-if="holderFor?.office.id === o.id" v-reveal="holderFor" class="inline-box stack" @submit.prevent="saveHolder">
             <MemberPicker :label="t('assembly.holder')" :search="searchPeople" :detail="() => ''" @pick="(p) => holderFor && ((holderFor.member_id = p.id), (holderFor.name = `${p.first_name} ${p.last_name}`))" />
             <p v-if="holderFor.name">{{ holderFor.name }}</p>
-            <label class="field"><span>{{ t("assembly.startOn") }}</span><input v-model="holderFor.start_on" type="date" required /></label>
-            <label class="field"><span>{{ t("assembly.endOn") }}</span><input v-model="holderFor.end_on" type="date" :min="holderFor.start_on" /></label>
+            <div class="fields">
+              <label class="field"><span>{{ t("assembly.startOn") }}</span><input v-model="holderFor.start_on" type="date" required /></label>
+              <label class="field"><span>{{ t("assembly.endOn") }}</span><input v-model="holderFor.end_on" type="date" :min="holderFor.start_on" /></label>
+            </div>
             <p v-if="!holderFor.id" class="muted small">{{ t("assembly.endOnHint") }}</p>
             <div class="actions">
               <button type="submit" class="primary" :disabled="busy || (holderFor.member_id === null && !holderFor.id)">{{ t("common.save") }}</button>
@@ -276,7 +280,7 @@ const rules = (b: Body) =>
           </ul>
         </li>
       </ul>
-      <form v-if="officeForm && officeForm.body_id === b.id" class="inline-box stack" @submit.prevent="saveOffice">
+      <form v-if="officeForm && officeForm.body_id === b.id" v-reveal="officeForm" class="inline-box stack" @submit.prevent="saveOffice">
         <div class="fields">
           <label class="field"><span>{{ t("assembly.officeName") }}</span><input v-model="officeForm.name" required maxlength="200" /></label>
           <label class="field">
@@ -322,6 +326,20 @@ const rules = (b: Body) =>
 .plain {
   gap: 4px;
 }
+/* a holder and what can be done with the term on one line, below each other where there is no room */
+.offices .plain > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.holder {
+  flex: 1 1 260px;
+  overflow-wrap: anywhere;
+}
+.holder-actions {
+  margin-top: 0;
+}
 .offices > li {
   border-top: 1px solid var(--line);
   padding-top: 8px;
@@ -329,10 +347,11 @@ const rules = (b: Body) =>
 .checks {
   border: 0;
   padding: 0;
-  margin: 0;
+  margin-inline: 0;
+  margin-bottom: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 16px;
 }
 .small {
   font-size: 0.85rem;

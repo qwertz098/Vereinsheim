@@ -7,7 +7,7 @@ import { useI18n } from "vue-i18n";
 import { api, ApiError } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { bookingBody, bookingDays, bookingForm, type BookingForm } from "./forms";
 import { loadFacilityNotices } from "./notices";
@@ -146,7 +146,7 @@ onMounted(load);
       <label class="check"><input v-model="past" type="checkbox" @change="load" /> {{ t("facilities.showPast") }}</label>
     </div>
     <p v-if="!facilities.length" class="muted">{{ t("facilities.none") }}</p>
-    <form v-if="form" class="card stack" @submit.prevent="save">
+    <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="save">
       <h2>{{ form.id ? t("facilities.editBooking") : t("facilities.newBooking") }}</h2>
       <div class="fields">
         <label class="field">
@@ -251,6 +251,11 @@ onMounted(load);
   flex: 1;
   min-width: 200px;
   overflow-wrap: anywhere;
+}
+@media (max-width: 719px) {
+  .grow {
+    flex-basis: 100%; /* the buttons together below the text */
+  }
 }
 .decide,
 .skip,

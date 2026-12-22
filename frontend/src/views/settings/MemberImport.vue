@@ -209,7 +209,7 @@ async function createUnknown(): Promise<void> {
     <p>{{ t("setup.import.intro") }}</p>
     <p class="note">{{ t("setup.import.privacy") }}</p>
     <div class="row">
-      <a class="button" :href="`/api/v1/members/import/template?format=xlsx&lang=${lang}`">{{ t("setup.import.templateXlsx") }}</a>
+      <a class="button long" :href="`/api/v1/members/import/template?format=xlsx&lang=${lang}`">{{ t("setup.import.templateXlsx") }}</a>
       <a class="button" :href="`/api/v1/members/import/template?format=csv&lang=${lang}`">{{ t("setup.import.templateCsv") }}</a>
     </div>
     <p class="muted">{{ t("setup.import.templateHint") }}</p>
@@ -373,6 +373,11 @@ async function createUnknown(): Promise<void> {
 </template>
 
 <style scoped>
+.button.long {
+  white-space: normal;
+  text-align: center;
+  padding-block: 6px;
+}
 .row {
   display: flex;
   flex-wrap: wrap;

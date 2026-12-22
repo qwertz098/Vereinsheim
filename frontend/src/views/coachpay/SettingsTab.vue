@@ -63,9 +63,6 @@ const save = () =>
 </template>
 
 <style scoped>
-.narrow {
-  max-width: 260px;
-}
 .small {
   font-size: 0.88rem;
 }

@@ -8,7 +8,8 @@ import { api, download } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
-import { useAction } from "../../composables";
+import WbIcon from "../../components/WbIcon.vue";
+import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import type { Attachment, Body, Item, Meeting, Motion } from "./types";
 import { ITEM_KINDS, MAJORITIES, searchPeople } from "./types";
@@ -90,6 +91,10 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
           <span class="muted small">
             {{ [t(`assembly.itemKinds.${i.kind}`), i.kind !== "info" ? t(`assembly.majorities.${i.majority}`) : "", i.secret ? t("assembly.secret") : "", i.office_name ? `${i.office_name} (${i.seats})` : ""].filter(Boolean).join(" · ") }}
           </span>
+          <span v-if="!locked" class="order">
+            <button type="button" :disabled="n === 0 || busy" :aria-label="t('assembly.up')" @click="move(i, -1)"><WbIcon name="chevLeft" class="turn" /></button>
+            <button type="button" :disabled="n === meeting.items.length - 1 || busy" :aria-label="t('assembly.down')" @click="move(i, 1)"><WbIcon name="chevRight" class="turn" /></button>
+          </span>
         </div>
         <p v-if="i.description" class="pre">{{ i.description }}</p>
         <ul v-if="i.attachments.length" class="files">
@@ -101,14 +106,12 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
         </ul>
         <div v-if="!locked" class="actions">
           <button type="button" @click="editItem(i)">{{ t("common.change") }}</button>
-          <button type="button" :disabled="n === 0 || busy" :aria-label="t('assembly.up')" @click="move(i, -1)">↑</button>
-          <button type="button" :disabled="n === meeting.items.length - 1 || busy" :aria-label="t('assembly.down')" @click="move(i, 1)">↓</button>
           <label class="button file">{{ t("assembly.attach") }}<input type="file" class="sr-only" accept="application/pdf,image/*" @change="attach($event, i.id)" /></label>
           <DeleteButton :label="t('common.remove')" :question="t(i.voted_at || i.notes ? 'assembly.sure.itemDone' : 'assembly.sure.item', [i.title])" :busy="busy" @confirm="removeItem(i.id)" />
         </div>
       </li>
     </ol>
-    <form v-if="itemForm" class="inline-box stack" @submit.prevent="saveItem">
+    <form v-if="itemForm" v-reveal="itemForm" class="inline-box stack" @submit.prevent="saveItem">
       <div class="fields">
         <label class="field"><span>{{ t("assembly.itemTitle") }}</span><input v-model="itemForm.title" required maxlength="200" /></label>
         <label class="field">
@@ -179,7 +182,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
         </div>
       </li>
     </ul>
-    <form v-if="motionForm" class="inline-box stack" @submit.prevent="saveMotion">
+    <form v-if="motionForm" v-reveal="motionForm" class="inline-box stack" @submit.prevent="saveMotion">
       <MemberPicker :label="t('assembly.motionBy')" :search="searchPeople" :detail="() => ''" @pick="(p) => motionForm && ((motionForm.member_id = p.id), (motionForm.name = `${p.first_name} ${p.last_name}`))" />
       <div class="fields">
         <label class="field"><span>{{ t("assembly.motionByName") }}</span><input v-model="motionForm.name" maxlength="200" @input="motionForm.member_id = null" /></label>
@@ -214,6 +217,20 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
   flex-wrap: wrap;
   gap: 4px 10px;
   align-items: baseline;
+}
+.order {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.order button {
+  min-height: 30px;
+  padding: 0 10px;
+}
+@media (pointer: coarse) {
+  .order button {
+    min-height: 40px;
+  }
 }
 .item-head strong,
 .plain strong {

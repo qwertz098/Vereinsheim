@@ -142,6 +142,11 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   after the activity ends (`archive.on_daily`); the lead check hooks into `members.LEAD_HOOKS`; reminders through
   `messages.MAIL_BUILDERS` (and `MAIL_FOOTERS`) once per item (`qual_reminder`); licences beside the coach payments via
   `coachpay.core.PERSON_LABELS`; coaches see their own on the link (`coach.py`).
+- **Layout:** the tabs of a page only through `frontend/src/components/SectionTabs.vue`; buttons of a table row in
+  `<div class="row-actions">` inside the cell; a form opened from a list gets `v-reveal="key"` (`composables.ts`; a key
+  that survives saving; `.edit` for a form that is always there); lists in a `.card`; shared rules in `styles.css`, not
+  copied into views. Icons only through `WbIcon` (`snap.ts` keeps them on whole pixels; the set is a copy from
+  Konventionen, new icons go there first). `e2e/layout.spec.ts` checks every page and tab of the menu at three widths.
 - **Asking first:** one way for every step that deletes or cannot be taken back: the question in the page with
   `frontend/src/components/DeleteButton.vue` (a button that asks; `tone` for steps that are not red) or `ConfirmBox.vue`
   (asked in the middle of a step, or with more in its slot). It says what is lost. No `confirm()`, `alert()`,
