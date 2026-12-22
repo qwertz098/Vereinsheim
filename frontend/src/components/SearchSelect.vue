@@ -53,6 +53,7 @@ function key(event: KeyboardEvent): void {
       :placeholder="current || placeholder || t('common.search')"
       :class="{ chosen: !!current }"
       @focus="open = true; active = 0"
+      @click="open = true"
       @input="open = true; active = 0"
       @keydown="key"
       @blur="open = false"
