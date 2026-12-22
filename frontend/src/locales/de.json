@@ -55,7 +55,8 @@
     },
     "guides": "Abläufe",
     "memberarea": "Mitgliederbereich",
-    "my": "Mitgliederbereich"
+    "my": "Mitgliederbereich",
+    "badges": "Sportabzeichen"
   },
   "home": {
     "soon": "Hier erscheint die Homepage des Vereins.",
@@ -72,7 +73,9 @@
     "unreachable": "Die Verwaltung ist nur über das VPN des Vereins (WireGuard) oder das lokale Netz erreichbar, unter ihrer eigenen Adresse.",
     "adminAt": "Die Verwaltung ist erreichbar unter:",
     "setupIntro": "Willkommen! Lege den ersten Verwaltungsnutzer an. Weitere kommen später unter Einstellungen › Verwaltungsnutzer dazu.",
-    "setupSubmit": "Anlegen und anmelden"
+    "setupSubmit": "Anlegen und anmelden",
+    "reopen": "Schließe Vereinsheim und öffne es neu. Es gibt kein Passwort: Nur das Programm selbst kommt beim Start hinein.",
+    "localForgot": "Passwort vergessen?"
   },
   "settings": {
     "tabs": {
@@ -87,7 +90,9 @@
       "texts": "Texte",
       "letterhead": "Briefkopf",
       "terms": "Bedingungen",
-      "privacy": "Datenschutzerklärung"
+      "privacy": "Datenschutzerklärung",
+      "local": "Passwort und Daten",
+      "shared": "Mehrere Rechner"
     },
     "look": {
       "intro": "Name, Farben und Logo erscheinen im Aufnahmeportal, in den Anwesenheitslisten, in E-Mails und auf der Homepage.",
@@ -144,7 +149,8 @@
       "otherDevices": "Ein neues Passwort beendet deine Anmeldungen auf anderen Geräten."
     },
     "modules": {
-      "intro": "Schalte aus, was dein Verein nicht nutzt. Die Daten bleiben und sind beim Einschalten wieder da."
+      "intro": "Schalte aus, was dein Verein nicht nutzt. Die Daten bleiben und sind beim Einschalten wieder da.",
+      "serverOnly": "Anmeldeportal, Homepage und eigener Mailserver brauchen Vereinsheim auf einem Server, den andere erreichen. Eine Sicherung dieser App lässt sich dort später wiederherstellen."
     },
     "api": {
       "intro": "Jede Funktion von Vereinsheim ist ein Befehl mit eigener Adresse. Skripte und KI-Agenten lesen die vollständige Beschreibung aus",
@@ -284,6 +290,21 @@
       "askAll": "Auch bestehende Mitglieder fragen",
       "askHint": "Bestehende Mitglieder sind dann unter Zustimmungen offen, bis sie zustimmen; den Bestätigungslink schickst du ihnen von dort, wann es passt. Von selbst gefragt werden sie nur, wenn das unter Nachrichten › Einstellungen eingeschaltet ist. Sonst ist niemand offen, frühere Zustimmungen gelten weiter.",
       "confirmGaps": "Im Text stehen noch Lücken der Vorlage in eckigen Klammern. Trotzdem veröffentlichen?"
+    },
+    "local": {
+      "intro": "Diese App läuft nur auf diesem Rechner. Ins Internet geht nichts, außer du verschickst es, zum Beispiel eine E-Mail.",
+      "password": "Passwort",
+      "isOff": "Die App öffnet ohne Passwort. Wer diesen Rechner unter deinem Konto benutzt, sieht alle Mitgliederdaten.",
+      "isOn": "Die App fragt beim Öffnen nach dem Passwort.",
+      "current": "Aktuelles Passwort",
+      "new": "Neues Passwort",
+      "turnOn": "Passwort einschalten",
+      "change": "Passwort ändern",
+      "turnOff": "Passwort ausschalten",
+      "folder": "Wo die Daten liegen",
+      "folderText": "Alles liegt in diesem Ordner. Die Datei data.key darin wird gebraucht, um die Bankdaten zu lesen.",
+      "backupText": "Geht der Rechner kaputt, hilft nur eine Sicherung. Wähle im Menü Vereinsheim › Sicherungsordner einen Ordner auf einem USB-Stick oder Netzlaufwerk und lege einen Sicherungsschlüssel fest.",
+      "openBackup": "Zu den Sicherungen"
     }
   },
   "errors": {
@@ -365,6 +386,10 @@
     "memberarea": {
       "name": "Mitgliederbereich",
       "text": "Mitglieder und Eltern melden sich auf der öffentlichen Seite an, per persönlichem Link oder mit Passwort, und sehen ihre Daten, die ihrer Kinder und die Termine des Vereins."
+    },
+    "badges": {
+      "name": "Sportabzeichen",
+      "text": "Das Deutsche Sportabzeichen: wer was erreicht hat, was noch fehlt, Abzeichen je Jahr. Übungsleiter tragen ein, Mitglieder sehen ihren Stand."
     }
   },
   "members": {
@@ -1464,6 +1489,7 @@
       "goOn": "Weiter senden",
       "byItself": "automatisch gesendet",
       "byLink": "über einen persönlichen Link",
+      "elsewhere": "Das Senden wurde auf einem anderen Rechner unterbrochen. Wer die Nachricht dort zuletzt noch bekommen hat, bekommt sie beim Weitersenden vielleicht ein zweites Mal.",
       "ownTextsNoRight": "Hier bekommt jede Person ihren eigenen Betrag. Öffnen, senden und abhaken kann nur, wer die Beiträge sehen und Nachrichten senden darf (Vorstand, oder Kasse und Rolle Nachrichten zusammen).",
       "noLinkOwnText": "Manche Texte sind zu lang für einen Link: erst den Text kopieren, dann in den Chat einfügen.",
       "showText": "Text zeigen"
@@ -2026,6 +2052,16 @@
     "secretary": "Schriftführung"
   },
   "backup": {
+    "local": {
+      "plainHint": "Unverschlüsselte Sicherung: zum Zurückspielen. Die Unterlagen darin bleiben mit dem Datenschlüssel dieses Programms (Datei data.key) verschlüsselt.",
+      "where": "Der Sicherungsschlüssel verschlüsselt jede Sicherung. Schreib ihn auf und bewahre ihn woanders als auf diesem Rechner auf (Passwortmanager, versiegelter Umschlag beim Vorstand): Ohne ihn ist keine Sicherung lesbar.",
+      "make": "Erstellt eine Sicherung im Sicherungsordner und prüft sie. Der Download ist eine frische verschlüsselte Sicherung, im Hintergrund vorbereitet und nicht im Ordner behalten.",
+      "list": "Sicherungen im Sicherungsordner",
+      "daily": "An jedem Tag sichern, an dem das Programm läuft, und beim Schließen",
+      "hint": "Behalten werden die neueste bestandene Sicherung jedes der letzten Tage und jedes der letzten Monate, von Hand erstellte 30 Tage lang und jede mit „behalten“ markierte. Nach einer Sicherung mit gescheiterter Prüfung wird nichts gelöscht. Den Ordner wählst du im Menü Vereinsheim › Sicherungsordner, am besten auf einem USB-Stick, einer zweiten Festplatte oder einem Netzlaufwerk.",
+      "keys": "Eine verschlüsselte Sicherung dieses Programms enthält auch den Schlüssel der Bankdaten, deshalb ist auf einem anderen Rechner alles lesbar. Gebraucht werden nur die Sicherungsdatei und der Sicherungsschlüssel.",
+      "newComputer": "Auf einem neuen Rechner: Vereinsheim installieren, im Menü Vereinsheim › Sicherungsordner den Ordner mit den Sicherungen wählen, hier einen Sicherungsschlüssel festlegen und dann die neueste Sicherung zurückspielen."
+    },
     "key": {
       "title": "Sicherungsschlüssel",
       "missing": "Noch kein Sicherungsschlüssel: Ohne ihn entstehen keine Sicherungen.",
@@ -2045,11 +2081,15 @@
       "run": "Jetzt sichern",
       "downloadEncrypted": "Verschlüsselte Sicherung herunterladen",
       "plainTitle": "Unverschlüsselte Downloads",
-      "plainWarning": "Diese Dateien sind NICHT verschlüsselt: Sie enthalten Anschrift und IBAN jedes Mitglieds und die Dateien des Vereins. Wer sie bekommt, kann alles lesen. Jeder Download wird im Prüfprotokoll vermerkt.",
+      "plainWarning": "Diese Dateien sind NICHT verschlüsselt: Sie enthalten Anschrift und IBAN jedes Mitglieds oder die Unterlagen des Vereins. Wer sie bekommt, kann das lesen. Jeder Download wird im Prüfprotokoll vermerkt.",
       "understood": "Verstanden, ich bewahre die Datei sicher auf",
+      "documents": "Unterlagen (ZIP)",
       "export": "Lesbarer Export (CSV)",
       "plain": "Unverschlüsselte Sicherung (tar.gz)",
-      "exportHint": "Der lesbare Export enthält eine CSV-Datei je Tabelle für Tabellenprogramme, ohne die Dateien (SEPA-Dateien, Unterlagen); er ist zum Weiterverwenden der Daten ohne Vereinsheim gedacht, nicht zum Zurückspielen.",
+      "documentsHint": "Unterlagen: alle Anträge, Belege, Protokolle, SEPA-Dateien und Bilder, entschlüsselt und mit lesbaren Namen in einem Ordner je Jahr und Art.",
+      "exportHint": "Lesbarer Export: eine CSV-Datei je Tabelle für Tabellenprogramme, ohne die Unterlagen.",
+      "plainHint": "Unverschlüsselte Sicherung: zum Zurückspielen. Die Unterlagen darin bleiben mit dem Datenschlüssel des Servers (VH_DATA_KEY) verschlüsselt.",
+      "plainHintOpen": "Unverschlüsselte Sicherung: zum Zurückspielen. Die Unterlagen darin sind für alle lesbar, die Bankdaten bleiben mit dem Datenschlüssel des Servers (VH_DATA_KEY) verschlüsselt.",
       "ready": "Dein Download ist bereit; falls er nicht startet:"
     },
     "phase": {
@@ -2060,7 +2100,8 @@
       "prune": "Aufräumen",
       "push": "Übertragung ins Repository",
       "restore": "Zurückspielen",
-      "export": "Export wird geschrieben"
+      "export": "Export wird geschrieben",
+      "documents": "Unterlagen werden entschlüsselt und gepackt"
     },
     "kind": {
       "nightly": "nächtlich",
@@ -2096,6 +2137,13 @@
       "confirm": "Zur Bestätigung den Tag der Sicherung eingeben ({0})",
       "oldKey": "Sicherungsschlüssel, falls sie mit einem früheren erstellt wurde",
       "go": "Zurückspielen"
+    },
+    "files": {
+      "title": "Unterlagen auf dem Server",
+      "keep": "Unterlagen verschlüsselt ablegen",
+      "hint": "Mit dem Häkchen werden Anträge, Belege, Protokolle, SEPA-Dateien und Bilder auf dem Server mit dem Datenschlüssel (VH_DATA_KEY) verschlüsselt. Bankdaten und Passwörter in der Datenbank sind in jedem Fall verschlüsselt.",
+      "warning": "Ohne Verschlüsselung kann jeder, der an die Festplatte des Servers, eine Kopie davon oder eine unverschlüsselte Sicherung kommt, diese Unterlagen lesen, auch Bankdaten und Unterschriften darin. Sie sind dann ohne Vereinsheim und ohne Datenschlüssel lesbar.",
+      "waiting": "Noch umzustellende Dateien: {0}. Das läuft im Hintergrund. Eine fehlende oder beschädigte Datei bleibt hier mitgezählt; das Protokoll des Servers nennt sie."
     },
     "schedule": {
       "title": "Zeitplan und Aufbewahrung",
@@ -2345,7 +2393,8 @@
       "qualifications": "Qualifikationen",
       "facilities": "Hallen",
       "workhours": "Schichten",
-      "training": "Training"
+      "training": "Training",
+      "badges": "Sportabzeichen"
     },
     "install": "Tipp: Legen Sie diese Seite auf den Startbildschirm; sie öffnet dann wie eine App. Der Link bleibt auf diesem Gerät.",
     "confirmForget": "Den Link von diesem Gerät entfernen? Zum Wiederkommen brauchen Sie den Link erneut.",
@@ -2437,7 +2486,9 @@
     "boardCancelled": "Vom Vorstand abgesagt: nur der Vorstand kann sie doch stattfinden lassen.",
     "addedByCoach": "von Übungsleiter angelegt",
     "notReachedByHand": "Nicht per WhatsApp von Ihrem Handy gesendet (keine Zustimmung, ihre Nummer Übungsleitern zu zeigen): {0}.",
-    "resting": "ruht"
+    "resting": "ruht",
+    "told": "kommt nicht",
+    "toldCount": "· {n} abgemeldet"
   },
   "attendance": {
     "tabs": {
@@ -2490,7 +2541,8 @@
     "helperMessages": "Auch Helfer dürfen ihren Gruppen Nachrichten senden",
     "addedByCoach": "von Übungsleiter angelegt",
     "confirmDeleteWeekly": "Diese Trainingszeit löschen? Ihre geplanten Einheiten entfallen; schon erfasste Einheiten bleiben.",
-    "confirmDeleteBreak": "Diese Pause löschen? An ihren Tagen gelten die Trainingszeiten wieder."
+    "confirmDeleteBreak": "Diese Pause löschen? An ihren Tagen gelten die Trainingszeiten wieder.",
+    "memberAbsence": "Mitglieder und Eltern dürfen im Mitgliederbereich ein Training absagen"
   },
   "coachLinks": {
     "title": "Übungsleiter-Links",
@@ -3242,8 +3294,8 @@
     "unit": "Einheit",
     "decimals": "Nachkommastellen",
     "better": "Besser ist",
-    "lowerBetter": "weniger (Zeiten)",
-    "higherBetter": "mehr (Punkte, Weiten)",
+    "lowerBetter": "weniger ist besser",
+    "higherBetter": "mehr ist besser",
     "sort": "Reihenfolge",
     "teamDiscipline": "Mannschaftsdisziplin (Staffel, Spiel)",
     "active": "In Gebrauch",
@@ -3282,11 +3334,15 @@
     "linkAnyway": "Trotzdem verknüpfen",
     "makeAnyway": "Trotzdem neuen Termin anlegen",
     "removeTeamSure": "Diese Mannschaft mit ihren Einträgen löschen?",
-    "deleteDisciplineSure": "Diese Disziplin löschen? Kein Eintrag benutzt sie."
+    "deleteDisciplineSure": "Diese Disziplin löschen? Kein Eintrag benutzt sie.",
+    "curve": "Verlauf",
+    "curveUnit": "in {0}",
+    "curveLabel": "Ergebnisse in {0} im Verlauf; die Werte stehen in der Liste"
   },
   "terms": {
     "read": "Nutzungsbedingungen lesen",
-    "notPublished": "Der Verein hat diese Seite nicht veröffentlicht."
+    "notPublished": "Der Verein hat diese Seite nicht veröffentlicht.",
+    "print": "Drucken"
   },
   "qualifications": {
     "tabs": {
@@ -3364,7 +3420,7 @@
     "note": "Notiz",
     "scanFile": "Scan (Foto oder PDF, freiwillig)",
     "removeScan": "Scan entfernen",
-    "scanHint": "Fotos werden ohne ihre Metadaten neu erzeugt; PDFs werden geprüft und unverändert behalten. Scans werden verschlüsselt gespeichert.",
+    "scanHint": "Fotos werden ohne ihre Metadaten neu erzeugt; PDFs werden geprüft und unverändert behalten.",
     "certificateTitle": "Erweitertes Führungszeugnis",
     "countsUntil": "gilt bis {0}",
     "needs": {
@@ -4117,7 +4173,8 @@
       "attachment": "Die Datei „{0}“ entfernen?"
     },
     "pausedVote": "Auch Mitglieder mit ruhender Mitgliedschaft stimmen ab",
-    "pausedVoteShort": "auch ruhende"
+    "pausedVoteShort": "auch ruhende",
+    "restingInvited": "Dazu {0} ohne Stimme, weil die Mitgliedschaft ruht."
   },
   "workhours": {
     "tabs": {
@@ -4644,7 +4701,9 @@
     "statsRest": "Mit Rückmeldung: {0}; nicht gehalten (abgesagt oder noch voraus): {1}.",
     "ledByLabel": "Leitung",
     "keepAsTemplate": "Als Vorlage speichern",
-    "templateName": "Name der Vorlage"
+    "templateName": "Name der Vorlage",
+    "share": "Teilnehmende dürfen diesen Plan im Mitgliederbereich sehen",
+    "shareHint": "Zu sehen sind die Teile und Übungen, nie Notizen, Bewertungen oder Rückmeldungen."
   },
   "feedbackPage": {
     "title": "Wie war das Training?",
@@ -4702,7 +4761,10 @@
       "state": "Bundesland des Vereinssitzes",
       "authority_other": "Aufsichtsbehörde (Name, Anschrift, Website)",
       "authority_extra": "Ergänzung zur Behörde (z. B. Postanschrift)",
-      "extra": "Weitere Hinweise am Ende (Markdown)"
+      "extra": "Weitere Hinweise am Ende (Markdown)",
+      "shared_hosting": "Wo der gemeinsame Ordner liegt",
+      "shared_provider": "Anbieter des gemeinsamen Ordners (Name, Sitz)",
+      "shared_third_country": "Der gemeinsame Ordner liegt außerhalb der EU bzw. des EWR"
     },
     "states": {
       "BW": "Baden-Württemberg",
@@ -4764,7 +4826,9 @@
     "checked": "Eine fachkundige Person hat die Erklärung geprüft: ohne den Hinweis „Vorlage – keine Rechtsberatung“ veröffentlichen",
     "publishedBy": "veröffentlicht am {day} von {name}",
     "linesAdded": "{n} Zeile hinzugekommen | {n} Zeilen hinzugekommen",
-    "linesRemoved": "{n} Zeile entfernt | {n} Zeilen entfernt"
+    "linesRemoved": "{n} Zeile entfernt | {n} Zeilen entfernt",
+    "sharedProvider": "Bei einem Anbieter (OneDrive, Nextcloud …)",
+    "sharedOwn": "Im eigenen Netz des Vereins"
   },
   "donations": {
     "tabs": {
@@ -4947,6 +5011,116 @@
       "clearSignature": "Unterschrift entfernen",
       "confirmClearSignature": "Unterschrift entfernen? Bestätigungen werden dann nicht mehr maschinell erstellt.",
       "clearNow": "Ja, entfernen"
+    }
+  },
+  "shared": {
+    "intro": "Mehrere Rechner können mit demselben Verein arbeiten: über einen Ordner, den alle erreichen, in OneDrive oder Nextcloud oder auf einem Netzlaufwerk. Einer arbeitet, die anderen lesen so lange.",
+    "computer": "Name dieses Rechners",
+    "computerHint": "Die anderen sehen ihn, während du arbeitest.",
+    "key": "Sicherungsschlüssel",
+    "readable": "Dokumente lesbar im Ordner ablegen",
+    "readableOn": "Belege, Protokolle, Spendenbestätigungen, Anträge, Kündigungen, Erklärungen und Nachweise liegen nach Jahren sortiert als normale Dateien im Ordner. Wer den Ordner öffnen kann, kann sie lesen, auch Bankverbindungen und Unterschriften darin. Die Mitgliederdaten selbst, SEPA-Dateien und Kontoauszüge sind immer verschlüsselt.",
+    "readableOff": "Alles im Ordner ist verschlüsselt. Dokumente lassen sich nur in Vereinsheim öffnen.",
+    "take": "Jetzt hier arbeiten",
+    "takeAnyway": "Trotzdem hier arbeiten",
+    "release": "Bearbeitung abgeben",
+    "reload": "Neu laden",
+    "setUp": "Einrichten",
+    "enterKey": "Schlüssel eingeben",
+    "pick": {
+      "title": "Ordner wählen",
+      "how": "Den Ordner wählst du oben im Menü des Fensters: Vereinsheim › Gemeinsamer Ordner. Danach wird er hier eingerichtet.",
+      "where": "Wähle auf jedem Rechner denselben Ordner. Bei OneDrive oder Nextcloud stelle ein, dass er immer auf dem Rechner bleibt."
+    },
+    "start": {
+      "title": "Diesen Verein teilen",
+      "text": "In dem Ordner liegt noch kein Verein. Die Daten dieses Rechners kommen hinein, die anderen Rechner nehmen danach daran teil.",
+      "newKey": "Neuer Sicherungsschlüssel (mindestens {0} Zeichen)",
+      "repeat": "Schlüssel wiederholen",
+      "keyHint": "Er verschlüsselt die Daten im Ordner und deine Sicherungen. Schreib ihn auf: Ohne ihn kann sie niemand öffnen.",
+      "hasKey": "Die Daten werden mit deinem Sicherungsschlüssel verschlüsselt. Du brauchst ihn auf den anderen Rechnern.",
+      "differ": "Die beiden Schlüssel sind verschieden.",
+      "do": "Teilen"
+    },
+    "join": {
+      "title": "An diesem Verein teilnehmen",
+      "text": "In dem Ordner liegen die Daten des Vereins. Zuletzt hat {0} sie am {1} geschrieben.",
+      "keyHint": "Der Sicherungsschlüssel des Rechners, der den Verein teilt.",
+      "do": "Teilnehmen",
+      "sure": "Die Daten auf diesem Rechner werden durch die Daten im Ordner ersetzt. Hast du hier schon etwas eingegeben, wird es vorher gesichert."
+    },
+    "now": {
+      "title": "Gemeinsamer Ordner",
+      "working": "Dieser Rechner arbeitet. Änderungen kommen nach wenigen Minuten in den Ordner und wenn du Vereinsheim schließt.",
+      "reading": "Dieser Rechner liest im Moment nur.",
+      "state": "Den Stand im Ordner hat {0} am {1} geschrieben.",
+      "waiting": "{n} Dokument ist noch nicht im Ordner angekommen. | {n} Dokumente sind noch nicht im Ordner angekommen."
+    },
+    "newKey": {
+      "title": "Der Sicherungsschlüssel passt nicht",
+      "text": "Die Daten im Ordner wurden mit einem anderen Sicherungsschlüssel geschrieben als dem dieses Rechners, zum Beispiel weil er auf einem anderen Rechner geändert wurde. Gib ihn hier ein.",
+      "do": "Daten öffnen"
+    },
+    "change": {
+      "title": "Einstellungen"
+    },
+    "leave": {
+      "title": "Nicht mehr teilen",
+      "text": "Dieser Rechner behält seine Daten und arbeitet allein weiter. Der Ordner bleibt für die anderen, wie er ist.",
+      "do": "Nicht mehr teilen",
+      "sure": "Was du hier danach änderst, bekommen die anderen nicht mehr.",
+      "sureUnwritten": "Die letzten Änderungen sind nicht im Ordner. Die anderen bekommen sie nicht und sehen weiter, dass dieser Rechner arbeitet, bis einer von ihnen übernimmt."
+    },
+    "note": {
+      "setUp": "Ein gemeinsamer Ordner ist gewählt, aber noch nicht eingerichtet.",
+      "busy": "Hier nur lesen: {0} arbeitet seit {1}.",
+      "stale": "Hier nur lesen: {0} hat am {1} angefangen zu arbeiten und sich zuletzt am {2} gemeldet. Vielleicht wurde der Rechner ausgeschaltet, ohne Vereinsheim zu schließen.",
+      "free": "Hier nur lesen. Im Moment arbeitet sonst niemand.",
+      "offline": "Hier nur lesen: Der gemeinsame Ordner ist nicht erreichbar. Ist das Netzlaufwerk verbunden?",
+      "arriving": "Hier nur lesen: Neuere Daten sind noch auf dem Weg in den Ordner. Es geht von selbst weiter, sobald sie da sind. Kommt eine halbe Stunde lang nichts, wartet Vereinsheim nicht länger.",
+      "conflict": "Es gibt zwei Stände der Daten, weil zwei Rechner etwas geändert haben, ohne voneinander zu wissen. Wähle, welcher gilt. Der andere wird auf dem Rechner gesichert, auf dem er entstanden ist, sobald dieser den gewählten Stand übernimmt.",
+      "key": "Hier nur lesen: Die neuesten Daten im Ordner lassen sich mit dem Sicherungsschlüssel dieses Rechners nicht öffnen.",
+      "too_new": "Hier nur lesen: Die neuesten Daten im Ordner stammen von einer neueren Version von Vereinsheim. Installiere sie auch hier.",
+      "empty": "Hier nur lesen: Die Daten des Vereins liegen nicht mehr im gemeinsamen Ordner.",
+      "unreachable": "Der gemeinsame Ordner ist nicht erreichbar. Du kannst weiterarbeiten; die Änderungen kommen hinein, sobald er wieder da ist.",
+      "replaced": "Neuere Daten von {0} wurden übernommen.",
+      "clock": "Die Uhren der beiden Rechner gehen verschieden, deshalb stimmen die Zeiten nicht genau.",
+      "damaged": "Hier nur lesen: Die neuesten Daten im Ordner sind beschädigt. Öffne Vereinsheim auf dem Rechner, der sie geschrieben hat: Nach der nächsten Änderung schreibt er sie neu. Oder nimm die Daten dieses Rechners.",
+      "unsent": "{n} Dokument lässt sich nicht in den Ordner schreiben. Den anderen Rechnern fehlt es: | {n} Dokumente lassen sich nicht in den Ordner schreiben. Den anderen Rechnern fehlen sie:"
+    },
+    "ask": {
+      "busy": "Wenn an {0} gerade jemand etwas eingibt, entstehen zwei Stände der Daten, und nur einer davon kann gelten.",
+      "offline": "Wenn inzwischen jemand an einem anderen Rechner arbeitet, entstehen zwei Stände der Daten, und nur einer davon kann gelten.",
+      "arriving": "Was noch unterwegs ist, fehlt dann hier. Es entstehen zwei Stände der Daten, und nur einer davon kann gelten.",
+      "empty": "Die Daten dieses Rechners werden wieder in den Ordner geschrieben. Prüfe vorher, ob es der richtige Ordner ist."
+    },
+    "choice": {
+      "own": "Dieser Rechner ({0})",
+      "changed": "Zuletzt geändert am {0}",
+      "written": "Geschrieben am {0}",
+      "use": "Diesen verwenden",
+      "yes": "Ja, dieser gilt",
+      "sureOwn": "Was im anderen Stand seit der Trennung eingegeben wurde, gilt dann nicht mehr.",
+      "sureOther": "Was hier seitdem eingegeben wurde, gilt dann nicht mehr; an seine Stelle treten die Daten von {0}.",
+      "changes": "{n} Änderung seit dem letzten gemeinsamen Stand, am {at} | {n} Änderungen seit dem letzten gemeinsamen Stand, die letzte am {at}",
+      "useOwn": "Daten dieses Rechners verwenden",
+      "key": "Sicherungsschlüssel des anderen Stands",
+      "sureUnread": "Was {0} am {1} geschrieben hat und hier nicht lesbar ist, gilt dann nicht mehr. Auf jenem Rechner wird es gesichert, sobald er die Daten von hier übernimmt."
+    },
+    "running": {
+      "start": "Die Daten kommen in den Ordner. Das kann etwas dauern …",
+      "join": "Die Daten des Vereins werden übernommen. Das kann etwas dauern …",
+      "take": "Der neueste Stand wird geholt …",
+      "release": "Die letzten Änderungen kommen in den Ordner …",
+      "choose": "Der gewählte Stand wird übernommen …",
+      "documents": "Die Dokumente im Ordner werden neu abgelegt …",
+      "leave": "Die letzten Änderungen kommen in den Ordner …"
+    },
+    "held": {
+      "arriving": "Im gemeinsamen Ordner kommt gerade etwas Neues an. Deine Änderungen kommen hinein, sobald es vollständig ist.",
+      "key": "Die neuesten Daten im gemeinsamen Ordner ({0}) lassen sich mit dem Sicherungsschlüssel dieses Rechners nicht öffnen. Du kannst weiterarbeiten, aber deine Änderungen bleiben vorerst auf diesem Rechner.",
+      "too_new": "Die neuesten Daten im gemeinsamen Ordner ({0}) stammen von einer neueren Version von Vereinsheim. Installiere sie auch hier. Bis dahin bleiben deine Änderungen auf diesem Rechner.",
+      "damaged": "Die neuesten Daten im gemeinsamen Ordner ({0}) sind beschädigt. Du kannst weiterarbeiten, aber deine Änderungen bleiben vorerst auf diesem Rechner."
     }
   },
   "guides": {
@@ -5268,7 +5442,10 @@
       "start": "Start",
       "data": "Meine Daten",
       "dates": "Termine",
-      "access": "Zugang"
+      "access": "Zugang",
+      "attendance": "Training",
+      "competitions": "Wettkämpfe",
+      "badges": "Sportabzeichen"
     },
     "signInTitle": "Mitgliederbereich",
     "off": "Dieser Verein hat keinen Mitgliederbereich.",
@@ -5344,7 +5521,36 @@
     "linkSecret": "Wer den Link hat, sieht alles hier. Ist er in fremde Hände geraten, lassen Sie sich vom Verein einen neuen geben.",
     "others": "Auf {n} weiterem Gerät angemeldet | Auf {n} weiteren Geräten angemeldet",
     "signOutOthers": "Andere abmelden",
-    "signOut": "Abmelden"
+    "signOut": "Abmelden",
+    "training": {
+      "next": "Nächstes Training",
+      "all": "Alle Trainings",
+      "coming": "Die nächsten vier Wochen",
+      "past": "Die letzten vier Wochen",
+      "none": "In den nächsten vier Wochen steht kein Training an.",
+      "hint": "„Kann nicht kommen“ sagt dem Übungsleiter Bescheid. Ein Grund ist nicht nötig, und bis zum Beginn lässt es sich zurücknehmen.",
+      "cannot": "Kann nicht kommen",
+      "comes": "Absage zurücknehmen",
+      "told": "Abgesagt",
+      "cancelled": "Fällt aus",
+      "plan": "Plan ansehen",
+      "planHide": "Plan schließen",
+      "planEmpty": "Dieser Plan ist noch leer.",
+      "counts": "Wie oft dabei",
+      "group": "Gruppe",
+      "status": {
+        "present": "Dabei",
+        "excused": "Entschuldigt",
+        "absent": "Gefehlt"
+      }
+    },
+    "results": {
+      "coming": "Kommende Wettkämpfe",
+      "all": "Ergebnisse",
+      "none": "Noch keine Ergebnisse.",
+      "place": "{0}. Platz",
+      "pb": "Bestleistung"
+    }
   },
   "memberarea": {
     "tabs": {
@@ -5402,5 +5608,81 @@
       "contactEmail": "E-Mail-Adresse für Änderungen",
       "contactHint": "Steht bei den Daten, wenn jemand einen Fehler findet. Leer: nur der Hinweis, dem Verein Bescheid zu geben."
     }
+  },
+  "badges": {
+    "tabs": {
+      "people": "Personen",
+      "settings": "Einstellungen"
+    },
+    "intro": "Hier steht, wer für das Deutsche Sportabzeichen was geschafft hat. Die Punkte (1 Bronze, 2 Silber, 3 Gold) stehen in der offiziellen Leistungstabelle. Die Prüfung selbst nimmt eine Prüferin oder ein Prüfer des Sportbunds ab.",
+    "coachIntro": "Einen Namen antippen, um Ergebnisse einzutragen. Die Punkte stehen in der offiziellen Leistungstabelle.",
+    "year": "Jahr",
+    "group": "Gruppe",
+    "everybody": "Alle mit einem Eintrag",
+    "pick": "Person hinzufügen",
+    "people": "Sportabzeichen {0}",
+    "nobody": "Für dieses Jahr hat noch niemand einen Eintrag. Zum Anfangen eine Person suchen oder eine Gruppe wählen.",
+    "nobodyInGroup": "In dieser Gruppe ist heute niemand.",
+    "perYear": "Abzeichen je Jahr",
+    "sum": "Zusammen",
+    "name": "Name",
+    "stand": "Stand",
+    "age": "Alter im Jahr {1}: {0}. Es gilt die Leistungstabelle für dieses Alter.",
+    "noBirthDate": "Ohne Geburtsdatum gelten hier die Regeln für Erwachsene.",
+    "areas": {
+      "endurance": "Ausdauer",
+      "strength": "Kraft",
+      "speed": "Schnelligkeit",
+      "coordination": "Koordination"
+    },
+    "levels": {
+      "bronze": "Bronze",
+      "silver": "Silber",
+      "gold": "Gold"
+    },
+    "points": "{n} Punkt | {n} Punkte",
+    "open": "noch offen",
+    "notYet": "reicht noch nicht",
+    "swimming": "Schwimmen",
+    "swim": {
+      "valid": "nachgewiesen",
+      "first": "noch einmal nötig",
+      "expired": "abgelaufen",
+      "missing": "noch offen"
+    },
+    "swimMissing": "Für das Abzeichen braucht es einen Nachweis, dass die Person schwimmen kann.",
+    "swimFirst": "Für das erste Abzeichen muss der Nachweis aus {0} sein.",
+    "swimUntil": "gilt bis Ende {0}",
+    "swimUntilPast": "galt bis Ende {0}",
+    "given": "{0} {1} verliehen",
+    "ready": "{0} geschafft",
+    "areasMissing": "Für Bronze fehlt noch ein Bereich. | Für Bronze fehlen noch {0} Bereiche.",
+    "enoughFor": "Die Punkte reichen für {0} ({1} von 12).",
+    "moreFor": "Noch ein Punkt bis {1}. | Noch {0} Punkte bis {1}.",
+    "swimLeft": "Es fehlt noch das Schwimmen.",
+    "tooYoung": "Möglich ab dem Jahr, in dem die Person 6 wird.",
+    "results": "Ergebnisse",
+    "area": "Bereich",
+    "discipline": "Übung",
+    "result": "Ergebnis (z. B. 4:12 min)",
+    "reached": "Erreicht",
+    "day": "Tag",
+    "tableHint": "In der offiziellen Leistungstabelle nachsehen, wofür das Ergebnis in diesem Alter reicht.",
+    "addResult": "Ergebnis eintragen",
+    "deleteResult": "Das Ergebnis „{0}“ löschen? Es ist dann weg.",
+    "how": "Womit nachgewiesen",
+    "howHint": "z. B. 200 m in höchstens 11 Minuten",
+    "addSwim": "Schwimmen eintragen",
+    "deleteSwim": "Diesen Schwimmnachweis löschen? Er ist dann weg.",
+    "awards": "Bisherige Abzeichen",
+    "badge": "Abzeichen",
+    "awardHint": "Ein Abzeichen eintragen, sobald die Prüfkarte bestätigt ist. Auch frühere zählen mit: einfach deren Jahr eingeben.",
+    "give": "Abzeichen eintragen",
+    "deleteAward": "Das Abzeichen von {0} löschen? Es ist dann weg.",
+    "count": "Bisher {n} Abzeichen | Bisher {n} Abzeichen",
+    "standOf": "Stand {0}",
+    "memberHint": "Der Verein trägt ein, was geschafft ist. Das Abzeichen bestätigt eine Prüferin oder ein Prüfer des Sportbunds.",
+    "coachEntries": "Übungsleiter tragen über ihren Link Ergebnisse für ihre Gruppen ein",
+    "notReady": "Nach dem, was hier steht, reichen Punkte oder Schwimmen für {0} noch nicht."
   }
 }

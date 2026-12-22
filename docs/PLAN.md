@@ -99,6 +99,12 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Trainingsplan mit Feedback und Statistik (Kristian, 20.12.2026: „modul: trainongsplan vorbereiten inkl. Feedback und statistik“).
 - Umgesetzt 21.12.2026 als Modul „Trainingsplan“ (`backend/app/training/`, Seite *Trainingsplan*, anfangs aus): Übungssammlung (Markdown, Minuten, Intensität, Material, Alter, Kategorie, Schlagwörter, Bereich, Disziplin, Links, Bild), Pläne je Einheit der Anwesenheitslisten oder für eine freie Zeit in Abschnitten mit Übungen und Minuten, Vorlagen (auch je wöchentlichem Termin), letzte Woche übernehmen, Saison mit Makro- und Mesozyklen und Zielen, Rückmeldung der Übungsleitung (Bewertung, was gut lief, gemachte Minuten), anonyme Rückmeldung der Teilnehmenden über einen kurzen Link je Einheit (anfangs aus), Statistik (Minuten je Kategorie, Schlagwort und Abschnitt, geplant gegen gemacht, Bewertungen je Monat, Anwesenheit mit und ohne Plan mit Korrelation, je Übungsleiter); Reiter *Training* im Übungsleiter-Link (nur mit Netz); Demo mit 15 Übungen, Plänen einer Woche und Rückmeldungen. Geprüft: reine Regeln, API, Übungsleiter-Link, Anonymität und Drossel, Statistik, Sommerzeit, gelöschte Person, Browser bei 390 px und am Desktop. Offen: Übungen von Übungsleitern, Link an Teilnehmende über *Nachrichten*.
 
+### Mein Training und Sportabzeichen
+
+- „Was fehlt ggf. noch bei Wettkampfplanung und Trainingsplänen … Hier wäre jeweils auch das Mitgliederportal relevant für eigene Pläne, Fortschritte und Statistik“ (Kristian, 22.12.2026); auf der Karte gewählt: „Mein Training und Sportabzeichen“.
+- Umgesetzt 22.12.2026: im Mitgliederbereich Trainings mit Absage, eigene Anwesenheit, freigegebene Trainingspläne, eigene Wettkämpfe mit Bestleistungen und Verlauf; Modul „Sportabzeichen“ (`backend/app/badges/`, Seite *Sportabzeichen*, anfangs aus).
+- Nicht gebaut, weil nicht gewählt: eigene Ziele und Messwerte, Wettkampforganisation, Aufstellungen, Ausgabe der Prüfkarte, Erinnerungen per E-Mail zum Sportabzeichen.
+
 ### Spenden
 
 - Spendenquittungen (Kristian, Karte 21.12.2026: „Spendenquittungen“, „Als module“): Zuwendungsbestätigungen nach amtlichem Muster (Geld/Sach, Sammelbestätigung), Spenderverwaltung, Freistellungsbescheid-Daten, Fristen.

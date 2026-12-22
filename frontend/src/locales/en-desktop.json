@@ -1,0 +1,128 @@
+{
+  "settings": {
+    "look": {
+      "intro": "Name, colours and logo appear in the app, in e-mails and on papers.",
+      "previewHint": "Without a logo of its own the club gets the Vereinsheim mark in its colours; where the second colour is close to the main colour, the middle person gets an outline."
+    },
+    "texts": {
+      "addressIntro": "How Vereinsheim's German texts for members, parents and coaches speak to them: e-mails and PDFs. The administration and English texts stay as they are."
+    },
+    "modules": {
+      "serverOnly": "Not in this app: sign-up over the internet, the members' area, the website, the club's own mail server and personal links for coaches and helpers. They need Vereinsheim on a server; a backup of this app can be restored there."
+    }
+  },
+  "modules": {
+    "attendance": {
+      "text": "Training times, attendance per group and statistics."
+    },
+    "competitions": {
+      "text": "Entries and results of competitions, personal bests, club records and evaluations."
+    },
+    "workhours": {
+      "text": "Hours members owe per year, shift lists for festivals and a substitute fee for missing hours."
+    }
+  },
+  "messages": {
+    "kind": {
+      "infoHint": "Whoever opted out of information does not get it. Every e-mail says that a reply is enough to opt out."
+    },
+    "settings": {
+      "modeApiText": "The app sends each message itself. Needs a WhatsApp Business account at Meta with its own phone number."
+    },
+    "auto": {
+      "notReady": "No mailbox is set up yet. Until then nothing goes out by itself.",
+      "cancellationText": "At once when you enter a cancellation (can be unticked there), and again if it is taken back.",
+      "waiting": "One automatic e-mail could not be sent. The app tries again the next time you open it. | {n} automatic e-mails could not be sent. The app tries again the next time you open it.",
+      "waitingSettings": "Check the mailbox"
+    }
+  },
+  "reports": {
+    "export": {
+      "defused": "No cell is run as a formula: in Excel files every text is a text cell; in CSV files, cells that start with = + - or {'@'} get an apostrophe. You choose where the file is kept when you save it.",
+      "ready": "The file is ready and can be saved once."
+    }
+  },
+  "attendance": {
+    "planIntro": "Weekly sessions per group. Attendance is entered under Month."
+  },
+  "payments": {
+    "settings": {
+      "passOnHint": "The mandate has to allow it. Pass on real costs only; check older mandates.",
+      "noClause": "The mandate does not mention passing on costs: nothing is passed on unless you choose it for a return."
+    }
+  },
+  "workhours": {
+    "tasks": {
+      "intro": "A festival, a working day or any job: give it shifts with the helpers they need and enter the helpers here.",
+      "leadHint": "Whoever leads the shift says afterwards who helped; it is confirmed here."
+    }
+  },
+  "privacy": {
+    "disclaimer": "The privacy notice made here is a template and no legal advice. Have it checked by a professional before you hand it out (data protection officer, lawyer, state sports federation).",
+    "live": "in force",
+    "wasPublished": "was in force",
+    "publish": "Put in force",
+    "openPage": "Open and print the version in force",
+    "publishConfirm": "Make version {version} the club's privacy notice? This publishes nothing: give it to members on paper or put it on your website.",
+    "placeholders": "Still to fill in:",
+    "checked": "A professional has checked the notice: put it in force without the note \"Template – not legal advice\"",
+    "publishedBy": "in force since {day}",
+    "elsewhere": "The privacy notice in force was not made here. A version put in force here replaces it.",
+    "hostingHead": "Providers"
+  },
+  "guides": {
+    "startedBy": "since {0}",
+    "marked": {
+      "done": "Ticked off on {0}",
+      "skipped": "Skipped on {0}"
+    },
+    "intro": "Step by step through larger tasks in the club. Every step shows what is still missing, has the right form at hand and can be skipped. A procedure can be left at any time and taken up again.",
+    "kinds": {
+      "setup": {
+        "text": "From an empty app to a club ready to start: name, modules, structure, members, fees and backups."
+      },
+      "coach_new": {
+        "text": "Somebody starts leading groups: proof, groups, payment, keys."
+      },
+      "coach_change": {
+        "text": "A coach hands over groups or stops: change on a set day, contact persons, settlement, keys."
+      },
+      "board_change": {
+        "text": "After an election: offices, register of associations, computer and backups, bank, petty cash, contact persons, papers, keys."
+      }
+    },
+    "steps": {
+      "setup": {
+        "legal": {
+          "title": "Privacy",
+          "text": "The privacy notice is drafted from the modules that are on. New members get it with the application form."
+        },
+        "backup": {
+          "text": "The app backs itself up on every day it is used. Choose a key and a place away from this computer, such as a USB stick (menu Vereinsheim › Backup folder), and make a first backup now."
+        }
+      },
+      "coach_new": {
+        "person": {
+          "text": "An e-mail address or a phone number is needed to reach the person."
+        },
+        "groups": {
+          "text": "Which groups does the person lead, and from which day?"
+        },
+        "briefing": {
+          "points": "Training times, hall and house rules\nFirst aid kit, emergency numbers and how accidents are reported\nWho stands in when the coach is ill\nProtection of children and who to turn to\nPhotos only with consent\nHow attendance reaches you, for example as a list on paper"
+        }
+      },
+      "board_change": {
+        "backup_access": {
+          "title": "Computer and backups",
+          "text": "Who will work with Vereinsheim from now on? On another computer install the app and restore the last backup. Hand over the backup key and make a new one if those who left still know it.",
+          "points": "Older backups can only be read with the key they were made with: keep the old one.\nChange the app's password (Settings › Password and data).\nWith a shared folder: take away the access of those who left.\nDelete the data on the old computer once the new one works."
+        },
+        "papers": {
+          "title": "Letterhead and privacy notice",
+          "text": "Names of the board are in the letterhead and often in the privacy notice. Please enter the new ones."
+        }
+      }
+    }
+  }
+}

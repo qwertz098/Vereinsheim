@@ -71,6 +71,7 @@ class TrPlan(Base):
     feedback_by: Mapped[str] = mapped_column(default="")  # actor
     feedback_link_id: Mapped[int | None] = mapped_column(ForeignKey("personal_link.id", ondelete="SET NULL"),
                                                          default=None)
+    shared: Mapped[bool] = mapped_column(default=False)  # the participants see its parts in the members' area
     created_by: Mapped[str] = mapped_column(default="")
     created_at: Mapped[str] = mapped_column(default=utcnow)
     updated_at: Mapped[str] = mapped_column(default=utcnow, onupdate=utcnow)

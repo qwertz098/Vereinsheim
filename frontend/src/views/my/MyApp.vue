@@ -34,7 +34,7 @@ const stay = ref(false);
 
 const pages = Object.fromEntries(Object.entries(PARTS).map(([key, p]) => [key, defineAsyncComponent(p.page)]));
 const tabs = computed(() => ["start", "data", ...(start.value?.dates ? ["dates"] : []),
-  ...Object.keys(start.value?.parts ?? {}).filter((key) => key in PARTS), "access"]);
+  ...Object.keys(PARTS).filter((key) => start.value?.parts[key]?.length), "access"]);
 const tab = computed(() => (typeof route.params.tab === "string" && tabs.value.includes(route.params.tab) ? route.params.tab : "start"));
 const concerned = computed(() => (start.value?.people ?? []).filter((p) => start.value?.parts[tab.value]?.includes(p.id)));
 

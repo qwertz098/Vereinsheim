@@ -11,7 +11,7 @@ import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
-import { publicBase } from "../../theme";
+import { look, publicBase } from "../../theme";
 import { facilityBody, facilityForm, NEW_WINDOW, type FacilityForm } from "./forms";
 import type { Facility } from "./types";
 
@@ -208,7 +208,7 @@ onMounted(load);
       <div class="actions">
         <button type="button" @click="openForm(m)">{{ t("common.edit") }}</button>
         <button type="button" @click="openForm(null, m.id)">{{ t("facilities.addPart") }}</button>
-        <button type="button" @click="makeFeed(m)">{{ m.feed ? t("facilities.newFeed") : t("facilities.makeFeed") }}</button>
+        <button v-if="!look.local" type="button" @click="makeFeed(m)">{{ m.feed ? t("facilities.newFeed") : t("facilities.makeFeed") }}</button>
         <DeleteButton v-if="m.feed" :label="t('facilities.stopFeed')" :question="t('facilities.confirmStopFeed')" :busy="busy" @confirm="stopFeed(m)" />
         <span class="spacer" />
         <DeleteButton :label="t('common.delete')" :question="t('facilities.confirmDelete', [m.name])" :busy="busy" @confirm="remove(m)" />

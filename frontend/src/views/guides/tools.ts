@@ -3,6 +3,7 @@
 import { type Component, defineAsyncComponent } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
+import { look } from "../../theme";
 import type { Guide } from "./types";
 
 interface Tool {
@@ -40,7 +41,8 @@ const proof: StepTools = { tools: [lazy(() => import("../qualifications/PersonPa
 const pay: StepTools = { links: [member("joining"), tab("guides.links.rates", "coachpay", "rates", "coachpay", "coachpay"), tab("guides.links.coachpayPeople", "coachpay", "people", "coachpay", "coachpay")] };
 const keys: StepTools = { links: [tab("guides.links.keys", "facilities", "keys", "facilities", "facilities"), tab("guides.links.inventory", "facilities", "inventory", "facilities", "facilities")] };
 const newLink: StepTools = { tools: [lazy(() => import("../../components/CoachLinks.vue"), (g) => ({ only: ids(g.joining) }))] };
-const papers = [tab("guides.links.imprint", "settings", "terms", "club"), tab("guides.links.privacy", "settings", "privacy", "club")];
+// the desktop app has no public pages, so no imprint
+const papers = [...(look.local ? [] : [tab("guides.links.imprint", "settings", "terms", "club")]), tab("guides.links.privacy", "settings", "privacy", "club")];
 
 export const TOOLS: Record<string, StepTools> = {
   "setup.file": { tools: [lazy(() => import("../settings/SetupView.vue"), embedded)] },

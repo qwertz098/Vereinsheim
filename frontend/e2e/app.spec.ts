@@ -416,7 +416,7 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
   "/admin/pettycash/report", "/admin/pettycash/settings", "/admin/coachpay", "/admin/coachpay/confirm",
   "/admin/coachpay/rates", "/admin/coachpay/people", "/admin/coachpay/settings", "/admin/competitions",
   "/admin/competitions/evaluation", "/admin/competitions/records", "/admin/competitions/disciplines",
-  "/admin/competitions/settings", "/admin/training", "/admin/training/exercises", "/admin/training/templates",
+  "/admin/competitions/settings", "/admin/badges", "/admin/badges/settings", "/admin/training", "/admin/training/exercises", "/admin/training/templates",
   "/admin/training/season", "/admin/training/statistics", "/admin/training/settings", "/admin/donations", "/admin/donations/receipts",
   "/admin/donations/donors", "/admin/donations/settings",
   "/admin/workhours", "/admin/workhours/hours", "/admin/workhours/year", "/admin/workhours/links", "/admin/workhours/settings",
@@ -430,7 +430,8 @@ const ADMIN_PAGES = ["/admin/members", "/admin/members/new", "/admin/members/arc
 test("no sideways scrolling and no errors on the main pages (phone)", async ({ admin, api }) => {
   test.setTimeout(ADMIN_PAGES.length * 2_000); // the list grows with every module
   await api("PATCH", "/club/modules", { pettycash: true, coachpay: true, competitions: true, training: true, donations: true,
-    workhours: true, honours: true, assembly: true, facilities: true, qualifications: true, memberarea: true }); // off by default
+    workhours: true, honours: true, assembly: true, facilities: true, qualifications: true, memberarea: true,
+    badges: true }); // off by default
   await admin.setViewportSize(PHONE);
   for (const path of ADMIN_PAGES) {
     await admin.goto(path);

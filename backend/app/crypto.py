@@ -4,6 +4,9 @@ The first key encrypts; every key listed can decrypt, so a new key is put first 
 `reencrypt` has run over all rows.
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import cache
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
@@ -16,8 +19,21 @@ def _fernet(keys: tuple[str, ...]) -> MultiFernet:
     return MultiFernet([Fernet(k.encode()) for k in keys])
 
 
+_EXTRA: ContextVar[tuple[str, ...]] = ContextVar("vh_extra_keys", default=())
+
+
+@contextmanager
+def extra_keys(keys: tuple[str, ...]) -> Iterator[None]:
+    """Within the block these keys can decrypt too (a restored backup that brought its own key)."""
+    token = _EXTRA.set(keys)
+    try:
+        yield
+    finally:
+        _EXTRA.reset(token)
+
+
 def _current() -> MultiFernet:
-    return _fernet(settings().data_keys)
+    return _fernet(settings().data_keys + _EXTRA.get())
 
 
 def encrypt(text: str) -> str:
@@ -42,4 +58,4 @@ def decrypt_bytes(token: bytes) -> bytes:
     return _current().decrypt(token)
 
 
-__all__ = ["InvalidToken", "decrypt", "decrypt_bytes", "encrypt", "encrypt_bytes", "reencrypt"]
+__all__ = ["InvalidToken", "decrypt", "decrypt_bytes", "encrypt", "encrypt_bytes", "extra_keys", "reencrypt"]

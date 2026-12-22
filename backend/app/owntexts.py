@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from . import money
+from . import config, money
 from . import settings as club_settings
 from .commands import CommandError, Context, command, forget_address_form
 from .dates import shown, today
@@ -93,6 +93,9 @@ CATALOG: dict[str, OwnText] = {t.code: t for t in (
     OwnText("own_invite_password", "invite", ("first_name", "address", "link", "valid_until"), ("link",)),
     OwnText("own_invite_coach", "invite", ("first_name", "club", "link"), ("link",)),
 )}
+
+SERVER_GROUPS = ("portal", "invite")  # pages and links the desktop app does not have
+SERVER_PREFIXES = ("auto_join_", "auto_consent_")  # and e-mails about them (automails.offered)
 
 _PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 _CONTROL = re.compile(r"[\x00-\x09\x0b-\x1f\x7f-\x9f\u2028\u2029]")
@@ -219,7 +222,8 @@ def _out(s: Session) -> TextsOut:
         TextItem(code=e.code, group=e.group, placeholders=list(e.names), required=list(e.required),
                  one_line=e.one_line, limit=e.limit, defaults={lang: default(e.code, lang, form) for lang in LANGUAGES},
                  own={lang: text for lang, text in own.get(e.code, {}).items() if text})
-        for e in CATALOG.values()])
+        for e in CATALOG.values() if not (config.settings().local and (
+            e.group in SERVER_GROUPS or e.code.startswith(SERVER_PREFIXES)))])
 
 
 @command("own_texts", "The club's address form (German: Sie or Du) and every text it may replace: placeholders, "

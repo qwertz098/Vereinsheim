@@ -4,6 +4,7 @@ import { ref } from "vue";
 import { api, ApiError, whenSignedOut } from "./api";
 import { currentLocale, type Locale, LOCALES, setLocale } from "./i18n";
 import { loadModules } from "./modules";
+import { shared } from "./shared";
 
 export interface Me {
   id: number;
@@ -25,7 +26,7 @@ export type Role = (typeof ROLES)[number];
 export const me = ref<Me | null>(null);
 
 /** Whether the signed-in account may use what needs `right` (backend app/roles.py: club, members.read, members,
- * members.delete, bank, fees, messages, backup, exports, exports.iban, statistics, pettycash, pettycash.all, coachpay, competitions, donations,
+ * members.delete, bank, fees, messages, backup, exports, exports.iban, statistics, pettycash, pettycash.all, coachpay, competitions, donations, badges,
  * training, workhours, workhours.charge, honours, honours.birthdays, assembly, assembly.minutes, facilities,
  * qualifications, qualifications.certificates, memberarea). Only to hide what would be refused; the server decides. */
 export function can(right: string): boolean {
@@ -82,7 +83,8 @@ export async function signOut(): Promise<void> {
 export async function chooseLanguage(locale: Locale): Promise<void> {
   await setLocale(locale);
   if (currentLocale() !== locale) return; // its texts did not load, or another choice followed
-  if (me.value && me.value.language !== locale) {
+  // a computer that only reads (shared.ts) keeps the choice to itself
+  if (me.value && me.value.language !== locale && shared.value?.mode !== "reading") {
     me.value = await api.patch<Me>("/me", { language: locale });
   }
 }

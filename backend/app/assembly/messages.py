@@ -156,6 +156,12 @@ MESSAGES: dict[str, dict[str, str]] = {
     "asm_mail_motions": {"en": "Motions are to be made in writing by {0}.",
                          "de": "Anträge reichen Sie bitte bis zum {0} schriftlich ein.",
                          "de@du": "Anträge reichst du bitte bis zum {0} schriftlich ein."},
+    "asm_mail_resting": {"en": "Your membership rests on this day, so you have no vote at the meeting.",
+                         "de": "Ihre Mitgliedschaft ruht an diesem Tag, deshalb stimmen Sie nicht mit ab.",
+                         "de@du": "Deine Mitgliedschaft ruht an diesem Tag, deshalb stimmst du nicht mit ab."},
+    "asm_mail_resting_guardian": {
+        "en": "The membership of {0} rests on this day, so there is no vote for it at the meeting.",
+        "de": "Die Mitgliedschaft von {0} ruht an diesem Tag, deshalb gibt es dafür keine Stimme."},
     "asm_mail_proxy": {
         "en": "Who cannot come may give a written proxy to another member (one member carries at most {0}).",
         "de": "Wenn Sie nicht kommen können, können Sie einem anderen Mitglied eine schriftliche Vollmacht geben (ein "

@@ -12,7 +12,7 @@
 
 ## The data key
 
-`VH_DATA_KEY` encrypts IBANs, waiting sign-ups, stored passwords (mail server, WhatsApp token) and files with personal data (Fernet). The app does not start without it, except in development mode. Keep a copy outside the server, e.g. in the club's password manager, separate from the backups.
+`VH_DATA_KEY` encrypts IBANs, waiting sign-ups, stored passwords (mail server, WhatsApp token) and every stored file: applications, receipts, minutes, SEPA files, pictures (Fernet). *Settings › Backup › Documents on the server* switches the encryption of the files off; everything else stays encrypted. Names, addresses and the other entries lie in the database unencrypted; the key lies on the same server. Encryption of the files protects a copied volume or backup, not a server somebody took over: encrypt the server's disk too (LUKS). The app does not start without it, except in development mode. Keep a copy outside the server, e.g. in the club's password manager, separate from the backups.
 
 **Change the key:**
 
@@ -39,6 +39,14 @@ Make a backup now and check one (the app keeps running; backups lie in `/data/ba
 ```sh
 docker compose exec app python -m app.cli backup
 docker compose exec app python -m app.cli test-restore /data/backups/<name>.vhbak
+```
+
+Take all documents out, decrypted and with readable names (not encrypted: keep the zip safe):
+
+```sh
+docker compose exec app python -m app.cli export-documents /data/documents.zip
+docker compose cp app:/data/documents.zip .
+docker compose exec app rm /data/documents.zip
 ```
 
 Restore a backup file from the server's current folder. Stop the app first:

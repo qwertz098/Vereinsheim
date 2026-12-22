@@ -68,7 +68,7 @@ Choose who leaves and who joins; either side may be empty. The steps cover the o
 **Resting membership:** for a year abroad, parental leave or a long break, press *Let the membership rest* on the member's page, enter *Resting from* and *Resting until* and save (empty: until further notice; both days count). The person stays a member, is marked *resting* in the list and can be found there with the status *Resting*. During that time:
 
 - **Fee:** months in which the membership rests throughout are free; begun ones cost the full fee (the share is a setting, see *Fees and SEPA*). It applies to the base fee and the department fees alike, and the payment request names the months that rested. A fee run pays nothing back, so enter the time before the period is collected; a rest that ends earlier than entered is charged by a supplementary run.
-- **Vote:** rests too, a setting of each body; without a vote there is no invitation to the assembly either. Who holds an office keeps its vote in the board.
+- **Vote:** rests too, a setting of each body; the invitation to the assembly still comes and says that there is no vote. Who holds an office keeps its vote in the board.
 - **Work hours:** none for such months (setting). **Anniversaries:** the time counts (setting).
 - **Statistics and federation report:** resting members count as members; the statistics say how many they are, the federation report can leave them out (setting).
 - **Attendance:** who rests stands at the end of their role on the list, marked *resting*; *Everybody else present* leaves them out. Everybody still gets messages.
@@ -127,7 +127,7 @@ A rate of the kind *Admission fee* is charged once: the club's base amount on jo
 2. Check the list: who pays how much for whom. Payers without a complete SEPA mandate (IBAN, mandate reference, date signed) are marked; complete the data and *Compute again*, or collect from them another way.
 3. Choose the collection date (a bank business day at least two business days ahead; if it does not fit, the first possible day is put in), and the day payment requests ask to pay by, and *Make final and write SEPA file*. Without direct debit (or when nobody in the run pays by direct debit) it is *Make final (payment requests, no SEPA file)*, without a collection date. If members, rates or bank data changed since the draft was computed, Vereinsheim asks you to compute it again first. *Download SEPA file* and upload it in the club's online banking (SEPA direct debit, file upload).
 
-**Good to know:** one main run per period; a period that has not ended yet only after a question. Who joins after the main run is collected by a *supplementary run* of the same period (only what has not been collected yet). A final run is never deleted: if the bank refuses the file, *Cancel run* with the reason, correct, and make the period again; the cancelled run stays for the record. Payers who cannot be collected by direct debit stay in the run, marked with the reason (no mandate, a mandate not used for 36 months, an IBAN from outside the EEA without address and BIC, a family without payer); transfer and cash payers are listed apart. The run list shows each run's total, and for runs with cash payers how much of it is cash and how much direct debit. *Cancel run* asks for the reason right below the button. The SEPA file holds IBANs: it is stored encrypted, and every download is written to the audit log.
+**Good to know:** one main run per period; a period that has not ended yet only after a question. Who joins after the main run is collected by a *supplementary run* of the same period (only what has not been collected yet). A final run is never deleted: if the bank refuses the file, *Cancel run* with the reason, correct, and make the period again; the cancelled run stays for the record. Payers who cannot be collected by direct debit stay in the run, marked with the reason (no mandate, a mandate not used for 36 months, an IBAN from outside the EEA without address and BIC, a family without payer); transfer and cash payers are listed apart. The run list shows each run's total, and for runs with cash payers how much of it is cash and how much direct debit. *Cancel run* asks for the reason right below the button. The SEPA file holds IBANs: it is stored encrypted (unless that is switched off under *Settings › Backup*), and every download is written to the audit log.
 
 ### Currencies and payment requests
 
@@ -476,7 +476,7 @@ An API token lets a script or an AI agent use Vereinsheim through its API, actin
 
 Only accounts with the **backup** role see *Settings › Backup*.
 
-**What a backup holds:** the whole database (members, families, fees and fee runs, consents, settings, the logo, administrator accounts, the audit log) and the file folder (SEPA files and other documents, which stay encrypted with the data key). It does **not** hold the data key `VH_DATA_KEY` from the server's `.env`: without that key the IBANs and encrypted files of a backup cannot be read. A backup file ends in `.vhbak`.
+**What a backup holds:** the whole database (members, families, fees and fee runs, consents, settings, the logo, administrator accounts, the audit log) and the file folder (SEPA files and other documents, which stay encrypted with the data key, in the unencrypted backup too, unless that is switched off, see *Documents encrypted or not* below). It does **not** hold the data key `VH_DATA_KEY` from the server's `.env`: without that key the IBANs and encrypted files of a backup cannot be read. A backup file ends in `.vhbak`.
 
 **First: the backup key.** Under *Backup key* set a passphrase (at least 12 characters) or let Vereinsheim make one. Without it there are no backups. Write it down and keep it **outside the server** – in a password manager or a sealed envelope with the board – **together with `VH_DATA_KEY`**. Restoring needs both. Changing the key later does not re-encrypt earlier backups: keep the old key as long as you keep them.
 
@@ -488,9 +488,9 @@ Only accounts with the **backup** role see *Settings › Backup*.
 - The repository holds exactly the backups of the server folder, as files under `backups/` (large ones in parts of 50 MB). Each push replaces the branch `vereinsheim-backup` with one new commit, on purpose (decided: no history): encrypted files cannot be compressed against each other, so a full history would grow by a whole backup every night. Do not protect that branch against forced pushes. Because a push replaces what is there, it stops when the branch holds a push that was not made from this server, or when there are far fewer backups than at the last push; check, then use *Replace the branch*. *Test connection* shows the fingerprint of the server's host key for SSH: compare it with the one your Git host publishes.
 - **A repository with history:** because each push replaces the branch, members deleted for good leave the repository once their backups are gone from the folder. A repository that holds older commits (other branches, a history from before, or copies made with another tool) keeps them: delete that repository at your Git host and create a new, empty one, then push again. Some hosts keep replaced commits for a while; a new repository avoids that too.
 
-**Download now:** *Download encrypted backup* prepares a fresh backup in the background and then downloads it (it is not kept on the server). Under *Unencrypted downloads*, after ticking that you understand, there are an **unencrypted backup** (`.tar.gz` with the database and the files) and a **readable export**: one CSV file per table in a zip, IBANs in plain text, without the files (SEPA files, documents), for using the data in a spreadsheet or another program. Cells that begin with `=`, `+`, `-` or `@` get an apostrophe in front, so a spreadsheet never runs them as formulas. Both files are not encrypted; every download is written to the audit log. A prepared download can be fetched once; one not fetched is removed after an hour.
+**Download now:** *Download encrypted backup* prepares a fresh backup in the background and then downloads it (it is not kept on the server). Under *Unencrypted downloads*, after ticking that you understand, there are an **unencrypted backup** (`.tar.gz` with the database and the files; the documents in it stay encrypted with `VH_DATA_KEY`, unless that is switched off), **documents** (a zip) and a **readable export**: one CSV file per table in a zip, IBANs in plain text, without the files (SEPA files, documents), for using the data in a spreadsheet or another program. Cells that begin with `=`, `+`, `-` or `@` get an apostrophe in front, so a spreadsheet never runs them as formulas. The **documents** zip holds every document of the club decrypted: applications, cancellations, receipts, minutes, donation receipts, qualifications, SEPA files and pictures, in a folder per year and kind (`2026/Petty cash/2026-03-12 Receipt 0012 Balls.pdf`), with a list `index.csv`. It opens without Vereinsheim and without any key, and it cannot be restored from. A file that cannot be read is named in the note and in the zip. On the server the same zip is made by `docker compose exec app python -m app.cli export-documents /data/documents.zip` (add `de` for German names); fetch it with `docker compose cp app:/data/documents.zip .` and delete it there with `docker compose exec app rm /data/documents.zip`. None of these downloads needs a backup key; every one, also from the command line, is written to the audit log. A prepared download can be fetched once; one not fetched is removed after an hour.
 
-**Restoring on this server:** *Restore* in the list, enter the day the backup was made to confirm (and its backup key if it was made with an earlier one). Vereinsheim checks the backup completely first, then backs up the current state (kept, shown as "before a restore") and replaces database and files. The backup settings of this server (key, schedule, repository), the audit entries written since the backup and your own sign-in stay. If the restore fails half-way, the files are put back and the message names the backup of the state before. A backup from a newer Vereinsheim is refused (update first), and an unencrypted file is restored only on the command line.
+**Restoring on this server:** *Restore* in the list, enter the day the backup was made to confirm (and its backup key if it was made with an earlier one). Vereinsheim checks the backup completely first, then backs up the current state (kept, shown as "before a restore") and replaces database and files. The backup settings of this server (key, schedule, repository, whether documents are encrypted), the audit entries written since the backup and your own sign-in stay. If the restore fails half-way, the files are put back and the message names the backup of the state before. A backup from a newer Vereinsheim is refused (update first), and an unencrypted file is restored only on the command line.
 
 **Restoring on a new server** (after a disk failure, a move):
 1. Install Vereinsheim as usual, but put the **old** `VH_DATA_KEY` into `.env` before the first start.
@@ -522,6 +522,43 @@ while True:
     i += 1
     if last: break
 ```
+
+**Documents encrypted or not:** on a server, applications, receipts, minutes, SEPA files and pictures are stored encrypted with `VH_DATA_KEY`. Under *Documents on the server* the role *Backup* can switch that off (untick *Keep documents encrypted*, *Save*), for instance when the server's disk is encrypted anyway and the files should be readable without Vereinsheim. Anybody who gets at the server's disk, a copy of it or an unencrypted backup can then read them, bank details and signatures in them included. Files that are already there are converted in the background, in both directions; the page shows how many are left. Bank details and passwords in the database stay encrypted in any case, and an encrypted backup is encrypted as a whole. A file that is missing or damaged stays counted; the server's log names its number. If the club publishes the privacy notice made by Vereinsheim, publish it again after a change, once no file is left to convert: its text follows the switch. The desktop app has no such switch, its files are always encrypted.
+
+**Single documents without Vereinsheim:** the documents in the `files` folder (applications, receipts, minutes, SEPA files, pictures) are encrypted with `VH_DATA_KEY`, also inside a backup, encrypted or not, unless that is switched off (then the script only copies them under readable names). While Vereinsheim runs, use *Documents (zip)* above: it gives them decrypted, with readable names. Without it, this script decrypts them from an unpacked backup (`tar -xzf backup.tar.gz`) or a copy of the data folder; it asks for `VH_DATA_KEY` and writes them as number and stored name in a folder per year (`2026/12 application-7-2026-03-12.pdf`):
+
+```python
+# decrypt_files.py: python decrypt_files.py <folder> <target folder>   (needs: pip install cryptography)
+import getpass, os, re, sqlite3, sys
+from pathlib import Path
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
+os.umask(0o077)  # what it writes is for you only
+source, target = Path(sys.argv[1]), Path(sys.argv[2])
+database = [p for p in (source / "db/vereinsheim.sqlite3", source / "vereinsheim.sqlite3") if p.is_file()]
+if not database:
+    sys.exit("no vereinsheim.sqlite3 in this folder")
+try:
+    keys = MultiFernet([Fernet(k.strip()) for k in getpass.getpass("VH_DATA_KEY: ").split(",") if k.strip()])
+except ValueError:
+    sys.exit("this is not a VH_DATA_KEY (44 characters)")
+good = bad = 0
+for number, name, place, encrypted in sqlite3.connect(database[0]).execute(
+        "SELECT id, name, location, encrypted FROM stored_file WHERE store = 'folder' AND location NOT LIKE '.%'"):
+    try:
+        content = (source / "files" / place).read_bytes()
+        content = keys.decrypt(content) if encrypted else content
+    except (OSError, InvalidToken):
+        print("missing, damaged or another key:", place)
+        bad += 1
+        continue
+    new = target / place[:4] / (str(number) + " " + re.sub(r"[^\w.-]+", "_", name))
+    new.parent.mkdir(parents=True, exist_ok=True)
+    new.write_bytes(content)
+    good += 1
+print(good, "files decrypted,", bad, "not")
+```
+
+Each encrypted file is a [Fernet](https://cryptography.io/en/latest/fernet/) token, an open format that libraries for many languages read. Without `VH_DATA_KEY` nobody can read them, not even with the backup key. The desktop app has its key in the file `data.key` beside the database, and its encrypted backups hold it in `manifest.json` (`data_key`).
 
 ### My account
 
@@ -758,6 +795,10 @@ On the phone the coach opens the link once and adds the page to the home screen:
 - **Statistics:** the own sessions and hours per month, and per group how often each member on today's list was there, counted from the day the coach began to lead the group.
 - **Website:** if the person writes for the website (see *Website › Coaches write along*).
 
+### Saying ahead that one cannot come
+
+With the module *Members' area* on, members and parents see their coming trainings there and press *Cannot come* until the training begins, or take it back. No reason is asked. In the coach's list and in the month the person then carries the tag **will not come**, and the button that marks the rest as present marks them as excused. It is no attendance by itself: the coach still enters who was there. The club can switch this off under *Attendance › Settings*. What was told ahead is deleted 90 days after the training.
+
 ### Month, corrections and export
 
 *Attendance › Month*: choose the group and the month. The table shows people by sessions (✓ present, e excused, ✗ absent, · not in the group on that day) with sums; *Excel* and *CSV* download it. Tap a session to correct it on any day, change its times or place, cancel it or hold it after all; *Add a session* adds a single one. Deleting a recorded session brings a planned one back as planned.
@@ -796,7 +837,7 @@ The module *Petty cash* (Settings › Modules, off by default) keeps simple cash
 
 *Petty cash › Cash book*, made for the phone: choose *Expense* or *Income*, type the amount and what it was for, pick a category, take a photo of the receipt (or choose a PDF) and *Book*. The date is today unless you change it.
 
-- **Receipts:** a receipt is optional, but every entry without one (income too) is marked and counted in the report. Photos are made anew on the server (smaller, turned the right way, without location or camera data); PDFs are kept as they are, and only taken when they are a plain document: not password-protected, at most 50 pages, without scripts, actions or attached files. At most 10 MB. Receipts are stored encrypted. A receipt handed in later: tap the entry, *Add receipt*. A wrong photo can be replaced on the day of booking (*Other receipt …*); after that a receipt stays, and it is never removed.
+- **Receipts:** a receipt is optional, but every entry without one (income too) is marked and counted in the report. Photos are made anew on the server (smaller, turned the right way, without location or camera data); PDFs are kept as they are, and only taken when they are a plain document: not password-protected, at most 50 pages, without scripts, actions or attached files. At most 10 MB. Receipts are stored encrypted unless that is switched off under *Settings › Backup*. A receipt handed in later: tap the entry, *Add receipt*. A wrong photo can be replaced on the day of booking (*Other receipt …*); after that a receipt stays, and it is never removed.
 - **To another box:** *To another box* books the amount out of this box and into the other one, linked to each other. Keepers move cash only between boxes they keep; the board or the treasurer move it elsewhere.
 - **Bank:** cash paid into the club's account, or taken from it, is booked under *To or from the bank*.
 - The list shows the month (or the whole year) with the balance before and after and the **running balance** after each entry; tap an entry for its actions. Below it, *Cash book as PDF* and *Cash book as Excel* make the book of this box for the period chosen (keepers too, for their own boxes).
@@ -877,7 +918,7 @@ The module *Coach payments* (Settings › Modules, off by default) pays coaches 
 - Per person, choose which allowance applies (or *No allowance*, for example when the club pays through a mini-job). The list shows what final runs paid in the year, what drafts plan and what is left, with a bar; a draft warns from the share set in *Settings* (default 90 %) and when it would cross the allowance.
 - The year of a payment is the year of the run's pay day. When the period ends in another year than the pay day (December paid in January), *Counts for the allowance of* lets you choose the year; the figures and warnings follow the choice before you tick anything. Check with your tax adviser which year is right.
 - The shipped amounts are German tax law; clubs elsewhere enter their own amounts or none.
-- **Declaration:** the allowance holds once a year for all such activities together, so clubs ask each person to declare that they do not claim it elsewhere. *Record the declaration* notes the day, a note and, optionally, the signed paper (photo or PDF, stored encrypted). Once a final run paid under the allowance of that year, the declaration is its voucher and cannot be removed.
+- **Declaration:** the allowance holds once a year for all such activities together, so clubs ask each person to declare that they do not claim it elsewhere. *Record the declaration* notes the day, a note and, optionally, the signed paper (photo or PDF, stored encrypted unless that is switched off). Once a final run paid under the allowance of that year, the declaration is its voucher and cannot be removed.
 
 ### On the coach link
 
@@ -992,6 +1033,38 @@ In the coach link the tab *Training* lists the sessions of the groups the coach 
 - Notes, feedback and comments stay until their plan is deleted: better write nothing about injuries or other private matters of a person.
 - The module can be switched off under *Settings âº Modules*; its data stays.
 
+## Sports Badge
+
+The module *Sports Badge* (Settings › Modules, off by default) helps members on the way to the **German Sports Badge** (Deutsches Sportabzeichen): who achieved what this year, what is still missing, and how many badges the club gave per year. The examination card, the performance tables and the confirmation stay with the sports federation and its examiners.
+
+### How the badge works
+
+- There are four areas: **endurance, strength, speed and coordination**. In each area one exercise is enough. The official performance table for age and sex says whether a result is bronze (1 point), silver (2) or gold (3).
+- Every area needs at least one point. Together 4 to 7 points are bronze, 8 to 10 silver, 11 and 12 gold.
+- On top comes a **proof of swimming**. A child's counts until the end of the year they turn 17, an adult's for its own year and the four after. For somebody's first badge it has to be from the same year.
+- It is possible from the calendar year in which somebody turns 6. What counts is the age reached in that year.
+
+### Entering
+
+*Sports Badge › People* lists everybody with an entry in the year, or a whole group. A click on a name opens the person; *Add somebody* finds anybody else.
+
+- *Enter a result*: area, exercise (with the official ones suggested, free text works too), the result as you wrote it down, and what it is enough for. The app does not contain the performance tables: look the result up there. Several tries are fine, the best one of an area counts; *not enough yet* keeps a try without points.
+- *Enter swimming*: the day and how it was shown.
+- *Enter badge*: once the examination card is confirmed. Badges of earlier years, also from other clubs, can be entered with their year, so the count is right.
+
+**Coaches** enter results and swimming for the people of the groups they lead today in their coach link, under *Sports Badge*, for this and the last year. Badges are entered by the board and the role *Members* only. The setting *Coaches enter results* switches the coaches' part off.
+
+### What members see
+
+In the members' area the tab *Sports Badge* appears as soon as there is an entry: the points per area, what is missing for the next badge, how long the swimming counts, and earlier badges. Parents see it for their children under 18. Nobody sees other people, and nothing is published.
+
+### Good to know
+
+- Enter only people who want to take part.
+- Coaches see the progress and the age of everybody in their groups, because the requirements depend on the age.
+- Archived members stay as they are and are hidden here; when a member is deleted for good, their results, proofs and badges go too.
+- The module can be switched off under *Settings › Modules*; its data stays.
+
 ## Donations
 
 The module *Donations* (Settings › Modules, off by default) records who gave the club what and issues the receipts German donors need for their tax return (*Zuwendungsbestätigungen*, after the official samples of the Federal Ministry of Finance). The **board** and the **treasurer** use it. The receipts are German tax forms: they are printed in German whatever the language of the app, and only in euros (a club in another currency can record donations but issues no receipts). This is no tax advice; in doubt ask your tax adviser.
@@ -1027,7 +1100,7 @@ A donation that a receipt certifies can be neither changed nor deleted: cancel t
 - **One donation:** *Issue receipt* in the list (money, in kind, expense waiver). The page asks before it issues: the number is used up for good, a receipt can only be cancelled.
 - **A year of a donor:** *Without a receipt in …* lists the donors whose money donations and expense waivers of the year have no receipt yet; *Collective receipt* certifies all of them on one receipt (*Sammelbestätigung*) with an annex listing each donation, its day, the amount and whether it is a waiver. A collective receipt covers exactly one calendar year (a donation of 31 December goes on that year's receipt, one of 1 January on the next). Issued within the year, its period runs from 1 January to the day of issue; a later one of the same year starts on 1 January again and holds only the donations not certified yet. Donations in kind always get a receipt of their own.
 
-Receipts are **numbered per year of issue** without gaps ("2026-0001"). Each is drawn once from the data of that moment and **stored** (encrypted) as the club's copy, which the club must keep (§ 50 Abs. 7 EStDV); *Club's copy (PDF)* fetches it. The texts follow the official samples word for word; only the passages that apply are printed (the kind of notice, the origin of a donation in kind). A donation is certified **only once**: as long as a receipt is valid, a second one for it is refused (the database refuses it too).
+Receipts are **numbered per year of issue** without gaps ("2026-0001"). Each is drawn once from the data of that moment and **stored** (encrypted unless that is switched off) as the club's copy, which the club must keep (§ 50 Abs. 7 EStDV); *Club's copy (PDF)* fetches it. The texts follow the official samples word for word; only the passages that apply are printed (the kind of notice, the origin of a donation in kind). A donation is certified **only once**: as long as a receipt is valid, a second one for it is refused (the database refuses it too).
 
 A receipt carries the logo, colour, footer columns and page numbers of the club's letterhead (*Settings › Letterhead*); above the title stands the issuer from the donation settings, and the footer names the receipt instead of the club's own footer line. An official receipt may take **one A4 page** at most and carry neither thanks nor advertising on its front: keep such texts out of the footer columns. Long texts are set smaller, then the footer columns are left out; if it still does not fit, issuing is refused until the purposes, the description or the address are shorter.
 
@@ -1122,7 +1195,7 @@ The module *Assemblies* (Settings › Modules, off by default) runs the meetings
 
 *Assemblies › Bodies and offices › New body*: name, kind, department, and the rules of the statutes:
 
-- **Who may vote:** the club's members, a department's members, or the holders of the body's own offices (the board). On top: **from age** and **up to age** (on the meeting's day: who turns 18 that day votes; a new general assembly starts with 18, other bodies with 16, empty means no limit), **months of membership**, **only active members** (in a group on the day). Members without a birth date count as old enough; the invitation says how many. Members whose membership rests on the day neither vote nor get the invitation, unless *Members whose membership rests vote too* is ticked; please compare with your statutes.
+- **Who may vote:** the club's members, a department's members, or the holders of the body's own offices (the board). On top: **from age** and **up to age** (on the meeting's day: who turns 18 that day votes; a new general assembly starts with 18, other bodies with 16, empty means no limit), **months of membership**, **only active members** (in a group on the day). Members without a birth date count as old enough; the invitation says how many. Members whose membership rests on the day are invited like the others, but do not vote (the invitation tells them; when a rest is entered or ended after inviting, *Invite those still missing* sends them the right one), unless *Members whose membership rests vote too* is ticked; please compare with your statutes. Who comes is added as a guest.
 - **Minors:** not invited, **guardians invited too** (a copy for the guardians of members under 18, no vote of their own), or **guardians vote for them** (members below the age vote through one guardian; the guardians get the invitation). Guardians are the member's contacts of the kind *guardian* who receive club messages.
 - **Invitation:** days of notice, forms (e-mail, letter, website), the deadline for motions in days before the meeting.
 - **Proxies** allowed and how many one present member may carry; **quorum** (none, a number present, or a percent of those entitled, rounded up); whether **abstentions count** as votes cast (usually not); whether meetings go into the website's **calendar** (general and departments' meetings yes, the board's no).
@@ -1215,7 +1288,7 @@ The module *Qualifications* (Settings › Modules, off by default) keeps the lic
 
 *Qualifications › Overview* lists today's coaches and helpers and everybody with a qualification, each with a traffic light: **green** fine, **amber** from the days ahead (setting, 60) before the last valid day to that day, **red** from the day after, or a proof that is missing. Tap a person, or *Find a person* for somebody new.
 
-- *Add a qualification*: kind, obtained on, number, issued by, hours of further training done, a note and a **scan** (photo or PDF; photos are made anew without their metadata, PDFs checked strictly and kept as they are; stored encrypted, every download in the audit log). *Valid until* comes from the kind: obtained on 1 March 2024 for four years is valid until 29 February 2028 (the day before; the card's own day can be typed instead).
+- *Add a qualification*: kind, obtained on, number, issued by, hours of further training done, a note and a **scan** (photo or PDF; photos are made anew without their metadata, PDFs checked strictly and kept as they are; stored encrypted unless that is switched off, every download in the audit log). *Valid until* comes from the kind: obtained on 1 March 2024 for four years is valid until 29 February 2028 (the day before; the card's own day can be typed instead).
 - *Renew*: a new entry from the day of the renewal. Renewed **in time** (on or before the last valid day), the new validity continues from the previous end, so nothing is lost (a coaching licence ends at most its years and 92 days after the renewal, the most the DOSB allows); **late**, it counts from the day of the renewal. The earlier one stays as history. Deleting a renewal makes the earlier one current again. *Earlier ones* lists the history, where entries can be changed or deleted too; the kind stays the same within a history, and its days stay in order.
 
 ### Extended police certificate
@@ -1243,7 +1316,7 @@ With the module *Messages* and a mail server, the daily job e-mails each person 
 
 ## Members' area
 
-The module *Members' area* (Settings › Modules, off by default) lets members and parents sign in on the club's public site, at `/my`. They see their own data, their children's and the club's dates, also those only for members. They change nothing there; bank data, fees and notes do not appear. Every public page then links to the area at the bottom.
+The module *Members' area* (Settings › Modules, off by default) lets members and parents sign in on the club's public site, at `/my`. They see their own data, their children's and the club's dates, also those only for members. The only thing they can enter is that somebody cannot come to a training; bank data, fees and notes do not appear. Every public page then links to the area at the bottom.
 
 ### Who sees what
 
@@ -1252,6 +1325,15 @@ The module *Members' area* (Settings › Modules, off by default) lets members a
 - Of the child's other contact persons a parent sees only name and relation, not phone and e-mail: parents may live apart.
 - A child without a birth date is not shown to parents: add the birth date.
 - All of this is worked out anew each time: on the child's 18th birthday, when a contact person is taken out, or when a membership ends, the access ends by itself.
+
+### Trainings, results, Sports Badge
+
+More tabs appear by themselves when their module is on and there is something to show for a person. Each shows only that person, never others.
+
+- **Training** (module *Attendance lists*): the trainings of the own groups in the next four weeks with cancellations and holidays, *Cannot come* until the training begins, the last four weeks with what the coach entered, and how often somebody was there this year and the last. The next training also stands on the start page. Notes on a session are never shown.
+- **Training plan** (module *Training plan*): under *Training*, *Show plan* opens the plan of a training. Only plans a coach or the board opened, with *Participants may see this plan in the members' area* in the plan are there. They show the parts and exercises, never notes, ratings or feedback.
+- **Competitions**: coming starts, personal bests, all results, and from two results in a discipline on a line that shows the progress. Entry fees and notes are never shown.
+- **Sports Badge**: see the chapter *Sports Badge*.
 
 ### Ways to sign in
 

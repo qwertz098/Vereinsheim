@@ -8,6 +8,7 @@ import { useRoute } from "vue-router";
 
 import { modules } from "../../modules";
 import { can } from "../../session";
+import { look } from "../../theme";
 import SectionTabs from "../../components/SectionTabs.vue";
 import CoachLinksTab from "../attendance/CoachLinksTab.vue";
 import BookingsTab from "./BookingsTab.vue";
@@ -22,7 +23,7 @@ const { t } = useI18n();
 const route = useRoute();
 const all = { occupancy: OccupancyTab, bookings: BookingsTab, inventory: InventoryTab, keys: KeysTab, facilities: FacilitiesTab, settings: SettingsTab, links: CoachLinksTab } as const;
 type Tab = keyof typeof all;
-const names = computed(() => (Object.keys(all) as Tab[]).filter((n) => n !== "links" || (!modules.attendance && can("attendance"))));
+const names = computed(() => (Object.keys(all) as Tab[]).filter((n) => n !== "links" || (!look.local && !modules.attendance && can("attendance"))));
 const tab = computed<Tab>(() => {
   const value = route.params.tab;
   return typeof value === "string" && names.value.includes(value as Tab) ? (value as Tab) : "occupancy";

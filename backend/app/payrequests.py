@@ -604,7 +604,7 @@ def requests_job(run_: worker.Run) -> Iterator[worker.Step]:
         row = s.get(FeeRequestFile, run_.target_id)
         if row is None:  # cleaned up meanwhile
             return
-        stored = filestore.store().save(s, file_name, "application/pdf", content, encrypt=True,
+        stored = filestore.store().save(s, file_name, "application/pdf", content,
                                         owner=f"fee_requests:{row.id}", temporary=True)
         row.file_id = stored.id
 

@@ -2,7 +2,7 @@
 import { reactive } from "vue";
 
 import { api } from "./api";
-import { type AddressForm, setAddressForm } from "./i18n";
+import { type AddressForm, setAddressForm, setDesktop } from "./i18n";
 import { applyIcons, DEFAULT_ACCENT, DEFAULT_NAME, DEFAULT_PRIMARY } from "./brand";
 import { onColour, readable, rgb } from "./colour";
 
@@ -18,6 +18,8 @@ export interface ClubLook {
   timezone: string;
   public_url: string;
   demo?: boolean;
+  /** the desktop app: one computer, one account, no pages that others open from outside */
+  local?: boolean;
   /** the club has a members' area (/my, module "memberarea"): public pages link to it */
   member_area?: boolean;
   /** the club's currency (ISO 4217) and its digits: amounts from the server are integers in that unit */
@@ -41,6 +43,7 @@ export const look = reactive<ClubLook>({
   timezone: "Europe/Berlin",
   public_url: "",
   demo: false,
+  local: false,
   member_area: false,
   currency: "EUR",
   minor_units: 2,
@@ -89,6 +92,7 @@ dark?.addEventListener("change", paint);
 export function applyLook(value: ClubLook): void {
   Object.assign(look, value);
   setAddressForm(look.address === "du" ? "du" : "sie");
+  void setDesktop(!!look.local).catch(() => undefined);
   paint();
   applyIcons(look);
   document.title = shownName(look);

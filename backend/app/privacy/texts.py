@@ -19,9 +19,11 @@ import re
 from collections.abc import Callable
 from datetime import date
 
+from ..attendance.member import KEEP_DAYS as ABSENCE_DAYS
 from ..backup import MANUAL_DAYS
 from ..dates import shown
 from ..memberarea.access import IDLE_DAYS, SESSION_DAYS
+from ..shared.folder import KEEP_DAYS
 from .answers import Answers
 from .authorities import AUTHORITIES
 from .facts import Facts
@@ -120,19 +122,34 @@ def _portal(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _attendance(f: Facts, a: Answers, lang: str) -> str:
+    if f.local:
+        return _l(lang,
+                  "**Anwesenheitslisten.** Wir halten fest, wer an welchem Training teilgenommen hat. Zweck sind die "
+                  "Aufsicht im Training, Nachweise gegenüber Versicherung und Zuschussgebern und gegebenenfalls die "
+                  "Abrechnung der Übungsleiter (Art. 6 Abs. 1 lit. b und f DSGVO; unser berechtigtes Interesse ist ein "
+                  "geordneter und sicherer Trainingsbetrieb).",
+                  "**Attendance lists.** We record who took part in which training. The purposes are supervision in "
+                  "training, evidence for insurance and funding bodies and, where applicable, paying the coaches "
+                  "(Art. 6(1)(b) and (f) GDPR; our legitimate interest is safe and orderly training).")
+    told = (" Im Mitgliederbereich lässt sich ein Training vorab absagen. Gespeichert wird nur, wer an welchem Tag "
+            f"nicht kommt, kein Grund; nach {ABSENCE_DAYS} Tagen wird die Absage gelöscht.",
+            " In the members' area somebody can say ahead that they will miss a training. Stored is only who will not "
+            f"come on which day, no reason; it is deleted after {ABSENCE_DAYS} days.") \
+        if f.absences else ("", "")
     return _l(lang,
               "**Anwesenheitslisten.** Übungsleiter führen über einen persönlichen Link (mit PIN, auch als App auf dem "
               "Telefon) die Anwesenheit ihrer Gruppen; sie sehen dabei die Namen der Teilnehmer, ob deren "
               "Mitgliedschaft gerade ruht (ohne Grund), und, soweit diese eingewilligt haben, deren Kontaktdaten. "
               "Zweck sind die Aufsicht im Training, Nachweise gegenüber "
               "Versicherung und Zuschussgebern und gegebenenfalls die Abrechnung der Übungsleiter (Art. 6 Abs. 1 "
-              "lit. b und f DSGVO; unser berechtigtes Interesse ist ein geordneter und sicherer Trainingsbetrieb).",
+              "lit. b und f DSGVO; unser berechtigtes Interesse ist ein geordneter und sicherer Trainingsbetrieb)."
+              + told[0],
               "**Attendance lists.** Coaches keep the attendance of their groups through a personal link (with a PIN, "
               "also as an app on their phone); they see the participants' names, whether their "
               "membership rests at the time (without a reason) and, where these agreed, their "
               "contact details. The purposes are supervision in training, evidence for insurance and funding bodies "
               "and, where applicable, paying the coaches (Art. 6(1)(b) and (f) GDPR; our legitimate interest is "
-              "safe and orderly training).")
+              "safe and orderly training)." + told[1])
 
 
 def _messages(f: Facts, a: Answers, lang: str) -> str:
@@ -241,16 +258,16 @@ def _pettycash(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _coachpay(f: Facts, a: Answers, lang: str) -> str:
+    link = "" if f.local else _l(lang, " Übungsleiter sehen ihre Abrechnungen über ihren persönlichen Link.",
+                                 " Coaches see their statements through their personal link.")
     return _l(lang,
               "**Übungsleiter-Abrechnung.** Für die Vergütung von Übungsleitern verarbeiten wir geleitete "
               "Trainingseinheiten aus den Anwesenheitslisten, Stundensätze, Auszahlungen, Bankverbindung und die "
               "Erklärung zur Übungsleiter- bzw. Ehrenamtspauschale (§ 3 Nr. 26 und 26a EStG). Rechtsgrundlagen sind "
-              "Art. 6 Abs. 1 lit. b DSGVO und für steuerliche Nachweise lit. c. Übungsleiter sehen ihre Abrechnungen "
-              "über ihren persönlichen Link.",
+              f"Art. 6 Abs. 1 lit. b DSGVO und für steuerliche Nachweise lit. c.{link}",
               "**Coach payments.** To pay coaches we process the sessions they led from the attendance lists, rates, "
               "payments, bank details and their declaration on the tax-free allowances (§ 3 Nos. 26 and 26a of the "
-              "German Income Tax Act). The legal bases are Art. 6(1)(b) GDPR and, for tax records, point (c). Coaches "
-              "see their statements through their personal link.")
+              f"German Income Tax Act). The legal bases are Art. 6(1)(b) GDPR and, for tax records, point (c).{link}")
 
 
 def _competitions(f: Facts, a: Answers, lang: str) -> str:
@@ -291,37 +308,61 @@ def _training(f: Facts, a: Answers, lang: str) -> str:
               "also our legitimate interest)." + feedback)
 
 
+def _badges(f: Facts, a: Answers, lang: str) -> str:
+    link = _l(lang, " Übungsleiter tragen sie über ihren persönlichen Link für ihre Gruppen ein und sehen dort den "
+              "Stand und das Alter der Personen in ihren Gruppen, weil sich die Anforderungen danach richten.",
+              " Coaches enter them for their groups through their personal link and see there the "
+              "progress and the age of the people in their groups, since the requirements depend on it."
+              ) if f.badge_coaches else ""
+    return _l(lang,
+              "**Sportabzeichen.** Von Mitgliedern, die am Deutschen Sportabzeichen teilnehmen, speichern wir "
+              "Leistungen mit Tag und Punkten, den Nachweis der Schwimmfertigkeit und die erreichten Abzeichen." + link
+              + " Das Alter im Kalenderjahr ergibt sich aus dem Geburtsdatum. Zweck ist, die Teilnahme zu begleiten "
+              "und die Prüfung vorzubereiten (Art. 6 Abs. 1 lit. b DSGVO). Veröffentlicht wird davon nichts.",
+              "**Sports Badge.** Of members who take part in the German Sports Badge (Deutsches Sportabzeichen) we "
+              "store results with day and points, the proof of swimming and the badges gained." + link + " The age in "
+              "the calendar year follows from the date of birth. The purpose is accompanying them and preparing the "
+              "examination (Art. 6(1)(b) GDPR). None of it is published.")
+
+
 def _donations(f: Facts, a: Answers, lang: str) -> str:
+    # with a shared folder the copies may lie there readable (_club_wide)
+    sealed_de, sealed_en = ("", "") if f.shared == "readable" or not f.files_encrypted else (
+        "; die Doppel speichern wir verschlüsselt", "; the copies are stored encrypted")
     return _l(lang,
               "**Spenden.** Von Spendern, auch wenn sie nicht Mitglied sind, verarbeiten wir Name, Anschrift, Tag, "
               "Betrag und Art der Spende, bei Sachspenden Bezeichnung, Wert und Herkunft, bei Aufwandsspenden den "
               "Anspruch, auf den verzichtet wurde, sowie Notizen. Überweisungen übernehmen wir aus unseren "
               "Kontoauszügen. Zweck sind die Verwaltung der Spenden (Art. 6 Abs. 1 lit. b DSGVO) und die "
               "Zuwendungsbestätigungen für das Finanzamt, von denen wir ein Doppel aufbewahren müssen (Art. 6 Abs. 1 "
-              "lit. c DSGVO in Verbindung mit § 50 EStDV); die Doppel speichern wir verschlüsselt. Dem Finanzamt "
+              f"lit. c DSGVO in Verbindung mit § 50 EStDV){sealed_de}. Dem Finanzamt "
               "legen wir sie auf Verlangen vor.",
               "**Donations.** Of donors, also those who are no members, we process name, address, day, amount and kind "
               "of the donation, for donations in kind their description, value and origin, for waived expenses the "
               "claim given up, and notes. Transfers are taken from our bank statements. The purposes are managing the "
               "donations (Art. 6(1)(b) GDPR) and the donation receipts for the tax office, of which we must keep a "
-              "copy (Art. 6(1)(c) GDPR with § 50 of the German Income Tax Implementing Regulation, EStDV); these "
-              "copies are stored encrypted. We show them to the tax office when it asks.")
+              "copy (Art. 6(1)(c) GDPR with § 50 of the German Income Tax Implementing Regulation, EStDV)"
+              f"{sealed_en}. We show them to the tax office when it asks.")
 
 
 def _workhours(f: Facts, a: Answers, lang: str) -> str:
+    link = "" if f.local else _l(
+        lang,
+        " Über einen persönlichen Helfer-Link trägt sich ein Mitglied für sich und seine Familie in Schichten ein und "
+        "sieht deren Stunden; wer eine Schicht leitet, sieht die Namen der Helfer und bestätigt ihre Stunden.",
+        " Through a personal helper link a member signs up for shifts for themselves and their family and sees their "
+        "hours; whoever leads a shift sees the helpers' names and confirms their hours.")
     return _l(lang,
               "**Arbeitsstunden.** Wir verarbeiten Eintragungen zu Schichten und Aufgaben, geleistete oder gemeldete "
               "Stunden mit Tag und Tätigkeit, die nach Alter, Beitragsart und Dauer der Mitgliedschaft geschuldeten "
               "Stunden, Befreiungen mit Grund und den Ersatzbeitrag für fehlende Stunden. Familien können ihre Stunden "
-              "gemeinsam leisten. Über einen persönlichen Helfer-Link trägt sich ein Mitglied für sich und seine "
-              "Familie in Schichten ein und sieht deren Stunden; wer eine Schicht leitet, sieht die Namen der Helfer "
-              "und bestätigt ihre Stunden. Zweck ist es, die Mitarbeit nach unserer Satzung zu planen und abzurechnen "
+              f"gemeinsam leisten.{link}"
+              " Zweck ist es, die Mitarbeit nach unserer Satzung zu planen und abzurechnen "
               "(Art. 6 Abs. 1 lit. b DSGVO).",
               "**Work hours.** We process sign-ups for shifts and tasks, hours done or reported with the day and the "
               "work, the hours owed by age, fee category and length of the membership, exemptions with their reason, "
-              "and the substitute fee for missing hours. Families may do their hours together. Through a personal "
-              "helper link a member signs up for shifts for themselves and their family and sees their hours; whoever "
-              "leads a shift sees the helpers' names and confirms their hours. The purpose is planning and settling "
+              f"and the substitute fee for missing hours. Families may do their hours together.{link}"
+              " The purpose is planning and settling "
               "the work members do under our statutes (Art. 6(1)(b) GDPR).")
 
 
@@ -388,21 +429,23 @@ def _facilities(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _qualifications(f: Facts, a: Answers, lang: str) -> str:
-    link = _l(lang,
-              " Übungsleiter sehen über ihren persönlichen Link nur ihre eigenen Nachweise und bis wann sie gelten.",
-              " Through their personal link coaches see only their own qualifications and until when they count.")
+    link = "" if f.local else _l(
+        lang, " Übungsleiter sehen über ihren persönlichen Link nur ihre eigenen Nachweise und bis wann sie gelten.",
+        " Through their personal link coaches see only their own qualifications and until when they count.")
     mail = _l(lang,
               " Läuft ein Nachweis ab, erinnern wir, soweit eingerichtet, per E-Mail die Person selbst und die "
               "Zuständigen.",
               " When something runs out, where set up, we remind the person and those responsible by e-mail.") \
         if f.modules.get("messages") else ""
+    scan_de, scan_en = ("", "") if f.shared == "readable" or not f.files_encrypted else (
+        "verschlüsselt abgelegten ", " stored encrypted")
     pay = _l(lang,
              " Gültige Trainerlizenzen erscheinen auch bei der Übungsleiter-Abrechnung.",
              " Valid coaching licences also appear with the coach payments.") if f.modules.get("coachpay") else ""
     return _l(lang,
               "**Qualifikationen und Führungszeugnisse.** Von Übungsleitern und Helfern speichern wir Lizenzen, "
               "Ausweise und Kurse (etwa Trainerlizenz, Juleica, Erste Hilfe) mit Erwerb, Gültigkeit, Nummer, "
-              "Aussteller, Fortbildungsstunden, Notizen und gegebenenfalls einem verschlüsselt abgelegten Scan. Zweck "
+              f"Aussteller, Fortbildungsstunden, Notizen und gegebenenfalls einem {scan_de}Scan. Zweck "
               "ist ein fachlich geeigneter und sicherer Trainingsbetrieb (Art. 6 Abs. 1 lit. b und f DSGVO; das ist "
               "auch unser berechtigtes Interesse)." + pay + link + mail + "\n\nWer Gruppen mit Minderjährigen leitet "
               "oder dort hilft, legt je nach Aufgabe ein erweitertes Führungszeugnis vor (§ 72a SGB VIII, § 30a BZRG) "
@@ -416,7 +459,7 @@ def _qualifications(f: Facts, a: Answers, lang: str) -> str:
               "SGB VIII; das ist auch unser berechtigtes Interesse).",
               "**Qualifications and police certificates.** Of coaches and helpers we store licences, cards and courses "
               "(such as a coaching licence, youth leader card, first aid) with the day obtained, validity, number, "
-              "issuer, hours of further training, notes and, where given, a scan stored encrypted. The purpose is "
+              f"issuer, hours of further training, notes and, where given, a scan{scan_en}. The purpose is "
               "qualified and safe training (Art. 6(1)(b) and (f) GDPR; this is also our legitimate interest)." + pay
               + link + mail + "\n\nWhoever leads groups with minors or helps there shows, depending on the task, an "
               "extended police certificate (§ 72a SGB VIII, § 30a BZRG, German law) or signs a self-declaration. This "
@@ -429,6 +472,10 @@ def _qualifications(f: Facts, a: Answers, lang: str) -> str:
 
 
 def _memberarea(f: Facts, a: Answers, lang: str) -> str:
+    more = "".join(", " + _l(lang, de, en) for key, de, en in (
+        ("attendance", "Trainingstermine und eigene Anwesenheit", "trainings and own attendance"),
+        ("competitions", "eigene Wettkampfergebnisse", "own competition results"),
+        ("badges", "eigener Stand beim Sportabzeichen", "own Sports Badge progress")) if f.modules.get(key))
     mail = _l(lang,
               " E-Mails mit Links stehen ohne den Link im Verzeichnis der gesendeten Nachrichten.",
               " E-mails with links stand in the log of sent messages without the link.") \
@@ -438,7 +485,7 @@ def _memberarea(f: Facts, a: Answers, lang: str) -> str:
               "können sich im Internet anmelden (persönlicher Link, Anmelde-Link per E-Mail oder Passwort). Eltern "
               "sind die eingetragenen Erziehungsberechtigten und wer für die Familie zahlt. Zu sehen sind die eigenen "
               "Daten und die der Kinder, bis sie 18 werden: Name, Anschrift, Geburtstag, Kontakt, Mitgliedschaft, "
-              "Abteilungen, Gruppen, Kontaktpersonen, keine Bankdaten; von anderen Kontaktpersonen des "
+              f"Abteilungen, Gruppen, Kontaktpersonen{more}, keine Bankdaten; von anderen Kontaktpersonen des "
               "Kindes sehen Eltern nur Name und Beziehung. Dafür speichern wir Name, E-Mail-Adresse, zugehörige "
               "Kinder, eine Sperre, Anmeldename, das Passwort nur als "
               "Prüfwert, angemeldete Geräte mit Art, Beginn und Ende, die letzte Nutzung und die Anmeldungen im "
@@ -448,7 +495,7 @@ def _memberarea(f: Facts, a: Answers, lang: str) -> str:
               "**Members' area.** Members from a set age and parents of members under 18 can sign in on the internet "
               "(personal link, sign-in link by e-mail or password). Parents are the guardians entered and whoever "
               "pays for the family. They see their own data and that of their children until these turn 18: name, "
-              "address, birth date, contact, membership, departments, groups, contact persons, no bank data; "
+              f"address, birth date, contact, membership, departments, groups, contact persons{more}, no bank data; "
               "of the child's other "
               "contact persons parents see only name and relation. For this we store name, e-mail address, the "
               "children concerned, a block, sign-in name, the password only as a check value, signed-in "
@@ -478,6 +525,7 @@ MODULE_TEXTS: dict[str, ModuleText] = {
     "facilities": _facilities,
     "qualifications": _qualifications,
     "memberarea": _memberarea,
+    "badges": _badges,
 }
 
 
@@ -547,16 +595,69 @@ def _core(f: Facts, a: Answers, lang: str) -> list[str]:
         backups = _l(lang, " Wir sichern die Daten verschlüsselt.", " We back up the data encrypted.")
     else:
         backups = ""
+    if f.local:
+        folder = _shared_folder(f, a, lang)
+        if f.backups_nightly:
+            backups = _l(lang, " Wir sichern die Daten verschlüsselt an den Tagen, an denen wir damit arbeiten.",
+                         " We back up the data encrypted on the days we work with it.")
+        if folder:
+            where = _l(lang, "auf mehreren Rechnern des Vereins. Aus dem Internet ist sie nicht erreichbar; Zugriff "
+                             "hat, wer an einem dieser Rechner arbeitet.",
+                       "on several computers of the club. It cannot be reached from the internet; those who work at "
+                       "one of these computers have access.") + folder
+        else:
+            where = _l(lang, "auf einem Rechner des Vereins. Aus dem Internet und von anderen Rechnern ist sie "
+                             "nicht erreichbar; Zugriff hat nur, wer an diesem Rechner arbeitet.",
+                       "on a computer of the club. It cannot be reached from the internet or from other computers; "
+                       "only those who work at this computer have access.")
+        hosting = _l(lang,
+                     f"**Betrieb und Datensicherung.** Wir nutzen die Vereinssoftware Vereinsheim {where} Änderungen "
+                     "werden ohne Inhalte protokolliert, IBANs und Kontonummern verschlüsselt gespeichert (Art. 32 "
+                     f"DSGVO).{backups}{pushed}",
+                     f"**Operation and backups.** We use the club software Vereinsheim {where} Changes are logged "
+                     "without their contents, IBANs and account numbers are stored encrypted (Art. 32 GDPR)."
+                     f"{backups}{pushed}")
+        return [members, consent, hosting]  # no pages on the internet
+    sealed_de, sealed_en = "IBANs und Kontonummern", "IBANs and account numbers"
+    if f.files_encrypted:
+        sealed_de = "IBANs, Kontonummern und abgelegte Dateien (z. B. Anträge, Belege, Bilder)"
+        sealed_en = "IBANs, account numbers and stored files (e.g. applications, receipts, pictures)"
     hosting = _l(lang,
                  f"**Betrieb und Datensicherung.** Wir nutzen die Vereinssoftware Vereinsheim. {where} Die Verwaltung "
                  "ist nur aus dem Vereinsnetz bzw. über ein VPN erreichbar; jeder Zugriff erfolgt mit eigenem Konto "
-                 "und Rolle, Änderungen werden ohne Inhalte protokolliert, IBANs und Kontonummern "
+                 f"und Rolle, Änderungen werden ohne Inhalte protokolliert, {sealed_de} "
                  f"verschlüsselt gespeichert (Art. 32 DSGVO).{backups}{pushed}",
                  f"**Operation and backups.** We use the club software Vereinsheim. {where} The administration can "
                  "be reached only from the club's network or through a VPN; everyone works with their own account and "
-                 "role, changes are logged without their contents, IBANs and account numbers are stored encrypted "
+                 f"role, changes are logged without their contents, {sealed_en} are stored encrypted "
                  f"(Art. 32 GDPR).{backups}{pushed}")
     return [members, consent, hosting, _online(f, lang)]
+
+
+def _shared_folder(f: Facts, a: Answers, lang: str) -> str:
+    """The folder through which several computers work with one club (app/shared)."""
+    if f.shared == "none":
+        return ""
+    if a.shared_hosting == "own":
+        where = _l(lang, "in einem Ordner im eigenen Netz des Vereins", "in a folder in the club's own network")
+    else:
+        host = esc(a.shared_provider, True) or "…"
+        where = _l(lang, f"in einem Ordner bei {host}, der als Auftragsverarbeiter nach Art. 28 DSGVO für uns tätig "
+                         "ist",
+                   f"in a folder kept by {host}, acting as our processor under Art. 28 GDPR")
+    readable = _l(lang,
+                  " Belege der Barkasse, Protokolle, Spendenbestätigungen, Anträge, Kündigungen, Erklärungen und "
+                  "Nachweise von Qualifikationen liegen dort als lesbare Dateien; öffnen kann sie, wer Zugang zu dem "
+                  "Ordner hat. "
+                  "Alle anderen Dokumente sind auch dort verschlüsselt.",
+                  " Petty cash receipts, minutes, donation receipts, applications, cancellations, declarations and "
+                  "proofs of qualifications lie there as readable files; whoever has access to the folder can open "
+                  "them. All other documents are encrypted there too.") \
+        if f.shared == "readable" else ""
+    return _l(lang, f" Die Rechner tauschen die Daten {where} aus; die Datenbank mit den Mitgliederdaten ist dort "
+                    f"verschlüsselt.{readable}",
+              f" The computers exchange the data {where}; the database with the members' data is encrypted there."
+              f"{readable}")
 
 
 def _online(f: Facts, lang: str) -> str:
@@ -566,7 +667,7 @@ def _online(f: Facts, lang: str) -> str:
     on = f.modules
     # what the coach's personal link opens (coachlinks.py)
     coach = any(on.get(m) for m in ("attendance", "homepage", "competitions", "training", "workhours", "facilities",
-                                    "qualifications"))
+                                    "qualifications", "badges"))
     pages = [_l(lang, "diese Erklärung", "this notice"),
              _l(lang, "Seiten persönlicher Links", "pages of personal links")]
     if on.get("portal"):
@@ -639,6 +740,10 @@ def _recipients(f: Facts, a: Answers, lang: str) -> list[str]:
     if f.backup_host:
         keeper = esc(a.backup_provider or f.backup_host, True)
         out.append(_l(lang, f"Datensicherung: {keeper} (nur verschlüsselt)", f"Backups: {keeper} (encrypted only)"))
+    if f.shared != "none" and a.shared_hosting == "provider":
+        keeper = esc(a.shared_provider, True) or "…"
+        out.append(_l(lang, f"Gemeinsamer Ordner unserer Rechner: {keeper} (Auftragsverarbeiter)",
+                      f"Folder our computers share: {keeper} (processor)"))
     if f.sepa:
         out.append(_l(lang, "Banken (SEPA-Lastschrift)", "Banks (SEPA direct debit)"))
     if a.federations and f.modules.get("exports"):
@@ -666,6 +771,8 @@ def _third_countries(f: Facts, a: Answers, lang: str) -> str:
         (f.email == "smtp" and a.email_third_country, _l(lang, "E-Mail-Versand", "sending e-mail")),
         (f.mail_relay_host and a.mail_relay_third_country,
          _l(lang, "Zustellung der E-Mails unseres Mailservers", "delivering the e-mail of our mail server")),
+        (f.shared != "none" and a.shared_hosting == "provider" and a.shared_third_country,
+         _l(lang, "gemeinsamer Ordner unserer Rechner", "the folder our computers share")),
         (a.other_third_country, _l(lang, "weitere oben genannte Empfänger", "other recipients named above"))) if on]
     if outside:
         basis = esc(a.third_country_basis, True) or _l(
@@ -753,6 +860,9 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
     if on.get("honours"):
         out.append(_l(lang, "Ehrungen: bis das Mitglied gelöscht wird; dann werden sie mitgelöscht.",
                       "Honours: until the member is deleted; they are deleted with them."))
+    if on.get("badges"):
+        out.append(_l(lang, "Angaben zum Sportabzeichen: bis das Mitglied gelöscht wird; dann werden sie mitgelöscht.",
+                      "Sports Badge results and badges: until the member is deleted; they are deleted with them."))
     if on.get("assembly"):
         out.append(_l(lang,
                       "Protokolle, Anwesenheitslisten, Anträge, Wahlen und Amtszeiten: dauerhaft als Unterlagen des "
@@ -799,10 +909,11 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
     if f.modules.get("messages"):
         out.append(_l(lang, f"Inhalte und Adressen im Versandprotokoll: {f.message_keep_days} Tage.",
                       f"Contents and addresses in the message log: {f.message_keep_days} days."))
-    out.append(_l(lang, "Verwaltungskonten: bis der Vorstand sie löscht. Protokoll der Änderungen (wer wann was, ohne "
+    accounts = "" if f.local else _l(lang, "Verwaltungskonten: bis der Vorstand sie löscht. ",
+                                     "Administration accounts: until the board deletes them. ")
+    out.append(accounts + _l(lang, "Protokoll der Änderungen (wer wann was, ohne "
                         "Inhalte): dauerhaft, damit Änderungen nachvollziehbar bleiben.",
-                  "Administration accounts: until the board deletes them. Log of changes (who, when, what, without "
-                  "contents): permanently, so changes can be traced."))
+                  "Log of changes (who, when, what, without contents): permanently, so changes can be traced."))
     if f.backups:
         monthly_de = f" und Monatssicherungen ({f.backup_keep_monthly})" if f.backup_keep_monthly else ""
         monthly_en = f" and monthly ones ({f.backup_keep_monthly})" if f.backup_keep_monthly else ""
@@ -810,6 +921,15 @@ def _retention(f: Facts, a: Answers, lang: str) -> list[str]:
                             f"erstellte mindestens {MANUAL_DAYS} Tage, zum Aufbewahren markierte länger.",
                       f"Backups: the newest daily ones ({f.backup_keep_daily}){monthly_en}; ones made by hand at least "
                       f"{MANUAL_DAYS} days, ones marked to keep longer."))
+    if f.shared != "none":
+        cloud_de, cloud_en = (" Der Anbieter bewahrt Gelöschtes je nach Einstellung noch eine Zeit lang im Papierkorb "
+                              "und im Versionsverlauf auf.",
+                              " Depending on its settings, the provider keeps what was deleted for some time in its "
+                              "recycle bin and version history.") if a.shared_hosting == "provider" else ("", "")
+        out.append(_l(lang, f"Frühere Stände im gemeinsamen Ordner: {KEEP_DAYS} Tage; gelöscht werden sie, sobald "
+                            f"danach wieder mit der Vereinssoftware gearbeitet wird.{cloud_de}",
+                      f"Earlier states in the shared folder: {KEEP_DAYS} days; they are deleted as soon as the club "
+                      f"software is used again after that.{cloud_en}"))
     return out
 
 

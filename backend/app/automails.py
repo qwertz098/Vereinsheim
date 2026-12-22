@@ -23,11 +23,13 @@ from sqlalchemy.orm import Session
 from . import messages, modules, owntexts, worker
 from . import settings as club_settings
 from .archive import on_daily
-from .commands import Context, command
+from .commands import CommandError, Context, command
+from .config import settings
 from .dates import age_on, parse, today
 from .i18n import LANGUAGES, message
 from .models import Job, Member, Message, MessageRecipient, utcnow
 from .schemas import Empty, In, Out
+from .shared import core as shared
 
 Kind = Literal["join", "consents", "cancellation"]
 KINDS: tuple[Kind, ...] = get_args(Kind)
@@ -57,9 +59,14 @@ def register(kind: Kind, ref: str, builder: Callable[[Session, int, str, str], M
     REFS[kind].append(ref)
 
 
+def offered(kind: Kind) -> bool:
+    """In the desktop app nobody signs up from outside and no link works: only cancellations are confirmed."""
+    return kind == "cancellation" or not settings().local
+
+
 def on(s: Session, kind: Kind) -> bool:
     """Switched on, and e-mails can go out (a consent request carries a link: it needs the public address too)."""
-    return bool(getattr(load(s), kind)) and messages.can_mail(s, links=kind == "consents")
+    return offered(kind) and bool(getattr(load(s), kind)) and messages.can_mail(s, links=kind == "consents")
 
 
 # --- settings --------------------------------------------------------------------------------------------------------
@@ -100,6 +107,8 @@ def automail_settings(ctx: Context, _: Empty) -> AutoMailsOut:
          method="PATCH", path="/messages/automatic", tag="messages")
 def automail_settings_update(ctx: Context, p: AutoMailsUpdate) -> AutoMailsOut:
     modules.require(ctx, "messages")
+    if any(getattr(p, kind) and not offered(kind) for kind in KINDS):
+        raise CommandError("needs_server", 409)
     before = load(ctx.session)
     after = before.model_copy(update={**p.model_dump(exclude_none=True), "language": ctx.lang})
     if after.consents and not before.consents:
@@ -199,8 +208,9 @@ def _stop(s: Session, kind: Kind) -> None:
 
 
 def _left(s: Session) -> list[tuple[Message, Job, int]]:
-    """Automatic e-mails whose job failed or was cut off, with how many people wait for one. A job the club stopped
-    itself does not count, nor an address that was refused."""
+    """Automatic e-mails whose job failed or was cut off, with how many people wait for one. Not counted: a job the club
+    stopped itself, an address that was refused, and what was cut off on another computer (app/shared): who got the
+    e-mail there is not known here, somebody decides that in the log."""
     cfg = load(s)
     since = (datetime.now(UTC) - timedelta(days=KEEP_TRYING_DAYS)).replace(microsecond=0).isoformat()
     newest = select(func.max(Job.id)).where(Job.kind == "message").group_by(Job.target_id)
@@ -210,7 +220,9 @@ def _left(s: Session) -> list[tuple[Message, Job, int]]:
             Message.body_cleared_at.is_(None)).order_by(Message.id)):
         ref = (s.scalar(select(MessageRecipient.mail_ref).where(MessageRecipient.message_id == m.id).limit(1)) or "")
         kind = next((k for k in KINDS if ref.partition(":")[0] in REFS[k]), None)
-        if kind is None or not getattr(cfg, kind) or (kind == "consents" and m.created_by != "system"):
+        if kind is None or not offered(kind) or not getattr(cfg, kind) or job.id in shared.kept.elsewhere:
+            continue
+        if kind == "consents" and m.created_by != "system":
             continue
         n = s.scalar(select(func.count()).select_from(MessageRecipient).where(
             MessageRecipient.message_id == m.id, MessageRecipient.status == "pending")) or 0

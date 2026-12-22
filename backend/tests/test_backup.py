@@ -484,7 +484,7 @@ def test_restore_failing_half_way_puts_the_files_back(keyed, monkeypatch):
     def broken(*_):
         raise sqlite3.OperationalError("disk I/O error")
 
-    monkeypatch.setattr(backup, "_copy_db", broken)
+    monkeypatch.setattr(backup, "copy_db", broken)
     keyed.post(f"/api/v1/backup/files/{name}/restore", json={"confirm": day})
     job = backup.wait_for_job()
     assert not job.ok and job.code == "backup_restore_failed"

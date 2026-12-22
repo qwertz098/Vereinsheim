@@ -253,7 +253,7 @@ def store_receipt(ctx: Context, entry: PcEntry, receipt: Receipt) -> None:
     goes, and the history keeps its name."""
     s = ctx.session
     old = s.get(StoredFile, entry.receipt_file_id) if entry.receipt_file_id else None
-    row = filestore.store().save(s, receipt.name, receipt.media_type, receipt.data, True, f"pc_entry:{entry.id}")
+    row = filestore.store().save(s, receipt.name, receipt.media_type, receipt.data, f"pc_entry:{entry.id}")
     entry.receipt_file_id = row.id
     if old is not None:
         record_change(ctx, entry, "receipt", old.name, receipt.name)

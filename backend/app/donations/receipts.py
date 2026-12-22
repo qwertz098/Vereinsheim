@@ -134,7 +134,7 @@ def _issue(ctx: Context, donor: DonDonor, kind: str, donations: list[DonDonation
                           machine=machine)
     facsimile = (cfg.facsimile.strokes, cfg.facsimile.ratio) if machine and cfg.facsimile else None
     data = forms.render(snap, lambda title: letterhead.document(s, "de", title, made_on=issued_on_), facsimile).data
-    stored = filestore.store().save(s, f"Zuwendungsbestaetigung-{number}.pdf", "application/pdf", data, True,
+    stored = filestore.store().save(s, f"Zuwendungsbestaetigung-{number}.pdf", "application/pdf", data,
                                     f"don_receipt:{r.id}")
     r.file_id = stored.id
     return r

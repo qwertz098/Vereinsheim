@@ -134,7 +134,7 @@ def can_mail(s: Session, *, links: bool = False) -> bool:
     """E-mails can go out: the module "messages" is on and a mail server is set up. `links`: they carry a personal
     link, so the public address of the site is needed too."""
     return bool(modules.enabled(s).get("messages") and email_ready(sending_settings(s))
-                and (not links or app_settings().public_url))
+                and (not links or (app_settings().public_url and not app_settings().local)))
 
 
 def whatsapp_api_ready(cfg: MessageSettings) -> bool:
@@ -227,21 +227,6 @@ def message_settings_update(ctx: Context, p: SettingsUpdate) -> SettingsOut:
         raise CommandError("template_language_required", 400)
     club_settings.store(ctx.session, "messages", cfg)
     return _settings_out(cfg)
-
-
-def reencrypt_settings(s: Session) -> int:
-    """For `cli rotate-key`: the stored secrets with the first key; returns how many."""
-    cfg = load_settings(s)
-    count = 0
-    updates = {}
-    for name in ("smtp_password_enc", "whatsapp_token_enc"):
-        value = getattr(cfg, name)
-        if value:
-            updates[name] = crypto.reencrypt(value)
-            count += 1
-    if updates:
-        club_settings.store(s, "messages", cfg.model_copy(update=updates))
-    return count
 
 
 def club_name(s: Session) -> str:

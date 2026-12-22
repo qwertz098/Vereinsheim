@@ -12,6 +12,7 @@ from app import settings as club_settings
 from app.automails import AutoMails
 from app.dates import today
 from app.models import ConsentText, Job, Message, MessageRecipient, PersonalLink
+from app.shared import core as shared
 from tests.conftest import delete_member, make_client
 
 from .test_cancellation import link as cancel_link
@@ -441,6 +442,18 @@ def test_3_a_mail_server_out_of_order_is_tried_again_a_refused_address_is_not(ad
     FakeSmtp.refuse = set()
     jobs.run_daily()
     assert [to for to, _, _ in mails()] == ["jo@example.org"]
+
+
+def test_what_was_cut_off_on_another_computer_is_left_to_somebody(admin, held, monkeypatch):
+    switched_on(admin)
+    m = member(admin)
+    ok(admin.post(f"{API}/members/{m['id']}/cancel", json={"notice_on": today().isoformat()}))
+    worker.recover()
+    with db.session() as s:
+        monkeypatch.setattr(shared.kept, "elsewhere", list(s.scalars(select(Job.id))))
+    held()
+    jobs.run_daily()
+    assert mails() == [] and rows() == [("pending", "")]
 
 
 def test_4_a_child_is_never_written_to_itself(admin):

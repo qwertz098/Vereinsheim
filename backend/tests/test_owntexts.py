@@ -32,6 +32,7 @@ NOT_ADDRESSING = {
     "import_help_departments": "\"Sie müssen …\": the departments",
     "demo_blocked": "\"Sie hat …\": the demo",
     "backup_export_readme": "\"Sie enthält …\": the file",
+    "docexport_readme": "\"Sie enthalten …\": the files",
 }
 
 

@@ -11,7 +11,7 @@ import { useAction, vReveal } from "../../composables";
 import { formatDay } from "../../dates";
 import { LOCALES } from "../../i18n";
 import { can } from "../../session";
-import { publicBase } from "../../theme";
+import { look, publicBase } from "../../theme";
 
 interface Text {
   id: number;
@@ -166,7 +166,7 @@ onMounted(() => run(load));
           </span>
           <button type="button" @click="showVersions(text)">{{ t("consents.versions") }}</button>
           <!-- the terms of use are published and taken off under Settings › Terms (board) -->
-          <RouterLink v-if="text.topic === 'terms' && can('club')" class="button" :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("consents.termsSettings") }}</RouterLink>
+          <RouterLink v-if="text.topic === 'terms' && can('club') && !look.local" class="button" :to="{ name: 'settings', params: { tab: 'terms' } }">{{ t("consents.termsSettings") }}</RouterLink>
           <template v-else-if="text.topic !== 'terms'">
             <button v-if="!text.retired" type="button" @click="edit(text)">{{ t("consents.newVersion") }}</button>
             <button v-if="text.retired" type="button" @click="retire(text, false)">{{ t("consents.askAgain") }}</button>
@@ -230,11 +230,13 @@ onMounted(() => run(load));
             </tr>
           </tbody>
         </table>
-        <div class="actions">
-          <DeleteButton v-if="overview.mail_ready" tone="primary" :label="t('consents.sendRequests', [mailable])" :question="t('consents.sendRequestsAsk', mailable)" :yes="t('consents.sendRequestsYes')" :busy="busy || !mailable" @confirm="sendRequests" />
-          <button :class="{ primary: !overview.mail_ready }" type="button" :disabled="!chosen.size || busy" @click="makeLinks">{{ t("consents.makeLinks", [chosen.size]) }}</button>
-        </div>
-        <p class="muted">{{ t(overview.mail_ready ? "consents.requestsHint" : "consents.linksHint") }}</p>
+        <template v-if="!look.local">
+          <div class="actions">
+            <DeleteButton v-if="overview.mail_ready" tone="primary" :label="t('consents.sendRequests', [mailable])" :question="t('consents.sendRequestsAsk', mailable)" :yes="t('consents.sendRequestsYes')" :busy="busy || !mailable" @confirm="sendRequests" />
+            <button :class="{ primary: !overview.mail_ready }" type="button" :disabled="!chosen.size || busy" @click="makeLinks">{{ t("consents.makeLinks", [chosen.size]) }}</button>
+          </div>
+          <p class="muted">{{ t(overview.mail_ready ? "consents.requestsHint" : "consents.linksHint") }}</p>
+        </template>
       </template>
       <p v-if="sent" class="note ok" role="status">
         <template v-if="sent.sent">{{ t("consents.requestsSent", sent.sent) }}</template>
