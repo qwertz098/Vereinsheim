@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
-import { api } from "../api";
+import { api, whenChanged } from "../api";
 import AdminMenu from "../components/AdminMenu.vue";
 import BrandMark from "../components/BrandMark.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
@@ -41,6 +41,7 @@ async function checkBackups(): Promise<void> {
 onMounted(checkBackups);
 const stopBackupCheck = router.afterEach(() => void checkBackups());
 onBeforeUnmount(stopBackupCheck);
+onBeforeUnmount(whenChanged((path) => path === "/backup/run" && void checkBackups()));
 onBeforeUnmount(stopRefresh);
 
 async function logout(): Promise<void> {

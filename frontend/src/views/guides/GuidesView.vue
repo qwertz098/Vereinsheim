@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Guided procedures: what can be started, what is under way, what is finished.
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
@@ -21,6 +21,8 @@ const items = ref<GuideRow[]>([]);
 const starting = ref<Kind | null>(null);
 const underWay = computed(() => items.value.filter((g) => !g.finished_on));
 const finished = computed(() => items.value.filter((g) => g.finished_on));
+const heading = useTemplateRef<HTMLElement>("heading");
+const formHeading = useTemplateRef<HTMLElement>("formHeading");
 const setup = computed(() => items.value.find((g) => g.kind === "setup"));
 
 async function load(): Promise<void> {
@@ -36,7 +38,10 @@ const start = (kind: Kind, sides: { leaving: number[]; joining: number[] } = { l
   });
 function choose(kind: Kind): void {
   if (kind === "setup") void start(kind);
-  else starting.value = kind;
+  else {
+    starting.value = kind;
+    void nextTick(() => formHeading.value?.focus({ preventScroll: true }));
+  }
 }
 const remove = (g: GuideRow) =>
   run(async () => {
@@ -45,12 +50,14 @@ const remove = (g: GuideRow) =>
   });
 onMounted(() => {
   keepGuide(null);
+  // after "Finish" the button is gone: go on from the heading
+  if (document.activeElement === document.body) heading.value?.focus({ preventScroll: true });
   void run(load);
 });
 </script>
 
 <template>
-  <h1>{{ t("nav.guides") }}</h1>
+  <h1 ref="heading" tabindex="-1">{{ t("nav.guides") }}</h1>
   <p class="muted">{{ t("guides.intro") }}</p>
   <ErrorNote :error="error" />
   <section v-if="underWay.length" class="card">
@@ -79,7 +86,7 @@ onMounted(() => {
     </section>
   </div>
   <section v-if="starting" :key="starting" v-reveal="starting" class="card stack">
-    <h2>{{ t(`guides.kinds.${starting}.name`) }}</h2>
+    <h2 ref="formHeading" tabindex="-1">{{ t(`guides.kinds.${starting}.name`) }}</h2>
     <PeopleForm :kind="starting" :submit="t('guides.begin')" :busy="people.busy.value" @save="(sides) => starting && start(starting, sides, true)" @cancel="starting = null" />
     <ErrorNote :error="people.error.value" />
   </section>
@@ -100,6 +107,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
+h1:focus,
+h2:focus {
+  outline: none;
+}
 .kinds {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));

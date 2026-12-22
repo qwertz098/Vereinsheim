@@ -100,6 +100,8 @@ def term_state(t: AsmTerm, day: str, remind: str) -> str:
         return "ended"
     if t.start_on > day:
         return "future"
+    if t.ended_on is not None:  # its last day is entered: neither overdue nor about to end
+        return "current"
     if t.end_on is not None and t.end_on < day:
         return "overdue"
     if t.end_on is not None and t.end_on <= remind:

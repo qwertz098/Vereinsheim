@@ -219,9 +219,9 @@ MESSAGES: dict[str, dict[str, str]] = {
               "eingetragen ist.",
     },
     "import_no_mandate_date_count": {
-        "en": "{0} rows have an IBAN but no mandate date; they are not debited until the date is entered.",
-        "de": "{0} Zeilen haben eine IBAN, aber kein Mandatsdatum; sie werden erst nach Eintragen des Datums "
-              "eingezogen.",
+        "en": "Rows with an IBAN but no mandate date: {0}. No direct debit until the date is entered.",
+        "de": "Zeilen mit IBAN, aber ohne Mandatsdatum: {0}. Eingezogen wird erst, wenn das Datum eingetragen "
+              "ist.",
     },
     "import_landline_in_notes": {
         "en": "Mobile and landline: the mobile is taken as phone (WhatsApp, text messages), the landline {0} goes "

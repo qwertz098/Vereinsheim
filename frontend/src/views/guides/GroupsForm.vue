@@ -2,7 +2,7 @@
 // The groups of a coach in one go: those a new coach leads from a day on, or those one coach hands over to another. The
 // server changes both people at once or nothing (guide_groups); a missing proof for groups with minors is asked about
 // first, as on the member's page.
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
@@ -85,6 +85,7 @@ watch(stays, (on) => {
 
 const warning = ref<string[]>([]);
 const saved = ref(false);
+const note = useTemplateRef<HTMLElement>("note");
 watch([picked, form], () => {
   warning.value = [];
   saved.value = false;
@@ -108,7 +109,11 @@ async function send(checked = false): Promise<void> {
   if ((await run(() => api.post(`/guides/${props.guide.id}/groups`, body))) === undefined) return;
   for (const g of chosen.value) delete picked[g.group_id];
   // the watcher above runs first and clears it
-  setTimeout(() => (saved.value = true));
+  setTimeout(async () => {
+    saved.value = true;
+    await nextTick();
+    note.value?.focus({ preventScroll: true });
+  });
 }
 onMounted(() => {
   if (!change.value) void run(async () => (structure.value = await api.get<Structure>("/departments")));
@@ -117,7 +122,7 @@ onMounted(() => {
 
 <template>
   <form class="card stack" @submit.prevent="send()">
-    <p v-if="saved" class="note ok" role="status">{{ t("guides.groups.saved") }}</p>
+    <p v-if="saved" ref="note" tabindex="-1" class="note ok" role="status">{{ t("guides.groups.saved") }}</p>
     <p v-if="change && !guide.leads.length" class="muted">{{ t("guides.groups.allGiven") }}</p>
     <p v-if="!choices.length && !change && structure" class="muted">{{ t("guides.groups.none") }}</p>
     <template v-if="choices.length">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Who a guided procedure is about: on the leaving side, the joining side, or both. Coaches: one person a side; the
 // board: any number. Somebody who is no member yet can be added right here, with the few details that are needed.
-import { computed, reactive, ref } from "vue";
+import { computed, nextTick, reactive, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
@@ -19,6 +19,7 @@ const { t } = useI18n();
 const chosen = reactive<Record<Side, Person[]>>({ leaving: [...(props.leaving ?? [])], joining: [...(props.joining ?? [])] });
 const sides = computed<Side[]>(() => (props.kind === "coach_new" ? ["joining"] : ["leaving", "joining"]));
 const many = computed(() => props.kind === "board_change");
+const go = useTemplateRef<HTMLButtonElement>("go");
 const taken = computed(() => [...chosen.leaving, ...chosen.joining].map((p) => p.member_id));
 const needed = computed<Side | null>(() => (props.kind === "coach_new" ? "joining" : props.kind === "coach_change" ? "leaving" : null));
 const ready = computed(() => !needed.value || chosen[needed.value].length > 0);
@@ -30,6 +31,8 @@ const search = async (side: Side, q: string): Promise<{ items: MemberHit[] }> =>
 };
 const pick = (side: Side, m: { id: number; first_name: string; last_name: string }) => {
   chosen[side].push({ member_id: m.id, name: `${m.first_name} ${m.last_name}` });
+  // the search field goes when one person is enough
+  if (!many.value) void nextTick(() => go.value?.focus({ preventScroll: true }));
 };
 
 const blank = () => ({ first_name: "", last_name: "", email: "", phone: "", birth_date: "", joined_on: todayIso() });
@@ -82,7 +85,7 @@ const save = () => emit("save", { leaving: chosen.leaving.map((p) => p.member_id
       </div>
     </form>
     <div v-if="!adding" class="actions">
-      <button class="primary" type="button" :disabled="busy || !ready" @click="save">{{ submit }}</button>
+      <button ref="go" class="primary" type="button" :disabled="busy || !ready" @click="save">{{ submit }}</button>
       <button type="button" @click="emit('cancel')">{{ t("common.cancel") }}</button>
     </div>
   </div>

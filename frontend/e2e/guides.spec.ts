@@ -104,7 +104,8 @@ test("input not saved is asked about before the step is left, and the tick is ke
   await name.fill("Not saved");
   await admin.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /Members/ }).click();
   await expect(admin.getByText("Something in this step is not saved yet.")).toBeVisible();
-  await admin.getByRole("button", { name: "Stay here" }).click();
+  await admin.getByRole("button", { name: "Stay here" }).press("Enter");
+  await expect(admin.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /Members/ })).toBeFocused();
   await expect(name).toHaveValue("Not saved");
   // a reload asks too (the browser's own question)
   expect(await admin.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })))).toBe(true);
@@ -134,6 +135,28 @@ test("another form's save keeps the question about what is typed in the first on
   // now everything is saved: no question
   await on.or(admin.getByRole("link", { name: "Next", exact: true })).click();
   await expect(admin.getByRole("heading", { name: "Members", exact: true })).toBeVisible();
+});
+
+test("what is saved, or typed only for a test, is not asked about; gaps in the imprint are", async ({ admin, api }) => {
+  await api("PATCH", "/club/modules", { fees: true, messages: true });
+  const guide = await api<Guide>("POST", "/guides", { kind: "setup" });
+  const steps = admin.getByRole("navigation", { name: "Steps" });
+  await admin.goto(`/admin/guides/${guide.id}?step=fees`);
+  // the field and the button stand in different cards of one form
+  await admin.getByLabel("Days to pay").or(admin.locator('.tools input[type="number"][max="365"]')).first().fill("21");
+  await admin.locator(".tools form").first().getByRole("button", { name: "Save", exact: true }).click();
+  await expect(admin.getByText("Saved.", { exact: true }).first()).toBeVisible();
+  await steps.getByRole("link", { name: /E-mail/ }).click();
+  await expect(admin.getByRole("heading", { name: "E-mail", exact: true, level: 2 }).first()).toBeVisible();
+  await admin.locator("form.test input").fill("somebody@example.org");
+  await steps.getByRole("link", { name: /Imprint/ }).click();
+  await expect(admin.getByRole("heading", { name: "Imprint and privacy" })).toBeVisible();
+  await admin.getByRole("link", { name: "Imprint and terms" }).click();
+  const imprint = admin.locator("section.card", { hasText: "Imprint" }).last();
+  await imprint.getByRole("button", { name: /template/i }).click();
+  await imprint.getByRole("button", { name: /^Publish/ }).click();
+  await expect(admin.getByText("Gaps of the template in square brackets are still in the text.")).toBeVisible();
+  await admin.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
 });
 
 test("after the first account the first set-up opens by itself", async ({ page, problems, baseURL }) => {

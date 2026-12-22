@@ -132,7 +132,7 @@ def _out(ctx: Context, r: GuideRun) -> RunOut:
     found = _steps(case)
     leads = []
     if r.kind == "coach_change":
-        taken = {*case.groups, *(g for m in case.leaving for g in _elsewhere(ctx.session, r, m.id))}
+        taken = {*case.groups, *(g for m in case.leaving for g in steps.elsewhere(ctx.session, r, m.id))}
         leads = [GroupLead(group_id=row.group_id, name=name, role=row.role, since=date.fromisoformat(row.since),
                            until=parse(row.until))
                  for m in case.leaving for row, name in steps.lead_rows(ctx.session, m.id, today().isoformat())
@@ -423,14 +423,6 @@ def guide_groups(ctx: Context, p: GroupsIn) -> RunOut:
     return _out(ctx, r)
 
 
-def _elsewhere(s: Session, r: GuideRun, member_id: int) -> set[int]:
-    """The groups a person hands over in other runs under way."""
-    others = s.scalars(select(GuideRun.groups).join(GuidePerson).where(
-        GuidePerson.member_id == member_id, GuidePerson.side == "leaving", GuideRun.id != r.id,
-        GuideRun.kind == "coach_change", GuideRun.finished_on.is_(None)))
-    return {int(g) for groups in others for g in json.loads(groups)}
-
-
 def _lead(ctx: Context, r: GuideRun, old: Member, group: SportGroup, rows: Rows,
           before: Given | None) -> dict[str, Any]:
     """The row of `rows` with the lead that is handed over: the current or next one, or the one this run ended."""
@@ -439,7 +431,7 @@ def _lead(ctx: Context, r: GuideRun, old: Member, group: SportGroup, rows: Rows,
     day = today().isoformat()
     for row in leads:
         if row["until"] == before["last"] if before else row["until"] is None or row["until"] >= day:
-            if not before and group.id in _elsewhere(ctx.session, r, old.id):
+            if not before and group.id in steps.elsewhere(ctx.session, r, old.id):
                 raise CommandError("guide_given_elsewhere", 409, group.name)
             return row
     raise CommandError("guide_not_led", 409, steps.name_of(old), group.name)

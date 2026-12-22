@@ -363,6 +363,41 @@ def test_details_only_for_who_may_see_them_but_everybody_ticks(club):
     assert step(r.json(), "return")["state"] == "done"
 
 
+def test_what_follows_the_handover_waits_for_it(club):
+    old = club.member("Olga", (club.gym, "coach"))
+    club.patch(f"/groups/{club.gym}", contact_member_id=old)
+    club.post("/coaches", member_id=old)
+    run = club.post("/guides", kind="coach_change", leaving=[old])
+    assert {step(run, k)["state"] for k in ("contacts", "old_link")} == {"waiting"}
+    run = club.post(f"/guides/{run['id']}/groups", groups=[{"group_id": club.gym}], last_day=ahead(-1))
+    assert step(run, "contacts")["state"] == "open" and "Gym" in step(run, "contacts")["detail"]
+    # the link is there but opens nothing
+    assert step(run, "old_link")["state"] == "done" and "opens nothing" in step(run, "old_link")["detail"]
+
+
+def test_a_second_run_says_that_the_groups_go_elsewhere(club):
+    old, a, b = club.member("Olga", (club.gym, "coach")), club.member("A"), club.member("B")
+    one, two = (club.post("/guides", kind="coach_change", leaving=[old], joining=[x])["id"] for x in (a, b))
+    club.post(f"/guides/{one}/groups", groups=[{"group_id": club.gym}], last_day=ahead(0), first_day=ahead(1))
+    handover = step(club.get(f"/guides/{two}"), "handover")
+    assert handover["state"] == "open" and "another procedure" in handover["detail"]
+
+
+def test_proof_step_looks_at_the_groups_to_come(club):
+    club.on("qualifications")
+    club.member("Child", (club.gym, "participant"), birth_date=ahead(-3000), joined_on=ahead(-200))
+    old, new = club.member("Olga", (club.gym, "coach")), club.member("Nils")
+    proof = step(club.post("/guides", kind="coach_new", joining=[new]), "proof")
+    assert proof["state"] == "open" and "once the person leads" in proof["detail"]
+    change = club.post("/guides", kind="coach_change", leaving=[old], joining=[new])["id"]
+    _, other = _account(club.http, "members", ["members"])
+    proof = step(other.get(f"{API}/guides/{change}").json(), "proof")
+    assert proof["state"] == "open" and "needed for groups" in proof["detail"] and "enters it" in proof["detail"]
+    adults = club.post("/guides", kind="coach_new", joining=[new])["id"]
+    run = club.post(f"/guides/{adults}/groups", groups=[{"group_id": club.dance}], first_day=ahead(9))
+    assert step(run, "proof")["state"] == "done"  # adults only, also when it starts later
+
+
 # --- a change of the board -------------------------------------------------------------------------------------------
 
 def test_board_change_follows_offices_and_contacts(club):
@@ -375,7 +410,7 @@ def test_board_change_follows_offices_and_contacts(club):
     run = club.post("/guides", kind="board_change", leaving=[old], joining=[new])
     assert step(run, "offices")["detail"] == "Still in office: Olga Test. Not in office yet: Nils Test."
     assert "whole club" in step(run, "contacts")["detail"]
-    club.post(f"/assembly/terms/{term}/end", ended_on=ahead(-1), reason="resigned")
+    club.post(f"/assembly/terms/{term}/end", ended_on=ahead(0), reason="resigned")  # the day of the election
     club.post("/assembly/terms", office_id=office, member_id=new, start_on=ahead(0))
     club.patch("/club/contacts", contact_member_id=new)
     run = club.get(f"/guides/{run['id']}")

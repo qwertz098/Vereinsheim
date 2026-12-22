@@ -1361,3 +1361,15 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | Unsaved input lost on a reload or when another form of the step was saved | `guides.spec.ts` "input not saved …", "another form's save …" |
 | The set-up opening after the first account was not tested | `guides.spec.ts` "after the first account …" |
 | Found by the long names of these tests: group names cut off or over the edge in statistics, attendance and the member list | `layout.spec.ts` "every page and tab …", `menu.spec.ts` at 1100 px |
+
+### The guided procedures played through (Sonnet, 2026-12-22)
+
+| Finding | Test |
+|---|---|
+| Contact persons and the old link were ticked before the handover; a link that opens nothing counted as open | `test_guides.py` `test_what_follows_the_handover_waits_for_it` |
+| The offices stayed open on the day of the election; a term with its last day today counted as overdue | `test_board_change_follows_offices_and_contacts` |
+| A second run showed the handover as done | `test_a_second_run_says_that_the_groups_go_elsewhere` |
+| The proof step did not look at the groups to come and did not say who enters the proof | `test_proof_step_looks_at_the_groups_to_come` |
+| Asked about input that was saved, or typed only for a test e-mail; the imprint published with gaps of the template | `guides.spec.ts` "what is saved, or typed only for a test …" |
+| The focus was lost after "Stay here" when a link had asked | `guides.spec.ts` "input not saved …" |
+| Words and dates broken apart in the accounts of the set-up | `guides.spec.ts` "every step …" (looked at in the browser) |

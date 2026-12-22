@@ -74,12 +74,13 @@ onBeforeUnmount(() => {
 // typed into a tool and not saved: asked about before the step is left
 const dirty = new Set<Element>(); // the forms with it
 let last: Element | null = null; // the form last worked in
-const formOf = (el: Element) => el.closest("form, .card") ?? el;
+const formOf = (el: Element) => el.closest("form") ?? el.closest(".card") ?? el;
 const touched = (event: Event) => (last = formOf(event.target as Element));
 const asking = shallowRef<(() => unknown) | null>(null); // what goes on once they agree
 let sure = false;
 function typed(event: Event): void {
   const el = event.target as HTMLInputElement;
+  if (el.closest("[data-not-saved]")) return; // typed for a test, not to be kept
   if (el.type !== "search" && el.type !== "file" && !el.readOnly) dirty.add(formOf(el));
 }
 /** Forms that went (closed, saved) no longer count. */
@@ -215,8 +216,8 @@ watch(() => route.params.id, () => route.name === "guide" && void run(load));
             </ul>
             <p v-if="step.detail" class="note detail" :class="{ ok: step.auto }" role="status">{{ step.detail }}</p>
             <p v-if="step.on" class="muted small">{{ t(`guides.marked.${step.state}`, [formatDay(step.on, locale), step.by]) }}</p>
-            <p v-if="!step.may" class="note warn">{{ t("guides.notYours") }}</p>
-            <div v-else-if="links.length && !guide.finished_on" class="actions">
+            <p v-if="!step.may && !settled(step)" class="note warn">{{ t("guides.notYours") }}</p>
+            <div v-if="step.may && links.length && !guide.finished_on" class="actions">
               <RouterLink v-for="l in links" :key="l.text" class="button" :to="l.to">{{ t(l.text) }}</RouterLink>
             </div>
           </section>
@@ -333,6 +334,8 @@ watch(() => route.params.id, () => route.name === "guide" && void run(load));
 }
 .content {
   min-width: 0;
+}
+.content > .card {
   overflow-wrap: anywhere;
 }
 .content:focus {

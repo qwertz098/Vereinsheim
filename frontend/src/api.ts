@@ -32,6 +32,11 @@ export function whenChanged(handler: (path: string) => void): () => void {
   return () => void changeHandlers.delete(handler);
 }
 
+/** A background job changed something: the same as after a change the page asked for itself. */
+export function tellChanged(path: string): void {
+  changeHandlers.forEach((h) => h(path));
+}
+
 /** Called with the demo's last reset (header X-Vereinsheim-Demo-Reset) on every answer of a demo server. */
 const demoStampHandlers: ((stamp: string) => void)[] = [];
 export function whenDemoStamp(handler: (stamp: string) => void): void {
@@ -75,7 +80,7 @@ export async function call<T>(method: string, path: string, body?: unknown, quer
     if (response.status === 401 && !path.startsWith("/auth/")) signedOutHandlers.forEach((h) => h());
     throw new ApiError(response.status, err.code ?? "internal", err.detail ?? "", err.args ?? [], err.fields ?? [], err.paths ?? []);
   }
-  if (method !== "GET") changeHandlers.forEach((h) => h(path));
+  if (method !== "GET") tellChanged(path);
   return data as T;
 }
 

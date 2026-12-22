@@ -36,7 +36,7 @@ const accounts = () => lazy(() => import("../settings/AdminUsers.vue"));
 const backup = () => lazy(() => import("../settings/BackupSettings.vue"));
 const structure = () => lazy(() => import("../members/StructureView.vue"), embedded);
 const groups = () => lazy(() => import("./GroupsForm.vue"), (g) => ({ guide: g }));
-const proof: StepTools = { tools: [lazy(() => import("../qualifications/PersonPanel.vue"), (g) => ({ memberId: g.joining[0]?.member_id, embedded: true }))] };
+const proof: StepTools = { tools: [lazy(() => import("../qualifications/PersonPanel.vue"), (g) => ({ memberId: g.joining[0]?.member_id, embedded: true }))], links: [tab("guides.links.qualTypes", "qualifications", "types", "qualifications", "qualifications")] };
 const pay: StepTools = { links: [member("joining"), tab("guides.links.rates", "coachpay", "rates", "coachpay", "coachpay"), tab("guides.links.coachpayPeople", "coachpay", "people", "coachpay", "coachpay")] };
 const keys: StepTools = { links: [tab("guides.links.keys", "facilities", "keys", "facilities", "facilities"), tab("guides.links.inventory", "facilities", "inventory", "facilities", "facilities")] };
 const newLink: StepTools = { tools: [lazy(() => import("../../components/CoachLinks.vue"), (g) => ({ only: ids(g.joining) }))] };

@@ -3,7 +3,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { api } from "../../api";
+import { api, tellChanged } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
@@ -150,6 +150,7 @@ async function finished(j: Job): Promise<void> {
     fetchDownload();
   }
   await run(load);
+  tellChanged("/backup/run");
 }
 
 function started(j: Job | undefined): void {

@@ -83,7 +83,8 @@ def _file(c: Case) -> Fact:
 
 def _look(c: Case) -> Fact:
     name = club_settings.load(c.s, "look", club_settings.ClubLook).name
-    return Fact(name != club_settings.ClubLook().name, c.say("is_look", name))
+    own = name != club_settings.ClubLook().name
+    return Fact(own, c.say("is_look", name) if own else "")
 
 
 def _letterhead(c: Case) -> Fact:
@@ -182,8 +183,9 @@ def _person(c: Case) -> Fact:
 
 
 def _proof(c: Case) -> Fact:
-    """Whether a valid proof is on file, no more: the same the membership role learns when it saves a coach's groups."""
-    from ..qualifications import core
+    """Whether a valid proof is on file, no more: the same the membership role learns when it saves a coach's groups.
+    Asked for the groups the person leads now or soon, in a handover also for those they are to take over."""
+    from ..qualifications import core, rules
 
     if not c.joining:
         return Fact()
@@ -191,11 +193,21 @@ def _proof(c: Case) -> Fact:
     cfg = core.load_settings(c.s)
     if cfg.coach_needs == "none":
         return Fact(True, c.say("is_proof_off"))
-    if core.proof(cfg, core.certificates_of(c.s, [m.id]).get(m.id, []), cfg.coach_needs, day).state in ("valid", "due"):
+    certs = core.certificates_of(c.s, [m.id]).get(m.id, [])
+    if core.proof(cfg, certs, cfg.coach_needs, day).state in ("valid", "due"):
         return Fact(True, c.say("is_proof"))
-    if core.leads(c.s, day, [m.id]).get(m.id) and core.proofs(c.s, [m.id], day)[m.id].state == "not_required":
-        return Fact(True, c.say("is_proof_off"))  # leads adults only
-    return Fact(False, c.say("is_no_proof"))
+    minors = core.minors_groups(c.s, day)
+    ahead = {(row.group_id, row.role) for who in [m, *c.leaving] for row, _ in lead_rows(c.s, who.id, day.isoformat())}
+    leads = [rules.Lead(gid, role, gid in minors) for gid, role in sorted(ahead)]
+    person = core.overrides(c.s, [m.id]).get(m.id)
+    # the caller who may not enter it learns who does
+    enters = c.ctx.rights is None or allows(c.ctx.rights, "qualifications.certificates")
+    ask = "" if enters else f" {c.say('is_proof_ask')}"
+    if not leads and (person is None or person.requirement == "auto"):
+        return Fact(False, c.say("is_proof_later") + ask)
+    if core.needed_of(cfg, leads, person) == "none":
+        return Fact(True, c.say("is_proof_off"))
+    return Fact(False, c.say("is_no_proof") + ask)
 
 
 def _assign(c: Case) -> Fact:
@@ -207,6 +219,21 @@ def _assign(c: Case) -> Fact:
     return Fact(new, _leads_text(c, c.joining[0]))
 
 
+def elsewhere(s: Session, run: GuideRun, member_id: int) -> set[int]:
+    """The groups a person hands over in other runs under way."""
+    others = s.scalars(select(GuideRun.groups).join(GuidePerson).where(
+        GuidePerson.member_id == member_id, GuidePerson.side == "leaving", GuideRun.id != run.id,
+        GuideRun.kind == "coach_change", GuideRun.finished_on.is_(None)))
+    return {int(g) for groups in others for g in json.loads(groups)}
+
+
+def _before_handover(c: Case) -> bool:
+    """A change of coach with everything still in the old hands: what follows the handover has to wait."""
+    day = today().isoformat()
+    return c.run.kind == "coach_change" and not c.groups and any(
+        row.until is None for m in c.leaving for row, _ in lead_rows(c.s, m.id, day))
+
+
 def _handover(c: Case) -> Fact:
     """Every group of this run has left the one and reached the other; or nothing is led any more without it."""
     day = today().isoformat()
@@ -215,7 +242,13 @@ def _handover(c: Case) -> Fact:
     still = {row.group_id for m in c.leaving for row, _ in lead_rows(c.s, m.id, day) if row.until is None}
     reached = {row.group_id for m in c.joining for row, _ in lead_rows(c.s, m.id, day)}
     left = still - {g for g, x in c.groups.items() if x["afterwards"] == "helper"}
-    done = not left & set(c.groups) and (not c.joining or set(c.groups) <= reached) if c.groups else not still
+    if c.groups:
+        done = not left & set(c.groups) and (not c.joining or set(c.groups) <= reached)
+    else:
+        done = not still and (not c.joining or bool(reached))
+        if any(elsewhere(c.s, c.run, m.id) for m in c.leaving):
+            done = False
+            text.append(c.say("is_elsewhere"))
     return Fact(done, "\n".join(text))
 
 
@@ -256,6 +289,8 @@ def _old_link(c: Case) -> Fact:
     from ..homepage.models import HpCoach
 
     m, day = c.leaving[0], today().isoformat()
+    if _before_handover(c):
+        return Fact(False, c.say("is_after_handover"), waiting=True)
     on = modules.enabled(c.s)
     if on.get("homepage") and (site := c.s.get(HpCoach, m.id)) is not None:
         ids = json.loads(site.department_ids)
@@ -271,7 +306,7 @@ def _old_link(c: Case) -> Fact:
         return Fact(True, c.say("is_link_kept"))
     if rows:
         return Fact(False, c.say("is_link_ending", c.day(max(row.until or "" for row in rows))))
-    return Fact(False, c.say("is_link_open"))
+    return Fact(True, c.say("is_link_empty"))  # opens nothing: no group is led, no website part
 
 
 # --- what people hold ------------------------------------------------------------------------------------------------
@@ -328,6 +363,8 @@ def contact_places(c: Case) -> list[str]:
 def _contacts(c: Case) -> Fact:
     if not c.leaving:
         return Fact()
+    if _before_handover(c):
+        return Fact(False, c.say("is_after_handover"), waiting=True)
     places = contact_places(c)
     return Fact(False, c.say("is_contact", ", ".join(places))) if places else Fact(True, c.say("is_no_contact"))
 
@@ -335,18 +372,21 @@ def _contacts(c: Case) -> Fact:
 # --- the board -------------------------------------------------------------------------------------------------------
 
 def _offices(c: Case) -> Fact:
-    """Offices of bodies of the kind "board": nobody leaving holds one any more, everybody joining does."""
-    from ..assembly.core import term_current
+    """Offices of bodies of the kind "board": the end of the leaving ones' terms is entered (also when
+    it is today, the day of the election), everybody joining has a term, begun or about to."""
     from ..assembly.models import AsmBody, AsmOffice, AsmTerm
 
     if not modules.enabled(c.s).get("assembly") or not (c.leaving or c.joining):
         return Fact()
     ids = [m.id for m in [*c.leaving, *c.joining]]
-    holds = set(c.s.scalars(select(AsmTerm.member_id).join(AsmOffice, AsmOffice.id == AsmTerm.office_id).join(
-        AsmBody, AsmBody.id == AsmOffice.body_id).where(AsmBody.kind == "board", AsmTerm.member_id.in_(ids),
-                                                        term_current(today().isoformat()))))
-    still = [name_of(m) for m in c.leaving if m.id in holds]
-    without = [name_of(m) for m in c.joining if m.id not in holds]
+    day = today().isoformat()
+    terms = c.s.execute(select(AsmTerm.member_id, AsmTerm.ended_on).join(AsmOffice, AsmOffice.id == AsmTerm.office_id)
+                        .join(AsmBody, AsmBody.id == AsmOffice.body_id)
+                        .where(AsmBody.kind == "board", AsmTerm.member_id.in_(ids),
+                               or_(AsmTerm.ended_on.is_(None), AsmTerm.ended_on >= day))).all()
+    unending = {mid for mid, ended_on in terms if ended_on is None}
+    still = [name_of(m) for m in c.leaving if m.id in unending]
+    without = [name_of(m) for m in c.joining if m.id not in {mid for mid, _ in terms}]
     if not still and not without:
         return Fact(True, c.say("is_offices_done"))
     nobody = c.say("is_nobody")
