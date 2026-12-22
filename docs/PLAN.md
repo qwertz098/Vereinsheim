@@ -186,7 +186,7 @@ Eine quelloffene, mobil-taugliche Vereinssoftware für Mitglieder, Beiträge, SE
 - Backend: Python mit FastAPI. Frontend: Vue oder Svelte, mobil-optimiert.
 - Datenbank: SQLite.
 - Betrieb: eigener Server, alles mit Docker Compose, Webserver mit automatischem HTTPS.
-- Open Source unter AGPL.
+- Open Source unter AGPL-3.0-or-later (von Kristian bestätigt am 22.12.2026).
 - Datenübernahme: Einrichtungsdatei von einer KI (aus Website und Material des Vereins) und Import der Mitgliederliste aus CSV oder Excel, beides mit Vorschau (geändert 20.12.2026, siehe „Umstieg auf Vereinsheim“).
 
 ## Konventionen
@@ -259,4 +259,3 @@ Es gelten die projektübergreifenden Konventionen aus [qwertz098/Konventionen](h
 ## Noch offen
 
 - Vereinspostfach für den E-Mail-Versand (mit dem Modul „Mail“ auch über den eigenen Server).
-- Bestätigung der Lizenz (AGPL angenommen).
