@@ -228,21 +228,19 @@ onMounted(() =>
 .mail {
   display: block;
 }
-@media (min-width: 1000px) {
-  /* a very long name or address breaks; the usual ones stay on one line */
-  .mail,
-  td > a:first-child {
-    max-width: 36ch;
-    overflow-wrap: break-word;
-  }
-  td > a:first-child:not(.mail) {
-    display: inline-block;
-  }
+/* a very long name or address breaks instead of making the page wider; in a table the usual ones stay whole */
+table.list td:not(.num) {
+  overflow-wrap: anywhere;
 }
-@media (max-width: 999px) {
-  /* a very long name or address breaks instead of making the page wider */
+@media (min-width: 1000px) {
   table.list td:not(.num) {
-    overflow-wrap: anywhere;
+    min-width: 11ch;
+  }
+  table.list td:nth-child(2) {
+    min-width: 18ch;
+  }
+  table.list td:last-child {
+    min-width: 27ch;
   }
 }
 @media (max-width: 719px) {

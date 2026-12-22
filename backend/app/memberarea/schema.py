@@ -4,7 +4,8 @@
   of a child's contacts: `name` and `email` (as `rules.py` compares them) and `children` (member ids, JSON) find them
   again when contacts are written anew or a child leaves (`access.py`). What the account shows is worked out on every
   use, never stored. `login` (`login_key`: compared without case) and `password_hash` only once the person chose a
-  password. `idle_since`: shows nothing any more since this day; removed some time later.
+  password. `invited_at`: the club sent an invitation or made a link (a sign-in link somebody asked for is none).
+  `idle_since`: shows nothing any more since this day; removed some time later.
 - `ma_session`: a browser that is signed in (the cookie's SHA-256): through a personal link (`link_id`: ends with the
   link), a password, or a sign-in link by e-mail.
 
@@ -23,6 +24,7 @@ CREATE TABLE ma_account (
     password_hash TEXT NOT NULL DEFAULT '',
     disabled INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
+    invited_at TEXT,
     last_used_at TEXT,
     idle_since TEXT
 );

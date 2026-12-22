@@ -112,7 +112,7 @@ async function loadTemplate(doc: Doc): Promise<void> {
         <p v-if="templateFor === doc" class="note warn">{{ t("settings.terms.templateLoaded") }}</p>
         <label class="field wide">
           <span>{{ t("settings.terms.text") }}</span>
-          <textarea v-model="drafts[doc].text[drafts[doc].lang]" rows="12" maxlength="20000" />
+          <textarea v-model="drafts[doc].text[drafts[doc].lang]" rows="12" maxlength="30000" />
         </label>
       </template>
       <label v-if="doc === 'terms' && items[doc].version" class="check">

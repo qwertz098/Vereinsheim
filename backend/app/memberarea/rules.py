@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from ..dates import age_on
-from ..db import fold
+from ..db import plain
 
 ADULT = 18
 
@@ -57,7 +57,7 @@ def mailbox(email: str) -> str:
 
 
 def plain_name(name: str) -> str:
-    return " ".join(fold(name).split())
+    return plain(name)
 
 
 def login_key(login: str) -> str:
@@ -108,7 +108,18 @@ def is_member(person: Person, name: str, email: str) -> bool:
 
 def find(persons: Iterable[Person], name: str, email: str, children: Collection[int]) -> Person | None:
     """The person an account was made for (all three as remembered then): by name and address, else by name and one of
-    the children (their address changed, or there was none)."""
+    the children (their address changed, or there was none). A name put right or changed by marriage is still the same
+    person when address, a child and the first name agree; another first name in the same mailbox is the other
+    parent."""
+    persons = list(persons)
     named = [p for p in persons if plain_name(p[0].name) == name]
-    return next((p for p in named if email and mailbox(address(p)) == email), None) \
-        or next((p for p in named if any(c.child_id in children for c in p)), None)
+
+    def here(p: Person) -> bool:
+        return bool(email) and mailbox(address(p)) == email
+
+    def child(p: Person) -> bool:
+        return any(c.child_id in children for c in p)
+
+    return next((p for p in named if here(p)), None) or next((p for p in named if child(p)), None) \
+        or next((p for p in persons if here(p) and child(p)
+                 and plain_name(p[0].name).partition(" ")[0] == name.partition(" ")[0]), None)

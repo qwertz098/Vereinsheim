@@ -1375,3 +1375,27 @@ In `test_memberarea.py`, named after the finding. 20 and 22-33 (privacy notice, 
 | 19. The earlier person's sign-in stayed alive | `test_review_19_signing_in_as_another_ends_the_first` |
 | 21. Accounts with nothing to show stayed for ever | `test_review_21_accounts_with_nothing_to_show_go_after_a_while` |
 | 34. Deleting, expired links, attachments | `test_review_34_*` |
+| 35. Comments and names in the code | (no test) |
+
+### Second review of the members' area (Fable, 2026-12-22)
+
+The rework after the first review was reviewed again: 29 findings, tests in `test_memberarea.py` named after them (`test_second_*`).
+
+| Finding | Test |
+|---|---|
+| 1. Correcting a blocked guardian's name lifted the block and lost the password | `test_second_1_*` |
+| 2. A block went with archiving, or after 90 idle days | `test_second_2_*` |
+| 3. A son with his father's name and the family mailbox fell into the father's access | `test_second_3_*` |
+| 4. Every request read all guardian contacts of the club | `Club` filters in the database; 2000 members measured by hand |
+| 5, 18. Checks that no test noticed when taken out | `test_second_5_*`, `test_second_18_*`, `test_review_8_*` |
+| 6. A stranger used up a member's sign-in links for the day | `test_second_6_*` |
+| 7. "＠" as sign-in name | `test_second_7_*` |
+| 8, 10, 11. Try again kept a once-link's device for 90 days; the hour after a link passed with the form open; a used link hid that one is signed in | browser "a used link and an hour gone by" |
+| 9. The server's end of a short sign-in | `test_review_10_*` |
+| 12. Who asked for a link counted as invited | `test_second_12_*` |
+| 13. The account outlived the last child | `test_second_13_*` |
+| 14. One IPv6 customer locked the member out | `test_second_14_*` |
+| 15. A new link left the other's sign-in name | `test_second_15_*` |
+| 19. Links that ended piled up | `test_second_19_*` |
+| 27. The last day of a link | `test_second_27_*` |
+| 16, 17, 22, 23, 26, 28, 29. Texts, guide, privacy notice, demo | read again |

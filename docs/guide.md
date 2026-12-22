@@ -1190,7 +1190,7 @@ The module *Members' area* (Settings › Modules, off by default) lets members a
 ### Who sees what
 
 - **Members** from an age you set (14 unless changed) see their own data.
-- **Parents** see the data of their children **under 18**. Parents are the contact persons of the kind *Parent or guardian* on the child's member page, and the member who pays for the family. Whoever appears with the same name and the same e-mail address (or in the same family) with several children has one access for all of them. A parent who is a member has one access for themselves and the children when the e-mail address is the same in both places; the name alone does not count, because father and son may share it.
+- **Parents** see the data of their children **under 18**. Parents are the contact persons of the kind *Parent or guardian* on the child's member page, and the member who pays for the family. Whoever appears with the same name and the same e-mail address (or in the same family) with several children has one access for all of them. A parent who is a member has one access for themselves and the children when the e-mail address is the same in both places; the name alone does not count, because father and son may share it. When a parent's name is put right or changes by marriage, the access stays as long as first name, e-mail address and child do.
 - Of the child's other contact persons a parent sees only name and relation, not phone and e-mail: parents may live apart.
 - A child without a birth date is not shown to parents: add the birth date.
 - All of this is worked out anew each time: on the child's 18th birthday, when a contact person is taken out, or when a membership ends, the access ends by itself.
@@ -1201,7 +1201,7 @@ The module *Members' area* (Settings › Modules, off by default) lets members a
 
 - **Personal link:** opens the area without a password, again and again, for the days you set (365). Good for people who do not want a password. Whoever has the link sees the data, so give it only to the person.
 - **Password:** after the first sign-in people choose a sign-in name and a password themselves (*Access*). Without personal links an invitation carries a link that works once for this.
-- **Sign-in link by e-mail:** with the module *Messages*, an e-mail account and the club's public address, the sign-in page also sends a link that works once, for one hour, to the address the club has. This is also the way back after forgetting the password. By default everybody whose address you have may ask for one; switch that off to let in only people you invited. The page never says whether an address is known.
+- **Sign-in link by e-mail:** with the module *Messages*, an e-mail account and the club's public address, the sign-in page also sends a link that works once, for one hour, to the address the club has. This is also the way back after forgetting the password. By default everybody whose address you have may ask for one; switch that off, and only people you invited or gave a link (or who already used the area) may ask. After 20 such e-mails to one address within a day there is only one more each hour. The page never says whether an address is known.
 
 ### Invitations, links, blocking
 
@@ -1209,6 +1209,6 @@ The module *Members' area* (Settings › Modules, off by default) lets members a
 
 - *Invite everybody without access* sends each person an e-mail with their own link; *Invite* does it for one person. Links they already have keep working.
 - *Make link* shows a link once, to print or send yourself. Links made before stop working, every device is signed out and a chosen password no longer works: this is what to do when a link got into the wrong hands.
-- *Block* signs out every device and ends links and password; the person cannot ask for a new link either. *Allow again* lifts it; the person then needs a new link.
+- *Block* signs out every device and ends links and password; the person cannot ask for a new link either. *Allow again* lifts it; the person then needs a new link. A block stays when the member is archived and comes back.
 
 Board and the role *Members* manage the area. Archiving or deleting a member ends their access; an account that has had nothing to show for 90 days is removed. After five wrong passwords from one connection the sign-in waits up to 15 minutes; the link by e-mail still works meanwhile.

@@ -3,7 +3,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { api } from "../../api";
+import { api, ApiError } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -27,7 +27,13 @@ const save = () =>
   run(async () => {
     saved.value = false;
     const f = form.value;
-    take(await api.put<Access>("/public/my/access", { login: f.login.trim(), new_password: f.password, old_password: access.value?.needs_old ? f.old : null }));
+    try {
+      take(await api.put<Access>("/public/my/access", { login: f.login.trim(), new_password: f.password, old_password: access.value?.needs_old ? f.old : null }));
+    } catch (err) {
+      // the hour after the link by e-mail is over: the field for the current password appears, what was typed stays
+      if (err instanceof ApiError && err.code === "ma_old_password" && access.value) access.value.needs_old = true;
+      throw err;
+    }
     saved.value = true;
     emit("changed"); // the start no longer suggests a password
   });
@@ -54,10 +60,11 @@ const endOthers = () => run(async () => {
       </section>
       <form v-if="access.can_login" class="card stack" @submit.prevent="save">
         <h2>{{ access.password ? t("my.changePassword") : t("my.choosePassword") }}</h2>
-        <label class="field"><span>{{ t("my.login") }}</span><input v-model="form.login" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required maxlength="200" /></label>
+        <label class="field"><span>{{ t("my.chooseLogin") }}</span><input v-model="form.login" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required maxlength="200" /></label>
+        <p class="muted">{{ t("my.loginHint") }}</p>
         <template v-if="access.needs_old">
           <label class="field"><span>{{ t("my.oldPassword") }}</span><input v-model="form.old" type="password" autocomplete="current-password" required maxlength="200" /></label>
-          <p class="muted">{{ t("my.forgotOld") }}</p>
+          <p class="muted">{{ t(access.mail ? "my.forgotOld" : "my.forgotOldAsk") }}</p>
         </template>
         <label class="field"><span>{{ t("my.newPassword") }}</span><input v-model="form.password" type="password" autocomplete="new-password" required :minlength="access.min_password" maxlength="200" /></label>
         <p class="muted">{{ t("my.passwordHint", [access.min_password]) }}</p>

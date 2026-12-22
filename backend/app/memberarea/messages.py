@@ -32,6 +32,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     "ma_link_off": {"en": "The club does not use personal links any more. Please sign in.",
                     "de": "Der Verein nutzt keine persönlichen Links mehr. Bitte anmelden."},
     "ma_login_off": {"en": "The club does not use passwords here.", "de": "Der Verein nutzt hier keine Passwörter."},
+    "ma_old_password": {
+        "en": "Please enter the current password too. Only in the first hour after a sign-in link it is not needed.",
+        "de": "Bitte auch das aktuelle Passwort eingeben. Nur in der ersten Stunde nach einem Anmelde-Link ist es "
+              "nicht nötig."},
     "ma_login_taken": {"en": "This sign-in name is taken. Please choose another one.",
                        "de": "Dieser Anmeldename ist vergeben. Bitte einen anderen wählen."},
     "ma_login_foreign": {"en": "Only your own e-mail address (the one the club has) can be the sign-in name, or a "

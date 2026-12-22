@@ -593,7 +593,8 @@ def test_15_a_number_is_never_given_twice(admin):
     assert ok(admin.post(f"{API}/privacy/versions", json={}))["item"]["version"] == 3
 
 
-def test_16_a_draft_too_long_is_reported(admin):
+def test_16_a_draft_too_long_is_reported(admin, monkeypatch):
+    monkeypatch.setattr(terms, "MAX_TEXT", 20000)
     ok(admin.patch(f"{API}/club/modules", json=dict.fromkeys(modules.MODULES, True)))
     ok(admin.patch(f"{API}/privacy/answers", json={
         **FULL, "extra": "x" * 5000, "federations": "*" * 1000, "other_recipients": "*" * 1000}))  # "*" becomes "\\*"
