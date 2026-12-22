@@ -4104,7 +4104,8 @@
       "attachment": "Remove the file “{0}”?"
     },
     "pausedVote": "Members whose membership rests vote too",
-    "pausedVoteShort": "resting ones too"
+    "pausedVoteShort": "resting ones too",
+    "restingInvited": "{0} more are invited without a vote: their membership rests."
   },
   "workhours": {
     "tabs": {

@@ -4104,7 +4104,8 @@
       "attachment": "Die Datei „{0}“ entfernen?"
     },
     "pausedVote": "Auch Mitglieder mit ruhender Mitgliedschaft stimmen ab",
-    "pausedVoteShort": "auch ruhende"
+    "pausedVoteShort": "auch ruhende",
+    "restingInvited": "Dazu {0} ohne Stimme, weil die Mitgliedschaft ruht."
   },
   "workhours": {
     "tabs": {

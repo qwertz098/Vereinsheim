@@ -689,6 +689,7 @@ class InvitePreview(Out):
     voters: int  # entitled to vote
     through_guardian: int  # of them minors voting through a guardian
     copies: int  # members whose guardians get a copy (no vote)
+    resting: int  # invited without a vote: their membership rests on the day
     emails: int  # invitations that go by e-mail
     letters: int  # by post (no e-mail address, or post chosen)
     letters_without_address: int  # of them members without a street or town
@@ -731,12 +732,12 @@ def people_for(x: Member, right: str, guardians: list[core.Guardian], lang: str)
 
 def plan(s: Session, m: AsmMeeting, b: AsmBody, forms: list[str], lang: str) -> tuple[list[Planned], list[Planned],
                                                                                        int, core.Circle]:
-    """Who gets which invitation (`people_for` everyone entitled, and copies); a guardian without an e-mail address
-    gets a letter at the minor's address. Returns (e-mails, letters, reached neither way, the circle)."""
+    """Who gets which invitation (`people_for` everyone entitled, those whose membership rests, and copies); a guardian
+    without an e-mail address gets a letter at the minor's address. Returns (e-mails, letters, reached neither way, the circle)."""
     c = core.circle(s, b, m.day)
-    members = members_of(s, [v.member_id for v in c.voters + c.copies])
+    members = members_of(s, [v.member_id for v in c.voters + c.resting + c.copies])
     mail, post, none = [], [], 0
-    for v in c.voters + c.copies:
+    for v in c.voters + c.resting + c.copies:
         for x in people_for(members[v.member_id], v.right, v.guardians, lang):
             if "email" in forms and x.email:
                 mail.append(x)
@@ -752,7 +753,8 @@ def members_of(s: Session, ids: Iterable[int | None]) -> dict[int, Member]:
 
 
 @command("assembly_invite_preview", "Before inviting: the latest day per form, whether it is late, how many are "
-         "entitled (minors through guardians), how many get an e-mail or a letter, and who is reached neither way.",
+         "entitled (minors through guardians) and how many are invited without a vote (their membership rests), how "
+         "many get an e-mail or a letter, and who is reached neither way.",
          input=ById, output=InvitePreview, method="GET", path="/assembly/meetings/{id}/invite", tag=TAG)
 def assembly_invite_preview(ctx: Context, p: ById) -> InvitePreview:
     s = core.require(ctx)
@@ -771,6 +773,7 @@ def assembly_invite_preview(ctx: Context, p: ById) -> InvitePreview:
                          latest=latest.isoformat() if latest else None, today=today().isoformat(),
                          late=latest is not None and today() > latest, voters=len(c.voters),
                          through_guardian=sum(1 for v in c.voters if v.right == "guardian"), copies=len(c.copies),
+                         resting=len(c.resting),
                          emails=len(mail), letters=len(post), letters_without_address=no_address,
                          without=none, no_birth_date=c.no_birth_date,
                          excluded=c.excluded, invited=invited,

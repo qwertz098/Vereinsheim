@@ -13,7 +13,7 @@ from .. import archive, modules
 from .. import settings as club_settings
 from ..commands import CommandError, Context, NotFound
 from ..dates import parse, today
-from ..members import department_current, group_current, member_current, member_paused
+from ..members import department_current, group_current, member_current, member_paused, paused_on
 from ..models import Member, MemberDepartment, MemberGroup
 from . import rules
 from .models import (
@@ -236,6 +236,7 @@ class Circle:
     copies: list[Voter]  # members whose guardians get the invitation as well (no vote of the guardian)
     excluded: dict[str, int]  # too_young, too_old, too_new, inactive, paused: how many
     no_birth_date: int  # counted as old enough
+    resting: list[Voter] = field(default_factory=list)  # invited without a vote: only their membership rests
 
 
 def rules_of(b: AsmBody) -> rules.Rules:
@@ -273,9 +274,16 @@ def circle(s: Session, b: AsmBody, day: str) -> Circle:
     out = Circle([], [], {}, 0)
     for m, paused in rows:
         birth = parse(m.birth_date)
-        right = rules.voting_right(r, on, birth=birth, joined=date.fromisoformat(m.joined_on),
-                                   active=m.id in active, paused=asks_paused and paused)
+        joined, is_active = date.fromisoformat(m.joined_on), m.id in active
+        right = rules.voting_right(r, on, birth=birth, joined=joined, active=is_active, paused=asks_paused and paused)
         guardians = guardians_of(m)
+        if right == "paused":  # who the invitation goes to is as if they voted
+            right = rules.voting_right(r, on, birth=birth, joined=joined, active=is_active)
+            out.excluded["paused"] = out.excluded.get("paused", 0) + 1
+            out.resting.append(Voter(m.id, name_of(m), right, m.birth_date, guardians))
+            if right == "vote" and rules.guardians_invited(r, on, birth) and guardians:
+                out.copies.append(Voter(m.id, name_of(m), "invited", m.birth_date, guardians))
+            continue
         if right in ("vote", "guardian"):
             if birth is None:
                 out.no_birth_date += 1
@@ -285,6 +293,11 @@ def circle(s: Session, b: AsmBody, day: str) -> Circle:
         else:
             out.excluded[right] = out.excluded.get(right, 0) + 1
     return out
+
+
+def rests_without_vote(b: AsmBody, m: AsmMeeting, member: Member) -> bool:
+    """Whether this member is invited to the meeting without a vote, because the membership rests on its day."""
+    return b.voters != "offices" and not b.paused_vote and paused_on(member, date.fromisoformat(m.day))
 
 
 # --- the invitation's deadline ---------------------------------------------------------------------------------------

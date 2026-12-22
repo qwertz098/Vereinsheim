@@ -72,6 +72,7 @@ const day = (d: string | null | undefined) => formatDay(d ?? "", locale.value);
       <p>{{ t("assembly.reach", [preview.voters, reach.emails, reach.letters]) }}</p>
       <p v-if="preview.letters_without_address" class="note warn">{{ t("assembly.noAddress", [preview.letters_without_address]) }}</p>
       <p v-if="preview.through_guardian" class="muted">{{ t("assembly.throughGuardian", [preview.through_guardian]) }}</p>
+      <p v-if="preview.resting" class="muted">{{ t("assembly.restingInvited", [preview.resting]) }}</p>
       <p v-if="preview.copies" class="muted">{{ t("assembly.copies", [preview.copies]) }}</p>
       <p v-if="preview.without" class="note warn">{{ t("assembly.without", [preview.without]) }}</p>
       <p v-if="preview.no_birth_date" class="muted">{{ t("assembly.noBirthDate", [preview.no_birth_date]) }}</p>

@@ -195,6 +195,7 @@ export interface InvitePreview {
   voters: number;
   through_guardian: number;
   copies: number;
+  resting: number;
   emails: number;
   letters: number;
   letters_without_address: number;
