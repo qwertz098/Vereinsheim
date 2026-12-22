@@ -227,6 +227,8 @@ def test_invited_without_a_vote(admin):
                                                         "day": (today() + timedelta(days=30)).isoformat()}))
     url = f"{API}/assembly/meetings/{m['id']}"
     p = ok(admin.get(f"{url}/invite"))
+    ok(admin.patch(f"{API}/members/{ruht['id']}", json={"birth_date": None}))
+    assert ok(admin.get(f"{url}/invite"))["no_birth_date"] == 1  # counted among those invited too
     assert (p["voters"], p["resting"], p["copies"], p["letters"]) == (1, 2, 1, 4)
     assert p["excluded"] == {"paused": 2, "too_young": 1}
     assert ok(admin.post(f"{url}/invite", json={}))["letters"] == 4
@@ -244,6 +246,16 @@ def test_invited_without_a_vote(admin):
         assert {x.member_id for x in minutes._recipients(s, row, "entitled", "de")} == {wach["id"]}
         assert {v.member_id for v in core.circle(s, body, row.day).voters} == {wach["id"]}
         assert len(meetings.plan(s, row, body, ["post"], "de")[1]) == 4
+    # the rest ends before the day: the invitation without a vote no longer holds, the letter is printed anew
+    assert admin.get(f"{url}/letters").status_code == 200
+    assert admin.post(f"{url}/invite", json={"again": True}).json()["code"] == "asm_nobody"
+    ok(admin.patch(f"{API}/members/{ruht['id']}", json={"pauses": [span(5, 5)]}))
+    again = ok(admin.post(f"{url}/invite", json={"again": True}))
+    assert (again["letters"], again["failed"]) == (1, 0)
+    states = {x["member_id"]: x["status"] for x in ok(admin.get(f"{url}/invitations"))["items"]}
+    assert (states[ruht["id"]], states[wach["id"]]) == ("to_print", "printed")
+    ok(admin.patch(f"{API}/members/{ruht['id']}", json={"pauses": [span(5, 60)]}))  # and back
+    assert ok(admin.post(f"{url}/invite", json={"again": True}))["letters"] == 1
     ok(admin.post(f"{url}/open", json={}))
     seen = ok(admin.get(f"{url}/checkin"))
     assert [x["member_id"] for x in seen["people"]] == [wach["id"]] and seen["entitled"] == 1

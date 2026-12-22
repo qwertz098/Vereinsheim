@@ -280,6 +280,8 @@ def circle(s: Session, b: AsmBody, day: str) -> Circle:
         if right == "paused":  # who the invitation goes to is as if they voted
             right = rules.voting_right(r, on, birth=birth, joined=joined, active=is_active)
             out.excluded["paused"] = out.excluded.get("paused", 0) + 1
+            if birth is None:
+                out.no_birth_date += 1
             out.resting.append(Voter(m.id, name_of(m), right, m.birth_date, guardians))
             if right == "vote" and rules.guardians_invited(r, on, birth) and guardians:
                 out.copies.append(Voter(m.id, name_of(m), "invited", m.birth_date, guardians))

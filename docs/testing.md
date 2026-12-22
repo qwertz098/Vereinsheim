@@ -1448,7 +1448,7 @@ Server tests in `test_pauses.py`, browser tests in `frontend/e2e/pauses.spec.ts`
 | Only whole months of membership rest; times without a gap are one | `test_pauses::test_only_whole_months_rest`, `test_only_days_of_membership_count` |
 | Free, a share or the full fee; whole periods; a family rests only together | `test_pauses::test_fee_free_share_full`, `test_whole_periods`, `test_family_rests_only_together`, `test_fee_run` |
 | The vote rests on the meeting's day, a setting of the body; an office keeps its vote | `test_pauses::test_votes` |
-| Who rests is invited all the same, told so, and neither counted nor checked in as a voter | `test_pauses::test_invited_without_a_vote` |
+| Who rests is invited all the same, told so, and neither counted nor checked in as a voter | `test_pauses::test_invited_without_a_vote` (also: a rest changed after inviting, no birth date) |
 | Work hours, anniversaries, statistics, federation report, export, attendance lists | `test_pauses::test_work_hours` and the tests after it |
 | Joining again starts awake | `test_pauses::test_joining_again_starts_awake` |
 

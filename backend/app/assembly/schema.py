@@ -199,6 +199,7 @@ CREATE TABLE asm_invitation (
     name TEXT NOT NULL,
     channel TEXT NOT NULL CHECK (channel IN ('email', 'post')),
     guardian INTEGER NOT NULL DEFAULT 0,
+    resting INTEGER NOT NULL DEFAULT 0,
     message_id INTEGER,
     made_on TEXT NOT NULL,
     printed_at TEXT,
