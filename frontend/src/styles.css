@@ -53,6 +53,7 @@ h2,
 h3 {
   line-height: 1.25;
   margin: 0 0 10px;
+  overflow-wrap: anywhere; /* a name without a place to break */
 }
 h1 {
   font-size: 1.45rem;
