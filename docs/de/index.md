@@ -15,13 +15,37 @@ hide:
 
 Für Vorstand und Kasse eines Vereins mit einigen Dutzend bis einigen Tausend Mitgliedern, die ihre Daten in der eigenen Hand haben wollen, ohne Monatsgebühr und ohne herumgereichte Tabellen.
 
-{{ demo_button: Demo ausprobieren | Demo folgt bald }} [Loslegen](#loslegen){ .md-button } [Handbuch](guide/index.md){ .md-button }
+[Was passt zu dir?](#was-passt-zu-dir){ .md-button .md-button--primary } {{ demo_button: Demo ausprobieren | Demo folgt bald }} [Handbuch](guide/index.md){ .md-button }
 
 </div>
 
 <!-- if demo_url -->
 Die Demo zeigt den erfundenen Verein *Die Vereinsheimer*, auf Deutsch und Englisch. Seine Mitglieder sind ausgedacht; dort bitte keine echten Daten eingeben.
 <!-- endif -->
+
+## Was passt zu dir?
+
+**Noch nie einen Server betreut? Dann nimm die Desktop-App.** Sie ist ein gewöhnliches Programm mit Installer: ohne Docker, ohne Befehlszeile, ohne Internetadresse. Braucht der Verein später mehr, zieht er mit einer Sicherung auf einen Server um.
+
+<div class="grid cards" markdown>
+
+-   **Desktop-App: für den einfachen Einstieg**
+
+    ---
+
+    Eine Person macht die Verwaltung an ihrem Rechner, oder wenige wechseln sich über einen gemeinsamen Ordner ab. Windows 10 oder 11, Mac mit Apple-Chip, Debian oder Ubuntu.
+
+    [Desktop-App installieren](ops/desktop.md){ .md-button .md-button--primary }
+
+-   **Eigener Server: für Vereine, in denen sich jemand mit Docker auskennt**
+
+    ---
+
+    Mehrere arbeiten gleichzeitig; Mitglieder, Eltern und Übungsleiter nutzen ihr Handy; mit Aufnahmeportal, Mitgliederbereich und Homepage. Jemand muss sich um den Server, seine Aktualisierungen und Sicherungen kümmern.
+
+    [Auf einem Server installieren](ops/installation.md){ .md-button } [So ist es aufgebaut](ops/containers.md){ .md-button }
+
+</div>
 
 ## Was es kann
 
@@ -67,8 +91,6 @@ Die Demo zeigt den erfundenen Verein *Die Vereinsheimer*, auf Deutsch und Englis
 
 Außerdem als Module: Mitgliederbereich, Vereins-Homepage, Anwesenheitslisten für Übungsleiter, Trainingsplan, Wettkämpfe, Sportabzeichen, Übungsleiter-Abrechnung, Qualifikationen, Handkasse, Spenden mit Zuwendungsbestätigung, Hallen und Inventar, Arbeitsstunden, Ehrungen, Versammlungen, Exporte und Statistik. Geführte Abläufe leiten durch Ersteinrichtung, neue Übungsleitung, Übungsleiterwechsel und Vorstandswechsel.
 
-**Zwei Wege, es zu betreiben:** auf einem Server, wo mehrere gleichzeitig arbeiten und Mitglieder und Übungsleiter ihr Handy nutzen, oder als [Desktop-App](ops/desktop.md) für einen Rechner, auch mit gemeinsamem Ordner für mehrere Rechner, die sich abwechseln.
-
 ## Ein Blick hinein
 
 <div class="vh-shots" markdown>
@@ -100,7 +122,7 @@ Außerdem als Module: Mitgliederbereich, Vereins-Homepage, Anwesenheitslisten f�
 
 ## Loslegen
 
-1. Vereinsheim mit Docker auf einem Server [installieren](ops/installation.md), oder unter Windows mit `start.bat` ausprobieren. Für einen Rechner ohne Server gibt es die [Desktop-App](ops/desktop.md).
+1. **Installieren:** die [Desktop-App](ops/desktop.md) auf dem eigenen Rechner, oder Vereinsheim [mit Docker auf einem Server](ops/installation.md), wenn sich im Verein jemand mit Servern auskennt.
 2. **Umsteigen** mit Hilfe eines KI-Assistenten: Der [KI-Prompt](downloads.md) macht aus Vereinsseite, Flyern und Beitragsordnung eine Einrichtungsdatei; die Mitgliederliste kommt aus Excel oder CSV ([Vorlage](downloads.md)).
 3. Das [Handbuch](guide/index.md) lesen; in der App öffnet *Hilfe* es.
 

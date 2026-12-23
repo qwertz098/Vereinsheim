@@ -1,5 +1,8 @@
 # Installation
 
+!!! tip "New to Docker?"
+    This page needs somebody who knows servers and the command line. For one computer, or a few that take turns, the [desktop app](desktop.md) is much simpler; the club can still move to a server later.
+
 ## Requirements
 
 - A server with Docker Engine and Docker Compose v2 (Linux, amd64 or arm64), or a Windows computer with Docker Desktop and Git for Windows to try it out.
@@ -27,6 +30,8 @@ Every later start of `start.bat` fetches the newest state and rebuilds. `docker 
     - `VH_ADMIN_BIND` (the server's LAN or WireGuard address; with [Vereinsheim's own VPN](vpn.md) leave `127.0.0.1`), `VH_ADMIN_URL` (how people type the administration's address).
 3. `docker compose up -d --build` (or, with published images or images from your registry, `docker compose pull && docker compose up -d --force-recreate`).
 4. Open the administration at `https://<VH_SITE>:8443/admin` from the VPN or LAN and create the first administrator. For set-ups by script, `VH_ADMIN_LOGIN` and `VH_ADMIN_PASSWORD` create it at the first start instead; remove the password from `.env` afterwards (the log warns while it is there).
+
+How the containers work together, also with VPN, mail server and Docs: [The containers at a glance](containers.md).
 
 `docker compose ps` shows both containers as *healthy* once they run; `docker compose logs app` shows what the app says.
 

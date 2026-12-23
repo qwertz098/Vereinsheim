@@ -4,6 +4,21 @@
 
 ## Erste Schritte
 
+### Desktop-App oder Server?
+
+Vereinsheim gibt es in zwei Formen. Nutzt dein Verein es schon, lies beim passenden Teil weiter.
+
+- **Noch nie einen Server betreut? Dann nimm die Desktop-App.** Ein gewöhnliches Programm für einen Rechner, mit Installer: ohne Docker, ohne Befehlszeile, ein Passwort nur auf Wunsch. So wird sie installiert: [Desktop-App](ops/desktop.md).
+- **Ein Server** lohnt sich, wenn mehrere gleichzeitig arbeiten oder wenn Mitglieder, Eltern und Übungsleiter ihr Handy nutzen sollen (Aufnahmeportal, Mitgliederbereich, Homepage, Anwesenheit per Link). Er braucht jemanden, der sich mit Docker auskennt und sich um ihn kümmert: [Installation](ops/installation.md).
+
+Die Desktop-App ist keine Sackgasse: Ein Verein kann [später auf einen Server umziehen](ops/desktop.md#später-auf-einen-server-umziehen) und alles mitnehmen.
+
+### In der Desktop-App
+
+*Vereinsheim* wie jedes andere Programm öffnen; es gibt keine Adresse und anfangs kein Passwort. Unter *Abläufe* die *Ersteinrichtung* starten, danach einen [Ordner für die Sicherungen](ops/desktop.md#zuerst-die-sicherung) außerhalb dieses Rechners wählen, zum Beispiel auf einem USB-Stick. Dieses Handbuch gilt auch für die Desktop-App, außer für alles, was andere von außen öffnen würden: [was fehlt](ops/desktop.md#was-fehlt).
+
+### Auf einem Server
+
 **Was du brauchst:** die Adresse der Verwaltung (z. B. `https://verein.example.org:8443/admin`) und ein Login. Die Verwaltung enthält Bankdaten und öffnet sich deshalb nur über das VPN des Vereins (WireGuard) oder im lokalen Netz. Anderswo sagt die Seite das: VPN einschalten und neu laden.
 
 **Beim allerersten Mal** fragt die Seite nach dem ersten Verwaltungsnutzer: Benutzername, Name und Passwort (mindestens 10 Zeichen, zweimal). Weitere Verwaltungsnutzer kommen später unter *Einstellungen › Verwaltungsnutzer* dazu.
@@ -11,6 +26,8 @@
 **Anmelden** mit Benutzername und Passwort. Du bleibst auf diesem Gerät 30 Tage angemeldet oder bis du dich abmeldest (oben rechts). Nach fünf falschen Passwörtern für einen Benutzernamen pausiert dessen Anmeldung 15 Minuten.
 
 **Passwort vergessen?** Ein anderer Verwaltungsnutzer setzt ein neues (*Bearbeiten* in deiner Zeile). Bist du der einzige, führt der Betreiber des Servers `docker compose exec app python -m app.cli set-password <Benutzername>` aus.
+
+### Zurechtfinden
 
 **Eine Seite finden:** Das Menü oben zeigt die Seiten, die dein Konto öffnen darf, für die Teile, die dein Verein nutzt (*Einstellungen › Module*). Bis zu sechs Seiten stehen nebeneinander; sind es mehr, stehen sie in Gruppen: *Mitglieder*, *Geld*, *Sport*, *Verein* und *Kommunikation* (eine Gruppe mit nur einer Seite ist diese Seite selbst). Auf dem Handy oder in einem schmalen Fenster nennt ein Knopf die offene Seite und öffnet das ganze Menü, darunter Hilfe, Sprache und *Abmelden*. Eine Zahl sagt, dass dort etwas wartet. Das Symbol mit den Schiebereglern öffnet die *Einstellungen*.
 
@@ -601,7 +618,7 @@ Jede verschlüsselte Datei ist ein [Fernet](https://cryptography.io/en/latest/fe
 
 **Verbinden:**
 
-1. Auf dem Server dafür sorgen, dass Vereinsheim Docs erreicht ([Docs](../ops/docs.md) unter Betrieb).
+1. Auf dem Server dafür sorgen, dass Vereinsheim Docs erreicht ([Docs](ops/docs.md) unter Betrieb).
 2. In Docs unter *Administration › Apps* ein Dienst-Token für die App `vereinsheim` erstellen. Es wird einmal gezeigt.
 3. Hier unter *Einstellungen › Docs* die Arten auswählen, das Token einfügen, die Adresse prüfen, *Docs verbinden*. Die vorgegebene Adresse passt, wenn beide auf demselben Server laufen. Schon vorhandene Unterlagen gehen im Hintergrund mit; die Seite zählt sie. Unterlagen eines ausgeschalteten Moduls werden nicht gesendet.
 
@@ -621,7 +638,7 @@ Jede verschlüsselte Datei ist ein [Fernet](https://cryptography.io/en/latest/fe
 
 ### VPN
 
-*Einstellungen › VPN* (nur Vorstand) lässt Leute die Verwaltung von überall erreichen. Wegen der Bankdaten lässt sie sich aus dem Internet nicht öffnen; das VPN ist der geschlossene Weg dorthin für alle, die du einlädst. Wer den Server betreut, schaltet es einmal ein ([VPN](../ops/vpn.md) unter Betrieb). Die Desktop-App braucht es nicht.
+*Einstellungen › VPN* (nur Vorstand) lässt Leute die Verwaltung von überall erreichen. Wegen der Bankdaten lässt sie sich aus dem Internet nicht öffnen; das VPN ist der geschlossene Weg dorthin für alle, die du einlädst. Wer den Server betreut, schaltet es einmal ein ([VPN](ops/vpn.md) unter Betrieb). Die Desktop-App braucht es nicht.
 
 **Jemanden einladen:**
 

@@ -4,6 +4,21 @@
 
 ## Getting started
 
+### Desktop app or server?
+
+Vereinsheim comes in two forms. If your club already uses it, go on with the part that fits.
+
+- **Never run a server? Take the desktop app.** An ordinary program for one computer, with an installer: no Docker, no command line, a password only if you want one. How to install it: [Desktop app](ops/desktop.md).
+- **A server** is worth it when several people work at the same time, or when members, parents and coaches are to use their phones (sign-up portal, members' area, website, attendance by link). It needs somebody who knows Docker and looks after it: [Installation](ops/installation.md).
+
+The desktop app is no dead end: a club can [move to a server later](ops/desktop.md#moving-to-a-server-later) and take everything along.
+
+### In the desktop app
+
+Open *Vereinsheim* like any other program; there is no address and at first no password. Start the *First set-up* under *Procedures*, then choose a [folder for the backups](ops/desktop.md#backups-come-first) outside this computer, for example on a USB stick. This guide holds for the desktop app too, except for what others would open from outside: [what it does not have](ops/desktop.md#what-it-does-not-have).
+
+### On a server
+
 **What you need:** the administration's address (for example `https://verein.example.org:8443/admin`) and a login. The administration holds bank data, so it opens only through the club's VPN (WireGuard) or in the local network. Elsewhere the page says so: switch on the VPN and reload.
 
 **The very first time** the page asks for the first administrator: username, name and password (at least 10 characters, twice). More administrators are added later under *Settings › Administrators*.
@@ -11,6 +26,8 @@
 **Sign in** with your username and password. You stay signed in on this device for 30 days or until you sign out (top right; on a phone in the menu). After five wrong passwords for a username, sign-in for it pauses for 15 minutes.
 
 **Password forgotten?** Another administrator sets a new one (*Edit* in your row). If you are the only one, the server's operator runs `docker compose exec app python -m app.cli set-password <username>`.
+
+### Finding your way
 
 **Finding a page:** the menu at the top shows the pages your account may open, for the parts your club uses (*Settings › Modules*). Up to six pages stand side by side; with more they are in groups: *Members*, *Money*, *Sport*, *Club* and *Communication* (a group with only one page is that page itself). On a phone or a narrow window one button names the open page and opens the whole menu, with help, language and *Sign out* below it. A number says that something waits there. The slider symbol opens the *Settings*.
 
@@ -601,7 +618,7 @@ Each encrypted file is a [Fernet](https://cryptography.io/en/latest/fernet/) tok
 
 **Connecting:**
 
-1. On the server, let Vereinsheim reach Docs ([Docs](../ops/docs.md) under Operations).
+1. On the server, let Vereinsheim reach Docs ([Docs](ops/docs.md) under Operations).
 2. In Docs, *Administration › Apps*: create a service token for the app `vereinsheim`. It is shown once.
 3. Here, *Settings › Docs*: choose the kinds, paste the token, check the address, *Connect Docs*. The address given fits when both run on the same server. Documents that are there already go too, in the background; the page counts them. Those of a module switched off are not sent.
 
@@ -621,7 +638,7 @@ Each encrypted file is a [Fernet](https://cryptography.io/en/latest/fernet/) tok
 
 ### VPN
 
-*Settings › VPN* (board only) lets people reach the administration from anywhere. Because of the bank data it cannot be opened from the internet; the VPN is the closed way there for those you invite. Whoever looks after the server switches it on once ([VPN](../ops/vpn.md) under Operations). The desktop app does not need it.
+*Settings › VPN* (board only) lets people reach the administration from anywhere. Because of the bank data it cannot be opened from the internet; the VPN is the closed way there for those you invite. Whoever looks after the server switches it on once ([VPN](ops/vpn.md) under Operations). The desktop app does not need it.
 
 **Inviting someone:**
 

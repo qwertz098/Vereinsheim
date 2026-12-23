@@ -1,5 +1,7 @@
 # Downloads
 
+**The program itself:** the installer of the desktop app for Windows, Mac and Linux is described under [Desktop app](ops/desktop.md#getting-the-installer).
+
 Files for [switching to Vereinsheim](guide/switching-to-vereinsheim.md). The same files are offered in the app under *Settings › Setup* and *Members › Import*; these here are made from the same code when this documentation is built.
 
 | File | What for |

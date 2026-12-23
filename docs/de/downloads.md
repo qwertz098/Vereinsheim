@@ -1,5 +1,7 @@
 # Downloads
 
+**Das Programm selbst:** Den Installer der Desktop-App für Windows, Mac und Linux beschreibt [Desktop-App](ops/desktop.md#den-installer-holen).
+
 Dateien für den [Umstieg auf Vereinsheim](guide/switching-to-vereinsheim.md). Dieselben Dateien gibt es in der App unter *Einstellungen › Einrichtung* und *Mitglieder › Import*; die hier entstehen beim Bauen dieser Dokumentation aus demselben Code.
 
 | Datei | Wofür |
