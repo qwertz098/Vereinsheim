@@ -1,18 +1,21 @@
 <script setup lang="ts">
-// Text of a page, date or post: written as Markdown, or in the visual editor (Tiptap, loaded only when chosen),
-// which keeps Markdown underneath. "Preview" shows it as the website will (rendered on the server).
+// A text with formatting (page, date, post, message, terms …): written as Markdown, or in the visual editor (Tiptap,
+// loaded only when chosen), which keeps Markdown underneath. "Preview" shows what the server makes of it.
 import type { Editor } from "@tiptap/core";
 import { nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import ErrorNote from "../ErrorNote.vue";
+import ErrorNote from "./ErrorNote.vue";
 
 const props = defineProps<{
   modelValue: string;
   label: string;
   preview: (text: string) => Promise<string>;
-  photoSrc?: (id: number) => string | null;
+  photoSrc?: (id: number) => string | null; // the club's photos, photo:<id> in the text
+  pictureSrc?: (n: number) => string | null; // pictures that belong to this text, picture:<number>
   rows?: number;
+  max?: number;
+  hint?: string;
 }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 const { t } = useI18n();
@@ -49,13 +52,13 @@ async function createEditor(): Promise<void> {
     import("@tiptap/extension-image"),
     import("@tiptap/extension-table"),
   ]);
-  const photoSrc = props.photoSrc;
-  // Photos of the club are written photo:<id> in the text; the editor shows them from where they are served.
+  // Pictures are written photo:<id> or picture:<number> in the text; the editor shows them from where they are.
   const ClubImage = Image.extend({
     renderHTML({ HTMLAttributes }) {
-      const match = /^photo:(\d+)$/.exec(String(HTMLAttributes.src ?? ""));
-      const src = match && photoSrc ? photoSrc(Number(match[1])) : null;
-      return ["img", { ...HTMLAttributes, src: src ?? "", "data-photo": match?.[1] ?? "" }];
+      const match = /^(photo|picture):(\d+)$/.exec(String(HTMLAttributes.src ?? ""));
+      const find = match?.[1] === "photo" ? props.photoSrc : props.pictureSrc;
+      const src = match && find ? find(Number(match[2])) : null;
+      return ["img", { ...HTMLAttributes, src: src ?? "", "data-photo": match?.[2] ?? "" }];
     },
   });
   if (editor.value || !host.value || mode.value !== "visual") return;
@@ -111,6 +114,22 @@ watch(
     if (e && e.getMarkdown() !== value) e.commands.setContent(value, { contentType: "markdown", emitUpdate: false });
   },
 );
+/** Put a piece of Markdown (a picture) where the cursor is, as a paragraph of its own. */
+const area = ref<HTMLTextAreaElement | null>(null);
+function insert(text: string): void {
+  if (editor.value) {
+    editor.value.chain().insertContent(text, { contentType: "markdown" }).run();
+    return;
+  }
+  const at = area.value && area.value.selectionEnd > 0 ? area.value.selectionEnd : props.modelValue.length;
+  const before = props.modelValue.slice(0, at).trimEnd();
+  const after = props.modelValue.slice(at).trimStart();
+  const start = before ? `${before}\n\n${text}` : text;
+  emit("update:modelValue", `${start}\n\n${after}`);
+  void nextTick(() => area.value?.setSelectionRange(start.length + 2, start.length + 2));
+}
+defineExpose({ insert });
+
 watch(host, (el) => {
   if (el && mode.value === "visual") void makeEditor();
 });
@@ -163,10 +182,11 @@ const isActive = (a: Action) => {
     </div>
     <textarea
       v-if="mode === 'markdown'"
+      ref="area"
       :value="modelValue"
       :rows="rows ?? 10"
       :aria-label="label"
-      maxlength="100000"
+      :maxlength="max ?? 100000"
       @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
     />
     <template v-else-if="mode === 'visual'">
@@ -175,7 +195,7 @@ const isActive = (a: Action) => {
           {{ a.label }}
         </button>
       </div>
-      <form v-if="linkHref !== null" class="md-link" @submit.prevent="applyLink">
+      <form v-if="linkHref !== null" class="md-link" @submit.prevent.stop="applyLink">
         <label class="field"><span>{{ t("homepage.editor.linkPrompt") }}</span><input v-model="linkHref" type="url" inputmode="url" /></label>
         <button class="primary" type="submit">{{ t("common.save") }}</button>
         <button type="button" @click="linkHref = null">{{ t("common.cancel") }}</button>
@@ -185,7 +205,7 @@ const isActive = (a: Action) => {
     <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
     <div v-else class="prose md-preview" v-html="html" />
     <ErrorNote :error="error" />
-    <p v-if="mode === 'markdown'" class="muted md-hint">{{ t("homepage.editor.hint") }}</p>
+    <p v-if="mode === 'markdown'" class="muted md-hint">{{ hint ?? t(photoSrc ? "homepage.editor.hint" : "common.markdownHint") }}</p>
   </div>
 </template>
 
@@ -234,20 +254,6 @@ textarea {
   flex: 1;
   min-width: 200px;
 }
-.md-visual :deep(table),
-.md-preview :deep(table) {
-  border-collapse: collapse;
-}
-.md-visual :deep(td),
-.md-visual :deep(th),
-.md-preview :deep(td),
-.md-preview :deep(th) {
-  border: 1px solid var(--line);
-  padding: 4px 8px;
-}
-.md-preview :deep(.table-scroll) {
-  overflow-x: auto;
-}
 .md-visual,
 .md-preview {
   overflow-x: auto;
@@ -260,10 +266,6 @@ textarea {
 .md-visual :deep(.visual) {
   outline: none;
   min-height: 140px;
-}
-.md-visual :deep(img),
-.md-preview :deep(img) {
-  max-width: 100%;
 }
 .md-hint {
   font-size: 0.8rem;

@@ -20,13 +20,17 @@ opt-out are checked again right before each one goes out (a recipient who withdr
 for everyone (no machine translation); what the server adds (the footer of an e-mail) is in the recipient's
 language.
 
-The log keeps recipients and their status; the body, the addresses and the error texts are cleared after `keep_days`
-(housekeeping).
+The text is Markdown (richtext.py): e-mails go out as HTML with a plain text part, pictures of the text inside the
+e-mail and other files attached; WhatsApp gets its own marks and no files. Texts Vereinsheim makes for each recipient
+(payment requests, invitations …) stay plain text.
+
+The log keeps recipients and their status; the body, its files, the addresses and the error texts are cleared after
+`keep_days` (housekeeping).
 """
 
 import json
 import re
-from collections.abc import Callable, Iterable, Iterator, Set
+from collections.abc import Callable, Collection, Iterable, Iterator, Set
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
@@ -35,10 +39,26 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
-from . import commands, crypto, db, demoguard, links, modules, outbox, owntexts, phones, releases, roles, worker
+from . import (
+    commands,
+    crypto,
+    db,
+    demoguard,
+    filecheck,
+    filestore,
+    links,
+    modules,
+    outbox,
+    owntexts,
+    phones,
+    releases,
+    richtext,
+    roles,
+    worker,
+)
 from . import settings as club_settings
 from .auth import Throttle
-from .commands import CommandError, Context, NotFound, command
+from .commands import CommandError, Context, FileResult, NotFound, command
 from .config import settings as app_settings
 from .dates import today
 from .db import fold
@@ -54,11 +74,13 @@ from .models import (
     MemberDepartment,
     MemberGroup,
     Message,
+    MessageFile,
     MessageRecipient,
     MessageSignature,
     PersonalLink,
     ReleaseHold,
     SportGroup,
+    StoredFile,
     utcnow,
 )
 from .schemas import ById, Email, Empty, In, Line, Ok, Out, Password
@@ -76,6 +98,9 @@ TEMPLATE_TEXT_LIMIT = 900
 # A wa.me link carries the text in its address; above this many characters (browsers and WhatsApp cut long
 # addresses) the link opens the chat only and the text is copied by hand.
 LINK_TEXT_LIMIT = 1500
+MAX_FILES = 10
+# What goes with one e-mail, together: many servers take 10 MB, and encoded (base64) files are a third larger
+FILES_LIMIT = 13 * 1024 * 1024 // 2
 UNSUBSCRIBE_DAYS = 180
 # Warnings that stop a message from being sent (the web app disables "Send" while one is shown).
 BLOCKING = frozenset({"subject_missing", "template_text_long", "email_not_set_up", "whatsapp_not_set_up"})
@@ -442,6 +467,14 @@ class PersonOut(Out):
 Subject = Line
 
 
+class FileIn(In):
+    number: int = Field(ge=1, le=999, description="How the text shows a picture: ![what it is](picture:<number>). A "
+                                                  "picture the text does not show, and every PDF, is attached.")
+    file: Annotated[str, StringConstraints(max_length=filecheck.MAX_FILE * 4 // 3 + 200)] = Field(
+        description="The file as a data URL: a PDF as it is, a picture is made anew without metadata.")
+    name: Annotated[str, StringConstraints(max_length=120)] = ""
+
+
 class Compose(In):
     audience: Audience
     route: Route = Field(description="both: e-mail and WhatsApp; email or whatsapp only; whatsapp_else_email: "
@@ -449,8 +482,11 @@ class Compose(In):
     kind: Kind = Field(description="info: members and contacts who opted out of information do not get it; duty: "
                                    "obligatory (fees, invitations to the general meeting), it reaches everyone.")
     subject: Subject = ""
-    body: Annotated[str, StringConstraints(min_length=1, max_length=10000)]
+    body: Annotated[str, StringConstraints(min_length=1, max_length=10000)] = Field(
+        description="Markdown; a line break stays one.")
     reply_to: Email = ""
+    files: list[FileIn] = Field(default_factory=list, max_length=MAX_FILES,
+                                description="Go with the e-mails (together at most 6.5 MB), not with WhatsApp.")
 
 
 class Preview(Out):
@@ -470,6 +506,11 @@ class Preview(Out):
 
 def whatsapp_text(subject: str, body: str) -> str:
     """The WhatsApp text: the subject in bold above the body (asterisks in the subject would end the bold)."""
+    return whatsapp_plain(subject, richtext.text(body, "whatsapp"))
+
+
+def whatsapp_plain(subject: str, body: str) -> str:
+    """The same for a text that is no Markdown (payment requests)."""
     return f"*{subject.replace('*', '∗')}*\n\n{body}" if subject else body
 
 
@@ -599,8 +640,19 @@ class MessageOut(Out):
     release: releases.ReleaseOut | None  # it waits before it goes out, or did (releases.py)
 
 
+class FileOut(Out):
+    id: int
+    number: int
+    name: str
+    media_type: str
+    size: int
+    in_text: bool  # a picture the text shows; the others are attached
+
+
 class MessageDetail(MessageOut):
     body: str
+    body_html: str  # the text as it looks in an e-mail ("" with own_texts)
+    files: list[FileOut]
     own_texts: bool  # everyone gets their own text (payment requests, reminders): `body` only says what it was
     editable: bool  # it waits, and its subject and text can still be changed (message_update)
     # the text for WhatsApp (subject in bold above the body), "" with own_texts; the web app builds the wa.me links
@@ -622,6 +674,34 @@ def named(people: Iterable[tuple[int | None, str]]) -> dict[str, str]:
     rows = list(people)
     return {"audience_names": json.dumps([name for _, name in rows], ensure_ascii=False),
             "audience_ids": json.dumps([mid or 0 for mid, _ in rows])}
+
+
+def _files(s: Session, message_id: int) -> list[tuple[MessageFile, StoredFile]]:
+    return list(s.execute(select(MessageFile, StoredFile).join(StoredFile, StoredFile.id == MessageFile.file_id)
+                          .where(MessageFile.message_id == message_id).order_by(MessageFile.id)))
+
+
+def drop_files(s: Session, message_ids: Collection[int]) -> None:
+    """The files of these messages are not needed any more."""
+    files = list(s.scalars(select(StoredFile).join(MessageFile, MessageFile.file_id == StoredFile.id).where(
+        MessageFile.message_id.in_(message_ids))))
+    s.execute(delete(MessageFile).where(MessageFile.message_id.in_(message_ids)))
+    for f in files:
+        filestore.delete(s, f)
+
+
+def _add_files(s: Session, m: Message, files: list[FileIn]) -> None:
+    if len({f.number for f in files}) != len(files):
+        raise CommandError("message_file_numbers", 400)
+    total = 0
+    for f in files:
+        ready = filecheck.parse(f.file, f.name)
+        total += len(ready.data)
+        if total > FILES_LIMIT:
+            raise CommandError("message_files_too_large", 400, "6.5 MB")
+        stored = filestore.store().save(s, ready.name, ready.media_type, ready.data, f"message:{m.id}")
+        s.add(MessageFile(message_id=m.id, file_id=stored.id, number=f.number))
+    s.flush()
 
 
 def drop_signature(s: Session, recipient_id: int) -> None:
@@ -662,6 +742,7 @@ def forget_member(s: Session, member_id: int) -> None:
             MessageRecipient.message_id == msg.id, MessageRecipient.name != ""))
         if not others:
             msg.subject, msg.body = "", ""
+            drop_files(s, [msg.id])
             msg.body_cleared_at = msg.body_cleared_at or utcnow()
 
 
@@ -762,7 +843,13 @@ def _detail(ctx: Context, m: Message) -> MessageDetail:
     own = m.fee_run_id is not None or bool(m.reminder_level) or any(r.fee_item_id or r.mail_ref for r in rows)
     body = _logged(m.body, lang)
     text = whatsapp_text(base.subject, body) if body and not own and not waits else ""
-    return MessageDetail(**base.model_dump(), body=body, own_texts=own, whatsapp_text=text,
+    files = _files(s, m.id)
+    src = {f.number: f"/api/v1/messages/{m.id}/files/{f.id}" for f, x in files if x.media_type.startswith("image/")}
+    shown = richtext.pictures(body) & set(src) if files else set()
+    return MessageDetail(**base.model_dump(), body=body, body_html="" if own else richtext.html(body, src.get),
+                         files=[FileOut(id=f.id, number=f.number, name=x.name, media_type=x.media_type, size=x.size,
+                                        in_text=f.number in shown) for f, x in files],
+                         own_texts=own, whatsapp_text=text,
                          editable=waits and not own and m.body_cleared_at is None,
                          link_text=bool(text) and len(text) <= LINK_TEXT_LIMIT, unsure=counts.get("unsure", 0),
                          eta_seconds=_eta(s, m, job), recipients=recipients)
@@ -798,6 +885,23 @@ def message_list(ctx: Context, p: PageIn) -> MessagePage:
 def message_get(ctx: Context, p: ById) -> MessageDetail:
     modules.require(ctx, "messages")
     return _detail(ctx, _load(ctx.session, p.id))
+
+
+class FileRef(In):
+    id: int
+    file_id: int
+
+
+@command("message_file", "A file that goes out with a message (a picture of its text, an attachment).", input=FileRef,
+         output=None, method="GET", path="/messages/{id}/files/{file_id}", tag="messages")
+def message_file(ctx: Context, p: FileRef) -> FileResult:
+    modules.require(ctx, "messages")
+    s = ctx.session
+    row = s.get(MessageFile, p.file_id)
+    if row is None or row.message_id != p.id:
+        raise NotFound()
+    f = s.get_one(StoredFile, row.file_id)
+    return FileResult(filestore.read(f), f.media_type, f.sha256[:16], filename=f.name)
 
 
 # --- sending ---------------------------------------------------------------------------------------------------------
@@ -910,6 +1014,10 @@ def send(ctx: Context, p: Compose) -> Message:
             row.as_member = row.as_member or x.contact_id is None
     if not rows:
         raise CommandError("no_recipients", 400)
+    if p.files:
+        if "email" not in used:
+            raise CommandError("message_files_need_email", 400)
+        _add_files(s, m, p.files)
     for row, keys, covered in rows.values():
         row.people = json.dumps(keys)
         row.about = ", ".join(_footer_about(covered, row.name if row.as_member else ""))
@@ -1107,6 +1215,7 @@ def message_delete(ctx: Context, p: ById) -> Ok:
     if _unfinished_job(s, m.id):
         raise CommandError("message_sending", 409)
     s.execute(delete(Job).where(Job.kind == "message", Job.target_id == m.id))
+    drop_files(s, [m.id])
     s.delete(m)
     return Ok()
 
@@ -1314,6 +1423,40 @@ def _told(mail_ref: str, status: str) -> None:
         worker.write(lambda s: tell(s, int(ident), status == "sent"))
 
 
+_STYLE = ("body{margin:0;padding:16px;font:16px/1.5 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
+          "color:#1f2328;background:#fff}.m{max-width:640px;margin:0 auto}h1,h2,h3{line-height:1.25}"
+          "table{border-collapse:collapse}th,td{border:1px solid #c8ccd1;padding:4px 8px}"
+          "blockquote{margin:0;padding-left:12px;border-left:3px solid #c8ccd1}"
+          ".f{margin-top:24px;padding-top:12px;border-top:1px solid #c8ccd1;font-size:13px;color:#59636e}")
+
+
+@dataclass
+class _Letter:
+    """A message's text and files as its e-mails carry them."""
+
+    plain: str
+    html: str
+    pictures: list[tuple[str, str, bytes]]  # (Content-ID, media type, bytes) of the pictures in the text
+    attached: list[tuple[str, str, bytes]]  # (name, media type, bytes)
+
+    def page(self, club: str, why: str, unsubscribe: str) -> str:
+        foot = "<br>".join(richtext.with_links(line) for line in f"{club}\n{why}\n{unsubscribe}".strip().split("\n"))
+        return (f'<!doctype html><html><head><meta charset="utf-8"><style>{_STYLE}</style></head><body><div class="m">'
+                f'{self.html}<div class="f">{foot}</div></div></body></html>')
+
+
+def _letter(message_id: int, body: str) -> _Letter:
+    with db.session() as s:
+        files = [(f.number, x.name, x.media_type, filestore.read(x)) for f, x in _files(s, message_id)]
+    shown = richtext.pictures(body)
+    inside = {n: (f"picture{n}@vereinsheim", kind, data) for n, _, kind, data in files
+              if n in shown and kind.startswith("image/")}
+    return _Letter(plain=richtext.text(body),
+                   html=richtext.html(body, lambda n: f"cid:{inside[n][0]}" if n in inside else None),
+                   pictures=list(inside.values()),
+                   attached=[(name, kind, data) for n, name, kind, data in files if n not in inside])
+
+
 @worker.handler("message")
 def send_job(run: worker.Run) -> Iterator[worker.Step]:
     """Send to every pending recipient of the message, one by one; the worker throttles per channel. A failure of
@@ -1326,9 +1469,11 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
         club = club_name(s)
         own = owntexts.load(s)
         subject, body, reply_to, kind, fallback = m.subject, m.body, m.reply_to, m.kind, m.lang
+        message_id = m.id
         rows = list(s.execute(select(MessageRecipient.id, MessageRecipient.channel).where(
             MessageRecipient.message_id == m.id, MessageRecipient.status == "pending").order_by(MessageRecipient.id)))
         cfg = sending_settings(s)
+    letter: _Letter | None = None  # the text everyone gets, made once
     mailer: outbox.Mailer | None = None
     cloud: outbox.WhatsAppCloud | None = None
     try:
@@ -1350,6 +1495,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                         mailer = outbox.Mailer(cfg, crypto.decrypt(cfg.smtp_password_enc))
                     own_subject, own_body = subject, body
                     files: list[tuple[str, str, bytes]] = []
+                    shared = claim.fee_item_id is None and not claim.mail_ref
                     if claim.fee_item_id is not None:  # a payment request: its own text, PDF and QR code
                         from . import payrequests
 
@@ -1369,6 +1515,9 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                         with db.session() as rs:
                             rs.info[RECIPIENT] = rid
                             own_subject, own_body, files = found[0][0](rs, found[1], claim.lang, claim.name)
+                    else:
+                        letter = letter or _letter(message_id, body)
+                        own_body, files = letter.plain, letter.attached
                     reason = MAIL_FOOTERS.get(claim.mail_ref.partition(":")[0])
                     why = text_of(reason, claim.lang, club) if reason else \
                         footer(claim.lang, club, claim.about, claim.as_member, own)
@@ -1376,7 +1525,9 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                     if claim.unsubscribe:
                         text += f"{claim.unsubscribe}\n"
                     msg = outbox.email(cfg.sender_address, cfg.sender_name or club, claim.address, claim.name,
-                                       own_subject, text, reply_to, attachments=files)
+                                       own_subject, text, reply_to, attachments=files,
+                                       html=letter.page(club, why, claim.unsubscribe) if shared and letter else "",
+                                       pictures=letter.pictures if shared and letter else None)
                     mailer.send(msg)
                 else:
                     if cloud is None:
@@ -1459,6 +1610,7 @@ def clear_old_texts() -> None:
         if not old:
             return
         s.execute(update(Message).where(Message.id.in_(old)).values(body="", body_cleared_at=now))
+        drop_files(s, old)
         s.execute(update(MessageRecipient).where(MessageRecipient.message_id.in_(old)).values(address="", error=""))
         s.execute(update(MessageRecipient).where(  # nothing left to send by hand
             MessageRecipient.message_id.in_(old), MessageRecipient.status.in_(("open", "opened"))).values(

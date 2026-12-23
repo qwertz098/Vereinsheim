@@ -32,6 +32,7 @@ FOLDERS = {
     "don_receipt": {"de": "Spenden", "en": "Donations"},
     "hp_photo": {"de": "Website-Bilder", "en": "Website pictures"},
     "hp_event": {"de": "Termine", "en": "Events"},
+    "message": {"de": "Nachrichten", "en": "Messages"},
     "tr_exercise": {"de": "Übungen", "en": "Exercises"},
 }
 OTHER = {"de": "Sonstiges", "en": "Other"}
@@ -62,10 +63,12 @@ _QUERIES = {
     "pc_entry": "SELECT day, 'receipt', label, text FROM pc_entry WHERE id = :id",
     "asm_meeting": "SELECT day, title, :stem FROM asm_meeting WHERE id = :id",
     "don_receipt": "SELECT issued_on, :stem, donor_name FROM don_receipt WHERE id = :id",
-    "hp_photo": "SELECT coalesce(b.post_date, p.created_at), b.title, p.caption, "
-                "CASE WHEN b.title IS NULL AND p.caption = '' THEN p.id END FROM hp_photo p "
-                "LEFT JOIN hp_post b ON b.id = p.post_id WHERE p.id = :id",
+    "hp_photo": "SELECT coalesce(b.post_date, e.start_date, p.created_at), coalesce(b.title, e.title), p.caption, "
+                "CASE WHEN coalesce(b.title, e.title) IS NULL AND p.caption = '' THEN p.id END FROM hp_photo p "
+                "LEFT JOIN hp_post b ON b.id = p.post_id LEFT JOIN hp_event_photo x ON x.photo_id = p.id "
+                "LEFT JOIN hp_event e ON e.id = x.event_id WHERE p.id = :id",
     "hp_event": "SELECT start_date, title, :stem FROM hp_event WHERE id = :id",
+    "message": "SELECT created_at, subject, :stem FROM message WHERE id = :id",
     "tr_exercise": "SELECT created_at, title FROM tr_exercise WHERE id = :id",
 }
 

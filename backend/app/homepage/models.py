@@ -95,7 +95,7 @@ class HpEvent(Base):
     department_id: Mapped[int | None] = mapped_column(ForeignKey("department.id", ondelete="SET NULL"), default=None)
     members_only: Mapped[bool] = mapped_column(default=False)
     # Contact for the date: a member (shown publicly only with their consent "contact_public") or free text such as
-    # the club's function address; an attachment (invitation, entry form) as a file of the file store.
+    # the club's function address. `attachment_file_id` is always empty: attachments are rows of HpEventFile.
     contact_member_id: Mapped[int | None] = mapped_column(ForeignKey("member.id", ondelete="SET NULL"),
                                                           default=None)
     contact_text: Mapped[str] = mapped_column(default="")
@@ -109,6 +109,23 @@ class HpEvent(Base):
     created_at: Mapped[str] = mapped_column(default=utcnow)
     updated_at: Mapped[str] = mapped_column(default=utcnow, onupdate=utcnow)
     published_at: Mapped[str | None] = mapped_column(default=None)
+
+
+class HpEventFile(Base):
+    """An attachment of a date (invitation, entry form, route), a file of the file store."""
+
+    __tablename__ = "hp_event_file"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("hp_event.id", ondelete="CASCADE"))
+    file_id: Mapped[int] = mapped_column(ForeignKey("stored_file.id", ondelete="RESTRICT"), unique=True)
+
+
+class HpEventPhoto(Base):
+    """A photo that belongs to a date (for its text), as a post's photos do by `HpPhoto.post_id`."""
+
+    __tablename__ = "hp_event_photo"
+    photo_id: Mapped[int] = mapped_column(ForeignKey("hp_photo.id", ondelete="CASCADE"), primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("hp_event.id", ondelete="CASCADE"))
 
 
 class HpPost(Base):

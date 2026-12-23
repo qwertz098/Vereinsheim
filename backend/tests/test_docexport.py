@@ -54,9 +54,9 @@ def test_every_file_is_encrypted_pictures_too(admin):
     admin.patch("/api/v1/club/modules", json={"homepage": True, "training": True})
     photo = upload(admin)
     ok(admin.post("/api/v1/training/exercises", json={"title": "Rolle", "picture": data_url(jpeg())}))
-    ok(admin.post("/api/v1/homepage/events", json={
-        "title": "Fest", "start_date": "2026-07-01", "attachment": data_url(PDF, "application/pdf"),
-        "attachment_name": "Plan.pdf"}))
+    date_ = ok(admin.post("/api/v1/homepage/events", json={"title": "Fest", "start_date": "2026-07-01"}))
+    ok(admin.post(f"/api/v1/homepage/events/{date_['id']}/attachments", json={
+        "file": data_url(PDF, "application/pdf"), "name": "Plan.pdf"}))
     with db.session() as s:
         rows = list(s.scalars(select(StoredFile)))
         assert {r.owner.partition(":")[0] for r in rows} == {"hp_photo", "tr_exercise", "hp_event"}
@@ -297,9 +297,9 @@ def test_names_show_no_other_order():
 
 def test_the_zip_uses_the_clubs_day_and_leaves_the_clubs_words_alone(admin, tmp_path):
     admin.patch("/api/v1/club/modules", json={"homepage": True})
-    ok(admin.post("/api/v1/homepage/events", json={
-        "title": "receipt", "start_date": "2026-07-01", "attachment": data_url(PDF, "application/pdf"),
-        "attachment_name": "Plan.pdf"}))
+    date_ = ok(admin.post("/api/v1/homepage/events", json={"title": "receipt", "start_date": "2026-07-01"}))
+    ok(admin.post(f"/api/v1/homepage/events/{date_['id']}/attachments", json={
+        "file": data_url(PDF, "application/pdf"), "name": "Plan.pdf"}))
     late = stored("fee_run:99", "sepa.xml", b"<a/>")
     with db.session(write=True) as s:
         s.get(StoredFile, late).created_at = "2026-12-31T23:30:00+00:00"  # already the new year in the club

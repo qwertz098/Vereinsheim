@@ -8,9 +8,11 @@ import { useI18n } from "vue-i18n";
 import { api } from "../../api";
 import ConfirmBox from "../../components/ConfirmBox.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
+import MarkdownEditor from "../../components/MarkdownEditor.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import { LOCALES, type Locale } from "../../i18n";
+import { pagePreview } from "../../markdown";
 
 type Doc = "terms" | "privacy" | "imprint";
 interface DocOut {
@@ -114,10 +116,15 @@ async function loadTemplate(doc: Doc): Promise<void> {
           </label>
         </div>
         <p v-if="templateFor === doc" class="note warn">{{ t("settings.terms.templateLoaded") }}</p>
-        <label class="field wide">
-          <span>{{ t("settings.terms.text") }}</span>
-          <textarea v-model="drafts[doc].text[drafts[doc].lang]" rows="12" maxlength="30000" />
-        </label>
+        <MarkdownEditor
+          :key="drafts[doc].lang"
+          :model-value="drafts[doc].text[drafts[doc].lang] ?? ''"
+          :label="t('settings.terms.text')"
+          :preview="pagePreview"
+          :rows="12"
+          :max="30000"
+          @update:model-value="drafts[doc].text[drafts[doc].lang] = $event"
+        />
       </template>
       <label v-if="doc === 'terms' && items[doc].version" class="check">
         <!-- a correction keeps the choice of the version it corrects, unless the board changes it below -->

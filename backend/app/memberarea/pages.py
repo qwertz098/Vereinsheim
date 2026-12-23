@@ -16,11 +16,12 @@ from .. import demoguard, membership_letter, modules
 from ..auth import MIN_PASSWORD, THROTTLE, check_new_password, check_password, hash_password, network
 from ..commands import CommandError, Context, FileResult, NotFound, command
 from ..dates import local, today
-from ..homepage import content
+from ..homepage import consent, content
 from ..homepage import public as website
-from ..homepage.models import HpEvent
+from ..homepage.markdown import photo_ids
+from ..homepage.models import HpEvent, HpPhoto
 from ..members import department_current, group_current
-from ..models import Department, MemberDepartment, MemberGroup, PersonalLink, SportGroup, StoredFile, utcnow
+from ..models import Department, MemberDepartment, MemberGroup, PersonalLink, SportGroup, utcnow
 from ..schemas import Email, Empty, In, Name, Ok, Out, Password
 from . import access, mails, rules
 from .access import TAG
@@ -95,6 +96,11 @@ class PersonRef(Out):
     me: bool  # the signed-in member; else a child of theirs
 
 
+class MyAttachment(Out):
+    id: int
+    name: str
+
+
 class MyDate(Out):
     id: int
     title: str
@@ -108,7 +114,7 @@ class MyDate(Out):
     department_name: str
     contact: website.PublicContact | None  # a member who agreed to be shown as contact
     contact_text: str
-    attachment_name: str
+    attachments: list[MyAttachment]
     members_only: bool  # not on the website
 
 
@@ -234,7 +240,8 @@ def _dates(s: Session, limit: int) -> list[MyDate]:
     rows = _upcoming(s, limit)
     names = content.department_names(s)
     return [MyDate(
-        **e.model_dump(include=set(MyDate.model_fields) - {"department_name", "members_only"}),
+        **e.model_dump(include=set(MyDate.model_fields) - {"department_name", "members_only", "attachments"}),
+        attachments=[MyAttachment(id=a.id, name=a.name) for a in e.attachments],
         department_name=names.get(row.department_id, "") if row.department_id else "", members_only=row.members_only)
         for row, e in zip(rows, website.event_outs(s, rows), strict=True)]
 
@@ -255,17 +262,44 @@ class DateIn(In):
     id: int
 
 
-@command("my_date_attachment", "The attachment of a date (invitation, entry form), also of one only for members.",
-         input=DateIn, output=None, method="GET", path="/public/my/dates/{id}/attachment", access="member", tag=TAG)
-def my_date_attachment(ctx: Context, p: DateIn) -> FileResult:
+def _published(ctx: Context, event_id: int) -> HpEvent:
+    e = ctx.session.get(HpEvent, event_id)
+    if e is None or e.status != "published":
+        raise NotFound()
+    return e
+
+
+class DateAttachmentIn(DateIn):
+    attachment_id: int
+
+
+@command("my_date_attachment", "An attachment of a date (invitation, entry form), also of one only for members.",
+         input=DateAttachmentIn, output=None, method="GET", path="/public/my/dates/{id}/attachments/{attachment_id}",
+         access="member", tag=TAG)
+def my_date_attachment(ctx: Context, p: DateAttachmentIn) -> FileResult:
     access.viewer(ctx)
     modules.require(ctx, "homepage")
-    e = ctx.session.get(HpEvent, p.id)
-    f = ctx.session.get(StoredFile, e.attachment_file_id) \
-        if e is not None and e.status == "published" and e.attachment_file_id else None
-    if f is None:
-        raise NotFound()
+    e = _published(ctx, p.id)
+    f = content.event_file(ctx.session, e, p.attachment_id)
     return FileResult(b"", f.media_type, f.sha256[:16], filename=f.name, load=content.file_loader(f))
+
+
+class DatePhotoIn(DateIn):
+    photo_id: int
+
+
+@command("my_date_photo", "A photo in the text of a date, also of one only for members, while everybody on it allows "
+         "photos on the website.", input=DatePhotoIn, output=None, method="GET",
+         path="/public/my/dates/{id}/photos/{photo_id}", access="member", tag=TAG)
+def my_date_photo(ctx: Context, p: DatePhotoIn) -> FileResult:
+    access.viewer(ctx)
+    modules.require(ctx, "homepage")
+    e = _published(ctx, p.id)
+    s = ctx.session
+    if p.photo_id not in consent.allowed_ids(s, photo_ids(e.body) & {p.photo_id}):
+        raise NotFound()
+    f = content.photo_file(s, s.get_one(HpPhoto, p.photo_id), "large")
+    return FileResult(b"", f.media_type, f.sha256[:16], headers=dict(website.PHOTO_CACHE), load=content.file_loader(f))
 
 
 # --- the own access --------------------------------------------------------------------------------------------------

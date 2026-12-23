@@ -298,3 +298,23 @@ def test_the_refusal_says_what_fits(filled, monkeypatch):
     with pytest.raises(migrations.SchemaError, match="newest backup") as exc:
         db.make_engine(filled)
     assert "development" not in str(exc.value)
+
+
+def test_the_one_attachment_of_a_date_moves_over(tmp_path):
+    """Migration 6: a date had one attachment in a column, now each is a row."""
+    path = tmp_path / "five.sqlite3"
+    _made(path, 5)
+    conn = sqlite3.connect(path)
+    conn.execute("INSERT INTO stored_file (id, store, owner, name, media_type, size, sha256, location, encrypted, "
+                 "created_at) VALUES (7, 'folder', 'hp_event:3', 'plan.pdf', 'application/pdf', 1, 'x', 'x', 1, 'x')")
+    for event_id, file_id in ((3, 7), (4, None)):
+        conn.execute("INSERT INTO hp_event (id, slug, code, title, start_date, attachment_file_id, created_at, "
+                     "updated_at) VALUES (?, ?, ?, 'x', '2026-07-01', ?, 'x', 'x')",
+                     (event_id, f"s{event_id}", f"c{event_id}", file_id))
+    conn.commit()
+    conn.close()
+    db.make_engine(path).dispose()
+    conn = sqlite3.connect(path)
+    assert conn.execute("SELECT event_id, file_id FROM hp_event_file").fetchall() == [(3, 7)]
+    assert conn.execute("SELECT count(attachment_file_id) FROM hp_event").fetchone() == (0,)
+    conn.close()

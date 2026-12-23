@@ -1,6 +1,10 @@
 // Forms of the editing pages and what the server takes from them.
 import type { EventItem, PostItem } from "./types";
 
+export interface NewFile {
+  name: string;
+  file: string; // a data URL
+}
 export interface EventDraft {
   title: string;
   start_date: string;
@@ -15,8 +19,7 @@ export interface EventDraft {
   contact_name: string;
   contact_public: boolean;
   contact_text: string;
-  attachment?: string; // a new attachment as a data URL; "" removes it
-  attachment_name: string;
+  files: NewFile[]; // chosen for a date that is not saved yet; they follow once it is
 }
 
 export function eventDraft(e: EventItem | null, today: string): EventDraft {
@@ -34,7 +37,7 @@ export function eventDraft(e: EventItem | null, today: string): EventDraft {
     contact_name: e?.contact_name ?? "",
     contact_public: e?.contact_public ?? false,
     contact_text: e?.contact_text ?? "",
-    attachment_name: e?.attachment_name ?? "",
+    files: [],
   };
 }
 
@@ -51,7 +54,6 @@ export function eventPayload(d: EventDraft): Record<string, unknown> {
     members_only: d.members_only,
     contact_member_id: d.contact_member_id,
     contact_text: d.contact_text,
-    ...(d.attachment !== undefined ? { attachment: d.attachment, attachment_name: d.attachment_name } : {}),
   };
 }
 

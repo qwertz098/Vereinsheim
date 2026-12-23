@@ -245,15 +245,6 @@ const isActive = (path: string) => route.path === path || route.path.startsWith(
   overflow-x: auto;
   max-width: 100%;
 }
-.hp-site .table-scroll table {
-  border-collapse: collapse;
-}
-.hp-site .table-scroll th,
-.hp-site .table-scroll td {
-  border: 1px solid var(--line);
-  padding: 4px 8px;
-  text-align: left;
-}
 .hp-site h1,
 .hp-site h2,
 .hp-site h3 {

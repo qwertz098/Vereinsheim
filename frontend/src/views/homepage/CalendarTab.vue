@@ -8,12 +8,13 @@ import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import EventForm from "../../components/homepage/EventForm.vue";
+import PhotoPanel from "../../components/homepage/PhotoPanel.vue";
 import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { departmentChoices, loadStructure, setStatus } from "../../site/admin";
-import { eventDraft, eventPayload, type EventDraft } from "../../site/drafts";
 import { adminEditing } from "../../site/editing";
-import { href, type EventItem } from "../../site/types";
+import { useEventEditing } from "../../site/eventEditing";
+import { href, type EventDetail, type EventItem } from "../../site/types";
 import { publicBase } from "../../theme";
 import CopyLink from "../../components/CopyLink.vue";
 import StatusBadge from "./StatusBadge.vue";
@@ -21,42 +22,41 @@ import StatusBadge from "./StatusBadge.vue";
 const { t, locale } = useI18n();
 const route = useRoute();
 const events = ref<EventItem[]>([]);
-const editing = ref<{ id: number | null; draft: EventDraft; item: EventItem | null } | null>(null);
 const showPast = ref(false);
 const { error, busy, run } = useAction();
 const today = todayIso();
+const form = ref<InstanceType<typeof EventForm> | null>(null);
+const { draft, item, show, open, close, save: saveEvent, addFiles, detach, refresh } = useEventEditing({
+  load: (id) => api.get<EventDetail>(`/homepage/events/${id}`),
+  save: (payload, was, publish) =>
+    api.post<EventDetail>("/homepage/events", { ...payload, ...(was ? { id: was.id, updated_at: was.updated_at } : {}), publish }),
+  attach: (id, file) => api.post<EventDetail>(`/homepage/events/${id}/attachments`, file),
+  detach: (id, attachmentId) => api.del<EventDetail>(`/homepage/events/${id}/attachments/${attachmentId}`),
+}, today);
 
 const load = () =>
   run(async () => {
     events.value = (await api.get<{ items: EventItem[] }>("/homepage/events")).items;
   });
 
-function edit(e: EventItem | null): void {
-  editing.value = { id: e?.id ?? null, draft: eventDraft(e, today), item: e };
-}
-
 const save = (publish = false) =>
   run(async () => {
-    const e = editing.value;
-    if (!e) return;
-    const saved = await api.post<EventItem>("/homepage/events", {
-      ...eventPayload(e.draft),
-      ...(e.item ? { id: e.item.id, updated_at: e.item.updated_at } : {}),
-      publish,
-    });
-    await load();
-    edit(saved);
+    try {
+      await saveEvent(publish);
+    } finally {
+      events.value = (await api.get<{ items: EventItem[] }>("/homepage/events")).items; // saved, even if a file was refused
+    }
   });
 const unpublish = (e: EventItem) =>
   run(async () => {
     await setStatus("event", e, "draft");
+    await open(e.id);
     await load();
-    edit(events.value.find((x) => x.id === e.id) ?? null);
   });
 const remove = (e: EventItem) =>
   run(async () => {
     await api.del(`/homepage/events/${e.id}`);
-    editing.value = null;
+    close();
     await load();
   });
 
@@ -64,37 +64,54 @@ onMounted(async () => {
   await run(loadStructure);
   await load();
   const wanted = Number(route.query.id);
-  if (wanted) edit(events.value.find((e) => e.id === wanted) ?? null);
+  if (wanted) await run(() => open(wanted));
 });
 </script>
 
 <template>
   <ErrorNote :error="error" />
   <div class="stack">
-    <form v-if="editing" v-reveal="editing" class="card stack" @submit.prevent="save()">
-      <h2>{{ editing.item ? editing.item.title : t("homepage.events.new") }}</h2>
-      <p v-if="editing.item" class="muted">
-        <StatusBadge :status="editing.item.status" /> {{ t("homepage.by", [editing.item.author_name]) }}
-        <template v-if="editing.item.review_note"> · {{ t("homepage.note") }}: {{ editing.item.review_note }}</template>
+    <form v-if="draft" v-reveal="item?.id ?? 'new'" class="card stack" @submit.prevent="save()">
+      <h2>{{ item ? item.title : t("homepage.events.new") }}</h2>
+      <p v-if="item" class="muted">
+        <StatusBadge :status="item.status" /> {{ t("homepage.by", [item.author_name]) }}
+        <template v-if="item.review_note"> · {{ t("homepage.note") }}: {{ item.review_note }}</template>
       </p>
-      <EventForm v-model="editing.draft" :editing="adminEditing" :departments="departmentChoices()" no-department members-only />
+      <EventForm
+        ref="form"
+        v-model="draft"
+        :editing="adminEditing"
+        :departments="departmentChoices()"
+        :attachments="item?.attachments ?? []"
+        :file-url="(a) => `/api/v1/homepage/events/${item?.id}/attachments/${a.id}`"
+        :busy="busy"
+        no-department
+        members-only
+        @attach="(files) => run(() => addFiles(files))"
+        @detach="(id) => run(() => detach(id))"
+      />
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
-        <button v-if="editing.item?.status !== 'published'" type="button" :disabled="busy" @click="save(true)">{{ t("homepage.saveAndPublish") }}</button>
-        <button v-else type="button" @click="unpublish(editing.item)">{{ t("homepage.unpublish") }}</button>
-        <a v-if="editing.item?.attachment_name" class="button" :href="`/api/v1/homepage/events/${editing.item.id}/attachment`">{{ editing.item.attachment_name }}</a>
-        <a v-if="editing.item?.status === 'published' && editing.item.path" class="button" :href="href(editing.item.path)" target="_blank" rel="noopener">{{ t("homepage.view") }}</a>
-        <button type="button" @click="editing = null">{{ t("common.close") }}</button>
-        <span v-if="editing.item" class="spacer" />
-        <DeleteButton :key="editing.item.id" v-if="editing.item" :label="t('common.delete')" :question="t('homepage.events.confirmDelete', [editing.item.title])" :busy="busy" @confirm="remove(editing.item)" />
+        <button v-if="item?.status !== 'published'" type="button" :disabled="busy" @click="save(true)">{{ t("homepage.saveAndPublish") }}</button>
+        <button v-else type="button" @click="unpublish(item)">{{ t("homepage.unpublish") }}</button>
+        <a v-if="item?.status === 'published' && item.path" class="button" :href="href(item.path)" target="_blank" rel="noopener">{{ t("homepage.view") }}</a>
+        <button type="button" @click="close()">{{ t("common.close") }}</button>
+        <span v-if="item" class="spacer" />
+        <DeleteButton :key="item.id" v-if="item" :label="t('common.delete')" :question="t('homepage.events.confirmDelete', [item.title])" :busy="busy" @confirm="remove(item)" />
       </div>
-      <CopyLink v-if="editing.item" :link="`${publicBase()}/p/${editing.item.code}`" :intro="t('homepage.shortLink')" />
+      <section v-if="item" class="stack">
+        <h3>{{ t("homepage.tabs.photos") }}</h3>
+        <p class="muted">{{ t("homepage.events.photosIntro") }}</p>
+        <PhotoPanel :editing="adminEditing" :event-id="item.id" :photos="item.photos" @insert="form?.insert($event)" @changed="run(refresh)" />
+      </section>
+      <p v-else class="muted">{{ t("homepage.events.photosAfterSave") }}</p>
+      <CopyLink v-if="item" :link="`${publicBase()}/p/${item.code}`" :intro="t('homepage.shortLink')" />
     </form>
     <section class="card stack">
       <div class="head">
         <h2>{{ t("homepage.tabs.calendar") }}</h2>
         <label class="check"><input v-model="showPast" type="checkbox" /> {{ t("homepage.events.showPast") }}</label>
-        <button type="button" class="primary" @click="edit(null)">{{ t("homepage.events.new") }}</button>
+        <button type="button" class="primary" @click="show(null)">{{ t("homepage.events.new") }}</button>
       </div>
       <table class="list">
         <thead>
@@ -108,7 +125,7 @@ onMounted(async () => {
         <tbody>
           <tr v-for="e in events.filter((x) => showPast || (x.end_date ?? x.start_date) >= today)" :key="e.id">
             <td :data-label="t('homepage.events.start')" class="nowrap">{{ [formatDay(e.start_date, locale), e.start_time].filter(Boolean).join(" ") }}</td>
-            <td class="wrap"><button type="button" class="link" @click="edit(e)">{{ e.title }}</button><span v-if="e.members_only" class="muted"> · {{ t("homepage.events.membersOnlyShort") }}</span></td>
+            <td class="wrap"><button type="button" class="link" @click="run(() => open(e.id))">{{ e.title }}</button><span v-if="e.members_only" class="muted"> · {{ t("homepage.events.membersOnlyShort") }}</span></td>
             <td :data-label="t('homepage.department')">{{ e.department_name || "–" }}</td>
             <td><StatusBadge :status="e.status" /></td>
           </tr>

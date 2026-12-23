@@ -4,7 +4,7 @@ contribution back with a note, or take it off the site again. A status change na
 (`updated_at`), so nobody publishes what someone changed meanwhile."""
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
@@ -20,7 +20,7 @@ from ..members import group_current, member_current
 from ..models import Department, Member, MemberGroup, SportGroup, StoredFile, utcnow
 from ..schemas import In, Out
 from . import consent, images, paths
-from .models import HpEvent, HpPage, HpPhoto, HpPhotoTag, HpPost, HpPostPage
+from .models import HpEvent, HpEventFile, HpEventPhoto, HpPage, HpPhoto, HpPhotoTag, HpPost, HpPostPage
 
 Status = Literal["draft", "review", "published"]
 Kind = Literal["page", "event", "post"]
@@ -31,7 +31,8 @@ Body = Annotated[str, StringConstraints(max_length=100_000)]
 Time = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 Caption = Annotated[str, StringConstraints(max_length=300)]
 MAX_ATTACHMENT = 5 * 1024 * 1024
-MAX_PHOTOS_PER_POST = 40
+MAX_ATTACHMENTS = 10  # per date
+MAX_PHOTOS_PER_POST = 40  # and per date
 
 
 class DepartmentRef(Out):
@@ -115,6 +116,27 @@ def touch_post(s: Session, post_id: int | None) -> None:
         post.updated_at = stamp()
 
 
+def touch_event(s: Session, event: HpEvent) -> None:
+    """A change of a date's attachments is a change of the date, also for calendars that subscribed to it."""
+    event.sequence = (event.sequence or 0) + 1
+    event.updated_at = stamp()
+
+
+def photo_events(s: Session, photo_ids: Collection[int]) -> dict[int, int]:
+    """The date each of these photos belongs to (photo id -> date id), for those that belong to one."""
+    return {r.photo_id: r.event_id
+            for r in s.scalars(select(HpEventPhoto).where(HpEventPhoto.photo_id.in_(photo_ids)))}
+
+
+def touch_owner(s: Session, photo: HpPhoto) -> None:
+    """A change of a photo or its tags is a change of the post or date it belongs to."""
+    touch_post(s, photo.post_id)
+    link = s.get(HpEventPhoto, photo.id)
+    event = s.get(HpEvent, link.event_id) if link else None
+    if event is not None:
+        event.updated_at = stamp()
+
+
 # --- photos ----------------------------------------------------------------------------------------------------------
 
 class TagOut(Out):
@@ -135,6 +157,7 @@ class BlockerOut(Out):
 class PhotoOut(Out):
     id: int
     post_id: int | None
+    event_id: int | None  # the date it belongs to
     width: int
     height: int
     caption: str
@@ -146,6 +169,7 @@ class PhotoOut(Out):
     allowed: bool  # everybody on it agreed (or nobody is on it)
     used: bool  # published content shows it
     public: bool  # both: it is on the website now
+    members: bool  # allowed, and shown with a date only for members (in the members' area)
     untagged: bool  # nobody tagged and not marked "nobody on it": not allowed
     blockers: list[BlockerOut]  # tagged people without consent to photos on the website
     tags: list[TagOut]
@@ -159,7 +183,8 @@ def admin_photo_url(photo_id: int, size: str) -> str:
 
 def photo_outs(s: Session, photos: Sequence[HpPhoto], urls: Callable[[int, str], str] | None) -> list[PhotoOut]:
     verdicts = consent.verdicts(s, list(photos))
-    used = paths.used_photo_ids(s)
+    used, inside = paths.used_photo_ids(s), paths.member_photo_ids(s)
+    events = photo_events(s, [p.id for p in photos])
     tags: dict[int, list[HpPhotoTag]] = {}
     if photos:
         for t in s.scalars(select(HpPhotoTag).where(HpPhotoTag.photo_id.in_([p.id for p in photos]))
@@ -170,10 +195,11 @@ def photo_outs(s: Session, photos: Sequence[HpPhoto], urls: Callable[[int, str],
     for p in photos:
         v = verdicts[p.id]
         out.append(PhotoOut(
-            id=p.id, post_id=p.post_id, width=p.width, height=p.height, caption=p.caption, alt=p.alt,
-            no_people=p.no_people, sort=p.sort, thumb_url=urls(p.id, "thumb") if urls else "",
+            id=p.id, post_id=p.post_id, event_id=events.get(p.id), width=p.width, height=p.height,
+            caption=p.caption, alt=p.alt, no_people=p.no_people, sort=p.sort,
+            thumb_url=urls(p.id, "thumb") if urls else "",
             large_url=urls(p.id, "large") if urls else "", allowed=v.public, used=p.id in used,
-            public=v.public and p.id in used, untagged=v.untagged,
+            public=v.public and p.id in used, members=v.public and p.id in inside - used, untagged=v.untagged,
             blockers=[BlockerOut(member_id=b.member_id, name=b.name, state=b.state) for b in v.blockers],
             tags=[TagOut(id=t.id, member_id=t.member_id, name=names.get(t.member_id, "") if t.member_id else "",
                          group_id=t.group_id, source=t.source, confirmed=t.confirmed) for t in tags.get(p.id, [])],
@@ -186,6 +212,7 @@ class PhotoUpload(In):
     """The picture as a data URL (JPEG, PNG, WebP or GIF, at most 6 MB). The server makes it anew: at most 2600
     pixels, without metadata, and the thumbnail from it."""
     post_id: int | None = None
+    event_id: int | None = None  # or: the date it belongs to (shown where the date's text has it)
     caption: Caption = ""
     alt: Caption = ""
     no_people: bool = False
@@ -198,6 +225,11 @@ def add_photo(s: Session, p: PhotoUpload, uploaded_by: str, uploader_member_id: 
         count = s.scalar(select(func.count()).select_from(HpPhoto).where(HpPhoto.post_id == p.post_id)) or 0
         if count >= MAX_PHOTOS_PER_POST:
             raise CommandError("hp_quota_photos", 409, MAX_PHOTOS_PER_POST)
+    if p.event_id is not None:
+        count = s.scalar(select(func.count()).select_from(HpEventPhoto).where(
+            HpEventPhoto.event_id == p.event_id)) or 0
+        if count >= MAX_PHOTOS_PER_POST:
+            raise CommandError("hp_quota_event_photos", 409, MAX_PHOTOS_PER_POST)
     large, thumb = images.web_photo(images.raw_from_data_url(p.large))
     store = filestore.store()
     # what is served is decided by consent and use (paths.shown_ids)
@@ -212,8 +244,11 @@ def add_photo(s: Session, p: PhotoUpload, uploaded_by: str, uploader_member_id: 
     s.flush()
     for f in (f_large, f_thumb):
         f.owner = f"hp_photo:{photo.id}"
+    if p.event_id is not None:
+        s.add(HpEventPhoto(photo_id=photo.id, event_id=p.event_id))
+        s.flush()
     set_tags(s, photo, p.member_ids, p.group_ids)
-    touch_post(s, p.post_id)
+    touch_owner(s, photo)
     return photo
 
 
@@ -256,7 +291,7 @@ def set_tags(s: Session, photo: HpPhoto, member_ids: list[int], group_ids: list[
         if mid not in current:
             s.add(HpPhotoTag(photo_id=photo.id, member_id=mid, group_id=group,
                              source="group" if group is not None else "manual"))
-    touch_post(s, photo.post_id)
+    touch_owner(s, photo)
     s.flush()
 
 
@@ -267,7 +302,7 @@ def tags_of(s: Session, photo: HpPhoto) -> list[HpPhotoTag]:
 def drop_unknown_tags(s: Session, photo: HpPhoto) -> None:
     for t in s.scalars(select(HpPhotoTag).where(HpPhotoTag.photo_id == photo.id, HpPhotoTag.member_id.is_(None))):
         s.delete(t)
-    touch_post(s, photo.post_id)
+    touch_owner(s, photo)
 
 
 def delete_photo(s: Session, photo: HpPhoto) -> None:
@@ -275,7 +310,7 @@ def delete_photo(s: Session, photo: HpPhoto) -> None:
         page.photo_id = None
     for post in s.scalars(select(HpPost).where(HpPost.cover_photo_id == photo.id)):
         post.cover_photo_id = None
-    touch_post(s, photo.post_id)
+    touch_owner(s, photo)
     files = [s.get(StoredFile, photo.file_id), s.get(StoredFile, photo.thumb_file_id)]
     s.delete(photo)
     s.flush()
@@ -313,10 +348,6 @@ class EventFields(In):
     members_only: bool = False  # never shown publicly (not on the website, not in the calendar feed)
     contact_member_id: int | None = None  # shown publicly only with the member's consent (topics.contact_topic)
     contact_text: Annotated[str, StringConstraints(max_length=300)] = ""  # e.g. the club's function address
-    attachment: Annotated[str, StringConstraints(max_length=MAX_ATTACHMENT * 4 // 3 + 200)] | None = None
-    """An invitation or entry form as a data URL (PDF, or a picture, at most 5 MB); "" removes it, left out keeps
-    it."""
-    attachment_name: Annotated[str, StringConstraints(max_length=120)] = ""
 
     @model_validator(mode="after")
     def _order(self) -> "EventFields":
@@ -328,6 +359,21 @@ class EventFields(In):
         if self.start_time is None:
             self.end_time = None
         return self
+
+
+class AttachmentFields(In):
+    """An attachment to add to a date: an invitation, an entry form, a route."""
+
+    file: Annotated[str, StringConstraints(min_length=1, max_length=MAX_ATTACHMENT * 4 // 3 + 200)]
+    """The file as a data URL (PDF, or a picture, at most 5 MB)."""
+    name: Annotated[str, StringConstraints(max_length=120)] = ""
+
+
+class AttachmentOut(Out):
+    id: int
+    name: str
+    media_type: str
+    size: int
 
 
 class EventOut(Out):
@@ -350,13 +396,37 @@ class EventOut(Out):
     contact_name: str
     contact_public: bool  # the member agreed to be shown as contact (else only `contact_text` is public)
     contact_text: str
-    attachment_name: str  # "" without attachment
+    attachments: list[AttachmentOut]
     status: Status
     author_name: str
     mine: bool  # written through the asking coach's link (coach view only; false for editors)
     review_note: str
     updated_at: str
     published_at: str | None
+
+
+def event_files(s: Session, event_ids: Collection[int]) -> dict[int, list[AttachmentOut]]:
+    """The attachments of these dates, in the order they were added."""
+    out: dict[int, list[AttachmentOut]] = {}
+    for row, f in s.execute(select(HpEventFile, StoredFile).join(StoredFile, StoredFile.id == HpEventFile.file_id)
+                            .where(HpEventFile.event_id.in_(event_ids)).order_by(HpEventFile.id)):
+        out.setdefault(row.event_id, []).append(
+            AttachmentOut(id=row.id, name=f.name, media_type=f.media_type, size=f.size))
+    return out
+
+
+def event_file(s: Session, event: HpEvent | None, attachment_id: int) -> StoredFile:
+    """One attachment of this date."""
+    row = s.get(HpEventFile, attachment_id)
+    if event is None or row is None or row.event_id != event.id:
+        raise CommandError("not_found", 404)
+    return s.get_one(StoredFile, row.file_id)
+
+
+def event_photos(s: Session, event_id: int) -> list[HpPhoto]:
+    """The photos that belong to a date."""
+    return list(s.scalars(select(HpPhoto).join(HpEventPhoto, HpEventPhoto.photo_id == HpPhoto.id)
+                          .where(HpEventPhoto.event_id == event_id).order_by(HpPhoto.id)))
 
 
 def event_outs(s: Session, events: Sequence[HpEvent], member_id: int | None = None) -> list[EventOut]:
@@ -366,8 +436,7 @@ def event_outs(s: Session, events: Sequence[HpEvent], member_id: int | None = No
     names = department_names(s)
     people = member_names(s, {e.author_member_id or 0 for e in events} | {e.contact_member_id or 0 for e in events})
     agreed = consent.contact_consent(s, {e.contact_member_id for e in events if e.contact_member_id})
-    files = {f.id: f.name for f in s.scalars(select(StoredFile).where(
-        StoredFile.id.in_([e.attachment_file_id for e in events if e.attachment_file_id])))}
+    files = event_files(s, [e.id for e in events])
     idx = paths.Index(s)
     return [EventOut(
         id=e.id, slug=e.slug, code=e.code, path=idx.event_path(e), title=e.title, start_date=e.start_date,
@@ -378,7 +447,7 @@ def event_outs(s: Session, events: Sequence[HpEvent], member_id: int | None = No
         contact_name=people.get(e.contact_member_id, "") if e.contact_member_id else "",
         contact_public=bool(e.contact_member_id) and agreed.get(e.contact_member_id or 0) == "yes",
         contact_text=e.contact_text,
-        attachment_name=files.get(e.attachment_file_id, "") if e.attachment_file_id else "",
+        attachments=files.get(e.id, []),
         status=e.status,
         author_name=author_name(e.author, e.author_member_id, people),
         mine=member_id is not None and e.author_member_id == member_id, review_note=e.review_note,
@@ -418,42 +487,50 @@ def apply_event(s: Session, e: HpEvent, p: EventFields) -> None:
         e.updated_at = stamp()
     s.add(e)
     s.flush()
-    if p.attachment is not None:
-        set_attachment(s, e, p.attachment, p.attachment_name)
     paths.remember(s, "event", e.id, old, idx.event_path(e), e.published_at is not None)
 
 
-def set_attachment(s: Session, e: HpEvent, data_url: str, name: str) -> None:
-    """Replace the date's attachment ("" removes it). PDFs as they are, pictures made anew without metadata."""
-    old = s.get(StoredFile, e.attachment_file_id) if e.attachment_file_id else None
-    if data_url:
-        raw = images.raw_from_data_url(data_url, MAX_ATTACHMENT) if data_url.startswith("data:") else b""
-        if len(raw) > MAX_ATTACHMENT:
-            raise CommandError("hp_attachment_too_large", 400, "5 MB")
-        if raw.startswith(b"%PDF-"):
-            data, media_type, ext = raw, "application/pdf", "pdf"
-        elif raw:
-            pic = images.picture(raw)
-            data, media_type, ext = pic.data, pic.media_type, "jpg"
-        else:
-            raise CommandError("hp_bad_attachment", 400)
-        stem = slugify(re.sub(r"\.[A-Za-z0-9]{1,5}$", "", name)) if name else "attachment"
-        f = filestore.store().save(s, f"{stem}.{ext}", media_type, data, f"hp_event:{e.id}")
-        e.attachment_file_id = f.id
+def add_attachment(s: Session, e: HpEvent, p: AttachmentFields) -> None:
+    """One more attachment. PDFs as they are, pictures made anew without metadata."""
+    count = s.scalar(select(func.count()).select_from(HpEventFile).where(HpEventFile.event_id == e.id)) or 0
+    if count >= MAX_ATTACHMENTS:
+        raise CommandError("hp_quota_attachments", 409, MAX_ATTACHMENTS)
+    raw = images.raw_from_data_url(p.file, MAX_ATTACHMENT) if p.file.startswith("data:") else b""
+    if len(raw) > MAX_ATTACHMENT:
+        raise CommandError("hp_attachment_too_large", 400, "5 MB")
+    if raw.startswith(b"%PDF-"):
+        data, media_type, ext = raw, "application/pdf", "pdf"
+    elif raw:
+        pic = images.picture(raw)
+        data, media_type, ext = pic.data, pic.media_type, "jpg"
     else:
-        e.attachment_file_id = None
-    if old is not None:
-        s.flush()
-        filestore.delete(s, old)
+        raise CommandError("hp_bad_attachment", 400)
+    stem = slugify(re.sub(r"\.[A-Za-z0-9]{1,5}$", "", p.name)) if p.name else "attachment"
+    f = filestore.store().save(s, f"{stem}.{ext}", media_type, data, f"hp_event:{e.id}")
+    s.add(HpEventFile(event_id=e.id, file_id=f.id))
+    touch_event(s, e)
+    s.flush()
+
+
+def delete_attachment(s: Session, e: HpEvent, attachment_id: int) -> None:
+    f = event_file(s, e, attachment_id)
+    s.delete(s.get_one(HpEventFile, attachment_id))
+    s.flush()
+    filestore.delete(s, f)
+    touch_event(s, e)
+    s.flush()
 
 
 def delete_event(s: Session, e: HpEvent) -> None:
-    """A date goes with its attachment; its old addresses stop leading anywhere."""
-    f = s.get(StoredFile, e.attachment_file_id) if e.attachment_file_id else None
+    """A date goes with its attachments and photos; its old addresses stop leading anywhere."""
+    for photo in event_photos(s, e.id):
+        delete_photo(s, photo)
+    files = list(s.scalars(select(StoredFile).join(HpEventFile, HpEventFile.file_id == StoredFile.id)
+                           .where(HpEventFile.event_id == e.id)))
     paths.forget(s, "event", e.id)
     s.delete(e)
     s.flush()
-    if f is not None:
+    for f in files:
         filestore.delete(s, f)
 
 
@@ -540,7 +617,7 @@ def apply_post(s: Session, post: HpPost, p: PostFields, day: date) -> None:
             photo = s.get(HpPhoto, p.cover_photo_id)
             if photo is None:
                 raise CommandError("hp_unknown_photo", 400, p.cover_photo_id)
-            if photo.post_id not in (None, post.id):
+            if photo.post_id not in (None, post.id) or photo_events(s, [photo.id]):
                 raise CommandError("hp_photo_elsewhere", 400)
         # The page a post lives under is stored at its first save, so its address does not move when its
         # department's page or the blog page changes later; only an editor moves it (another `page_id`).

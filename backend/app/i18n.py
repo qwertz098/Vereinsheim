@@ -889,6 +889,12 @@ MESSAGES: dict[str, dict[str, str]] = {
     "file_unreadable": {
         "en": "The file could not be read: a picture (JPEG, PNG, WebP) or a complete PDF file.",
         "de": "Die Datei ließ sich nicht lesen: ein Bild (JPEG, PNG, WebP) oder eine vollständige PDF-Datei."},
+    "message_files_too_large": {"en": "The files are too large for an e-mail (together at most {0}).",
+                                "de": "Die Dateien sind für eine E-Mail zu groß (zusammen höchstens {0})."},
+    "message_files_need_email": {"en": "Files go with e-mails only, and this message reaches nobody by e-mail.",
+                                 "de": "Dateien gehen nur mit E-Mails mit, und diese Nachricht erreicht niemanden per "
+                                       "E-Mail."},
+    "message_file_numbers": {"en": "Two files have the same number.", "de": "Zwei Dateien haben dieselbe Nummer."},
     "file_too_large": {"en": "The file is too large (at most {0}).", "de": "Die Datei ist zu groß (höchstens {0})."},
     "file_encrypted": {"en": "The PDF is protected by a password; upload it without one.",
                        "de": "Das PDF ist mit einem Passwort geschützt; bitte ohne Passwort hochladen."},

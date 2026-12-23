@@ -646,6 +646,25 @@ ul:is(.list, .plain, .people) {
 }
 
 /* tables of numbers (statistics): stay tables on phones, scroll sideways if needed */
+/* text made from Markdown on the server, and in the editor (components/MarkdownEditor.vue) */
+.prose {
+  overflow-wrap: anywhere;
+}
+.prose img {
+  max-width: 100%;
+  height: auto;
+}
+.prose .table-scroll {
+  overflow-x: auto;
+}
+.prose table {
+  border-collapse: collapse;
+}
+.prose :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  text-align: left;
+}
 table.plain {
   width: 100%;
   border-collapse: collapse;

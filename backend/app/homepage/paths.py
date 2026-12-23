@@ -296,6 +296,12 @@ def used_photo_ids(s: Session) -> set[int]:
     return cache.get("used_photos", lambda: _used(s))
 
 
+def member_photo_ids(s: Session) -> set[int]:
+    """Photos in the texts of published dates only for members: shown in the members' area, never on the website."""
+    return cache.get("member_photos", lambda: {i for body in s.scalars(select(HpEvent.body).where(
+        HpEvent.status == "published", HpEvent.members_only)) for i in photo_ids(body)})
+
+
 def _used(s: Session) -> set[int]:
     out: set[int] = set()
     posts = list(s.scalars(select(HpPost).where(HpPost.status == "published")))

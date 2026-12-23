@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import type { PostDraft } from "../../site/drafts";
 import type { Editing } from "../../site/editing";
 import SearchSelect, { type Choice } from "../SearchSelect.vue";
-import MarkdownEditor from "./MarkdownEditor.vue";
+import MarkdownEditor from "../MarkdownEditor.vue";
 
 const draft = defineModel<PostDraft>({ required: true });
 defineProps<{ editing: Editing; departments: Choice[]; pages: Choice[]; events: Choice[]; noDepartment?: boolean }>();

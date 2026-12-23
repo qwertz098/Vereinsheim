@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import automails, db, links, messages, owntexts
+from . import automails, db, links, messages, owntexts, richtext
 from . import settings as club_settings
 from .archive import check_not_archived, on_daily
 from .commands import CommandError, Context, NotFound, command
@@ -57,7 +57,7 @@ def prefill_answers(s: Session) -> bool:
 
 class Wording(BaseModel):
     title: Annotated[str, StringConstraints(min_length=1, max_length=200)]
-    # plain text, blank lines separate paragraphs; as long as terms.MAX_TEXT
+    # Markdown (richtext.py), a line break stays one; as long as terms.MAX_TEXT
     body: Annotated[str, StringConstraints(max_length=30000)]
 
 
@@ -70,6 +70,7 @@ class TextOut(Out):
     ask_members: bool  # the terms of use: existing members are asked for this version too (other topics: always)
     retired: bool
     content: dict[str, Wording]
+    html: dict[str, str]  # the texts as they are shown, per language
     created_at: str
 
 
@@ -81,7 +82,8 @@ def _out(t: ConsentText) -> TextOut:
     return TextOut(id=t.id, topic=t.topic, version=t.version, required=t.required, editorial=t.editorial,
                    ask_members=t.ask_members,
                    retired=t.retired_at is not None,
-                   content={k: Wording(**v) for k, v in json.loads(t.content).items()}, created_at=t.created_at)
+                   content=(content := {k: Wording(**v) for k, v in json.loads(t.content).items()}),
+                   html={k: richtext.html(w.body) for k, w in content.items()}, created_at=t.created_at)
 
 
 def current_texts(s: Session, *, retired: bool = False) -> list[ConsentText]:
@@ -585,6 +587,7 @@ class PublicText(Out):
     required: bool
     title: str
     body: str
+    html: str  # the text as it is shown
     agreed: bool | None  # the member's answer (only with prefilled answers switched on)
 
 
@@ -605,7 +608,7 @@ def public_texts(s: Session, lang: str, member_id: int | None = None, *, sign_up
         a = answers.get(t.topic)
         required = t.required and (sign_up or t.topic != TERMS_TOPIC)
         out.append(PublicText(id=t.id, topic=t.topic, required=required, title=w.title, body=w.body,
-                              agreed=a.agreed if a else None))
+                              html=richtext.html(w.body), agreed=a.agreed if a else None))
     return out
 
 

@@ -511,15 +511,21 @@ def test_ics_feed(site, monkeypatch):
     assert single.status_code == 200 and single.text.count("BEGIN:VEVENT") == 1
 
 
-def test_event_contact_attachment_and_delete(site, tmp_path):
+def test_event_contact_attachment_and_delete(site, tmp_path, monkeypatch):
+    monkeypatch.setenv("VH_PUBLIC_URL", "https://club.example")
+    from app import config
+
+    config.settings.cache_clear()
     m = member(site, "Contact", email="c@example.org")
     pdf = b"%PDF-1.7\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
     cal = page(site, "Calendar", kind="calendar")
     publish(site, "page", cal)
     e = ok(site.post("/api/v1/homepage/events", json={
-        "title": "Tournament", "start_date": "2099-03-01", "contact_member_id": m, "publish": True,
-        "attachment": data_url(pdf, "application/pdf"), "attachment_name": "Invitation.pdf"}))
-    assert e["attachment_name"] == "invitation.pdf" and not e["contact_public"]
+        "title": "Tournament", "start_date": "2099-03-01", "contact_member_id": m, "publish": True}))
+    files_of = f"/api/v1/homepage/events/{e['id']}/attachments"
+    e = ok(site.post(files_of, json={"file": data_url(pdf, "application/pdf"), "name": "Invitation.pdf"}))
+    e = ok(site.post(files_of, json={"file": data_url(jpeg()), "name": "Way there.jpeg"}))
+    assert [a["name"] for a in e["attachments"]] == ["invitation.pdf", "way-there.jpg"] and not e["contact_public"]
     c = make_client()
     shown = ok(resolve(e["path"]))["event"]
     assert shown["contact"] is None and "c@example.org" not in str(shown)
@@ -527,15 +533,25 @@ def test_event_contact_attachment_and_delete(site, tmp_path):
     agree(site, m, texts["contact_public"])
     shown = ok(resolve(e["path"]))["event"]
     assert shown["contact"]["email"] == "c@example.org" and shown["short"] == f"/p/{e['code']}"
-    r = c.get(shown["attachment_url"], headers=PUBLIC)
+    assert [a["name"] for a in shown["attachments"]] == ["invitation.pdf", "way-there.jpg"]
+    feed = c.get(shown["ics_url"], headers=PUBLIC).text.replace("\r\n ", "")
+    assert feed.count("ATTACH:https://club.example/api/v1/public/homepage/events/") == 2
+    r = c.get(shown["attachments"][0]["url"], headers=PUBLIC)
     assert r.status_code == 200 and r.content == pdf and "sandbox" in r.headers["content-security-policy"]
     assert r.headers["cache-control"] == "private, max-age=600"  # review 2, finding 15
-    big = site.post("/api/v1/homepage/events", json={"title": "x", "start_date": "2099-03-01",
-                                                     "attachment": data_url(b"%PDF-" + b"0" * (5 * 1024 * 1024))})
+    big = site.post(files_of, json={"file": data_url(b"%PDF-" + b"0" * (5 * 1024 * 1024))})
     assert big.status_code == 400 and big.json()["code"] in ("hp_attachment_too_large", "hp_image_too_large")
-    bad = site.post("/api/v1/homepage/events", json={"title": "x", "start_date": "2099-03-01",
-                                                     "attachment": data_url(b"<html>", "text/html")})
-    assert bad.status_code == 400
+    assert site.post(files_of, json={"file": data_url(b"<html>", "text/html")}).status_code == 400
+    for _ in range(content.MAX_ATTACHMENTS - 2):
+        ok(site.post(files_of, json={"file": data_url(pdf, "application/pdf")}))
+    full = site.post(files_of, json={"file": data_url(pdf, "application/pdf")})
+    assert full.status_code == 409 and full.json()["code"] == "hp_quota_attachments"
+    other = ok(site.post("/api/v1/homepage/events", json={"title": "Other", "start_date": "2099-03-02"}))
+    first = e["attachments"][0]["id"]
+    assert site.delete(f"/api/v1/homepage/events/{other['id']}/attachments/{first}").status_code == 404
+    gone = ok(site.delete(f"{files_of}/{e['attachments'][1]['id']}"))
+    assert "way-there.jpg" not in [a["name"] for a in gone["attachments"]]
+    assert not list((tmp_path / "data" / "files").rglob("*way-there*"))
     files = list((tmp_path / "data" / "files").rglob("*invitation*"))
     assert len(files) == 1
     assert site.delete(f"/api/v1/homepage/events/{e['id']}").status_code == 200
@@ -546,8 +562,7 @@ def test_calendar_text_helpers():
     from types import SimpleNamespace
 
     e = SimpleNamespace(id=1, updated_at="2099-01-01T00:00:00+00:00", sequence=2, title="ä" * 60,
-                        start_date="2099-01-01", start_time=None, end_date=None, end_time=None, place="",
-                        attachment_file_id=None)
+                        start_date="2099-01-01", start_time=None, end_date=None, end_time=None, place="")
     text = calendar([e], name="Club", host="x", timezone="Europe/Berlin", describe={}, urls={})  # type: ignore[list-item]
     assert all(len(line.encode()) <= 75 for line in text.split("\r\n"))
     assert "DTEND;VALUE=DATE:20990102" in text
@@ -759,8 +774,8 @@ def test_caddy_takes_large_bodies_only_for_uploads():
     from pathlib import Path
 
     text = (Path(__file__).parents[2] / "caddy" / "Caddyfile").read_text()
-    assert "@coach_upload path /api/v1/public/homepage/coach/photo/upload /api/v1/public/homepage/coach/event/save" \
-        in text
+    paths = "/api/v1/public/homepage/coach/photo/upload /api/v1/public/homepage/coach/event/attachment/upload"
+    assert f"@coach_upload path {paths}\n" in text and f"@form not path {paths}\n" in text
     assert "max_size 9MB" in text and "homepage/coach/*" not in text
 
 
@@ -850,8 +865,8 @@ def test_coach_attachments_count_towards_the_allowance(site, monkeypatch):
     call = coach_client(website_link(site, coach, [football]))
     monkeypatch.setattr("app.homepage.coach.MAX_BYTES_PER_DAY", 100)
     pdf = b"%PDF-1.7\n" + b"0" * 200
-    r = call("event/save", title="Fest", start_date="2099-01-01", department_id=football,
-             attachment=data_url(pdf, "application/pdf"), attachment_name="x.pdf")
+    fest = ok(call("event/save", title="Fest", start_date="2099-01-01", department_id=football))
+    r = call("event/attachment/upload", id=fest["id"], file=data_url(pdf, "application/pdf"), name="x.pdf")
     assert r.status_code == 409 and r.json()["code"] == "hp_quota_bytes"
     r = call("event/save", title="Fest", start_date="2099-01-01", department_id=football,
              body="![x](photo:1)")
@@ -923,3 +938,57 @@ def test_ended_coach_role_makes_the_link_invalid(site):
     site.patch(f"/api/v1/members/{coach}", json={"groups": [{"group_id": u12, "role": "coach",
                                                               "since": "2099-01-01"}]})
     assert call("start").status_code == 404
+
+
+def test_photos_of_a_date(site):
+    """A date's photos stand in its text, follow the consent rules, and go with it."""
+    cal = page(site, "Calendar", kind="calendar")
+    publish(site, "page", cal)
+    e = ok(site.post("/api/v1/homepage/events", json={"title": "Fest", "start_date": "2099-03-01"}))
+    photo = upload(site, event_id=e["id"], no_people=True)
+    assert photo["event_id"] == e["id"] and photo["post_id"] is None
+    loose = site.get("/api/v1/homepage/photos", params={"loose": True}).json()["items"]
+    assert loose == []
+    now = ok(site.get(f"/api/v1/homepage/events/{e['id']}"))
+    assert now["updated_at"] != e["updated_at"] and [p["id"] for p in now["photos"]] == [photo["id"]]
+    saved = ok(site.post("/api/v1/homepage/events", json={
+        "id": e["id"], "updated_at": now["updated_at"], "title": "Fest", "start_date": "2099-03-01", "publish": True,
+        "body": f"Come!\n\n![The hall](photo:{photo['id']})\n\n| When | What |\n|---|---|\n| 10 | Cake |"}))
+    assert saved["photos"][0]["public"]
+    shown = ok(resolve(saved["path"]))["event"]["html"]
+    assert f"photos/{photo['id']}?size=large" in shown and "<table>" in shown
+    c = make_client()
+    feed = c.get(f"/api/v1/public/homepage/events/{e['id']}/event.ics", headers=PUBLIC).text.replace("\r\n ", "")
+    assert "Come!" in feed and "photo:" not in feed  # calendar apps show no pictures
+    # a post cannot take a date's photo as its cover
+    r = site.post("/api/v1/homepage/posts", json={"title": "x", "cover_photo_id": photo["id"]})
+    assert r.json()["code"] == "hp_photo_elsewhere"
+    assert site.delete(f"/api/v1/homepage/events/{e['id']}").status_code == 200
+    assert site.get("/api/v1/homepage/photos").json()["total"] == 0
+
+
+def test_coach_adds_photos_and_files_to_own_draft_dates(site):
+    football, chess, u12, masters, coach, kid, other = coach_setup(site)
+    call = coach_client(website_link(site, coach, [football]))
+    fest = ok(call("event/save", title="Fest", start_date="2099-01-01", department_id=football))
+    photo = ok(call("photo/upload", event_id=fest["id"], large=data_url(jpeg()), no_people=True))
+    body = f"![x](photo:{photo['id']})"
+    saved = ok(call("event/save", id=fest["id"], title="Fest", start_date="2099-01-01", department_id=football,
+                    body=body))
+    assert [p["id"] for p in saved["photos"]] == [photo["id"]]
+    assert call("photo/file", id=photo["id"]).status_code == 200
+    second = call("event/save", title="Other", start_date="2099-01-02", department_id=football, body=body)
+    assert second.json()["code"] == "hp_photo_elsewhere"
+    pdf = data_url(b"%PDF-1.7\n%%EOF", "application/pdf")
+    added = ok(call("event/attachment/upload", id=fest["id"], file=pdf, name="Plan.pdf"))
+    assert ok(call("event", id=fest["id"]))["attachments"] == added["attachments"]
+    ok(call("event/save", id=fest["id"], title="Fest", start_date="2099-01-01", department_id=football, body=body,
+            submit=True))
+    for r in (call("event/attachment/upload", id=fest["id"], file=pdf),
+              call("event/attachment/delete", id=fest["id"], attachment_id=added["attachments"][0]["id"]),
+              call("photo/upload", event_id=fest["id"], large=data_url(jpeg()), no_people=True),
+              call("photo/delete", id=photo["id"])):
+        assert r.json()["code"] == "hp_locked_review"
+    mine = ok(site.post("/api/v1/homepage/events", json={"title": "Board", "start_date": "2099-03-01"}))
+    assert call("event", id=mine["id"]).status_code == 404
+    assert call("photo/upload", event_id=mine["id"], large=data_url(jpeg())).status_code == 404
