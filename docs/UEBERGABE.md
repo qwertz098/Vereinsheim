@@ -5,12 +5,12 @@ Für die nächste Sitzung: Diese Datei zuerst lesen, dann `CLAUDE.md`, `docs/tes
 
 ## Erster Auftrag zum Hineinkopieren
 
-> Lies `docs/UEBERGABE.md` und `CLAUDE.md`. Prüfe zuerst `./ci.sh` und `./ci.sh image` auf `claude/v1`. Arbeite dann
+> Lies `docs/UEBERGABE.md` und `CLAUDE.md`. Prüfe zuerst `./ci.sh` und `./ci.sh image` auf `main`. Arbeite dann
 > „Danach“ ab. Fragen an mich immer als Karte.
 
 ## Stand
 
-`claude/v1` (PR #2) ist vollständig: Alle acht Modulzweige und die Korrekturen aus dem ersten echten Start der Container
+`main` ist der Hauptstrang (seit 23.12.2026, vorher `claude/v1`) und vollständig: Alle acht Modulzweige und die Korrekturen aus dem ersten echten Start der Container
 sind zusammengeführt. Alles ist von Fable geprüft, auch die Korrekturen und das Zusammenführen selbst; alle Befunde sind
 behoben. Stand der Tests am 22.12.2026: 1435 Backend-, 131 Frontend- und 78 Browser-Tests. Das Image startet, Haupt-Stack,
 Demo und Mailserver liefen mit echten Containern.
@@ -66,7 +66,7 @@ Die Fragen aus den acht Modulen sind beantwortet (`docs/decisions.md`, letzte Ze
   Programmierstil, Codequalität, Logik, Randfälle, Wiederverwendung, Sicherheit.
 - Unabhängiges parallel in Unterthreads, jeder in eigenem `git worktree` mit eigener `backend/.venv` (nie verlinken). Ganze
   Testläufe nacheinander: `flock /tmp/vh-ci.lock ./ci.sh`. Mit neun gleichzeitig auf zwei Kernen brachen Testläufe ab.
-- Pushen auf `claude/v1` ohne Nachfrage. Nach `main` führt nur Kristian zusammen.
+- Geprüftes mit grünen Tests kommt ohne Nachfrage nach `main`. Releases und Versionstags nur auf Kristians Wort.
 - Immer neueste Versionen (`./ci.sh update`); bricht etwas, die Ursache beheben. Kein Altbestand: vor der ersten Version
   keine Übergangslösungen.
 - Entscheidungen mit Datum, Grund und Kristians Wortlaut in `docs/decisions.md`; was ein Unterthread selbst entschieden

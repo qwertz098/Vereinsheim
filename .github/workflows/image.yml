@@ -1,14 +1,14 @@
-# The images ghcr.io/qwertz098/vereinsheim-app and vereinsheim-vpn (compose.vpn.yaml), built on every push to claude/v1 and main (and by hand for any branch:
+# The images ghcr.io/qwertz098/vereinsheim-app and vereinsheim-vpn (compose.vpn.yaml), built on every push to main (and by hand for any branch:
 # Actions › Image › Run workflow). The one exception to "CI runs by hand only" (Kristian, 2026-12-21: "ich hätte gern
 # dann auch immer das image auf ghcr gebaut"). First every check of ./ci.sh (lint, types, tests, docs, browser
 # tests), then the images: built for amd64 and started (scripts/smoke-image.sh; scripts/smoke-vpn.sh with a real tunnel),
-# then pushed for linux/amd64 and linux/arm64. Tags: one per branch (claude/v1 -> v1, main -> latest, others branch-<name> with "/" as "-"), plus
+# then pushed for linux/amd64 and linux/arm64. Tags: main -> latest and v1 (version 1), others branch-<name> with "/" as "-", plus
 # sha-<commit> to pin one state.
 name: Image
 
 on:
   push:
-    branches: [claude/v1, main]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -61,9 +61,9 @@ jobs:
           images: ${{ env.IMAGE }}
           flavor: latest=false
           tags: |
-            type=raw,value=v1,enable=${{ github.ref == 'refs/heads/claude/v1' }}
+            type=raw,value=v1,enable=${{ github.ref == 'refs/heads/main' }}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-            type=ref,event=branch,prefix=branch-,enable=${{ github.ref != 'refs/heads/claude/v1' && github.ref != 'refs/heads/main' }}
+            type=ref,event=branch,prefix=branch-,enable=${{ github.ref != 'refs/heads/main' }}
             type=sha,format=short
           labels: |
             org.opencontainers.image.title=Vereinsheim
@@ -78,9 +78,9 @@ jobs:
           images: ${{ env.VPN_IMAGE }}
           flavor: latest=false
           tags: |
-            type=raw,value=v1,enable=${{ github.ref == 'refs/heads/claude/v1' }}
+            type=raw,value=v1,enable=${{ github.ref == 'refs/heads/main' }}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-            type=ref,event=branch,prefix=branch-,enable=${{ github.ref != 'refs/heads/claude/v1' && github.ref != 'refs/heads/main' }}
+            type=ref,event=branch,prefix=branch-,enable=${{ github.ref != 'refs/heads/main' }}
             type=sha,format=short
           labels: |
             org.opencontainers.image.title=Vereinsheim VPN

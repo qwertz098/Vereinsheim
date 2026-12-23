@@ -13,7 +13,7 @@ rem
 rem  Pushed are the services of the compose file that have a "build:" section, each as :latest and :<commit>.
 rem  Their image must read  image: ${REGISTRY:-local}/<project>-<service>:${TAG:-latest}
 rem  (README of qwertz098/Konventionen, section 3). Needs Git for Windows and Docker Desktop.
-rem  Not needed for the published images: GitHub builds ghcr.io/qwertz098/vereinsheim-app on every push (amd64 and
+rem  Not needed for the published images: GitHub builds ghcr.io/qwertz098/vereinsheim-app on every push to main (amd64 and
 rem  arm64); on the server REGISTRY=ghcr.io/qwertz098 and TAG=v1 in .env are enough (docs/ops/updates.md).
 rem ---------------------------------------------------------------------------------------------------------------
 setlocal EnableExtensions DisableDelayedExpansion

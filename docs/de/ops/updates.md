@@ -21,14 +21,14 @@ docker compose up -d --build --force-recreate
 
 ## Ein Server, der die veröffentlichten Images nimmt (ghcr.io)
 
-Der einfachste Weg: Auf dem Server wird nichts gebaut. Jede Änderung von Version 1 (und von `main`) prüft und baut GitHub für amd64 und arm64 (auch Raspberry Pi oder ARM-Server) und veröffentlicht sie als `ghcr.io/qwertz098/vereinsheim-app`; das Image lässt sich ohne Anmeldung holen. In der `.env`:
+Der einfachste Weg: Auf dem Server wird nichts gebaut. Jede Änderung auf dem Zweig `main` prüft und baut GitHub für amd64 und arm64 (auch Raspberry Pi oder ARM-Server) und veröffentlicht sie als `ghcr.io/qwertz098/vereinsheim-app`; das Image lässt sich ohne Anmeldung holen. In der `.env`:
 
 ```sh
 REGISTRY=ghcr.io/qwertz098
-TAG=v1        # Version 1; "latest" folgt dem Zweig main
+TAG=v1        # Version 1
 ```
 
-Ohne `TAG` nimmt compose `latest`, das dem Zweig main folgt: für Version 1 `TAG=v1` setzen. Dann, beim ersten Start und bei jedem Update:
+`v1` folgt Version 1. Ohne `TAG` nimmt compose `latest`, den neuesten Stand überhaupt; heute ist beides dasselbe, mit einer Version 2 trennt es sich. Dann, beim ersten Start und bei jedem Update:
 
 ```sh
 docker compose pull && docker compose up -d --force-recreate

@@ -21,7 +21,7 @@ macOS). They start the server themselves (`frontend/e2e/global-setup.ts`: uvicor
 folder, the built web app from `frontend/dist`).
 
 `./ci.sh` also checks the desktop window (`desktop/src-tauri`, `cargo test` and `clippy`) where cargo and WebKitGTK are
-installed; the server side of the desktop app is in `test_local.py`. On GitHub, `.github/workflows/image.yml` runs `./ci.sh` on every push to `claude/v1` and `main` before it builds the
+installed; the server side of the desktop app is in `test_local.py`. On GitHub, `.github/workflows/image.yml` runs `./ci.sh` on every push to `main` before it builds the
 image; nothing else runs by itself.
 
 ## How they are organised

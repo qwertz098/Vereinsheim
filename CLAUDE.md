@@ -283,5 +283,7 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   at phone size. Every review finding gets a regression test that fails without the fix; `docs/testing.md` maps
   findings to tests. CI runs by hand only, with two exceptions: published releases
   build the desktop installers (`desktop.yml`, Kristian, 2026-12-22), and (Kristian, 2026-12-21) `.github/workflows/image.yml`
-  runs `./ci.sh` on every push to `claude/v1` and `main` and then publishes `ghcr.io/qwertz098/vereinsheim-app`
-  and `vereinsheim-vpn` (amd64 and arm64, after a smoke start of the amd64 images; tags `v1`, `latest`, `branch-<name>`, `sha-<commit>`).
+  runs `./ci.sh` on every push to `main` and then publishes `ghcr.io/qwertz098/vereinsheim-app`
+  and `vereinsheim-vpn` (amd64 and arm64, after a smoke start of the amd64 images; tags `latest` and `v1` for `main`, `branch-<name>`, `sha-<commit>`).
+- **Branches:** `main` is the trunk (Kristian, 2026-12-23: "Main hauptstrang"): start work from it and bring it back
+  there once it is reviewed and green. `claude/v1` is history, nothing goes there any more.

@@ -1,7 +1,7 @@
 # Vereinsheim. `docker compose up -d` starts everything; settings come from .env (copy .env.example).
 # Built images follow ${REGISTRY:-local}/vereinsheim-<service>:${TAG:-latest} (Konventionen, section 3):
 #   start.bat   builds and runs it locally
-#   ghcr.io     GitHub builds it on every push (REGISTRY=ghcr.io/qwertz098, TAG=v1 or latest)
+#   ghcr.io     GitHub builds it on every push to main (REGISTRY=ghcr.io/qwertz098, TAG=v1 or latest)
 #   deploy.bat  builds and pushes it to your registry (REGISTRY=<host>:<port>)
 #   the server  sets REGISTRY (and TAG to pin a commit) in .env:
 #               docker compose pull && docker compose up -d --force-recreate   (docs/ops/updates.md)

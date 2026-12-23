@@ -21,14 +21,14 @@ docker compose up -d --build --force-recreate
 
 ## A server that takes the published images (ghcr.io)
 
-The simplest way: nothing is built on the server. Every change of version 1 (and of `main`) is checked and built by GitHub for amd64 and arm64 (a Raspberry Pi or ARM server too) and published as `ghcr.io/qwertz098/vereinsheim-app`; it can be pulled without signing in. In `.env`:
+The simplest way: nothing is built on the server. Every change on the branch `main` is checked and built by GitHub for amd64 and arm64 (a Raspberry Pi or ARM server too) and published as `ghcr.io/qwertz098/vereinsheim-app`; it can be pulled without signing in. In `.env`:
 
 ```sh
 REGISTRY=ghcr.io/qwertz098
-TAG=v1        # version 1; "latest" follows the main branch
+TAG=v1        # version 1
 ```
 
-Without `TAG`, compose takes `latest`, which follows the main branch: for version 1 set `TAG=v1`. Then, for the first start and for every update:
+`v1` follows version 1. Without `TAG`, compose takes `latest`, the newest state of all; today both are the same, with a version 2 they part. Then, for the first start and for every update:
 
 ```sh
 docker compose pull && docker compose up -d --force-recreate
