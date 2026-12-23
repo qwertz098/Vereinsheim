@@ -71,8 +71,6 @@ onMounted(() => run(load));
         <thead>
           <tr>
             <th>{{ t("settings.admins.login") }}</th>
-            <th>{{ t("settings.admins.name") }}</th>
-            <th>{{ t("settings.admins.email") }}</th>
             <th>{{ t("roles.title") }}</th>
             <th>{{ t("settings.admins.since") }}</th>
             <th />
@@ -83,9 +81,8 @@ onMounted(() => run(load));
             <td :data-label="t('settings.admins.login')" class="long">
               {{ u.login }}
               <span v-if="u.disabled">({{ t("settings.admins.disabled") }})</span>
+              <div v-if="u.name || u.email" class="muted small">{{ [u.name, u.email].filter(Boolean).join(" · ") }}</div>
             </td>
-            <td :data-label="t('settings.admins.name')">{{ u.name }}</td>
-            <td :data-label="t('settings.admins.email')" class="long">{{ u.email }}</td>
             <td :data-label="t('roles.title')">{{ roleNames(u.roles) }}</td>
             <td :data-label="t('settings.admins.since')" class="nowrap">{{ d(new Date(u.created_at), "date") }}</td>
             <td>
@@ -165,7 +162,7 @@ onMounted(() => run(load));
 </template>
 
 <style scoped>
-/* addresses have no place to break: they give way in a narrow place, but not down to single letters */
+/* user names and addresses have no place to break: they give way in a narrow place, but not down to single letters */
 .long {
   overflow-wrap: anywhere;
   min-width: 13ch;

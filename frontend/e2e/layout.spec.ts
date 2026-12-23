@@ -3,6 +3,7 @@
 // sight, icons stand on whole pixels. The pages come from the menu, so a new page or tab is covered by itself.
 import { faultsAtSizes } from "./faults";
 import { expect, test } from "./fixtures";
+import { ADMIN } from "./global-setup";
 
 test("every page and tab: nothing too wide, nothing over another, the open tab in sight, icons sharp", async ({ admin, api }) => {
   test.setTimeout(240_000);
@@ -19,6 +20,8 @@ test("every page and tab: nothing too wide, nothing over another, the open tab i
       await api("POST", "/members", { first_name: `Vorname${n}`, last_name: `Name${long}`, city: `Ort${long}`, email: `${long}@example.org`,
         birth_date: "2012-02-02", joined_on: "2020-01-01", groups: [role] });
     }
+    // the login of an account has at most 64 characters
+    await api("POST", "/admin-users", { login: long.slice(-60).toLowerCase(), name: `Name ${long}`, email: `${long}@example.org`, password: ADMIN.password, roles: ["treasurer", "members", "messages"] });
     await api("POST", "/attendance/session", { group_id: group.id, day, start_time: "10:00", end_time: "11:00" });
     await admin.setViewportSize({ width: 360, height: 780 });
     await admin.goto("/admin/members");
