@@ -18,7 +18,7 @@
     "close": "Close",
     "retry": "Try again",
     "checkInputs": "Please check: {0}.",
-    "markdownHint": "Markdown: **bold**, *italic*, ## heading, - list, [text](https://address), tables with |. “Visual” is easier."
+    "markdownHint": "Markdown: **bold**, *italic*, ## heading, - list, [text](https://address), tables with {'|'}. “Visual” is easier."
   },
   "nav": {
     "settings": "Settings",

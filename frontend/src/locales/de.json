@@ -18,7 +18,7 @@
     "close": "Schließen",
     "retry": "Noch einmal versuchen",
     "checkInputs": "Bitte prüfen: {0}.",
-    "markdownHint": "Markdown: **fett**, *kursiv*, ## Überschrift, - Liste, [Text](https://adresse), Tabellen mit |. Einfacher geht es unter „Visuell“."
+    "markdownHint": "Markdown: **fett**, *kursiv*, ## Überschrift, - Liste, [Text](https://adresse), Tabellen mit {'|'}. Einfacher geht es unter „Visuell“."
   },
   "nav": {
     "settings": "Einstellungen",
