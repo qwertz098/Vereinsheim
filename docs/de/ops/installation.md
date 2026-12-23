@@ -1,5 +1,8 @@
 # Installation
 
+!!! tip "Docker ist neu für dich?"
+    Diese Seite ist für jemanden, der sich mit Servern und der Befehlszeile auskennt. Für einen Rechner, oder wenige, die sich abwechseln, ist die [Desktop-App](desktop.md) viel einfacher; auf einen Server umziehen kann der Verein später immer noch.
+
 ## Voraussetzungen
 
 - Ein Server mit Docker Engine und Docker Compose v2 (Linux, amd64 oder arm64), oder zum Ausprobieren ein Windows-Rechner mit Docker Desktop und Git for Windows.
@@ -27,6 +30,8 @@ Jeder weitere Start von `start.bat` holt den neuesten Stand und baut neu. `docke
     - `VH_ADMIN_BIND` (LAN- oder WireGuard-Adresse des Servers; mit dem [eigenen VPN von Vereinsheim](vpn.md) bleibt `127.0.0.1`), `VH_ADMIN_URL` (wie man die Adresse der Verwaltung eintippt).
 3. `docker compose up -d --build` (oder mit veröffentlichten Images bzw. Images aus der eigenen Registry `docker compose pull && docker compose up -d --force-recreate`).
 4. Die Verwaltung unter `https://<VH_SITE>:8443/admin` aus dem VPN oder LAN öffnen und den ersten Verwaltungsnutzer anlegen. Für Einrichtungen per Skript legen `VH_ADMIN_LOGIN` und `VH_ADMIN_PASSWORD` ihn stattdessen beim ersten Start an; das Passwort danach aus der `.env` entfernen (das Log warnt, solange es dort steht).
+
+Wie die Container zusammenarbeiten, auch mit VPN, Mailserver und Docs: [Die Container im Überblick](containers.md).
 
 `docker compose ps` zeigt beide Container als *healthy*, sobald sie laufen; `docker compose logs app` zeigt, was die App meldet.
 

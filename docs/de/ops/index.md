@@ -2,10 +2,15 @@
 
 Wie Vereinsheim auf einem Server läuft: was es braucht, wie es eingerichtet wird, wie es aktuell bleibt und wie seine Daten sicher bleiben. Geschrieben für die Person, die sich um den Server kümmert; die App selbst beschreibt das [Handbuch](../guide/index.md).
 
+!!! tip "Keine Erfahrung mit Servern?"
+    Dann brauchst du diese Seiten nicht: Die [Desktop-App](desktop.md) ist ein gewöhnliches Programm für einen Rechner, ohne Docker und ohne Server.
+
 !!! warning "Ohne Gewähr"
     Vereinsheim wird ohne Garantie und ohne Gewährleistung bereitgestellt; der Betrieb erfolgt auf eigenes Risiko (GNU AGPL-3.0, Abschnitte 15 und 16). Wer Vereinsheim betreibt, ist selbst für Server, Sicherungen und den Schutz der Mitgliederdaten verantwortlich.
 
+- [Desktop-App](desktop.md) – ein Rechner ohne Server, der einfachste Weg.
 - [Installation](installation.md) – Voraussetzungen, erster Start, die zwei Türen, WireGuard/LAN.
+- [Die Container im Überblick](containers.md) – ein Schaubild von allem, was laufen kann, mit Netzen, Ports und Volumes.
 - [VPN](vpn.md) – die Verwaltung von außen erreichen, Einladungen per QR-Code.
 - [Einstellungen](environment.md) – jeder Schlüssel der `.env`.
 - [Aktualisieren und zurückgehen](updates.md) – neue Versionen, zurück zu einer früheren.
@@ -13,9 +18,10 @@ Wie Vereinsheim auf einem Server läuft: was es braucht, wie es eingerichtet wir
 - [Mailserver](mail.md) – E-Mails versenden.
 - [Docs](docs.md) – lesbare Kopien ausgewählter Unterlagen in der Dokumentenablage des Vereins.
 - [Öffentliche Demo](demo.md) – der erfundene Demo-Verein, offen für alle, jede Nacht zurückgesetzt.
-- [Auf einem Rechner ohne Server](desktop.md) – das Desktop-Programm für Vereine mit nur einem Rechner.
 
 ## Auf einen Blick
+
+Ohne die freiwilligen Teile laufen zwei Container; das [Schaubild](containers.md) zeigt alle.
 
 | Teil | Was es ist |
 |---|---|

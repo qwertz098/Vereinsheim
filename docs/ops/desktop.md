@@ -1,6 +1,18 @@
-# On one computer without a server
+# Desktop app: on one computer without a server
 
 For a small club there is Vereinsheim as an ordinary program: an installer with everything inside, no Docker, no server, no web address. One person works with it and may do everything. Several computers can take turns through a [shared folder](#several-computers).
+
+## Getting the installer
+
+The installers are attached to every version under [Releases on GitHub](https://github.com/qwertz098/Vereinsheim/releases), at the bottom under *Assets*:
+
+| Your computer | File |
+|---|---|
+| Windows 10 or 11 | ends in `.exe` |
+| Mac with an Apple chip (M1 or newer) | ends in `.dmg` |
+| Debian or Ubuntu | ends in `.deb` |
+
+If the list there is still empty, no version has been published yet: then there is no ready installer, only the way for developers [at the end of this page](#building-the-installer).
 
 ## Installing and starting
 

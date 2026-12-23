@@ -160,3 +160,29 @@ def test_an_update_makes_new_containers(name):
         starts = re.findall(r"docker compose pull && docker compose up -d[^`\n]*", content)
         assert all("--force-recreate" in x for x in starts), starts
         assert "up -d --build --force-recreate" in content if "demo" in name else starts or "README" in name
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_the_picture_of_the_containers_shows_what_the_compose_files_say(lang):
+    """docs/assets/diagrams (README, docs/ops/containers.md): every container, network, volume and open port."""
+    svg = (ROOT / f"docs/assets/diagrams/docker-{lang}.svg").read_text()
+    shown = " ".join(re.findall(r"<text[^>]*>([^<]*)</text>", svg))
+    page = (ROOT / "docs" / ("" if lang == "en" else lang) / "ops/containers.md").read_text()
+    ports = set()
+    for file in ("compose.yaml", "compose.vpn.yaml", "compose.mail.yaml", "compose.docs.yaml"):
+        stack = compose(file)
+        assert file in shown and (file == "compose.yaml" or f"`{file}`" in page), file
+        for name in {*stack["services"], *stack["networks"], *stack.get("volumes", {})}:
+            assert re.search(rf"(?<![\w-]){name}(?![\w-])", shown) and f"`{name}`" in page, name
+        for service in stack["services"].values():
+            for port in service.get("ports", []):
+                proto = "/udp" if port.endswith("/udp") else ""
+                ports.add(port.removesuffix("/udp").split(":")[-2] + proto)
+    drawn = " ".join(re.findall(r'font-weight="bold" fill="#ffffff">([\d· /udp]+)</text>', svg))
+    assert set(re.findall(r"\d+(?:/udp)?", drawn)) == ports
+
+
+def test_both_pictures_of_the_containers_have_the_same_shapes():
+    shapes = [re.sub(r">[^<]*</(text|title|desc)>", "", (ROOT / f"docs/assets/diagrams/docker-{lang}.svg").read_text())
+              .replace(f'lang="{lang}"', "") for lang in ("en", "de")]
+    assert shapes[0] == shapes[1]

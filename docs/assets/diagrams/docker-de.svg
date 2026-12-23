@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="de" viewBox="0 0 960 664" role="img" aria-labelledby="title desc" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#1e293b">
+  <!-- One file per language with the same shapes; backend/tests/test_stacks.py compares it with the compose files. -->
+  <title id="title">Vereinsheim im Vollausbau: die Docker-Container und wer sie erreicht</title>
+  <desc id="desc">Caddy nimmt die öffentlichen Seiten auf den Ports 80 und 443 und die Verwaltung auf Port 8443 entgegen und reicht sie über das Netz edge an die App weiter. Freiwillige Container: vpn (Port 51820/udp) führt den Vorstand zu Caddy, mail (Ports 25, 465, 993) ist der Mailserver des Vereins, docs ist die Dokumentenablage in einem eigenen Stack. Die App ist von außen nie erreichbar.</desc>
+  <defs>
+    <marker id="out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0f172a"/></marker>
+    <marker id="edge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1858a8"/></marker>
+    <marker id="vpn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#7a3fb0"/></marker>
+    <marker id="mail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#a3423a"/></marker>
+    <marker id="docs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#2f7d4f"/></marker>
+    <marker id="files" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="960" height="664" rx="14" fill="#f8fafc"/>
+
+  <!-- outside -->
+  <rect class="out" x="30" y="16" width="200" height="62" rx="10" fill="#ffffff" stroke="#64748b"/>
+  <text x="130" y="42" text-anchor="middle" font-weight="bold">Alle</text>
+  <text x="130" y="62" text-anchor="middle" font-size="13" fill="#475569">Mitglieder, Übungsleitung</text>
+  <rect class="out" x="250" y="16" width="200" height="62" rx="10" fill="#ffffff" stroke="#64748b"/>
+  <text x="350" y="42" text-anchor="middle" font-weight="bold">Vorstand im Vereinsheim</text>
+  <text x="350" y="62" text-anchor="middle" font-size="13" fill="#475569">lokales Netz (LAN)</text>
+  <rect class="out" x="505" y="16" width="200" height="62" rx="10" fill="#ffffff" stroke="#64748b"/>
+  <text x="605" y="42" text-anchor="middle" font-weight="bold">Vorstand unterwegs</text>
+  <text x="605" y="62" text-anchor="middle" font-size="13" fill="#475569">Handy mit WireGuard</text>
+  <rect class="out" x="735" y="16" width="200" height="62" rx="10" fill="#ffffff" stroke="#64748b"/>
+  <text x="835" y="42" text-anchor="middle" font-weight="bold">Post</text>
+  <text x="835" y="62" text-anchor="middle" font-size="13" fill="#475569">Mail-Apps, andere Server</text>
+
+  <!-- the server -->
+  <rect x="16" y="147" width="928" height="463" rx="16" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text x="478" y="200" text-anchor="middle" font-weight="bold" fill="#475569">Dein Server mit Docker</text>
+
+
+  <!-- caddy -->
+  <rect x="40" y="235" width="405" height="135" rx="12" fill="#e3eefc" stroke="#1f6fd1" stroke-width="2"/>
+  <rect x="55" y="247" width="150" height="36" rx="8" fill="#ffffff" stroke="#1f6fd1"/>
+  <text x="130" y="270" text-anchor="middle" font-size="14">Öffentliche Tür</text>
+  <rect x="265" y="247" width="170" height="36" rx="8" fill="#ffffff" stroke="#1f6fd1"/>
+  <text x="350" y="270" text-anchor="middle" font-size="14">Verwaltung</text>
+  <text x="55" y="310" font-size="17" fill="#1e293b" font-weight="bold">caddy</text>
+  <text x="55" y="331" font-size="13" fill="#1e293b">Webserver, HTTPS-Zertifikate</text>
+  <text x="55" y="356" font-size="13" fill="#475569">Volumes: caddy-data, caddy-config</text>
+
+  <!-- vpn -->
+  <rect x="520" y="235" width="170" height="135" rx="12" fill="#fff4de" stroke="#b7791f" stroke-width="2"/>
+  <text x="534" y="260" font-size="17" fill="#1e293b" font-weight="bold">vpn</text>
+  <text x="534" y="281" font-size="13" fill="#1e293b">WireGuard-Tunnel,</text>
+  <text x="534" y="299" font-size="13" fill="#1e293b">führt nur zu caddy</text>
+  <text x="534" y="325" font-size="13" fill="#475569">Volumes:</text>
+  <text x="534" y="341" font-size="13" fill="#475569">vpn-config, vpn-state</text>
+  <text x="534" y="361" font-size="12" fill="#1e293b" font-family="ui-monospace, Consolas, monospace">compose.vpn.yaml</text>
+
+  <!-- mail -->
+  <rect x="745" y="235" width="180" height="135" rx="12" fill="#fff4de" stroke="#b7791f" stroke-width="2"/>
+  <text x="759" y="260" font-size="17" fill="#1e293b" font-weight="bold">mail</text>
+  <text x="759" y="281" font-size="13" fill="#1e293b">Mailserver Stalwart:</text>
+  <text x="759" y="299" font-size="13" fill="#1e293b">Postfächer, Verteiler</text>
+  <text x="759" y="325" font-size="13" fill="#475569">Volumes:</text>
+  <text x="759" y="341" font-size="13" fill="#475569">mail-etc, mail-data</text>
+  <text x="759" y="361" font-size="12" fill="#1e293b" font-family="ui-monospace, Consolas, monospace">compose.mail.yaml</text>
+
+  <!-- app -->
+  <rect x="40" y="460" width="405" height="125" rx="12" fill="#e3eefc" stroke="#1f6fd1" stroke-width="2"/>
+  <text x="55" y="487" font-size="17" fill="#1e293b" font-weight="bold">app</text>
+  <text x="55" y="509" font-size="14" fill="#1e293b">Vereinsheim: Web-App, API, Hintergrundarbeit</text>
+  <text x="55" y="530" font-size="13" fill="#1e293b">Port 8000, von außen nie erreichbar</text>
+  <text x="55" y="566" font-size="13" fill="#475569">Volume: data (Datenbank, Dateien, Sicherungen)</text>
+
+  <!-- docs -->
+  <rect x="745" y="460" width="180" height="125" rx="12" fill="#fff4de" stroke="#b7791f" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="759" y="485" font-size="17" fill="#1e293b" font-weight="bold">docs</text>
+  <text x="759" y="506" font-size="13" fill="#1e293b">Dokumentenablage:</text>
+  <text x="759" y="524" font-size="13" fill="#1e293b">lesbare Kopien</text>
+  <text x="759" y="548" font-size="13" fill="#475569">ein eigener Stack</text>
+  <text x="759" y="571" font-size="12" fill="#1e293b" font-family="ui-monospace, Consolas, monospace">compose.docs.yaml</text>
+
+  <!-- networks: an arrow starts where the connection is made -->
+  <g fill="none" stroke-width="3">
+    <path d="M130 370V457" stroke="#1858a8" marker-end="url(#edge)"/>
+    <path d="M520 265H438" stroke="#7a3fb0" marker-end="url(#vpn)"/>
+    <path d="M400 370V460M400 415H835V373" stroke="#a3423a" marker-end="url(#mail)"/>
+    <path d="M445 550H742" stroke="#2f7d4f" marker-end="url(#docs)"/>
+  </g>
+  <circle cx="400" cy="415" r="5" fill="#a3423a"/>
+  <path d="M445 490H605V373" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#files)"/>
+  <text x="455" y="509" font-size="13" fill="#475569">wer sich verbinden darf</text>
+  <rect x="103" y="401" width="54" height="22" rx="11" fill="#1858a8"/>
+  <text x="130" y="417" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">edge</text>
+  <rect x="461" y="254" width="44" height="22" rx="11" fill="#7a3fb0"/>
+  <text x="483" y="270" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">vpn</text>
+  <rect x="695" y="404" width="50" height="22" rx="11" fill="#a3423a"/>
+  <text x="720" y="420" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">mail</text>
+  <rect x="569" y="539" width="52" height="22" rx="11" fill="#2f7d4f"/>
+  <text x="595" y="555" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">docs</text>
+
+  <!-- from outside -->
+  <g stroke="#0f172a" stroke-width="2" marker-end="url(#out)">
+    <path d="M130 78V246"/>
+    <path d="M350 78V246"/>
+    <path d="M605 78V233"/>
+    <path d="M835 78V233"/>
+  </g>
+  <rect x="87" y="134" width="86" height="26" rx="13" fill="#0f172a"/>
+  <text x="130" y="152" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">80 · 443</text>
+  <rect x="318" y="134" width="64" height="26" rx="13" fill="#0f172a"/>
+  <text x="350" y="152" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">8443</text>
+  <rect x="556" y="134" width="98" height="26" rx="13" fill="#0f172a"/>
+  <text x="605" y="152" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">51820/udp</text>
+  <rect x="774" y="134" width="122" height="26" rx="13" fill="#0f172a"/>
+  <text x="835" y="152" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">25 · 465 · 993</text>
+
+  <!-- legend -->
+  <rect x="36" y="630" width="22" height="16" rx="4" fill="#e3eefc" stroke="#1f6fd1" stroke-width="2"/>
+  <text x="66" y="643" font-size="13">immer dabei: compose.yaml</text>
+  <rect x="270" y="630" width="22" height="16" rx="4" fill="#fff4de" stroke="#b7791f" stroke-width="2"/>
+  <text x="300" y="643" font-size="13">freiwillig: eigene Datei</text>
+  <path d="M492 638H522" stroke="#1858a8" stroke-width="3"/>
+  <text x="530" y="643" font-size="13">Docker-Netz</text>
+  <path d="M668 638H698" stroke="#64748b" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="706" y="643" font-size="13">gemeinsame Volumes, kein Netz</text>
+</svg>

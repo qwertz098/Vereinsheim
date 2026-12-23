@@ -1,6 +1,18 @@
-# Auf einem Rechner ohne Server
+# Desktop-App: auf einem Rechner ohne Server
 
 Für kleine Vereine gibt es Vereinsheim als gewöhnliches Programm: ein Installer, in dem alles steckt, ohne Docker, ohne Server, ohne Internetadresse. Eine Person arbeitet damit und darf alles. Mehrere Rechner können sich über einen [gemeinsamen Ordner](#mehrere-rechner) abwechseln.
+
+## Den Installer holen
+
+Die Installer hängen an jeder Version unter [Releases auf GitHub](https://github.com/qwertz098/Vereinsheim/releases), unten unter *Assets*:
+
+| Dein Rechner | Datei |
+|---|---|
+| Windows 10 oder 11 | endet auf `.exe` |
+| Mac mit Apple-Chip (M1 oder neuer) | endet auf `.dmg` |
+| Debian oder Ubuntu | endet auf `.deb` |
+
+Ist die Liste dort noch leer, ist noch keine Version erschienen: Dann gibt es keinen fertigen Installer, nur den Weg für Entwickler [am Ende dieser Seite](#den-installer-bauen).
 
 ## Installieren und starten
 

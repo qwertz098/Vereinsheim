@@ -100,8 +100,9 @@ def promote(lines: list[str]) -> list[str]:
 
 
 def fix_links(lines: list[str], anchors: dict[str, str], source: str) -> list[str]:
-    """Links between chapters of the one file become links between pages; links to other files of the repository
-    become links to GitHub. Raises on an anchor that names no heading, so a broken link fails the build."""
+    """Links between chapters of the one file become links between pages, links to ops/ and downloads.md links to those
+    pages; links to other files of the repository become links to GitHub. Raises on an anchor that names no heading,
+    so a broken link fails the build."""
 
     def repl(m: re.Match[str]) -> str:
         label, target = m.group(1), m.group(2)
@@ -112,6 +113,8 @@ def fix_links(lines: list[str], anchors: dict[str, str], source: str) -> list[st
             if page is None:
                 raise SystemExit(f"{source}: link to #{target[1:]}, but no heading has that anchor")
             return f"[{label}]({page}.md{target})"
+        if target.startswith("ops/") or target.split("#")[0] == "downloads.md":  # pages of this site
+            return f"[{label}](../{target})"
         path = (Path(source).parent / target.split("#")[0]).as_posix()
         return f"[{label}]({REPO_URL}{os.path.normpath(path)})"
 
@@ -489,7 +492,9 @@ def fill_download_names() -> None:
 
 # --- navigation ------------------------------------------------------------------------------------------------------
 
-OPS_ORDER = ("index.md", "installation.md", "vpn.md", "environment.md", "updates.md", "data.md", "mail.md", "demo.md")
+# the simplest way first, so that people without a server find it before Docker
+OPS_ORDER = ("index.md", "desktop.md", "installation.md", "containers.md", "vpn.md", "environment.md", "updates.md",
+             "data.md", "mail.md", "docs.md", "demo.md")
 
 
 def write_nav(chapters: list[str], tags: list[str]) -> None:

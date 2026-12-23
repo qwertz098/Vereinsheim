@@ -15,13 +15,37 @@ hide:
 
 For the board and the treasurer of a club with tens to a few thousand members who want their data in their own hands, without a monthly fee and without spreadsheets passed around.
 
-{{ demo_button: Try the demo | Demo coming soon }} [Get started](#get-started){ .md-button } [User guide](guide/index.md){ .md-button }
+[Which one suits you?](#which-one-suits-you){ .md-button .md-button--primary } {{ demo_button: Try the demo | Demo coming soon }} [User guide](guide/index.md){ .md-button }
 
 </div>
 
 <!-- if demo_url -->
 The demo shows the made-up club *Die Vereinsheimer*, in English and German. Its members are invented; do not enter real data there.
 <!-- endif -->
+
+## Which one suits you?
+
+**Never run a server? Take the desktop app.** It is an ordinary program with an installer: no Docker, no command line, no web address. If the club needs more one day, it moves to a server with a backup.
+
+<div class="grid cards" markdown>
+
+-   **Desktop app: for getting going simply**
+
+    ---
+
+    One person does the administration on their own computer, or a few people take turns through a shared folder. Windows 10 or 11, a Mac with an Apple chip, Debian or Ubuntu.
+
+    [Install the desktop app](ops/desktop.md){ .md-button .md-button--primary }
+
+-   **Own server: for clubs with somebody who knows Docker**
+
+    ---
+
+    Several people work at the same time; members, parents and coaches use their phones; sign-up portal, members' area and website. Somebody has to look after the server, its updates and its backups.
+
+    [Install on a server](ops/installation.md){ .md-button } [How it is built](ops/containers.md){ .md-button }
+
+</div>
 
 ## What it does
 
@@ -67,8 +91,6 @@ The demo shows the made-up club *Die Vereinsheimer*, in English and German. Its 
 
 Also as modules: a members' area, the club website, attendance lists for coaches, training plans, competitions, the Sports Badge, coach payments, qualifications, petty cash, donations with receipts, halls and inventory, work hours, honours, assemblies, exports and statistics. Guided procedures lead through the first set-up, a new coach, a change of coach and a change of the board.
 
-**Two ways to run it:** on a server, where several people work at the same time and members and coaches use their phones, or as a [desktop app](ops/desktop.md) for one computer, also with a shared folder for several computers that take turns.
-
 ## A look inside
 
 <div class="vh-shots" markdown>
@@ -100,7 +122,7 @@ Also as modules: a members' area, the club website, attendance lists for coaches
 
 ## Get started
 
-1. [Install](ops/installation.md) Vereinsheim with Docker on a server, or try it on Windows with `start.bat`. For one computer without a server there is the [desktop app](ops/desktop.md).
+1. **Install:** the [desktop app](ops/desktop.md) on your computer, or Vereinsheim [with Docker on a server](ops/installation.md) if somebody in the club knows servers.
 2. **Switch** with the help of an AI assistant: the [AI prompt](downloads.md) turns your club's website, flyers and fee rules into a setup file; the member list comes in from Excel or CSV ([template](downloads.md)).
 3. Read the [user guide](guide/index.md); in the app, *Help* opens it.
 
