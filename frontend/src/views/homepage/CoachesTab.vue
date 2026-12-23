@@ -95,7 +95,7 @@ onMounted(load);
       </form>
       <h3>{{ t("homepage.coaches.active") }}</h3>
       <p v-if="!coaches.length" class="muted">{{ t("homepage.coaches.none") }}</p>
-      <div v-for="c in coaches" :key="c.member_id" class="link-row">
+      <div v-for="c in coaches" :key="c.member_id" class="row">
         <strong>{{ c.name }}</strong>
         <span class="muted grow">
           {{ [...c.departments.map((d) => d.name), c.club_wide ? t("homepage.coaches.clubWideShort") : ""].filter(Boolean).join(", ") }}
@@ -114,27 +114,8 @@ onMounted(load);
 
 <style scoped>
 .departments {
-  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 8px 12px;
-}
-legend {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.link-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-.grow {
-  flex: 1;
 }
 </style>

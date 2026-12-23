@@ -64,7 +64,7 @@ async function logout(): Promise<void> {
           <WbIcon name="help" /> <span class="help-text">{{ t("nav.help") }}</span>
         </a>
         <LanguageSwitch />
-        <span v-if="!look.local" class="who muted" :title="me?.name || me?.login">{{ me?.name || me?.login }}</span>
+        <RouterLink v-if="!look.local" class="who muted" :to="{ name: 'settings', params: { tab: 'account' } }" :title="me?.name || me?.login" :aria-label="`${me?.name || me?.login}, ${t('settings.tabs.account')}`">{{ me?.name || me?.login }}</RouterLink>
         <button v-if="!demo.demo && !look.local" type="button" class="logout" :title="t('nav.logout')" @click="logout">{{ t("nav.logout") }}</button>
       </AdminMenu>
     </header>
@@ -87,7 +87,6 @@ async function logout(): Promise<void> {
 
 <style scoped>
 .overdue {
-  background: color-mix(in srgb, var(--warn, #a86400) 14%, transparent);
   margin: 0 0 12px;
 }
 .way-back {
@@ -140,6 +139,7 @@ async function logout(): Promise<void> {
 }
 .who {
   max-width: 14em;
+  text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

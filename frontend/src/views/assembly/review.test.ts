@@ -164,7 +164,7 @@ describe("the agenda", () => {
     const post = vi.spyOn(api, "post").mockResolvedValue(meeting());
     const motion: Motion = { id: 4, item_id: null, member_id: 9, name: "Cem Cetin", title: "Pitch", text: "", received_on: "2026-12-01", late: false, status: "received" };
     const w = agenda({ motions: [motion] });
-    await w.findAll("section")[1]!.findAll("button").find((b) => b.text() === "Change")!.trigger("click");
+    await w.findAll("section")[1]!.findAll("button").find((b) => b.text() === "Edit")!.trigger("click");
     await w.findAll("form input[maxlength]")[0]!.setValue("Judo");
     await w.get("form").trigger("submit");
     expect(post.mock.calls[0]?.[1]).toMatchObject({ member_id: null, name: "Judo" });

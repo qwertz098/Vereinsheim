@@ -55,9 +55,6 @@ const { locale } = useI18n();
   gap: 4px;
   padding: 10px 12px 12px;
 }
-.small {
-  font-size: 0.8rem;
-}
 .summary {
   color: var(--muted);
   font-size: 0.9rem;

@@ -93,11 +93,11 @@ function target(a: FunctionAddress): string {
 </script>
 
 <template>
-  <p class="muted">{{ t("mail.addresses.intro") }}</p>
   <ErrorNote :error="error" />
-  <div class="actions top">
-    <button type="button" class="primary" @click="edit(null)">{{ t("mail.addresses.add") }}</button>
+  <div class="toolbar">
+    <p class="muted">{{ t("mail.addresses.intro") }}</p>
     <button type="button" :disabled="busy" @click="generate">{{ t("mail.addresses.generate") }}</button>
+    <button type="button" class="primary" @click="edit(null)">{{ t("mail.addresses.add") }}</button>
   </div>
 
   <form v-if="form" ref="formEl" class="card stack" @submit.prevent="save">
@@ -166,14 +166,14 @@ function target(a: FunctionAddress): string {
         <tr v-for="a in items" :key="a.id">
           <td :data-label="t('mail.address')">
             <strong>{{ a.address }}</strong>
-            <span v-if="a.board" class="tag">{{ t("mail.addresses.boardTag") }}</span>
+            <span v-if="a.board" class="state">{{ t("mail.addresses.boardTag") }}</span>
             <div v-if="a.description" class="muted">{{ a.description }}</div>
           </td>
           <td :data-label="t('mail.addresses.reaches')">{{ target(a) }}</td>
           <td :data-label="t('mail.addresses.goesTo')">
             <span v-if="a.recipients.length">{{ a.recipients.join(", ") }}</span>
             <span v-else class="bad">{{ t("mail.addresses.nobody") }}</span>
-            <p v-for="(w, i) in a.warnings.filter((_, n) => !shared.includes(general(a)[n] as string))" :key="i" class="warn">{{ w }}</p>
+            <p v-for="(w, i) in a.warnings.filter((_, n) => !shared.includes(general(a)[n] as string))" :key="i" class="warn small hint-line">{{ w }}</p>
           </td>
           <td>
             <div class="row-actions">
@@ -189,9 +189,6 @@ function target(a: FunctionAddress): string {
 </template>
 
 <style scoped>
-.top {
-  margin: 0 0 12px;
-}
 form.card {
   margin-bottom: 12px;
 }
@@ -214,26 +211,12 @@ form.card {
   border: 0;
   background: transparent;
 }
-.tag {
-  display: inline-block;
-  white-space: nowrap;
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  background: var(--accent-soft);
-}
-.bad {
-  color: var(--danger);
-}
 .note.all {
   color: var(--fg);
   font-size: inherit;
   margin: 0 0 12px;
 }
-.warn {
+.hint-line {
   margin: 4px 0 0;
-  font-size: 0.85rem;
-  color: var(--warn);
 }
 </style>

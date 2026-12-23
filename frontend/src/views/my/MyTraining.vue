@@ -87,9 +87,6 @@ caption {
   font-weight: 600;
   padding-bottom: 4px;
 }
-.scroll {
-  overflow-x: auto;
-}
 td {
   overflow-wrap: anywhere;
 }

@@ -174,8 +174,7 @@ async function remove(): Promise<void> {
       </div>
     </form>
     <template v-else>
-      <div class="actions"><button type="button" class="primary" @click="form = fresh()">{{ t("training.addExerciseButton") }}</button></div>
-      <div class="fields">
+      <div class="toolbar">
         <label class="field"><span>{{ t("common.search") }}</span><input v-model="filter.q" type="search" @input="finder.soon()" /></label>
         <label class="field">
           <span>{{ t("training.category") }}</span>
@@ -191,18 +190,19 @@ async function remove(): Promise<void> {
             <option v-for="x in tags" :key="x" :value="x">{{ x }}</option>
           </select>
         </label>
+        <label class="check"><input v-model="filter.inactive" type="checkbox" @change="finder.now()" /> {{ t("training.showInactive") }}</label>
+        <button type="button" class="primary" @click="form = fresh()">{{ t("training.addExerciseButton") }}</button>
       </div>
-      <label class="check"><input v-model="filter.inactive" type="checkbox" @change="finder.now()" /> {{ t("training.showInactive") }}</label>
       <ExerciseDetail v-if="shown" :exercise="shown" :picture="shown.picture ? pictureUrl(shown) : ''" @close="shown = null" />
       <div v-if="items.length" class="card">
         <ul class="list">
           <li v-for="e in items" :key="e.id">
             <div class="row">
-              <button type="button" class="open" @click="show(e.id)">
-                <strong>{{ e.title }}</strong>
-                <span class="muted">{{ [categoryLabel(t, e.category), e.minutes ? t("training.minutesShort", [e.minutes]) : "", e.department_name, e.active ? "" : t("training.inactive")].filter(Boolean).join(" · ") }}</span>
-              </button>
-              <button type="button" :aria-label="t('training.changeExercise', [e.title])" @click="change(e.id)">{{ t("common.change") }}</button>
+              <div class="grow">
+                <button type="button" class="link" @click="show(e.id)">{{ e.title }}</button>
+                <div class="muted small">{{ [categoryLabel(t, e.category), e.minutes ? t("training.minutesShort", [e.minutes]) : "", e.department_name, e.active ? "" : t("training.inactive")].filter(Boolean).join(" · ") }}</div>
+              </div>
+              <button type="button" :aria-label="t('training.changeExercise', [e.title])" @click="change(e.id)">{{ t("common.edit") }}</button>
             </div>
           </li>
         </ul>
@@ -211,33 +211,3 @@ async function remove(): Promise<void> {
     </template>
   </div>
 </template>
-
-<style scoped>
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  border-bottom: 1px solid var(--line);
-  padding: 4px 0;
-}
-.open {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: normal;
-  text-align: left;
-  border: 0;
-  background: none;
-}
-.open strong,
-.open span {
-  overflow-wrap: anywhere;
-}
-</style>

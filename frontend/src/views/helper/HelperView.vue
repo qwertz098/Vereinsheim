@@ -137,7 +137,7 @@ function ask(s: MySignup): string {
         <h3 class="wrap">{{ task.name }}</h3>
         <p class="muted small wrap">{{ days(task) }}<template v-if="task.place"> · {{ task.place }}</template></p>
         <p v-if="task.note" class="small wrap">{{ task.note }}</p>
-        <ul class="slots">
+        <ul class="plain slots">
           <li v-for="s in task.slots" :key="s.id">
             <div class="slot-text">
               <strong class="wrap">{{ s.start_time }}–{{ s.end_time }}<template v-if="s.label"> · {{ s.label }}</template></strong>
@@ -149,7 +149,7 @@ function ask(s: MySignup): string {
             </div>
             <div class="slot-act">
               <template v-if="mine(s.id)">
-                <span class="pill">{{ mine(s.id)?.state === "signed" ? t("helper.signed") : t("helper.waiting") }}</span>
+                <span class="state" :class="mine(s.id)?.state === 'signed' ? 'ok' : 'waiting'">{{ mine(s.id)?.state === "signed" ? t("helper.signed") : t("helper.waiting") }}</span>
                 <DeleteButton v-if="mine(s.id)?.cancellable" :key="mine(s.id)!.id" :label="t('helper.cancel')" :question="ask(mine(s.id)!)" :no="t('common.close')" tone="" :busy="busy" @confirm="cancel(mine(s.id)!)" />
               </template>
               <button v-else type="button" class="primary" :disabled="busy" @click="signUp(s)">
@@ -224,9 +224,6 @@ function ask(s: MySignup): string {
 }
 .slots,
 .plain {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
   gap: 10px;
 }
@@ -269,11 +266,5 @@ function ask(s: MySignup): string {
   .slot-text {
     flex: none;
   }
-}
-.wrap {
-  overflow-wrap: anywhere;
-}
-.small {
-  font-size: 0.88rem;
 }
 </style>

@@ -73,7 +73,7 @@ onMounted(load);
         <ul v-else class="plain">
           <li v-for="x in data.sessions" :key="x.session_id">
             <span>{{ day(x.day) }} · {{ x.group }} {{ x.start_time }}–{{ x.end_time }}</span>
-            <span class="badge" :class="x.state">{{ t(`coachpay.coach.states.${x.state}`) }}</span>
+            <span class="state" :class="x.state">{{ t(`coachpay.coach.states.${x.state}`) }}</span>
             <span v-if="x.amount !== null" class="num small">{{ m(x.amount) }}</span>
           </li>
         </ul>
@@ -87,17 +87,6 @@ onMounted(load);
 .year {
   max-width: 140px;
 }
-.small {
-  font-size: 0.88rem;
-}
-.num {
-  font-variant-numeric: tabular-nums;
-}
-.plain {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
 .plain li {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -110,19 +99,6 @@ onMounted(load);
 }
 .plain li:last-child {
   border-bottom: 0;
-}
-.badge {
-  font-size: 0.8rem;
-  padding: 1px 8px;
-  border-radius: 10px;
-  background: var(--panel2);
-}
-.badge.waiting,
-.badge.rejected {
-  color: var(--warn);
-}
-.badge.paid {
-  color: var(--accent-text, var(--accent));
 }
 .bar {
   height: 6px;

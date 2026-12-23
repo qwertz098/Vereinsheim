@@ -112,7 +112,7 @@ async function remove(d: Donation): Promise<void> {
     </p>
     <DonationForm v-if="editing" :key="editing === 'new' ? 'new' : editing.id" :donation="editing === 'new' ? null : editing" :bank-row="bankRow" @saved="done" @cancel="done" />
     <template v-else>
-      <div class="actions top">
+      <div class="toolbar">
         <label class="field narrow">
           <span>{{ t("donations.year") }}</span>
           <select v-model.number="year">
@@ -123,18 +123,18 @@ async function remove(d: Donation): Promise<void> {
       </div>
       <section v-if="open.length" class="card stack">
         <h2>{{ t("donations.open.title", [year]) }}</h2>
-        <p class="muted small">{{ t("donations.open.intro") }}</p>
+        <p class="muted">{{ t("donations.open.intro") }}</p>
         <ul class="list">
-          <li v-for="o in open" :key="o.donor_id" class="item">
-            <div class="head">
-              <strong class="name">{{ o.name }}</strong>
-              <span class="num">{{ money(o.count ? o.total : o.in_kind_total, locale) }}</span>
+          <li v-for="o in open" :key="o.donor_id" class="row">
+            <div class="grow">
+              <strong>{{ o.name }}</strong>
+              <div class="muted small">
+                {{ [o.count ? t("donations.open.count", [o.count], o.count) : "", o.in_kind ? t("donations.open.inKind", [o.in_kind, money(o.in_kind_total, locale)], o.in_kind) : "", o.address_ok ? "" : t("donations.open.noAddress")].filter(Boolean).join(" · ") }}
+              </div>
             </div>
-            <div class="muted small">
-              {{ [o.count ? t("donations.open.count", [o.count], o.count) : "", o.in_kind ? t("donations.open.inKind", [o.in_kind, money(o.in_kind_total, locale)], o.in_kind) : "", o.address_ok ? "" : t("donations.open.noAddress")].filter(Boolean).join(" · ") }}
-            </div>
+            <span class="num">{{ money(o.count ? o.total : o.in_kind_total, locale) }}</span>
             <ConfirmBox v-if="asking === `year ${o.donor_id}`" :text="t('donations.confirmIssue', [o.name, money(o.total, locale)])" :yes="t('donations.issueNow')" :busy="busy" @yes="issueYear(o)" @no="asking = ''" />
-            <div v-else-if="o.count" class="actions">
+            <div v-else-if="o.count" class="row-actions">
               <button type="button" :disabled="busy || !settings?.can_issue" @click="asking = `year ${o.donor_id}`">{{ t("donations.open.collective") }}</button>
             </div>
           </li>
@@ -142,77 +142,53 @@ async function remove(d: Donation): Promise<void> {
       </section>
       <p v-if="list && !list.items.length" class="muted">{{ t("donations.none") }}</p>
       <section v-if="list?.items.length" class="card">
-        <ul class="list">
-          <li v-for="d in list.items" :key="d.id" class="item">
-            <div class="head">
-              <span class="day">{{ formatDay(d.received_on, locale) }}</span>
-              <strong class="name">{{ d.donor_name }}</strong>
-              <span class="num">{{ money(d.amount, locale, d.currency) }}</span>
-            </div>
-            <div class="muted small">
-              {{
-                [
-                  t(`donations.kinds.${d.kind}`),
-                  d.kind === "money" && d.way ? t(`donations.ways.${d.way}`) : "",
-                  d.from_bank ? t("donations.fromBank") : "",
-                  d.small && !d.receipt_id ? t("donations.small") : "",
-                  d.description,
-                  d.note,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              }}
-            </div>
-            <ConfirmBox v-if="asking === `issue ${d.id}`" :text="t('donations.confirmIssue', [d.donor_name, money(d.amount, locale, d.currency)])" :yes="t('donations.issueNow')" :busy="busy" @yes="issueOne(d)" @no="asking = ''" />
-            <ConfirmBox v-else-if="asking === `delete ${d.id}`" :text="t('donations.confirmDelete', [d.donor_name, money(d.amount, locale, d.currency)])" :yes="t('donations.deleteNow')" danger :busy="busy" @yes="remove(d)" @no="asking = ''" />
-            <div v-else class="actions">
-              <span v-if="d.receipt_id" class="state paid">{{ t("donations.certified", [d.receipt_number]) }}</span>
-              <template v-else>
-                <button type="button" :disabled="busy || !settings?.can_issue" @click="asking = `issue ${d.id}`">{{ t("donations.issueOne") }}</button>
-                <button type="button" @click="editing = d">{{ t("common.edit") }}</button>
-                <span class="spacer" />
-                <button type="button" class="danger" :disabled="busy" @click="asking = `delete ${d.id}`">{{ t("common.delete") }}</button>
-              </template>
-            </div>
-          </li>
-        </ul>
+        <table class="list">
+          <thead>
+            <tr>
+              <th>{{ t("donations.day") }}</th>
+              <th>{{ t("donations.donor") }}</th>
+              <th class="num">{{ t("donations.amount") }}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="d in list.items" :key="d.id" class="item">
+              <td class="nowrap" :data-label="t('donations.day')">{{ formatDay(d.received_on, locale) }}</td>
+              <td class="wrap">
+                <strong>{{ d.donor_name }}</strong>
+                <div class="muted small">
+                  {{
+                    [
+                      t(`donations.kinds.${d.kind}`),
+                      d.kind === "money" && d.way ? t(`donations.ways.${d.way}`) : "",
+                      d.from_bank ? t("donations.fromBank") : "",
+                      d.small && !d.receipt_id ? t("donations.small") : "",
+                      d.description,
+                      d.note,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  }}
+                </div>
+              </td>
+              <td class="num" :data-label="t('donations.amount')">{{ money(d.amount, locale, d.currency) }}</td>
+              <td>
+                <ConfirmBox v-if="asking === `issue ${d.id}`" :text="t('donations.confirmIssue', [d.donor_name, money(d.amount, locale, d.currency)])" :yes="t('donations.issueNow')" :busy="busy" @yes="issueOne(d)" @no="asking = ''" />
+                <ConfirmBox v-else-if="asking === `delete ${d.id}`" :text="t('donations.confirmDelete', [d.donor_name, money(d.amount, locale, d.currency)])" :yes="t('donations.deleteNow')" danger :busy="busy" @yes="remove(d)" @no="asking = ''" />
+                <div v-else class="row-actions one-line">
+                  <span v-if="d.receipt_id" class="state paid">{{ t("donations.certified", [d.receipt_number]) }}</span>
+                  <template v-else>
+                    <button type="button" :disabled="busy || !settings?.can_issue" @click="asking = `issue ${d.id}`">{{ t("donations.issueOne") }}</button>
+                    <button type="button" @click="editing = d">{{ t("common.edit") }}</button>
+                    <button type="button" class="danger" :disabled="busy" @click="asking = `delete ${d.id}`">{{ t("common.delete") }}</button>
+                  </template>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </section>
       <p v-if="list && list.items.length" class="muted">{{ t("donations.total", [money(list.total, locale, list.currency)]) }}</p>
     </template>
   </div>
 </template>
-
-<style scoped>
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.item {
-  border-bottom: 1px solid var(--line);
-  padding: 8px 2px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.item:last-child {
-  border-bottom: 0;
-}
-.head {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: baseline;
-}
-.name {
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-.small {
-  font-size: 0.88rem;
-  overflow-wrap: anywhere;
-}
-.top {
-  align-items: end;
-}
-</style>

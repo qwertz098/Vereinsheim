@@ -46,7 +46,7 @@ const save = () =>
       <label class="field"><span>{{ t("assembly.postDays") }}</span><input v-model.number="s.post_days" type="number" min="0" max="14" /></label>
       <label class="field"><span>{{ t("assembly.remindDays") }}</span><input v-model.number="s.remind_days" type="number" min="0" max="730" /></label>
     </div>
-    <fieldset class="days">
+    <fieldset class="plain days">
       <legend>{{ t("assembly.extraHolidays") }}</legend>
       <p v-for="(_, n) in days" :key="n" class="actions">
         <input v-model="days[n]" type="date" :aria-label="t('assembly.extraHoliday', [n + 1])" />
@@ -64,10 +64,6 @@ const save = () =>
 
 <style scoped>
 .days {
-  border: 0;
-  padding: 0;
-  margin-inline: 0;
-  margin-bottom: 0;
   display: grid;
   gap: 8px;
 }

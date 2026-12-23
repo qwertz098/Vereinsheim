@@ -80,44 +80,42 @@ watch(query, () => void run(load));
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <section class="card stack">
-      <div class="period">
-        <label class="field">
-          <span>{{ t("pettycash.month") }}</span>
-          <select v-model="month">
-            <option :value="0">{{ t("pettycash.wholeYear") }}</option>
-            <option v-for="m in 12" :key="m" :value="m">{{ monthName(m) }}</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>{{ t("pettycash.year") }}</span>
-          <select v-model="year">
-            <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>{{ t("pettycash.box") }}</span>
-          <select v-model="boxId">
-            <option :value="null">{{ t("pettycash.report.allBoxes") }}</option>
-            <option v-for="b in boxes" :key="b.id" :value="b.id">{{ b.name }}</option>
-          </select>
-        </label>
-      </div>
+    <div class="toolbar">
+
+      <label class="field">
+        <span>{{ t("pettycash.month") }}</span>
+        <select v-model="month">
+          <option :value="0">{{ t("pettycash.wholeYear") }}</option>
+          <option v-for="m in 12" :key="m" :value="m">{{ monthName(m) }}</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ t("pettycash.year") }}</span>
+        <select v-model="year">
+          <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ t("pettycash.box") }}</span>
+        <select v-model="boxId">
+          <option :value="null">{{ t("pettycash.report.allBoxes") }}</option>
+          <option v-for="b in boxes" :key="b.id" :value="b.id">{{ b.name }}</option>
+        </select>
+      </label>
       <div class="actions">
         <FileButton :key="`x${JSON.stringify(query)}`" path="/pettycash/export" :body="{ ...query, format: 'xlsx' }" :label="t('pettycash.report.excel')" @error="error = $event" />
         <FileButton :key="`c${JSON.stringify(query)}`" path="/pettycash/export" :body="{ ...query, format: 'csv' }" :label="t('pettycash.report.csv')" @error="error = $event" />
         <FileButton :key="`z${JSON.stringify(query)}`" path="/pettycash/receipts-zip" :body="query" :label="t('pettycash.report.zip')" @error="error = $event" />
       </div>
-    </section>
+    </div>
 
     <template v-if="report">
       <p v-if="!report.boxes.length" class="muted">{{ t("pettycash.report.none") }}</p>
       <section v-for="b in report.boxes" :key="b.box_id" class="card stack">
-        <div class="title">
+        <div class="head">
           <h2>{{ b.name }}</h2>
           <span v-if="b.department" class="muted">{{ b.department }}</span>
-          <span class="spacer" />
-          <FileButton :key="`p${b.box_id}${JSON.stringify(query)}`" path="/pettycash/book-pdf" :body="{ ...query, box_id: b.box_id }" :label="t('pettycash.report.pdf')" @error="error = $event" />
+          <FileButton class="end" :key="`p${b.box_id}${JSON.stringify(query)}`" path="/pettycash/book-pdf" :body="{ ...query, box_id: b.box_id }" :label="t('pettycash.report.pdf')" @error="error = $event" />
         </div>
         <p class="muted small">{{ report.period }} · {{ formatDay(report.start, locale) }} – {{ formatDay(report.end, locale) }}</p>
         <table class="plain">
@@ -170,29 +168,6 @@ watch(query, () => void run(load));
 </template>
 
 <style scoped>
-.period {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.period .field {
-  flex: 1 1 140px;
-}
-.title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.title h2 {
-  margin: 0;
-}
-.spacer {
-  flex: 1;
-}
-.small {
-  font-size: 0.88rem;
-}
 tr.sum td {
   font-weight: 600;
 }

@@ -54,16 +54,15 @@ async function save(): Promise<void> {
 
 <template>
   <p class="muted intro">{{ t("reports.report.intro") }}</p>
-  <div class="controls card">
+  <div class="toolbar">
     <label class="field">
       <span>{{ t("reports.asOf") }}</span>
       <input v-model="query.as_of" type="date" required />
     </label>
-    <span class="spacer" />
-    <span class="files">
+    <div class="actions">
       <button type="button" :disabled="busy" @click="fetchFile('xlsx')">{{ t("reports.downloadXlsx") }}</button>
       <button type="button" :disabled="busy" @click="fetchFile('csv')">{{ t("reports.downloadCsv") }}</button>
-    </span>
+    </div>
   </div>
   <ErrorNote :error="error || latest.error.value" />
   <template v-if="report">
@@ -117,7 +116,7 @@ async function save(): Promise<void> {
         </label>
         <p class="muted small">{{ t("reports.bandsHint") }}</p>
         <p v-if="bandsWrong" class="note warn">{{ t("reports.bandsWrong") }}</p>
-        <fieldset>
+        <fieldset class="plain">
           <legend>{{ t("reports.report.basisTitle") }}</legend>
           <label class="check"><input v-model="form.basis" type="radio" value="year" /> {{ t("reports.report.basis_year") }}</label>
           <label class="check"><input v-model="form.basis" type="radio" value="day" /> {{ t("reports.report.basis_day") }}</label>
@@ -136,31 +135,10 @@ async function save(): Promise<void> {
 .intro {
   margin-top: 0;
 }
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 12px;
-  margin-bottom: 12px;
-}
-.controls .field {
-  flex: 0 1 180px;
-}
-.spacer {
-  flex: 1;
-}
-.files {
-  display: flex;
-  gap: 8px;
-}
 section.card,
 details.card {
   padding: 12px 16px;
   margin-bottom: 12px;
-}
-.scroll {
-  overflow-x: auto;
 }
 caption {
   text-align: left;
@@ -175,9 +153,6 @@ tfoot th,
 tfoot td {
   font-weight: 600;
   border-bottom: 0;
-}
-.small {
-  font-size: 0.85rem;
 }
 .short {
   display: none;
@@ -197,16 +172,5 @@ summary {
 }
 .settings form {
   max-width: 460px;
-}
-fieldset {
-  border: 0;
-  padding: 0;
-  margin: 8px 0;
-}
-label.check {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 4px 0;
 }
 </style>

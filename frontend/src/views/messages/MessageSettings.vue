@@ -81,7 +81,7 @@ const sendTest = (channel: "email" | "whatsapp") =>
 <template>
   <form v-if="form && loaded" class="stack" autocomplete="off" @submit.prevent="save()">
     <section class="card stack">
-      <h2>{{ t("messages.settings.email") }} <span class="muted state">· {{ loaded.email_ready ? t("messages.settings.ready") : t("messages.settings.notReady") }}</span></h2>
+      <h2>{{ t("messages.settings.email") }} <span class="muted small">· {{ loaded.email_ready ? t("messages.settings.ready") : t("messages.settings.notReady") }}</span></h2>
       <p class="muted">{{ t("messages.settings.emailIntro") }}</p>
       <div class="fields">
         <label class="field"><span>{{ t("messages.settings.host") }}</span><input v-model="form.smtp_host" placeholder="smtp.example.org" spellcheck="false" /></label>
@@ -117,7 +117,7 @@ const sendTest = (channel: "email" | "whatsapp") =>
 
     <section class="card stack">
       <h2>{{ t("messages.settings.whatsapp") }}</h2>
-      <fieldset class="modes">
+      <fieldset class="plain modes">
         <legend>{{ t("messages.settings.mode") }}</legend>
         <label class="mode">
           <input v-model="form.whatsapp_mode" type="radio" value="links" />
@@ -196,22 +196,10 @@ const sendTest = (channel: "email" | "whatsapp") =>
 </template>
 
 <style scoped>
-.state {
-  font-weight: 400;
-  font-size: 0.9rem;
-}
 .modes {
-  border: 0;
-  padding: 0;
-  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-.modes legend {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin-bottom: 6px;
 }
 .mode {
   display: flex;
@@ -227,12 +215,5 @@ const sendTest = (channel: "email" | "whatsapp") =>
 }
 .test {
   margin-top: 16px;
-}
-button.link {
-  border: 0;
-  background: none;
-  padding: 0 4px;
-  min-height: 0;
-  text-decoration: underline;
 }
 </style>

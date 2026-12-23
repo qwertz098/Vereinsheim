@@ -119,14 +119,8 @@ const tables = (s: Statistics): { key: string; rows: MinutesRow[]; label: (k: st
 </template>
 
 <style scoped>
-.scroll {
-  overflow-x: auto;
-}
 .plain td:first-child {
   overflow-wrap: anywhere;
   min-width: 8em;
-}
-.small {
-  font-size: 0.85rem;
 }
 </style>

@@ -42,7 +42,7 @@ test("a resting member on the coach's list: marked, last, left out by the button
   const problems: string[] = [];
   await watch(phone, problems);
   await phone.goto(link.path);
-  await phone.locator("button.session").first().click();
+  await phone.locator("button.row.open").first().click();
   const people = phone.locator("ul.people > li");
   await expect(people).toHaveText([/Cora Liste/, /Wim Liste/, /Anna Liste.*resting/]);
   await phone.getByRole("button", { name: "Everybody else present" }).click();

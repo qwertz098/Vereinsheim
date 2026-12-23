@@ -215,7 +215,7 @@ watch(() => route.params.id, () => route.name === "guide" && void run(load));
     <div class="guide">
       <nav ref="list" class="card steps" :aria-label="t('guides.steps.label')">
         <ol>
-          <li v-for="(s, i) in steps" :key="s.key" :class="s.state">
+          <li v-for="(s, i) in steps" :key="s.key" :class="`is-${s.state}`">
             <RouterLink :to="at(s.key)" :aria-current="s.key === key ? 'step' : undefined">
               <span class="mark" aria-hidden="true"><WbIcon v-if="s.state === 'done'" name="check" /><template v-else-if="s.state === 'skipped'">–</template><template v-else>{{ i + 1 }}</template></span>
               <span>{{ t(text(s, "title")) }}<span class="sr-only"> ({{ t(`guides.states.${s.state}`) }})</span></span>
@@ -314,9 +314,6 @@ watch(() => route.params.id, () => route.name === "guide" && void run(load));
   padding: 8px;
 }
 /* beside the steps a table has less room than the window tells: its buttons stand under each other if they must */
-.guide :deep(table.list .row-actions) {
-  flex-wrap: wrap;
-}
 .steps ol {
   list-style: none;
   margin: 0;
@@ -352,11 +349,11 @@ watch(() => route.params.id, () => route.name === "guide" && void run(load));
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
-.done .mark {
+.is-done .mark {
   border-color: var(--ok);
   color: var(--ok);
 }
-.skipped {
+.is-skipped {
   color: var(--muted);
 }
 .content {
@@ -373,9 +370,6 @@ watch(() => route.params.id, () => route.name === "guide" && void run(load));
 }
 .count + h2 {
   margin-top: 0;
-}
-.small {
-  font-size: 0.85rem;
 }
 .detail {
   white-space: pre-line;

@@ -129,8 +129,8 @@ test("the board changes shifts, hours and honours, and deleting asks first", asy
 
   // a shift: the times change, the sign-up stays, the counted hours follow; a lead of its own
   await admin.goto(`/admin/workhours?task=${task.id}`);
-  await admin.getByRole("button", { name: "Change the shift" }).click();
-  const form = admin.locator("form", { hasText: "Change the shift" });
+  await admin.getByRole("button", { name: "Edit the shift" }).click();
+  const form = admin.locator("form", { hasText: "Edit the shift" });
   await form.getByLabel("To", { exact: true }).fill("15:30");
   await form.getByLabel("A lead of its own").fill(`Aendert${stamp}`);
   await form.getByRole("option").first().click();

@@ -98,7 +98,7 @@ const remove = (b: Booking) =>
             <th>{{ t("workhours.hours.day") }}</th>
             <th>{{ t("workhours.hours.who") }}</th>
             <th>{{ t("workhours.hours.what") }}</th>
-            <th>{{ t("workhours.hours.time") }}</th>
+            <th class="num">{{ t("workhours.hours.time") }}</th>
             <th />
           </tr>
         </thead>
@@ -147,15 +147,3 @@ const remove = (b: Booking) =>
     </form>
   </div>
 </template>
-
-<style scoped>
-.small {
-  font-size: 0.88rem;
-}
-.num {
-  font-variant-numeric: tabular-nums;
-}
-.wrap {
-  overflow-wrap: anywhere;
-}
-</style>

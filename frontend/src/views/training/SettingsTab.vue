@@ -77,9 +77,3 @@ const save = () =>
     </div>
   </form>
 </template>
-
-<style scoped>
-.small {
-  font-size: 0.85rem;
-}
-</style>

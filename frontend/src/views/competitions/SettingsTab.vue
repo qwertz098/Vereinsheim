@@ -81,7 +81,7 @@ onMounted(load);
       <div><button type="button" @click="s.age_classes.push({ name: '', min_age: null, max_age: null })">{{ t("competitions.addClass") }}</button></div>
       <template v-if="!look.local">
         <h3>{{ t("competitions.coaches") }}</h3>
-        <div class="checks">
+        <div class="stack">
           <label class="check"><input v-model="s.coach_entries" type="checkbox" /> {{ t("competitions.coachEntries") }}</label>
           <label class="check"><input v-model="s.coach_events" type="checkbox" /> {{ t("competitions.coachEvents") }}</label>
         </div>
@@ -104,7 +104,7 @@ onMounted(load);
             <option v-for="c in s.choices" :key="c.topic" :value="c.topic">{{ c.title }}</option>
           </select>
         </label>
-        <div v-if="!s.results_ok" class="actions"><button type="button" class="wrap" :disabled="busy" @click="fromTemplate">{{ t("competitions.fromTemplate") }}</button></div>
+        <div v-if="!s.results_ok" class="actions"><button type="button" class="long" :disabled="busy" @click="fromTemplate">{{ t("competitions.fromTemplate") }}</button></div>
       </template>
     </section>
   </div>
@@ -112,7 +112,7 @@ onMounted(load);
 </template>
 
 <style scoped>
-.wrap {
+.long {
   white-space: normal;
   text-align: left;
   padding-block: 6px;
@@ -128,19 +128,11 @@ onMounted(load);
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
-.small {
-  font-size: 0.85rem;
-}
 .classes {
   max-width: 560px;
 }
 .classes .cls + .cls {
   margin-top: 6px;
-}
-.checks {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 .cls {
   display: grid;

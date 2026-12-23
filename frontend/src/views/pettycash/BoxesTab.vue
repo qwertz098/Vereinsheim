@@ -119,7 +119,7 @@ const remove = (b: Box) =>
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <div v-if="!draft" class="actions top">
+    <div v-if="!draft" class="toolbar">
       <button type="button" class="primary" @click="fresh">{{ t("pettycash.boxes.add") }}</button>
     </div>
 
@@ -213,22 +213,6 @@ const remove = (b: Box) =>
 </template>
 
 <style scoped>
-.top {
-  margin-top: 0;
-}
-.small {
-  font-size: 0.88rem;
-}
-fieldset {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 8px 12px 12px;
-  margin: 0;
-}
-legend {
-  padding: 0 4px;
-  font-weight: 600;
-}
 .chips {
   list-style: none;
   padding: 0;
@@ -237,16 +221,7 @@ legend {
   flex-wrap: wrap;
   gap: 6px 14px;
 }
-button.link {
-  border: 0;
-  background: none;
-  padding: 0 4px;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
-}
-.problem,
-.warn {
+.problem {
   color: var(--warn);
 }
 </style>

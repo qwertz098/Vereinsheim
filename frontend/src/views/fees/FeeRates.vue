@@ -147,7 +147,7 @@ onMounted(() => run(load));
             <th>{{ t("fees.rates.kind") }}</th>
             <th>{{ t("structure.department") }}</th>
             <th>{{ t("fees.rates.category") }}</th>
-            <th>{{ t("fees.rates.amount") }}</th>
+            <th class="num">{{ t("fees.rates.amount") }}</th>
             <th>{{ t("fees.rates.from") }}</th>
             <th />
           </tr>
@@ -158,9 +158,9 @@ onMounted(() => run(load));
             <td :data-label="t('structure.department')">{{ departmentName(r.department_id) }}</td>
             <td :data-label="t('fees.rates.category')">{{ r.kind === "family" ? "–" : categoryName(r.category_id) }}</td>
             <td :data-label="t('fees.rates.amount')" class="num">{{ money(r.amount_cents, locale) }}</td>
-            <td :data-label="t('fees.rates.from')" class="num">
+            <td :data-label="t('fees.rates.from')" class="nowrap">
               {{ formatDay(r.valid_from, locale) }}
-              <span v-if="current.has(r.id)" class="pill">{{ t("fees.rates.inForce") }}</span>
+              <span v-if="current.has(r.id)" class="state">{{ t("fees.rates.inForce") }}</span>
             </td>
             <td>
               <div class="row-actions">
@@ -244,9 +244,6 @@ onMounted(() => run(load));
 </template>
 
 <style scoped>
-.pill {
-  margin-left: 6px;
-}
 h3 {
   font-size: 1rem;
   margin: 16px 0 8px;

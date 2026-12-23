@@ -149,8 +149,8 @@ onMounted(load);
           <div class="actions">
             <button class="primary" type="submit" :disabled="busy">{{ t("homepage.coach.saveDraft") }}</button>
             <DeleteButton :key="`send ${post.item?.id}`" :label="t('homepage.coach.submit')" :question="t('homepage.coach.confirmSubmit')" tone="" :busy="busy" @confirm="savePost(true)" />
-            <DeleteButton :key="post.item.id" v-if="post.item" :label="t('common.delete')" :question="t('homepage.coach.confirmDelete')" :busy="busy" @confirm="removeItem('post', post.item.id)" />
             <button type="button" @click="post = null">{{ t("common.close") }}</button>
+            <DeleteButton :key="post.item.id" v-if="post.item" :label="t('common.delete')" :question="t('homepage.coach.confirmDelete')" :busy="busy" @confirm="removeItem('post', post.item.id)" />
           </div>
           <section v-if="post.item" class="stack">
             <h3>{{ t("homepage.tabs.photos") }}</h3>
@@ -174,8 +174,8 @@ onMounted(load);
           <div class="actions">
             <button class="primary" type="submit" :disabled="busy">{{ t("homepage.coach.saveDraft") }}</button>
             <DeleteButton :key="`send ${event.item?.id}`" :label="t('homepage.coach.submit')" :question="t('homepage.coach.confirmSubmit')" tone="" :busy="busy" @confirm="saveEvent(true)" />
-            <DeleteButton :key="event.item.id" v-if="event.item" :label="t('common.delete')" :question="t('homepage.coach.confirmDelete')" :busy="busy" @confirm="removeItem('event', event.item.id)" />
             <button type="button" @click="event = null">{{ t("common.close") }}</button>
+            <DeleteButton :key="event.item.id" v-if="event.item" :label="t('common.delete')" :question="t('homepage.coach.confirmDelete')" :busy="busy" @confirm="removeItem('event', event.item.id)" />
           </div>
         </template>
       </form>
@@ -189,13 +189,13 @@ onMounted(load);
         <h2>{{ t("homepage.coach.mine") }}</h2>
         <p v-if="!start.posts.length && !start.events.length" class="muted">{{ t("homepage.coach.nothingYet") }}</p>
         <div v-for="p in start.posts" :key="`p${p.id}`" class="row">
-          <button type="button" class="link" @click="openPost(p.id)">{{ p.title }}</button>
+          <button type="button" class="link grow" @click="openPost(p.id)">{{ p.title }}</button>
           <span class="muted">{{ t("homepage.review.post") }} · {{ formatDay(p.post_date, locale) }}</span>
           <StatusBadge :status="p.status" />
           <span v-if="p.review_note" class="note-mark" :title="p.review_note">{{ t("homepage.note") }}</span>
         </div>
         <div v-for="e in start.events" :key="`e${e.id}`" class="row">
-          <button type="button" class="link" @click="openEvent(e)">{{ e.title }}</button>
+          <button type="button" class="link grow" @click="openEvent(e)">{{ e.title }}</button>
           <span class="muted">{{ t("homepage.review.date") }} · {{ formatDay(e.start_date, locale) }}</span>
           <StatusBadge :status="e.status" />
           <span v-if="e.review_note" class="note-mark" :title="e.review_note">{{ t("homepage.note") }}</span>
@@ -206,31 +206,9 @@ onMounted(load);
 </template>
 
 <style scoped>
-.row {
-  overflow-wrap: anywhere;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  align-items: center;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  white-space: normal;
-  text-align: left;
-  font-weight: 500;
-}
 .note-mark {
   font-size: 0.75rem;
   color: var(--warn);
-}
-.small {
-  font-size: 0.8rem;
 }
 h3 {
   margin: 8px 0 0;

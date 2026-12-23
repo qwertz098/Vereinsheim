@@ -34,17 +34,24 @@ const tabs = {
   setup: SetupView,
   modules: ModuleSettings,
   privacy: PrivacySettings,
-  admins: AdminUsers,
-  backup: BackupSettings,
-  docs: DocsSettings,
-  vpn: VpnSettings,
-  tokens: ApiTokens,
-  api: ApiReference,
   account: AccountSettings,
+  admins: AdminUsers,
+  tokens: ApiTokens,
+  vpn: VpnSettings,
+  backup: BackupSettings,
   shared: SharedSettings,
   local: LocalSettings,
+  docs: DocsSettings,
+  api: ApiReference,
 } as const;
 type Tab = keyof typeof tabs;
+// too many for one row of tabs: on a wide window they stand beside the page under these headings
+const GROUPS: { name: string; tabs: Tab[] }[] = [
+  { name: "club", tabs: ["look", "texts", "letterhead", "terms"] },
+  { name: "data", tabs: ["setup", "modules", "privacy"] },
+  { name: "access", tabs: ["account", "admins", "tokens", "vpn"] },
+  { name: "system", tabs: ["backup", "shared", "local", "docs", "api"] },
+];
 // what each tab needs (backend app/roles.py); the others are for every account
 const needs: Partial<Record<Tab, string>> = {
   look: "club",
@@ -76,6 +83,19 @@ const tab = computed<Tab>(() => {
 
 <template>
   <h1>{{ t("nav.settings") }}</h1>
-  <SectionTabs page="settings" :tabs="shown" :active="tab" />
-  <component :is="tabs[tab]" />
+  <div class="beside">
+    <SectionTabs page="settings" :tabs="shown" :active="tab" :groups="GROUPS" />
+    <div class="page"><component :is="tabs[tab]" /></div>
+  </div>
 </template>
+
+<style scoped>
+@media (min-width: 1000px) {
+  .beside {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+}
+</style>

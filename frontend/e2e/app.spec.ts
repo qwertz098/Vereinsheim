@@ -277,7 +277,7 @@ test("the coach's link on the phone: enter attendance, address book, message, st
   await expect(phone.getByRole("heading", { name: "Hello Cora" })).toBeVisible();
   await expect(phone).toHaveURL(/\/coach$/); // the token left the address at once
   await expectNoOverflow(phone, "/coach");
-  await phone.locator("button.session").first().click();
+  await phone.locator("button.row.open").first().click();
   await phone.getByRole("button", { name: "Everybody else present" }).click();
   await phone.getByRole("button", { name: "Save" }).click();
   await expect(phone.getByRole("status")).toHaveText("Saved.");
@@ -311,7 +311,7 @@ test("a missing consent in the coach's list: asked in person, ticks stay", async
   const problems: string[] = [];
   await watch(phone, problems);
   await phone.goto(link.path);
-  await phone.locator("button.session").first().click();
+  await phone.locator("button.row.open").first().click();
   await phone.getByRole("button", { name: "Everybody else present" }).click(); // not saved yet
   const mark = phone.getByRole("button", { name: "Consent missing: Kira Zustimmung" });
   await mark.click();
@@ -400,7 +400,7 @@ test("the coach's page without network: entries wait, the start says so and come
   await expect(phone.getByRole("heading", { name: "Hello Olli" })).toBeVisible();
   // saving without network: it waits on the phone
   await phone.route("**/api/v1/public/coach/session/save", (route) => route.abort());
-  await phone.locator("button.session").first().click();
+  await phone.locator("button.row.open").first().click();
   await phone.getByRole("button", { name: "Everybody else present" }).click();
   await phone.getByRole("button", { name: "Save" }).click();
   await expect(phone.getByRole("status")).toHaveText(/saved on this phone/);
@@ -545,7 +545,7 @@ test("petty cash in a Swiss club: amounts in francs, a wrong opening balance blo
     await api("PUT", "/club/currency", { currency: "CHF" });
     await admin.setViewportSize(PHONE);
     await admin.goto("/admin/pettycash/boxes");
-    await admin.getByRole("button", { name: "Add a cash box" }).click();
+    await admin.getByRole("button", { name: "New cash box" }).click();
     await admin.getByLabel("Name").fill(name);
     const opening = admin.getByLabel("Opening balance (CHF)");
     await opening.fill("12,3,4");
@@ -703,7 +703,7 @@ test("coach payments: confirm a coach's session, correct, finalize an ended mont
   await admin.goto(`/admin/coachpay/runs?run=${ended.id}`);
   await expect(admin.getByRole("button", { name: /Paula PayD/ })).toContainText("€25.00");
   await admin.getByRole("button", { name: /^Make final/ }).click();
-  await expect(admin.locator(".badge.final").first()).toBeVisible();
+  await expect(admin.locator(".state.final").first()).toBeVisible();
   await expect(admin.getByText("The transfer file was not downloaded yet.")).toBeVisible();
   const download = admin.waitForEvent("download");
   await admin.getByRole("button", { name: "SEPA transfer file" }).click();
@@ -842,7 +842,7 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await admin.getByLabel("Entry fee").fill("5");
     await expectNoOverflow(admin, "the entry form");
     await admin.getByRole("button", { name: "Save" }).click();
-    const row = admin.getByRole("button", { name: `Change the entry of Svea Sprinter${label}` });
+    const row = admin.getByRole("button", { name: `Edit the entry of Svea Sprinter${label}` });
     await expect(row).toContainText("9.87");
     await expect(row).toContainText("PB");
     await expect(row).toContainText("U12");
@@ -895,9 +895,9 @@ test("competitions on the coach's phone: enter a start and a result for the own 
   await phone.getByLabel("Place").fill("3");
   await phone.getByLabel("Result (m)").fill("4,12");
   await phone.getByRole("button", { name: "Save" }).click();
-  await expect(phone.getByRole("button", { name: `Change the entry of Jonas Jumper${stamp}` })).toContainText("4.12 m");
+  await expect(phone.getByRole("button", { name: `Edit the entry of Jonas Jumper${stamp}` })).toContainText("4.12 m");
   await expect(phone.getByText("Entry fee")).toHaveCount(0); // fees stay with the board
-  await phone.getByRole("button", { name: "‹ All competitions" }).click();
+  await phone.getByRole("button", { name: "All competitions" }).click();
   await phone.getByRole("button", { name: "Statistics", exact: true }).last().click();
   await expect(phone.getByText(`Jonas Jumper${stamp}`)).toBeVisible();
   await expectNoOverflow(phone, "the coach's competition statistics");
@@ -928,7 +928,7 @@ test("competitions with long names stay inside 390 px, in the administration and
     await expectNoOverflow(admin, path);
   }
   await admin.goto(`/admin/competitions?event=${event.id}`);
-  await admin.getByRole("button", { name: new RegExp(`Change the entry of Langname Athlet`) }).click();
+  await admin.getByRole("button", { name: new RegExp(`Edit the entry of Langname Athlet`) }).click();
   await expectNoOverflow(admin, "the entry form with long names");
   const link = await api<{ path: string }>("POST", "/coaches", { member_id: coach.id });
   const phone = await browser.newPage({ viewport: PHONE });
@@ -939,7 +939,7 @@ test("competitions with long names stay inside 390 px, in the administration and
   await expectNoOverflow(phone, "the coach's competitions");
   await phone.getByRole("button", { name: new RegExp(`Wettkampf${LONG}${stamp}`) }).click();
   await expectNoOverflow(phone, "the coach's competition");
-  await phone.getByRole("button", { name: "‹ All competitions" }).click();
+  await phone.getByRole("button", { name: "All competitions" }).click();
   await phone.getByRole("button", { name: "Statistics", exact: true }).last().click();
   await expect(phone.getByText(`Langname Athlet${LONG}${stamp}`)).toBeVisible();
   await expectNoOverflow(phone, "the coach's statistics");
@@ -1101,11 +1101,11 @@ test("training plan: a new exercise, today's session planned from the library, f
   await admin.getByLabel("Free part (without exercise)").fill("Dehnen");
   await admin.getByRole("button", { name: "Add part" }).click();
   await expect(admin.getByRole("button", { name: "Move “Abschlusskreis” up" })).toBeEnabled();
-  await answerDialog(admin, false, () => admin.getByRole("button", { name: "‹ Back to the week" }).click());
+  await answerDialog(admin, false, () => admin.getByRole("button", { name: "Back to the week" }).click());
   await expect(admin.locator(".title-input")).toHaveCount(2);
   await answerDialog(admin, false, () => admin.getByRole("link", { name: "Templates" }).click());
   await expect(admin.locator(".title-input")).toHaveCount(2);
-  await answerDialog(admin, true, () => admin.getByRole("button", { name: "‹ Back to the week" }).click());
+  await answerDialog(admin, true, () => admin.getByRole("button", { name: "Back to the week" }).click());
   await expect(admin.getByText(/2 parts · 20 min · reported, rating 4/)).toBeVisible();
   await admin.goto("/admin/training/statistics");
   await expect(admin.getByRole("cell", { name: "balance" })).toBeVisible();
@@ -1496,10 +1496,10 @@ test("donations at 390 px: every tab, long names, a collective receipt and a ban
   const goods = await api<{ id: number }>("POST", "/donations/donors", { name: `Sachspender ${stamp}`, street: "Ring 7", postcode: "12345", city: "Musterstadt" });
   await api("POST", "/donations", { donor_id: goods.id, kind: "in_kind", origin: "private", description: "Tor, neu", amount: 45000, received_on: daysAgo(1) });
   await admin.goto("/admin/donations");
-  const inKind = admin.locator("section .item", { hasText: `Sachspender ${stamp}` }).first(); // the list of donations follows
+  const inKind = admin.locator("section .row", { hasText: `Sachspender ${stamp}` }).first(); // the list of donations follows
   await expect(inKind).toContainText("1 in kind (€450.00)");
   await expect(inKind).not.toContainText(/€0\.00|money donation/);
-  const open = admin.locator("section .item", { hasText: `Spender${LONG}${stamp}` }).first();
+  const open = admin.locator("section .row", { hasText: `Spender${LONG}${stamp}` }).first();
   await expect(open).toContainText("€35.00");
   await open.getByRole("button", { name: "Collective receipt" }).click();
   await expectNoOverflow(admin, "the question before a collective receipt (phone)");
@@ -1892,7 +1892,7 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     const weekday = (new Date(`${daysAhead(0)}T12:00:00Z`).getUTCDay() + 6) % 7;
     for (let i = 0; i < Math.floor((weekday + 9) / 7); i++) await admin.getByRole("button", { name: "Later" }).click();
     await expect(admin.getByText(`Sportfest ${stamp}`)).toBeVisible();
-    await expect(admin.getByText("⚠ conflict").first()).toBeVisible();
+    await expect(admin.locator(".state.warn", { hasText: "conflict" }).first()).toBeVisible();
     await expectNoOverflow(admin, "the week of a hall");
     await admin.getByRole("button", { name: "Month" }).click();
     await expectNoOverflow(admin, "the month of a hall");
@@ -2035,9 +2035,9 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     await expect(key).not.toContainText("deposit");
     await key.getByRole("button", { name: "Report lost" }).click();
     await expect(key).toContainText("Report key");
-    await expect(key.locator(".tag")).toHaveText("issued");
+    await expect(key.locator(".state")).toHaveText("issued");
     await key.getByRole("button", { name: "Report lost" }).click();
-    await expect(key.locator(".tag")).toHaveText("lost");
+    await expect(key.locator(".state")).toHaveText("lost");
     await key.getByRole("button", { name: "Edit" }).click();
     await admin.getByRole("button", { name: "Delete key" }).click();
     await admin.getByRole("button", { name: "Delete key" }).click();
@@ -2258,7 +2258,7 @@ test("qualifications: an archived person's scan opens, nothing else", async ({ a
   const download = admin.waitForEvent("download");
   await admin.getByRole("button", { name: "Scan", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("card.jpg");
-  await expect(admin.getByRole("button", { name: "Change", exact: true })).toHaveCount(0);
+  await expect(admin.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await expect(admin.getByRole("button", { name: "Renew" })).toHaveCount(0);
   await expectNoOverflow(admin, "an archived person's qualifications");
 });

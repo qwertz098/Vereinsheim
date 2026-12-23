@@ -413,8 +413,8 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
       <p v-if="draft.too_long.length" class="note warn">
         {{ t("privacy.tooLong", { max: MAX_TEXT.toLocaleString(locale), languages: draft.too_long.map((l) => t(`privacy.lang.${l}`)).join(", ") }) }}
       </p>
-      <div class="lang" role="group" :aria-label="t('privacy.language')">
-        <button v-for="l in LANGS" :key="l" type="button" :class="{ primary: lang === l }"
+      <div class="segment" role="group" :aria-label="t('privacy.language')">
+        <button v-for="l in LANGS" :key="l" type="button" :class="{ on: lang === l }"
                 :aria-pressed="lang === l" @click="lang = l">{{ t(`privacy.lang.${l}`) }}</button>
       </div>
       <template v-if="editing">
@@ -464,9 +464,9 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
           <span class="title">
             <strong>{{ t("privacy.versionN", { n: v.version }) }}</strong>
             <span class="muted">{{ formatDay(v.created_at.slice(0, 10), locale) }}<template v-if="!look.local"> · {{ v.created_by }}</template></span>
-            <span v-if="v.edited" class="badge">{{ t("privacy.edited") }}</span>
-            <span v-if="v.live" class="badge live">{{ t("privacy.live") }}</span>
-            <span v-else-if="v.published_at" class="badge">{{ t("privacy.wasPublished") }}</span>
+            <span v-if="v.edited" class="state">{{ t("privacy.edited") }}</span>
+            <span v-if="v.live" class="state ok">{{ t("privacy.live") }}</span>
+            <span v-else-if="v.published_at" class="state">{{ t("privacy.wasPublished") }}</span>
             <span v-if="v.published_at" class="muted">{{ t("privacy.publishedBy", { day: formatDay(v.published_at.slice(0, 10), locale), name: v.published_by }) }}</span>
             <span v-if="v.placeholders.length" class="muted">{{ t("privacy.placeholders") }} {{ v.placeholders.join(", ") }}</span>
             <span v-if="v.note" class="muted">{{ v.note }}</span>
@@ -546,7 +546,6 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
 .over {
   color: var(--danger);
 }
-.lang,
 .actions.wrap {
   display: flex;
   flex-wrap: wrap;
@@ -592,16 +591,6 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
   gap: 8px;
   align-items: center;
 }
-.badge {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 0 8px;
-  font-size: 0.85rem;
-}
-.badge.live {
-  border-color: var(--accent);
-  color: var(--accent);
-}
 .diff {
   max-height: 50vh;
   overflow: auto;
@@ -613,10 +602,10 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
   font-size: 0.85rem;
 }
 .diff .add {
-  background: rgba(40, 160, 70, 0.15);
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
 }
 .diff .del {
-  background: rgba(200, 50, 50, 0.15);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
   text-decoration: line-through;
 }
 </style>

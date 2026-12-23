@@ -115,9 +115,6 @@ const day = (d: string | null | undefined) => formatDay(d ?? "", locale.value);
 
 <style scoped>
 .plain {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
   gap: 4px;
 }

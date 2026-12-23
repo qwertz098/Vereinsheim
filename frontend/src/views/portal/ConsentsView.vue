@@ -155,14 +155,20 @@ onMounted(() => run(load));
   <ErrorNote :error="error" />
   <div v-if="overview" class="stack">
     <section class="card stack">
-      <h2>{{ t("consents.texts") }}</h2>
+      <div class="head">
+        <h2>{{ t("consents.texts") }}</h2>
+        <button type="button" class="primary" @click="edit(null)">{{ t("consents.addText") }}</button>
+      </div>
       <p class="muted">{{ t("consents.textsIntro") }}</p>
-      <ul class="texts">
-        <li v-for="text in texts" :key="text.id" :class="{ retired: text.retired }">
-          <strong>{{ titleOf(text) }}</strong>
-          <span class="muted grow">
-            {{ t("consents.version", [text.version]) }}<template v-if="text.required"> · {{ t("consents.required") }}</template>
-            <template v-if="text.retired"> · {{ t("consents.retired") }}</template>
+      <ul class="list">
+        <li v-for="text in texts" :key="text.id" class="row" :class="{ gone: text.retired }">
+          <span class="grow">
+            <strong>{{ titleOf(text) }}</strong>
+            <span class="muted">
+              {{ " " }}
+              {{ t("consents.version", [text.version]) }}<template v-if="text.required"> · {{ t("consents.required") }}</template>
+              <template v-if="text.retired"> · {{ t("consents.retired") }}</template>
+            </span>
           </span>
           <button type="button" @click="showVersions(text)">{{ t("consents.versions") }}</button>
           <!-- the terms of use are published and taken off under Settings › Terms (board) -->
@@ -174,12 +180,11 @@ onMounted(() => run(load));
           </template>
         </li>
       </ul>
-      <div class="actions"><button type="button" @click="edit(null)">{{ t("consents.addText") }}</button></div>
       <div v-if="offered.length" class="stack">
         <h3>{{ t("consents.templates") }}</h3>
         <p class="muted">{{ t("consents.templatesHint") }}</p>
-        <ul class="texts">
-          <li v-for="tpl in offered" :key="tpl.topic">
+        <ul class="list">
+          <li v-for="tpl in offered" :key="tpl.topic" class="row">
             <span class="grow">{{ titleOf(tpl) }}</span>
             <button type="button" @click="edit(tpl, true)">{{ t("consents.useTemplate") }}</button>
           </li>
@@ -257,39 +262,10 @@ onMounted(() => run(load));
 </template>
 
 <style scoped>
-.texts {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.texts li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-.texts li.retired strong {
-  color: var(--muted);
-}
-.grow {
-  flex: 1;
-}
 .name {
   white-space: nowrap;
 }
 @media (max-width: 719px) {
-  /* the title and its version on lines of their own, the buttons together below */
-  .texts li {
-    gap: 4px 8px;
-  }
-  .texts li > :is(strong, .grow) {
-    flex: 1 1 100%;
-  }
-  .texts li > :is(button, .button) {
-    padding: 0 10px;
-  }
   .name {
     white-space: normal;
   }

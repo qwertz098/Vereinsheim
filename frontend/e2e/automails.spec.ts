@@ -34,7 +34,7 @@ test("automatic e-mails: switched on, members asked by e-mail, a cancellation co
   await admin.unroute("**/messages/automatic");
   const m = await api<{ id: number }>("POST", "/members", { first_name: "Mia", last_name: `Mail${stamp}`, joined_on: "2020-01-01", email });
   await admin.goto("/admin/consents");
-  await admin.getByRole("button", { name: "Add text" }).click();
+  await admin.getByRole("button", { name: "New text" }).click();
   await admin.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(admin.getByText("is asked by e-mail, by the next night at the latest")).toBeVisible();
   await admin.reload();

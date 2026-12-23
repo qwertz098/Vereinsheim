@@ -51,7 +51,7 @@ onMounted(() =>
     <p v-if="!items.length" class="muted">{{ t("competitions.noRecords") }}</p>
     <section v-for="[name, rows] in byDiscipline" :key="name" class="card stack">
       <h2>{{ name }}</h2>
-      <ul class="records">
+      <ul class="list records">
         <li v-for="r in rows" :key="`${r.overall}|${r.age_class}|${r.category}`" :class="{ overall: r.overall }">
           <span class="cls">{{ [r.overall ? t("competitions.overall") : r.age_class, r.category].filter(Boolean).join(" · ") }}</span>
           <strong class="res">{{ r.result }} {{ r.unit }}</strong>
@@ -69,14 +69,15 @@ onMounted(() =>
 </template>
 
 <style scoped>
+/* the columns of all lines stand under each other */
 .records {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
 }
 .records li {
   display: grid;
-  grid-template-columns: minmax(0, auto) auto minmax(0, 1fr);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   gap: 4px 12px;
   padding: 6px 0;
   border-bottom: 1px solid var(--line);
@@ -94,6 +95,7 @@ h2 {
 }
 .res {
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 .cls,
 .res {

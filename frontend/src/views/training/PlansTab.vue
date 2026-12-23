@@ -6,6 +6,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import BackLink from "../../components/BackLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -16,6 +17,7 @@ import { addDays, monday, weekdayName } from "./labels";
 import PlanEditor from "./PlanEditor.vue";
 import type { Plan, SessionRow, Settings, Template } from "./types";
 import { useUnsaved } from "./unsaved";
+import ListRow from "../../components/ListRow.vue";
 import WbIcon from "../../components/WbIcon.vue";
 
 const { t, locale } = useI18n();
@@ -107,8 +109,8 @@ const status = (r: SessionRow) =>
   <div class="stack">
     <ErrorNote :error="error" />
     <template v-if="plan && settings">
-      <div class="actions">
-        <button type="button" class="link" @click="back">{{ t("training.backToWeek") }}</button>
+      <BackLink @back="back">{{ t("training.backToWeek") }}</BackLink>
+      <div v-if="plan.id" class="actions">
         <button v-if="plan.id && keepName === null" type="button" :disabled="busy" @click="keepName = ''">{{ t("training.keepAsTemplate") }}</button>
         <DeleteButton v-if="plan.id" :label="t('training.deletePlan')" :question="deleteQuestion" :busy="busy" @confirm="remove" />
       </div>
@@ -122,7 +124,7 @@ const status = (r: SessionRow) =>
         :picture-url="pictureUrl" choose-coach @changed="plan = $event" />
     </template>
     <template v-else>
-      <div class="fields">
+      <div class="toolbar">
         <label class="field">
           <span>{{ t("training.group") }}</span>
           <select v-model="groupId" @change="load">
@@ -130,12 +132,12 @@ const status = (r: SessionRow) =>
             <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
           </select>
         </label>
-      </div>
-      <div class="actions week">
-        <button type="button" :aria-label="t('training.weekBefore')" @click="shift(-1)"><WbIcon name="chevLeft" /></button>
-        <strong>{{ t("training.weekOf", [formatDay(week, locale)]) }}</strong>
-        <button type="button" :aria-label="t('training.weekAfter')" @click="shift(1)"><WbIcon name="chevRight" /></button>
-        <button type="button" @click="startFree">{{ t("training.freePlan") }}</button>
+        <div class="stepper">
+          <button type="button" :aria-label="t('training.weekBefore')" @click="shift(-1)"><WbIcon name="chevLeft" /></button>
+          <strong>{{ t("training.weekOf", [formatDay(week, locale)]) }}</strong>
+          <button type="button" :aria-label="t('training.weekAfter')" @click="shift(1)"><WbIcon name="chevRight" /></button>
+        </div>
+        <button type="button" class="primary" @click="startFree">{{ t("training.freePlan") }}</button>
       </div>
       <form v-if="free" class="card stack" @submit.prevent="openFree">
         <p class="muted">{{ t("training.freeIntro") }}</p>
@@ -153,10 +155,10 @@ const status = (r: SessionRow) =>
         <h3>{{ weekdayName((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7, locale) }}, {{ formatDay(d, locale) }}</h3>
         <ul class="list">
           <li v-for="r in rows.filter((x) => x.day === d)" :key="r.key">
-            <button type="button" class="row" :class="{ off: r.cancelled }" @click="open(r)">
+            <ListRow :class="{ off: r.cancelled }" @click="open(r)">
               <strong>{{ r.group_name }} · {{ r.start_time }}–{{ r.end_time }}</strong>
               <span class="muted">{{ status(r) }}</span>
-            </button>
+            </ListRow>
           </li>
         </ul>
         <p v-if="!rows.some((x) => x.day === d)" class="muted small">{{ t("training.noSessions") }}</p>
@@ -166,46 +168,10 @@ const status = (r: SessionRow) =>
 </template>
 
 <style scoped>
-.week {
-  align-items: center;
-}
 .day h3 {
   margin: 0 0 4px;
 }
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  white-space: normal;
-  text-align: left;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  padding: 8px 2px;
-}
-.row strong,
-.row span {
-  overflow-wrap: anywhere;
-}
 .off {
   opacity: 0.6;
-}
-.small {
-  font-size: 0.85rem;
-}
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
 }
 </style>

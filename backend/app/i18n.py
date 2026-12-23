@@ -1312,7 +1312,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "repo_no_ssh_key": {
         "en": "Make a deploy key first and add it to the repository.",
-        "de": "Erst einen Deploy-Schlüssel erzeugen und im Repository eintragen.",
+        "de": "Erst einen Deploy-Schlüssel erstellen und im Repository eintragen.",
     },
     "repo_bad_url": {
         "en": "The repository address must start with https:// or ssh://, or look like git@host:club/backup.git.",

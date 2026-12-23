@@ -57,6 +57,39 @@ export function faults(page: Page): Promise<string[]> {
       }
     });
 
+    // a column's head stands above its cells: both left or both right
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page
+    const side = (e: Element) => (["right", "end"].includes(getComputedStyle(e).textAlign) ? "right" : getComputedStyle(e).textAlign === "center" ? "middle" : "left");
+    for (const table of document.querySelectorAll("table")) {
+      const heads = [...table.querySelectorAll("thead tr:last-child > *")];
+      if (!heads[0] || !shown(table) || !heads[0].checkVisibility()) continue;
+      for (const row of table.querySelectorAll("tbody tr")) {
+        if (row.children.length !== heads.length) continue;
+        heads.forEach((head, i) => {
+          const cell = row.children[i];
+          if (!cell?.textContent?.trim() || !head.textContent?.trim() || cell.querySelector(".row-actions")) return;
+          if (side(cell) !== side(head)) out.add(`the head "${head.textContent.trim()}" stands ${side(head)}, its cell "${cell.textContent.trim().slice(0, 20)}" ${side(cell)}`);
+        });
+      }
+    }
+    // nothing sticks out of its card
+    for (const card of document.querySelectorAll(".card")) {
+      if (!shown(card)) continue;
+      const edge = card.getBoundingClientRect();
+      for (const { e, box, text } of items) if (card.contains(e) && (box.r > edge.right + 1 || box.l < edge.left - 1)) out.add(`"${text}" sticks out of its card`);
+    }
+
+    // in a row of buttons the deleting one comes last
+    for (const danger of document.querySelectorAll(":is(.row-actions, .head, .actions) > button.danger")) {
+      const next = danger.nextElementSibling;
+      if (shown(danger) && next?.matches("button, a") && !next.matches(".danger")) out.add(`"${danger.textContent?.trim()}" is not the last button of its row`);
+    }
+    // lines with buttons are no bullet points
+    for (const li of document.querySelectorAll("ul > li")) if (li.querySelector("button") && shown(li) && getComputedStyle(li).listStyleType !== "none") out.add(`the line "${li.textContent?.trim().slice(0, 40)}" has a bullet`);
+    // the colour of a message belongs to words, never to a whole line
+    for (const row of document.querySelectorAll(":is(tr, li, .row, .head).ok")) if (shown(row)) out.add(`the line "${row.textContent?.trim().slice(0, 40)}" is coloured as a whole`);
+    if (document.querySelector(".card.head, .month .head")) out.add("a card or a weekday is laid out like a heading");
+
     const tab = document.querySelector(".tabs a.active")?.getBoundingClientRect();
     if (tab && (tab.left < 0 || tab.right > width)) out.add("the open tab is out of sight");
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page

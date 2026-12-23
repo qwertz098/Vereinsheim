@@ -162,29 +162,3 @@ onMounted(load);
     </section>
   </div>
 </template>
-
-<style scoped>
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.head,
-.row {
-  overflow-wrap: anywhere;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-.grow {
-  flex: 1;
-  min-width: 200px;
-}
-</style>

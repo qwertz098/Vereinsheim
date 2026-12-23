@@ -79,7 +79,7 @@ watch([() => route.params.doc, locale], load, { immediate: true });
   overflow-wrap: anywhere;
 }
 .terms-text :deep(blockquote) {
-  border-left: 4px solid var(--warn, #a86400);
+  border-left: 4px solid var(--warn);
   margin: 0;
   padding: 4px 12px;
 }

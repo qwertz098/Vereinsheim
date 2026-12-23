@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { api, download } from "../../api";
+import BackLink from "../../components/BackLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
@@ -105,10 +106,10 @@ const when = computed(() => {
 
 <template>
   <div class="stack">
-    <div class="actions"><button type="button" @click="emit('back')">← {{ t("assembly.allMeetings") }}</button></div>
+    <BackLink @back="emit('back')">{{ t("assembly.allMeetings") }}</BackLink>
     <ErrorNote :error="error" />
     <template v-if="meeting">
-      <header class="card stack head">
+      <header class="card stack">
         <h2>{{ meeting.title }}</h2>
         <p class="muted">{{ [when, meeting.body_name, meeting.place, meeting.online_url].filter(Boolean).join(" · ") }}</p>
         <p class="tags">
@@ -129,7 +130,7 @@ const when = computed(() => {
           {{ meeting.invited_on ? t("assembly.invitedLate", [formatDay(meeting.invited_on, locale), formatDay(meeting.latest_invite_day, locale)]) : t("assembly.lateNow", [formatDay(meeting.latest_invite_day, locale)]) }}
         </p>
         <div v-if="!meeting.locked && meeting.status !== 'cancelled'" class="actions">
-          <button v-if="can('assembly') && ['planned', 'invited'].includes(meeting.status)" type="button" @click="editing = !editing">{{ t("common.change") }}</button>
+          <button v-if="can('assembly') && ['planned', 'invited'].includes(meeting.status)" type="button" @click="editing = !editing">{{ t("common.edit") }}</button>
           <button v-if="['planned', 'invited', 'closed'].includes(meeting.status)" type="button" :class="{ primary: meeting.status !== 'closed' && meeting.day <= todayIso() }" :disabled="busy" @click="open">
             {{ meeting.status === "closed" ? t("assembly.reopen") : early ? t("assembly.openAnyway") : t("assembly.openMeeting") }}
           </button>
@@ -146,8 +147,8 @@ const when = computed(() => {
         </form>
       </header>
       <MeetingForm v-if="editing" :bodies="bodies" :value="input(meeting)" :invited="meeting.status === 'invited'" @save="save" @cancel="editing = false" />
-      <nav class="parts" :aria-label="t('assembly.parts')">
-        <button v-for="p in parts" :key="p" type="button" :class="{ active: part === p }" :aria-pressed="part === p" @click="choose(p)">{{ t(`assembly.part.${p}`) }}</button>
+      <nav class="segment" :aria-label="t('assembly.parts')">
+        <button v-for="p in parts" :key="p" type="button" :class="{ on: part === p }" :aria-pressed="part === p" @click="choose(p)">{{ t(`assembly.part.${p}`) }}</button>
       </nav>
       <template v-if="part === 'prepare'">
         <AgendaPanel :meeting="meeting" :bodies="bodies" @update="set" />
@@ -162,7 +163,7 @@ const when = computed(() => {
 </template>
 
 <style scoped>
-.head h2 {
+h2 {
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -171,15 +172,5 @@ const when = computed(() => {
   flex-wrap: wrap;
   gap: 6px;
   margin: 0;
-}
-.parts {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-.parts button.active {
-  border-color: var(--accent);
-  color: var(--fg);
-  background: var(--accent-soft);
 }
 </style>

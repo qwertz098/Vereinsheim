@@ -68,14 +68,14 @@ const amountLabel = (r: Rate) => t(`coachpay.rates.per.${r.unit}`, [money(r.amou
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <p class="muted small">{{ t("coachpay.rates.intro") }}</p>
+    <p class="muted">{{ t("coachpay.rates.intro") }}</p>
     <section class="card">
       <table class="list">
         <thead>
           <tr>
             <th>{{ t("coachpay.rates.scope") }}</th>
             <th>{{ t("coachpay.rates.role") }}</th>
-            <th>{{ t("coachpay.rates.amount") }}</th>
+            <th class="num">{{ t("coachpay.rates.amount") }}</th>
             <th>{{ t("coachpay.rates.validFrom") }}</th>
             <th />
           </tr>
@@ -160,12 +160,3 @@ const amountLabel = (r: Rate) => t(`coachpay.rates.per.${r.unit}`, [money(r.amou
     </form>
   </div>
 </template>
-
-<style scoped>
-.small {
-  font-size: 0.88rem;
-}
-.num {
-  font-variant-numeric: tabular-nums;
-}
-</style>

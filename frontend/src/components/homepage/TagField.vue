@@ -91,9 +91,6 @@ function pickGroup(id: number | null): void {
   max-height: 220px;
   overflow-y: auto;
 }
-.small {
-  font-size: 0.85rem;
-}
 .field {
   display: flex;
   flex-direction: column;

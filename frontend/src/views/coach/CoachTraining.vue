@@ -6,6 +6,8 @@ import { onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import ListRow from "../../components/ListRow.vue";
+import BackLink from "../../components/BackLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -91,7 +93,7 @@ const status = (r: SessionRow) =>
   <div class="stack">
     <ErrorNote :error="error" />
     <template v-if="plan && list">
-      <button type="button" class="link" @click="back">{{ t("training.backToSessions") }}</button>
+      <BackLink @back="back">{{ t("training.backToSessions") }}</BackLink>
       <PlanEditor ref="editor" :plan="plan" :api="coachApi" :phases="list.phases" :templates="list.templates" :today="start.today"
         :participant-feedback="list.participant_feedback" :feedback-who="list.feedback_who" :feedback-min-age="list.feedback_min_age" @changed="plan = $event" />
     </template>
@@ -111,41 +113,19 @@ const status = (r: SessionRow) =>
         <div class="actions"><button class="primary" type="submit">{{ t("training.planIt") }}</button><button type="button" @click="free = null">{{ t("common.cancel") }}</button></div>
       </form>
       <p v-if="!list.items.length" class="muted">{{ t("training.noSessions") }}</p>
-      <button v-for="r in list.items" :key="r.key" type="button" class="session card" :class="{ off: r.cancelled }" @click="open(r)">
-        <strong>{{ r.group_name }}</strong>
-        <span>{{ dayName(r.day) }} · {{ r.start_time }}–{{ r.end_time }}</span>
-        <span class="muted small">{{ status(r) }}</span>
-      </button>
+      <div v-else class="card">
+        <ListRow v-for="r in list.items" :key="r.key" :class="{ off: r.cancelled }" @click="open(r)">
+          <strong>{{ r.group_name }}</strong>
+          <span>{{ dayName(r.day) }} · {{ r.start_time }}–{{ r.end_time }}</span>
+          <span class="muted small">{{ status(r) }}</span>
+        </ListRow>
+      </div>
     </template>
   </div>
 </template>
 
 <style scoped>
-.session {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  white-space: normal;
-  text-align: left;
-  gap: 2px;
-}
-.session strong,
-.session span {
-  overflow-wrap: anywhere;
-}
 .off {
   opacity: 0.6;
-}
-.small {
-  font-size: 0.85rem;
-}
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
 }
 </style>

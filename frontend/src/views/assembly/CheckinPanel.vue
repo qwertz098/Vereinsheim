@@ -77,7 +77,7 @@ const guestLeft = (id: number, left: boolean, remove = false) =>
       <label class="check"><input v-model="onlyAbsent" type="checkbox" /> {{ t("assembly.onlyAbsent") }}</label>
     </div>
     <ul v-if="list" class="people">
-      <li v-for="p in shown" :key="p.member_id" :class="p.state">
+      <li v-for="p in shown" :key="p.member_id" :class="`is-${p.state}`">
         <div class="who">
           <strong>{{ p.name }}</strong>
           <span class="muted small">
@@ -89,9 +89,9 @@ const guestLeft = (id: number, left: boolean, remove = false) =>
           <button v-if="p.right === 'guardian' && p.state === 'absent'" type="button" class="primary" :disabled="busy" @click="startGuardian(p)">{{ t("assembly.guardianHere") }}</button>
           <button v-if="p.state === 'present' || p.state === 'guardian'" type="button" :disabled="busy" @click="set(p, 'left')">{{ t("assembly.leaves") }}</button>
           <button v-if="list.proxies && p.right === 'vote' && p.state === 'absent'" type="button" :disabled="busy" @click="proxyFor = p; holder = null">{{ t("assembly.proxy") }}</button>
-          <button v-if="p.state !== 'absent'" type="button" class="quiet" :disabled="busy" @click="set(p, 'absent')">{{ t("assembly.undo") }}</button>
+          <button v-if="p.state !== 'absent'" type="button" :disabled="busy" @click="set(p, 'absent')">{{ t("assembly.undo") }}</button>
         </div>
-        <form v-if="proxyFor?.member_id === p.member_id" class="inline-box stack" @submit.prevent="set(p, 'proxy', { holder_member_id: holder })">
+        <form v-if="proxyFor?.member_id === p.member_id" class="inline-box stack full" @submit.prevent="set(p, 'proxy', { holder_member_id: holder })">
           <label class="field">
             <span>{{ t("assembly.proxyTo", [list.proxy_limit]) }}</span>
             <select v-model.number="holder" required>
@@ -103,7 +103,7 @@ const guestLeft = (id: number, left: boolean, remove = false) =>
             <button type="button" @click="proxyFor = null">{{ t("common.cancel") }}</button>
           </div>
         </form>
-        <form v-if="guardianFor?.member_id === p.member_id" class="inline-box stack" @submit.prevent="set(p, 'guardian', { guardian_name: guardianName })">
+        <form v-if="guardianFor?.member_id === p.member_id" class="inline-box stack full" @submit.prevent="set(p, 'guardian', { guardian_name: guardianName })">
           <label class="field">
             <span>{{ t("assembly.guardianName") }}</span>
             <input v-model="guardianName" required maxlength="200" list="asm-guardians" />
@@ -124,8 +124,8 @@ const guestLeft = (id: number, left: boolean, remove = false) =>
         <li v-for="o in list.others" :key="o.attendee_id">
           {{ o.name }} <span v-if="o.left" class="muted">({{ t("assembly.checkState.left") }})</span>
           <template v-if="running && o.member_id !== null">
-            <button v-if="!o.left && o.role !== 'proxy'" type="button" class="quiet" :disabled="busy" @click="set({ member_id: o.member_id }, 'left')">{{ t("assembly.leaves") }}</button>
-            <button type="button" class="quiet" :disabled="busy" @click="set({ member_id: o.member_id }, 'absent')">{{ t("common.remove") }}</button>
+            <button v-if="!o.left && o.role !== 'proxy'" type="button" :disabled="busy" @click="set({ member_id: o.member_id }, 'left')">{{ t("assembly.leaves") }}</button>
+            <button type="button" :disabled="busy" @click="set({ member_id: o.member_id }, 'absent')">{{ t("common.remove") }}</button>
           </template>
         </li>
       </ul>
@@ -136,8 +136,8 @@ const guestLeft = (id: number, left: boolean, remove = false) =>
         <li v-for="g in list.guests" :key="g.attendee_id">
           {{ g.name }} <span v-if="g.left" class="muted">({{ t("assembly.checkState.left") }})</span>
           <template v-if="running">
-            <button type="button" class="quiet" @click="guestLeft(g.attendee_id, !g.left)">{{ g.left ? t("assembly.back") : t("assembly.leaves") }}</button>
-            <button type="button" class="quiet" @click="guestLeft(g.attendee_id, false, true)">{{ t("common.remove") }}</button>
+            <button type="button" @click="guestLeft(g.attendee_id, !g.left)">{{ g.left ? t("assembly.back") : t("assembly.leaves") }}</button>
+            <button type="button" @click="guestLeft(g.attendee_id, false, true)">{{ t("common.remove") }}</button>
           </template>
         </li>
       </ul>
@@ -165,20 +165,8 @@ const guestLeft = (id: number, left: boolean, remove = false) =>
 .big {
   font-size: 1.6rem;
 }
-.ok {
-  color: var(--ok);
-}
-.warn {
-  color: var(--warn);
-}
 .search {
   align-items: end;
-}
-.people,
-.plain {
-  list-style: none;
-  margin: 0;
-  padding: 0;
 }
 .people {
   margin-top: 8px;
@@ -192,11 +180,11 @@ const guestLeft = (id: number, left: boolean, remove = false) =>
   border-bottom: 1px solid var(--line);
   padding: 8px 6px;
 }
-.people li.present,
-.people li.guardian {
+.people li.is-present,
+.people li.is-guardian {
   background: color-mix(in srgb, var(--ok) 8%, transparent);
 }
-.people li.proxy {
+.people li.is-proxy {
   background: var(--accent-soft);
 }
 .who {
@@ -216,14 +204,8 @@ const guestLeft = (id: number, left: boolean, remove = false) =>
 .acts button {
   min-height: 40px;
 }
-.inline-box {
+.full {
   flex-basis: 100%;
-}
-.small {
-  font-size: 0.85rem;
-}
-.quiet {
-  background: none;
 }
 .guest {
   align-items: end;

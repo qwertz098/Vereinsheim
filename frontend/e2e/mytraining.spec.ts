@@ -50,7 +50,7 @@ test("a parent, a coach and the board share trainings, results and the Sports Ba
   await expect(coachPage.getByText("will not come", { exact: true })).toBeVisible();
   await expectNoOverflow(coachPage, "the coach's list with an absence");
   await coachPage.getByRole("navigation", { name: "Parts" }).getByRole("button", { name: "Training", exact: true }).click();
-  await coachPage.locator("button.session").filter({ hasText: "one part" }).click();
+  await coachPage.locator("button.row.open").filter({ hasText: "one part" }).click();
   await coachPage.getByLabel("Participants may see this plan in the members' area").check();
   await expect(coachPage.getByLabel("Participants may see this plan in the members' area")).toBeChecked();
   await coachPage.getByRole("button", { name: "Sports Badge" }).click();

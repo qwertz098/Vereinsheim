@@ -6,16 +6,17 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { api, download } from "../../api";
+import BackLink from "../../components/BackLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { look } from "../../theme";
+import ListRow from "../../components/ListRow.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import type { MemberHit } from "../../types";
 import { hm } from "./hours";
 import ShiftConfirm from "./ShiftConfirm.vue";
-import WbIcon from "../../components/WbIcon.vue";
 import SlotForm from "./SlotForm.vue";
 import type { Slot, Task } from "./types";
 
@@ -120,8 +121,8 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
   <div class="stack">
     <ErrorNote :error="error" />
     <template v-if="!task && !creating">
-      <p class="muted small">{{ t("workhours.tasks.intro") }}</p>
-      <div class="bar">
+      <p class="muted">{{ t("workhours.tasks.intro") }}</p>
+      <div class="toolbar">
         <label class="field narrow">
           <span>{{ t("workhours.tasks.show") }}</span>
           <select v-model="year">
@@ -131,25 +132,26 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
         </label>
         <button type="button" class="primary" @click="startNew">{{ t("workhours.tasks.new") }}</button>
       </div>
-      <ul class="tasks">
-        <li v-for="x in tasks" :key="x.id">
-          <button type="button" class="task-row" @click="show(x.id)">
-            <strong class="wrap">{{ x.name }}</strong>
-            <span class="muted">{{ days(x) }}<template v-if="x.place"> · {{ x.place }}</template></span>
-            <span>
-              {{ t("workhours.tasks.places", [x.signed, x.needed]) }}
-              <span v-if="x.waiting" class="pill warn">{{ t("workhours.tasks.waiting", [x.waiting]) }}</span>
-              <span v-if="!x.open && !look.local" class="pill">{{ t("workhours.tasks.closed") }}</span>
-            </span>
-            <WbIcon name="chevRight" class="go" />
-          </button>
-        </li>
-        <li v-if="!tasks.length" class="muted">{{ t("workhours.tasks.none") }}</li>
-      </ul>
+      <p v-if="!tasks.length" class="muted">{{ t("workhours.tasks.none") }}</p>
+      <div v-else class="card">
+        <ul class="list">
+          <li v-for="x in tasks" :key="x.id">
+            <ListRow @click="show(x.id)">
+              <strong class="wrap">{{ x.name }}</strong>
+              <span class="muted">{{ days(x) }}<template v-if="x.place"> · {{ x.place }}</template></span>
+              <span>
+                {{ t("workhours.tasks.places", [x.signed, x.needed]) }}
+                <span v-if="x.waiting" class="state warn">{{ t("workhours.tasks.waiting", [x.waiting]) }}</span>
+                <span v-if="!x.open && !look.local" class="state">{{ t("workhours.tasks.closed") }}</span>
+              </span>
+            </ListRow>
+          </li>
+        </ul>
+      </div>
     </template>
 
     <template v-else>
-      <div><button type="button" @click="show(null)">‹ {{ t("workhours.tasks.all") }}</button></div>
+      <BackLink @back="show(null)">{{ t("workhours.tasks.all") }}</BackLink>
       <form class="card stack" @submit.prevent="saveTask">
         <h2 class="wrap">{{ task ? task.name : t("workhours.tasks.new") }}</h2>
         <div class="fields">
@@ -180,9 +182,9 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
         <section v-for="s in task.slots" :key="s.id" :class="editing === s.id ? '' : 'card stack'">
           <SlotForm v-if="editing === s.id" :task="task" :slot-to-change="s" @saved="slotSaved" @cancel="editing = null" />
           <template v-else>
-            <div class="slot-head">
+            <div class="head">
               <h3 class="wrap">{{ formatDay(s.day, locale) }}, {{ s.start_time }}–{{ s.end_time }}<template v-if="s.label"> · {{ s.label }}</template></h3>
-              <span :class="['pill', s.signed > s.needed ? 'warn' : s.signed === s.needed ? 'ok' : '']">
+              <span :class="['state', s.signed > s.needed ? 'warn' : s.signed === s.needed ? 'ok' : '']">
                 {{ s.signed > s.needed ? t("workhours.slots.over", [s.signed, s.needed]) : t("workhours.tasks.places", [s.signed, s.needed]) }}
               </span>
             </div>
@@ -190,8 +192,8 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
             <ul class="people">
               <li v-for="p in s.signups" :key="p.id">
                 <span class="wrap">{{ p.name }}</span>
-                <span v-if="p.state === 'waiting'" class="pill warn">{{ t("workhours.slots.waitingOne") }}</span>
-                <span v-if="p.outcome" class="pill">{{ t(`workhours.confirm.${p.outcome}`) }}</span>
+                <span v-if="p.state === 'waiting'" class="state warn">{{ t("workhours.slots.waitingOne") }}</span>
+                <span v-if="p.outcome" class="state">{{ t(`workhours.confirm.${p.outcome}`) }}</span>
                 <span v-if="p.via === 'link'" class="muted small">{{ t("workhours.slots.viaLink") }}</span>
                 <button v-if="!p.outcome" type="button" :aria-label="t('workhours.slots.remove', [p.name])" @click="removePerson(p.id)">{{ t("common.remove") }}</button>
               </li>
@@ -221,44 +223,9 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
 </template>
 
 <style scoped>
-.task-row {
-  position: relative;
-  padding-right: 40px;
-}
-.go {
-  position: absolute;
-  right: 12px;
-  top: calc(50% - 9px);
-}
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-  margin-bottom: 12px;
-}
-.small {
-  font-size: 0.88rem;
-}
-.tasks,
 .people {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
   gap: 8px;
-}
-.task-row {
-  width: 100%;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  display: grid;
-  gap: 4px;
-  justify-content: stretch;
-  justify-items: start;
-  text-align: left;
-  white-space: normal;
-  padding: 12px;
 }
 .people li {
   display: flex;
@@ -266,28 +233,8 @@ const days = (x: { day: string; end_day: string | null }) => formatDay(x.day, lo
   gap: 8px;
   align-items: center;
 }
-.slot-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: space-between;
-  align-items: baseline;
-}
-.slot-head h3 {
-  margin: 0;
-}
 .add-row {
   display: grid;
   gap: 8px;
-}
-.wrap {
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.pill.warn {
-  background: rgba(214, 140, 0, 0.18);
-}
-.pill.ok {
-  background: rgba(30, 150, 80, 0.16);
 }
 </style>

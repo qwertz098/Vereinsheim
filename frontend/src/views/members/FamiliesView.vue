@@ -70,7 +70,7 @@ onMounted(() => run(load));
 </script>
 
 <template>
-  <div class="head">
+  <div class="title-row">
     <h1>{{ t("nav.families") }}</h1>
     <button v-if="can('members')" type="button" class="primary" @click="open(blank())">{{ t("families.new") }}</button>
   </div>
@@ -131,14 +131,6 @@ onMounted(() => run(load));
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.head h1 {
-  margin: 0;
-}
 .member-line {
   display: flex;
   gap: 12px;

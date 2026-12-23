@@ -49,7 +49,7 @@ async function saved(): Promise<void> {
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <div class="bar">
+    <div class="toolbar">
       <label class="field narrow">
         <span>{{ t("honours.year") }}</span>
         <select v-model="year">
@@ -58,9 +58,9 @@ async function saved(): Promise<void> {
         </select>
       </label>
       <div class="actions">
-        <button type="button" class="primary" @click="(changing = null), (adding = true)">{{ t("honours.given.add") }}</button>
         <button type="button" :disabled="busy" @click="assembly('pdf')">{{ t("honours.given.assembly") }}</button>
         <button type="button" :disabled="busy" @click="assembly('xlsx')">Excel</button>
+        <button type="button" class="primary" @click="(changing = null), (adding = true)">{{ t("honours.given.add") }}</button>
       </div>
     </div>
     <HonourForm v-if="adding || changing" :types="types" :prefill="null" :honour="changing" @saved="saved" @cancel="(adding = false), (changing = null)" />
@@ -99,18 +99,6 @@ async function saved(): Promise<void> {
 </template>
 
 <style scoped>
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-}
-.wrap {
-  overflow-wrap: anywhere;
-}
-.small {
-  font-size: 0.88rem;
-}
 @media (min-width: 900px) {
   td > .row-actions:not(:has(.confirm-box)) {
     flex-wrap: nowrap;

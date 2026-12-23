@@ -122,13 +122,6 @@ const saveSwim = () => swim.value && act(() => props.api.saveSwim({ ...swim.valu
 </template>
 
 <style scoped>
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
 .what {
   flex: 1 1 220px;
   min-width: 0;

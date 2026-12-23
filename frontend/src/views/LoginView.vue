@@ -115,12 +115,6 @@ async function submit(): Promise<void> {
   margin: 10vh auto;
   padding: 0 16px;
 }
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
 .head h1 {
   flex: 1 1 auto;
   max-width: calc(100% - 48px);

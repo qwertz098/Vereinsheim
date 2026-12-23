@@ -187,7 +187,7 @@ const stateOf = (x: Device) => (x.blocked ? "blocked" : x.account_disabled ? "ac
               </select>
             </td>
             <td :data-label="t('settings.vpn.device')" class="name">{{ x.name }}</td>
-            <td :data-label="t('settings.vpn.lastSeen')" class="num">{{ x.last_seen_at ? d(new Date(x.last_seen_at), "datetime") : t("settings.vpn.never") }}</td>
+            <td :data-label="t('settings.vpn.lastSeen')" class="nowrap">{{ x.last_seen_at ? d(new Date(x.last_seen_at), "datetime") : t("settings.vpn.never") }}</td>
             <td :data-label="t('settings.vpn.state')">{{ t(`settings.vpn.${stateOf(x)}`) }}</td>
             <td>
               <div class="row-actions">
@@ -207,10 +207,6 @@ const stateOf = (x: Device) => (x.blocked ? "blocked" : x.account_disabled ? "ac
 <style scoped>
 .invite {
   align-items: flex-end;
-}
-.grow {
-  flex: 1;
-  min-width: 200px;
 }
 .code {
   display: flex;

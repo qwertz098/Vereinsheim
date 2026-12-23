@@ -134,7 +134,7 @@ onMounted(() => {
     <p v-if="change && !guide.leads.length" class="muted">{{ t("guides.groups.allGiven") }}</p>
     <p v-if="!choices.length && !change && structure" class="muted">{{ t("guides.groups.none") }}</p>
     <template v-if="choices.length">
-      <fieldset>
+      <fieldset class="plain">
         <legend>{{ t(change ? "guides.groups.which" : "guides.groups.leads") }}</legend>
         <div v-for="c in choices" :key="c.group_id" class="choice">
           <label class="check">
@@ -176,17 +176,6 @@ onMounted(() => {
 <style scoped>
 .choice select {
   width: auto;
-}
-fieldset {
-  border: 0;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-}
-legend {
-  padding: 0;
-  margin-bottom: 4px;
-  font-weight: 600;
 }
 /* long names of people and groups */
 .field > span,

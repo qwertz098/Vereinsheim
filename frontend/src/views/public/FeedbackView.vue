@@ -84,7 +84,7 @@ async function send(): Promise<void> {
       <p class="muted">{{ who }} {{ t("feedbackPage.anonymous") }}</p>
       <p v-if="page?.rating" class="note">{{ t("feedbackPage.answered") }}</p>
       <ErrorNote :error="error" />
-      <fieldset class="stars">
+      <fieldset class="plain stars">
         <legend>{{ t("feedbackPage.question") }}</legend>
         <label v-for="n in 5" :key="n" :class="{ on: rating === n }">
           <input v-model="rating" type="radio" name="rating" :value="n" required />
@@ -112,12 +112,6 @@ h1 {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.stars legend {
-  margin-bottom: 8px;
 }
 .stars label {
   display: flex;
@@ -132,7 +126,7 @@ h1 {
 }
 .stars label.on {
   border-color: var(--accent);
-  background: var(--accent-soft, rgba(31, 111, 209, 0.12));
+  background: var(--accent-soft);
 }
 .stars label:focus-within {
   outline: 2px solid var(--accent);

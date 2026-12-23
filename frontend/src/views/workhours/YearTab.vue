@@ -82,7 +82,7 @@ const exportFile = (format: string) => run(() => download("/workhours/export", {
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <div class="bar">
+    <div class="toolbar">
       <label class="field narrow">
         <span>{{ t("workhours.yearLabel") }}</span>
         <select v-model.number="year">
@@ -111,10 +111,10 @@ const exportFile = (format: string) => run(() => download("/workhours/export", {
           <thead>
             <tr>
               <th>{{ t("workhours.year.account") }}</th>
-              <th>{{ t("workhours.year.owed") }}</th>
-              <th>{{ t("workhours.year.done") }}</th>
-              <th>{{ t("workhours.year.missing") }}</th>
-              <th>{{ t("workhours.year.amount") }}</th>
+              <th class="num">{{ t("workhours.year.owed") }}</th>
+              <th class="num">{{ t("workhours.year.done") }}</th>
+              <th class="num">{{ t("workhours.year.missing") }}</th>
+              <th class="num">{{ t("workhours.year.amount") }}</th>
               <th />
             </tr>
           </thead>
@@ -176,7 +176,7 @@ const exportFile = (format: string) => run(() => download("/workhours/export", {
 
       <section class="card stack">
         <h2>{{ t("workhours.exemptions.title") }}</h2>
-        <p class="muted small">{{ t("workhours.exemptions.intro") }}</p>
+        <p class="muted">{{ t("workhours.exemptions.intro") }}</p>
         <ul class="people">
           <li v-for="e in exemptions" :key="e.member_id">
             <span class="wrap">{{ e.name }}</span>
@@ -201,22 +201,12 @@ const exportFile = (format: string) => run(() => download("/workhours/export", {
 </template>
 
 <style scoped>
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-  justify-content: space-between;
-}
 .sums {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
 }
 .people {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
   gap: 6px;
 }
@@ -225,15 +215,5 @@ const exportFile = (format: string) => run(() => download("/workhours/export", {
   flex-wrap: wrap;
   gap: 4px 12px;
   align-items: center;
-}
-.num {
-  font-variant-numeric: tabular-nums;
-}
-.wrap {
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.small {
-  font-size: 0.88rem;
 }
 </style>

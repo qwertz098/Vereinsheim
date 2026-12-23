@@ -142,12 +142,6 @@ const line = (c: ChangeRec) => `${t(`mail.action.${c.action}`)} · ${t(`mail.are
 .facts dd {
   margin: 0;
 }
-.bad {
-  color: var(--danger);
-}
-.small {
-  font-size: 0.85rem;
-}
 code {
   word-break: break-all;
 }

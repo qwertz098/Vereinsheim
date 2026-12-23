@@ -68,7 +68,7 @@ onMounted(async () => {
   <div class="stack">
     <ErrorNote :error="error" />
     <p v-if="!facilities.length" class="muted">{{ t("facilities.none") }}</p>
-    <div class="bar">
+    <div class="toolbar">
       <label class="field">
         <span>{{ t("facilities.facility") }}</span>
         <select v-model="facilityId">
@@ -76,11 +76,11 @@ onMounted(async () => {
           <option v-for="f in facilities" :key="f.id" :value="f.id">{{ f.full_name }}</option>
         </select>
       </label>
-      <div class="actions mode" role="group" :aria-label="t('facilities.view')">
-        <button type="button" :class="{ primary: mode === 'week' }" :aria-pressed="mode === 'week'" @click="mode = 'week'">{{ t("facilities.week") }}</button>
-        <button type="button" :class="{ primary: mode === 'month' }" :aria-pressed="mode === 'month'" @click="mode = 'month'">{{ t("facilities.month") }}</button>
+      <div class="segment" role="group" :aria-label="t('facilities.view')">
+        <button type="button" :class="{ on: mode === 'week' }" :aria-pressed="mode === 'week'" @click="mode = 'week'">{{ t("facilities.week") }}</button>
+        <button type="button" :class="{ on: mode === 'month' }" :aria-pressed="mode === 'month'" @click="mode = 'month'">{{ t("facilities.month") }}</button>
       </div>
-      <div class="actions">
+      <div class="stepper">
         <button type="button" :aria-label="t('facilities.earlier')" @click="step(-1)"><WbIcon name="chevLeft" /></button>
         <button type="button" @click="anchor = todayIso()">{{ t("facilities.today") }}</button>
         <button type="button" :aria-label="t('facilities.later')" @click="step(1)"><WbIcon name="chevRight" /></button>
@@ -97,17 +97,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: end;
-}
-.bar .field {
-  min-width: 200px;
-  flex: 1;
-  max-width: 420px;
-}
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -138,8 +127,5 @@ onMounted(async () => {
 .key.closure {
   background: var(--panel2);
   border-left-color: var(--muted);
-}
-.small {
-  font-size: 0.85rem;
 }
 </style>

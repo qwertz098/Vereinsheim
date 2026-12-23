@@ -155,8 +155,8 @@ const isActive = (a: Action) => {
   <div class="md-editor">
     <div class="md-head">
       <span class="md-label">{{ label }}</span>
-      <div class="md-modes" role="group" :aria-label="t('homepage.editor.mode')">
-        <button v-for="m in ['markdown', 'visual', 'preview'] as const" :key="m" type="button" :class="{ primary: mode === m }" :aria-pressed="mode === m" @click="choose(m)">
+      <div class="segment slim" role="group" :aria-label="t('homepage.editor.mode')">
+        <button v-for="m in ['markdown', 'visual', 'preview'] as const" :key="m" type="button" :class="{ on: mode === m }" :aria-pressed="mode === m" @click="choose(m)">
           {{ t(`homepage.editor.${m}`) }}
         </button>
       </div>
@@ -205,22 +205,6 @@ const isActive = (a: Action) => {
   flex: 1;
   font-size: 0.85rem;
   color: var(--muted);
-}
-.md-modes {
-  display: inline-flex;
-}
-.md-modes button {
-  min-height: 30px;
-  padding: 0 10px;
-  font-size: 0.85rem;
-  border-radius: 0;
-  margin-left: -1px;
-}
-.md-modes button:first-child {
-  border-radius: var(--radius) 0 0 var(--radius);
-}
-.md-modes button:last-child {
-  border-radius: 0 var(--radius) var(--radius) 0;
 }
 textarea {
   font-family: ui-monospace, "JetBrains Mono", monospace;

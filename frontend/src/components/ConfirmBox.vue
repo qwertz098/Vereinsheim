@@ -32,7 +32,7 @@ onUnmounted(() => {
   <div ref="box" class="note stack confirm-box" role="alertdialog" tabindex="-1" :aria-label="text" @keydown.esc.stop.prevent="emit('no')">
     <span class="text">{{ text }}</span>
     <slot />
-    <div class="actions wrap">
+    <div class="actions confirm-actions">
       <button type="button" :class="danger ? 'danger' : 'primary'" :disabled="busy" @click="emit('yes')">{{ yes }}</button>
       <button type="button" @click="emit('no')">{{ no ?? t("common.cancel") }}</button>
     </div>

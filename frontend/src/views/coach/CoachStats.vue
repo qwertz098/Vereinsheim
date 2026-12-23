@@ -61,7 +61,4 @@ onMounted(load);
 .year {
   max-width: 160px;
 }
-.scroll {
-  overflow-x: auto;
-}
 </style>

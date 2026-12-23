@@ -71,7 +71,7 @@ const remove = (c: Category) =>
 
     <section class="card stack">
       <h2>{{ t("pettycash.settings.categories") }}</h2>
-      <p class="muted small">{{ t("pettycash.settings.categoriesHint") }}</p>
+      <p class="muted">{{ t("pettycash.settings.categoriesHint") }}</p>
       <table class="list">
         <thead>
           <tr>
@@ -123,9 +123,6 @@ const remove = (c: Category) =>
 <style scoped>
 .days {
   max-width: 220px;
-}
-.small {
-  font-size: 0.88rem;
 }
 .last {
   min-width: 7.5em;

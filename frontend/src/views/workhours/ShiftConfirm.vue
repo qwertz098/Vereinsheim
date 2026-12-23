@@ -63,9 +63,6 @@ function pending(shift: ShiftToConfirm): boolean {
 
 <style scoped>
 .people {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
   gap: 8px;
 }
@@ -88,11 +85,5 @@ function pending(shift: ShiftToConfirm): boolean {
   background: var(--accent);
   color: var(--on-accent);
   border-color: var(--accent);
-}
-.wrap {
-  overflow-wrap: anywhere;
-}
-.small {
-  font-size: 0.88rem;
 }
 </style>

@@ -240,7 +240,4 @@ const save = () =>
   flex-direction: column;
   gap: 6px;
 }
-.warn {
-  color: var(--warn);
-}
 </style>

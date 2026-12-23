@@ -132,7 +132,7 @@ async function clearSignature(): Promise<void> {
       <label class="field"><span>{{ t("donations.settings.warnDays") }}</span><input v-model.number="form.warn_days" type="number" min="0" max="730" /></label>
     </div>
     <h2>{{ t("donations.settings.machine") }}</h2>
-    <p class="muted small">{{ t("donations.settings.machineHint") }}</p>
+    <p class="muted">{{ t("donations.settings.machineHint") }}</p>
     <label class="check"><input v-model="form.machine" type="checkbox" /> {{ t("donations.settings.machineOn") }}</label>
     <label class="field narrow"><span>{{ t("donations.settings.machineNotified") }}</span><input v-model="form.machine_notified_on" type="date" /></label>
     <p class="muted small">{{ current.has_facsimile ? t("donations.settings.signatureStored") : t("donations.settings.signatureNone") }}</p>
@@ -151,9 +151,3 @@ async function clearSignature(): Promise<void> {
   </form>
   <ErrorNote v-else :error="error" />
 </template>
-
-<style scoped>
-.small {
-  font-size: 0.88rem;
-}
-</style>

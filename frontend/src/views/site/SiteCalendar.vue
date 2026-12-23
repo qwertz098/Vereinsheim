@@ -81,9 +81,9 @@ watch([view, year, month, department], load, { immediate: true });
   <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
   <div v-if="page.html" class="prose" v-html="page.html" />
   <div class="toolbar">
-    <div class="switch" role="group" :aria-label="t('site.view')">
-      <button type="button" :class="{ primary: view === 'list' }" @click="view = 'list'">{{ t("site.list") }}</button>
-      <button type="button" :class="{ primary: view === 'month' }" @click="view = 'month'">{{ t("site.month") }}</button>
+    <div class="segment" role="group" :aria-label="t('site.view')">
+      <button type="button" :class="{ on: view === 'list' }" :aria-pressed="view === 'list'" @click="view = 'list'">{{ t("site.list") }}</button>
+      <button type="button" :class="{ on: view === 'month' }" :aria-pressed="view === 'month'" @click="view = 'month'">{{ t("site.month") }}</button>
     </div>
     <label v-if="departments.length" class="field">
       <span class="sr-only">{{ t("site.department") }}</span>
@@ -138,23 +138,6 @@ watch([view, year, month, department], load, { immediate: true });
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 12px;
-}
-.switch {
-  display: inline-flex;
-}
-.switch button:first-child {
-  border-radius: var(--radius) 0 0 var(--radius);
-}
-.switch button:last-child {
-  border-radius: 0 var(--radius) var(--radius) 0;
-  margin-left: -1px;
-}
 .subscribe-row {
   display: flex;
   flex-wrap: wrap;

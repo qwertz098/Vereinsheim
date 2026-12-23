@@ -61,17 +61,9 @@ function togglePage(id: number, on: boolean): void {
   gap: 4px;
 }
 .pages {
-  min-width: 0; /* a fieldset is as wide as its content otherwise (phones) */
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 8px 12px;
-}
-legend {
-  font-size: 0.85rem;
-  color: var(--muted);
 }
 .hint {
   flex-basis: 100%;

@@ -57,7 +57,7 @@ test("a form opened from a long list comes into sight, one that is always there 
     await admin.waitForLoadState("networkidle");
     expect(await admin.evaluate(() => window.scrollY), "opening the page does not scroll").toBe(0);
     await row.getByRole("button", { name: "Edit" }).click();
-    await expect(admin.getByRole("heading", { name: "Change the category" })).toBeInViewport();
+    await expect(admin.getByRole("heading", { name: "Edit the category" })).toBeInViewport();
   } finally {
     await Promise.all(made.map((c) => api("DELETE", `/fees/categories/${c.id}`)));
   }

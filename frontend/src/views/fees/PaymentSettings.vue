@@ -110,16 +110,8 @@ const save = () =>
 
 <style scoped>
 .faults {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   gap: 4px 12px;
-}
-.small {
-  font-size: 0.9rem;
-}
-.warn {
-  color: var(--warn);
 }
 </style>

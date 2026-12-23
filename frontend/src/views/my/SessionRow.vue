@@ -25,7 +25,7 @@ const when = computed(() => `${dayParts(props.session.day, locale.value).full}, 
       <p v-else-if="session.status"><span class="state" :class="session.status === 'present' ? 'paid' : 'open'">{{ t(`my.training.status.${session.status}`) }}</span></p>
       <p v-else-if="session.absent"><span class="state open">{{ t("my.training.told") }}</span></p>
     </div>
-    <div class="actions">
+    <div class="row-actions">
       <button v-if="session.may_tell" type="button" :disabled="busy" :aria-describedby="id" @click="emit('tell', !session.absent)">{{ session.absent ? t("my.training.comes") : t("my.training.cannot") }}</button>
       <button v-if="session.plan_id" type="button" :aria-describedby="id" :aria-expanded="plan" @click="plan = !plan">{{ plan ? t("my.training.planHide") : t("my.training.plan") }}</button>
     </div>
@@ -48,9 +48,6 @@ const when = computed(() => `${dayParts(props.session.day, locale.value).full}, 
 }
 .text > * {
   margin: 0 0 2px;
-}
-.actions {
-  margin: 0;
 }
 .plan {
   flex-basis: 100%;

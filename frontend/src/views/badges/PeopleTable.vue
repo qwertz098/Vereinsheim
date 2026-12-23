@@ -36,21 +36,3 @@ const { t } = useI18n();
     </table>
   </div>
 </template>
-
-<style scoped>
-.scroll {
-  overflow-x: auto;
-}
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
-  white-space: normal;
-  text-align: left;
-  /* whole words stay whole: the table scrolls sideways, so a name need not shrink to single letters */
-  overflow-wrap: break-word;
-}
-</style>

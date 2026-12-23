@@ -7,6 +7,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { useI18n } from "vue-i18n";
 
 import { api, ApiError } from "../../api";
+import ListRow from "../../components/ListRow.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { flushWith, loadQueue, merge, refusedFor, storeQueue, type QueuedSave } from "../../coachQueue";
@@ -197,7 +198,7 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
         <div v-if="open.editable" class="actions"><button type="button" @click="allPresent">{{ t("coachApp.allPresent") }}</button></div>
         <ul class="people">
           <li v-for="p in open.people" :key="p.member_id ?? p.name">
-            <span class="who">{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small> <span v-if="p.resting" class="pill">{{ t("coachApp.resting") }}</span> <span v-if="p.told" class="state open">{{ t("coachApp.told") }}</span>
+            <span class="who">{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small> <span v-if="p.resting" class="state">{{ t("coachApp.resting") }}</span> <span v-if="p.told" class="state open">{{ t("coachApp.told") }}</span>
               <button v-if="p.member_id !== null && open.consents_missing?.includes(p.member_id)" type="button" class="missing" :aria-expanded="asking === p.member_id" :aria-label="`${t('coachApp.consent.missing')}: ${p.name}`" @click="asking = asking === p.member_id ? null : p.member_id">{{ t("coachApp.consent.missing") }}</button>
             </span>
             <span v-if="p.member_id !== null" class="marks" role="group" :aria-label="p.name">
@@ -253,17 +254,19 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
       <p v-if="!sessions.length" class="muted">{{ t("coachApp.noSessions") }}</p>
       <template v-for="part in [recent, coming]" :key="part === recent ? 'recent' : 'coming'">
         <h2 v-if="part.length" class="part">{{ part === recent ? t("coachApp.recent") : t("coachApp.coming") }}</h2>
-        <button v-for="s in part" :key="s.key" type="button" class="session" :class="{ cancelled: s.cancelled }" @click="choose(s)">
-          <strong>{{ s.group_name }}</strong>
-          <span>{{ when(s) }}</span>
-          <span class="muted">
-            <template v-if="s.cancelled">{{ s.break_label || t("coachApp.cancelled") }}</template>
-            <template v-else-if="s.added_by_coach && !s.recorded">{{ t("coachApp.addedByCoach") }}</template>
-            <template v-else-if="s.recorded">{{ t("coachApp.presentCount", [s.present, s.recorded]) }}</template>
-            <template v-else-if="s.editable">{{ t("coachApp.open") }}</template>
-            <template v-if="s.told && !s.cancelled"> {{ t("coachApp.toldCount", s.told) }}</template>
-          </span>
-        </button>
+        <div v-if="part.length" class="card">
+          <ListRow v-for="s in part" :key="s.key" :class="{ cancelled: s.cancelled }" @click="choose(s)">
+            <strong>{{ s.group_name }}</strong>
+            <span>{{ when(s) }}</span>
+            <span class="muted">
+              <template v-if="s.cancelled">{{ s.break_label || t("coachApp.cancelled") }}</template>
+              <template v-else-if="s.added_by_coach && !s.recorded">{{ t("coachApp.addedByCoach") }}</template>
+              <template v-else-if="s.recorded">{{ t("coachApp.presentCount", [s.present, s.recorded]) }}</template>
+              <template v-else-if="s.editable">{{ t("coachApp.open") }}</template>
+              <template v-if="s.told && !s.cancelled"> {{ t("coachApp.toldCount", s.told) }}</template>
+            </span>
+          </ListRow>
+        </div>
       </template>
       <div v-if="start.own_sessions" class="actions"><button type="button" @click="newSession">{{ t("coachApp.addTitle") }}</button></div>
     </section>
@@ -272,34 +275,15 @@ onBeforeUnmount(() => window.removeEventListener("online", online));
 
 <style scoped>
 h2,
-p,
-.session {
+p {
   overflow-wrap: anywhere;
-}
-.session > * {
-  min-width: 0;
 }
 .part {
   font-size: 1rem;
   margin: 8px 0 0;
 }
-.session {
-  display: grid;
-  justify-content: start; /* the general button centres its content */
-  justify-items: start;
-  gap: 2px;
-  width: 100%;
-  text-align: left;
-  white-space: normal;
-  padding: 10px 12px;
-}
-.session.cancelled strong {
+.cancelled strong {
   text-decoration: line-through;
-}
-.people {
-  list-style: none;
-  margin: 0;
-  padding: 0;
 }
 .people li {
   display: flex;
@@ -327,24 +311,5 @@ p,
 .marks {
   display: flex;
   gap: 4px;
-}
-.mark {
-  min-width: 44px;
-  padding: 6px 8px;
-}
-.mark.on.present {
-  background: #1b7f3b;
-  border-color: #1b7f3b;
-  color: #fff;
-}
-.mark.on.excused {
-  background: #a86b00;
-  border-color: #a86b00;
-  color: #fff;
-}
-.mark.on.absent {
-  background: #b3261e;
-  border-color: #b3261e;
-  color: #fff;
 }
 </style>

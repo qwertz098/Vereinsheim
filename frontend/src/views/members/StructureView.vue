@@ -109,22 +109,24 @@ onMounted(() => run(load));
 
   <template v-if="structure">
     <section v-for="dep in structure.items" :key="dep.id" class="card stack">
-      <div class="title">
+      <div class="head">
         <h2>{{ dep.name }}</h2>
         <RouterLink class="muted" :to="{ name: 'members', query: { department_id: dep.id } }">{{ t("structure.memberCount", [dep.members]) }}</RouterLink>
-        <span class="spacer" />
-        <button v-if="can('members')" type="button" @click="startEdit('department', dep)">{{ t("common.edit") }}</button>
-        <DeleteButton v-if="can('members')" :label="t('common.delete')" :question="t('structure.confirmDeleteDepartment', [dep.name])" :busy="busy" @confirm="remove('departments', dep.id)" />
+        <div class="row-actions">
+          <button v-if="can('members')" type="button" @click="startEdit('department', dep)">{{ t("common.edit") }}</button>
+          <DeleteButton v-if="can('members')" :label="t('common.delete')" :question="t('structure.confirmDeleteDepartment', [dep.name])" :busy="busy" @confirm="remove('departments', dep.id)" />
+        </div>
       </div>
       <p v-if="dep.description" class="muted">{{ dep.description }}</p>
       <ContactPersons :contacts="dep.contacts" @change="(body) => setContacts(`/departments/${dep.id}`, body)" />
       <div v-for="g in dep.groups" :key="g.id" class="group">
-        <div class="title">
+        <div class="head">
           <strong>{{ g.name }}</strong>
           <RouterLink class="muted" :to="{ name: 'members', query: { group_id: g.id } }">{{ t("structure.groupCount", [g.members, g.coaches]) }}</RouterLink>
-          <span class="spacer" />
-          <button v-if="can('members')" type="button" @click="startEdit('group', g)">{{ t("common.edit") }}</button>
-          <DeleteButton v-if="can('members')" :label="t('common.delete')" :question="t('structure.confirmDeleteGroup', [g.name])" :busy="busy" @confirm="remove('groups', g.id)" />
+          <div class="row-actions">
+            <button v-if="can('members')" type="button" @click="startEdit('group', g)">{{ t("common.edit") }}</button>
+            <DeleteButton v-if="can('members')" :label="t('common.delete')" :question="t('structure.confirmDeleteGroup', [g.name])" :busy="busy" @confirm="remove('groups', g.id)" />
+          </div>
         </div>
         <ContactPersons :contacts="g.contacts" @change="(body) => setContacts(`/groups/${g.id}`, body)" />
       </div>
@@ -137,12 +139,13 @@ onMounted(() => run(load));
     <section class="card stack">
       <h2>{{ structure.items.length ? t("structure.groupsWithout") : t("structure.groups") }}</h2>
       <div v-for="g in structure.groups_without_department" :key="g.id" class="group">
-        <div class="title">
+        <div class="head">
           <strong>{{ g.name }}</strong>
           <RouterLink class="muted" :to="{ name: 'members', query: { group_id: g.id } }">{{ t("structure.groupCount", [g.members, g.coaches]) }}</RouterLink>
-          <span class="spacer" />
-          <button v-if="can('members')" type="button" @click="startEdit('group', g)">{{ t("common.edit") }}</button>
-          <DeleteButton v-if="can('members')" :label="t('common.delete')" :question="t('structure.confirmDeleteGroup', [g.name])" :busy="busy" @confirm="remove('groups', g.id)" />
+          <div class="row-actions">
+            <button v-if="can('members')" type="button" @click="startEdit('group', g)">{{ t("common.edit") }}</button>
+            <DeleteButton v-if="can('members')" :label="t('common.delete')" :question="t('structure.confirmDeleteGroup', [g.name])" :busy="busy" @confirm="remove('groups', g.id)" />
+          </div>
         </div>
         <ContactPersons :contacts="g.contacts" @change="(body) => setContacts(`/groups/${g.id}`, body)" />
       </div>
@@ -160,24 +163,11 @@ onMounted(() => run(load));
 </template>
 
 <style scoped>
-.title {
-  overflow-wrap: anywhere;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.title h2 {
-  margin: 0;
-}
-.spacer {
-  flex: 1;
-}
 .group {
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
-.group .title {
+.group .head {
   margin-bottom: 8px;
 }
 .add {
@@ -186,11 +176,6 @@ onMounted(() => run(load));
 }
 .add input {
   max-width: 360px;
-}
-@media (max-width: 719px) {
-  .title > :is(h2, strong) {
-    flex: 1 1 100%;
-  }
 }
 section + section,
 form.card {

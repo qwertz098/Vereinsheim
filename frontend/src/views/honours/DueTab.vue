@@ -59,17 +59,17 @@ const certificate = (id: number) => run(() => download(`/honours/${id}/certifica
     <HonourForm v-if="prefill" :types="types" :prefill="prefill" @saved="saved" @cancel="prefill = null" />
     <section class="card stack">
       <h2>{{ t("honours.due.title", [year]) }}</h2>
-      <p class="muted small">{{ t("honours.due.intro") }}</p>
-      <ul class="rows">
-        <li v-for="d in due" :key="`${d.member_id}-${d.years}`">
-          <div class="text">
+      <p class="muted">{{ t("honours.due.intro") }}</p>
+      <ul class="list">
+        <li v-for="d in due" :key="`${d.member_id}-${d.years}`" class="row">
+          <div class="grow text">
             <strong class="wrap">{{ d.name }}</strong>
             <span class="muted small">{{ t("honours.due.years", [d.years, formatDay(d.day, locale)]) }} · {{ t("honours.due.since", [formatDay(d.joined_on, locale)]) }}</span>
             <span class="small">{{ d.may_publish ? t("honours.publishYes") : t("honours.publishNo") }}</span>
           </div>
-          <div class="act">
+          <div class="row-actions">
             <template v-if="d.honour_id">
-              <span class="pill">{{ d.honour_name }}</span>
+              <span class="state name">{{ d.honour_name }}</span>
               <button type="button" @click="certificate(d.honour_id)">{{ t("honours.certificate") }}</button>
             </template>
             <button v-else type="button" class="primary" :aria-label="t('honours.due.honourWho', [d.name])" @click="honour(d)">{{ t("honours.due.honour") }}</button>
@@ -80,17 +80,17 @@ const certificate = (id: number) => run(() => download(`/honours/${id}/certifica
     </section>
     <section v-if="can('honours.birthdays')" class="card stack">
       <h2>{{ t("honours.birthdays.title", [year]) }}</h2>
-      <p class="muted small">{{ t("honours.birthdays.intro") }}</p>
-      <ul class="rows">
-        <li v-for="b in birthdays" :key="b.member_id">
-          <div class="text">
+      <p class="muted">{{ t("honours.birthdays.intro") }}</p>
+      <ul class="list">
+        <li v-for="b in birthdays" :key="b.member_id" class="row">
+          <div class="grow text">
             <strong class="wrap">{{ b.name }}</strong>
             <span class="muted small">{{ t("honours.birthdays.age", [b.age, formatDay(b.day, locale)]) }}</span>
             <span class="small">{{ b.may_publish ? t("honours.publishYes") : t("honours.publishNo") }}</span>
           </div>
-          <div class="act">
+          <div class="row-actions">
             <template v-if="b.honour_id">
-              <span class="pill">{{ b.honour_name }}</span>
+              <span class="state">{{ b.honour_name }}</span>
               <button type="button" @click="certificate(b.honour_id)">{{ t("honours.certificate") }}</button>
             </template>
             <button v-else type="button" :aria-label="t('honours.due.honourWho', [b.name])" @click="honourBirthday(b)">{{ t("honours.due.honour") }}</button>
@@ -103,43 +103,15 @@ const certificate = (id: number) => run(() => download(`/honours/${id}/certifica
 </template>
 
 <style scoped>
-/* a kind's name may be long */
-.pill {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.rows {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 10px;
-}
-.rows li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: center;
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-}
 .text {
   display: grid;
   gap: 2px;
-  min-width: 0;
-  flex: 1 1 14em;
 }
-.act {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.wrap {
+/* the club names its honours itself, however long */
+.name {
+  max-width: 100%;
+  white-space: normal;
   overflow-wrap: anywhere;
-}
-.small {
-  font-size: 0.88rem;
+  border-radius: 10px;
 }
 </style>

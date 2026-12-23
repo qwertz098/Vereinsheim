@@ -1362,6 +1362,14 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | A form opened from a long list appeared out of sight; one that is always there scrolled when the page opened | `frontend/e2e/layout.spec.ts` "a form opened from a long list …" |
 | 17 copies of the tab bar, table cells turned into flex boxes, characters instead of icons, boxes without a frame | `frontend/src/layout.test.ts` |
 | An icon moves by at most half a device pixel | `frontend/src/layout.test.ts` "icons on whole pixels" |
+| Each page had its own marks, list lines, toolbars, colours and arrows for the way back (about 1,600 lines of copies) | `frontend/src/layout.test.ts` "one look (styles.css)" |
+| The class of a state coloured whole lines, a card was laid out like a heading, a delete button stood in the middle | `frontend/src/layout.test.ts` "one look (styles.css)", `frontend/e2e/faults.ts` |
+| A settings tab that is in no group was not shown; groups had no name for a screen reader | `frontend/src/components/SectionTabs.test.ts` |
+| Amber words on the page's grey were below 4.5:1 | `frontend/src/theme.test.ts` |
+| A long name of an honour made the page wider than a phone | `frontend/e2e/app.spec.ts` "anniversaries at phone size" |
+| Heads of number columns on the left over cells on the right, contents out of their card | `frontend/e2e/faults.ts`, asked on every page by `frontend/e2e/layout.spec.ts` |
+| Amounts in fields with a point in German | `frontend/src/money.test.ts` |
+| An old answer of the server stayed while the browser asked for a missing field | `frontend/src/components/ErrorNote.test.ts` |
 | Six buttons per office at once in the assemblies | browser "assemblies: a cancelled meeting's letters, holders corrected …" (they come with *Edit*) |
 | Lifecycle run (2026-12-22): through a coach link with a PIN, nothing could be saved in training, competitions, halls, shifts or the website ("database is locked") | `test_coach_pin::test_pin_check_after_the_command_has_read`, `test_coach_pin::test_a_coach_with_a_pin_saves_a_training_plan` |
 | A message could not be sent at all: confirming "Send" did nothing, because the check asked for a button that was not busy while the page was already marked busy | `frontend/e2e/confirm.spec.ts` "a message is sent after the question in the page" |

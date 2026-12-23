@@ -158,30 +158,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.head h2 {
-  flex: 1;
-  margin: 0;
-}
 h3 {
   margin: 8px 0 0;
-}
-.wrap {
-  overflow-wrap: anywhere;
-  hyphens: auto;
-}
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  white-space: normal;
-  text-align: left;
 }
 </style>

@@ -79,6 +79,12 @@
     "localForgot": "Forgotten the password?"
   },
   "settings": {
+    "groups": {
+      "club": "Club",
+      "data": "Data and modules",
+      "access": "Access",
+      "system": "System"
+    },
     "tabs": {
       "look": "Club look",
       "modules": "Modules",
@@ -125,7 +131,7 @@
       "enable": "Enable",
       "disable": "Disable",
       "confirmDelete": "Remove the administrator {0}? Their sign-ins and API tokens end at once.",
-      "add": "Add administrator",
+      "add": "New administrator",
       "editTitle": "Edit {0}",
       "newPassword": "New password (leave empty to keep it)",
       "newPasswordHint": "A new password ends this person's sign-ins on other devices."
@@ -516,7 +522,7 @@
   },
   "members": {
     "new": "New member",
-    "back": "To the list",
+    "back": "All members",
     "searchPlaceholder": "Name, number, place, e-mail …",
     "status": "Status",
     "statusCurrent": "Current members",
@@ -635,7 +641,7 @@
     "rejoinSaveFirst": "Save the changes first.",
     "earlier": "Earlier memberships",
     "waiveFull": "Waive in full",
-    "waiveChange": "Change waiver",
+    "waiveChange": "Edit waiver",
     "waiveSave": "Save waiver",
     "rejoinUndo": "Take back the joining again",
     "payCashByPayer": "In a family the payer's choice counts:",
@@ -746,7 +752,7 @@
     "description": "Description",
     "newGroup": "New group …",
     "newDepartment": "New department …",
-    "addDepartment": "Add department",
+    "addDepartment": "New department",
     "memberCount": "{0} members",
     "groupCount": "participants: {0}, coaches: {1}",
     "contact": "Contact person",
@@ -845,7 +851,7 @@
       "from": "From",
       "inForce": "in force",
       "add": "Add rate",
-      "edit": "Change rate",
+      "edit": "Edit rate",
       "amountWrong": "Please enter an amount such as 60 or 12,50.",
       "confirmDeleteRate": "Delete this rate?",
       "categories": "Categories (reduced fees)",
@@ -855,7 +861,7 @@
       "ageFrom": "From age",
       "ageTo": "To age",
       "addCategory": "Add a category",
-      "editCategory": "Change the category",
+      "editCategory": "Edit the category",
       "categoryExample": "e.g. Children",
       "confirmDeleteCategory": "Delete the category {0} with its rates? Its members then pay the standard rate.",
       "fromHint": "New rates start best with a period; a rate that starts within a period counts from the next one.",
@@ -1343,6 +1349,7 @@
     "mandateTitle": "SEPA direct debit mandate",
     "mandateAgree": "I give this SEPA direct debit mandate.",
     "message": "Message to the club (optional)",
+    "signFirst": "The signature is still missing.",
     "send": "Send sign-up",
     "sentTitle": "Thank you!",
     "invalidTitle": "This link does not work",
@@ -1384,7 +1391,7 @@
     "textsIntro": "Texts people agree to or acknowledge: privacy information, club rules, photos. A changed text is published as a new version; members then answer again. Old versions stay for the record.",
     "version": "version {0}",
     "newVersion": "New version",
-    "addText": "Add text",
+    "addText": "New text",
     "requiredHint": "Required (without it nobody can join)",
     "title": "Title",
     "body": "Text",
@@ -1515,6 +1522,7 @@
     "confirmSend": "Send this message now? {email}, {whatsapp}.",
     "previewTitle": "Recipients",
     "previewCounts": "{email}, {whatsapp}; {unreachable}.",
+    "previewFirst": "Show the recipients once before sending.",
     "previewStale": "Recipients, way or kind changed; show the recipients again before sending.",
     "byHandNote": "WhatsApp goes from your own phone: after sending you get a link per recipient that opens WhatsApp with the text.",
     "apiNote": "WhatsApp goes out over the club's own number.",
@@ -2012,7 +2020,7 @@
     },
     "addresses": {
       "intro": "Addresses of roles, not of people: mail to vorstand{'@'}… or u12{'@'}… goes to whoever holds the role today. When the contact person changes, the forwarding follows.",
-      "add": "Add address",
+      "add": "New address",
       "generate": "Add for all departments and groups",
       "kind": "Goes to",
       "who": "Whom",
@@ -2027,7 +2035,7 @@
     },
     "lists": {
       "intro": "A list reaches everyone of a group, department or the club, and the parents and other contacts who receive club messages. Only allowed senders may write to it.",
-      "add": "Add list",
+      "add": "New list",
       "kind": "For",
       "roles": "Who of the group",
       "includeContacts": "Also contacts who receive club messages (parents)",
@@ -2796,7 +2804,7 @@
       "voucher": "Voucher (PDF)"
     },
     "boxes": {
-      "add": "Add a cash box",
+      "add": "New cash box",
       "name": "Name",
       "nameHint": "e.g. Kiosk, Youth football, Summer party",
       "department": "Department",
@@ -3009,7 +3017,7 @@
       "hint": "Return fees and charges entered by hand. The payer's next fee run takes them along; or ask for them at once with a payment request.",
       "none": "None waiting.",
       "requestNow": "Ask for all at once",
-      "add": "Add a claim",
+      "add": "New claim",
       "payer": "Who pays",
       "what": "What for",
       "confirmDelete": "Delete this further claim?",
@@ -3251,7 +3259,7 @@
       "deleteConfirm": "Delete this rate?",
       "none": "No rates yet: add the club's first.",
       "add": "Add a rate",
-      "change": "Change the rate"
+      "change": "Edit the rate"
     },
     "people": {
       "allowances": "Yearly allowances",
@@ -3354,8 +3362,8 @@
     "none": "No competitions yet.",
     "startsCount": "{n} entry | {n} entries",
     "medalsShort": "{0}× 1st, {1}× 2nd, {2}× 3rd",
-    "back": "‹ All competitions",
-    "edit": "Change",
+    "back": "All competitions",
+    "edit": "Edit",
     "delete": "Delete competition",
     "deleteSure": "Delete “{0}” with all entries?",
     "name": "Name",
@@ -3371,7 +3379,7 @@
     "results": "Entries and results",
     "addEntry": "Enter a start",
     "noEntries": "Nobody entered yet.",
-    "editEntry": "Change the entry of {0}",
+    "editEntry": "Edit the entry of {0}",
     "deletedPerson": "(deleted person)",
     "pb": "PB",
     "pbTitle": "Personal best when it happened",
@@ -3409,7 +3417,7 @@
     "linkedTo": "Linked to “{0}” on {1}",
     "unlink": "Unlink",
     "resultsShown": "The results are shown on the date's page.",
-    "resultsNotShown": "The results are not shown on the website (tick it under “Change”).",
+    "resultsNotShown": "The results are not shown on the website (tick it under “Edit”).",
     "scope": "For",
     "wholeClub": "The whole club",
     "departments": "Departments",
@@ -3539,7 +3547,7 @@
       "not_required": "not needed",
       "talk": "to be clarified"
     },
-    "back": "‹ All people",
+    "back": "All people",
     "archived": "Archived: read only.",
     "records": "Qualifications",
     "noRecords": "No qualifications noted.",
@@ -3553,7 +3561,7 @@
     "noTypes": "Add kinds of qualifications first (tab Kinds).",
     "form": {
       "add": "New qualification",
-      "edit": "Change the qualification",
+      "edit": "Edit the qualification",
       "renew": "Renew"
     },
     "type": "Kind",
@@ -3604,6 +3612,7 @@
     "invitedOn": "Last letter: {0}",
     "typesIntro": "The kinds of qualifications the club keeps. The validity gives each new one its valid-until day; adjust the usual kinds to your federations' rules.",
     "addType": "New kind",
+    "defaultsThere": "All the usual kinds are already there.",
     "defaults": "Add the usual kinds",
     "typeName": "Name",
     "kind": "Group",
@@ -3703,7 +3712,7 @@
     "allowConflicts": "Save anyway (a shared use agreed on)",
     "noConflicts": "Nothing in the way.",
     "newBooking": "New booking",
-    "editBooking": "Change booking",
+    "editBooking": "Edit booking",
     "showPast": "Also past bookings",
     "kind": "Kind",
     "kinds": {
@@ -4246,7 +4255,7 @@
       "replaced": "successor elected",
       "removed": "removed from office"
     },
-    "changeOffice": "Change the office",
+    "changeOffice": "Edit the office",
     "addHolder": "Add a holder",
     "history": "History",
     "holder": "Holder",
@@ -4402,7 +4411,7 @@
       "overAllowed": "Even when full (else on the waiting list)",
       "remove": "Take {0} off the shift",
       "delete": "Delete the shift",
-      "change": "Change the shift",
+      "change": "Edit the shift",
       "deleteQuestion": "Delete this shift with everybody on it ({0})? Hours booked for it stay.",
       "lead": "A lead of its own (else the task's lead)"
     },
@@ -4434,7 +4443,7 @@
       "add": "Book hours",
       "book": "Book",
       "editOf": "Edit the hours of {0}",
-      "change": "Change hours",
+      "change": "Edit hours",
       "deleteQuestion": "Delete {0} h of {1}?"
     },
     "why": {
@@ -4578,7 +4587,7 @@
       "feeExempt": "Exempt from fees from now on",
       "feeExemptOther": "Whoever manages fees sets the exemption.",
       "save": "Save the honour",
-      "change": "Change the honour",
+      "change": "Edit the honour",
       "noTypes": "There is no kind of honour yet.",
       "createTypes": "Create kinds"
     },
@@ -4617,7 +4626,7 @@
       "exempt": "exempts from fees",
       "none": "No kinds of honours yet.",
       "add": "New kind",
-      "change": "Change",
+      "change": "Edit",
       "yearsHint": "With years, the list of anniversaries suggests it.",
       "feeExempt": "Offer the fee exemption (honorary members)",
       "active": "In use",
@@ -4748,8 +4757,8 @@
     "noPlan": "no plan yet",
     "parts": "no parts | one part | {n} parts",
     "reported": "reported, rating {0}",
-    "backToWeek": "‹ Back to the week",
-    "backToSessions": "‹ All sessions",
+    "backToWeek": "Back to the week",
+    "backToSessions": "All sessions",
     "deletePlan": "Delete plan",
     "confirmDeletePlan": "Delete this plan? It cannot be restored.",
     "confirmDeleteFeedback": "The coach's feedback goes with it.",
@@ -4795,7 +4804,7 @@
     "tag": "Tag",
     "showInactive": "Show exercises switched off",
     "inactive": "switched off",
-    "changeExercise": "Change “{0}”",
+    "changeExercise": "Edit “{0}”",
     "templatesIntro": "Templates are reused for any group; one can belong to a weekly time and is offered for its sessions. A plan made from a template is a copy.",
     "name": "Name",
     "slot": "Weekly time",
@@ -5003,6 +5012,8 @@
     "deleteNow": "Yes, delete",
     "fromBank": "from the bank statement",
     "small": "up to €300: simplified proof possible (the bank's confirmation and a slip from the club)",
+    "day": "Received",
+    "donor": "Donor",
     "note": "Note",
     "kind": "Kind",
     "amount": "Amount",
@@ -5105,6 +5116,7 @@
       "none": "No donors yet."
     },
     "receipts": {
+      "number": "Number",
       "none": "No receipts yet.",
       "kinds": {
         "money": "Money",

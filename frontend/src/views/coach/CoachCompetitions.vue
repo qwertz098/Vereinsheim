@@ -6,6 +6,8 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
+import ListRow from "../../components/ListRow.vue";
+import BackLink from "../../components/BackLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -99,7 +101,7 @@ async function back(): Promise<void> {
   <div class="stack">
     <ErrorNote :error="error" />
     <template v-if="detail">
-      <button type="button" class="link" @click="back">{{ t("competitions.back") }}</button>
+      <BackLink @back="back">{{ t("competitions.back") }}</BackLink>
       <h2>{{ detail.name }}</h2>
       <p class="muted">{{ [formatDay(detail.start_date, locale), detail.place, kindLabel(t, detail.kind), detail.group_name].filter(Boolean).join(" · ") }}</p>
       <p v-if="!detail.editable" class="note">{{ t("competitions.coachTooOld", [list?.days ?? 0]) }}</p>
@@ -108,19 +110,21 @@ async function back(): Promise<void> {
       <EntryEditor :detail="detail" :disciplines="detail.disciplines" :editable="detail.editable" :busy="busy" :save-entry="saveEntry" :delete-entry="deleteEntry" :save-team="saveTeam" :delete-team="deleteTeam" />
     </template>
     <template v-else>
-      <nav class="switch">
-        <button type="button" :class="{ active: view === 'list' }" @click="view = 'list'">{{ t("competitions.tabs.events") }}</button>
-        <button type="button" :class="{ active: view === 'stats' }" @click="view = 'stats'; loadStats()">{{ t("coachApp.tabs.stats") }}</button>
-      </nav>
+      <div class="segment" role="group" :aria-label="t('coachApp.sections')">
+        <button type="button" :class="{ on: view === 'list' }" :aria-pressed="view === 'list'" @click="view = 'list'">{{ t("competitions.tabs.events") }}</button>
+        <button type="button" :class="{ on: view === 'stats' }" :aria-pressed="view === 'stats'" @click="view = 'stats'; loadStats()">{{ t("coachApp.tabs.stats") }}</button>
+      </div>
       <template v-if="view === 'list' && list">
         <div v-if="list.may_add && !adding" class="actions"><button type="button" class="primary" @click="adding = true">{{ t("competitions.add") }}</button></div>
         <EventForm v-if="adding" :value="fresh()" :kinds="list.kinds" :levels="list.levels" :groups="groups" :busy="busy" @save="saveEvent" @cancel="adding = false" />
         <p v-if="!list.items.length" class="muted">{{ t("competitions.none") }}</p>
-        <button v-for="e in list.items" :key="e.id" type="button" class="event card" @click="open(e.id)">
-          <strong>{{ e.name }}</strong>
-          <span class="muted">{{ [formatDay(e.start_date, locale), e.place, e.group_name].filter(Boolean).join(" · ") }}</span>
-          <span class="muted small">{{ [t("competitions.startsCount", e.entries), e.medals.some((m) => m) ? t("competitions.medalsShort", e.medals) : ""].filter(Boolean).join(" · ") }}</span>
-        </button>
+        <div v-else class="card">
+          <ListRow v-for="e in list.items" :key="e.id" @click="open(e.id)">
+            <strong>{{ e.name }}</strong>
+            <span class="muted">{{ [formatDay(e.start_date, locale), e.place, e.group_name].filter(Boolean).join(" · ") }}</span>
+            <span class="muted small">{{ [t("competitions.startsCount", e.entries), e.medals.some((m) => m) ? t("competitions.medalsShort", e.medals) : ""].filter(Boolean).join(" · ") }}</span>
+          </ListRow>
+        </div>
       </template>
       <template v-if="view === 'stats' && stats">
         <label class="field season">
@@ -150,39 +154,8 @@ async function back(): Promise<void> {
 </template>
 
 <style scoped>
-.event {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  white-space: normal;
-  text-align: left;
-  gap: 2px;
-}
-.small {
-  font-size: 0.85rem;
-}
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
-}
-.switch {
-  display: flex;
-  gap: 6px;
-}
-.switch .active {
-  border-color: var(--accent);
-  font-weight: 600;
-}
 .season {
   max-width: 200px;
-}
-.scroll {
-  overflow-x: auto;
 }
 .plain td:first-child {
   overflow-wrap: anywhere;
@@ -190,8 +163,7 @@ async function back(): Promise<void> {
 }
 h2,
 h3,
-p,
-.event {
+p {
   overflow-wrap: anywhere;
 }
 </style>

@@ -5,46 +5,37 @@ import { computed } from "vue";
 import { light } from "./types";
 
 const props = defineProps<{ state: string; label: string }>();
+const CLASSES = { green: "ok", amber: "warn", red: "bad", grey: "" } as const;
 const colour = computed(() => light(props.state));
 </script>
 
 <template>
-  <span class="chip" :class="colour"><span class="dot" aria-hidden="true" />{{ label }}</span>
+  <span class="state light" :class="CLASSES[colour]"><span class="dot" aria-hidden="true" />{{ label }}</span>
 </template>
 
 <style scoped>
-.chip {
+.light {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  padding: 2px 10px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--panel2);
-  font-size: 0.85rem;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 .dot {
   flex: none;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--muted);
 }
-.green .dot {
+.ok .dot {
   background: var(--ok);
 }
-.amber .dot {
+.warn .dot {
   background: var(--warn);
 }
-.red .dot {
+.bad .dot {
   background: var(--danger);
-}
-.red {
-  border-color: var(--danger);
-}
-.amber {
-  border-color: var(--warn);
 }
 </style>

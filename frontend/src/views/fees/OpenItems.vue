@@ -204,7 +204,7 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
 <template>
   <div class="stack">
     <ErrorNote :error="error ?? search.error.value" />
-    <form class="card filters" @submit.prevent="search.now()">
+    <form class="toolbar" @submit.prevent="search.now()">
       <label class="field">
         <span>{{ t("payments.filter.state") }}</span>
         <select v-model="filter.state" @change="search.now()">
@@ -266,7 +266,7 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
             <td :data-label="t('payments.open')" class="num">{{ money(c.open_cents, locale) }}</td>
             <td :data-label="t('payments.stateCol')">
               <span class="state" :class="c.state">{{ t(`payments.state.${c.state}`) }}</span>
-              <span v-if="c.overdue" class="warn small overdue">{{ t("payments.overdue") }}</span>
+              <span v-if="c.overdue" class="warn small">{{ t("payments.overdue") }}</span>
               <span v-if="c.reminder_level" class="muted small"> · {{ t("payments.level", [c.reminder_level]) }}</span>
               <span v-if="c.reminder_due" class="muted small"> · {{ t("payments.reminderDue") }}</span>
             </td>
@@ -281,7 +281,7 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
 
     <section v-if="remindable.length" class="card stack">
       <h2>{{ t("payments.reminders") }}</h2>
-      <p class="muted small">{{ t("payments.remindHint") }}</p>
+      <p class="muted">{{ t("payments.remindHint") }}</p>
       <div class="actions bottom">
         <button type="button" @click="chooseDue">{{ t("payments.chooseDue") }}</button>
         <label class="field">
@@ -332,7 +332,7 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
 
     <section class="card stack">
       <h2>{{ t("payments.further.title") }}</h2>
-      <p class="muted small">{{ t("payments.further.hint") }}</p>
+      <p class="muted">{{ t("payments.further.hint") }}</p>
       <table v-if="further.length" class="list">
         <tbody>
           <tr v-for="f in further" :key="f.id">
@@ -343,7 +343,7 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
             <td>{{ furtherKind(f) }}</td>
             <td class="muted small">{{ formatDay(f.created_at.slice(0, 10), locale) }}</td>
             <td class="num">{{ money(f.amount_cents, locale) }}</td>
-            <td><DeleteButton :label="t('common.delete')" :question="t('payments.further.confirmDelete')" :busy="busy" @confirm="dropClaim(f.id)" /></td>
+            <td><div class="row-actions"><DeleteButton :label="t('common.delete')" :question="t('payments.further.confirmDelete')" :busy="busy" @confirm="dropClaim(f.id)" /></div></td>
           </tr>
         </tbody>
       </table>
@@ -375,26 +375,11 @@ const furtherKind = (f: Further) => (f.kind === "return_fee" ? t("payments.furth
 </template>
 
 <style scoped>
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: flex-end;
-}
-.filters > .field {
-  flex: 1 1 140px;
-}
 .totals {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 18px;
   margin-bottom: 0;
-}
-.warn {
-  color: var(--warn);
-}
-.small {
-  font-size: 0.9rem;
 }
 .bottom {
   align-items: flex-end;
@@ -408,13 +393,5 @@ select {
 }
 tr.chosen td {
   background: var(--accent-soft);
-}
-button.link {
-  border: 0;
-  background: none;
-  padding: 0 4px;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
 }
 </style>

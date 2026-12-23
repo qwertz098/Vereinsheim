@@ -149,7 +149,7 @@ const when = (b: Booking) => bookingDays(b, (d) => formatDay(d, locale.value), t
         <div v-for="b in requests" :key="b.id" class="row">
           <span class="grow">
             <strong>{{ b.title }}</strong> · {{ b.facility_name }} · {{ when(b) }} {{ b.start_time }}–{{ b.end_time }}
-            <span class="tag" :class="b.status">{{ t(`facilities.status.${b.status}`) }}</span>
+            <span class="state" :class="b.status">{{ t(`facilities.status.${b.status}`) }}</span>
             <small v-if="b.reason" class="muted"> · {{ b.reason }}</small>
           </span>
           <button v-if="b.status === 'requested'" type="button" @click="withdraw(b)">{{ t("facilities.withdraw") }}</button>
@@ -163,31 +163,8 @@ const when = (b: Booking) => bookingDays(b, (d) => formatDay(d, locale.value), t
 .range {
   align-self: center;
 }
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-.grow {
-  flex: 1;
-  min-width: 180px;
-  overflow-wrap: anywhere;
-}
 .conflicts {
   margin: 0;
   padding-left: 18px;
-}
-.tag {
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 0 4px;
-  font-size: 0.8rem;
-}
-.tag.declined {
-  color: var(--warn);
-  border-color: var(--warn);
 }
 </style>

@@ -128,15 +128,20 @@ onMounted(() =>
   <div class="stack">
     <ErrorNote :error="error" />
     <p v-if="!groups.length" class="muted">{{ t("attendance.noGroups") }}</p>
-    <div class="fields bar">
+    <div class="toolbar">
       <label class="field">
         <span>{{ t("attendance.group") }}</span>
         <select v-model.number="groupId"><option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option></select>
       </label>
-      <div class="month">
+      <div class="stepper">
         <button type="button" :aria-label="t('attendance.prevMonth')" @click="month = shiftMonth(month, -1)"><WbIcon name="chevLeft" /></button>
         <strong>{{ monthLabel() }}</strong>
         <button type="button" :aria-label="t('attendance.nextMonth')" @click="month = shiftMonth(month, 1)"><WbIcon name="chevRight" /></button>
+      </div>
+      <div v-if="table && groupId" class="actions">
+        <button type="button" @click="exportFile('xlsx')">{{ t("attendance.exportXlsx") }}</button>
+        <button type="button" @click="exportFile('csv')">{{ t("attendance.exportCsv") }}</button>
+        <button type="button" class="primary" @click="adding = { day: todayIso(), start_time: '17:00', end_time: '18:00', place: '' }; open = null">{{ t("coachApp.addTitle") }}</button>
       </div>
     </div>
 
@@ -152,7 +157,7 @@ onMounted(() =>
       <label class="field"><span>{{ t("coachApp.note") }}</span><input v-model="edit.note" maxlength="1000" /></label>
       <ul v-if="!open.session.cancelled" class="people">
         <li v-for="p in open.people" :key="p.member_id ?? p.name">
-          <span>{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small><small v-if="!p.in_group" class="muted"> · {{ t("attendance.notInGroup") }}</small> <span v-if="p.resting" class="pill">{{ t("coachApp.resting") }}</span> <span v-if="p.told" class="state open">{{ t("coachApp.told") }}</span></span>
+          <span>{{ p.name }} <small v-if="p.role !== 'participant'" class="muted">{{ t(`members.roles.${p.role}`) }}</small><small v-if="!p.in_group" class="muted"> · {{ t("attendance.notInGroup") }}</small> <span v-if="p.resting" class="state">{{ t("coachApp.resting") }}</span> <span v-if="p.told" class="state open">{{ t("coachApp.told") }}</span></span>
           <span v-if="p.member_id !== null" class="marks">
             <button
               v-for="st in STATUSES"
@@ -193,11 +198,6 @@ onMounted(() =>
     </form>
 
     <section v-if="table && groupId" class="card stack">
-      <div class="actions">
-        <button type="button" @click="adding = { day: todayIso(), start_time: '17:00', end_time: '18:00', place: '' }; open = null">{{ t("coachApp.addTitle") }}</button>
-        <button type="button" @click="exportFile('xlsx')">{{ t("attendance.exportXlsx") }}</button>
-        <button type="button" @click="exportFile('csv')">{{ t("attendance.exportCsv") }}</button>
-      </div>
       <p v-if="!all.length" class="muted">{{ t("attendance.noSessions") }}</p>
       <div v-else class="sessions">
         <button v-for="s in all" :key="s.key" type="button" :class="{ cancelled: s.cancelled }" @click="choose(s)">
@@ -233,14 +233,6 @@ onMounted(() =>
 </template>
 
 <style scoped>
-.bar {
-  align-items: end;
-}
-.month {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 .sessions {
   display: flex;
   flex-wrap: wrap;
@@ -250,23 +242,17 @@ onMounted(() =>
   text-decoration: line-through;
   color: var(--muted);
 }
-.scroll {
-  overflow-x: auto;
-}
 .grid .name {
   white-space: nowrap;
 }
 .cell.present {
-  color: #1b7f3b;
+  color: var(--ok);
 }
 .cell.absent {
-  color: #b3261e;
+  color: var(--danger);
 }
 .people {
   max-width: 560px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
 }
 .people li {
   display: flex;
@@ -279,26 +265,5 @@ onMounted(() =>
 .marks {
   display: flex;
   gap: 4px;
-}
-.mark {
-  min-width: 40px;
-}
-.mark.on.present {
-  background: #1b7f3b;
-  border-color: #1b7f3b;
-  color: #fff;
-}
-.mark.on.excused {
-  background: #a86b00;
-  border-color: #a86b00;
-  color: #fff;
-}
-.mark.on.absent {
-  background: #b3261e;
-  border-color: #b3261e;
-  color: #fff;
-}
-.small {
-  font-size: 0.85rem;
 }
 </style>

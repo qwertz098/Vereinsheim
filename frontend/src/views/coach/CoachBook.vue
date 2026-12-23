@@ -58,7 +58,7 @@ onMounted(load);
         <h2>{{ g.name }}</h2>
         <button v-if="g.people.some((p) => p.shared)" type="button" @click="vcard(g.id)">{{ t("coachApp.saveAll") }}</button>
       </div>
-      <ul class="book">
+      <ul class="plain">
         <li v-for="p in g.people" :key="p.member_id">
           <div class="who">
             <strong>{{ p.name }}</strong>
@@ -82,19 +82,7 @@ onMounted(load);
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.book {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.book li {
+.plain li {
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
@@ -107,9 +95,6 @@ onMounted(load);
 .contact {
   display: grid;
   gap: 2px;
-}
-.small {
-  font-size: 0.85rem;
 }
 .role {
   margin-left: 6px;

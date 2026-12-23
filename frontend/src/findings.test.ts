@@ -7,6 +7,7 @@ import de from "./locales/de.json";
 import en from "./locales/en.json";
 import { reachOf } from "./views/assembly/reach";
 import peopleTable from "./views/badges/PeopleTable.vue?raw";
+import styles from "./styles.css?raw";
 import feeRuns from "./views/fees/FeeRuns.vue?raw";
 import vpnSettings from "./views/settings/VpnSettings.vue?raw";
 import type { InvitePreview } from "./views/assembly/types";
@@ -50,8 +51,9 @@ it("says one month in the singular in a fee run's lines", () => {
 
 it("breaks a name in the badge table between words, not between letters", () => {
   // the table scrolls sideways on a phone: with "anywhere" the name column shrank to one letter per line
-  expect(peopleTable).toContain("overflow-wrap: break-word");
-  expect(peopleTable).not.toContain("overflow-wrap: anywhere");
+  expect(styles).toMatch(/\.scroll > table td:first-child :is\(a, button\) \{\s*overflow-wrap: break-word;/);
+  expect(peopleTable).toContain('<div class="scroll">');
+  expect(peopleTable).not.toContain("overflow-wrap");
 });
 
 it("ends the VPN's last step without a colon where no address of the administration follows", () => {

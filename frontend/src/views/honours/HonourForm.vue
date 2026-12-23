@@ -89,12 +89,3 @@ const save = () =>
     </div>
   </form>
 </template>
-
-<style scoped>
-.wrap {
-  overflow-wrap: anywhere;
-}
-.small {
-  font-size: 0.88rem;
-}
-</style>

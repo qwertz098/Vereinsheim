@@ -58,7 +58,7 @@ async function confirmReset(): Promise<void> {
         <p class="warranty">{{ t("demo.warranty") }}</p>
         <ErrorNote :error="error" />
       </div>
-      <div class="actions">
+      <div class="reset">
         <button v-if="!asking" type="button" @click="asking = true">{{ t("demo.reset") }}</button>
         <ConfirmBox v-else :text="t('demo.resetConfirm')" :yes="t('demo.resetYes')" danger :busy="busy" @yes="confirmReset" @no="asking = false" />
       </div>
@@ -68,9 +68,8 @@ async function confirmReset(): Promise<void> {
 
 <style scoped>
 .demo-banner {
-  background: #fff4d6;
-  color: #3d2c00;
-  border-bottom: 1px solid #e0a24a;
+  background: color-mix(in srgb, var(--warn) 14%, var(--panel));
+  border-bottom: 1px solid var(--warn);
   padding: 6px 16px;
   font-size: 0.85rem;
   line-height: 1.35;
@@ -120,18 +119,18 @@ async function confirmReset(): Promise<void> {
 .warranty {
   font-size: 0.78rem;
 }
-.actions {
+.reset {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
   max-width: 100%;
 }
-.actions span {
+.reset span {
   max-width: 340px;
 }
 .was-reset {
-  color: #1b5e20;
+  color: var(--ok);
 }
 /* wide screens: everything at once, no "More" */
 .wide-title {

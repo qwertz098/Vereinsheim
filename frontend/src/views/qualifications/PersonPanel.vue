@@ -6,6 +6,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { api, fetchFile, saveFile } from "../../api";
+import BackLink from "../../components/BackLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
@@ -138,7 +139,7 @@ function recordLabel(r: QualRecord): string {
 
 <template>
   <div class="stack">
-    <div v-if="!embedded"><button type="button" @click="emit('close')">{{ t("qualifications.back") }}</button></div>
+    <BackLink v-if="!embedded" @back="emit('close')">{{ t("qualifications.back") }}</BackLink>
     <ErrorNote :error="error" />
     <template v-if="data">
       <h2 class="name">{{ data.name }}</h2>
@@ -151,15 +152,15 @@ function recordLabel(r: QualRecord): string {
         <h3>{{ t("qualifications.records") }}</h3>
         <p v-if="!current.length" class="muted">{{ t("qualifications.noRecords") }}</p>
         <ul class="plain">
-          <li v-for="r in current" :key="r.id" class="stack tight">
-            <StateChip :state="r.state" :label="recordLabel(r)" />
-            <span class="muted small">
-              {{ [t("qualifications.obtained", [day(r.obtained_on)]), r.number, r.issuer, r.hours !== null ? t("qualifications.hoursDone", [r.hours, r.renewal_hours ?? "–"]) : "", r.note].filter(Boolean).join(" · ") }}
-            </span>
-            <div v-if="r.scan || !data.archived" class="actions">
+          <li v-for="r in current" :key="r.id" class="row">
+            <div class="grow">
+              <StateChip :state="r.state" :label="recordLabel(r)" />
+              <div class="muted small">{{ [t("qualifications.obtained", [day(r.obtained_on)]), r.number, r.issuer, r.hours !== null ? t("qualifications.hoursDone", [r.hours, r.renewal_hours ?? "–"]) : "", r.note].filter(Boolean).join(" · ") }}</div>
+            </div>
+            <div v-if="r.scan || !data.archived" class="row-actions">
               <button v-if="r.scan" type="button" @click="scan(r)">{{ t("qualifications.scan") }}</button>
               <template v-if="!data.archived">
-                <button type="button" @click="edit(r)">{{ t("common.change") }}</button>
+                <button type="button" @click="edit(r)">{{ t("common.edit") }}</button>
                 <button type="button" @click="renew(r)">{{ t("qualifications.renew") }}</button>
                 <DeleteButton :label="t('common.delete')" :question="t('qualifications.deleteAsk')" :busy="busy" @confirm="removeRecord(r.id)" />
               </template>
@@ -174,7 +175,7 @@ function recordLabel(r: QualRecord): string {
               <div class="actions">
                 <button v-if="r.scan" type="button" @click="scan(r)">{{ t("qualifications.scan") }}</button>
                 <template v-if="!data.archived">
-                  <button type="button" @click="edit(r)">{{ t("common.change") }}</button>
+                  <button type="button" @click="edit(r)">{{ t("common.edit") }}</button>
                   <DeleteButton :label="t('common.delete')" :question="t('qualifications.deleteAsk')" :busy="busy" @confirm="removeRecord(r.id)" />
                 </template>
               </div>
@@ -259,7 +260,7 @@ function recordLabel(r: QualRecord): string {
             <button type="button" @click="certForm = null">{{ t("common.cancel") }}</button>
           </div>
         </form>
-        <div v-if="!data.archived" class="stack tight">
+        <div v-if="!data.archived" class="stack">
           <label class="check"><input v-model="volunteer" type="checkbox" data-not-saved /> {{ t("qualifications.volunteer") }}</label>
           <div class="actions">
             <button type="button" :disabled="busy" @click="letter">{{ t("qualifications.letter") }}</button>
@@ -272,25 +273,14 @@ function recordLabel(r: QualRecord): string {
 </template>
 
 <style scoped>
-.tight > span.small {
-  display: block;
-}
 .name {
   overflow-wrap: anywhere;
 }
-.plain {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.plain > li {
+.plain > li:not(.row) {
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.tight {
-  gap: 6px;
 }
 .line {
   display: flex;
@@ -299,24 +289,8 @@ function recordLabel(r: QualRecord): string {
   align-items: center;
   justify-content: space-between;
 }
-.small {
-  font-size: 0.85rem;
-}
 .sub {
   border-top: 1px solid var(--line);
   padding-top: 12px;
-}
-.bad {
-  color: var(--danger);
-}
-button.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--accent);
-  text-decoration: underline;
-}
-.actions {
-  flex-wrap: wrap;
 }
 </style>

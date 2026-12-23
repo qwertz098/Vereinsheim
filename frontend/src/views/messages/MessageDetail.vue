@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { api } from "../../api";
+import BackLink from "../../components/BackLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
@@ -188,7 +189,7 @@ const remove = () =>
 </script>
 
 <template>
-  <p><RouterLink :to="{ name: 'messages', params: { tab: 'log' } }">← {{ t("messages.detail.back") }}</RouterLink></p>
+  <BackLink :to="{ name: 'messages', params: { tab: 'log' } }">{{ t("messages.detail.back") }}</BackLink>
   <ErrorNote :error="error" />
   <div v-if="message" class="stack">
     <h1 class="wrap">{{ message.subject || audienceText(message) }}</h1>
@@ -284,7 +285,7 @@ const remove = () =>
         <tbody>
           <tr v-for="r in whatsapp" :key="r.id">
             <td>{{ r.name }} <span v-if="r.about" class="muted">· {{ t("messages.contactOf", { names: r.about }) }}</span></td>
-            <td class="num">{{ r.address }}</td>
+            <td>{{ r.address }}</td>
             <td :class="{ failed: r.status === 'failed' }">
               {{ t(`messages.status.${r.status}`) }}<template v-if="r.error">: {{ reason(r) }}</template>
             </td>
@@ -311,9 +312,6 @@ const remove = () =>
 </template>
 
 <style scoped>
-.wrap {
-  overflow-wrap: anywhere;
-}
 .body {
   white-space: pre-wrap;
   font: inherit;

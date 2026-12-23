@@ -171,7 +171,7 @@ onMounted(load);
         <button type="button" @click="back = null">{{ t("common.cancel") }}</button>
       </div>
     </form>
-    <div class="bar">
+    <div class="toolbar">
       <label class="field"><span>{{ t("common.search") }}</span><input v-model="q" type="search" /></label>
       <label class="field">
         <span>{{ t("facilities.category") }}</span>
@@ -181,13 +181,13 @@ onMounted(load);
         </select>
       </label>
       <label class="check"><input v-model="retired" type="checkbox" @change="load" /> {{ t("facilities.showRetired") }}</label>
-    </div>
-    <div class="actions">
-      <button type="button" class="primary" @click="newItem(false)">{{ t("facilities.newItem") }}</button>
-      <button type="button" @click="newItem(true)">{{ t("facilities.newStock") }}</button>
-      <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'inventory', format: 'xlsx', category, retired }" :label="t('facilities.asExcel')" @error="error = $event" />
-      <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'inventory', format: 'csv', category, retired }" :label="t('facilities.asCsv')" @error="error = $event" />
-      <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'inventory', format: 'pdf', category, retired }" :label="t('facilities.asPdf')" @error="error = $event" />
+      <div class="actions">
+        <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'inventory', format: 'xlsx', category, retired }" :label="t('facilities.asExcel')" @error="error = $event" />
+        <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'inventory', format: 'csv', category, retired }" :label="t('facilities.asCsv')" @error="error = $event" />
+        <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'inventory', format: 'pdf', category, retired }" :label="t('facilities.asPdf')" @error="error = $event" />
+        <button type="button" @click="newItem(true)">{{ t("facilities.newStock") }}</button>
+        <button type="button" class="primary" @click="newItem(false)">{{ t("facilities.newItem") }}</button>
+      </div>
     </div>
     <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="saveItem">
       <h2>{{ form.stock ? t("facilities.stockItem") : t("facilities.singleItem") }}</h2>
@@ -296,7 +296,7 @@ onMounted(load);
       <div v-else class="actions"><button type="button" @click="note = { kind: 'damage', quantity: 1, text: '' }">{{ t("facilities.addNote") }}</button></div>
     </section>
     <p v-if="!shown.length" class="muted">{{ t("facilities.noItems") }}</p>
-    <section v-if="shown.length" class="card rows">
+    <section v-if="shown.length" class="card">
       <div v-for="i in shown" :key="i.id" class="row item" :class="{ gone: i.condition === 'lost' || i.condition === 'retired' }">
         <span class="grow">
           <strong>{{ i.name }}</strong> <span class="muted">{{ i.number }}</span>
@@ -314,50 +314,3 @@ onMounted(load);
     </section>
   </div>
 </template>
-
-<style scoped>
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: end;
-}
-.bar .field {
-  flex: 1;
-  min-width: 160px;
-}
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-.row.gone {
-  opacity: 0.6;
-}
-.rows .row:last-child {
-  border-bottom: 0;
-}
-.grow {
-  flex: 1;
-  min-width: 200px;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 719px) {
-  .grow {
-    flex-basis: 100%; /* the buttons together below the text */
-  }
-}
-.warn {
-  color: var(--warn);
-}
-</style>

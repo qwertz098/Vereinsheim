@@ -84,7 +84,4 @@ onMounted(load);
 .range {
   align-self: center;
 }
-.small {
-  font-size: 0.85rem;
-}
 </style>

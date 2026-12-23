@@ -93,7 +93,7 @@ input.chosen::placeholder {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow);
   max-height: 280px;
   overflow-y: auto;
 }

@@ -25,11 +25,11 @@ onMounted(async () => {
   <fieldset class="chooser">
     <legend>{{ label }}</legend>
     <ErrorNote :error="error" />
-    <div class="row">
+    <div class="strip">
       <button type="button" class="none" :class="{ on: model === null }" @click="model = null">{{ t("homepage.photos.none") }}</button>
       <button v-for="p in photos" :key="p.id" type="button" :class="{ on: model === p.id }" :aria-pressed="model === p.id" :title="p.caption" @click="model = p.id">
         <img :src="p.thumb_url" :alt="p.caption" />
-        <span v-if="!p.public" class="warn">{{ t("homepage.photos.notShown") }}</span>
+        <span v-if="!p.public" class="hidden-note">{{ t("homepage.photos.notShown") }}</span>
       </button>
     </div>
     <p v-if="!photos.length" class="muted hint">{{ t("homepage.photos.noLoose") }}</p>
@@ -37,23 +37,13 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.chooser {
-  min-width: 0; /* a fieldset is as wide as its content otherwise (phones) */
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 8px 12px;
-}
-legend {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.row {
+.strip {
   display: flex;
   gap: 8px;
   overflow-x: auto;
   padding-bottom: 4px;
 }
-.row button {
+.strip button {
   position: relative;
   flex: none;
   padding: 0;
@@ -61,16 +51,16 @@ legend {
   height: 84px;
   overflow: hidden;
 }
-.row button.on {
+.strip button.on {
   outline: 3px solid var(--accent);
   outline-offset: -3px;
 }
-.row img {
+.strip img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.warn {
+.hidden-note {
   position: absolute;
   left: 0;
   right: 0;

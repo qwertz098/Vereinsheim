@@ -271,18 +271,6 @@ const owed = computed(() => !!claim.value && ["open", "part", "returned"].includ
   padding: 12px;
   background: var(--panel);
 }
-.head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.head h3 {
-  margin: 0;
-}
-.spacer {
-  flex: 1;
-}
 .sums {
   display: flex;
   flex-wrap: wrap;
@@ -302,12 +290,6 @@ const owed = computed(() => !!claim.value && ["open", "part", "returned"].includ
   display: flex;
   justify-content: space-between;
   gap: 12px;
-}
-.small {
-  font-size: 0.9rem;
-}
-.warn {
-  color: var(--warn);
 }
 .field.wide {
   flex-basis: 100%;
@@ -329,13 +311,5 @@ tr.undone td {
 }
 tr.undone td.num {
   text-decoration: line-through;
-}
-button.link {
-  border: 0;
-  background: none;
-  padding: 0 4px;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
 }
 </style>

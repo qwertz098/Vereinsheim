@@ -9,6 +9,7 @@ import { useRoute, useRouter } from "vue-router";
 import { api, download } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
+import ListRow from "../../components/ListRow.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
@@ -135,21 +136,19 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
   <div class="stack">
     <ErrorNote :error="error" />
     <section v-if="runs" class="card stack">
-      <div class="head">
+      <div class="toolbar">
         <template v-if="runs.next_start">
-          <p class="muted small">{{ t("coachpay.runs.next", [day(runs.next_start), day(runs.next_end)]) }}</p>
+          <p class="muted">{{ t("coachpay.runs.next", [day(runs.next_start), day(runs.next_end)]) }}</p>
           <button type="button" class="primary" :disabled="busy" @click="create">{{ t("coachpay.runs.create") }}</button>
         </template>
-        <p v-else class="muted small">{{ t("coachpay.runs.allMade") }}</p>
+        <p v-else class="muted">{{ t("coachpay.runs.allMade") }}</p>
       </div>
-      <ul v-if="runs.items.length" class="runs">
+      <ul v-if="runs.items.length" class="list">
         <li v-for="r in runs.items" :key="r.id">
-          <button type="button" class="run" :class="{ active: r.id === selected }" @click="show(r.id)">
-            <span>{{ day(r.period_start) }} – {{ day(r.period_end) }}</span>
-            <span class="badge" :class="r.status">{{ t(`coachpay.status.${r.status}`) }}</span>
-            <span class="num">{{ money(r.total, locale, r.currency) }}</span>
-            <span class="muted small">{{ t("coachpay.runs.people", r.people) }}</span>
-          </button>
+          <ListRow :active="r.id === selected" @click="show(r.id)">
+            <strong>{{ day(r.period_start) }} – {{ day(r.period_end) }}</strong>
+            <span><span class="state" :class="r.status">{{ t(`coachpay.status.${r.status}`) }}</span> <span class="num">{{ money(r.total, locale, r.currency) }}</span> <span class="muted small">· {{ t("coachpay.runs.people", r.people) }}</span></span>
+          </ListRow>
         </li>
       </ul>
       <p v-else class="muted">{{ t("coachpay.runs.none") }}</p>
@@ -159,7 +158,7 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
       <div class="card stack">
         <h2>{{ t("coachpay.runs.title", [day(detail.period_start), day(detail.period_end)]) }}</h2>
         <p>
-          <span class="badge" :class="detail.status">{{ t(`coachpay.status.${detail.status}`) }}</span>
+          <span class="state" :class="detail.status">{{ t(`coachpay.status.${detail.status}`) }}</span>
           <strong class="num total">{{ m(detail.total) }}</strong>
           <span v-if="detail.pay_on" class="muted"> · {{ t("coachpay.runs.payOn", [day(detail.pay_on)]) }}</span>
         </p>
@@ -189,8 +188,8 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
         </template>
       </div>
 
-      <ul class="items">
-        <li v-for="i in detail.items" :key="i.id" class="card stack item">
+      <ul class="items card">
+        <li v-for="i in detail.items" :key="i.id" class="stack item">
           <button type="button" class="item-head" :aria-expanded="open === i.id" @click="open = open === i.id ? null : i.id">
             <strong>{{ i.name || t("coachpay.runs.deletedPerson") }}</strong>
             <span class="muted small">{{ t("coachpay.runs.sessions", i.sessions) }} · {{ hours(i.minutes) }}</span>
@@ -207,7 +206,7 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
                   <th>{{ t("coachpay.runs.group") }}</th>
                   <th>{{ t("coachpay.rates.role") }}</th>
                   <th>{{ t("coachpay.runs.length") }}</th>
-                  <th>{{ t("coachpay.rates.amount") }}</th>
+                  <th class="num">{{ t("coachpay.rates.amount") }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -322,29 +321,10 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
 </template>
 
 <style scoped>
-.small {
-  font-size: 0.88rem;
-}
-.num {
-  font-variant-numeric: tabular-nums;
-}
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-.runs,
 .items {
   list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 12px;
+  padding-block: 4px;
 }
-.run,
 .item-head {
   display: flex;
   flex-wrap: wrap;
@@ -352,59 +332,32 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
   justify-content: flex-start;
   gap: 4px 12px;
   width: 100%;
-  white-space: normal;
-  text-align: left;
-  background: var(--panel);
-}
-.item-head {
-  border: 0;
-  padding: 0;
   min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: normal;
 }
-.item-head strong:last-child,
-.run .num {
+.item-head strong:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.item-head strong:last-child {
   margin-left: auto;
 }
-.item-head strong:first-child,
-.run span:first-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 479px) {
-  /* two lines: the period and its state, then the sum and the people */
-  .run {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    justify-items: start;
-    padding-block: 8px;
-  }
-  .run .num {
-    margin-left: 0;
-  }
-}
 .item {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.item:last-child {
+  border-bottom: 0;
 }
 .unpaid {
   margin: 4px 0 0;
   padding-left: 18px;
-}
-.run.active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.badge {
-  font-size: 0.8rem;
-  padding: 1px 8px;
-  border-radius: 10px;
-  background: var(--panel2);
-}
-.badge.final {
-  color: var(--accent-text, var(--accent));
-}
-.badge.cancelled {
-  color: var(--warn);
 }
 .total {
   margin-left: 8px;
@@ -415,21 +368,7 @@ const fixAmountOk = computed(() => !!fix.value && toMinor(fix.value.amount.repla
   gap: 4px 10px;
   margin: 0;
 }
-.warn {
-  color: var(--warn);
-}
-.grow {
-  flex: 1;
-}
 .lines td {
   overflow-wrap: anywhere;
-}
-button.link {
-  border: 0;
-  background: none;
-  padding: 0 0 0 6px;
-  min-height: 0;
-  color: var(--accent-text, var(--accent));
-  text-decoration: underline;
 }
 </style>

@@ -267,7 +267,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
     <ErrorNote :error="error" />
     <p v-if="loaded && !boxes.length" class="note">{{ t("pettycash.book.noBoxes") }}</p>
 
-    <section v-if="current" class="card head">
+    <section v-if="current" class="card">
       <label v-if="boxes.length > 1" class="field narrow">
         <span>{{ t("pettycash.box") }}</span>
         <select :value="boxId" @change="chooseBox(Number(($event.target as HTMLSelectElement).value))">
@@ -287,7 +287,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
     </section>
 
     <form v-if="current && !current.closed_on" class="card stack entry" @submit.prevent="bookEntry">
-      <div class="switch" role="group" :aria-label="t('pettycash.book.direction')">
+      <div class="segment wide" role="group" :aria-label="t('pettycash.book.direction')">
         <button type="button" :class="{ on: direction === 'out' }" :aria-pressed="direction === 'out'" @click="direction = 'out'">{{ t("pettycash.expense") }}</button>
         <button type="button" :class="{ on: direction === 'in' }" :aria-pressed="direction === 'in'" @click="direction = 'in'">{{ t("pettycash.income") }}</button>
       </div>
@@ -351,7 +351,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
 
     <form v-if="panel === 'bank'" v-reveal class="card stack" @submit.prevent="bank">
       <h2>{{ t("pettycash.book.bank") }}</h2>
-      <div class="switch" role="group" :aria-label="t('pettycash.book.bank')">
+      <div class="segment wide" role="group" :aria-label="t('pettycash.book.bank')">
         <button type="button" :class="{ on: move.bankDirection === 'out' }" :aria-pressed="move.bankDirection === 'out'" @click="move.bankDirection = 'out'">{{ t("pettycash.book.toBank") }}</button>
         <button type="button" :class="{ on: move.bankDirection === 'in' }" :aria-pressed="move.bankDirection === 'in'" @click="move.bankDirection = 'in'">{{ t("pettycash.book.fromBank") }}</button>
       </div>
@@ -414,7 +414,7 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
         <tbody>
           <template v-for="e in items" :key="e.id">
             <tr :class="{ reversed: e.reversed_by_number || e.kind === 'reversal' }">
-              <td class="num no">{{ e.label }}</td>
+              <td class="nowrap no">{{ e.label }}</td>
               <td class="when">{{ formatDay(e.day, locale) }}</td>
               <td class="what">
                 <button type="button" class="entry-text" :aria-expanded="selected === e.id" @click="selected = selected === e.id ? null : e.id">{{ e.text }}</button>
@@ -428,15 +428,15 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
                   <template v-if="e.changes"> · {{ t("pettycash.book.changed", e.changes) }}</template>
                   · {{ e.created_by }}
                 </div>
-                <div v-if="selected === e.id" class="row-actions">
-                  <button v-if="!e.fixed" type="button" class="small-button" @click="startEdit(e)">{{ t("common.change") }}</button>
-                  <label v-if="(!e.receipt && e.kind !== 'reversal' && e.fixed !== 'closed') || e.receipt_replaceable" class="button small-button">
+                <div v-if="selected === e.id" class="row-actions below">
+                  <button v-if="!e.fixed" type="button" class="small" @click="startEdit(e)">{{ t("common.edit") }}</button>
+                  <label v-if="(!e.receipt && e.kind !== 'reversal' && e.fixed !== 'closed') || e.receipt_replaceable" class="button small">
                     {{ e.receipt ? t("pettycash.book.otherReceipt") : t("pettycash.book.addReceipt") }}
                     <input class="sr-only" type="file" accept="image/*,application/pdf" @change="laterReceipt(e, $event)" />
                   </label>
                   <span v-if="!e.can_reverse && e.kind === 'transfer' && !e.reversed_by_number && !current.closed_on" class="muted small">{{ t("pettycash.book.transferOthers") }}</span>
-                  <button v-if="e.can_reverse" type="button" class="small-button" @click="reversing = { id: e.id, reason: '' }; editing = null">{{ t("pettycash.book.reverse") }}</button>
-                  <a v-if="e.kind === 'booking' || e.kind === 'bank'" class="button small-button" :href="`/api/v1/pettycash/entries/${e.id}/voucher`">{{ t("pettycash.book.voucher") }}</a>
+                  <button v-if="e.can_reverse" type="button" class="small" @click="reversing = { id: e.id, reason: '' }; editing = null">{{ t("pettycash.book.reverse") }}</button>
+                  <a v-if="e.kind === 'booking' || e.kind === 'bank'" class="button small" :href="`/api/v1/pettycash/entries/${e.id}/voucher`">{{ t("pettycash.book.voucher") }}</a>
                 </div>
               </td>
               <td class="num amount" :class="e.direction" :data-label="t('pettycash.amount')">{{ e.direction === "in" ? "+" : "−" }}{{ money(e.amount) }}</td>
@@ -495,9 +495,6 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
 </template>
 
 <style scoped>
-.head h2 {
-  margin: 0;
-}
 .balance {
   display: flex;
   align-items: baseline;
@@ -508,47 +505,14 @@ const items = computed(() => (book.value?.items ?? []).toReversed()); // newest 
 .balance strong {
   font-size: 1.6rem;
 }
-.negative,
-.warn {
+.negative {
   color: var(--warn);
-}
-.small {
-  font-size: 0.88rem;
-}
-.switch {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0;
-}
-.switch button {
-  border-radius: 0;
-  white-space: normal;
-}
-.switch button:first-child {
-  border-radius: var(--radius) 0 0 var(--radius);
-}
-.switch button:last-child {
-  border-radius: 0 var(--radius) var(--radius) 0;
-  border-left: 0;
-}
-.switch button.on {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  font-weight: 600;
 }
 .receipt {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-button.link {
-  border: 0;
-  background: none;
-  padding: 0 4px;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
 }
 .period {
   display: flex;
@@ -602,22 +566,12 @@ tr.reversed .entry-text {
   text-decoration: line-through;
   text-decoration-color: var(--muted);
 }
-.row-actions {
+.below {
   justify-content: flex-start;
   margin-top: 4px;
 }
-.row-actions:empty {
+.below:empty {
   display: none;
-}
-.small-button {
-  min-height: 28px;
-  padding: 0 10px;
-  font-size: 0.85rem;
-}
-@media (pointer: coarse) {
-  .small-button {
-    min-height: 40px;
-  }
 }
 .counts h3 {
   font-size: 1rem;
@@ -630,6 +584,7 @@ tr.reversed .entry-text {
   .entries td.no,
   .entries td.when {
     display: inline-block;
+    margin-right: 8px;
     color: var(--muted);
     font-size: 0.85rem;
   }

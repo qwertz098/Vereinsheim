@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { api } from "../../api";
+import BackLink from "../../components/BackLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import TypedConfirm from "../../components/TypedConfirm.vue";
 import { useAction, useLatest } from "../../composables";
@@ -120,17 +121,15 @@ onMounted(() =>
 </script>
 
 <template>
-  <div class="head">
-    <h1>{{ t("archive.title") }}</h1>
-    <RouterLink :to="{ name: 'members' }">{{ t("members.back") }}</RouterLink>
-  </div>
+  <BackLink :to="{ name: 'members' }">{{ t("members.back") }}</BackLink>
+  <h1>{{ t("archive.title") }}</h1>
   <p class="muted intro">{{ t("archive.intro") }}</p>
   <p v-if="page?.due" class="note warn due" role="status">
     {{ t("archive.dueCount", page.due) }}
     <button v-if="!filter.due" type="button" class="link" @click="filter.due = true">{{ t("archive.showDue") }}</button>
   </p>
-  <div class="filters card">
-    <input v-model="filter.q" type="search" class="q" :placeholder="t('members.searchPlaceholder')" :aria-label="t('common.search')" />
+  <div class="toolbar">
+    <input v-model="filter.q" type="search" :placeholder="t('members.searchPlaceholder')" :aria-label="t('common.search')" />
     <select v-model="filter.kind" :aria-label="t('archive.kind')">
       <option value="all">{{ t("archive.kindAll") }}</option>
       <option value="left">{{ t("archive.kindLeft") }}</option>
@@ -164,17 +163,17 @@ onMounted(() =>
       <tbody>
         <template v-for="r in rows" :key="r.id">
           <tr>
-            <td :data-label="t('members.no')" class="num">{{ r.member_no }}</td>
+            <td :data-label="t('members.no')" class="nowrap">{{ r.member_no }}</td>
             <td>
               <RouterLink :to="{ name: 'member', params: { id: r.id } }">{{ r.last_name }}, {{ r.first_name }}</RouterLink>
-              <span v-if="r.withdrawn_on" class="pill">{{ t("members.badge.withdrawn") }}</span>
+              <span v-if="r.withdrawn_on" class="state">{{ t("members.badge.withdrawn") }}</span>
               <span v-if="r.departments.length" class="muted"> · {{ r.departments.join(", ") }}</span>
             </td>
-            <td :data-label="t('archive.ended')" class="num">{{ formatDay(ended(r), locale) }}</td>
-            <td :data-label="t('archive.archivedOn')" class="num">{{ formatDay(r.archived_on, locale) }}</td>
-            <td :data-label="t('archive.retentionUntil')" class="num">
+            <td :data-label="t('archive.ended')" class="nowrap">{{ formatDay(ended(r), locale) }}</td>
+            <td :data-label="t('archive.archivedOn')" class="nowrap">{{ formatDay(r.archived_on, locale) }}</td>
+            <td :data-label="t('archive.retentionUntil')" class="nowrap">
               {{ formatDay(r.retention_until, locale) }}
-              <span v-if="r.due" class="pill due-tag">{{ t("archive.dueTag") }}</span>
+              <span v-if="r.due" class="state due-tag">{{ t("archive.dueTag") }}</span>
             </td>
             <td>
               <div class="row-actions">
@@ -225,61 +224,23 @@ onMounted(() =>
 </template>
 
 <style scoped>
-.pill {
-  margin-left: 6px;
-}
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.head h1 {
-  margin: 0;
-}
 .intro {
   margin: 0 0 12px;
 }
 .due {
   margin: 0 0 12px;
 }
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px;
-  align-items: flex-end;
-}
-.filters > * {
-  flex: 1 1 150px;
-}
-.filters > .q {
-  flex: 3 1 240px;
-}
-.filters .check {
-  flex: 0 1 auto;
-  align-self: center;
-}
 .count {
   margin: 10px 2px;
   font-size: 0.85rem;
 }
 .due-tag {
-  background: color-mix(in srgb, var(--warn, #a86400) 20%, transparent);
+  background: color-mix(in srgb, var(--warn) 20%, transparent);
 }
 .settings {
   margin-top: 16px;
 }
 .years input {
   max-width: 8em;
-}
-button.link {
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--accent);
-  text-decoration: underline;
-  cursor: pointer;
 }
 </style>

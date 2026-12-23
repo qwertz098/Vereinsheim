@@ -91,9 +91,3 @@ const adminApi: BadgeApi = {
     </section>
   </div>
 </template>
-
-<style scoped>
-.scroll {
-  overflow-x: auto;
-}
-</style>

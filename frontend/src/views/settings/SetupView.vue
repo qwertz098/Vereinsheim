@@ -194,7 +194,7 @@ onMounted(async () => {
       <h2 id="setup-prompt">{{ t("setup.prompt.title") }}</h2>
       <p>{{ t("setup.prompt.intro") }}</p>
       <p class="note">{{ t("setup.prompt.privacy") }}</p>
-      <div class="row">
+      <div class="line">
         <label class="field lang">
           <span>{{ t("setup.prompt.language") }}</span>
           <select v-model="promptLang" data-not-saved>
@@ -216,7 +216,7 @@ onMounted(async () => {
     <section class="card stack" aria-labelledby="setup-file">
       <h2 id="setup-file">{{ t("setup.file.title") }}</h2>
       <p>{{ t("setup.file.intro") }}</p>
-      <div class="row">
+      <div class="line">
         <label class="button">
           {{ t("setup.file.choose") }}
           <input type="file" accept=".json,.txt,application/json,text/plain" hidden @change="pickFile" />
@@ -226,7 +226,7 @@ onMounted(async () => {
         <span>{{ t("setup.file.paste") }}</span>
         <textarea v-model="text" rows="5" spellcheck="false" class="mono"></textarea>
       </label>
-      <div class="row">
+      <div class="line">
         <button type="button" :disabled="!text.trim() || fileAction.busy.value" @click="check">{{ t("setup.file.check") }}</button>
         <button
           class="primary"
@@ -259,8 +259,8 @@ onMounted(async () => {
                 <span v-if="s.name" class="after">{{ s.name }}</span>
               </td>
               <td :data-label="t('setup.file.result')">
-                <span class="badge" :class="s.action">{{ label("actions", s.action) }}</span>
-                <span v-if="s.guesses.length" class="badge guessed">{{ t("setup.file.guessed") }}</span>
+                <span class="state" :class="s.action">{{ label("actions", s.action) }}</span>
+                <span v-if="s.guesses.length" class="state guessed">{{ t("setup.file.guessed") }}</span>
               </td>
               <td :data-label="s.text || Object.keys(s.after).length ? t('setup.file.details') : undefined">
                 <div v-for="(value, key) in s.after" :key="key" class="change">
@@ -358,7 +358,7 @@ onMounted(async () => {
             </label>
           </div>
           <label v-if="d.topic === 'terms'" class="check"><input v-model="askTerms" type="checkbox" /> {{ t("settings.terms.askAll") }}</label>
-          <div class="row">
+          <div class="line">
             <DeleteButton v-if="d.published_version && d.topic !== 'terms'" :label="t('setup.drafts.publish')" :question="t('setup.drafts.confirmPublish', [d.topic, d.published_version])" tone="primary" :busy="stateAction.busy.value" @confirm="publish(d)" />
             <button v-else class="primary" type="button" :disabled="stateAction.busy.value" @click="publish(d)">{{ t("setup.drafts.publish") }}</button>
             <DeleteButton :label="t('setup.drafts.discard')" :question="t('setup.drafts.confirmDiscard', [d.topic])" :busy="stateAction.busy.value" @confirm="discard(d)" />
@@ -395,7 +395,7 @@ onMounted(async () => {
             <li v-for="(n, i) in state.notes" :key="i">{{ n }}</li>
           </ul>
         </div>
-        <div class="row">
+        <div class="line">
           <button type="button" @click="hideNotes">{{ t("setup.after.hide") }}</button>
         </div>
       </div>
@@ -407,7 +407,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.row {
+.line {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -427,33 +427,6 @@ onMounted(async () => {
 .count {
   margin-left: 10px;
   white-space: nowrap;
-}
-.badge {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 10px;
-  font-size: 0.8rem;
-  background: var(--panel2);
-  border: 1px solid var(--line);
-}
-.badge.create,
-.badge.draft {
-  background: color-mix(in srgb, var(--ok) 14%, transparent);
-  color: var(--ok);
-}
-.badge.update {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-.badge.guessed {
-  margin-left: 4px;
-  background: color-mix(in srgb, var(--warn) 14%, transparent);
-  color: var(--warn);
-}
-.badge.error,
-.badge.skip {
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
-  color: var(--danger);
 }
 tr.unchanged {
   color: var(--muted);

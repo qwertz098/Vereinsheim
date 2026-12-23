@@ -43,9 +43,6 @@ const blocks = Object.entries(props.start.parts).flatMap(([key, ids]) => {
 
 <style scoped>
 .people {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: grid;
   gap: 10px;
 }
@@ -54,9 +51,5 @@ const blocks = Object.entries(props.start.parts).flatMap(([key, ids]) => {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 16px;
-}
-.wrap {
-  overflow-wrap: anywhere;
-  min-width: 0;
 }
 </style>

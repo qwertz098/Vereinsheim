@@ -63,7 +63,7 @@ onMounted(load);
       <h2>{{ t("homepage.review.queue") }}</h2>
       <p v-if="!overview.review_posts.length && !overview.review_events.length" class="muted">{{ t("homepage.review.nothing") }}</p>
       <template v-for="entry in [...overview.review_posts.map((item) => ({ kind: 'post' as const, item })), ...overview.review_events.map((item) => ({ kind: 'event' as const, item }))]" :key="`${entry.kind}${entry.item.id}`">
-        <div class="item">
+        <div class="row">
           <div class="grow">
             <strong>{{ entry.item.title }}</strong>
             <span class="muted">
@@ -73,8 +73,8 @@ onMounted(load);
             </span>
           </div>
           <RouterLink class="button" :to="{ name: 'homepage', params: { tab: entry.kind === 'post' ? 'blog' : 'calendar' }, query: { id: entry.item.id } }">{{ t("homepage.review.open") }}</RouterLink>
-          <button type="button" class="primary" @click="decide(entry.kind, entry.item, true)">{{ t("homepage.publish") }}</button>
           <button type="button" @click="back = { key: `${entry.kind}${entry.item.id}`, note: '' }">{{ t("homepage.review.sendBack") }}</button>
+          <button type="button" class="primary" @click="decide(entry.kind, entry.item, true)">{{ t("homepage.publish") }}</button>
         </div>
         <form v-if="back?.key === `${entry.kind}${entry.item.id}`" class="stack send-back" @submit.prevent="decide(entry.kind, entry.item, false, back.note)">
           <label class="field"><span>{{ t("homepage.review.notePrompt") }}</span><textarea v-model="back.note" rows="3" maxlength="1000" /></label>
@@ -104,19 +104,6 @@ onMounted(load);
 }
 .counts .warn strong {
   color: var(--warn);
-}
-.item {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
-}
-.grow {
-  flex: 1;
-  min-width: 200px;
-  overflow-wrap: anywhere;
 }
 .send-back {
   padding: 0 0 8px;

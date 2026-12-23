@@ -141,9 +141,9 @@ onMounted(load);
         <button v-else type="button" class="primary" @click="askCheck(b)">{{ t("facilities.decide") }}</button>
       </div>
     </section>
-    <div class="actions">
-      <button type="button" class="primary" :disabled="!facilities.some((f) => f.active)" @click="newBooking">{{ t("facilities.newBooking") }}</button>
+    <div class="toolbar">
       <label class="check"><input v-model="past" type="checkbox" @change="load" /> {{ t("facilities.showPast") }}</label>
+      <button type="button" class="primary" :disabled="!facilities.some((f) => f.active)" @click="newBooking">{{ t("facilities.newBooking") }}</button>
     </div>
     <p v-if="!facilities.length" class="muted">{{ t("facilities.none") }}</p>
     <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="save">
@@ -208,7 +208,7 @@ onMounted(load);
       <div v-for="b in others" :key="b.id" class="row" :class="{ gone: b.status !== 'approved' }">
         <span class="grow">
           <strong>{{ b.title }}</strong> · {{ b.facility_name }} · {{ when(b) }} {{ b.start_time }}–{{ b.end_time }}
-          <span v-if="b.status !== 'approved'" class="tag">{{ t(`facilities.status.${b.status}`) }}</span>
+          <span v-if="b.status !== 'approved'" class="state" :class="b.status">{{ t(`facilities.status.${b.status}`) }}</span>
           <br />
           <small class="muted">
             {{ t(`facilities.kinds.${b.kind}`) }}<template v-if="b.group_name"> · {{ b.group_name }}</template><template v-if="b.renter"> · {{ b.renter }}</template><template v-if="b.contact"> · {{ b.contact }}</template><template v-if="b.requested_by"> · {{ t("facilities.askedByShort", [b.requested_by]) }}</template><template v-if="b.reason"> · {{ b.reason }}</template>
@@ -236,27 +236,6 @@ onMounted(load);
 </template>
 
 <style scoped>
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-.row.gone {
-  opacity: 0.65;
-}
-.grow {
-  flex: 1;
-  min-width: 200px;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 719px) {
-  .grow {
-    flex-basis: 100%; /* the buttons together below the text */
-  }
-}
 .decide,
 .skip,
 .skipped {
@@ -268,14 +247,5 @@ onMounted(load);
 .conflicts {
   margin: 0;
   padding-left: 18px;
-}
-.tag {
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 0 4px;
-  font-size: 0.8rem;
-}
-.small {
-  font-size: 0.85rem;
 }
 </style>

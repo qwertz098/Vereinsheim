@@ -310,8 +310,8 @@ const percent = computed(() => (job.value && job.value.total ? Math.round((job.v
         </label>
         <DeleteButton :key="preset" v-if="chosenPreset" :label="t('reports.export.presetDelete')" :question="t('reports.export.presetDeleteConfirm', [chosenPreset.label])" tone="link" :busy="busy" @confirm="deletePreset" />
       </div>
-      <fieldset class="cols">
-        <legend class="sr">{{ t("reports.export.columns") }}</legend>
+      <fieldset class="plain cols">
+        <legend class="sr-only">{{ t("reports.export.columns") }}</legend>
         <label v-for="c in options.columns" :key="c.key" class="check" :class="{ off: !c.allowed }">
           <input v-model="columns" type="checkbox" :value="c.key" :disabled="!c.allowed" @change="preset = ''" />
           {{ c.label }}
@@ -334,8 +334,8 @@ const percent = computed(() => (job.value && job.value.total ? Math.round((job.v
     <section class="card">
       <h2>{{ t("reports.export.file") }}</h2>
       <div class="fields">
-        <fieldset class="formats">
-          <legend class="sr">{{ t("reports.export.file") }}</legend>
+        <fieldset class="plain formats">
+          <legend class="sr-only">{{ t("reports.export.file") }}</legend>
           <label class="check"><input v-model="form.format" type="radio" value="xlsx" /> {{ t("reports.export.xlsx") }}</label>
           <label class="check"><input v-model="form.format" type="radio" value="csv" /> {{ t("reports.export.csv") }}</label>
         </fieldset>
@@ -395,21 +395,6 @@ section.card {
   gap: 8px;
   margin: 4px 0;
 }
-h2 {
-  font-size: 1rem;
-  margin: 0 0 8px;
-}
-.fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 10px;
-}
-.field > span {
-  display: block;
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin-bottom: 4px;
-}
 .count {
   margin: 10px 0 0;
   font-weight: 600;
@@ -425,22 +410,11 @@ h2 {
   flex: 1 1 260px;
   max-width: 600px;
 }
-fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
 .cols {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 2px 12px;
   margin: 8px 0;
-}
-label.check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
 }
 label.check.off {
   color: var(--muted);
@@ -462,26 +436,9 @@ label.check.off {
   display: flex;
   flex-direction: column;
 }
-.actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 10px;
-}
 .progress {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-.small {
-  font-size: 0.85rem;
-}
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
 }
 </style>

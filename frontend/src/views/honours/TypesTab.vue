@@ -97,10 +97,4 @@ const remove = (x: HonourType) =>
 label.check {
   display: flex;
 }
-.wrap {
-  overflow-wrap: anywhere;
-}
-.small {
-  font-size: 0.88rem;
-}
 </style>

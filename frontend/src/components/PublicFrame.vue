@@ -78,6 +78,6 @@ main {
   }
 }
 .demo-forms {
-  border: 2px solid #e0a24a;
+  border: 2px solid var(--warn);
 }
 </style>

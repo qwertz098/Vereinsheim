@@ -198,11 +198,20 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   and membership). The DOSB's performance tables are not shipped: the club enters the points. Coaches enter results and
   swimming on their link (`coach.py`, `coachlinks.Coach.badge_groups`, this and the last year); badges only the board.
   Everything goes with the member (CASCADE).
-- **Layout:** the tabs of a page only through `frontend/src/components/SectionTabs.vue`; buttons of a table row in
-  `<div class="row-actions">` inside the cell; a form opened from a list gets `v-reveal="key"` (`composables.ts`; a key
-  that survives saving; `.edit` for a form that is always there); lists in a `.card`; shared rules in `styles.css`, not
-  copied into views. Icons only through `WbIcon` (`snap.ts` keeps them on whole pixels; the set is a copy from
-  Konventionen, new icons go there first). `e2e/layout.spec.ts` checks every page and tab of the menu at three widths.
+- **Layout:** one look for all pages; the shared rules are classes in `styles.css`, never copied, changed or named again
+  in a component (`src/layout.test.ts` asks), colours only from its tokens. Page: `h1` (`.title-row` with buttons beside
+  it), tabs only through `components/SectionTabs.vue` (`groups` for many: a list beside the page from 1000 px), then
+  `.toolbar` (what it is or filters left, steps right, the most important one last and `primary`), then `.card`s, their
+  heading with buttons in `.head`. Lists stand in a `.card`: `table.list` where entries have columns (`num` on head and
+  cell of amounts and counts; dates and numbers of receipts left), else lines `.row` with `.grow` and buttons, or
+  `components/ListRow.vue` where the whole line opens something. Row buttons in `<div class="row-actions">` inside the
+  cell, the deleting one last. States are one mark, `<span class="state …">`. One of a few views is `.segment`; the way back
+  from an entry is `components/BackLink.vue` above its title. Words: "Edit" for changing an entry, "New …" for a record,
+  "Add …" for a part of one, "Create" for links, tokens and what there is once; `common.change` ("Change") only for
+  picking somebody else. A form opened from a list gets `v-reveal="key"`
+  (`composables.ts`; a key that survives saving; `.edit` for a form that is always there). Icons only through `WbIcon`
+  (`snap.ts` keeps them on whole pixels; the set is a copy from Konventionen, new icons go there first).
+  `e2e/layout.spec.ts` checks every page and tab of the menu at four widths.
 - **Asking first:** one way for every step that deletes or cannot be taken back: the question in the page with
   `frontend/src/components/DeleteButton.vue` (a button that asks; `tone` for steps that are not red) or `ConfirmBox.vue`
   (asked in the middle of a step, or with more in its slot). It says what is lost. No `confirm()`, `alert()`,
@@ -248,9 +257,6 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   (format and encryption), `app/backupgit.py` (push with dulwich); backup role only; CLI `backup`, `restore`, `export-documents`,
   `test-restore`.
 - **Audit log:** command, actor, target id and the names of the given fields, never values (`commands.audit`).
-- **Questions in the page:** before a step that is confirmed or cannot be taken back use the shared
-  `frontend/src/components/ConfirmBox.vue` (question, slot, yes and cancel) or `DeleteButton.vue` (a delete button that
-  asks first); no `confirm()` and no copies in the modules.
 - **Texts of errors** come only from `backend/app/i18n.py` (the server answers in the request's language); the web
   app has its own only for errors that never reach the server.
 - **Security:** the administration answers only through Caddy's admin site (port 8443, bound to WireGuard/LAN) and

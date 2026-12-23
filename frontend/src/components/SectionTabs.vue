@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The tabs of an administration page: one bar for all of them. From 720 px on they wrap, so every tab is in sight; on
-// a phone they scroll sideways, a faded edge says that there are more, and the open one is always in sight.
-import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+// a phone (and in groups below 1000 px) they scroll sideways, a faded edge says that there are more, and the open one is always in sight.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { LocationQueryRaw } from "vue-router";
 
@@ -14,8 +14,16 @@ const props = defineProps<{
   badges?: Record<string, number>;
   /** query the open tab keeps in its address (filters) */
   query?: LocationQueryRaw;
+  /** many tabs: their headings (texts under "<page>.groups"); on a wide window they stand beside the page */
+  groups?: readonly { name: string; tabs: readonly string[] }[];
 }>();
 const { t } = useI18n();
+const sections = computed(() =>
+  props.groups
+    ? [...props.groups, { name: "", tabs: props.tabs.filter((x) => !props.groups?.some((g) => g.tabs.includes(x))) }]
+      .map((g) => ({ name: g.name, tabs: g.tabs.filter((x) => props.tabs.includes(x)) })).filter((g) => g.tabs.length)
+    : [{ name: "", tabs: props.tabs }],
+);
 const bar = useTemplateRef<HTMLElement>("bar");
 const more = ref({ left: false, right: false });
 
@@ -42,16 +50,19 @@ onBeforeUnmount(() => window.removeEventListener("resize", show));
 </script>
 
 <template>
-  <nav ref="bar" class="tabs" :class="{ left: more.left, right: more.right }" :aria-label="t(`nav.${page}`)" @scroll.passive="measure">
-    <RouterLink
-      v-for="name in tabs"
-      :key="name"
-      :to="{ name: page, params: { tab: name }, query: active === name ? query : undefined }"
-      :aria-current="active === name ? 'page' : undefined"
-      :class="{ active: active === name }"
-    >
-      {{ t(`${page}.tabs.${name}`) }}<span v-if="badges?.[name]" class="badge">{{ badges[name] }}</span>
-    </RouterLink>
+  <nav ref="bar" class="tabs" :class="{ left: more.left, right: more.right, side: groups }" :aria-label="t(`nav.${page}`)" @scroll.passive="measure">
+    <div v-for="g in sections" :key="g.name" class="part" :role="g.name ? 'group' : undefined" :aria-labelledby="g.name ? `${page}-${g.name}` : undefined">
+      <span v-if="g.name" :id="`${page}-${g.name}`" class="group">{{ t(`${page}.groups.${g.name}`) }}</span>
+      <RouterLink
+        v-for="name in g.tabs"
+        :key="name"
+        :to="{ name: page, params: { tab: name }, query: active === name ? query : undefined }"
+        :aria-current="active === name ? 'page' : undefined"
+        :class="{ active: active === name }"
+      >
+        {{ t(`${page}.tabs.${name}`) }}<span v-if="badges?.[name]" class="badge">{{ badges[name] }}</span>
+      </RouterLink>
+    </div>
   </nav>
 </template>
 
@@ -109,6 +120,65 @@ onBeforeUnmount(() => window.removeEventListener("resize", show));
   }
   .tabs.right {
     --r: transparent;
+  }
+}
+.part {
+  display: contents;
+}
+.group {
+  display: none;
+}
+/* many tabs in groups: a list beside the page where there is room, the scrolling row everywhere else */
+@media (min-width: 1000px) {
+  .tabs.side {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 2px;
+    border-bottom: 0;
+  }
+  .side .group {
+    display: block;
+    padding: 0 15px;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .side .part + .part .group {
+    margin-top: 12px;
+  }
+  .side a {
+    padding: 6px 12px;
+    border: 0;
+    border-left: 3px solid transparent;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    color: var(--fg);
+  }
+  .side a:hover {
+    background: var(--panel2);
+  }
+  .side a.active {
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+  }
+}
+@media (max-width: 999px) {
+  .tabs.side {
+    --l: #000;
+    --r: #000;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, var(--l), #000 40px, #000 calc(100% - 40px), var(--r));
+  }
+  .tabs.side.left {
+    --l: transparent;
+  }
+  .tabs.side.right {
+    --r: transparent;
+  }
+}
+@media print {
+  .tabs {
+    display: none;
   }
 }
 </style>

@@ -72,8 +72,8 @@ onMounted(() => run(load));
             <td :data-label="t('settings.tokens.name')">{{ tok.name }}</td>
             <td :data-label="t('settings.tokens.owner')">{{ tok.user_login }}</td>
             <td :data-label="t('roles.title')">{{ tok.roles.map((r) => t(`roles.${r}`)).join(", ") || t("roles.none") }}</td>
-            <td :data-label="t('settings.tokens.created')" class="num">{{ d(new Date(tok.created_at), "date") }}</td>
-            <td :data-label="t('settings.tokens.lastUsed')" class="num">
+            <td :data-label="t('settings.tokens.created')" class="nowrap">{{ d(new Date(tok.created_at), "date") }}</td>
+            <td :data-label="t('settings.tokens.lastUsed')" class="nowrap">
               {{ tok.last_used_at ? d(new Date(tok.last_used_at), "datetime") : "–" }}
             </td>
             <td><DeleteButton :label="t('common.delete')" :question="t('settings.tokens.confirmDelete', [tok.name])" :busy="busy" @confirm="remove(tok)" /></td>
@@ -86,7 +86,7 @@ onMounted(() => run(load));
         <span>{{ t("settings.tokens.name") }}</span>
         <input v-model="name" required maxlength="200" :placeholder="t('settings.tokens.namePlaceholder')" />
       </label>
-      <fieldset v-if="(me?.roles.length ?? 0) > 1" class="token-roles">
+      <fieldset v-if="(me?.roles.length ?? 0) > 1" class="plain token-roles">
         <legend>{{ t("settings.tokens.roles") }}</legend>
         <label v-for="r in me?.roles" :key="r" class="check"><input v-model="roles" type="checkbox" :value="r" /> {{ t(`roles.${r}`) }}</label>
       </fieldset>
@@ -113,10 +113,6 @@ onMounted(() => run(load));
   word-break: break-all;
   user-select: all;
   font-family: ui-monospace, monospace;
-}
-.grow {
-  flex: 1;
-  min-width: 200px;
 }
 form.actions {
   align-items: flex-end;

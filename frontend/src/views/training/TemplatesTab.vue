@@ -9,6 +9,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction, vReveal } from "../../composables";
 import { adminPlanApi } from "./adminApi";
 import DeleteButton from "../../components/DeleteButton.vue";
+import ListRow from "../../components/ListRow.vue";
 import ItemsEditor from "./ItemsEditor.vue";
 import { weekdayName } from "./labels";
 import type { ItemInput, Settings, Slot, Template } from "./types";
@@ -63,7 +64,10 @@ async function remove(): Promise<void> {
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <p class="muted">{{ t("training.templatesIntro") }}</p>
+    <div class="toolbar">
+      <p class="muted">{{ t("training.templatesIntro") }}</p>
+      <button v-if="!form" type="button" class="primary" @click="form = { name: '', note: '', schedule_id: null, items: [] }">{{ t("training.addTemplate") }}</button>
+    </div>
     <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="save">
       <div class="fields">
         <label class="field"><span>{{ t("training.name") }}</span><input v-model="form.name" required maxlength="200" /></label>
@@ -84,14 +88,13 @@ async function remove(): Promise<void> {
       </div>
     </form>
     <template v-else>
-      <div class="actions"><button type="button" class="primary" @click="form = { name: '', note: '', schedule_id: null, items: [] }">{{ t("training.addTemplate") }}</button></div>
       <div v-if="items.length" class="card">
         <ul class="list">
           <li v-for="x in items" :key="x.id">
-            <button type="button" class="row" @click="form = edit(x)">
+            <ListRow @click="form = edit(x)">
               <strong>{{ x.name }}</strong>
               <span class="muted">{{ [t("training.parts", x.items.length), t("training.minutesShort", [x.minutes]), slotName(x.schedule_id)].filter(Boolean).join(" · ") }}</span>
-            </button>
+            </ListRow>
           </li>
         </ul>
       </div>
@@ -99,28 +102,3 @@ async function remove(): Promise<void> {
     </template>
   </div>
 </template>
-
-<style scoped>
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  white-space: normal;
-  text-align: left;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  padding: 8px 2px;
-}
-.row strong,
-.row span {
-  overflow-wrap: anywhere;
-}
-</style>

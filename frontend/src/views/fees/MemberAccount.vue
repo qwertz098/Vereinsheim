@@ -48,7 +48,7 @@ onMounted(load);
           <td :data-label="t('payments.open')" class="num">{{ money(c.open_cents, locale) }}</td>
           <td>
             <span class="state" :class="c.state">{{ t(`payments.state.${c.state}`) }}</span>
-            <span v-if="c.overdue" class="warn small overdue">{{ t("payments.overdue") }}</span>
+            <span v-if="c.overdue" class="warn small">{{ t("payments.overdue") }}</span>
           </td>
         </tr>
       </tbody>
@@ -78,12 +78,6 @@ onMounted(load);
   display: flex;
   gap: 16px;
   margin: 0;
-}
-.small {
-  font-size: 0.9rem;
-}
-.warn {
-  color: var(--warn);
 }
 .plain-list {
   margin: 0;

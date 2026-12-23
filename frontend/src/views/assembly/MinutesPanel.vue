@@ -171,9 +171,6 @@ const website = () => apply(() => api.post<Meeting>(`/assembly/meetings/${props.
   overflow-wrap: anywhere;
 }
 .plain {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
   gap: 6px;
 }
@@ -182,8 +179,5 @@ const website = () => apply(() => api.post<Meeting>(`/assembly/meetings/${props.
   flex-wrap: wrap;
   gap: 8px;
   align-items: baseline;
-}
-.small {
-  font-size: 0.85rem;
 }
 </style>

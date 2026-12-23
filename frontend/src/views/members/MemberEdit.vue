@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
 
 import { api, ApiError, download, fetchFile, saveFile } from "../../api";
+import BackLink from "../../components/BackLink.vue";
 import CopyLink from "../../components/CopyLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
@@ -583,13 +584,13 @@ watch(
 </script>
 
 <template>
-  <div class="head">
+  <BackLink :to="{ name: 'members' }">{{ t("members.back") }}</BackLink>
+  <div class="title-row">
     <h1>
       <template v-if="isNew">{{ t("members.new") }}</template>
       <template v-else-if="loaded">{{ loaded.first_name }} {{ loaded.last_name }}</template>
-      <span v-if="loaded?.paused" class="pill">{{ t("members.badge.paused") }}</span>
+      <span v-if="loaded?.paused" class="state">{{ t("members.badge.paused") }}</span>
     </h1>
-    <RouterLink :to="{ name: 'members' }">{{ t("members.back") }}</RouterLink>
   </div>
   <ErrorNote v-if="!form" :error="error" />
   <form v-if="form" class="stack" @submit.prevent="save">
@@ -992,7 +993,7 @@ watch(
               {{ money(a.to_pay_cents, locale) }}
               <span v-if="a.to_pay_cents !== a.amount_cents" class="muted"> ({{ t("members.of", [money(a.amount_cents, locale)]) }})</span>
             </span>
-            <span class="muted state">
+            <span class="muted small">
               <template v-if="a.charged_run_id">{{ t("members.admissionCharged") }}</template>
               <template v-else-if="a.waive_reason">{{ t("members.waived", [a.waive_reason]) }}</template>
               <template v-else>{{ t("members.admissionOpen") }}</template>
@@ -1111,12 +1112,6 @@ watch(
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.pill {
-  margin-left: 6px;
-}
-.head h1 {
-  overflow-wrap: anywhere; /* a long name without spaces wraps at 390 px */
-}
 .mandate-change {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1139,14 +1134,6 @@ watch(
   align-items: baseline;
   flex-wrap: wrap;
 }
-button.link {
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--accent);
-  text-decoration: underline;
-  cursor: pointer;
-}
 .inline-box p {
   margin: 0 0 8px;
 }
@@ -1160,10 +1147,6 @@ button.link {
   align-items: center;
   flex-wrap: wrap;
 }
-.admission-line .state {
-  flex: 1;
-  min-width: 140px;
-}
 .waiver {
   margin-top: 8px;
   padding: 10px;
@@ -1175,9 +1158,6 @@ button.link {
   gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 8px;
-}
-.small {
-  font-size: 0.9rem;
 }
 .inline-form {
   border-left: 3px solid var(--line);
@@ -1192,15 +1172,6 @@ button.link {
 }
 .warn-text {
   color: var(--warn);
-}
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-.head h1 {
-  margin: 0;
 }
 h3 {
   font-size: 1rem;
@@ -1252,7 +1223,7 @@ fieldset.plain {
   min-width: 0;
 }
 .archived-note {
-  background: color-mix(in srgb, var(--warn, #a86400) 12%, var(--panel));
+  background: color-mix(in srgb, var(--warn) 12%, var(--panel));
 }
 .archived-note p {
   margin: 0 0 8px;
@@ -1263,9 +1234,6 @@ fieldset.plain {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
-.warn {
-  color: var(--warn);
 }
 .savebar {
   position: sticky;

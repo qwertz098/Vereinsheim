@@ -94,7 +94,7 @@ const level = (p: Person) => (p.limit === null ? "" : p.percent > 100 ? "over" :
     <ErrorNote :error="error" />
     <section class="card stack">
       <h2>{{ t("coachpay.people.allowances") }}</h2>
-      <p class="muted small">{{ t("coachpay.people.allowancesHint") }}</p>
+      <p class="muted">{{ t("coachpay.people.allowancesHint") }}</p>
       <table class="list">
         <thead>
           <tr>
@@ -124,7 +124,7 @@ const level = (p: Person) => (p.limit === null ? "" : p.percent > 100 ? "over" :
     <section class="card stack">
       <div class="head">
         <h2>{{ t("coachpay.people.title") }}</h2>
-        <label class="field year">
+        <label class="field year end">
           <span>{{ t("coachpay.people.year") }}</span>
           <select v-model.number="year">
             <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
@@ -138,7 +138,7 @@ const level = (p: Person) => (p.limit === null ? "" : p.percent > 100 ? "over" :
             <strong>{{ p.name }}</strong>
             <span v-if="!p.account" class="warn small">{{ t("coachpay.warnings.no_account") }}</span>
             <span v-if="p.archived" class="muted small">{{ t("coachpay.people.archived") }}</span>
-            <span v-for="l in p.licences" :key="l" class="licence small" :title="t('qualifications.licenceValid')">{{ l }}</span>
+            <span v-for="l in p.licences" :key="l" class="state ok" :title="t('qualifications.licenceValid')">{{ l }}</span>
           </div>
           <div class="line">
             <select :value="p.allowance" :disabled="busy || p.archived" :aria-label="t('coachpay.people.allowance')" @change="setAllowance(p, ($event.target as HTMLSelectElement).value)">
@@ -185,19 +185,6 @@ const level = (p: Person) => (p.limit === null ? "" : p.percent > 100 ? "over" :
 </template>
 
 <style scoped>
-.small {
-  font-size: 0.88rem;
-}
-.num {
-  font-variant-numeric: tabular-nums;
-}
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: end;
-  gap: 8px;
-}
 .year {
   max-width: 140px;
 }
@@ -208,11 +195,6 @@ const level = (p: Person) => (p.limit === null ? "" : p.percent > 100 ? "over" :
 }
 .inline input {
   max-width: 120px;
-}
-.people {
-  list-style: none;
-  padding: 0;
-  margin: 0;
 }
 .person {
   min-width: 0;
@@ -242,32 +224,17 @@ const level = (p: Person) => (p.limit === null ? "" : p.percent > 100 ? "over" :
   height: 100%;
   background: var(--accent);
 }
+.near,
+.over {
+  color: var(--warn);
+}
 .bar.near span,
 .bar.over span {
   background: var(--warn);
-}
-.near,
-.over,
-.warn {
-  color: var(--warn);
 }
 .declare {
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
-}
-button.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text, var(--accent));
-  text-decoration: underline;
-}
-.licence {
-  padding: 1px 8px;
-  border-radius: 10px;
-  background: var(--accent-soft);
-  overflow-wrap: anywhere;
 }
 </style>

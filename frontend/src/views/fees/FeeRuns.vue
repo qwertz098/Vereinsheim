@@ -398,13 +398,12 @@ onMounted(async () => {
     </form>
 
     <section v-if="open" class="card stack">
-      <div class="title">
+      <div class="head">
         <h2>{{ label(open) }}</h2>
-        <span v-if="open.kind === 'supplement'" class="tag">{{ t("fees.runs.kinds.supplement") }}</span>
-        <span v-if="open.kind === 'extra'" class="tag">{{ t("fees.runs.kinds.extra") }}</span>
-        <span v-if="open.auto" class="tag">{{ t("fees.runs.auto") }}</span>
-        <span class="tag" :class="open.status">{{ t(`fees.runs.status.${open.status}`) }}</span>
-        <span class="spacer" />
+        <span v-if="open.kind === 'supplement'" class="state">{{ t("fees.runs.kinds.supplement") }}</span>
+        <span v-if="open.kind === 'extra'" class="state">{{ t("fees.runs.kinds.extra") }}</span>
+        <span v-if="open.auto" class="state">{{ t("fees.runs.auto") }}</span>
+        <span class="state" :class="open.status">{{ t(`fees.runs.status.${open.status}`) }}</span>
         <button type="button" @click="open = null">{{ t("common.close") }}</button>
       </div>
       <p v-if="open.status === 'draft'" class="parts">
@@ -444,7 +443,7 @@ onMounted(async () => {
           <tr>
             <th>{{ t("fees.runs.payer") }}</th>
             <th>{{ t("fees.runs.for") }}</th>
-            <th>{{ t("fees.rates.amount") }}</th>
+            <th class="num">{{ t("fees.rates.amount") }}</th>
           </tr>
         </thead>
         <tbody>
@@ -471,7 +470,7 @@ onMounted(async () => {
                   <template v-if="line.kind === 'admission'">{{ line.name || t("fees.runs.deletedPerson") }} · {{ t("fees.rates.kinds.admission") }} {{ line.department || t("fees.runs.club") }}</template>
                   <template v-else-if="line.kind === 'carry' || line.kind === 'claim' || line.kind === 'credit'">{{ line.name || t("fees.runs.deletedPerson") }} · {{ lineText(line) }}</template>
                   <template v-else>{{ line.name || t("fees.runs.deletedPerson") }} · {{ line.department || t("fees.rates.base") }}</template>
-                  <span v-if="line.kind === 'family'" class="muted">({{ t("fees.rates.kinds.family") }})</span>
+                  <span v-if="line.kind === 'family'" class="muted"> ({{ t("fees.rates.kinds.family") }})</span>
                   <span v-if="line.months" class="muted"> · {{ t("fees.runs.months", [line.months], line.months) }}<template v-if="line.resting">, {{ t("fees.runs.resting", [line.resting]) }}</template><template v-if="line.rest_free">, {{ t("fees.runs.restFree", [line.rest_free]) }}</template></span>
                 </span>
                 <span v-if="line.amount_cents" class="num muted">{{ money(line.amount_cents, locale) }}</span>
@@ -610,7 +609,7 @@ onMounted(async () => {
           <tr v-for="a in openAdmissions" :key="`${a.member_id}-${a.department}-${a.due_on}`">
             <td><RouterLink :to="{ name: 'member', params: { id: a.member_id } }">{{ a.name }}</RouterLink></td>
             <td>{{ a.department || t("fees.runs.club") }}</td>
-            <td class="num">{{ formatDay(a.due_on, locale) }}</td>
+            <td class="nowrap">{{ formatDay(a.due_on, locale) }}</td>
             <td class="num">{{ money(a.to_pay_cents, locale) }}</td>
           </tr>
         </tbody>
@@ -629,7 +628,7 @@ onMounted(async () => {
               <span v-if="r.kind === 'extra'" class="muted small"> · {{ t("fees.runs.kinds.extra") }}</span>
               <span v-if="r.auto" class="muted small"> · {{ t("fees.runs.auto") }}</span>
             </td>
-            <td><span class="tag" :class="r.status">{{ t(`fees.runs.status.${r.status}`) }}</span></td>
+            <td><span class="state" :class="r.status">{{ t(`fees.runs.status.${r.status}`) }}</span></td>
             <td class="num">
               {{ money(r.total_cents, locale) }}
               <div v-if="r.cash || r.transfer" class="muted small">{{ listParts(r) }}</div>
@@ -654,44 +653,17 @@ onMounted(async () => {
   flex-basis: 100%;
   margin: 0;
 }
-.title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.title h2 {
-  margin: 0;
-}
-.spacer {
-  flex: 1;
-}
-.tag {
-  font-size: 0.75rem;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--panel2);
-}
-.tag.final {
-  background: var(--accent-soft);
-}
-.warn {
-  color: var(--warn);
-}
-.small {
-  font-size: 0.9rem;
-}
 .next {
   margin-left: 8px;
 }
 .line {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   justify-content: space-between;
   gap: 0 12px;
 }
 .family-note {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
 }
 .family-cap {
   display: flex;
@@ -724,15 +696,6 @@ tr.problem td {
 }
 .claims {
   align-items: flex-end;
-}
-button.link {
-  display: block;
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
 }
 .recipients {
   margin: 0;

@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import { api, ApiError } from "../../api";
+import BackLink from "../../components/BackLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction } from "../../composables";
@@ -13,7 +14,7 @@ import { formatDay, todayIso } from "../../dates";
 import { modules } from "../../modules";
 import { departmentOptions, groupOptions } from "../../structure";
 import type { Structure } from "../../types";
-import WbIcon from "../../components/WbIcon.vue";
+import ListRow from "../../components/ListRow.vue";
 import EntryEditor from "./EntryEditor.vue";
 import EventForm, { type EventInput } from "./EventForm.vue";
 import { kindLabel, levelLabel, seasonName } from "./labels";
@@ -159,7 +160,7 @@ const chooseDate = () =>
   <div class="stack">
     <ErrorNote :error="error" />
     <template v-if="eventId === null">
-      <div class="bar">
+      <div class="toolbar">
         <label class="field">
           <span>{{ t("competitions.season") }}</span>
           <select v-model.number="season">
@@ -177,22 +178,23 @@ const chooseDate = () =>
       </div>
       <EventForm v-if="adding && settings" :value="fresh()" :kinds="settings.kinds" :levels="settings.levels" :groups="groups" :departments="departments" admin :busy="busy" @save="create" @cancel="adding = false" />
       <p v-if="!list.length" class="muted">{{ t("competitions.none") }}</p>
-      <ul class="events">
-        <li v-for="e in list" :key="e.id">
-          <RouterLink :to="{ query: { event: String(e.id) } }" class="event card">
-            <strong>{{ e.name }}</strong>
-            <span class="muted">{{ [days(e), e.place, kindLabel(t, e.kind), levelLabel(t, e.level), e.group_name].filter(Boolean).join(" · ") }}</span>
-            <span class="muted small">
-              {{ [t("competitions.startsCount", e.entries), e.medals.some((m) => m) ? t("competitions.medalsShort", e.medals) : ""].filter(Boolean).join(" · ") }}
-            </span>
-            <WbIcon name="chevRight" class="go" />
-          </RouterLink>
-        </li>
-      </ul>
+      <div v-if="list.length" class="card">
+        <ul class="list">
+          <li v-for="e in list" :key="e.id">
+            <ListRow :to="{ query: { event: String(e.id) } }">
+              <strong>{{ e.name }}</strong>
+              <span class="muted">{{ [days(e), e.place, kindLabel(t, e.kind), levelLabel(t, e.level), e.group_name].filter(Boolean).join(" · ") }}</span>
+              <span class="muted small">
+                {{ [t("competitions.startsCount", e.entries), e.medals.some((m) => m) ? t("competitions.medalsShort", e.medals) : ""].filter(Boolean).join(" · ") }}
+              </span>
+            </ListRow>
+          </li>
+        </ul>
+      </div>
     </template>
 
     <template v-else-if="detail">
-      <nav class="crumbs"><RouterLink :to="{ query: {} }">{{ t("competitions.back") }}</RouterLink></nav>
+      <BackLink :to="{ query: {} }">{{ t("competitions.back") }}</BackLink>
       <h2>{{ detail.name }}</h2>
       <p class="muted">{{ [days(detail), detail.place, kindLabel(t, detail.kind), levelLabel(t, detail.level), detail.group_name || detail.department_name].filter(Boolean).join(" · ") }}</p>
       <p v-if="detail.note">{{ detail.note }}</p>
@@ -236,46 +238,13 @@ const chooseDate = () =>
 </template>
 
 <style scoped>
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: flex-end;
-}
-.bar .field {
-  min-width: 160px;
-  flex: 1 1 160px;
-  max-width: 280px;
-}
-.events,
 .choices {
   list-style: none;
   margin-bottom: 0;
   padding: 0;
 }
-.events li + li,
 .choices li + li {
   margin-top: 8px;
-}
-.event:hover {
-  border-color: var(--accent-text);
-}
-.go {
-  position: absolute;
-  right: 12px;
-  top: calc(50% - 9px);
-}
-.event {
-  position: relative;
-  padding-right: 40px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  text-decoration: none;
-  color: var(--fg);
-}
-.small {
-  font-size: 0.85rem;
 }
 .choices button {
   white-space: normal;
@@ -283,9 +252,7 @@ const chooseDate = () =>
   overflow-wrap: anywhere;
 }
 h2,
-p,
-.event strong,
-.event span {
+p {
   overflow-wrap: anywhere;
 }
 </style>

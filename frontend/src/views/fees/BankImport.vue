@@ -293,26 +293,8 @@ const sample = () => run(() => download("/payments/imports/sample"));
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.head h2 {
-  margin: 0;
-}
-.spacer {
-  flex: 1;
-}
 .bottom {
   align-items: flex-end;
-}
-.small {
-  font-size: 0.9rem;
-}
-.warn {
-  color: var(--warn);
 }
 .out {
   color: var(--warn);
@@ -337,13 +319,5 @@ tr.booked td {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6rem;
   gap: 6px;
-}
-button.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
 }
 </style>

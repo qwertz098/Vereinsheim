@@ -67,7 +67,7 @@ async function saveBands(): Promise<void> {
 </script>
 
 <template>
-  <div class="controls card">
+  <div class="toolbar">
     <label class="field">
       <span>{{ t("reports.asOf") }}</span>
       <input v-model="query.as_of" type="date" required />
@@ -78,11 +78,10 @@ async function saveBands(): Promise<void> {
         <option v-for="y in [5, 10, 20, 30, 50]" :key="y" :value="y">{{ t("reports.lastYears", [y]) }}</option>
       </select>
     </label>
-    <span class="spacer" />
-    <span class="files">
+    <div class="actions">
       <button type="button" :disabled="busy" @click="fetchFile('xlsx')">{{ t("reports.downloadXlsx") }}</button>
       <button type="button" :disabled="busy" @click="fetchFile('csv')">{{ t("reports.downloadCsv") }}</button>
-    </span>
+    </div>
   </div>
   <ErrorNote :error="error || latest.error.value" />
   <template v-if="stats">
@@ -112,7 +111,7 @@ async function saveBands(): Promise<void> {
       <p v-else class="muted">{{ t("reports.noData") }}</p>
       <div v-if="stats.years.length" class="scroll">
         <table class="plain years">
-          <caption class="sr">{{ t("reports.joinsLeaves") }}</caption>
+          <caption class="sr-only">{{ t("reports.joinsLeaves") }}</caption>
           <thead>
             <tr>
               <th scope="col">{{ t("reports.year") }}</th>
@@ -176,24 +175,6 @@ async function saveBands(): Promise<void> {
 </template>
 
 <style scoped>
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 12px;
-  margin-bottom: 12px;
-}
-.controls .field {
-  flex: 0 1 180px;
-}
-.spacer {
-  flex: 1;
-}
-.files {
-  display: flex;
-  gap: 8px;
-}
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -228,26 +209,8 @@ h2 {
   font-size: 1rem;
   margin: 0 0 8px;
 }
-.scroll {
-  overflow-x: auto;
-  margin-top: 8px;
-}
 .years th[scope="row"] {
   font-weight: 400;
-}
-.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.small {
-  font-size: 0.85rem;
-}
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
 }
 summary {
   cursor: pointer;

@@ -154,7 +154,4 @@ h2:focus {
   gap: 2px 10px;
   overflow-wrap: anywhere;
 }
-.small {
-  font-size: 0.85rem;
-}
 </style>

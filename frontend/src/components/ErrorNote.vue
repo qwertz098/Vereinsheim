@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { ApiError } from "../api";
@@ -20,7 +20,16 @@ const text = computed(() => {
 });
 // the button pressed may be far below (a long form on a phone): an error nobody sees looks like nothing happened
 const note = useTemplateRef<HTMLElement>("note");
+// the next try stops at a field the browser asks for: the answer to the last one no longer stands
+const past = ref(false);
+const stop = (e: Event): void => {
+  const mine = note.value?.closest("form"); // outside of a form (a list that did not load) it stays
+  if (mine && mine === (e.target as HTMLInputElement).form) past.value = true;
+};
+onMounted(() => document.addEventListener("invalid", stop, true));
+onBeforeUnmount(() => document.removeEventListener("invalid", stop, true));
 watch(() => props.error, async (error) => {
+  past.value = false;
   if (!error) return;
   await nextTick();
   const box = note.value?.getBoundingClientRect();
@@ -29,5 +38,5 @@ watch(() => props.error, async (error) => {
 </script>
 
 <template>
-  <p v-if="text" ref="note" class="note error" role="alert">{{ text }}</p>
+  <p v-if="text && !past" ref="note" class="note error" role="alert">{{ text }}</p>
 </template>

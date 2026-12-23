@@ -9,6 +9,7 @@ import ErrorNote from "../../components/ErrorNote.vue";
 import { useAction, vReveal } from "../../composables";
 import { money } from "../../money";
 import ConfirmBox from "../../components/ConfirmBox.vue";
+import ListRow from "../../components/ListRow.vue";
 import type { Donor } from "./types";
 
 type Form = { id?: number; name: string; street: string; postcode: string; city: string; country: string; note: string };
@@ -61,7 +62,7 @@ async function remove(): Promise<void> {
   <div class="stack">
     <ErrorNote :error="error" />
     <p class="muted">{{ t("donations.donors.intro") }}</p>
-    <div v-if="!form" class="actions">
+    <div v-if="!form" class="toolbar">
       <input v-model="q" type="search" :placeholder="t('donations.donors.search')" :aria-label="t('donations.donors.search')" />
       <button type="button" class="primary" @click="form = fresh()">{{ t("donations.donors.add") }}</button>
     </div>
@@ -85,14 +86,14 @@ async function remove(): Promise<void> {
     <section v-if="shown.length" class="card">
       <ul class="list">
         <li v-for="d in shown" :key="d.id">
-          <RouterLink v-if="d.member_id" class="row" :to="{ name: 'member', params: { id: d.member_id } }">
+          <ListRow v-if="d.member_id" :to="{ name: 'member', params: { id: d.member_id } }">
             <strong>{{ d.name }}</strong>
             <span class="muted small">{{ [t("donations.donors.member", [d.member_no]), d.archived ? t("donations.donors.archived") : "", t("donations.donors.count", [d.donations, money(d.total, locale)], d.donations), d.open ? t("donations.donors.open", [d.open]) : ""].filter(Boolean).join(" · ") }}</span>
-          </RouterLink>
-          <button v-else type="button" class="row" :disabled="d.anonymised" @click="edit(d)">
+          </ListRow>
+          <ListRow v-else :disabled="d.anonymised" @click="edit(d)">
             <strong>{{ d.name || t("donations.donors.anonymised") }}</strong>
             <span class="muted small">{{ [d.forgotten ? t("donations.donors.forgotten") : t("donations.donors.external"), d.address.join(", "), t("donations.donors.count", [d.donations, money(d.total, locale)], d.donations), d.open ? t("donations.donors.open", [d.open]) : ""].filter(Boolean).join(" · ") }}</span>
-          </button>
+          </ListRow>
         </li>
       </ul>
     </section>
@@ -101,39 +102,9 @@ async function remove(): Promise<void> {
 </template>
 
 <style scoped>
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.row strong,
-.row span {
-  overflow-wrap: anywhere;
-}
-.row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  white-space: normal;
-  text-align: left;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  padding: 8px 2px;
-  color: inherit;
-  text-decoration: none;
-}
-.list > li:last-child .row {
-  border-bottom: 0;
-}
-.actions input {
+.toolbar > input {
   flex: 1 1 200px;
   width: auto;
   max-width: 420px;
-}
-.small {
-  font-size: 0.88rem;
 }
 </style>

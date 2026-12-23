@@ -1,6 +1,7 @@
 // Money: integers in the currency's minor unit on the server (cents, yen …), the major unit in fields and on screen.
 // The currency and its digits come from the club's look (one currency per club); the server sends the ISO 4217 digits,
 // so a currency where Intl's data differs (IQD and others) still shows what the server counts.
+import { currentLocale } from "./i18n";
 import { look } from "./theme";
 
 // Shown with a sign; every other currency shows its code, as on the server (money.SYMBOLS).
@@ -63,7 +64,9 @@ export function toMinor(text: string, digits = look.minor_units): number | null 
   return Number(whole) * 10 ** digits + (frac ? Number(frac.padEnd(digits, "0")) : 0);
 }
 
-/** The amount for an input field: "12.50", "1250" (JPY). */
+/** The amount for an input field, with the decimal mark of the language (the Swiss franc always has a point, as in
+ * `money`): "12.50", "12,50", "1250" (JPY). */
 export function fromMinor(minor: number, digits = look.minor_units): string {
-  return (minor / 10 ** digits).toFixed(digits);
+  const text = (minor / 10 ** digits).toFixed(digits);
+  return currentLocale() === "de" && look.currency !== "CHF" ? text.replace(".", ",") : text;
 }

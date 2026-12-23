@@ -105,26 +105,27 @@ defineExpose({ load });
       <CopyLink :link="made.url" :intro="t('coachLinks.made', [made.name])" :invite="{ code: 'own_invite_coach', first_name: made.name.split(' ')[0] }" />
     </div>
     <p v-if="!rows.length" class="muted">{{ t(only ? "coachLinks.noneHere" : "coachLinks.none") }}</p>
-    <div v-for="r in rows" :key="r.member_id" class="row stack">
-      <div class="line">
+    <div v-for="r in rows" :key="r.member_id" class="row">
+      <div class="grow">
         <strong>{{ r.name }}</strong>
-        <span class="muted grow">
+        {{ " " }}
+        <span class="muted">
           {{ [...r.groups.map((g) => `${g.name} (${t(`members.roles.${g.role}`)})`), r.website ? t("coachLinks.website") : ""].filter(Boolean).join(", ") }}
         </span>
-        <span v-if="r.link" :class="['state', r.link.state]">
+        <span v-if="r.link" :class="['state', { active: 'ok', locked: 'bad' }[r.link.state as string]]">
           {{ t(`coachLinks.state.${r.link.state}`) }}<template v-if="r.link.pin"> · {{ t("coachLinks.withPin") }}</template>
           <template v-if="r.link.pin_failures && r.link.state === 'active'"> · {{ t("coachLinks.failures", [r.link.pin_failures]) }}</template>
           <template v-if="r.link.state === 'active' && r.link.expires_at"> · {{ t("homepage.coaches.until", [formatDay(r.link.expires_at.slice(0, 10), locale)]) }}</template>
         </span>
       </div>
-      <div v-if="mayManage" class="actions">
+      <div v-if="mayManage" class="row-actions">
         <button v-if="r.candidate" type="button" @click="startMaking(r)">{{ r.link ? t("coachLinks.renew") : t("coachLinks.make") }}</button>
         <template v-if="r.link?.state === 'active' || r.link?.state === 'locked'">
           <button type="button" @click="pinFor = r; making = null; blocking = null; pin = ''">{{ t("coachLinks.pin") }}</button>
           <button type="button" class="danger" @click="blocking = r; making = null; pinFor = null">{{ t("coachLinks.block") }}</button>
         </template>
       </div>
-      <form v-if="making === r" class="stack" @submit.prevent="make">
+      <form v-if="making === r" class="inline-box stack" @submit.prevent="make">
         <p v-if="r.link?.state === 'active'" class="note warn">{{ t("coachLinks.renewNote") }}</p>
         <div class="fields">
           <label class="field"><span>{{ t("homepage.coaches.days") }}</span><input v-model.number="form.days" type="number" min="1" max="1825" /></label>
@@ -135,7 +136,7 @@ defineExpose({ load });
           <button type="button" @click="making = null">{{ t("common.cancel") }}</button>
         </div>
       </form>
-      <form v-if="pinFor === r" class="stack" @submit.prevent="savePin(pin)">
+      <form v-if="pinFor === r" class="inline-box stack" @submit.prevent="savePin(pin)">
         <label class="field"><span>{{ t("coachLinks.newPin") }}</span><input v-model="pin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" required /></label>
         <div class="actions">
           <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
@@ -149,27 +150,8 @@ defineExpose({ load });
 </template>
 
 <style scoped>
-.row {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-.line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: baseline;
-  overflow-wrap: anywhere;
-}
-.grow {
-  flex: 1;
-  min-width: 160px;
-}
-.state.blocked,
-.state.expired {
-  color: var(--muted);
-}
-.state.locked {
-  color: var(--danger);
+.row > form {
+  flex-basis: 100%;
 }
 .made {
   display: flex;

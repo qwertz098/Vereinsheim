@@ -175,7 +175,7 @@ onBeforeUnmount(() => {
         @pointerup="up"
         @pointercancel="up"
       />
-      <div class="actions">
+      <div class="pad-foot">
         <span class="muted small" :class="{ warn: full || problem === 'small' }" aria-live="polite">{{ hint }}</span>
         <button type="button" :disabled="!hasStrokes" @click="clear">{{ t("signature.clear") }}</button>
       </div>
@@ -207,24 +207,11 @@ onBeforeUnmount(() => {
   touch-action: none; /* drawing must not scroll the page */
   cursor: crosshair;
 }
-.actions {
+.pad-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
-  margin-top: 0;
-}
-.small {
-  font-size: 0.85rem;
-}
-.warn {
-  color: var(--warn);
-}
-button.link {
-  justify-self: start;
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
 }
 </style>

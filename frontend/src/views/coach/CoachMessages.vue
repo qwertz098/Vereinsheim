@@ -144,13 +144,9 @@ async function copyText(text: string): Promise<void> {
 
 <style scoped>
 .choices {
-  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 8px 12px;
 }
 .hand {
   margin: 0;

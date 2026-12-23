@@ -42,7 +42,7 @@ const block = (row: LinkRow) =>
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <p class="muted small">{{ t("workhours.links.intro") }}</p>
+    <p class="muted">{{ t("workhours.links.intro") }}</p>
     <section class="card stack">
       <MemberPicker :label="t('workhours.links.for')" @pick="(m: MemberHit) => make(m.id)" />
       <CopyLink v-if="made" :link="made.url" :intro="t('workhours.links.made', [made.name])" />
@@ -77,12 +77,3 @@ const block = (row: LinkRow) =>
     </section>
   </div>
 </template>
-
-<style scoped>
-.small {
-  font-size: 0.88rem;
-}
-.wrap {
-  overflow-wrap: anywhere;
-}
-</style>

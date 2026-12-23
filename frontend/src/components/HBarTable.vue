@@ -17,12 +17,12 @@ const share = (count: number) => (props.total ? n(count / props.total, "percent"
 </script>
 
 <template>
-  <table class="hbars">
+  <table class="plain">
     <caption>{{ caption }}</caption>
     <thead>
       <tr>
         <th scope="col">{{ caption }}</th>
-        <th scope="col" class="bar-col"><span class="sr">{{ t("reports.bar") }}</span></th>
+        <th scope="col" class="bar-col"><span class="sr-only">{{ t("reports.bar") }}</span></th>
         <th scope="col" class="num">{{ t("reports.count") }}</th>
         <th v-if="total" scope="col" class="num">{{ t("reports.share") }}</th>
       </tr>
@@ -41,49 +41,18 @@ const share = (count: number) => (props.total ? n(count / props.total, "percent"
 </template>
 
 <style scoped>
-.hbars {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
 caption {
   text-align: left;
   font-weight: 600;
   padding: 0 0 6px;
 }
-thead th {
-  font-weight: 500;
-  color: var(--muted);
-  font-size: 0.8rem;
-  text-align: left;
-  padding: 2px 6px;
-  border-bottom: 1px solid var(--line);
-}
 tbody th {
+  width: 40%;
   font-weight: 400;
-  text-align: left;
-  padding: 3px 6px;
-  white-space: nowrap;
-  max-width: 14rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-td {
-  padding: 3px 6px;
-}
-.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-@media (max-width: 479px) {
-  tbody th {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+  overflow-wrap: anywhere; /* a long name takes a second line; the numbers stay in the card */
 }
 .bar-col {
-  width: 50%;
+  width: 35%;
 }
 .bar {
   display: block;
@@ -91,20 +60,5 @@ td {
   min-width: 2px;
   background: var(--accent);
   border-radius: 0 4px 4px 0;
-}
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-@media (max-width: 520px) {
-  .bar-col {
-    width: 35%;
-  }
-  tbody th {
-    max-width: 9rem;
-  }
 }
 </style>

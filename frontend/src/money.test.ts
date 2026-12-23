@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { i18n } from "./i18n";
 import { fromMinor, money, toMinor } from "./money";
 
 describe("money", () => {
@@ -31,6 +32,10 @@ describe("money", () => {
     expect(fromMinor(1250, 0)).toBe("1250");
     expect(fromMinor(1250, 3)).toBe("1.250");
     expect(fromMinor(1250, 2)).toBe("12.50");
+    i18n.global.locale.value = "de"; // as amounts are shown beside it
+    expect(fromMinor(1250, 2)).toBe("12,50");
+    expect(toMinor(fromMinor(123456, 2))).toBe(123456);
+    i18n.global.locale.value = "en";
   });
   it("shows the club's currency in the language", () => {
     expect(money(1250, "de", "EUR", 2)).toMatch(/12,50\s€/);

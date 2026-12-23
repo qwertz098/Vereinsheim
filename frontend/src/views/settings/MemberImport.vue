@@ -208,12 +208,12 @@ async function createUnknown(): Promise<void> {
     <h2 id="setup-members">{{ t("setup.import.title") }}</h2>
     <p>{{ t("setup.import.intro") }}</p>
     <p class="note">{{ t("setup.import.privacy") }}</p>
-    <div class="row">
+    <div class="line">
       <a class="button long" :href="`/api/v1/members/import/template?format=xlsx&lang=${lang}`">{{ t("setup.import.templateXlsx") }}</a>
       <a class="button" :href="`/api/v1/members/import/template?format=csv&lang=${lang}`">{{ t("setup.import.templateCsv") }}</a>
     </div>
     <p class="muted">{{ t("setup.import.templateHint") }}</p>
-    <div class="row">
+    <div class="line">
       <label class="button primary" :class="{ disabled: importing }">
         {{ t("setup.import.choose") }}
         <input
@@ -270,7 +270,7 @@ async function createUnknown(): Promise<void> {
             </thead>
             <tbody>
               <tr v-for="s in preview.samples" :key="s.line">
-                <td :data-label="t('setup.import.line')" class="num">{{ s.line }}</td>
+                <td :data-label="t('setup.import.line')" class="nowrap">{{ s.line }}</td>
                 <td :data-label="t('setup.import.name')">{{ s.name }}</td>
                 <td :data-label="t('setup.import.values')">
                   <span v-for="f in SAMPLE_FIELDS.filter((x) => s.values[x])" :key="f" class="value">
@@ -291,7 +291,7 @@ async function createUnknown(): Promise<void> {
             {{ t("setup.import.unknownGroups") }}
             <span v-for="[name, n] in unknownGroups" :key="name" class="chip">{{ t("setup.import.nameRows", [name, n]) }}</span>
           </p>
-          <div class="row">
+          <div class="line">
             <button type="button" :disabled="importing || createAction.busy.value" @click="createUnknown">{{ t("setup.import.createUnknown") }}</button>
             <label class="check">
               <input v-model="ignoreUnknown" type="checkbox" :disabled="importing" @change="checker.now()" />
@@ -310,8 +310,8 @@ async function createUnknown(): Promise<void> {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="r in preview.rows" :key="r.line" :class="r.status">
-              <td :data-label="t('setup.import.line')" class="num">{{ r.line }}</td>
+            <tr v-for="r in preview.rows" :key="r.line" :class="`is-${r.status}`">
+              <td :data-label="t('setup.import.line')" class="nowrap">{{ r.line }}</td>
               <td :data-label="t('setup.import.name')">{{ r.name || "–" }}</td>
               <td :data-label="t('setup.import.status')">
                 <strong>{{ r.exact ? t("setup.import.state.exact") : t(`setup.import.state.${r.status}`) }}</strong>
@@ -340,7 +340,7 @@ async function createUnknown(): Promise<void> {
           {{ t("setup.import.withDuplicates") }}
         </label>
         <p class="muted">{{ t("setup.import.noUndo") }}</p>
-        <div class="row">
+        <div class="line">
           <button class="primary" type="button" :disabled="busy || importing || checker.error.value !== null || !importable || incomplete" @click="importRows">
             {{ t("setup.import.import", [importable]) }}
           </button>
@@ -354,7 +354,7 @@ async function createUnknown(): Promise<void> {
     </div>
     <div v-if="incomplete && job" class="note error stack" role="alert">
       <p>{{ t("setup.import.stopped", [job.next ?? 0, preview?.total ?? 0, job.sums.imported]) }}</p>
-      <div class="row">
+      <div class="line">
         <button class="primary" type="button" :disabled="busy" @click="importFrom(job.next ?? 0)">{{ t("setup.import.continue") }}</button>
       </div>
     </div>
@@ -378,7 +378,7 @@ async function createUnknown(): Promise<void> {
   text-align: center;
   padding-block: 6px;
 }
-.row {
+.line {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -428,10 +428,10 @@ async function createUnknown(): Promise<void> {
 .why {
   color: var(--warn);
 }
-tr.problem strong {
+tr.is-problem strong {
   color: var(--danger);
 }
-tr.duplicate strong,
+tr.is-duplicate strong,
 tr.warning strong {
   color: var(--warn);
 }

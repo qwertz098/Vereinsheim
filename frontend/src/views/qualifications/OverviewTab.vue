@@ -7,6 +7,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
+import ListRow from "../../components/ListRow.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
@@ -63,8 +64,8 @@ function proofLabel(p: NonNullable<PersonRow["proof"]>): string {
         <StateChip role="listitem" state="due" :label="t('qualifications.count.due', [data.counts.due ?? 0])" />
         <StateChip role="listitem" state="expired" :label="t('qualifications.count.expired', [data.counts.expired ?? 0])" />
       </div>
-      <p class="muted small">{{ t("qualifications.intro", [data.days_ahead]) }}</p>
-      <div class="filters">
+      <p class="muted">{{ t("qualifications.intro", [data.days_ahead]) }}</p>
+      <div class="toolbar">
         <label class="field">
           <span>{{ t("qualifications.show") }}</span>
           <select v-model="show">
@@ -76,23 +77,25 @@ function proofLabel(p: NonNullable<PersonRow["proof"]>): string {
         <label class="field"><span>{{ t("common.search") }}</span><input v-model="q" type="search" /></label>
       </div>
       <p v-if="!shown.length" class="muted">{{ t("qualifications.nobody") }}</p>
-      <ul class="people">
-        <li v-for="p in shown" :key="p.member_id">
-          <button type="button" class="person" :aria-label="t('qualifications.openPerson', [p.name])" @click="open(p.member_id)">
-            <span class="head">
-              <StateChip :state="p.state" :label="t(`qualifications.state.${p.state}`)" />
-              <strong>{{ p.name }}</strong>
-            </span>
-            <span v-if="p.leads.length" class="muted small leads">
-              {{ p.leads.map((l) => `${t(`qualifications.role.${l.role}`)} ${l.name}${l.minors ? ` (${t("qualifications.minors")})` : ""}`).join(" · ") }}
-            </span>
-            <span class="chips">
-              <StateChip v-for="r in p.records" :key="r.id" :state="r.state" :label="recordLabel(r)" />
-              <StateChip v-if="p.proof && p.proof.state !== 'not_required'" :state="p.proof.state" :label="`${t(`qualifications.level.${proofName(p.proof)}`)}: ${proofLabel(p.proof)}`" />
-            </span>
-          </button>
-        </li>
-      </ul>
+      <div v-if="shown.length" class="card">
+        <ul class="list">
+          <li v-for="p in shown" :key="p.member_id">
+            <ListRow :aria-label="t('qualifications.openPerson', [p.name])" @click="open(p.member_id)">
+              <span class="head">
+                <StateChip :state="p.state" :label="t(`qualifications.state.${p.state}`)" />
+                <strong>{{ p.name }}</strong>
+              </span>
+              <span v-if="p.leads.length" class="muted small">
+                {{ p.leads.map((l) => `${t(`qualifications.role.${l.role}`)} ${l.name}${l.minors ? ` (${t("qualifications.minors")})` : ""}`).join(" · ") }}
+              </span>
+              <span class="chips">
+                <StateChip v-for="r in p.records" :key="r.id" :state="r.state" :label="recordLabel(r)" />
+                <StateChip v-if="p.proof && p.proof.state !== 'not_required'" :state="p.proof.state" :label="`${t(`qualifications.level.${proofName(p.proof)}`)}: ${proofLabel(p.proof)}`" />
+              </span>
+            </ListRow>
+          </li>
+        </ul>
+      </div>
       <section class="card">
         <MemberPicker :label="t('qualifications.addPerson')" :placeholder="t('qualifications.addPersonHint')" :search="search" @pick="(m) => open(m.id)" />
       </section>
@@ -106,46 +109,5 @@ function proofLabel(p: NonNullable<PersonRow["proof"]>): string {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-.filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 8px;
-  max-width: 560px;
-}
-.small {
-  font-size: 0.85rem;
-}
-.people {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.person {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-  white-space: normal;
-  text-align: left;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  padding: 10px 2px;
-}
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
-}
-.head strong,
-.leads {
-  overflow-wrap: anywhere;
-  min-width: 0;
 }
 </style>

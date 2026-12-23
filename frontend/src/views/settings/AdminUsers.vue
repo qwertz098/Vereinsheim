@@ -87,7 +87,7 @@ onMounted(() => run(load));
             <td :data-label="t('settings.admins.name')">{{ u.name }}</td>
             <td :data-label="t('settings.admins.email')" class="long">{{ u.email }}</td>
             <td :data-label="t('roles.title')">{{ roleNames(u.roles) }}</td>
-            <td :data-label="t('settings.admins.since')" class="num">{{ d(new Date(u.created_at), "date") }}</td>
+            <td :data-label="t('settings.admins.since')" class="nowrap">{{ d(new Date(u.created_at), "date") }}</td>
             <td>
               <div class="row-actions">
                 <template v-if="u.id === me?.id">
@@ -123,7 +123,7 @@ onMounted(() => run(load));
         </label>
       </div>
       <p v-if="editing.id !== me?.id" class="muted">{{ t("settings.admins.newPasswordHint") }}</p>
-      <fieldset class="roles">
+      <fieldset class="plain roles">
         <legend>{{ t("roles.title") }}</legend>
         <label v-for="r in ROLES" :key="r" class="check">
           <input v-model="edit.roles" type="checkbox" :value="r" /> <span><strong>{{ t(`roles.${r}`) }}</strong> – {{ t(`roles.about.${r}`) }}</span>
@@ -152,7 +152,7 @@ onMounted(() => run(load));
           <input v-model="form.repeat" type="password" autocomplete="new-password" required />
         </label>
       </div>
-      <fieldset class="roles">
+      <fieldset class="plain roles">
         <legend>{{ t("roles.title") }}</legend>
         <label v-for="r in ROLES" :key="r" class="check">
           <input v-model="form.roles" type="checkbox" :value="r" /> <span><strong>{{ t(`roles.${r}`) }}</strong> – {{ t(`roles.about.${r}`) }}</span>
@@ -171,14 +171,8 @@ onMounted(() => run(load));
   min-width: 13ch;
 }
 .roles {
-  border: 0;
-  padding: 0;
   margin: 12px 0 0;
   display: grid;
   gap: 6px;
-}
-.roles legend {
-  font-weight: 600;
-  margin-bottom: 4px;
 }
 </style>

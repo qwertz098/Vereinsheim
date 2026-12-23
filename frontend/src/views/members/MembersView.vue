@@ -91,9 +91,9 @@ onMounted(() =>
 </script>
 
 <template>
-  <div class="head">
+  <div class="title-row">
     <h1>{{ t("nav.members") }}</h1>
-    <span class="head-actions">
+    <div class="actions">
       <RouterLink v-if="can('members')" class="button" :to="{ name: 'member-archive' }">{{ t("archive.title") }}</RouterLink>
       <RouterLink
         v-if="modules.exports && can('exports')"
@@ -101,7 +101,7 @@ onMounted(() =>
         :to="{ name: 'reports', params: { tab: 'export' }, query: exportQuery() }"
       >{{ t("members.export") }}</RouterLink>
       <RouterLink v-if="can('members')" class="button primary" :to="{ name: 'member', params: { id: 'new' } }">{{ t("members.new") }}</RouterLink>
-    </span>
+    </div>
   </div>
   <p v-if="Object.keys(failedJobs).length" class="note warn failed-jobs" role="status">{{ t("archive.failedJobs", [failedParts()]) }}</p>
   <p v-if="mailsWaiting" class="note warn" role="status">{{ t("messages.auto.waiting", { n: mailsWaiting }, mailsWaiting) }} <RouterLink :to="{ name: 'messages', params: { tab: 'settings' } }">{{ t("messages.auto.waitingSettings") }}</RouterLink></p>
@@ -109,8 +109,8 @@ onMounted(() =>
     {{ t("archive.dueCount", archiveDue) }}
     <RouterLink :to="{ name: 'member-archive', query: { due: 'true' } }">{{ t("archive.showDue") }}</RouterLink>
   </p>
-  <div class="filters card">
-    <input v-model="filter.q" type="search" class="q" :placeholder="t('members.searchPlaceholder')" :aria-label="t('common.search')" />
+  <div class="toolbar">
+    <input v-model="filter.q" type="search" :placeholder="t('members.searchPlaceholder')" :aria-label="t('common.search')" />
     <select v-model="filter.status" :aria-label="t('members.status')">
       <option value="current">{{ t("members.statusCurrent") }}</option>
       <option value="active">{{ t("members.statusActive") }}</option>
@@ -162,14 +162,14 @@ onMounted(() =>
       </thead>
       <tbody>
         <tr v-for="m in rows" :key="m.id" :class="{ muted: m.status === 'left' || m.status === 'withdrawn' }">
-          <td :data-label="t('members.no')" class="num">{{ m.member_no }}</td>
+          <td :data-label="t('members.no')" class="nowrap">{{ m.member_no }}</td>
           <td>
             <RouterLink :to="{ name: 'member', params: { id: m.id } }">{{ m.last_name }}, {{ m.first_name }}</RouterLink>
-            <span v-if="m.status !== 'active'" class="pill" :class="m.status">{{ t(`members.badge.${m.status}`) }}</span>
-            <span v-if="m.paused" class="pill paused">{{ t("members.badge.paused") }}</span>
+            <span v-if="m.status !== 'active'" class="state" :class="m.status">{{ t(`members.badge.${m.status}`) }}</span>
+            <span v-if="m.paused" class="state paused">{{ t("members.badge.paused") }}</span>
             <span v-if="m.family" class="muted"> · {{ m.family.name }}</span>
           </td>
-          <td :data-label="t('members.born')" class="num">
+          <td :data-label="t('members.born')" class="nowrap">
             <template v-if="m.birth_date">{{ formatDay(m.birth_date, locale) }} ({{ m.age }})</template>
           </td>
           <td :data-label="t('members.city')">{{ m.city }}</td>
@@ -188,47 +188,12 @@ onMounted(() =>
 </template>
 
 <style scoped>
-.pill {
-  margin-left: 6px;
-}
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.head h1 {
-  margin: 0;
-}
-.head-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px;
-}
-.filters > * {
-  flex: 1 1 160px;
-}
-.filters > .q {
-  flex: 3 1 240px;
-}
 .archive-due {
   margin: 0 0 12px;
 }
 .count {
   margin: 10px 2px;
   font-size: 0.85rem;
-}
-.pill.left {
-  background: var(--panel2);
-  color: var(--muted);
 }
 .mail {
   display: block;

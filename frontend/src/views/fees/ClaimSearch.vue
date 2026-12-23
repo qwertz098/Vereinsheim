@@ -82,12 +82,4 @@ function pick(c: Claim | null): void {
   overflow-wrap: anywhere;
   text-align: left;
 }
-button.link {
-  border: 0;
-  background: none;
-  padding: 0 4px;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
-}
 </style>

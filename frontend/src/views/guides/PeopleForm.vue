@@ -102,11 +102,6 @@ h3 {
   margin: 0;
   font-size: 1rem;
 }
-.people {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
 .people li {
   display: flex;
   align-items: center;

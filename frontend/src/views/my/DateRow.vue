@@ -24,7 +24,7 @@ const when = computed(() => {
 
 <template>
   <article class="date">
-    <component :is="short ? 'h3' : 'h2'">{{ date.title }} <span v-if="date.members_only" class="only">{{ t("my.membersOnly") }}</span></component>
+    <component :is="short ? 'h3' : 'h2'">{{ date.title }} <span v-if="date.members_only" class="state">{{ t("my.membersOnly") }}</span></component>
     <p class="muted">
       {{ when }}<template v-if="date.place"> · <a :href="date.map_url" rel="noopener nofollow" target="_blank">{{ date.place }}</a></template>
       <template v-if="date.department_name"> · {{ date.department_name }}</template>
@@ -35,8 +35,8 @@ const when = computed(() => {
       <p v-if="date.contact || date.contact_text">
         {{ t("my.contactAsk") }}:
         <template v-if="date.contact">
-          {{ date.contact.name }}
-          <a v-if="date.contact.email" :href="`mailto:${date.contact.email}`">{{ date.contact.email }}</a>
+          {{ date.contact.name }}<template v-if="date.contact.email">, </template>
+          <a v-if="date.contact.email" :href="`mailto:${date.contact.email}`">{{ date.contact.email }}</a><template v-if="date.contact.phone">, </template>
           <a v-if="date.contact.phone" :href="`tel:${date.contact.phone}`">{{ date.contact.phone }}</a>
         </template>
         {{ date.contact_text }}
@@ -62,14 +62,6 @@ p {
 h2,
 h3 {
   font-size: 1.05rem;
-}
-.only {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  font-size: 0.8rem;
-  font-weight: 400;
-  white-space: nowrap;
 }
 .text :deep(p) {
   margin: 0 0 6px;

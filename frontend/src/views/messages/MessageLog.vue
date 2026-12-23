@@ -34,28 +34,30 @@ onMounted(() => load(0));
 <template>
   <ErrorNote :error="error" />
   <p v-if="loaded && !items.length" class="muted">{{ t("messages.log.empty") }}</p>
-  <table v-else-if="items.length" class="list">
-    <thead>
-      <tr>
-        <th>{{ t("messages.log.when") }}</th>
-        <th>{{ t("messages.subject") }}</th>
-        <th>{{ t("messages.log.to") }}</th>
-        <th>{{ t("messages.log.channels") }}</th>
-        <th>{{ t("messages.log.state") }}</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="m in items" :key="m.id">
-        <td class="num when">
-          <RouterLink :to="{ name: 'message', params: { id: m.id } }">{{ d(new Date(m.created_at), "datetime") }}</RouterLink>
-        </td>
-        <td :data-label="t('messages.subject')" class="wrap">{{ m.subject || "–" }}</td>
-        <td :data-label="t('messages.log.to')">{{ audienceText(m) }}</td>
-        <td :data-label="t('messages.log.channels')">{{ m.channels.map((c) => t(`messages.channels.${c}`)).join(", ") }}</td>
-        <td :data-label="t('messages.log.state')">{{ stateText(m) }}</td>
-      </tr>
-    </tbody>
-  </table>
+  <div v-else-if="items.length" class="card">
+    <table class="list">
+      <thead>
+        <tr>
+          <th>{{ t("messages.log.when") }}</th>
+          <th>{{ t("messages.subject") }}</th>
+          <th>{{ t("messages.log.to") }}</th>
+          <th>{{ t("messages.log.channels") }}</th>
+          <th>{{ t("messages.log.state") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="m in items" :key="m.id">
+          <td class="when">
+            <RouterLink :to="{ name: 'message', params: { id: m.id } }">{{ d(new Date(m.created_at), "datetime") }}</RouterLink>
+          </td>
+          <td :data-label="t('messages.subject')" class="wrap">{{ m.subject || "–" }}</td>
+          <td :data-label="t('messages.log.to')">{{ audienceText(m) }}</td>
+          <td :data-label="t('messages.log.channels')">{{ m.channels.map((c) => t(`messages.channels.${c}`)).join(", ") }}</td>
+          <td :data-label="t('messages.log.state')">{{ stateText(m) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
   <div v-if="total > PAGE" class="actions pager">
     <button type="button" :disabled="busy || offset === 0" @click="load(Math.max(0, offset - PAGE))">{{ t("messages.log.newer") }}</button>
     <span class="muted num">{{ t("messages.log.range", range) }}</span>
@@ -66,9 +68,6 @@ onMounted(() => load(0));
 <style scoped>
 .when {
   white-space: nowrap;
-}
-.wrap {
-  overflow-wrap: anywhere;
 }
 .pager {
   align-items: center;

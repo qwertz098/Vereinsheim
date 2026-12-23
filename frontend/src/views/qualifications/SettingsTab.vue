@@ -29,7 +29,7 @@ onMounted(load);
 <template>
   <form v-if="s" class="card stack" @submit.prevent="save">
     <ErrorNote :error="error" />
-    <fieldset :disabled="!mayChange" class="stack">
+    <fieldset :disabled="!mayChange" class="plain stack">
       <h2>{{ t("qualifications.settingsTitle") }}</h2>
       <div class="fields">
         <label class="field"><span>{{ t("qualifications.daysAhead") }}</span><input v-model.number="s.days_ahead" type="number" min="0" max="365" required /></label>
@@ -72,14 +72,3 @@ onMounted(load);
   <ErrorNote v-else :error="error" />
 </template>
 
-<style scoped>
-fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-.small {
-  font-size: 0.85rem;
-}
-</style>

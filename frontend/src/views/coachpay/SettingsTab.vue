@@ -37,7 +37,7 @@ const save = () =>
       </select>
     </label>
     <h2>{{ t("coachpay.settings.payer") }}</h2>
-    <p class="muted small">{{ current.payer_shown ? t("coachpay.settings.payerNow", [current.payer_shown]) : t("coachpay.settings.payerNone") }}</p>
+    <p class="muted">{{ current.payer_shown ? t("coachpay.settings.payerNow", [current.payer_shown]) : t("coachpay.settings.payerNone") }}</p>
     <div class="fields">
       <label class="field"><span>{{ t("coachpay.settings.payerName") }}</span><input v-model="form.payer_name" maxlength="70" /></label>
       <label class="field"><span>IBAN</span><input v-model="form.payer_iban" maxlength="42" autocomplete="off" /></label>
@@ -61,9 +61,3 @@ const save = () =>
   </form>
   <ErrorNote v-else :error="error" />
 </template>
-
-<style scoped>
-.small {
-  font-size: 0.88rem;
-}
-</style>

@@ -93,28 +93,12 @@ async function attach(files: FileList | null): Promise<void> {
   flex-direction: column;
   gap: 4px;
 }
-fieldset {
-  min-width: 0; /* a fieldset is as wide as its content otherwise (phones) */
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 8px 12px 12px;
-}
-legend {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
 .contact {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   margin: 0;
-}
-.ok {
-  color: var(--ok);
-}
-.warn {
-  color: var(--warn);
 }
 .attachment {
   display: flex;

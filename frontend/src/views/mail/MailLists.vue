@@ -94,9 +94,9 @@ const remove = (x: MailList) =>
 </script>
 
 <template>
-  <p class="muted">{{ t("mail.lists.intro") }}</p>
   <ErrorNote :error="error" />
-  <div class="actions top">
+  <div class="toolbar">
+    <p class="muted">{{ t("mail.lists.intro") }}</p>
     <button type="button" class="primary" @click="edit(null)">{{ t("mail.lists.add") }}</button>
   </div>
 
@@ -166,8 +166,8 @@ const remove = (x: MailList) =>
           </td>
           <td :data-label="t('mail.lists.reaches')">
             {{ t("mail.lists.people", x.recipients) }}
-            <span v-if="x.duty" class="tag">{{ t("mail.lists.dutyTag") }}</span>
-            <p v-for="(w, i) in x.warnings" :key="i" class="warn">{{ w }}</p>
+            <span v-if="x.duty" class="state">{{ t("mail.lists.dutyTag") }}</span>
+            <p v-for="(w, i) in x.warnings" :key="i" class="warn small hint-line">{{ w }}</p>
           </td>
           <td :data-label="t('mail.lists.senders')">
             <span v-if="x.senders.length">{{ x.senders.join(", ") }}</span>
@@ -187,9 +187,6 @@ const remove = (x: MailList) =>
 </template>
 
 <style scoped>
-.top {
-  margin: 0 0 12px;
-}
 form.card {
   margin-bottom: 12px;
 }
@@ -197,26 +194,11 @@ fieldset {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 8px 12px 12px;
 }
 fieldset .field {
   flex-basis: 100%;
 }
-.bad {
-  color: var(--danger);
-}
-.warn {
+.hint-line {
   margin: 4px 0 0;
-  font-size: 0.85rem;
-  color: var(--warn);
-}
-.tag {
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  background: var(--accent-soft);
 }
 </style>

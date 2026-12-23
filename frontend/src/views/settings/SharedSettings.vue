@@ -158,9 +158,6 @@ async function leave(): Promise<void> {
 </template>
 
 <style scoped>
-.fields {
-  align-items: start; /* the hints below the fields differ in length */
-}
 .path {
   overflow-wrap: anywhere;
   user-select: all;

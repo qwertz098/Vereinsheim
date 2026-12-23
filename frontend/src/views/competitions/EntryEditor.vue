@@ -237,13 +237,6 @@ const groups = computed(() => {
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
 .entries,
 .teams {
   list-style: none;
@@ -306,28 +299,12 @@ const groups = computed(() => {
   color: var(--ok);
   font-weight: 600;
 }
-.small {
-  font-size: 0.85rem;
-}
 .teams li {
   display: flex;
   flex-direction: column;
   padding: 4px 0;
 }
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  justify-content: flex-start;
-  color: var(--accent-text);
-  text-decoration: underline;
-  white-space: normal;
-  text-align: left;
-}
 .pick {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 6px;

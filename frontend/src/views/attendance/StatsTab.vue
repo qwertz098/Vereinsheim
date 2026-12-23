@@ -70,11 +70,7 @@ onMounted(load);
 .year {
   max-width: 160px;
 }
-.scroll {
-  overflow-x: auto;
-}
-.name,
-.nowrap {
+.name {
   white-space: nowrap;
 }
 </style>

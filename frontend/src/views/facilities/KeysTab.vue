@@ -147,10 +147,12 @@ onMounted(load);
       <div class="actions"><button type="button" :disabled="busy" @click="remind">{{ t("facilities.remindKeys") }}</button></div>
       <p v-if="sent" class="note">{{ t("facilities.remindSent", [sent.emails, sent.without_email]) }}</p>
     </section>
-    <div class="actions">
-      <button type="button" class="primary" :disabled="!loaded" @click="newKey">{{ t("facilities.newKey") }}</button>
-      <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'keys', format: 'pdf' }" :label="t('facilities.keyListPdf')" @error="error = $event" />
-      <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'keys', format: 'xlsx' }" :label="t('facilities.asExcel')" @error="error = $event" />
+    <div class="toolbar">
+      <div class="actions">
+        <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'keys', format: 'pdf' }" :label="t('facilities.keyListPdf')" @error="error = $event" />
+        <FileButton path="/facilities/export" download="/facilities/downloads" :body="{ what: 'keys', format: 'xlsx' }" :label="t('facilities.asExcel')" @error="error = $event" />
+        <button type="button" class="primary" :disabled="!loaded" @click="newKey">{{ t("facilities.newKey") }}</button>
+      </div>
     </div>
     <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="saveKey">
       <h2>{{ t("facilities.key") }}</h2>
@@ -232,10 +234,10 @@ onMounted(load);
       </div>
     </section>
     <p v-if="!keys.length" class="muted">{{ t("facilities.noKeys") }}</p>
-    <section v-if="keys.length" class="card rows">
+    <section v-if="keys.length" class="card">
       <div v-for="k in keys" :key="k.id" class="row">
         <span class="grow">
-          <strong>{{ k.number }}</strong> <span class="tag" :class="k.state">{{ t(`facilities.keyStates.${k.state}`) }}</span>
+          <strong>{{ k.number }}</strong> <span class="state" :class="k.state">{{ t(`facilities.keyStates.${k.state}`) }}</span>
           <template v-if="k.holder"> · {{ k.holder }} {{ t("facilities.since", [formatDay(k.issued_on, locale)]) }}</template>
           <span v-if="k.leaving" class="warn"> · {{ leaving(k.leaving) }}</span>
           <br />
@@ -246,55 +248,11 @@ onMounted(load);
         </template>
         <template v-if="k.state === 'issued'">
           <button type="button" class="primary" @click="back = { key: k, returned_on: todayIso(), deposit_back: false, note: '', signature: null }">{{ t("facilities.takeBack") }}</button>
-          <DeleteButton :label="t('facilities.reportLost')" :question="t('facilities.confirmLost', [k.number])" :busy="busy" @confirm="lost(k)" />
         </template>
         <button type="button" @click="openHistory(k)">{{ t("facilities.history") }}</button>
         <button type="button" @click="editKey(k)">{{ t("common.edit") }}</button>
+        <DeleteButton v-if="k.state === 'issued'" :label="t('facilities.reportLost')" :question="t('facilities.confirmLost', [k.number])" :busy="busy" @confirm="lost(k)" />
       </div>
     </section>
   </div>
 </template>
-
-<style scoped>
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-.rows .row:last-child {
-  border-bottom: 0;
-}
-.grow {
-  flex: 1;
-  min-width: 200px;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 719px) {
-  .grow {
-    flex-basis: 100%; /* the buttons together below the text */
-  }
-}
-.tag {
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 0 4px;
-  font-size: 0.8rem;
-}
-.tag.lost {
-  color: var(--warn);
-  border-color: var(--warn);
-}
-.warn {
-  color: var(--warn);
-}
-</style>

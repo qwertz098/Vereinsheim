@@ -87,28 +87,28 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
     <ol class="agenda">
       <li v-for="(i, n) in meeting.items" :key="i.id">
         <div class="item-head">
-          <strong>{{ i.title }}</strong>
-          <span class="muted small">
-            {{ [t(`assembly.itemKinds.${i.kind}`), i.kind !== "info" ? t(`assembly.majorities.${i.majority}`) : "", i.secret ? t("assembly.secret") : "", i.office_name ? `${i.office_name} (${i.seats})` : ""].filter(Boolean).join(" · ") }}
-          </span>
-          <span v-if="!locked" class="order">
+          <div class="grow">
+            <strong>{{ i.title }}</strong>
+            <div class="muted small">
+              {{ [t(`assembly.itemKinds.${i.kind}`), i.kind !== "info" ? t(`assembly.majorities.${i.majority}`) : "", i.secret ? t("assembly.secret") : "", i.office_name ? `${i.office_name} (${i.seats})` : ""].filter(Boolean).join(" · ") }}
+            </div>
+          </div>
+          <div v-if="!locked" class="row-actions">
             <button type="button" :disabled="n === 0 || busy" :aria-label="t('assembly.up')" @click="move(i, -1)"><WbIcon name="chevLeft" class="turn" /></button>
             <button type="button" :disabled="n === meeting.items.length - 1 || busy" :aria-label="t('assembly.down')" @click="move(i, 1)"><WbIcon name="chevRight" class="turn" /></button>
-          </span>
+            <button type="button" @click="editItem(i)">{{ t("common.edit") }}</button>
+            <label class="button file">{{ t("assembly.attach") }}<input type="file" class="sr-only" accept="application/pdf,image/*" @change="attach($event, i.id)" /></label>
+            <DeleteButton :label="t('common.remove')" :question="t(i.voted_at || i.notes ? 'assembly.sure.itemDone' : 'assembly.sure.item', [i.title])" :busy="busy" @confirm="removeItem(i.id)" />
+          </div>
         </div>
         <p v-if="i.description" class="pre">{{ i.description }}</p>
-        <ul v-if="i.attachments.length" class="files">
+        <ul v-if="i.attachments.length" class="plain files">
           <li v-for="a in i.attachments" :key="a.id">
             <button type="button" class="link" @click="fetchAttachment(a)">{{ a.name }}</button>
             <span class="muted small">{{ kb(a.size) }}</span>
             <DeleteButton v-if="!locked" :label="t('common.remove')" :question="t('assembly.sure.attachment', [a.name])" tone="link" :busy="busy" @confirm="removeAttachment(a)" />
           </li>
         </ul>
-        <div v-if="!locked" class="actions">
-          <button type="button" @click="editItem(i)">{{ t("common.change") }}</button>
-          <label class="button file">{{ t("assembly.attach") }}<input type="file" class="sr-only" accept="application/pdf,image/*" @change="attach($event, i.id)" /></label>
-          <DeleteButton :label="t('common.remove')" :question="t(i.voted_at || i.notes ? 'assembly.sure.itemDone' : 'assembly.sure.item', [i.title])" :busy="busy" @confirm="removeItem(i.id)" />
-        </div>
       </li>
     </ol>
     <form v-if="itemForm" v-reveal="itemForm" class="inline-box stack" @submit.prevent="saveItem">
@@ -158,7 +158,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
       <button type="button" class="primary" @click="itemForm = freshItem()">{{ t("assembly.addItem") }}</button>
       <label class="button file">{{ t("assembly.attachMeeting") }}<input type="file" class="sr-only" accept="application/pdf,image/*" @change="attach($event, null)" /></label>
     </div>
-    <ul v-if="meeting.attachments.length" class="files">
+    <ul v-if="meeting.attachments.length" class="plain files">
       <li v-for="a in meeting.attachments" :key="a.id">
         <button type="button" class="link" @click="fetchAttachment(a)">{{ a.name }}</button>
         <span class="muted small">{{ kb(a.size) }}</span>
@@ -171,13 +171,14 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
     <h2>{{ t("assembly.motions") }}</h2>
     <p class="muted">{{ meeting.motion_deadline ? t("assembly.motionDeadline", [formatDay(meeting.motion_deadline, locale)]) : t("assembly.noMotionDeadline") }}</p>
     <ul class="plain">
-      <li v-for="m in meeting.motions" :key="m.id">
-        <strong>{{ m.title }}</strong>
-        <span class="muted"> · {{ m.name }} · {{ formatDay(m.received_on, locale) }} · {{ t(`assembly.motionStatus.${m.status}`) }}</span>
-        <span v-if="m.late" class="state returned">{{ t("assembly.lateMotion") }}</span>
-        <p v-if="m.text" class="pre">{{ m.text }}</p>
-        <div v-if="!locked" class="actions">
-          <button type="button" @click="editMotion(m)">{{ t("common.change") }}</button>
+      <li v-for="m in meeting.motions" :key="m.id" class="row">
+        <div class="grow">
+          <strong>{{ m.title }}</strong> <span v-if="m.late" class="state returned">{{ t("assembly.lateMotion") }}</span>
+          <div class="muted small">{{ m.name }} · {{ formatDay(m.received_on, locale) }} · {{ t(`assembly.motionStatus.${m.status}`) }}</div>
+          <p v-if="m.text" class="pre">{{ m.text }}</p>
+        </div>
+        <div v-if="!locked" class="row-actions">
+          <button type="button" @click="editMotion(m)">{{ t("common.edit") }}</button>
           <DeleteButton :label="t('common.remove')" :question="t('assembly.sure.motion', [m.title])" :busy="busy" @confirm="removeMotion(m.id)" />
         </div>
       </li>
@@ -216,21 +217,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
-  align-items: baseline;
-}
-.order {
-  display: flex;
-  gap: 4px;
-  margin-left: auto;
-}
-.order button {
-  min-height: 30px;
-  padding: 0 10px;
-}
-@media (pointer: coarse) {
-  .order button {
-    min-height: 40px;
-  }
+  align-items: center;
 }
 .item-head strong,
 .plain strong {
@@ -243,9 +230,6 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
 }
 .files,
 .plain {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
   gap: 6px;
 }
@@ -265,19 +249,5 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
 .file:focus-within {
   outline: 2px solid var(--accent-text);
   outline-offset: 1px;
-}
-.small {
-  font-size: 0.85rem;
-}
-button.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
-  overflow-wrap: anywhere;
-  white-space: normal;
-  text-align: left;
 }
 </style>

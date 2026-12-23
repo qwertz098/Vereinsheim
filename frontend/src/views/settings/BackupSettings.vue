@@ -394,7 +394,7 @@ onBeforeUnmount(() => {
           <tr>
             <th>{{ t("backup.list.made") }}</th>
             <th>{{ t("backup.list.kind") }}</th>
-            <th>{{ t("backup.list.size") }}</th>
+            <th class="num">{{ t("backup.list.size") }}</th>
             <th>{{ t("backup.list.test") }}</th>
             <th />
           </tr>
@@ -404,10 +404,10 @@ onBeforeUnmount(() => {
             <tr>
               <td :data-label="t('backup.list.made')">
                 {{ d(new Date(b.created_at), "datetime") }}
-                <span v-if="b.keep" class="tag">{{ t("backup.list.kept") }}</span>
-                <span v-if="b.earlier_key" class="tag">{{ t("backup.list.earlierKey") }}</span>
-                <span v-if="!b.encrypted" class="tag bad-tag">{{ t("backup.list.notEncrypted") }}</span>
-                <div class="muted small">{{ b.name }}</div>
+                <span v-if="b.keep" class="state">{{ t("backup.list.kept") }}</span>
+                <span v-if="b.earlier_key" class="state">{{ t("backup.list.earlierKey") }}</span>
+                <span v-if="!b.encrypted" class="state bad">{{ t("backup.list.notEncrypted") }}</span>
+                <div class="muted small file-name">{{ b.name }}</div>
               </td>
               <td :data-label="t('backup.list.kind')">{{ t(`backup.kind.${b.kind}`) }}</td>
               <td :data-label="t('backup.list.size')" class="num">{{ size(b.size) }}</td>
@@ -575,7 +575,7 @@ onBeforeUnmount(() => {
   font-family: ui-monospace, monospace;
 }
 .note.warn {
-  background: color-mix(in srgb, var(--warn, #a86400) 14%, transparent);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
   color: var(--fg);
 }
 .progress {
@@ -590,27 +590,8 @@ onBeforeUnmount(() => {
 .row-form td {
   background: var(--panel2, var(--bg));
 }
-.small {
-  font-size: 0.8rem;
+.file-name {
   word-break: break-all;
-}
-.tag {
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-.bad-tag {
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
-  color: var(--danger);
-}
-.ok {
-  color: var(--ok);
-}
-.bad {
-  color: var(--danger);
 }
 .note.ok,
 .note.error {
@@ -632,13 +613,5 @@ form.restore h3 {
 button.danger-fill {
   background: var(--danger);
   border-color: var(--danger);
-}
-button.link {
-  border: 0;
-  padding: 0;
-  min-height: 0;
-  background: none;
-  color: var(--accent-text);
-  text-decoration: underline;
 }
 </style>

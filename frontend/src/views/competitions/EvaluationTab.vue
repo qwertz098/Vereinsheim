@@ -80,7 +80,7 @@ watch([season, scope], load);
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <div class="bar">
+    <div class="toolbar">
       <label class="field">
         <span>{{ t("competitions.season") }}</span>
         <select v-model.number="season"><option v-for="y in seasons" :key="y" :value="y">{{ seasonName(y, start) }}</option></select>
@@ -175,15 +175,6 @@ watch([season, scope], load);
 </template>
 
 <style scoped>
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.bar .field {
-  flex: 1 1 160px;
-  max-width: 280px;
-}
 .figures {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -198,20 +189,6 @@ watch([season, scope], load);
   margin: 0;
   font-size: 1.4rem;
   font-weight: 600;
-}
-.scroll {
-  overflow-x: auto;
-}
-.link {
-  overflow-wrap: anywhere;
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
-  white-space: normal;
-  text-align: left;
 }
 .plainlist {
   margin: 0;

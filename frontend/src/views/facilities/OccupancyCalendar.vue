@@ -67,14 +67,14 @@ function status(s: Slot): string {
         <span v-if="s.kind !== 'closure'" class="time num">{{ s.start_time }}–{{ s.end_time }}</span>
         <span class="title">{{ label(s) }}</span>
         <span v-if="where(s)" class="muted small where">{{ where(s) }}</span>
-        <span v-if="status(s)" class="small tag">{{ status(s) }}</span>
-        <span v-if="s.conflict && !anonymous" class="small warn" :title="t('facilities.conflictHint')">⚠ {{ t("facilities.conflict") }}</span>
+        <span v-if="status(s)" class="small state">{{ status(s) }}</span>
+        <span v-if="s.conflict && !anonymous" class="small state warn" :title="t('facilities.conflictHint')">{{ t("facilities.conflict") }}</span>
       </div>
     </section>
   </div>
   <div v-else class="month-wrap">
     <div class="month">
-      <span v-for="n in 7" :key="`h${n}`" class="head muted small">{{ weekday(addDays("2024-01-01", n - 1)) }}</span>
+      <span v-for="n in 7" :key="`h${n}`" class="weekday muted small">{{ weekday(addDays("2024-01-01", n - 1)) }}</span>
       <span v-for="n in lead" :key="`l${n}`" />
       <button
         v-for="d in days"
@@ -102,8 +102,8 @@ function status(s: Slot): string {
         <span v-if="s.kind !== 'closure'" class="time num">{{ s.start_time }}–{{ s.end_time }}</span>
         <span class="title">{{ label(s) }}</span>
         <span v-if="where(s)" class="muted small where">{{ where(s) }}</span>
-        <span v-if="status(s)" class="small tag">{{ status(s) }}</span>
-        <span v-if="s.conflict && !anonymous" class="small warn">⚠ {{ t("facilities.conflict") }}</span>
+        <span v-if="status(s)" class="small state">{{ status(s) }}</span>
+        <span v-if="s.conflict && !anonymous" class="small state warn">{{ t("facilities.conflict") }}</span>
       </div>
     </section>
     <p v-else class="muted small">{{ t("facilities.tapDay") }}</p>
@@ -176,17 +176,6 @@ function status(s: Slot): string {
 .title {
   min-width: 0;
 }
-.warn {
-  color: var(--warn);
-}
-.tag {
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 0 4px;
-}
-.small {
-  font-size: 0.8rem;
-}
 .month-wrap {
   display: grid;
   gap: 8px;
@@ -196,7 +185,7 @@ function status(s: Slot): string {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 3px;
 }
-.month .head {
+.weekday {
   text-align: center;
 }
 .cell {

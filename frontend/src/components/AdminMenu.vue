@@ -112,7 +112,7 @@ onBeforeUnmount(() => {
     </div>
     <template v-else>
       <nav :aria-label="t('nav.menu')">
-        <ul class="row">
+        <ul class="bar">
           <template v-for="g in groups" :key="g.key ?? g.entries[0]?.key">
             <li v-if="g.key" class="group" :class="{ open: open === g.key }" @focusout="outside">
               <button type="button" :class="{ current: holds(g.entries) }" :aria-expanded="open === g.key" :aria-controls="`menu-${g.key}`" @click="toggle(g.key)">
@@ -162,7 +162,7 @@ ul {
   margin: 0;
   padding: 0;
 }
-.row {
+.bar {
   display: flex;
   gap: 2px;
 }
@@ -223,7 +223,7 @@ a[aria-current],
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow);
 }
 .badge {
   min-width: 18px;

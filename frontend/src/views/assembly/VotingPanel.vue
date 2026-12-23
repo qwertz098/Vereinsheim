@@ -169,7 +169,7 @@ async function confirmApply(i: Item): Promise<void> {
             <span v-if="c.elected" class="state paid">{{ c.elected_in === null ? t("assembly.elected") : t("assembly.electedIn", [c.elected_in]) }}</span>
             <label v-if="c.elected && !i.applied_at && running" class="check"><input type="checkbox" :checked="c.accepted" @change="accept(i, c.id, $event.target as HTMLInputElement)" /> {{ t("assembly.accepts") }}</label>
             <span v-else-if="c.accepted" class="muted">{{ t("assembly.accepted") }}</span>
-            <button v-if="!i.voted_at && !meeting.locked && c.elected_in === null" type="button" class="quiet" @click="setCandidates(i, standing(i).filter((x) => x.id !== c.id).map(asInput))">{{ t("common.remove") }}</button>
+            <button v-if="!i.voted_at && !meeting.locked && c.elected_in === null" type="button" @click="setCandidates(i, standing(i).filter((x) => x.id !== c.id).map(asInput))">{{ t("common.remove") }}</button>
           </li>
         </ul>
         <div v-if="!i.voted_at && !meeting.locked" class="stack">
@@ -198,7 +198,7 @@ async function confirmApply(i: Item): Promise<void> {
           <div v-else class="inline-box stack">
             <p>{{ t("assembly.applyNew", [plan[i.id]!.new_terms.join(", "), formatDay(plan[i.id]!.start_on, locale), plan[i.id]!.end_on ? formatDay(plan[i.id]!.end_on, locale) : t("assembly.open")]) }}</p>
             <p v-if="renewed(plan[i.id]!).length">{{ t("assembly.applyEnding", [renewed(plan[i.id]!).map((x) => x.name).join(", ")]) }}</p>
-            <fieldset v-if="choice(plan[i.id]!)" class="checks">
+            <fieldset v-if="choice(plan[i.id]!)" class="plain choices">
               <legend>{{ t("assembly.whoLeaves", [plan[i.id]!.must_end]) }}</legend>
               <label v-for="x in plan[i.id]!.running" :key="x.id" class="check"><input v-model="plan[i.id]!.leave" type="checkbox" :value="x.id" /> {{ x.name }} ({{ t("assembly.since", [formatDay(x.start_on, locale)]) }})</label>
             </fieldset>
@@ -215,15 +215,9 @@ async function confirmApply(i: Item): Promise<void> {
 </template>
 
 <style scoped>
-.checks {
-  border: 0;
-  padding: 0;
-  margin: 0;
+.choices {
   display: grid;
   gap: 6px;
-}
-.warn {
-  color: var(--warn);
 }
 .outcome .state {
   margin-right: 8px;
@@ -235,9 +229,6 @@ async function confirmApply(i: Item): Promise<void> {
   align-items: end;
 }
 .plain {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
   gap: 6px;
 }
@@ -257,12 +248,6 @@ async function confirmApply(i: Item): Promise<void> {
 .pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.small {
-  font-size: 0.85rem;
-}
-.quiet {
-  background: none;
 }
 h3 {
   margin: 0;

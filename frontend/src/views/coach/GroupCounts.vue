@@ -37,9 +37,3 @@ const { t, locale } = useI18n();
     </div>
   </section>
 </template>
-
-<style scoped>
-.scroll {
-  overflow-x: auto;
-}
-</style>

@@ -49,14 +49,14 @@ function remove(index: number): void {
     <p v-if="!items.length" class="muted">{{ t("training.noParts") }}</p>
     <ol class="parts">
       <li v-for="(item, n) in items" :key="n" class="part">
-        <div class="head">
+        <div class="part-head">
           <select class="phase" :value="item.phase" :aria-label="t('training.phaseOf', [item.title])" :disabled="disabled" @change="put(setPhase(items, n, ($event.target as HTMLSelectElement).value, phases))">
             <option v-for="p in phases" :key="p" :value="p">{{ phaseLabel(t, p) }}</option>
           </select>
           <button v-if="item.exercise_id" type="button" class="link title" :disabled="disabled" @click="emit('show', item.exercise_id)">{{ item.title }}</button>
           <input v-else class="title-input" :value="item.title" :aria-label="t('training.partTitle')" maxlength="200" :disabled="disabled" @input="change(n, { title: ($event.target as HTMLInputElement).value })" />
         </div>
-        <div class="row">
+        <div class="line">
           <label class="field minutes">
             <span>{{ t("training.minutes") }}</span>
             <input type="number" min="0" max="600" :value="item.minutes" :disabled="disabled" @input="change(n, { minutes: Math.round(Number(($event.target as HTMLInputElement).value)) || 0 })" />
@@ -118,7 +118,7 @@ function remove(index: number): void {
   border-bottom: 1px solid var(--line);
   padding-bottom: 8px;
 }
-.head {
+.part-head {
   display: flex;
   gap: 8px;
   align-items: baseline;
@@ -132,7 +132,7 @@ function remove(index: number): void {
   min-width: 0;
 }
 .title,
-.head strong {
+.part-head strong {
   overflow-wrap: anywhere;
   text-align: left;
   white-space: normal;
@@ -142,7 +142,7 @@ function remove(index: number): void {
   flex: 1 1 12em;
   min-width: 0;
 }
-.row {
+.line {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
@@ -188,13 +188,5 @@ function remove(index: number): void {
 .free .field {
   flex: 1 1 12em;
   min-width: 0;
-}
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  text-decoration: underline;
 }
 </style>

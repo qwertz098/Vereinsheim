@@ -274,6 +274,7 @@ async function send(): Promise<void> {
       </section>
       <ErrorNote :error="error" :labels="labels" />
       <div class="actions"><button class="primary" type="submit" :disabled="busy || !draft.signature || !signerName || (!!page.mandate && !!draft.bank.iban && !draft.holderIsSigner && !draft.holderSignature)">{{ t("join.send") }}</button></div>
+      <p v-if="!draft.signature" class="muted small">{{ t("join.signFirst") }}</p>
     </form>
   </PublicFrame>
 </template>
@@ -282,8 +283,5 @@ async function send(): Promise<void> {
 .mandate {
   font-size: 0.9rem;
   color: var(--muted);
-}
-.small {
-  font-size: 0.85rem;
 }
 </style>

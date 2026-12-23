@@ -109,7 +109,7 @@ async function save(): Promise<void> {
       {{ t("donations.form.fromBank", [formatDay(bankRow.booked_on, locale), money(bankRow.amount, locale, bankRow.currency), bankRow.counterparty]) }}
       <span class="muted small block">{{ bankRow.remittance }}</span>
     </p>
-    <fieldset class="choice">
+    <fieldset class="plain choice">
       <legend>{{ t("donations.form.who") }}</legend>
       <label class="check"><input v-model="who" type="radio" value="member" /> {{ t("donations.form.member") }}</label>
       <label class="check"><input v-model="who" type="radio" value="donor" /> {{ t("donations.form.knownDonor") }}</label>
@@ -151,7 +151,7 @@ async function save(): Promise<void> {
     </div>
     <template v-if="form.kind === 'in_kind'">
       <label class="field"><span>{{ t("donations.form.description") }}</span><textarea v-model="form.description" maxlength="1000" rows="2" required /></label>
-      <fieldset class="choice">
+      <fieldset class="plain choice">
         <legend>{{ t("donations.form.origin") }}</legend>
         <label v-for="o in ['private', 'business', 'unknown']" :key="o" class="check"><input v-model="form.origin" type="radio" :value="o" required /> {{ t(`donations.origins.${o}`) }}</label>
       </fieldset>
@@ -191,22 +191,12 @@ async function save(): Promise<void> {
 
 <style scoped>
 .choice {
-  border: 0;
-  padding: 0;
-  margin: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
 }
-.choice legend {
-  font-weight: 600;
-  margin-bottom: 4px;
-}
 .block {
   display: block;
   overflow-wrap: anywhere;
-}
-.small {
-  font-size: 0.88rem;
 }
 </style>

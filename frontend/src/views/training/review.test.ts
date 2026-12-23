@@ -116,14 +116,14 @@ describe("the exercise library", () => {
   it("keeps a category that is no longer in the settings (31)", async () => {
     const tab = await library();
     expect(tab.findAll("select")[0]?.text()).toContain("Old one");
-    await tab.get('[aria-label="Change “Arch”"]').trigger("click");
+    await tab.get('[aria-label="Edit “Arch”"]').trigger("click");
     await flushPromises();
     expect(tab.get<HTMLSelectElement>("form select").element.value).toBe("Old one");
   });
   it("asks before an exercise is deleted (8)", async () => {
     const del = vi.spyOn(api, "del").mockResolvedValue({});
     const tab = await library();
-    await tab.get('[aria-label="Change “Arch”"]').trigger("click");
+    await tab.get('[aria-label="Edit “Arch”"]').trigger("click");
     await flushPromises();
     const press = () => tab.findAll("button").find((b) => b.text() === "Delete exercise")?.trigger("click");
     await press();

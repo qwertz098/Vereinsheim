@@ -66,11 +66,6 @@ onMounted(() =>
 .tight > span.small {
   display: block;
 }
-.plain {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
 .plain li {
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
@@ -79,8 +74,5 @@ onMounted(() =>
 }
 .tight {
   gap: 6px;
-}
-.small {
-  font-size: 0.85rem;
 }
 </style>

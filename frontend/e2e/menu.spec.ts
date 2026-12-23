@@ -159,7 +159,7 @@ test("the coach's page with every module on a phone: every section in sight, ses
     await expect(tabs.first()).toBeVisible();
     expect(await tabs.count()).toBeGreaterThanOrEqual(9);
     for (const tab of await tabs.all()) await expect(tab).toBeInViewport({ ratio: 1 });
-    const session = phone.locator("button.session").first();
+    const session = phone.locator("button.row.open").first();
     const [box, name] = [await session.boundingBox(), await session.locator("strong").boundingBox()];
     expect(name!.x - box!.x, "the group's name starts at the left").toBeLessThan(20);
     await phone.close();

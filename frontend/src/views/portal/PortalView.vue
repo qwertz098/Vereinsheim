@@ -122,7 +122,7 @@ onMounted(() => run(load));
     <form class="card stack" @submit.prevent="create">
       <h2>{{ t("portal.newLink") }}</h2>
       <p class="muted">{{ t("portal.newLinkIntro") }}</p>
-      <div class="actions row">
+      <div class="actions link-line">
         <input v-model="label" maxlength="200" :placeholder="t('portal.labelPlaceholder')" :aria-label="t('portal.label')" />
         <button class="primary" type="submit" :disabled="busy">{{ t("portal.make") }}</button>
       </div>
@@ -172,7 +172,7 @@ onMounted(() => run(load));
     </section>
 
     <section class="card">
-      <h2>{{ t("portal.applications") }} <span v-if="waiting" class="tag">{{ t("portal.waitingCount", [waiting]) }}</span></h2>
+      <h2>{{ t("portal.applications") }} <span v-if="waiting" class="state waiting">{{ t("portal.waitingCount", [waiting]) }}</span></h2>
       <p class="muted">{{ t("portal.keepHint", [keepDays]) }}</p>
       <p v-if="!apps.length" class="muted">{{ t("portal.noApplications") }}</p>
       <table v-else class="list">
@@ -180,8 +180,8 @@ onMounted(() => run(load));
           <tr v-for="a in apps" :key="a.id">
             <td><a href="#" @click.prevent="show(a.id)">{{ a.display_name }}</a></td>
             <td class="muted">{{ a.link_label }}</td>
-            <td class="num">{{ d(new Date(a.created_at), "datetime") }}</td>
-            <td><span class="tag" :class="{ done: a.accepted_at }">{{ a.accepted_at ? t("portal.accepted") : t("portal.waiting") }}</span></td>
+            <td class="nowrap">{{ d(new Date(a.created_at), "datetime") }}</td>
+            <td><span class="state" :class="a.accepted_at ? 'ok' : 'waiting'">{{ a.accepted_at ? t("portal.accepted") : t("portal.waiting") }}</span></td>
           </tr>
         </tbody>
       </table>
@@ -194,8 +194,8 @@ onMounted(() => run(load));
         <tbody>
           <tr v-for="l in links" :key="l.id" :class="{ muted: linkState(l) !== 'open' }">
             <td>{{ l.label || "–" }}</td>
-            <td class="num">{{ d(new Date(l.created_at), "date") }}</td>
-            <td>{{ t(`portal.linkState.${linkState(l)}`) }}</td>
+            <td class="nowrap">{{ d(new Date(l.created_at), "date") }}</td>
+            <td><span class="state" :class="{ open: 'info', used: 'ok', revoked: 'lost', expired: '' }[linkState(l)]">{{ t(`portal.linkState.${linkState(l)}`) }}</span></td>
             <td>
               <div class="row-actions">
                 <DeleteButton v-if="linkState(l) === 'open'" :label="t('portal.revoke')" :question="t('portal.confirmRevoke', [l.label || '–'])" :busy="busy" @confirm="revoke(l)" />
@@ -221,7 +221,7 @@ onMounted(() => run(load));
 </template>
 
 <style scoped>
-.row input {
+.link-line input {
   flex: 1;
   min-width: 200px;
 }
@@ -234,12 +234,6 @@ onMounted(() => run(load));
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.title h2 {
-  margin: 0;
-}
-.spacer {
-  flex: 1;
 }
 .facts {
   display: grid;
@@ -258,14 +252,5 @@ onMounted(() => run(load));
 }
 .accept {
   align-items: flex-end;
-}
-.tag {
-  font-size: 0.75rem;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-}
-.tag.done {
-  background: var(--panel2);
 }
 </style>

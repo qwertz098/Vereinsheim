@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
+import ListRow from "../../components/ListRow.vue";
 import { useAction, vReveal } from "../../composables";
 import type { Discipline, Measure } from "./types";
 import { MEASURES } from "./types";
@@ -52,8 +53,12 @@ async function remove(): Promise<void> {
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <p class="muted">{{ t("competitions.disciplinesIntro") }}</p>
-    <div v-if="!form" class="actions"><button type="button" class="primary" @click="form = fresh()">{{ t("competitions.addDiscipline") }}</button></div>
+    <div class="toolbar">
+      <p class="muted">{{ t("competitions.disciplinesIntro") }}</p>
+      <div v-if="!form" class="actions">
+        <button type="button" class="primary" @click="form = fresh()">{{ t("competitions.addDiscipline") }}</button>
+      </div>
+    </div>
     <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="save">
       <div class="fields">
         <label class="field"><span>{{ t("competitions.name") }}</span><input v-model="form.name" required maxlength="200" /></label>
@@ -90,38 +95,14 @@ async function remove(): Promise<void> {
     <div v-if="items.length" class="card">
       <ul class="list">
         <li v-for="d in items" :key="d.id">
-          <button type="button" class="row" @click="form = { ...d }">
+          <ListRow @click="form = { ...d }">
             <strong>{{ d.name }}</strong>
             <span class="muted">
               {{ [t(`competitions.measures.${d.measure}`), d.unit, d.measure === "place" ? "" : t(d.better === "lower" ? "competitions.lowerBetter" : "competitions.higherBetter"), d.team ? t("competitions.team") : "", d.active ? "" : t("competitions.inactive")].filter(Boolean).join(" · ") }}
             </span>
-          </button>
+          </ListRow>
         </li>
       </ul>
     </div>
   </div>
 </template>
-
-<style scoped>
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.row strong {
-  overflow-wrap: anywhere;
-}
-.row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  white-space: normal;
-  text-align: left;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  padding: 8px 2px;
-}
-</style>

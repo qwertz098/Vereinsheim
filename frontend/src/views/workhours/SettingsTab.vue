@@ -97,7 +97,4 @@ const save = () =>
 label.check {
   display: flex;
 }
-.small {
-  font-size: 0.88rem;
-}
 </style>

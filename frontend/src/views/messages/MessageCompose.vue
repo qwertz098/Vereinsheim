@@ -175,7 +175,7 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
 <template>
   <form class="stack" @submit.prevent="show">
     <section class="card stack">
-      <fieldset class="kinds">
+      <fieldset class="plain kinds">
         <legend>{{ t("messages.audience.label") }}</legend>
         <label v-for="k in ['group', 'department', 'members', 'club'] as const" :key="k" class="check">
           <input v-model="kind" type="radio" name="kind" :value="k" />
@@ -223,14 +223,14 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
     </section>
 
     <section class="card stack">
-      <fieldset class="kinds">
+      <fieldset class="plain kinds">
         <legend>{{ t("messages.route.label") }}</legend>
         <label v-for="r in ROUTES" :key="r" class="check">
           <input v-model="route" type="radio" name="route" :value="r" />
           {{ t(`messages.route.${r}`) }}
         </label>
       </fieldset>
-      <fieldset class="kinds">
+      <fieldset class="plain kinds">
         <legend>{{ t("messages.kind.label") }}</legend>
         <label class="check"><input v-model="msgKind" type="radio" name="msgkind" value="info" /> {{ t("messages.kind.info") }}</label>
         <label class="check"><input v-model="msgKind" type="radio" name="msgkind" value="duty" /> {{ t("messages.kind.duty") }}</label>
@@ -257,6 +257,7 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
       <button type="submit" :disabled="busy || !canPreview">{{ t("messages.preview") }}</button>
       <DeleteButton :label="t('messages.send')" :question="preview ? t('messages.confirmSend', counts(preview)) : ''" tone="primary" :busy="!canSend" @confirm="send" />
     </div>
+    <p v-if="!preview" class="muted small">{{ t("messages.previewFirst") }}</p>
   </form>
 
   <section v-if="preview" class="card stack preview">
@@ -284,7 +285,7 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
             <span v-if="p.about.length" class="muted"> · {{ t("messages.contactOf", { names: p.about.join(", ") }) }}</span>
           </td>
           <td v-if="usesEmail" class="wrap" :data-label="t('messages.channels.email')">{{ p.email || "–" }}</td>
-          <td v-if="usesWhatsapp" :data-label="t('messages.channels.whatsapp')" class="num">{{ p.whatsapp || "–" }}</td>
+          <td v-if="usesWhatsapp" :data-label="t('messages.channels.whatsapp')" class="nowrap">{{ p.whatsapp || "–" }}</td>
           <td :data-label="p.missing.length ? t('messages.gaps') : undefined" class="muted" :class="{ none: !p.missing.length }">{{ missingText(p.missing) }}</td>
         </tr>
       </tbody>
@@ -297,16 +298,6 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  border: 0;
-  padding: 0;
-  margin-inline: 0;
-  margin-bottom: 0;
-}
-.kinds legend {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin-bottom: 4px;
-  width: 100%;
 }
 .chosen {
   list-style: none;
@@ -316,7 +307,7 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
   flex-direction: column;
   gap: 4px;
 }
-.chosen li {
+.chosen li:not(.muted) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -334,22 +325,12 @@ textarea {
 .preview {
   margin-top: 16px;
 }
-.wrap {
-  overflow-wrap: anywhere; /* a long address breaks instead of making the page wider */
-}
 tr.unreachable td:first-child {
   color: var(--muted);
 }
 .hint {
   width: 100%;
   margin: 0;
-}
-button.link {
-  border: 0;
-  background: none;
-  padding: 0 4px;
-  min-height: 0;
-  text-decoration: underline;
 }
 @media (max-width: 719px) {
   td.none {

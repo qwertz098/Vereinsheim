@@ -159,6 +159,7 @@ const rules = (b: Body) =>
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
+    <div v-if="can('assembly') && !bodyForm" class="toolbar"><button type="button" class="primary" @click="bodyForm = freshBody()">{{ t("assembly.newBody") }}</button></div>
     <section v-if="expiring.length" class="card stack">
       <h2>{{ t("assembly.expiring") }}</h2>
       <ul class="plain">
@@ -168,7 +169,6 @@ const rules = (b: Body) =>
         </li>
       </ul>
     </section>
-    <div v-if="can('assembly') && !bodyForm" class="actions"><button type="button" class="primary" @click="bodyForm = freshBody()">{{ t("assembly.newBody") }}</button></div>
     <form v-if="bodyForm" v-reveal="bodyForm" class="card stack" @submit.prevent="saveBody">
       <div class="fields">
         <label class="field"><span>{{ t("assembly.bodyName") }}</span><input v-model="bodyForm.name" required maxlength="200" /></label>
@@ -200,7 +200,7 @@ const rules = (b: Body) =>
         <label v-if="bodyForm.quorum_kind !== 'none'" class="field"><span>{{ t("assembly.quorumValue") }}</span><input v-model.number="bodyForm.quorum_value" type="number" min="0" /></label>
         <label v-if="bodyForm.proxies" class="field"><span>{{ t("assembly.proxyLimit") }}</span><input v-model.number="bodyForm.proxy_limit" type="number" min="1" max="50" /></label>
       </div>
-      <fieldset class="checks">
+      <fieldset class="plain checks">
         <legend>{{ t("assembly.inviteForms") }}</legend>
         <label v-for="f in forms" :key="f" class="check"><input v-model="bodyForm.invite_forms" type="checkbox" :value="f" /> {{ t(`assembly.forms.${f}`) }}</label>
       </fieldset>
@@ -222,28 +222,36 @@ const rules = (b: Body) =>
       <div class="head">
         <h2>{{ b.name }}</h2>
         <span v-if="!b.active" class="state">{{ t("assembly.inactive") }}</span>
-        <button v-if="can('assembly')" type="button" @click="editBody(b)">{{ t("common.change") }}</button>
+        <button v-if="can('assembly')" type="button" @click="editBody(b)">{{ t("common.edit") }}</button>
       </div>
       <p class="muted small">{{ rules(b) }}</p>
-      <ul class="offices">
+      <ul class="plain offices">
         <li v-for="o in b.offices" :key="o.id">
-          <div class="head">
-            <strong>{{ o.name }}</strong>
-            <span class="muted small">{{ t("assembly.officeInfo", [o.seats, o.term_years || "–"]) }}</span>
-            <span v-if="o.vacant" class="state returned">{{ t("assembly.vacant", [o.vacant]) }}</span>
+          <div class="row">
+            <div class="grow">
+              <strong>{{ o.name }}</strong>{{ " " }}
+              <span class="muted small">{{ t("assembly.officeInfo", [o.seats, o.term_years || "–"]) }}</span>
+              <span v-if="o.vacant" class="state returned">{{ t("assembly.vacant", [o.vacant]) }}</span>
+              <ul class="plain">
+                <li v-for="h in o.holders" :key="h.id">
+                  <span class="holder">{{ h.name }} <span class="muted">· {{ period(h) }}</span>
+                    <span v-if="h.state !== 'current'" class="state" :class="{ returned: h.state === 'overdue', expected: h.state === 'future' }">{{ t(`assembly.termState.${h.state}`) }}</span>
+                    <span v-if="h.meeting_title" class="muted small"> · {{ t("assembly.electedAt", [h.meeting_title]) }}</span></span>
+                  <div v-if="managing === o.id && !h.ended_on" class="row-actions">
+                    <button type="button" @click="ending = { term: h, ended_on: todayIso(), reason: 'resigned' }">{{ t("assembly.endTerm") }}</button>
+                    <button type="button" @click="editHolder(o, h)">{{ t("assembly.correct") }}</button>
+                    <DeleteButton :label="t('common.remove')" :question="t('assembly.sure.term', [h.name])" :busy="busy" @confirm="removeTerm(h)" />
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="row-actions">
+              <button v-if="can('assembly')" type="button" @click="newHolder(o)">{{ t("assembly.addHolder") }}</button>
+              <button type="button" @click="showHistory(o)">{{ t("assembly.history") }}</button>
+              <button v-if="can('assembly')" type="button" :aria-expanded="managing === o.id" @click="managing = managing === o.id ? null : o.id">{{ t("common.edit") }}</button>
+              <button v-if="managing === o.id" type="button" @click="editOffice(o)">{{ t("assembly.changeOffice") }}</button>
+            </div>
           </div>
-          <ul class="plain">
-            <li v-for="h in o.holders" :key="h.id">
-              <span class="holder">{{ h.name }} <span class="muted">· {{ period(h) }}</span>
-              <span v-if="h.state !== 'current'" class="state" :class="{ returned: h.state === 'overdue', expected: h.state === 'future' }">{{ t(`assembly.termState.${h.state}`) }}</span>
-              <span v-if="h.meeting_title" class="muted small"> · {{ t("assembly.electedAt", [h.meeting_title]) }}</span></span>
-              <div v-if="managing === o.id && !h.ended_on" class="actions holder-actions">
-                <button type="button" class="quiet" @click="ending = { term: h, ended_on: todayIso(), reason: 'resigned' }">{{ t("assembly.endTerm") }}</button>
-                <button type="button" class="quiet" @click="editHolder(o, h)">{{ t("assembly.correct") }}</button>
-                <DeleteButton :label="t('common.remove')" :question="t('assembly.sure.term', [h.name])" :busy="busy" @confirm="removeTerm(h)" />
-              </div>
-            </li>
-          </ul>
           <form v-if="ending && o.holders.some((h) => h.id === ending?.term.id)" class="inline-box stack" @submit.prevent="endTerm">
             <div class="fields">
               <label class="field"><span>{{ t("assembly.endedOn") }}</span><input v-model="ending.ended_on" type="date" required /></label>
@@ -257,12 +265,6 @@ const rules = (b: Body) =>
               <button type="button" @click="ending = null">{{ t("common.cancel") }}</button>
             </div>
           </form>
-          <div class="actions">
-            <button v-if="can('assembly')" type="button" @click="newHolder(o)">{{ t("assembly.addHolder") }}</button>
-            <button type="button" @click="showHistory(o)">{{ t("assembly.history") }}</button>
-            <button v-if="can('assembly')" type="button" :aria-expanded="managing === o.id" @click="managing = managing === o.id ? null : o.id">{{ t("common.edit") }}</button>
-            <button v-if="managing === o.id" type="button" @click="editOffice(o)">{{ t("assembly.changeOffice") }}</button>
-          </div>
           <form v-if="holderFor?.office.id === o.id" v-reveal="holderFor" class="inline-box stack" @submit.prevent="saveHolder">
             <MemberPicker :label="t('assembly.holder')" :search="searchPeople" :detail="() => ''" @pick="(p) => holderFor && ((holderFor.member_id = p.id), (holderFor.name = `${p.first_name} ${p.last_name}`))" />
             <p v-if="holderFor.name">{{ holderFor.name }}</p>
@@ -279,7 +281,7 @@ const rules = (b: Body) =>
           <ul v-if="history[o.id]" class="plain hist">
             <li v-for="h in history[o.id]" :key="h.id">
               {{ h.name || t("assembly.deletedPerson") }} <span class="muted">· {{ period(h) }}<template v-if="h.end_reason"> · {{ t(`assembly.endReason.${h.end_reason}`) }}</template></span>
-              <button v-if="can('assembly') && h.ended_on && h.member_id !== null" type="button" class="quiet" :disabled="busy" @click="takeEndBack(h)">{{ t("assembly.takeEndBack") }}</button>
+              <button v-if="can('assembly') && h.ended_on && h.member_id !== null" type="button" :disabled="busy" @click="takeEndBack(h)">{{ t("assembly.takeEndBack") }}</button>
             </li>
           </ul>
         </li>
@@ -309,21 +311,8 @@ const rules = (b: Body) =>
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: baseline;
-}
-.head h2 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 .offices,
 .plain {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
   gap: 10px;
 }
@@ -341,30 +330,14 @@ const rules = (b: Body) =>
   flex: 1 1 260px;
   overflow-wrap: anywhere;
 }
-.holder-actions {
-  margin-top: 0;
+.offices > li > .row {
+  align-items: flex-start;
+  padding: 0;
+  border: 0; /* the line is the entry's, forms open below it */
 }
 .offices > li {
   border-top: 1px solid var(--line);
   padding-top: 8px;
-}
-.checks {
-  border: 0;
-  padding: 0;
-  margin-inline: 0;
-  margin-bottom: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-.small {
-  font-size: 0.85rem;
-}
-.warn {
-  color: var(--warn);
-}
-.quiet {
-  background: none;
 }
 .hist {
   font-size: 0.9rem;

@@ -159,13 +159,6 @@ async function loadTemplate(doc: Doc): Promise<void> {
   gap: 24px;
   flex-wrap: wrap;
 }
-.ask {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 12px;
-  margin: 0;
-  min-width: 0;
-}
 .ask p {
   padding-left: 24px;
 }

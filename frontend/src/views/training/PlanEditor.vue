@@ -208,7 +208,7 @@ async function show(id: number): Promise<void> {
     <section v-if="current.id && past && !current.cancelled" class="card stack" @input="fbDirty = true">
       <h3>{{ t("training.feedbackTitle") }}</h3>
       <p class="muted">{{ current.reported ? t("training.reportedAt", [formatDay(current.feedback_at?.slice(0, 10), locale)]) : t("training.feedbackIntro") }}</p>
-      <fieldset class="rating">
+      <fieldset class="plain rating">
         <legend>{{ t("training.rating") }}</legend>
         <label v-for="n in 5" :key="n" class="check"><input v-model="fb.rating" type="radio" :value="n" name="rating" /> {{ n }}</label>
       </fieldset>
@@ -267,16 +267,10 @@ li {
 .rating {
   display: flex;
   gap: 12px;
-  border: 0;
-  padding: 0;
-  margin: 0;
   flex-wrap: wrap;
 }
 .done span {
   overflow-wrap: anywhere;
-}
-.small {
-  font-size: 0.85rem;
 }
 .comments {
   margin: 0;

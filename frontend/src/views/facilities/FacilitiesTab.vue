@@ -135,7 +135,7 @@ onMounted(load);
 <template>
   <div class="stack">
     <ErrorNote :error="error" />
-    <div class="actions"><button type="button" class="primary" @click="openForm(null)">{{ t("facilities.newFacility") }}</button></div>
+    <div class="toolbar"><button type="button" class="primary" @click="openForm(null)">{{ t("facilities.newFacility") }}</button></div>
     <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="save">
       <h2>{{ form.parent_id ? t("facilities.partOf", [name(form.parent_id)]) : t("facilities.facility") }}</h2>
       <div class="fields">
@@ -192,6 +192,13 @@ onMounted(load);
     <section v-for="m in mains" :key="m.id" class="card stack" :class="{ gone: !m.active }">
       <div class="head">
         <h2>{{ m.name }}</h2>
+        <div class="row-actions">
+          <button type="button" @click="openForm(null, m.id)">{{ t("facilities.addPart") }}</button>
+          <button v-if="!look.local" type="button" @click="makeFeed(m)">{{ m.feed ? t("facilities.newFeed") : t("facilities.makeFeed") }}</button>
+          <button type="button" @click="openForm(m)">{{ t("common.edit") }}</button>
+          <DeleteButton v-if="m.feed" :label="t('facilities.stopFeed')" :question="t('facilities.confirmStopFeed')" :busy="busy" @confirm="stopFeed(m)" />
+          <DeleteButton :label="t('common.delete')" :question="t('facilities.confirmDelete', [m.name])" :busy="busy" @confirm="remove(m)" />
+        </div>
       </div>
       <p class="muted">
         {{ t(`facilities.facilityKinds.${m.kind}`) }} · {{ t(`facilities.owners.${m.owner}`) }}<template v-if="m.capacity !== null"> · {{ t("facilities.capacityN", [m.capacity]) }}</template><template v-if="m.address"> · {{ m.address }}</template>
@@ -204,14 +211,6 @@ onMounted(load);
         <span class="grow">{{ p.name }}<small v-if="p.covers.length" class="muted"> · {{ t("facilities.spans", [p.covers.map(name).join(", ")]) }}</small></span>
         <button type="button" @click="openForm(p)">{{ t("common.edit") }}</button>
         <DeleteButton :label="t('common.delete')" :question="t('facilities.confirmDelete', [p.name])" :busy="busy" @confirm="remove(p)" />
-      </div>
-      <div class="actions">
-        <button type="button" @click="openForm(m)">{{ t("common.edit") }}</button>
-        <button type="button" @click="openForm(null, m.id)">{{ t("facilities.addPart") }}</button>
-        <button v-if="!look.local" type="button" @click="makeFeed(m)">{{ m.feed ? t("facilities.newFeed") : t("facilities.makeFeed") }}</button>
-        <DeleteButton v-if="m.feed" :label="t('facilities.stopFeed')" :question="t('facilities.confirmStopFeed')" :busy="busy" @confirm="stopFeed(m)" />
-        <span class="spacer" />
-        <DeleteButton :label="t('common.delete')" :question="t('facilities.confirmDelete', [m.name])" :busy="busy" @confirm="remove(m)" />
       </div>
       <CopyLink v-if="feed?.id === m.id" :link="feed.path" :intro="t('facilities.feedShownOnce')" />
     </section>
@@ -276,36 +275,9 @@ onMounted(load);
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
 .row select {
+  width: 280px;
   max-width: 100%;
-}
-.grow {
-  flex: 1;
-  min-width: 200px;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 719px) {
-  .grow {
-    flex-basis: 100%; /* the buttons together below the text */
-  }
-}
-.gone {
-  opacity: 0.7;
 }
 .hours {
   display: grid;
@@ -339,13 +311,5 @@ onMounted(load);
   .window input {
     padding: 0 6px;
   }
-}
-fieldset {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 10px;
-}
-.small {
-  font-size: 0.85rem;
 }
 </style>

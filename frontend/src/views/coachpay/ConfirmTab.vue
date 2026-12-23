@@ -36,7 +36,7 @@ const decide = (to: "confirmed" | "rejected" | "open", ids = chosen.value) =>
 
 <template>
   <div class="stack">
-    <p class="muted small">{{ t("coachpay.confirm.intro") }}</p>
+    <p class="muted">{{ t("coachpay.confirm.intro") }}</p>
     <ErrorNote :error="error" />
     <label class="field narrow">
       <span>{{ t("coachpay.confirm.show") }}</span>
@@ -46,21 +46,23 @@ const decide = (to: "confirmed" | "rejected" | "open", ids = chosen.value) =>
         <option value="all">{{ t("coachpay.confirm.all") }}</option>
       </select>
     </label>
-    <p v-if="!rows.length" class="card muted">{{ t("coachpay.confirm.none") }}</p>
-    <ul v-else class="cards">
-      <li v-for="r in rows" :key="r.session_id" class="card row">
-        <label class="check">
-          <input v-model="chosen" type="checkbox" :value="r.session_id" :disabled="r.paid" :aria-label="`${r.group} ${formatDay(r.day, locale)}`" />
-        </label>
-        <div class="grow">
-          <strong>{{ formatDay(r.day, locale) }} · {{ r.group }}</strong>
-          <span>{{ r.start_time }}–{{ r.end_time }} ({{ hours(r.minutes) }}){{ r.place ? ` · ${r.place}` : "" }}</span>
-          <span class="muted small">{{ t("coachpay.confirm.addedBy", [r.added_by || "–"]) }} · {{ t("coachpay.confirm.leaders", [r.leaders.join(", ") || "–"]) }}</span>
-          <span v-if="r.note" class="muted small">{{ r.note }}</span>
-        </div>
-        <span class="badge" :class="r.state">{{ t(`coachpay.confirm.states.${r.state}`) }}<template v-if="r.paid"> · {{ t("coachpay.confirm.paid") }}</template></span>
-      </li>
-    </ul>
+    <p v-if="!rows.length" class="muted">{{ t("coachpay.confirm.none") }}</p>
+    <div v-else class="card">
+      <ul class="list">
+        <li v-for="r in rows" :key="r.session_id" class="row">
+          <label class="check">
+            <input v-model="chosen" type="checkbox" :value="r.session_id" :disabled="r.paid" :aria-label="`${r.group} ${formatDay(r.day, locale)}`" />
+          </label>
+          <div class="grow lines">
+            <strong>{{ formatDay(r.day, locale) }} · {{ r.group }}</strong>
+            <span>{{ r.start_time }}–{{ r.end_time }} ({{ hours(r.minutes) }}){{ r.place ? ` · ${r.place}` : "" }}</span>
+            <span class="muted small">{{ t("coachpay.confirm.addedBy", [r.added_by || "–"]) }} · {{ t("coachpay.confirm.leaders", [r.leaders.join(", ") || "–"]) }}</span>
+            <span v-if="r.note" class="muted small">{{ r.note }}</span>
+          </div>
+          <span class="state" :class="r.state">{{ t(`coachpay.confirm.states.${r.state}`) }}<template v-if="r.paid"> · {{ t("coachpay.confirm.paid") }}</template></span>
+        </li>
+      </ul>
+    </div>
     <p v-if="rows.length && !can('coachpay.confirm')" class="muted small">{{ t("coachpay.confirm.boardOnly") }}</p>
     <div v-if="rows.length && can('coachpay.confirm')" class="card stack">
       <label class="field">
@@ -77,40 +79,9 @@ const decide = (to: "confirmed" | "rejected" | "open", ids = chosen.value) =>
 </template>
 
 <style scoped>
-.small {
-  font-size: 0.88rem;
-}
-.cards {
-  list-style: none;
-  padding: 0;
-  margin-bottom: 0;
-  display: grid;
-  gap: 12px;
-}
-.row {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-.grow {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
+.lines {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-.badge {
-  white-space: nowrap;
-  font-size: 0.85rem;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: var(--panel2);
-}
-.badge.confirmed {
-  color: var(--accent-text, var(--accent));
-}
-.badge.rejected {
-  color: var(--warn);
 }
 </style>

@@ -81,7 +81,7 @@ const fromTemplate = () => run(async () => take(await api.post<HonourSettings>("
     </form>
     <section class="card stack">
       <h2>{{ t("honours.settings.topic") }}</h2>
-      <p class="muted small">{{ t("honours.settings.topicIntro") }}</p>
+      <p class="muted">{{ t("honours.settings.topicIntro") }}</p>
       <p v-if="current.topic && !current.topic_ok" class="note warn">{{ t("honours.settings.topicRetired") }}</p>
       <template v-if="can('members')">
         <label class="field">
@@ -97,9 +97,3 @@ const fromTemplate = () => run(async () => take(await api.post<HonourSettings>("
   </div>
   <ErrorNote v-else :error="error" />
 </template>
-
-<style scoped>
-.small {
-  font-size: 0.88rem;
-}
-</style>

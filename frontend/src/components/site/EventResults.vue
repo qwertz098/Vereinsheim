@@ -71,17 +71,12 @@ const blocks = computed(() => {
 .results {
   margin-top: 24px;
 }
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
 .list li {
   display: grid;
   grid-template-columns: minmax(2.5em, auto) minmax(0, 1fr) auto;
   gap: 8px;
   padding: 4px 0;
-  border-bottom: 1px solid var(--line, #ddd);
+  border-bottom: 1px solid var(--line);
 }
 .who {
   overflow-wrap: anywhere;

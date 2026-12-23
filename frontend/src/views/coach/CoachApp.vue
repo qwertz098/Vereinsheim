@@ -283,9 +283,6 @@ onBeforeUnmount(() => {
     font-size: 0.9rem;
   }
 }
-.small {
-  font-size: 0.85rem;
-}
 .coach-foot {
   margin-top: 16px;
 }

@@ -65,7 +65,7 @@ const operations = computed(() => {
         <span class="muted name">{{ item.op.operationId }}</span>
       </div>
       <p>{{ item.op.summary }}</p>
-      <p v-if="item.fields.length" class="muted fields">{{ t("settings.api.fields") }}: {{ item.fields.join(", ") }}</p>
+      <p v-if="item.fields.length" class="muted small">{{ t("settings.api.fields") }}: {{ item.fields.join(", ") }}</p>
     </div>
   </div>
 </template>
@@ -90,9 +90,6 @@ const operations = computed(() => {
 }
 .name {
   margin-left: auto;
-  font-size: 0.85rem;
-}
-.fields {
   font-size: 0.85rem;
 }
 </style>

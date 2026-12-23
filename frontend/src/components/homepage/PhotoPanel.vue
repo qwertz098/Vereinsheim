@@ -119,13 +119,13 @@ const presetTagged = computed(() => preset.tags.map((x) => x.member_id).filter((
         <span v-else class="thumb placeholder" />
       </button>
       <div class="info stack">
-        <p v-if="photo.public" class="state ok">{{ t("homepage.photos.public") }}</p>
-        <p v-else-if="photo.untagged" class="state warn">{{ t("homepage.photos.untagged") }}</p>
-        <p v-else-if="!photo.allowed" class="state warn">
+        <p v-if="photo.public" class="small ok">{{ t("homepage.photos.public") }}</p>
+        <p v-else-if="photo.untagged" class="small warn">{{ t("homepage.photos.untagged") }}</p>
+        <p v-else-if="!photo.allowed" class="small warn">
           {{ t("homepage.photos.blocked") }}
           <span v-for="(b, i) in photo.blockers" :key="i" class="blocker">{{ b.name || t("homepage.photos.unknownPerson") }} ({{ t(`homepage.consent.${b.state}`) }})</span>
         </p>
-        <p v-else class="state muted">{{ t("homepage.photos.notUsed") }}</p>
+        <p v-else class="small muted">{{ t("homepage.photos.notUsed") }}</p>
         <label class="field">
           <span>{{ t("homepage.photos.caption") }}</span>
           <input v-model="captions[photo.id]" maxlength="300" @change="change(photo, { caption: captions[photo.id] ?? '' })" />
@@ -168,8 +168,7 @@ const presetTagged = computed(() => preset.tags.map((x) => x.member_id).filter((
 .upload {
   width: fit-content;
 }
-.small {
-  font-size: 0.85rem;
+p {
   margin: 0;
 }
 .photo {
@@ -198,24 +197,9 @@ const presetTagged = computed(() => preset.tags.map((x) => x.member_id).filter((
   flex: 1;
   min-width: 220px;
 }
-.state {
-  margin: 0;
-  font-size: 0.9rem;
-  overflow-wrap: anywhere;
-  white-space: normal; /* a sentence, not a short mark */
-}
-.state.ok {
-  color: var(--ok);
-}
-.state.warn {
-  color: var(--warn);
-}
 .blocker {
   display: inline-block;
   margin-left: 6px;
-}
-.actions {
-  margin-top: 4px;
 }
 .actions button {
   white-space: normal;

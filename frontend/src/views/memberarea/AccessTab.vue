@@ -131,12 +131,3 @@ const block = (row: AccessRow, on: boolean) =>
     </section>
   </div>
 </template>
-
-<style scoped>
-.small {
-  font-size: 0.88rem;
-}
-.wrap {
-  overflow-wrap: anywhere;
-}
-</style>

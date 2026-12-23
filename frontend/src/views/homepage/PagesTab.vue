@@ -133,16 +133,18 @@ onMounted(load);
     <section class="card stack">
       <div class="head">
         <h2>{{ t("homepage.tabs.pages") }}</h2>
-        <button type="button" class="primary" @click="edit(null)">{{ t("homepage.pages.new") }}</button>
-        <button v-if="!has('home')" type="button" @click="edit(null, { kind: 'home', title: t('homepage.pages.welcome') })">{{ t("homepage.pages.newHome") }}</button>
-        <button v-if="!has('calendar')" type="button" @click="edit(null, { kind: 'calendar', title: t('site.calendar') })">{{ t("homepage.pages.newCalendar") }}</button>
-        <button v-if="!has('blog')" type="button" @click="edit(null, { kind: 'blog', title: t('site.blog') })">{{ t("homepage.pages.newBlog") }}</button>
+        <div class="actions">
+          <button v-if="!has('home')" type="button" @click="edit(null, { kind: 'home', title: t('homepage.pages.welcome') })">{{ t("homepage.pages.newHome") }}</button>
+          <button v-if="!has('calendar')" type="button" @click="edit(null, { kind: 'calendar', title: t('site.calendar') })">{{ t("homepage.pages.newCalendar") }}</button>
+          <button v-if="!has('blog')" type="button" @click="edit(null, { kind: 'blog', title: t('site.blog') })">{{ t("homepage.pages.newBlog") }}</button>
+          <button type="button" class="primary" @click="edit(null)">{{ t("homepage.pages.new") }}</button>
+        </div>
       </div>
       <p class="muted">{{ t("homepage.pages.intro") }}</p>
-      <ul class="tree">
-        <li v-for="p in list.items" :key="p.id" :class="{ sub: p.parent_id !== null, chosen: draft?.id === p.id }">
+      <ul class="list">
+        <li v-for="p in list.items" :key="p.id" class="row" :class="{ sub: p.parent_id !== null, chosen: draft?.id === p.id }">
           <button type="button" class="link" @click="edit(p)">{{ p.title }}</button>
-          <span class="muted small">{{ t(`homepage.pages.kinds.${p.kind}`) }}<template v-if="p.department_name"> · {{ p.department_name }}</template><template v-if="p.show_blog"> · {{ t("homepage.pages.withBlog") }}</template></span>
+          <span class="muted small grow">{{ t(`homepage.pages.kinds.${p.kind}`) }}<template v-if="p.department_name"> · {{ p.department_name }}</template><template v-if="p.show_blog"> · {{ t("homepage.pages.withBlog") }}</template></span>
           <StatusBadge :status="p.status" />
           <span v-if="p.kind !== 'home'" class="order">
             <button type="button" :aria-label="t('homepage.pages.up')" @click="move(p, -1)"><WbIcon name="chevLeft" class="turn" /></button>
@@ -199,7 +201,7 @@ onMounted(load);
     <section v-if="redirects.length" class="card stack">
       <h2>{{ t("homepage.pages.redirects") }}</h2>
       <p class="muted">{{ t("homepage.pages.redirectsIntro") }}</p>
-      <ul class="tree">
+      <ul class="list">
         <li v-for="r in redirects" :key="r.id">
           <code>/{{ r.path }}</code> → <code v-if="r.to !== null">/{{ r.to }}</code><span v-else class="muted">{{ t("homepage.pages.leadsNowhere") }}</span>
           <span class="grow" />
@@ -211,57 +213,17 @@ onMounted(load);
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.head h2 {
-  flex: 1;
-  margin: 0;
-}
-.tree {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.tree li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-.tree li.sub {
+.row.sub {
   padding-left: 24px;
 }
-.tree li.chosen {
+.row.chosen {
   background: var(--accent-soft);
 }
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  min-height: 0;
-  color: var(--accent-text);
-  font-weight: 500;
-  white-space: normal;
-  text-align: left;
-}
-.small {
-  font-size: 0.8rem;
-  flex: 1;
-}
 @media (max-width: 719px) {
-  .tree .small {
+  .row > .small {
     flex-basis: 100%;
     order: 3;
   }
-}
-.tree li:last-child {
-  border-bottom: 0;
 }
 .order {
   display: inline-flex;
@@ -290,15 +252,7 @@ onMounted(load);
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.grow {
-  flex: 1;
-}
 code {
   overflow-wrap: anywhere;
-}
-.checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
 }
 </style>

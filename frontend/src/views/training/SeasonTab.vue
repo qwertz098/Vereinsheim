@@ -10,6 +10,7 @@ import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
 import { loadGroups, type GroupChoice } from "../attendance/groups";
 import DeleteButton from "../../components/DeleteButton.vue";
+import ListRow from "../../components/ListRow.vue";
 import type { Cycle } from "./types";
 
 type Form = Omit<Cycle, "id"> & { id?: number };
@@ -62,12 +63,15 @@ const span = (c: Cycle) => `${formatDay(c.first_day, locale.value)} – ${format
   <div class="stack">
     <ErrorNote :error="error" />
     <p class="muted">{{ t("training.seasonIntro") }}</p>
-    <label class="field group">
-      <span>{{ t("training.group") }}</span>
-      <select v-model="groupId" @change="load">
-        <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
-      </select>
-    </label>
+    <div class="toolbar">
+      <label class="field">
+        <span>{{ t("training.group") }}</span>
+        <select v-model="groupId" @change="load">
+          <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
+        </select>
+      </label>
+      <button v-if="!form && groupId !== null" type="button" class="primary" @click="form = fresh('macro')">{{ t("training.addMacro") }}</button>
+    </div>
     <form v-if="form" v-reveal="form" class="card stack" @submit.prevent="save">
       <h3>{{ t(`training.kinds.${form.kind}`) }}</h3>
       <div class="fields">
@@ -87,20 +91,19 @@ const span = (c: Cycle) => `${formatDay(c.first_day, locale.value)} – ${format
       </div>
     </form>
     <template v-else-if="groupId !== null">
-      <div class="actions"><button type="button" class="primary" @click="form = fresh('macro')">{{ t("training.addMacro") }}</button></div>
       <section v-for="m in macros" :key="m.id" class="card stack">
-        <button type="button" class="row" @click="form = { ...m }">
+        <ListRow @click="form = { ...m }">
           <strong>{{ m.name }}</strong>
           <span class="muted">{{ span(m) }}</span>
           <span v-if="m.goals">{{ m.goals }}</span>
-        </button>
-        <ul class="list">
+        </ListRow>
+        <ul class="list inner">
           <li v-for="c in items.filter((x) => x.parent_id === m.id)" :key="c.id">
-            <button type="button" class="row" @click="form = { ...c }">
+            <ListRow @click="form = { ...c }">
               <strong>{{ c.name }}</strong>
               <span class="muted">{{ span(c) }}</span>
               <span v-if="c.goals">{{ c.goals }}</span>
-            </button>
+            </ListRow>
           </li>
         </ul>
         <div class="actions"><button type="button" @click="form = fresh('meso', m)">{{ t("training.addMeso") }}</button></div>
@@ -111,29 +114,7 @@ const span = (c: Cycle) => `${formatDay(c.first_day, locale.value)} – ${format
 </template>
 
 <style scoped>
-.group {
-  max-width: 400px;
-}
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0 12px;
-}
-.row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  white-space: normal;
-  text-align: left;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  padding: 6px 2px;
-}
-.row strong,
-.row span {
-  overflow-wrap: anywhere;
+.inner {
+  padding-left: 12px;
 }
 </style>

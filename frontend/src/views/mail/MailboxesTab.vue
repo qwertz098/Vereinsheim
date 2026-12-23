@@ -149,7 +149,7 @@ const server = (b: Mailbox) => t(`mail.mailboxes.server.${b.on_server}`);
         <tr>
           <th>{{ t("mail.address") }}</th>
           <th>{{ t("mail.mailboxes.member") }}</th>
-          <th>{{ t("mail.mailboxes.size") }}</th>
+          <th class="num">{{ t("mail.mailboxes.size") }}</th>
           <th>{{ t("mail.mailboxes.state") }}</th>
           <th />
         </tr>
@@ -222,12 +222,6 @@ form.card {
 }
 .danger-zone {
   border-color: var(--danger);
-}
-.bad {
-  color: var(--danger);
-}
-.small {
-  font-size: 0.85rem;
 }
 .orphans li {
   display: flex;

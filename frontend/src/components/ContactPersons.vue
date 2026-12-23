@@ -36,7 +36,7 @@ function set(role: "contact" | "deputy", id: number | null): void {
             <span v-if="!own(role)" class="muted">({{ t(`structure.from.${person(role)?.source}`) }})</span>
           </span>
           <span v-else class="muted">{{ t("structure.nobody") }}</span>
-          <button type="button" class="small" @click="editing = role">{{ t("common.change") }}</button>
+          <button type="button" class="small" @click="editing = role">{{ t("common.edit") }}</button>
           <button v-if="own(role)" type="button" class="small" @click="set(role, null)">
             {{ top ? t("common.remove") : t("structure.inheritAgain") }}
           </button>
@@ -87,11 +87,6 @@ dd {
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
-}
-button.small {
-  min-height: 28px;
-  padding: 0 8px;
-  font-size: 0.85rem;
 }
 @media (pointer: coarse) {
   button.small {

@@ -13,9 +13,10 @@
   /* the club colour where it is text or a thin line: moved toward --fg until it reads (theme.ts) */
   --accent-text: #1f6fd1;
   --club-accent: #e0a24a;
-  --warn: #a86400;
+  --warn: #985a00;
   --danger: #c0392b;
   --ok: #2e7d4f;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.16); /* menus and lists that open over the page */
   --radius: 6px;
   --radius-card: 10px;
   --field-h: 36px;
@@ -71,6 +72,7 @@ h3 {
 h1 {
   font-size: 1.45rem;
   font-weight: 600;
+  margin-bottom: 12px;
 }
 h2 {
   font-size: 1.15rem;
@@ -86,16 +88,55 @@ a {
 .muted {
   color: var(--muted);
 }
-/* a short mark behind a name: resting, withdrawn, in force */
-.pill {
+.small {
+  font-size: 0.85rem;
+}
+/* text that may hold a long name or address without a place to break */
+.wrap {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+/* a word or number that asks for attention; a mark (.state) and a note (.note) colour their background instead */
+.ok:not(.state, .note, .card, button) {
+  color: var(--ok);
+}
+.warn:not(.state, .note, .card, button) {
+  color: var(--warn);
+}
+.bad:not(.state, .note, .card, button) {
+  color: var(--danger);
+}
+/* The one mark behind a name: a state (paid, resting, draft). Grey unless the state says more: the club's colour for
+   what is under way, green for done, amber for what somebody should look at, red for what went wrong. */
+.state {
   display: inline-block;
-  padding: 1px 6px;
+  padding: 1px 8px;
   border-radius: 999px;
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+  color: var(--fg);
   font-size: 0.75rem;
   font-weight: normal;
+  line-height: 1.45;
   white-space: nowrap;
+  text-decoration: none;
   vertical-align: middle;
+}
+.state:is(.info, .credit, .expected, .final, .update) {
+  background: var(--accent-soft);
+}
+.state:is(.ok, .paid, .carried, .confirmed, .approved, .published, .create, .present) {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+}
+.state:is(.warn, .open, .part, .returned, .review, .waiting, .requested, .guessed, .excused, .changed) {
+  background: color-mix(in srgb, var(--warn) 20%, transparent);
+}
+.state:is(.bad, .declined, .rejected, .lost, .locked, .error, .skip) {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+}
+/* apart from the text beside it; in a flex row the gap is there already */
+:not(.head, .row, .row-actions, .actions, .chips) > :is(a, b, button, em, small, span, strong) + .state,
+:not(.head, .row, .row-actions, .actions, .chips) > .state + :is(a, b, em, small, span, strong) {
+  margin-left: 6px;
 }
 .sr-only {
   position: absolute;
@@ -199,6 +240,44 @@ label.check {
 label.check > input {
   flex: none;
 }
+input:is([type="checkbox"], [type="radio"]) {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+/* the box beside the first line of a text of several lines */
+label.check > input:is([type="checkbox"], [type="radio"]) {
+  align-self: flex-start;
+  margin-top: calc((1.45em - 16px) / 2);
+}
+/* fields that belong together under one question */
+fieldset {
+  min-width: 0; /* a fieldset is as wide as its content otherwise (phones) */
+  margin: 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+legend {
+  padding: 0 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+fieldset.plain {
+  padding: 0;
+  border: 0;
+}
+fieldset.plain > legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+/* tick boxes side by side */
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
 .fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -259,15 +338,164 @@ button:disabled {
   opacity: 0.55;
   cursor: default;
 }
+/* a button that reads like a link: opens what its text names */
+button.link {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  text-align: left;
+  text-decoration: underline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+button.link.danger {
+  color: var(--danger);
+}
+/* a small step beside a line of text */
+:is(button, .button).small:not(.link) {
+  min-height: 28px;
+  padding: 0 10px;
+}
+/* one of a few views or answers, the chosen one filled */
+.segment {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+}
+.segment > button {
+  margin-left: -1px;
+  border-radius: 0;
+}
+.segment > button:first-child {
+  margin-left: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.segment > button:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.segment > button.on,
+.segment > button:focus-visible {
+  position: relative; /* its border above the neighbour's */
+}
+.segment > button:focus-visible {
+  z-index: 1;
+}
+.segment > button.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+.segment.wide {
+  display: flex;
+  align-self: stretch;
+}
+.segment.wide > button {
+  flex: 1 1 0;
+}
+.segment.slim > button {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 0.85rem;
+}
+/* present, excused, absent: the chosen one in its colour */
+button.mark {
+  min-width: 44px;
+  padding: 0 8px;
+}
+button.mark.on {
+  color: var(--panel);
+}
+button.mark.on.present {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+button.mark.on.excused {
+  background: var(--warn);
+  border-color: var(--warn);
+}
+button.mark.on.absent {
+  background: var(--danger);
+  border-color: var(--danger);
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 16px;
 }
-/* pushes what cannot be taken back away from the everyday buttons */
+/* what cannot be taken back stands apart from the everyday buttons, at the right end */
 .actions > .spacer {
   flex: 1;
+}
+.actions:not(.confirm-actions) > button.danger:last-child:not(:first-child, .spacer + *) {
+  margin-left: auto;
+}
+.stack > .actions,
+.toolbar > .actions,
+.title-row > .actions,
+.head > .actions {
+  margin-top: 0;
+}
+.stack > * + .actions {
+  margin-top: 12px;
+}
+/* Above a list: what it is or how to filter it on the left, the steps on the right, the most important one last. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.toolbar:not(.stack > *) {
+  margin-bottom: 12px;
+}
+.toolbar > p {
+  flex: 1 1 320px;
+  align-self: center;
+  margin: 0;
+}
+.toolbar > :is(.field, select, input, .search-select) {
+  flex: 1 1 160px;
+  max-width: 280px;
+}
+.toolbar > :is(.field.wide, input[type="search"]) {
+  flex-grow: 3;
+  max-width: 420px;
+}
+.toolbar > .check {
+  min-height: var(--field-h);
+  align-items: center;
+}
+.toolbar > .check > input:is([type="checkbox"], [type="radio"]) {
+  align-self: center;
+  margin-top: 0;
+}
+/* stepping through weeks or months: back, what is shown, on */
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* the heading of a card with its marks, and its buttons at the right end */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.head > :is(h1, h2, h3) {
+  margin: 0;
+}
+.head > :is(h1, h2, h3, strong) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(.toolbar, .head, .row) > :nth-child(1 of button:not(.link), .button, .actions, .row-actions, .end) {
+  margin-left: auto;
 }
 
 /* surfaces */
@@ -280,8 +508,18 @@ button:disabled {
 .stack > * + * {
   margin-top: 12px;
 }
+.stack > p {
+  margin-bottom: 0;
+}
+.stack > p:first-child,
+.card > p:first-child {
+  margin-top: 0;
+}
+.card > p:last-child {
+  margin-bottom: 0;
+}
 .card > :is(h2, h3):first-child,
-.card > form:first-child > :is(h2, h3):first-child {
+.card > :is(form, fieldset):first-child > :is(h2, h3):first-child {
   margin-top: 0;
 }
 .title-row {
@@ -289,7 +527,7 @@ button:disabled {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: 8px 12px;
   margin-bottom: 12px;
 }
 .title-row h1 {
@@ -300,6 +538,83 @@ button:disabled {
   padding: 10px;
   border-radius: var(--radius);
   background: var(--panel2);
+}
+/* entries of a card below each other (members' area) */
+.card > article + article {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+/* lists of lines: each a text and its buttons at the right end, a line below all but the last */
+ul:is(.list, .plain, .people) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.stack > .row + .row {
+  margin-top: 0;
+}
+.row.gone {
+  color: var(--muted);
+}
+.grow {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* a line that opens something as a whole (ListRow.vue) */
+.row.open {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  white-space: normal;
+}
+.row.open:disabled {
+  opacity: 1;
+}
+.row.open.active {
+  width: calc(100% + 16px);
+  margin-inline: -8px; /* the colour begins beside the text */
+  padding-inline: 8px;
+  background: var(--accent-soft);
+}
+.row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.row.open > .go {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .row.open:hover:not(:disabled) {
+    border-color: var(--line);
+    background: var(--panel2);
+  }
+}
+.scroll {
+  overflow-x: auto;
 }
 /* buttons of a table row or a list entry (the cell itself stays a table cell) */
 .row-actions {
@@ -312,19 +627,19 @@ button:disabled {
 .note {
   padding: 8px 12px;
   border-radius: var(--radius);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel)); /* the same on the page and in a card */
   margin: 8px 0;
 }
 .note.error {
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  background: color-mix(in srgb, var(--danger) 12%, var(--panel));
   color: var(--danger);
 }
 .note.ok {
-  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  background: color-mix(in srgb, var(--ok) 12%, var(--panel));
   color: var(--ok);
 }
 .note.warn {
-  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  background: color-mix(in srgb, var(--warn) 12%, var(--panel));
 }
 
 /* tables of numbers (statistics): stay tables on phones, scroll sideways if needed */
@@ -365,21 +680,46 @@ table.list td {
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
+/* a card that is only a list: its lines bring their own distance */
+.card > p + :is(ul, .row) {
+  margin-top: 12px;
+}
+.card:has(> :is(ul.list, table.list, .row):first-child:last-child),
+.card:has(> .row:first-child):not(:has(> :not(.row))) {
+  padding-block: 8px;
+}
+/* the text of a table starts and ends where its card's heading does */
+:is(table.list, table.plain) :is(th, td):first-child {
+  padding-left: 0;
+}
+:is(table.list, table.plain) :is(th, td):last-child {
+  padding-right: 0;
+}
+table.list .num {
+  text-align: right;
+}
+.nowrap {
+  white-space: nowrap;
+}
+table.plain:not(:has(tfoot)) tbody:last-child tr:last-child > * {
+  border-bottom: 0;
+}
 table.list th {
   font-weight: 500;
   color: var(--muted);
   font-size: 0.85rem;
   white-space: nowrap;
 }
-ul.list > li:last-child,
-ul.list > li:last-child > .row,
-.card > .row:last-child,
+ul:is(.list, .plain) > li:last-child,
+ul:is(.list, .plain) > li:last-child > .row,
+:not(li) > .row:not(:has(+ .row)),
 table.list tbody tr:last-child td {
   border-bottom: 0;
 }
 @media (min-width: 1000px) {
   /* two buttons of a row stand beside each other */
-  table.list .row-actions:not(:has(> :nth-child(3), .confirm-box)) {
+  table.list .row-actions:not(:has(> :nth-child(3), .confirm-box)),
+  table.list .row-actions.one-line:not(:has(.confirm-box)) {
     flex-wrap: nowrap;
   }
 }
@@ -388,7 +728,12 @@ table.list tbody tr:last-child td {
   position: sticky;
   left: 0;
   z-index: 1;
+  min-width: 7rem; /* a name is not cut letter by letter while the rest scrolls */
   background: var(--panel);
+}
+.scroll > table :is(th, td):first-child,
+.scroll > table td:first-child :is(a, button) {
+  overflow-wrap: break-word;
 }
 /* Touch screens: 40 px targets (conventions), 16 px text in fields so phones do not zoom in on focus. */
 @media (pointer: coarse) {
@@ -399,6 +744,15 @@ table.list tbody tr:last-child td {
   select,
   textarea {
     font-size: 16px;
+  }
+  :is(button, .button).small {
+    min-height: 40px;
+  }
+  label.check {
+    min-height: 32px;
+  }
+  label.check > input:is([type="checkbox"], [type="radio"]) {
+    margin-top: calc((32px - 16px) / 2);
   }
 }
 
@@ -422,7 +776,8 @@ table.list tbody tr:last-child td {
   table.list td {
     display: block;
     border: 0;
-    padding: 2px 8px;
+    padding: 2px 0;
+    text-align: left;
     overflow-wrap: anywhere; /* a long name without spaces */
   }
   table.list td[data-label]:empty {
@@ -431,42 +786,37 @@ table.list tbody tr:last-child td {
   /* the row's tick box beside its name, not on a line of its own */
   table.list td:has(> input[type="checkbox"]:only-child) {
     float: left;
+    margin-right: 8px;
   }
   table.list .row-actions {
     justify-content: flex-start;
     padding: 4px 0;
+  }
+  table.list .num {
+    text-align: left;
+  }
+  /* the text of a line over the whole width, its buttons together below */
+  .row:not(.open):has(> .grow):has(> :is(button, .button, .row-actions, select)) > .grow {
+    flex-basis: 100%;
+  }
+  /* a deleting step does not hang alone at the other side of the next line */
+  .actions:not(.confirm-actions) > button.danger:last-child:not(:first-child, .spacer + *) {
+    margin-left: 0;
+  }
+  /* several buttons of a head go below its title together, a single one stays at the right */
+  :is(.head, .item-head) > .row-actions:has(> :nth-child(2)) {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  :is(.row, .toolbar) > :nth-child(1 of button:not(.link), .button, .actions, .row-actions, .end) {
+    justify-content: flex-start;
+    margin-left: 0;
   }
 }
 
 /* up and down: the set's side arrows turned */
 .icon.turn {
   rotate: 90deg;
-}
-
-/* payment states of claims (fees › open items, member page) */
-.state {
-  font-size: 0.75rem;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--panel2);
-  white-space: nowrap;
-}
-.state.paid,
-.state.carried {
-  background: color-mix(in srgb, #2e8540 16%, transparent);
-}
-.state.open,
-.state.part,
-.state.returned {
-  background: color-mix(in srgb, var(--warn) 18%, transparent);
-}
-.state.credit,
-.state.expected {
-  background: var(--accent-soft);
-}
-
-.state + .overdue {
-  margin-left: 8px;
 }
 
 /* the club's own texts: plain text, its line breaks kept */
