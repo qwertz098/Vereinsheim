@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import db, messages
+from .. import db, messages, releases
 from ..commands import Context
 from ..config import settings as app_settings
 from ..dates import local
@@ -99,4 +99,14 @@ def sign_in_link(s: Session, account_id: int, lang: str, name: str) -> Mail:
 
 messages.MAIL_BUILDERS[INVITE] = (invitation, _withdrawn)
 messages.MAIL_BUILDERS[SIGN_IN] = (sign_in_link, _withdrawn)
+
+
+def _waited(s: Session, account_ids: list[int], went: bool) -> None:
+    """Invitations taken back before they went out: who has never been in is not invited any more."""
+    for account in [] if went else s.scalars(select(MaAccount).where(MaAccount.id.in_(account_ids),
+                                                                     MaAccount.last_used_at.is_(None))):
+        account.invited_at = None
+
+
+releases.MAIL_WAITED[INVITE] = _waited
 messages.MAIL_FOOTERS.update({INVITE: "ma_mail_footer_invite", SIGN_IN: "ma_mail_footer_sign_in"})

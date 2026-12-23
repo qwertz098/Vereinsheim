@@ -9,6 +9,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { type MenuEntry, menuGroups, SETTINGS } from "../menu";
 import { waitingDrafts } from "../notices";
+import { waitingMessages, waitingRuns } from "../releases";
 import { facilityNotices } from "../views/facilities/notices";
 import WbIcon from "./WbIcon.vue";
 
@@ -38,7 +39,14 @@ const page = (e: MenuEntry): "page" | undefined => (e.key === current.value ? "p
 const waiting = computed<Record<string, { count: number; text: string }>>(() => {
   const halls = facilityNotices.requests + facilityNotices.overdue + facilityNotices.keys_to_collect;
   return {
-    fees: { count: waitingDrafts.value, text: t("fees.runs.draftsWaiting", waitingDrafts.value) },
+    fees: {
+      count: waitingDrafts.value + waitingRuns.value,
+      text: [
+        waitingDrafts.value ? t("fees.runs.draftsWaiting", waitingDrafts.value) : "",
+        waitingRuns.value ? t("releases.run.badge", waitingRuns.value) : "",
+      ].filter(Boolean).join(" "),
+    },
+    messages: { count: waitingMessages.value, text: t("releases.message.badge", waitingMessages.value) },
     facilities: { count: halls, text: t("facilities.waiting", [halls]) },
   };
 });

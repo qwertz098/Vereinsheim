@@ -234,5 +234,10 @@
       "publish": "Put in force",
       "confirmPublish": "“{0}” already has a version {1} in force. This makes a new version, and every member has to agree again. Put it in force?"
     }
+  },
+  "releases": {
+    "settings": {
+      "messagesText": "Everything sent by hand, also payment requests and invitations. Automatic e-mails go out at once."
+    }
   }
 }

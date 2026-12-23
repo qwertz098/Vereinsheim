@@ -250,6 +250,13 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   background files `papers.py` (reminders reuse `payrequests.build` with a level). Requests and reminders go by e-mail or as a WhatsApp text
   (`payrequests.whatsapp`; `message_get` answers each recipient's own text for the right "fees" only). Web app:
   `frontend/src/views/fees/` (OpenItems, ClaimPanel, ClaimSearch, BankImport, PaymentSettings, MemberAccount).
+- **Release first:** `app/releases.py` (tag "releases", settings right "club"; table `release_hold`): fee runs with direct
+  debits and messages to many wait for a release, a grace period or both (`none|delay|approval|both`, all off at first). A
+  held run stays a draft (`feeruns.finalize_released` makes it final with every check again), a held message has no job
+  (`messages.start_job` asks `hold_message`; only what a person sends from the administration waits). A change is a new
+  hold; tokens never release; after a restore and more than a day late it asks again. A module that notes "sent on" when it
+  makes e-mails registers in `MAIL_WAITED`. Web app: `src/releases.ts`, `components/ReleaseBox.vue`,
+  `views/settings/ReleaseSettings.vue`.
 - **Roles:** each command needs a right (`app/roles.py`), defaulted from its tag (`TAG_RIGHTS`, read and change
   apart) or set with `@command(right=…)`; checked in `commands.run` for sessions and API tokens. A new tag needs an
   entry there, else only the board may use it. The web app asks `can(right)` (`session.ts`) to hide what is refused.

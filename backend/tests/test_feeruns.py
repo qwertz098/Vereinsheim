@@ -97,11 +97,17 @@ def test_finalize_writes_valid_pain008(admin):
     assert admin.post(f"/api/v1/fees/runs/{run['id']}/recalculate").json()["code"] == "run_not_draft"
     assert admin.delete(f"/api/v1/fees/runs/{run['id']}").json()["code"] == "run_not_draft"
     assert admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()["code"] == "period_has_run"
-    cancelled = admin.post(f"/api/v1/fees/runs/{run['id']}/cancel", json={"reason": "Bank refused"}).json()
+    # it may be at the bank: whoever cancels says that it is not collected (else everybody pays twice)
+    cancel = f"/api/v1/fees/runs/{run['id']}/cancel"
+    refused = admin.post(cancel, json={"reason": "Bank refused"})
+    assert refused.status_code == 409 and refused.json()["code"] == "run_cancel_downloaded"
+    cancelled = admin.post(cancel, json={"reason": "Bank refused", "not_at_bank": True}).json()
     assert cancelled["status"] == "cancelled" and cancelled["cancel_reason"] == "Bank refused"
-    assert path.exists() and admin.get(f"/api/v1/fees/runs/{run['id']}/file").status_code == 200
+    r = admin.get(f"/api/v1/fees/runs/{run['id']}/file")
+    assert path.exists() and r.status_code == 409 and r.json()["code"] == "run_file_cancelled"
     again = admin.post("/api/v1/fees/runs", json={"period_start": "2026-01-01"}).json()
     assert again["status"] == "draft" and again["total_cents"] == 21000
+    assert [x["run_id"] for x in again["cancelled_files"]] == [run["id"]]  # said to whoever makes it final
 
 
 def test_finalize_rules(admin):

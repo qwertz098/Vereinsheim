@@ -431,9 +431,10 @@ class PrenoticeOut(Out):
     without_email: int
 
 
-def prenotify(ctx: Context, run: FeeRun) -> PrenoticeOut:
+def prenotify(ctx: Context, run: FeeRun, *, released: bool = False) -> PrenoticeOut:
     """Send the pre-notifications of a run's changed debits by e-mail (kind duty) when the messages module can; who
-    cannot be reached is on the PDF of fee_run_prenotices to print."""
+    cannot be reached is on the PDF of fee_run_prenotices to print. `released`: the run waited for its release, so
+    they do not wait again."""
     s = ctx.session
     items = changed_debits(s, run)
     cfg = messages.sending_settings(s)
@@ -463,7 +464,7 @@ def prenotify(ctx: Context, run: FeeRun) -> PrenoticeOut:
         s.delete(m)
         return PrenoticeOut(message_id=None, emails=0, without_email=without)
     s.flush()
-    messages.start_job(ctx, m)
+    messages.start_job(ctx, m, released=released)
     return PrenoticeOut(message_id=m.id, emails=emails, without_email=without)
 
 

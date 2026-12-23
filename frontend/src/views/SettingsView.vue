@@ -19,6 +19,7 @@ import LookSettings from "./settings/LookSettings.vue";
 import ModuleSettings from "./settings/ModuleSettings.vue";
 import SharedSettings from "./settings/SharedSettings.vue";
 import PrivacySettings from "./settings/PrivacySettings.vue";
+import ReleaseSettings from "./settings/ReleaseSettings.vue";
 import SetupView from "./settings/SetupView.vue";
 import TermsSettings from "./settings/TermsSettings.vue";
 import TextsSettings from "./settings/TextsSettings.vue";
@@ -31,6 +32,7 @@ const tabs = {
   texts: TextsSettings,
   letterhead: LetterheadSettings,
   terms: TermsSettings,
+  releases: ReleaseSettings,
   setup: SetupView,
   modules: ModuleSettings,
   privacy: PrivacySettings,
@@ -47,7 +49,7 @@ const tabs = {
 type Tab = keyof typeof tabs;
 // too many for one row of tabs: on a wide window they stand beside the page under these headings
 const GROUPS: { name: string; tabs: Tab[] }[] = [
-  { name: "club", tabs: ["look", "texts", "letterhead", "terms"] },
+  { name: "club", tabs: ["look", "texts", "letterhead", "terms", "releases"] },
   { name: "data", tabs: ["setup", "modules", "privacy"] },
   { name: "access", tabs: ["account", "admins", "tokens", "vpn"] },
   { name: "system", tabs: ["backup", "shared", "local", "docs", "api"] },
@@ -58,6 +60,7 @@ const needs: Partial<Record<Tab, string>> = {
   texts: "club",
   letterhead: "club",
   terms: "club",
+  releases: "club",
   setup: "club",
   modules: "club",
   privacy: "club",

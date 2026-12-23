@@ -13,9 +13,10 @@ import WbIcon from "../components/WbIcon.vue";
 import { demo } from "../demo";
 import { keepGuide, openGuide } from "../guides";
 import { loadFeeNotices } from "../notices";
-import { loadFacilityNotices } from "./facilities/notices";
+import { heldText, loadReleases, type Waiting } from "../releases";
 import { can, me, signOut } from "../session";
 import { look, shownName } from "../theme";
+import { loadFacilityNotices } from "./facilities/notices";
 
 const { t, d, locale } = useI18n();
 // The documentation site built into the image (scripts/build_docs.py): English at /help/, German at /help/de/.
@@ -24,7 +25,7 @@ const router = useRouter();
 const route = useRoute();
 const wide = ref(false);
 const feeNotices = () =>
-  Promise.all([can("fees") ? loadFeeNotices() : undefined, can("facilities") ? loadFacilityNotices() : undefined]);
+  Promise.all([can("fees") ? loadFeeNotices() : undefined, can("facilities") ? loadFacilityNotices() : undefined, loadReleases()]);
 onMounted(() => void feeNotices().catch(() => undefined));
 // refresh the badge on every page change (a run made, finalized or deleted elsewhere)
 const stopRefresh = router.afterEach(() => void feeNotices().catch(() => undefined));
@@ -44,6 +45,18 @@ const stopBackupCheck = router.afterEach(() => void checkBackups());
 onBeforeUnmount(stopBackupCheck);
 onBeforeUnmount(whenChanged((path) => path === "/backup/run" && void checkBackups()));
 onBeforeUnmount(stopRefresh);
+// Released, taken back or newly waiting through a step on the open page. A message sent from another page than the
+// messages' own (payment requests, invitations, reminders) may wait now: say so there.
+const heldNow = ref<Waiting | null>(null);
+onBeforeUnmount(
+  whenChanged(() => {
+    loadReleases(true).then(
+      (found) => (heldNow.value = found && !["message", "messages"].includes(String(route.name)) ? found : heldNow.value),
+      () => undefined,
+    );
+  }),
+);
+onBeforeUnmount(router.afterEach(() => (heldNow.value = null)));
 
 async function logout(): Promise<void> {
   keepGuide(null);
@@ -78,6 +91,9 @@ async function logout(): Promise<void> {
       <p v-if="openGuide && route.name !== 'guide'" class="note way-back">
         <RouterLink :to="{ name: 'guide', params: { id: openGuide.id }, query: { step: openGuide.step } }">{{ t("guides.wayBack", [t(`guides.kinds.${openGuide.kind}.name`)]) }}</RouterLink>
         <button type="button" class="icon" :aria-label="t('guides.wayBackClose')" :title="t('guides.wayBackClose')" @click="keepGuide(null)"><WbIcon name="close" /></button>
+      </p>
+      <p v-if="heldNow" class="note warn way-back" role="status" data-test="held-now">
+        <span>{{ t("releases.message.heldNow", [heldNow.title, heldText(heldNow.release)]) }} <RouterLink :to="{ name: 'message', params: { id: heldNow.id } }">{{ t("releases.message.open") }}</RouterLink></span>
       </p>
       <RouterView />
     </main>

@@ -80,7 +80,7 @@ Switched on and off under *Settings › Modules*; the data of a module that is o
 
 | Module | What it does |
 |---|---|
-| **Fees and SEPA** | Rates by department, age and category, family and admission fees; fee runs with a draft to check first; SEPA direct debit file (pain.008); payment requests as PDF, e-mail or WhatsApp text, with GiroCode or Swiss QR-bill; other currencies; open items, returned debits, bank statements (CAMT, MT940), reminders |
+| **Fees and SEPA** | Rates by department, age and category, family and admission fees; fee runs with a draft to check first, released with a grace period if wanted; SEPA direct debit file (pain.008); payment requests as PDF, e-mail or WhatsApp text, with GiroCode or Swiss QR-bill; other currencies; open items, returned debits, bank statements (CAMT, MT940), reminders |
 | **Sign-up portal** (server) | New members fill in their data, sign on the screen and give the SEPA mandate; the board accepts them, and the application is filed as a PDF |
 | **Attendance lists** | Weekly times, breaks and lists that follow the group; entered by coaches on the phone; members can say ahead that they cannot come; the list marks whose consent is missing, and the coach can ask and record the answer; hours and statistics |
 | **Messages** | E-mail and WhatsApp to groups, departments or the whole club, from your own phone or over the club's number; a log of who got what; automatic confirmations of sign-ups and cancellations and requests for consent, each switched on by the club |

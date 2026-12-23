@@ -11,7 +11,7 @@ from pydantic import Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import db, documents, filestore, messages, modules, pdfs, roles
+from .. import db, documents, filestore, messages, modules, pdfs, releases, roles
 from ..commands import CommandError, Context, FileResult, NotFound, command
 from ..dates import local, shown, today
 from ..i18n import message
@@ -260,3 +260,11 @@ def assembly_minutes_website(ctx: Context, p: WebsiteIn) -> MeetingFull:
     m.hp_post_id = post.id
     s.flush()
     return full(s, m)
+
+
+def _waited(s: Session, meeting_ids: list[int], went: bool) -> None:
+    for m in s.scalars(select(AsmMeeting).where(AsmMeeting.id.in_(meeting_ids))):
+        m.minutes_sent_at = utcnow() if went else None
+
+
+releases.MAIL_WAITED["assembly_minutes"] = _waited

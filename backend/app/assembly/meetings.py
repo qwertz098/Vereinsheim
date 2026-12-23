@@ -13,7 +13,7 @@ from pydantic import Field, StringConstraints, model_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from .. import db, filecheck, filestore, letterhead, messages, modules, owntexts, pdfs, worker
+from .. import db, filecheck, filestore, letterhead, messages, modules, owntexts, pdfs, releases, worker
 from ..archive import check_not_archived
 from ..commands import CommandError, Context, FileResult, NotFound, command
 from ..dates import local, shown, today
@@ -1124,3 +1124,39 @@ def cancelled_withdrawn(s: Session, invitation_id: int) -> str:
 
 messages.MAIL_BUILDERS["assembly"] = (mail, withdrawn)
 messages.MAIL_BUILDERS["assembly_cancelled"] = (cancelled_mail, cancelled_withdrawn)
+
+
+# --- e-mails that waited for a release (releases.py) -----------------------------------------------------------------
+
+def _invitations_waited(s: Session, ids: list[int], went: bool) -> None:
+    """The invitation counts from the day it goes out: the deadline of the statutes is judged by it. Taken back, those
+    people are not invited, and a meeting nobody was invited to is a planned one again."""
+    rows = list(s.scalars(select(AsmInvitation).where(AsmInvitation.id.in_(ids), AsmInvitation.replaced_day.is_(None))))
+    m = s.get(AsmMeeting, rows[0].meeting_id) if rows else None
+    if m is None:
+        return
+    first = m.invited_on in {i.made_on for i in rows}  # not an invitation of some who were missing
+    for i in rows:
+        if went:
+            i.made_on = today().isoformat()
+        else:
+            s.delete(i)
+    s.flush()
+    if not first or "website" in core.forms_of(m.invite_forms):
+        return
+    left = s.scalar(select(func.count()).select_from(AsmInvitation).where(
+        AsmInvitation.meeting_id == m.id, AsmInvitation.replaced_day.is_(None)))
+    if went:  # letters may have gone before: complete is the invitation only now
+        m.invited_on = today().isoformat()
+    elif not left and m.status == "invited":
+        m.status, m.invited_on, m.latest_invite_on = "planned", None, None
+
+
+def _cancellation_waited(s: Session, ids: list[int], went: bool) -> None:
+    for m in s.scalars(select(AsmMeeting).where(AsmMeeting.id.in_(
+            select(AsmInvitation.meeting_id).where(AsmInvitation.id.in_(ids))))):
+        m.told_at = utcnow() if went else None
+
+
+releases.MAIL_WAITED["assembly"] = _invitations_waited
+releases.MAIL_WAITED["assembly_cancelled"] = _cancellation_waited

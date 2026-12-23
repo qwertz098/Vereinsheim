@@ -13,6 +13,7 @@ import MemberPicker from "../../components/MemberPicker.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
 import WbIcon from "../../components/WbIcon.vue";
 import { useAction } from "../../composables";
+import { duration } from "../../releases";
 import { departmentOptions, groupOptions } from "../../structure";
 import type { MemberHit, Structure } from "../../types";
 import type { AudienceKind, Kind, MessageDetail, Preview, Route } from "./types";
@@ -159,6 +160,14 @@ const counts = (p: Preview) => ({
   unreachable: t("messages.unreachableCount", { n: p.unreachable }, p.unreachable),
 });
 
+// what sending leads to: at once, or a release or a grace period first (Settings › Release)
+const waits = computed(() => (preview.value && preview.value.release_way !== "none" ? preview.value.release_way : null));
+const waitText = computed(() => (waits.value ? t(`releases.message.before.${waits.value}`, [duration(preview.value?.release_minutes ?? 0)]) : ""));
+const question = computed(() => {
+  if (!preview.value) return "";
+  return waits.value ? `${t("messages.previewCounts", counts(preview.value))} ${waitText.value}` : t("messages.confirmSend", counts(preview.value));
+});
+
 // Ask canSend before run(): run() marks the page busy first, and canSend is false while it is busy.
 const send = () => {
   if (!canSend.value) return;
@@ -255,7 +264,7 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
     </p>
     <div class="actions">
       <button type="submit" :disabled="busy || !canPreview">{{ t("messages.preview") }}</button>
-      <DeleteButton :label="t('messages.send')" :question="preview ? t('messages.confirmSend', counts(preview)) : ''" tone="primary" :busy="!canSend" @confirm="send" />
+      <DeleteButton :label="t(waits ? 'releases.message.submit' : 'messages.send')" :question="question" tone="primary" :busy="!canSend" @confirm="send" />
     </div>
     <p v-if="!preview" class="muted small">{{ t("messages.previewFirst") }}</p>
   </form>
@@ -264,6 +273,7 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
     <h2>{{ t("messages.previewTitle") }}</h2>
     <p v-if="stale" class="note">{{ t("messages.previewStale") }}</p>
     <p>{{ t("messages.previewCounts", counts(preview)) }}</p>
+    <p v-if="waits" class="note" data-test="waits">{{ waitText }}</p>
     <p v-for="w in warnings" :key="w" class="note error">{{ t(`messages.warnings.${w}`) }}</p>
     <p v-if="blocking.length" class="muted">{{ t("messages.blockingNote") }}</p>
     <p v-if="usesWhatsapp" class="muted">

@@ -2,7 +2,7 @@
 // One sent message: progress of the background job (polled only while it runs, with the recipients refreshed now and
 // then), every recipient with status, and for WhatsApp from one's own phone a link per recipient that opens WhatsApp
 // with the text, to tick off. Coming back from WhatsApp asks whether it was sent.
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
@@ -10,7 +10,9 @@ import { api } from "../../api";
 import BackLink from "../../components/BackLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
-import { useAction } from "../../composables";
+import ReleaseBox from "../../components/ReleaseBox.vue";
+import { useAction, vReveal } from "../../composables";
+import { isHeld } from "../../releases";
 import { can } from "../../session";
 import { audienceText, stateText } from "./texts";
 import { look } from "../../theme";
@@ -35,12 +37,14 @@ const id = computed(() => Number(route.params.id));
 
 const emails = computed(() => message.value?.recipients.filter((r) => r.channel === "email") ?? []);
 const whatsapp = computed(() => message.value?.recipients.filter((r) => r.channel === "whatsapp") ?? []);
-const byHand = computed(() => message.value?.whatsapp_mode === "links");
+const byHand = computed(() => !held.value && message.value?.whatsapp_mode === "links");
 const handList = computed(() => (onlyOpen.value ? whatsapp.value.filter((r) => r.status === "open" || r.status === "opened") : whatsapp.value));
+const held = computed(() => isHeld(message.value?.release));
 const job = computed(() => message.value?.job ?? null);
 const canResume = computed(
   () =>
     !!message.value &&
+    !held.value &&
     !message.value.body_cleared &&
     !jobActive(job.value) &&
     !message.value.unsure &&
@@ -174,6 +178,29 @@ const resume = (unsure: "ask" | "resend" | "skip" = "ask") =>
     message.value = await api.post<MessageDetail>(`/messages/${id.value}/resume`, { unsure });
     follow();
   });
+// It waits for a release or its grace period (releases.ts): release it, take it back, or change the text first
+const approve = () =>
+  run(async () => {
+    message.value = await api.post<MessageDetail>(`/messages/${id.value}/approve`, { release_id: message.value?.release?.id });
+    editing.value = false;
+    follow();
+  });
+const withdraw = () =>
+  run(async () => {
+    message.value = await api.post<MessageDetail>(`/messages/${id.value}/withdraw`);
+    editing.value = false;
+  });
+const editing = ref(false);
+const text = reactive({ subject: "", body: "" });
+function edit(): void {
+  Object.assign(text, { subject: message.value?.subject ?? "", body: message.value?.body ?? "" });
+  editing.value = true;
+}
+const saveText = () =>
+  run(async () => {
+    message.value = await api.patch<MessageDetail>(`/messages/${id.value}`, { ...text });
+    editing.value = false;
+  });
 const cancel = () =>
   run(async () => {
     message.value = await api.post<MessageDetail>(`/messages/${id.value}/cancel`);
@@ -198,7 +225,18 @@ const remove = () =>
         {{ d(new Date(message.created_at), "datetime") }}<template v-if="!look.local || message.created_by === 'system'"> · {{ by(message.created_by) }}</template> · {{ t("messages.detail.audience") }}:
         {{ audienceText(message) }} · {{ t(`messages.kind.${message.kind}`) }} · {{ t(`messages.route.${message.route}`) }}
       </p>
-      <div v-if="job">
+      <ReleaseBox
+        v-if="held && message.release"
+        :release="message.release"
+        what="message"
+        :may="can('messages')"
+        :question="t(message.release.way === 'both' ? 'releases.message.askBoth' : 'releases.message.ask', { n: message.total }, message.total)"
+        :busy="busy || editing"
+        @approve="approve"
+        @withdraw="withdraw"
+        @refresh="run(load)"
+      />
+      <div v-else-if="job">
         <p>{{ stateText(message) }}</p>
         <template v-if="jobActive(job) || job.status !== 'done'">
           <progress :value="percent" max="100" />
@@ -219,12 +257,22 @@ const remove = () =>
       </div>
       <p v-if="canResume && job?.elsewhere" class="note warn">{{ t("messages.detail.elsewhere") }}</p>
       <h2>{{ t("messages.detail.text") }}</h2>
-      <p v-if="message.body_cleared" class="muted">{{ t("messages.detail.textCleared") }}</p>
+      <form v-if="editing" v-reveal="message.id" class="stack" @submit.prevent="saveText">
+        <label class="field"><span>{{ t("messages.subject") }}</span><input v-model="text.subject" maxlength="200" /></label>
+        <label class="field"><span>{{ t("messages.body") }}</span><textarea v-model="text.body" rows="8" maxlength="10000" required /></label>
+        <p class="muted">{{ t(message.release?.way === "delay" ? "releases.message.editDelay" : "releases.message.editApproval") }}</p>
+        <div class="actions">
+          <button type="submit" class="primary" :disabled="busy">{{ t("common.save") }}</button>
+          <button type="button" @click="editing = false">{{ t("common.cancel") }}</button>
+        </div>
+      </form>
+      <p v-else-if="message.body_cleared" class="muted">{{ t("messages.detail.textCleared") }}</p>
       <pre v-else class="body wrap">{{ message.body }}</pre>
       <div class="actions">
         <DeleteButton v-if="jobActive(job)" :label="t('messages.detail.cancel')" :question="t('messages.detail.confirmCancel')" :no="t('messages.detail.goOn')" tone="" :busy="busy" @confirm="cancel" />
         <button v-if="canResume" type="button" class="primary" :disabled="busy" @click="resume()">{{ t("messages.detail.resume") }}</button>
-        <DeleteButton v-if="!jobActive(job)" :label="t('messages.detail.delete')" :question="t('messages.detail.confirmDelete')" :busy="busy" @confirm="remove" />
+        <button v-if="message.editable && !editing && can('messages')" type="button" :disabled="busy" @click="edit">{{ t("common.edit") }}</button>
+        <DeleteButton v-if="!jobActive(job) && !held" :label="t('messages.detail.delete')" :question="t('messages.detail.confirmDelete')" :busy="busy" @confirm="remove" />
       </div>
     </section>
 

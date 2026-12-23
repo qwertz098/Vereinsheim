@@ -27,7 +27,7 @@ const person = (id: number, name: string, extra: Partial<Recipient> = {}): Recip
 const message = (recipients: Recipient[], extra: Partial<Detail> = {}): Detail => ({
   id: 5, created_at: "2026-12-22T08:00:00+00:00", created_by: "admin:anna", audience_kind: "members", audience_names: ["A"], channels: ["whatsapp"],
   route: "whatsapp", kind: "duty", whatsapp_mode: "links", subject: "Payment request", body_cleared: false, counts: { open: recipients.length },
-  total: recipients.length, job: null, body: "Payment requests", own_texts: true, whatsapp_text: "", link_text: false, unsure: 0, eta_seconds: null,
+  total: recipients.length, job: null, body: "Payment requests", own_texts: true, whatsapp_text: "", link_text: false, unsure: 0, eta_seconds: null, editable: false, release: null,
   recipients, ...extra,
 });
 

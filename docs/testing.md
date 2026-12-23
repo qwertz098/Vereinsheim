@@ -1811,3 +1811,18 @@ security by hand (Markdown, links of others, CSRF, throttles, production mode be
 | The VPN's name server wrote the names a phone asked for into the container's log when a question failed, though the guide says it keeps none | `test_stacks::test_the_vpns_name_server_keeps_no_log` |
 | A damaged state file of the VPN's container ended the page and the blocking of an access in an error | `test_vpn::test_whatever_the_container_wrote_an_access_can_be_blocked` |
 | Without `VH_ADMIN_URL` the VPN's last step ended in a colon with nothing after it | `findings.test.ts` "ends the VPN's last step without a colon" |
+
+## Release and grace period (2026-12-23)
+
+Not a review: what the feature promises (`backend/app/releases.py`), and the double collection found while building it.
+
+| Promise or finding | Test |
+|---|---|
+| Off at first; a run and a message wait for a release, a grace period or both | `test_releases::test_off_at_first_everything_goes_at_once`, `test_a_run_waits_for_its_release`, `test_the_grace_period_makes_the_run_final`, `test_both_release_then_grace_period`, `test_a_message_to_many_waits_for_its_release` |
+| Taken back, nothing went out | `test_releases::test_a_run_taken_back_is_a_plain_draft_again`, `test_a_message_taken_back_reaches_nobody` |
+| Nothing goes out that nobody has seen: changed text, fees or creditor account | `test_releases::test_a_changed_text_needs_a_new_release`, `test_changed_fees_are_never_released_unseen`, `test_another_creditor_account_is_not_released` |
+| A program or, if wanted, the same person never releases | `test_releases::test_a_program_asks_but_never_releases`, `test_somebody_else_releases_if_the_club_wants_it` |
+| Long overdue or restored from a backup: asks again | `test_releases::test_a_grace_period_that_ended_long_ago_asks_again`, `test_a_restored_backup_sends_nothing_a_second_time` |
+| An invitation that waits counts from the day it goes out | `test_releases::test_an_invitation_counts_from_the_day_it_goes_out` |
+| A run cancelled after its file was downloaded could be collected twice without a word | `test_feeruns::test_finalize_writes_valid_pain008`, `releases.spec.ts` "a fee run waits for its release and its grace period" |
+| The pages, on the phone too | `frontend/e2e/releases.spec.ts`, `frontend/src/releases.test.ts` |

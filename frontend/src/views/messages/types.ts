@@ -1,4 +1,6 @@
 // Shapes of the message commands (backend/app/messages.py, jobs.py).
+import type { Release, Way } from "../../releases";
+
 export type Channel = "email" | "whatsapp";
 export type Route = "both" | "email" | "whatsapp" | "whatsapp_else_email";
 export type Kind = "info" | "duty";
@@ -39,6 +41,8 @@ export interface Preview {
   whatsapp_ready: boolean;
   warnings: string[];
   blocking: string[];
+  release_way: Way; // sending leads to a release or a grace period first
+  release_minutes: number;
 }
 
 export interface Recipient {
@@ -70,10 +74,12 @@ export interface Message {
   counts: Record<string, number>;
   total: number;
   job: Job | null;
+  release: Release | null;
 }
 
 export interface MessageDetail extends Message {
   body: string;
+  editable: boolean; // it waits, and its text can still be changed
   own_texts: boolean; // everyone gets their own text (payment requests, reminders)
   whatsapp_text: string;
   link_text: boolean;

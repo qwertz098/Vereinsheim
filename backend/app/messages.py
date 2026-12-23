@@ -35,7 +35,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
-from . import commands, crypto, db, demoguard, links, modules, outbox, owntexts, phones, roles, worker
+from . import commands, crypto, db, demoguard, links, modules, outbox, owntexts, phones, releases, roles, worker
 from . import settings as club_settings
 from .auth import Throttle
 from .commands import CommandError, Context, NotFound, command
@@ -57,6 +57,7 @@ from .models import (
     MessageRecipient,
     MessageSignature,
     PersonalLink,
+    ReleaseHold,
     SportGroup,
     utcnow,
 )
@@ -463,6 +464,8 @@ class Preview(Out):
     whatsapp_ready: bool  # links mode is always ready
     warnings: list[str]  # subject_missing, template_text_long, email_not_set_up, whatsapp_not_set_up
     blocking: list[str]  # the warnings that stop sending
+    release_way: releases.Way  # so many addresses wait for a release or a grace period before anything goes out
+    release_minutes: int
 
 
 def whatsapp_text(subject: str, body: str) -> str:
@@ -502,7 +505,9 @@ def _preview(s: Session, p: Compose, lang: str) -> tuple[Preview, list[Person]]:
                    unreachable=sum(1 for x in out if not x.reachable), whatsapp_mode=cfg.whatsapp_mode,
                    email_ready=email_ready(cfg),
                    whatsapp_ready=cfg.whatsapp_mode == "links" or whatsapp_api_ready(cfg), warnings=warnings,
-                   blocking=[w for w in warnings if w in BLOCKING]), people
+                   blocking=[w for w in warnings if w in BLOCKING],
+                   release_way=releases.message_way(s, len(emails) + len(numbers)),
+                   release_minutes=releases.load(s).messages_minutes), people
 
 
 def preview(s: Session, p: Compose, lang: str) -> tuple[Preview, list[Person]]:
@@ -591,11 +596,13 @@ class MessageOut(Out):
     counts: dict[str, int]  # recipients per status
     total: int
     job: worker.JobOut | None  # the newest sending job
+    release: releases.ReleaseOut | None  # it waits before it goes out, or did (releases.py)
 
 
 class MessageDetail(MessageOut):
     body: str
     own_texts: bool  # everyone gets their own text (payment requests, reminders): `body` only says what it was
+    editable: bool  # it waits, and its subject and text can still be changed (message_update)
     # the text for WhatsApp (subject in bold above the body), "" with own_texts; the web app builds the wa.me links
     whatsapp_text: str
     link_text: bool  # whether a wa.me link may carry the text (false: too long, open the chat and paste it)
@@ -680,7 +687,8 @@ def _logged(text: str, lang: str) -> str:
     return text_of(text, lang) if text.startswith("automail_log_") else text
 
 
-def _message_out(m: Message, counts: dict[str, int], job: Job | None, lang: str) -> MessageOut:
+def _message_out(ctx: Context, m: Message, counts: dict[str, int], job: Job | None) -> MessageOut:
+    lang = ctx.lang
     channels = [c for c in m.channels.split(",") if c in ("email", "whatsapp")]
     return MessageOut(id=m.id, created_at=m.created_at, created_by=m.created_by, audience_kind=m.audience_kind,
                       audience_names=[n or text_of("person_deleted", lang) for n in json.loads(m.audience_names)],
@@ -688,7 +696,8 @@ def _message_out(m: Message, counts: dict[str, int], job: Job | None, lang: str)
                       route=m.route if m.route in ROUTE_CHANNELS else "both",
                       kind="duty" if m.kind == "duty" else "info", whatsapp_mode=m.whatsapp_mode,
                       subject=_logged(m.subject, lang), body_cleared=m.body_cleared_at is not None, counts=counts,
-                      total=sum(counts.values()), job=worker.job_out(job, lang) if job else None)
+                      total=sum(counts.values()), job=worker.job_out(job, lang) if job else None,
+                      release=releases.out(ctx, releases.latest(ctx.session, message_id=m.id)))
 
 
 def _eta(s: Session, m: Message, job: Job | None) -> int | None:
@@ -743,15 +752,18 @@ def _detail(ctx: Context, m: Message) -> MessageDetail:
                           .order_by(MessageRecipient.channel, MessageRecipient.name.collate("vh_fold"),
                                     MessageRecipient.id)))
     recipients = [_recipient_out(s, m, r, active, lang) for r in rows]
-    _own_texts(ctx, m, rows, recipients)
+    waits = releases.active(s, message_id=m.id) is not None
+    if not waits:  # nothing to send by hand before the release
+        _own_texts(ctx, m, rows, recipients)
     counts: dict[str, int] = {}
     for r in recipients:
         counts[r.status] = counts.get(r.status, 0) + 1
-    base = _message_out(m, counts, job, lang)
+    base = _message_out(ctx, m, counts, job)
     own = m.fee_run_id is not None or bool(m.reminder_level) or any(r.fee_item_id or r.mail_ref for r in rows)
     body = _logged(m.body, lang)
-    text = whatsapp_text(base.subject, body) if body and not own else ""
+    text = whatsapp_text(base.subject, body) if body and not own and not waits else ""
     return MessageDetail(**base.model_dump(), body=body, own_texts=own, whatsapp_text=text,
+                         editable=waits and not own and m.body_cleared_at is None,
                          link_text=bool(text) and len(text) <= LINK_TEXT_LIMIT, unsure=counts.get("unsure", 0),
                          eta_seconds=_eta(s, m, job), recipients=recipients)
 
@@ -778,7 +790,7 @@ def message_list(ctx: Context, p: PageIn) -> MessagePage:
     rows = list(s.scalars(select(Message).order_by(Message.id.desc()).limit(p.limit).offset(p.offset)))
     ids = [m.id for m in rows]
     counts, job_of = _counts(s, ids), _jobs(s, ids)
-    return MessagePage(total=total, items=[_message_out(m, counts[m.id], job_of.get(m.id), ctx.lang) for m in rows])
+    return MessagePage(total=total, items=[_message_out(ctx, m, counts[m.id], job_of.get(m.id)) for m in rows])
 
 
 @command("message_get", "One message with its text and every recipient, their channel and status.", input=ById,
@@ -826,9 +838,22 @@ def _start(ctx: Context, m: Message) -> None:
         worker.create(ctx, "message", m.id, pending)
 
 
-def start_job(ctx: Context, m: Message) -> None:
-    """Send a message made elsewhere (payment requests of a fee run) like one composed here."""
+def start_job(ctx: Context, m: Message, *, released: bool = False) -> None:
+    """Send a message whose recipients stand: at once, or once it is released (releases.py). `released`: what it
+    belongs to was released already."""
+    if released or not releases.hold_message(ctx, m):
+        _start(ctx, m)
+
+
+def start_released(ctx: Context, message_id: int) -> None:
+    m = _load(ctx.session, message_id)
+    releases.tell_modules(ctx.session, m.id, True)
     _start(ctx, m)
+
+
+def _not_waiting(s: Session, m: Message) -> None:
+    if releases.active(s, message_id=m.id) is not None:
+        raise CommandError("message_waiting", 409)
 
 
 def _footer_about(names: list[str], first: str) -> list[str]:
@@ -840,7 +865,8 @@ def _footer_about(names: list[str], first: str) -> list[str]:
 
 
 @command("message_send", "Send a message: e-mails (and WhatsApp over the club's number) go out in the background, "
-         "follow the job; WhatsApp without a club number is listed to send by hand.",
+         "follow the job; WhatsApp without a club number is listed to send by hand. A message to many may wait first "
+         "(release_settings; `release` in the answer).",
          input=Compose, output=MessageDetail, method="POST", path="/messages", tag="messages")
 def message_send(ctx: Context, p: Compose) -> MessageDetail:
     modules.require(ctx, "messages")
@@ -888,9 +914,63 @@ def send(ctx: Context, p: Compose) -> Message:
         row.people = json.dumps(keys)
         row.about = ", ".join(_footer_about(covered, row.name if row.as_member else ""))
     s.flush()
-    _start(ctx, m)
+    start_job(ctx, m)
     s.flush()
     return m
+
+
+@command("message_approve", "Release a message that waits (release_settings): it goes out now, or once the grace "
+         "period after the release has ended. Not with an API token, and by somebody else than who sent it if the "
+         "club wants that.", input=releases.ApproveIn, output=MessageDetail, method="POST",
+         path="/messages/{id}/approve", tag="messages")
+def message_approve(ctx: Context, p: releases.ApproveIn) -> MessageDetail:
+    modules.require(ctx, "messages")
+    m = _load(ctx.session, p.id)
+    releases.approve(ctx, releases.active(ctx.session, message_id=m.id), p.release_id)
+    ctx.session.flush()
+    return _detail(ctx, m)
+
+
+@command("message_withdraw", "Take back a message that waits for its release or its grace period: nobody gets it. It "
+         "stays in the log.", input=ById, output=MessageDetail, method="POST", path="/messages/{id}/withdraw",
+         tag="messages")
+def message_withdraw(ctx: Context, p: ById) -> MessageDetail:
+    modules.require(ctx, "messages")
+    s = ctx.session
+    m = _load(s, p.id)
+    releases.withdraw(ctx, releases.active(s, message_id=m.id))
+    s.execute(update(MessageRecipient).where(
+        MessageRecipient.message_id == m.id, MessageRecipient.status.in_(("pending", "open"))).values(
+        status="skipped", error="withdrawn"))
+    releases.tell_modules(s, m.id, False)
+    s.flush()
+    return _detail(ctx, m)
+
+
+class TextUpdate(In):
+    id: int
+    subject: Subject | None = None
+    body: Annotated[str, StringConstraints(min_length=1, max_length=10000)] | None = None
+
+
+@command("message_update", "Change the subject or text of a message that waits for its release or its grace period. "
+         "A release given before does not count for the new text, and the grace period begins again. Messages whose "
+         "texts Vereinsheim makes (payment requests, invitations) can only be taken back.", input=TextUpdate,
+         output=MessageDetail, method="PATCH", path="/messages/{id}", tag="messages")
+def message_update(ctx: Context, p: TextUpdate) -> MessageDetail:
+    modules.require(ctx, "messages")
+    s = ctx.session
+    m = _load(s, p.id)
+    hold = releases.active(s, message_id=m.id)
+    if hold is None or not _detail(ctx, m).editable:
+        raise CommandError("message_fixed", 409)
+    subject, body = m.subject if p.subject is None else p.subject, m.body if p.body is None else p.body
+    if (subject, body) != (m.subject, m.body):
+        _refuse([w for w in _checks(sending_settings(s), set(m.channels.split(",")), subject, body)
+                 if w in ("subject_missing", "template_text_long")])
+        m.subject, m.body = subject, body
+        releases.renew(ctx, hold)
+    return _detail(ctx, m)
 
 
 class ResumeIn(In):
@@ -907,6 +987,7 @@ def message_resume(ctx: Context, p: ResumeIn) -> MessageDetail:
     modules.require(ctx, "messages")
     s = ctx.session
     m = _load(s, p.id)
+    _not_waiting(s, m)
     if _unfinished_job(s, m.id):
         raise CommandError("message_sending", 409)
     if m.body_cleared_at is not None:
@@ -989,6 +1070,7 @@ def message_recipient_mark(ctx: Context, p: MarkIn) -> RecipientOut:
         raise CommandError("not_by_hand", 409)
     if r.fee_item_id is not None and not (ctx.rights is None or roles.allows(ctx.rights, "fees")):
         raise CommandError("forbidden", 403)  # who cannot read the text cannot have sent it
+    _not_waiting(s, m)
     if p.status in ("opened", "done") and r.status != "done":
         if why := still_reaches(s, r, m.kind) or _request_withdrawn(s, r, m.purpose):
             raise CommandError({"run_cancelled": "request_run_cancelled", "paid_meanwhile": "request_settled"}.get(
@@ -1021,6 +1103,7 @@ def message_delete(ctx: Context, p: ById) -> Ok:
     modules.require(ctx, "messages")
     s = ctx.session
     m = _load(s, p.id)
+    _not_waiting(s, m)
     if _unfinished_job(s, m.id):
         raise CommandError("message_sending", 409)
     s.execute(delete(Job).where(Job.kind == "message", Job.target_id == m.id))
@@ -1369,8 +1452,10 @@ def clear_old_texts() -> None:
                                     Job.target_id.not_in(select(Message.id))))
         limit = (datetime.now(UTC) - timedelta(days=cfg.keep_days)).replace(microsecond=0).isoformat()
         busy = select(Job.target_id).where(Job.kind == "message", Job.finished_at.is_(None))
+        waiting = select(ReleaseHold.message_id).where(ReleaseHold.message_id.is_not(None),
+                                                       ReleaseHold.state.in_(releases.ACTIVE))
         old = list(s.scalars(select(Message.id).where(Message.body_cleared_at.is_(None), Message.created_at < limit,
-                                                      Message.id.not_in(busy))))
+                                                      Message.id.not_in(busy), Message.id.not_in(waiting))))
         if not old:
             return
         s.execute(update(Message).where(Message.id.in_(old)).values(body="", body_cleared_at=now))
