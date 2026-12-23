@@ -2,12 +2,14 @@
 
 import base64
 import io
+import random
+import re
 
 import pytest
 from PIL import Image
 from sqlalchemy import select
 
-from app import db, filestore, messages, richtext, worker
+from app import db, filestore, messages, pdfs, richtext, worker
 from app.models import Message, StoredFile
 from tests.test_messages import FakeSmtp, club, compose, fakes, setup_mail  # noqa: F401 (fakes: a fixture)
 
@@ -54,6 +56,66 @@ def test_html_is_safe_and_loads_nothing():
                         '![d](picture:7) https://x.example/a?b=1&c="2".', {1: "cid:1"}.get)
     assert "<script" not in out and "javascript:" not in out.replace("[a](javascript:", "") and "<img" not in out
     assert "/admin" not in out and 'href="https://x.example/a?b=1&amp;c="' in out  # ends before the quote
+
+
+def test_what_somebody_typed_never_becomes_formatting():
+    """Names, amounts and values put into a Markdown text come out as typed, in every shape."""
+    def level(x: str) -> str:
+        return re.sub(r"\n{2,}", "\n\n", "\n".join(re.sub(" +", " ", line).strip() for line in x.split("\n"))).strip()
+
+    rnd = random.Random(1)  # noqa: S311 - test data
+    marks = "ab1. )-+=#*_~`[]()<>&!|\\:/\n  äß;0x{}'\"^$"
+    for _ in range(4000):
+        typed = "".join(rnd.choice(marks) for _ in range(rnd.randint(1, 14)))
+        made = richtext.escape_marks(typed)
+        assert level(text_of(made)) == level(typed), typed
+        assert not re.search(r"<(?!/?p>|br ?/?>)", richtext.html(made)), typed
+        assert isinstance(richtext.paper(made), str), typed
+    joined = richtext.join(["Hello *Ann*,", richtext.Markdown("**now** ![P](picture:4)", {4: ("image/png", b"x")})])
+    assert joined == "Hello \\*Ann\\*,\n\n**now** ![P](picture:4)" and joined.pictures == {4: ("image/png", b"x")}
+
+
+def test_an_open_fence_or_a_reference_swallows_nothing():
+    assert text_of("```\nsoon\n\n[1]: https://x.example\n\nEnd") == "```\nsoon\n\n[1]: https://x.example\n\nEnd"
+
+
+def printed(source: str, pictures=None) -> tuple[list[str], bytes]:
+    """The lines of a PDF with this text, and the file."""
+    text = richtext.paper(richtext.Markdown(source, pictures))
+    doc = pdfs.Document("Title", "Club", sections=[pdfs.Section("Part", [("", text), ("After", "it")])])
+    made = pdfs.render(doc)
+    return [line for _, line in made.lines], made.data
+
+
+def test_a_formatted_text_on_paper():
+    from pypdf import PdfReader
+
+    source = ("## Budget\n\nWe spend **more** and *less*.\nSee [the plan](https://x.example/plan) or "
+              "https://y.example.\n\n1. first\n2. second\n   - deep\n\n| Item | Costs |\n|---|---|\n| Balls | "
+              + "very " * 60 + "much |\n\n![Hall](picture:3) ![Gone](picture:4)\n\n> quoted\n\n---\n\nEnd")
+    lines, data = printed(source, {3: ("image/png", png())})
+    text = "\n".join(lines)
+    assert "#" not in text and "**" not in text and "|" not in text and "picture:" not in text
+    for line in ("Budget", "We spend more and less.", "See the plan (https://x.example/plan) or https://y.example.",
+                 "first", "deep", "Item", "Balls", "quoted", "End", "it"):
+        assert line in lines, line
+    page = PdfReader(io.BytesIO(data)).pages[0]
+    links = {a.get_object()["/A"]["/URI"] for a in page["/Annots"]}
+    assert links == {"https://x.example/plan", "https://y.example"} and len(page.images) == 1
+    assert richtext.paper("Typed\nas ever.\n\nNext") == "Typed\nas ever.\n\nNext"  # nothing formatted: as before
+
+
+def test_long_tables_and_words_stay_on_the_paper():
+    from pypdf import PdfReader
+
+    rows = "".join(f"| {n} | {'x' * 200} | [l](https://x.example/{'y' * 150}) |\n" for n in range(40))
+    lines, data = printed(f"| No | Word | Link |\n|---|---|---|\n{rows}\n{'w' * 500}\n\n**bold**")
+    pages = PdfReader(io.BytesIO(data)).pages
+    assert len(pages) > 2 and lines.count("Word") >= len(pages) - 1  # the head again on every page of the table
+    assert sum(line.count("w") for line in lines if set(line) == {"w"}) == 500
+    # one row longer than a page runs on
+    lines, _ = printed(f"| A |\n|---|\n| {'word ' * 3000} |")
+    assert sum(line.split().count("word") for line in lines) == 3000
 
 
 def send(admin, body: str, files: list[dict], **kw):

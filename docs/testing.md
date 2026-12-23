@@ -1087,7 +1087,7 @@ style (24 and 25 have a test of the wording).
 | 11 Red buttons ask first, in the page | vitest "asks before an item with a result goes"; e2e "agenda, motion and letters …" |
 | 12 A tap reads the members once and the meeting not at all | `test_12_a_tap_reads_the_members_once`; e2e "check-in with a proxy, a vote, signed minutes" |
 | 13 Attachments fit a 10 MB mail and are read once per meeting | `test_13_attachments_fit_a_mail_and_are_read_once` |
-| 14 The website's summary shows typed text as typed | `test_14_the_summary_shows_typed_text_as_typed` |
+| 14 The website's summary shows typed names as typed (resolutions are Markdown since 2026-12-23) | `test_14_the_summary_shows_typed_names_as_typed_and_resolutions_as_written` |
 | 15 A change of the statutes starts with three quarters | vitest "a change of the statutes needs three quarters" |
 | 16 A motion's member can be taken off; archived members refused | `test_16_a_motions_member_can_be_taken_off`; vitest "a name typed takes the member of a motion off" |
 | 17 One successor settles one expiring term | `test_17_a_successor_settles_one_expiring_term` |
@@ -1841,4 +1841,10 @@ Not a review: what the feature promises (`backend/app/richtext.py`, `messages.py
 | Photos of dates follow the consents and the date; members-only ones need the sign-in | `test_homepage::test_photos_of_a_date`, `test_memberarea::test_photos_of_dates_only_for_members` |
 | Coaches change only their own drafts | `test_homepage::test_coach_adds_photos_and_files_to_own_draft_dates` |
 | Consent texts and the coach's preview are formatted safely | `test_portal::test_consent_texts_are_formatted`, `test_attendance::test_coach_messages_reach_own_groups_by_consent` |
+| Names, amounts and values are never read as formatting, in any shape | `test_richtext::test_what_somebody_typed_never_becomes_formatting`, `test_owntexts::test_own_texts_are_markdown_and_values_are_not` |
+| PDFs print headings, lists, tables, links with their address and pictures; nothing leaves the page | `test_richtext::test_a_formatted_text_on_paper`, `test_long_tables_and_words_stay_on_the_paper` |
+| Assemblies: formatting and pictures in e-mail, letter and minutes; only the meeting's own pictures | `test_assembly::test_texts_with_formatting_and_pictures_in_mail_letter_and_minutes` |
+| Removing a picture the minutes show takes the first signature back | `test_assembly::test_removing_a_picture_of_the_minutes_takes_the_signature_back` |
+| "Back to the default" works for texts with a required placeholder (it was refused) | `test_owntexts::test_own_text_wins_and_reset_brings_the_default_back` |
+| The visual editor keeps placeholders like `{first_name}` whole; the hint below the editor is not cut off at its bar | `frontend/e2e/markdown.spec.ts` |
 | The pages, on the phone too | `frontend/e2e/markdown.spec.ts`, `frontend/src/markdown.test.ts` |

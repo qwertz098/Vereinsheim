@@ -73,9 +73,11 @@ def receipt(s: Session, pay: Payment, lang: str) -> pdfs.Document:
     who = "\n".join(postal_address(payer, lang, fee_settings(s).creditor_country)) if payer is not None else (
         item.payer_name or text_of("deleted_person", lang))
     doc.sections.append(pdfs.Section(text_of("receipt_from", lang), [("", who)]))
-    rows = [(what, money.format_amount(cents, run.currency, lang)) for what, cents in positions(item, lang)]
+    rows: list[pdfs.Row] = [(what, money.format_amount(cents, run.currency, lang))
+                            for what, cents in positions(item, lang)]
     doc.sections.append(pdfs.Section(text_of("receipt_for", lang), rows))
-    received = [(text_of("receipt_amount", lang), amount), (text_of("receipt_way", lang), text_of("method_cash", lang)),
+    received: list[pdfs.Row] = [
+                (text_of("receipt_amount", lang), amount), (text_of("receipt_way", lang), text_of("method_cash", lang)),
                 (text_of("receipt_date", lang), shown(pay.booked_on, lang))]
     if pay.note:
         received.append((text_of("receipt_note", lang), pay.note))
@@ -419,8 +421,8 @@ def prenotice(s: Session, item: FeeItem, lang: str) -> tuple[str, list[str]]:
     own = owntexts.load(s)
     amount = money.format_amount(item.amount_cents, run.currency, lang)
     day = shown(run.collection_date, lang)
-    lines = [own("prenotice_text", lang, date=day, amount=amount, mandate=item.mandate_ref or "",
-                 account=item.iban_hint or "", creditor=head.name), ""]
+    lines = [own.rich("prenotice_text", lang, date=day, amount=amount, mandate=item.mandate_ref or "",
+                      account=item.iban_hint or "", creditor=head.name), ""]
     lines += [f"– {what}: {money.format_amount(cents, run.currency, lang)}" for what, cents in positions(item, lang)]
     return own("prenotice_subject", lang, club=head.short, date=day), lines
 

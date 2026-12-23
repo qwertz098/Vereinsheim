@@ -1,27 +1,35 @@
 """Texts and documents of assemblies: the invitation (e-mail text and the letter as PDF) and the minutes as PDF, in
 the reader's language. Members are addressed in the texts of `messages.py` (German formal "de", informal "de@du")."""
 
+import io
 import json
-import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import letterhead, owntexts, pdfs
+from .. import filestore, letterhead, owntexts, pdfs, richtext
 from .. import settings as club_settings
 from ..dates import local, shown, shown_time
 from ..documents import signature
+from ..feeruns import fee_settings
 from ..i18n import message
-from ..models import Member
+from ..models import Member, StoredFile
 from ..payrequests import postal_address
 from . import core, rules
-from .models import AsmAttendee, AsmBody, AsmCandidate, AsmInvitation, AsmItem, AsmMeeting, AsmMotion
+from .models import AsmAttachment, AsmAttendee, AsmBody, AsmCandidate, AsmInvitation, AsmItem, AsmMeeting, AsmMotion
 
 # Attachments beyond this stay out of the e-mail: many servers take 10 MB, and encoded (base64) files are a third
 # larger; with the text and the invitation's own PDF this stays below.
 MAIL_FILES_LIMIT = 13 * 1024 * 1024 // 2
+
+
+Pictures = dict[int, tuple[str, bytes]]
+PICTURE_SIDE, PICTURES_LIMIT = 1200, 3 * 1024 * 1024  # pixels; all pictures of an invitation together
+# The pictures made last: an invitation goes to one recipient after the other (meetings.forget_attached drops them).
+_made: tuple[tuple, Pictures] | None = None
 
 
 @dataclass(frozen=True)
@@ -31,6 +39,58 @@ class Look:
     head: pdfs.Letterhead
     own: owntexts.Texts
     home: str  # the club's country: only other ones are printed in an address
+    pictures: Pictures = field(default_factory=dict)  # those the invitation's texts show
+
+
+def look(s: Session, m: AsmMeeting) -> Look:
+    return Look(letterhead.head(s), owntexts.load(s), fee_settings(s).creditor_country,
+                pictures(s, m, invitation_texts(s, m), PICTURES_LIMIT))
+
+
+# --- the texts (Markdown) and the pictures they show: attachments of the meeting, picture:<attachment's id> -----------
+
+def invitation_texts(s: Session, m: AsmMeeting) -> list[str]:
+    return [m.invite_note, *s.scalars(select(AsmItem.description).where(AsmItem.meeting_id == m.id)),
+            *s.scalars(select(AsmMotion.text).where(AsmMotion.meeting_id == m.id))]
+
+
+def minutes_texts(s: Session, m: AsmMeeting) -> list[str]:
+    return [m.minutes_intro, m.minutes_end, *(x for i in s.scalars(select(AsmItem).where(AsmItem.meeting_id == m.id))
+                                              for x in (i.notes, i.resolution))]
+
+
+def forget_pictures() -> None:
+    global _made
+    _made = None
+
+
+def pictures(s: Session, m: AsmMeeting, texts: list[str], limit: int | None = None) -> Pictures:
+    """The pictures of these texts, small enough to print and to send (together at most `limit` bytes)."""
+    global _made
+    wanted = {n for text in texts for n in richtext.pictures(text)}
+    rows = [(number, f) for number, f in s.execute(select(AsmAttachment.id, StoredFile).join(
+            StoredFile, StoredFile.id == AsmAttachment.file_id).where(
+            AsmAttachment.meeting_id == m.id, AsmAttachment.id.in_(wanted)).order_by(AsmAttachment.id))
+        if f.media_type.startswith("image/")]
+    key = (limit, *((number, f.location) for number, f in rows))
+    if _made is not None and _made[0] == key:
+        return _made[1]
+    out: Pictures = {}
+    total = 0
+    for number, f in rows:
+        with Image.open(io.BytesIO(filestore.read(f))) as image:
+            clear = image.convert("RGBA")
+            shown_ = Image.new("RGB", clear.size, "white")  # what is transparent is white on paper
+            shown_.paste(clear, mask=clear.getchannel("A"))
+            shown_.thumbnail((PICTURE_SIDE, PICTURE_SIDE))
+            data = io.BytesIO()
+            shown_.save(data, "JPEG", quality=85)
+        total += len(data.getvalue())
+        if limit is not None and total > limit:
+            break
+        out[number] = ("image/jpeg", data.getvalue())
+    _made = key, out
+    return out
 
 
 def club_name(s: Session) -> str:
@@ -55,18 +115,19 @@ def cancelled_subject(m: AsmMeeting, lang: str, club: str) -> str:
     return message("asm_mail_cancelled_subject", lang, club, m.title, shown(m.day, lang))
 
 
-def agenda_lines(s: Session, m: AsmMeeting, lang: str) -> list[tuple[str, str]]:
+def agenda_lines(s: Session, m: AsmMeeting, lang: str, shown_: Pictures) -> list[tuple[str, list[str]]]:
     """The items as announced: the title line, and below it the item's text and the motion it deals with (a change
     of the statutes is announced with its wording)."""
     motions = {x.id: x for x in s.scalars(select(AsmMotion).where(AsmMotion.meeting_id == m.id))}
     out = []
     for n, i in enumerate(s.scalars(select(AsmItem).where(AsmItem.meeting_id == m.id).order_by(
             AsmItem.pos, AsmItem.id)), start=1):
-        parts = [i.description.strip()]
+        parts: list[str] = [richtext.Markdown(i.description.strip(), shown_)]
         motion = motions.get(i.motion_id or 0)
         if motion is not None and motion.status in ("received", "admitted"):
-            parts += [message("asm_item_motion", lang, motion.title), motion.text.strip()]
-        out.append((message("asm_item_line", lang, n, i.title), "\n".join(p for p in parts if p)))
+            parts += [message("asm_item_motion", lang, motion.title),
+                      richtext.Markdown(motion.text.strip(), shown_)]
+        out.append((message("asm_item_line", lang, n, i.title), [p for p in parts if p]))
     return out
 
 
@@ -78,8 +139,9 @@ def _invites(m: AsmMeeting, inv: AsmInvitation, member: Member | None, lang: str
     return message("asm_mail_invite", lang, m.title, when(m, lang))
 
 
-def _good_to_know(m: AsmMeeting, b: AsmBody, inv: AsmInvitation, member: Member | None, lang: str) -> list[str]:
-    out = []
+def _good_to_know(m: AsmMeeting, b: AsmBody, inv: AsmInvitation, member: Member | None, lang: str,
+                  shown_: Pictures) -> list[str]:
+    out: list[str] = []
     resting = member is not None and core.rests_without_vote(b, m, member)
     if resting and member is not None:
         out.append(message("asm_mail_resting_guardian", lang, core.name_of(member)) if inv.guardian
@@ -90,7 +152,7 @@ def _good_to_know(m: AsmMeeting, b: AsmBody, inv: AsmInvitation, member: Member 
     if b.proxies and not resting:
         out.append(message("asm_mail_proxy", lang, b.proxy_limit))
     if m.invite_note:
-        out.append(m.invite_note)
+        out.append(richtext.Markdown(m.invite_note, shown_))
     return out
 
 
@@ -106,33 +168,36 @@ def _facts(m: AsmMeeting, b: AsmBody, lang: str) -> list[pdfs.Row]:
 
 
 def mail_text(s: Session, m: AsmMeeting, inv: AsmInvitation, lang: str, name: str, *, moved: str | None = None,
-              files: bool = False, left_out: list[str] | None = None) -> str:
+              files: bool = False, left_out: list[str] | None = None,
+              shown_: Pictures | None = None) -> richtext.Markdown:
     """The e-mail of an invitation. `moved`: the day of an earlier invitation that this one replaces; `files`:
     documents of the agenda are attached too; `left_out`: the names of those too large to go along."""
     b = core.meeting_body(s, m)
     member = s.get(Member, inv.member_id) if inv.member_id else None
-    lines = [message("asm_mail_hello", lang, name), "",
-             _invites(m, inv, member, lang)]
+    parts: list[str] = [message("asm_mail_hello", lang, name), _invites(m, inv, member, lang)]
     if moved:
-        lines += ["", message("asm_mail_moved", lang, shown(moved, lang))]
-    lines.append("")
-    if b.name not in m.title:
-        lines.append(f"{message('asm_pdf_body', lang)}: {b.name}")
+        parts.append(message("asm_mail_moved", lang, shown(moved, lang)))
+    facts = [f"{message('asm_pdf_body', lang)}: {b.name}"] if b.name not in m.title else []
     if m.place:
-        lines.append(message("asm_mail_place", lang, m.place))
+        facts.append(message("asm_mail_place", lang, m.place))
     if m.online_url:
-        lines.append(message("asm_mail_online", lang, m.online_url))
-    agenda = agenda_lines(s, m, lang)
+        facts.append(message("asm_mail_online", lang, m.online_url))
+    parts.append("\n".join(facts))
+    agenda = agenda_lines(s, m, lang, shown_ or {})
     if agenda:
-        lines += ["", message("asm_pdf_agenda", lang)]
-        for line, text in agenda:
-            lines += [line, *(f"    {x}" if x else "" for x in text.splitlines())]
-    for line in _good_to_know(m, b, inv, member, lang):
-        lines += ["", line]
-    lines += ["", message("asm_mail_attached_files" if files else "asm_mail_attached", lang)]
+        parts.append(richtext.Markdown(f"## {richtext.escape_marks(message('asm_pdf_agenda', lang))}"))
+        for line, texts in agenda:
+            parts += [richtext.Markdown(f"**{richtext.escape_marks(line)}**"), *texts]
+    parts += _good_to_know(m, b, inv, member, lang, shown_ or {})
+    parts.append(message("asm_mail_attached_files" if files else "asm_mail_attached", lang))
     if left_out:
-        lines += ["", message("asm_mail_left_out", lang, ", ".join(left_out))]
-    return "\n".join(lines)
+        parts.append(message("asm_mail_left_out", lang, ", ".join(left_out)))
+    return richtext.join(p for p in parts if p)
+
+
+def _paper(value: str, label: str = "") -> pdfs.Row:
+    """A line of the PDF: formatted if it is Markdown."""
+    return label, richtext.paper(value) if isinstance(value, richtext.Markdown) else value
 
 
 def _letter(s: Session, inv: AsmInvitation, member: Member | None, lang: str, look: Look, title: str) -> pdfs.Document:
@@ -153,11 +218,11 @@ def invitation(s: Session, m: AsmMeeting, inv: AsmInvitation, member: Member | N
         top.append(("", message("asm_mail_moved", lang, shown(moved, lang))))
     doc = _letter(s, inv, member, lang, look, "asm_pdf_invitation")
     doc.sections = [pdfs.Section(m.title, [*top, *_facts(m, b, lang)])]
-    agenda = agenda_lines(s, m, lang)
+    agenda = agenda_lines(s, m, lang, look.pictures)
     if agenda:
         doc.sections.append(pdfs.Section(message("asm_pdf_agenda", lang),
-                                         [("", x) for pair in agenda for x in pair if x]))
-    extra = [("", x) for x in _good_to_know(m, b, inv, member, lang)]
+                                         [row for line, texts in agenda for row in [("", line), *map(_paper, texts)]]))
+    extra = [_paper(x) for x in _good_to_know(m, b, inv, member, lang, look.pictures)]
     if extra:
         doc.sections.append(pdfs.Section(message("asm_pdf_notes", lang), extra))
     doc.sections.append(pdfs.Section("", [("", message("asm_mail_closing", lang, look.head.name))]))
@@ -205,7 +270,8 @@ def _candidate(c: AsmCandidate, lang: str) -> pdfs.Row:
     return c.name, f"{message('asm_count_votes', lang, c.votes or 0)} {state}".strip()
 
 
-def item_result(s: Session, m: AsmMeeting, i: AsmItem, b: AsmBody, lang: str) -> list[pdfs.Row]:
+def item_result(s: Session, m: AsmMeeting, i: AsmItem, b: AsmBody, lang: str,
+                shown_: Pictures | None = None) -> list[pdfs.Row]:
     """The result of an item as lines of the minutes."""
     rows: list[pdfs.Row] = []
     needed = core.quorum_needed(m, b)
@@ -250,7 +316,7 @@ def item_result(s: Session, m: AsmMeeting, i: AsmItem, b: AsmBody, lang: str) ->
         rows.append((message("asm_pdf_counts", lang), _counts(i, lang)))
     rows.append((message("asm_pdf_outcome", lang), message(f"asm_outcome_{i.outcome or 'none'}", lang)))
     if i.resolution:
-        rows.append((message("asm_pdf_resolution", lang), i.resolution))
+        rows.append(_paper(richtext.Markdown(i.resolution, shown_), message("asm_pdf_resolution", lang)))
     return rows
 
 
@@ -291,6 +357,7 @@ def _left(a: AsmAttendee, lang: str) -> str:
 
 def minutes(s: Session, m: AsmMeeting, lang: str, final: bool) -> pdfs.Document:
     b = core.meeting_body(s, m)
+    found = pictures(s, m, minutes_texts(s, m))
     facts = _facts(m, b, lang)
     if m.opened_at:
         facts.append((message("asm_pdf_opened", lang), shown_time(m.opened_at, lang)))
@@ -305,18 +372,19 @@ def minutes(s: Session, m: AsmMeeting, lang: str, final: bool) -> pdfs.Document:
     sections = [pdfs.Section(m.title, facts),
                 pdfs.Section(message("asm_pdf_attendance", lang), attendance_rows(s, m, b, lang))]
     if m.minutes_intro:
-        sections.append(pdfs.Section(message("asm_pdf_intro", lang), [("", m.minutes_intro)]))
+        sections.append(pdfs.Section(message("asm_pdf_intro", lang),
+                                     [_paper(richtext.Markdown(m.minutes_intro, found))]))
     items = list(s.scalars(select(AsmItem).where(AsmItem.meeting_id == m.id).order_by(AsmItem.pos, AsmItem.id)))
     for n, i in enumerate(items, start=1):
         rows: list[pdfs.Row] = []
         if i.notes:
-            rows.append(("", i.notes))
-        rows += item_result(s, m, i, b, lang)
+            rows.append(_paper(richtext.Markdown(i.notes, found)))
+        rows += item_result(s, m, i, b, lang, found)
         if not rows:
             rows.append(("", message("asm_pdf_no_notes", lang)))
         sections.append(pdfs.Section(message("asm_item_line", lang, n, i.title), rows))
     if m.minutes_end:
-        sections.append(pdfs.Section(message("asm_pdf_end", lang), [("", m.minutes_end)]))
+        sections.append(pdfs.Section(message("asm_pdf_end", lang), [_paper(richtext.Markdown(m.minutes_end, found))]))
     sigs = []
     for raw, by, at, caption in ((m.chair_signature, m.chair_signed_by, m.chair_signed_at, "asm_pdf_chair"),
                                  (m.taker_signature, m.taker_signed_by, m.taker_signed_at, "asm_pdf_taker")):
@@ -335,15 +403,10 @@ def minutes(s: Session, m: AsmMeeting, lang: str, final: bool) -> pdfs.Document:
     return doc
 
 
-def markdown_text(text: str) -> str:
-    """Typed text as Markdown that shows it as typed: nothing in it becomes a heading, a list, a link …"""
-    out = []
-    for line in text.splitlines():
-        line = re.sub(r"([\\`*_\[\]<>#~|&!])", r"\\\1", line.strip())
-        line = re.sub(r"^([-+=])", r"\\\1", re.sub(r"^(\d+)([.)])", r"\1\\\2", line))
-        if line:
-            out.append(line)
-    return "\\\n  ".join(out)  # a line break inside the same list item
+def _public(resolution: str) -> str:
+    """A resolution's wording below its line in the website's list, without the meeting's pictures."""
+    kept = richtext.without_pictures(resolution).strip()
+    return "\n".join(f"  {line.rstrip()}  " if line.strip() else "" for line in kept.splitlines())
 
 
 def summary(s: Session, m: AsmMeeting, lang: str, with_names: bool) -> tuple[str, str, str]:
@@ -351,7 +414,7 @@ def summary(s: Session, m: AsmMeeting, lang: str, with_names: bool) -> tuple[str
     elected only when asked (the editors check before publishing)."""
     b = core.meeting_body(s, m)
     title = message("asm_post_title", lang, m.title, shown(m.day, lang))
-    lines = [message("asm_post_intro", lang, markdown_text(b.name), shown(m.day, lang)), ""]
+    lines = [message("asm_post_intro", lang, richtext.escape_marks(b.name), shown(m.day, lang)), ""]
     for i in s.scalars(select(AsmItem).where(AsmItem.meeting_id == m.id).order_by(AsmItem.pos, AsmItem.id)):
         if i.voted_at is None:
             continue
@@ -360,12 +423,12 @@ def summary(s: Session, m: AsmMeeting, lang: str, with_names: bool) -> tuple[str
             elected = [c.name for c in s.scalars(select(AsmCandidate).where(
                 AsmCandidate.item_id == i.id, AsmCandidate.elected.is_(True)).order_by(AsmCandidate.sort))]
             if with_names and elected:
-                lines.append(f"- {message('asm_post_elected', lang, markdown_text(i.office_name or i.title),
-                                          markdown_text(', '.join(elected)))}")
+                lines.append(f"- {message('asm_post_elected', lang, richtext.escape_marks(i.office_name or i.title),
+                                          richtext.escape_marks(', '.join(elected)))}")
             else:
-                lines.append(f"- {markdown_text(i.title)}: {message(outcome, lang)}")
+                lines.append(f"- {richtext.escape_marks(i.title)}: {message(outcome, lang)}")
         else:
-            lines.append(f"- {markdown_text(i.title)}: {message(outcome, lang)}")
+            lines.append(f"- {richtext.escape_marks(i.title)}: {message(outcome, lang)}")
             if i.resolution and i.outcome == "adopted":
-                lines.append(f"  {markdown_text(i.resolution)}")
+                lines += ["", _public(i.resolution), ""]
     return title[:200], message("asm_post_summary", lang, b.name, shown(m.day, lang))[:300], "\n".join(lines)

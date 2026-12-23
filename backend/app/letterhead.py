@@ -235,7 +235,7 @@ def preview(s: Session, lang: str) -> pdfs.Rendered:
     """A sample letter with the stored letterhead (address field, two pages, footer)."""
     doc = document(s, lang, message("lh_preview_title", lang),
                    recipient=message("lh_sample_recipient", lang).split("\n"), to=message("pr_to", lang))
-    rows = [("", message("lh_preview_text", lang))]
+    rows: list[pdfs.Row] = [("", message("lh_preview_text", lang))]
     rows += [(f"{message('lh_preview_amount', lang)} {i}", f"{i * 10},00") for i in range(1, 6)]
     doc.sections.append(pdfs.Section(message("lh_preview_section", lang), rows))
     return pdfs.render(doc)

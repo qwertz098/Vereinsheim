@@ -11,15 +11,16 @@ import MemberPicker from "../../components/MemberPicker.vue";
 import WbIcon from "../../components/WbIcon.vue";
 import { useAction, vReveal } from "../../composables";
 import { formatDay, todayIso } from "../../dates";
+import MeetingText from "./MeetingText.vue";
 import type { Attachment, Body, Item, Meeting, Motion } from "./types";
-import { ITEM_KINDS, MAJORITIES, searchPeople } from "./types";
+import { ITEM_KINDS, MAJORITIES, readFile, searchPeople } from "./types";
 
 const props = defineProps<{ meeting: Meeting; bodies: Body[] }>();
 const emit = defineEmits<{ update: [m: Meeting] }>();
 const { t, locale } = useI18n();
 const { error, busy, run } = useAction();
 
-type ItemForm = Omit<Item, "id" | "number" | "pos" | "counts_abstentions" | "office_name" | "yes" | "no" | "abstain" | "invalid" | "ballots" | "present_votes" | "quorum_met" | "outcome" | "resolution" | "notes" | "rounds" | "voted_at" | "applied_at" | "candidates" | "attachments"> & { id?: number };
+type ItemForm = Omit<Item, "id" | "number" | "pos" | "description_html" | "resolution_html" | "notes_html" | "counts_abstentions" | "office_name" | "yes" | "no" | "abstain" | "invalid" | "ballots" | "present_votes" | "quorum_met" | "outcome" | "resolution" | "notes" | "rounds" | "voted_at" | "applied_at" | "candidates" | "attachments"> & { id?: number };
 type MotionForm = { id?: number; member_id: number | null; name: string; title: string; text: string; received_on: string; status: string };
 const itemForm = ref<ItemForm | null>(null);
 const motionForm = ref<MotionForm | null>(null);
@@ -50,20 +51,12 @@ const removeItem = (id: number) => apply(() => api.del<Meeting>(`/assembly/items
 const move = (i: Item, by: number) =>
   apply(() => api.post<Meeting>("/assembly/items", { id: i.id, meeting_id: props.meeting.id, title: i.title, description: i.description, kind: i.kind, majority: i.majority, abstentions_count: i.abstentions_count, secret: i.secret, office_id: i.office_id, seats: i.seats, motion_id: i.motion_id, pos: Math.max(i.number - 1 + by + (by > 0 ? 1 : 0), 0) }));
 
-function attach(event: Event, itemId: number | null): void {
+async function attach(event: Event, itemId: number | null): Promise<void> {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.addEventListener(
-    "load",
-    () => {
-      void apply(() => api.post<Meeting>("/assembly/attachments", { meeting_id: props.meeting.id, item_id: itemId, file: String(reader.result), name: file.name }));
-      input.value = "";
-    },
-    { once: true },
-  );
-  reader.readAsDataURL(file);
+  await apply(async () => api.post<Meeting>("/assembly/attachments", { meeting_id: props.meeting.id, item_id: itemId, file: await readFile(file), name: file.name }));
+  input.value = "";
 }
 const removeAttachment = (a: Attachment) => apply(() => api.del<Meeting>(`/assembly/attachments/${a.id}`));
 const fetchAttachment = (a: Attachment) => run(() => download(`/assembly/attachments/${a.id}/file`));
@@ -101,7 +94,8 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
             <DeleteButton :label="t('common.remove')" :question="t(i.voted_at || i.notes ? 'assembly.sure.itemDone' : 'assembly.sure.item', [i.title])" :busy="busy" @confirm="removeItem(i.id)" />
           </div>
         </div>
-        <p v-if="i.description" class="pre">{{ i.description }}</p>
+        <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/richtext.py) -->
+        <div v-if="i.description" class="prose" v-html="i.description_html" />
         <ul v-if="i.attachments.length" class="plain files">
           <li v-for="a in i.attachments" :key="a.id">
             <button type="button" class="link" @click="fetchAttachment(a)">{{ a.name }}</button>
@@ -147,7 +141,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
           </select>
         </label>
       </div>
-      <label class="field"><span>{{ t("assembly.itemText") }}</span><textarea v-model="itemForm.description" rows="3" /></label>
+      <MeetingText v-model="itemForm.description" :label="t('assembly.itemText')" :meeting="meeting" :item-id="itemForm.id" @update="emit('update', $event)" />
       <label v-if="itemForm.kind !== 'info'" class="check"><input v-model="itemForm.secret" type="checkbox" /> {{ t("assembly.secretBallot") }}</label>
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
@@ -175,7 +169,8 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
         <div class="grow">
           <strong>{{ m.title }}</strong> <span v-if="m.late" class="state returned">{{ t("assembly.lateMotion") }}</span>
           <div class="muted small">{{ m.name }} · {{ formatDay(m.received_on, locale) }} · {{ t(`assembly.motionStatus.${m.status}`) }}</div>
-          <p v-if="m.text" class="pre">{{ m.text }}</p>
+          <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/richtext.py) -->
+          <div v-if="m.text" class="prose" v-html="m.text_html" />
         </div>
         <div v-if="!locked" class="row-actions">
           <button type="button" @click="editMotion(m)">{{ t("common.edit") }}</button>
@@ -196,7 +191,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
           </select>
         </label>
       </div>
-      <label class="field"><span>{{ t("assembly.motionText") }}</span><textarea v-model="motionForm.text" rows="3" /></label>
+      <MeetingText v-model="motionForm.text" :label="t('assembly.motionText')" :meeting="meeting" @update="emit('update', $event)" />
       <div class="actions">
         <button class="primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button type="button" @click="motionForm = null">{{ t("common.cancel") }}</button>
@@ -221,11 +216,6 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
 }
 .item-head strong,
 .plain strong {
-  overflow-wrap: anywhere;
-}
-.pre {
-  white-space: pre-wrap;
-  margin: 4px 0;
   overflow-wrap: anywhere;
 }
 .files,

@@ -270,7 +270,8 @@ def statement(s: Session, b: Balances, account: AccountOut, lang: str, head: pdf
         rows.append(("", message("wh_pdf_capped", lang)))
     sections = [pdfs.Section(message("wh_pdf_head", lang), rows)]
     if account.people:
-        people = [(p.name or message("wh_deleted", lang), f"{core.hours(p.owed)} h · {_why(p.why, lang)}")
+        people: list[pdfs.Row] = [
+                 (p.name or message("wh_deleted", lang), f"{core.hours(p.owed)} h · {_why(p.why, lang)}")
                   for p in account.people]
         sections.append(pdfs.Section(message("wh_pdf_people", lang), people))
     ids = [p.member_id for p in account.people if p.member_id is not None]

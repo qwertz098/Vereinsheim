@@ -349,7 +349,7 @@ def test_13_attachments_fit_a_mail_and_are_read_once(club, monkeypatch):
         assert len(mail.as_bytes()) < 10_000_000
 
 
-def test_14_the_summary_shows_typed_text_as_typed(club):
+def test_14_the_summary_shows_typed_names_as_typed_and_resolutions_as_written(club):
     from app.homepage import markdown
 
     a = club.a
@@ -358,15 +358,16 @@ def test_14_the_summary_shows_typed_text_as_typed(club):
     ok(a.post(f"{API}/assembly/items", json={"id": item, "meeting_id": mid, "title": "Budget *2027* <b>",
                                                "kind": "resolution"}))
     ok(a.post(f"{API}/assembly/items/{item}/vote", json={
-        "yes": 2, "resolution": "We decide:\n# Loud\n- first\n1. second\n\n[x](https://example.org)"}))
+        "yes": 2, "resolution": "We decide\nboth:\n\n- first\n- [x](https://example.org) <b>\n\n![Plan](picture:1)"}))
     ok(a.post(f"{API}/assembly/meetings/{mid}/close"))
     for role in ("chair", "taker"):
         ok(a.post(f"{API}/assembly/meetings/{mid}/sign", json={"role": role, "name": "Ann", "signature": SIGNED}))
     m = ok(a.post(f"{API}/assembly/meetings/{mid}/website", json={}))
     body = ok(a.get(f"{API}/homepage/posts/{m['post_id']}"))["body"]
     page = markdown.render(body)
-    assert "<h" not in page and "<ol" not in page and "<a " not in page and "<em>" not in page
-    assert page.count("<li>") == 1 and "# Loud" in page and "*2027* &lt;b&gt;" in page and "1. second" in page
+    assert "<em>" not in page and "Budget *2027* &lt;b&gt;: " in page  # a title is no Markdown, a resolution is
+    assert "We decide<br />" in page and page.count("<li>") == 3 and 'href="https://example.org"' in page
+    assert "Plan" not in page and "<b>" not in page  # the meeting's pictures stay in the club
 
 
 def test_16_a_motions_member_can_be_taken_off(club):

@@ -176,7 +176,7 @@
         "du": "Informal (du): „Bitte überweise …“"
       },
       "ownTitle": "Own texts",
-      "ownIntro": "Replace a text the club sends or shows with its own words, per language. Plain text with line breaks; placeholders in curly braces are filled in. An empty text keeps the default.",
+      "ownIntro": "Replace a text the club sends or shows with its own words, per language. Longer texts take formatting (headings, lists, tables); placeholders in curly braces are filled in. An empty text keeps the default.",
       "text": "Text",
       "language": "Language",
       "groups": {
@@ -193,6 +193,7 @@
       "limit": "{0} of {1} characters",
       "preview": "Preview",
       "previewTitle": "Preview with made-up values",
+      "previewNote": "The preview shows the text with made-up values.",
       "reset": "Back to the default",
       "items": {
         "pr_mail_subject": "Payment request: subject",
@@ -4025,6 +4026,8 @@
     "down": "Move down",
     "attach": "Attach a file",
     "attachMeeting": "Attach a file to the meeting",
+    "insertPicture": "Insert a picture into the text:",
+    "addPicture": "Add a picture",
     "addItem": "Add an item",
     "itemTitle": "Item",
     "itemText": "Text (for the invitation)",

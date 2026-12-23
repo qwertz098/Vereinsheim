@@ -1,5 +1,8 @@
-"""Messages written as Markdown, in the three shapes they go out in: HTML for an e-mail, plain text for the same
-e-mail's text part (and for mail programs that show no HTML), and WhatsApp's own marks (*bold*, _italic_).
+"""Messages written as Markdown, in the shapes they go out in: HTML for an e-mail, plain text for the same e-mail's
+text part (and for mail programs that show no HTML), WhatsApp's own marks (*bold*, _italic_), and blocks for a PDF.
+
+A text made of several parts (an own text, facts, a name somebody typed) is a `Markdown`: `join` puts parts together
+and takes everything that is no `Markdown` literally (`escape`), so no name or amount is ever read as formatting.
 
 The rules are those of the website (homepage/markdown.py): no raw HTML, links to web, mail and phone addresses only.
 Two differences: a line break stays one (a message is typed, not set), and pictures are the message's own files,
@@ -7,7 +10,7 @@ written `![text](picture:2)` with the number the file has in its message. A pict
 an e-mail tells nobody that it was opened."""
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from html import escape
 from typing import Annotated, Any, Literal
 
@@ -15,13 +18,13 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from pydantic import StringConstraints
 
-from . import roles
+from . import pdfs, roles
 from .commands import Context, command
 from .homepage import markdown
 from .schemas import In, Out
 
 PictureSrc = Callable[[int], str | None]
-_PICTURE = re.compile(r"^picture:(\d{1,3})$")
+_PICTURE = re.compile(r"^picture:(\d{1,9})$")
 _LINK_OK = re.compile(r"^(https?://|mailto:|tel:)", re.IGNORECASE)
 _ADDRESS = re.compile(r"""(https?://[^\s<>"]*[^\s<>".,;:!?)'])""")
 _WHATSAPP = {"strong": "*", "em": "_", "s": "~"}
@@ -42,12 +45,45 @@ def _image(self: Any, tokens: Sequence[Token], idx: int, options: Any, env: dict
 def _parser() -> MarkdownIt:
     md = MarkdownIt("commonmark", {"html": False, "linkify": False, "typographer": False, "breaks": True})
     md.enable(["strikethrough", "table"])
-    md.disable("code")  # an indented line is an indented line, not program code
+    # an indented line is an indented line, not program code; an open ``` or "[1]: …" must not swallow what follows
+    md.disable(["code", "fence", "reference"])
     md.add_render_rule("image", _image)
     return md
 
 
 _MD = _parser()
+
+
+class Markdown(str):
+    """A text written as Markdown, with its pictures: number -> (media type, bytes)."""
+
+    pictures: dict[int, tuple[str, bytes]]
+
+    def __new__(cls, source: str, pictures: dict[int, tuple[str, bytes]] | None = None) -> "Markdown":
+        made = super().__new__(cls, source)
+        made.pictures = pictures or {}
+        return made
+
+
+_MARKS = re.compile(r"([\\`*_\[\]<>#~|&!])")
+_LINE_START = re.compile(r"^([ \t]*)(?:([-+=])|(\d+)([.)]))", re.MULTILINE)
+
+
+def escape_marks(typed: str) -> Markdown:
+    """Text as somebody typed it, for a Markdown text: nothing in it is read as formatting."""
+    marked = _MARKS.sub(r"\\\1", typed)
+    return Markdown(_LINE_START.sub(lambda m: f"{m[1]}\\{m[2]}" if m[2] else f"{m[1]}{m[3]}\\{m[4]}", marked))
+
+
+def join(parts: Iterable[str], between: str = "\n\n") -> Markdown:
+    """One text of several parts; those that are no Markdown are taken literally."""
+    done = [x if isinstance(x, Markdown) else escape_marks(x) for x in parts]
+    return Markdown(between.join(done), {n: p for x in done for n, p in x.pictures.items()})
+
+
+def without_pictures(source: str) -> str:
+    """The text without the pictures that belong to it (where they are not to be seen)."""
+    return re.sub(r"!\[(?:\\.|[^\]\\])*\]\(picture:\d+\)", "", source)
 
 
 def with_links(line: str) -> str:
@@ -160,8 +196,6 @@ def text(source: str, style: Literal["plain", "whatsapp"] = "plain") -> str:
                 add(f"*{content}*" if heading and whatsapp and "*" not in content else content)
         elif t.type in ("heading_open", "heading_close"):
             heading = t.type == "heading_open"
-        elif t.type in ("fence", "code_block"):
-            add(t.content.rstrip("\n"))
         elif t.type == "hr":
             add("---")
     return "".join(blocks)
@@ -179,6 +213,107 @@ def _mark_cells(state: Any) -> None:
 
 
 _MD.core.ruler.push("mark_cells", _mark_cells)
+
+
+# --- for a PDF --------------------------------------------------------------------------------------------------------
+
+def _spans(children: Sequence[Token]) -> list[pdfs.Span | int]:
+    """The pieces of a line of text; a number stands for a picture."""
+    out: list[pdfs.Span | int] = []
+    marks = {"strong": 0, "em": 0, "s": 0}
+    href, start = "", 0
+
+    def add(content: str) -> None:
+        out.append(pdfs.Span(content, bold=marks["strong"] > 0, italic=marks["em"] > 0, strike=marks["s"] > 0,
+                             href=href))
+
+    for t in children:
+        kind, _, end = t.type.rpartition("_")
+        if t.type in ("softbreak", "hardbreak"):
+            add("\n")
+        elif t.type == "image":
+            number = _number(t)
+            if number is not None:
+                out.append(number)
+            elif t.content:
+                add(f"[{t.content}]")
+        elif t.type == "link_open":
+            target = str(t.attrGet("href") or "")
+            href, start = target if _LINK_OK.match(target) else "", len(out)
+        elif t.type == "link_close":
+            shown = "".join(x.text for x in out[start:] if isinstance(x, pdfs.Span))
+            bare = re.sub(r"^(mailto:|tel:)", "", href, flags=re.IGNORECASE)
+            if href and shown != bare:  # on paper nobody can press it
+                add(f" ({bare})" if shown else bare)
+            href = ""
+        elif end in ("open", "close") and kind in marks:
+            marks[kind] += 1 if end == "open" else -1
+        elif t.type == "text" and not href:
+            for n, part in enumerate(_ADDRESS.split(t.content)):
+                href = part if n % 2 else ""
+                if part:
+                    add(part)
+            href = ""
+        elif t.content:
+            add(t.content)
+    return out
+
+
+def paper(source: str) -> str | pdfs.Rich:
+    """The text for a PDF: formatted blocks, or the plain text where nothing is formatted."""
+    found = source.pictures if isinstance(source, Markdown) else {}
+    blocks: list[pdfs.Block] = []
+    lists: list[int | None] = []
+    quotes = heading = 0
+    bullet, tight = "", False
+    rows: list[list[list[pdfs.Span]]] = []
+    formatted = False
+    for t in _MD.parse(source or ""):
+        if t.type in ("bullet_list_open", "ordered_list_open"):
+            tight = bool(lists)
+            lists.append(int(t.attrGet("start") or 1) if t.type == "ordered_list_open" else None)
+        elif t.type in ("bullet_list_close", "ordered_list_close"):
+            lists.pop()
+            bullet, tight = "", bool(lists)
+        elif t.type == "list_item_open":
+            number = lists[-1]
+            bullet = "•" if number is None else f"{number}."
+            if number is not None:
+                lists[-1] = number + 1
+        elif t.type == "list_item_close":
+            tight = True
+        elif t.type in ("blockquote_open", "blockquote_close"):
+            quotes += 1 if t.nesting > 0 else -1
+        elif t.type in ("heading_open", "heading_close"):
+            heading = int(t.tag[1:]) if t.nesting > 0 else 0
+        elif t.type == "table_open":
+            rows = []
+        elif t.type == "tr_open":
+            rows.append([])
+        elif t.type == "table_close":
+            blocks.append(pdfs.Block(rows=rows, indent=len(lists) + quotes))
+        elif t.type == "hr":
+            blocks.append(pdfs.Block(rule=True, indent=len(lists) + quotes))
+        elif t.type == "inline" and _in_cell(t):
+            rows[-1].append([x for x in _spans(t.children or []) if isinstance(x, pdfs.Span)])
+        elif t.type == "inline":
+            line: list[pdfs.Span] = []
+            pieces = _spans(t.children or [])
+            formatted |= any(isinstance(x, int) or x != pdfs.Span(x.text) for x in pieces)
+            for x in [*pieces, None]:
+                if isinstance(x, pdfs.Span):
+                    line.append(x)
+                    continue
+                if "".join(s.text for s in line).strip():
+                    blocks.append(pdfs.Block(spans=line, heading=heading, bullet=bullet, tight=tight,
+                                             indent=len(lists) + quotes))
+                    bullet, tight = "", False
+                line = []
+                if x is not None and x in found:
+                    blocks.append(pdfs.Block(picture=found[x][1], indent=len(lists) + quotes))
+    if not formatted and all(b.spans and not b.heading and not b.indent for b in blocks):
+        return text(source)
+    return pdfs.Rich(blocks)
 
 
 # --- the preview of the editor ---------------------------------------------------------------------------------------

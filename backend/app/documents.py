@@ -100,7 +100,7 @@ def _base(s: Session, kind: DocumentKind, lang: str) -> pdfs.Document:
 
 
 def _evidence(lang: str, at: str, link_id: int | None) -> list[pdfs.Row]:
-    rows = [(t(lang, "signed_at"), shown_time(at, lang)), (t(lang, "way"), t(lang, "via_link"))]
+    rows: list[pdfs.Row] = [(t(lang, "signed_at"), shown_time(at, lang)), (t(lang, "way"), t(lang, "via_link"))]
     if link_id:
         rows.append((t(lang, "link"), f"#{link_id}"))
     return rows
@@ -232,7 +232,7 @@ def cancellation_pdf(s: Session, m: Member, kind: DocumentKind, notice_on: str, 
     doc.sections.append(pdfs.Section(t(lang, "person"), [
         (t(lang, "name"), name), (t(lang, "member_no"), m.member_no or ""),
         (t(lang, "birth_date"), shown(m.birth_date, lang))]))
-    rows = [(t(lang, "notice_on"), shown(notice_on, lang))]
+    rows: list[pdfs.Row] = [(t(lang, "notice_on"), shown(notice_on, lang))]
     if kind == "withdrawal":
         rows.append(("", t(lang, "withdrawal_effect", shown(m.joined_on, lang))))
     else:

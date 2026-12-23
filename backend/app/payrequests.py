@@ -45,6 +45,7 @@ from . import (
     owntexts,
     pdfs,
     qrpay,
+    richtext,
     roles,
     sheets,
     worker,
@@ -273,7 +274,8 @@ def document(r: Request, sepa_on: bool = True) -> pdfs.Document:
                                    head_=r.head.pdf, own=r.head.own,
                                    recipient=postal_address(r.payer, lang, r.account.country),
                                    to=text_of("pr_to", lang), transliteration_note=text_of("doc_transliterated", lang))
-    rows = [(what, money.format_amount(cents, run.currency, lang)) for what, cents in positions(item, lang)]
+    rows: list[pdfs.Row] = [(what, money.format_amount(cents, run.currency, lang))
+                            for what, cents in positions(item, lang)]
     rows.append((text_of("pr_total", lang), money.format_amount(item.amount_cents, run.currency, lang)))
     if r.open_cents != item.amount_cents:
         rows.append((text_of("pr_paid_already", lang),
@@ -381,12 +383,12 @@ def _lines(r: Request, name: str) -> list[str]:
     # a request names the whole claim and what was paid already, a reminder what is still open
     whole = amount if r.level else money.format_amount(r.item.amount_cents, r.run.currency, lang)
     lines = [own("pr_mail_hello", lang, name=name), "",
-             own(f"pr_mail_reminder{r.level}" if r.level else "pr_mail_fees", lang, period=_period(r.run, lang),
+             own.rich(f"pr_mail_reminder{r.level}" if r.level else "pr_mail_fees", lang, period=_period(r.run, lang),
                  names=_names(r.item), amount=whole, due=due), "",
              text_of("pr_cash_intro" if r.method == "cash" else "pr_transfer_intro", lang, amount, due), ""]
     if not r.level and r.open_cents != r.item.amount_cents:
         paid = money.format_amount(r.item.amount_cents - r.open_cents, r.run.currency, lang)
-        lines[3:3] = [f"{text_of('pr_paid_already', lang)}: {paid}"]
+        lines[3:3] = ["", f"{text_of('pr_paid_already', lang)}: {paid}"]
     if r.method == "transfer":
         if not r.account.usable:
             lines.append(text_of("pr_no_account", lang))
@@ -417,7 +419,7 @@ def mail(s: Session, item_id: int, lang: str, name: str, level: int = 0,
     if r.payload:
         lines.append(text_of("pr_mail_qr", lang))
         files.append((f"{stem}-qr.png", "image/png", qrpay.png(r.payload, swiss_cross=r.qr == "swiss")))
-    return _subject(r), "\n".join(lines), files
+    return _subject(r), richtext.join(lines, "\n"), files
 
 
 def whatsapp(s: Session, item_id: int, lang: str, name: str, level: int = 0, message_id: int = 0,
@@ -425,7 +427,7 @@ def whatsapp(s: Session, item_id: int, lang: str, name: str, level: int = 0, mes
     """The WhatsApp text of one payment request or reminder (the subject in bold above it). Raises what `_request`
     raises."""
     r = _request(s, item_id, lang, level, message_id, f, head)
-    return messages.whatsapp_plain(_subject(r), "\n".join(_lines(r, name)))
+    return messages.whatsapp_text(_subject(r), richtext.join(_lines(r, name), "\n"))
 
 
 # --- commands --------------------------------------------------------------------------------------------------------

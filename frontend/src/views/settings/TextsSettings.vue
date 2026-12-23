@@ -7,6 +7,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
+import MarkdownEditor from "../../components/MarkdownEditor.vue";
 import { useAction } from "../../composables";
 import { LOCALES, type AddressForm, type Locale } from "../../i18n";
 import { applyLook, look } from "../../theme";
@@ -17,6 +18,7 @@ interface Item {
   placeholders: string[];
   required: string[];
   one_line: boolean;
+  markdown: boolean; // with formatting, else plain text
   limit: number;
   defaults: Record<string, string>;
   own: Record<string, string>;
@@ -70,10 +72,10 @@ async function save(text: string): Promise<void> {
   if (out) take(out);
 }
 
+const made = (text: string) => api.post<{ text: string; html: string }>("/club/texts/preview", { code: code.value, lang: lang.value, text });
+const madeHtml = async (text: string) => (await made(text)).html;
 async function showPreview(): Promise<void> {
-  const out = await previewing.run(() =>
-    api.post<{ text: string }>("/club/texts/preview", { code: code.value, lang: lang.value, text: draft.value }),
-  );
+  const out = await previewing.run(() => made(draft.value));
   if (out) preview.value = out.text;
 }
 
@@ -82,7 +84,9 @@ function ph(name: string): string {
   return `{${name}}`;
 }
 
+const editor = ref<InstanceType<typeof MarkdownEditor> | null>(null);
 function insert(name: string): void {
+  if (editor.value) return editor.value.type(ph(name));
   draft.value = `${draft.value}{${name}}`;
 }
 </script>
@@ -127,7 +131,17 @@ function insert(name: string): void {
           <strong>{{ t("settings.texts.default") }}</strong>
           <p class="own-text muted">{{ item.defaults[lang] }}</p>
         </div>
-        <label class="field wide">
+        <MarkdownEditor
+          v-if="item.markdown"
+          ref="editor"
+          :key="`${code} ${lang}`"
+          v-model="draft"
+          :label="own ? t('settings.texts.ownText') : t('settings.texts.ownEmpty')"
+          :preview="madeHtml"
+          :rows="6"
+          :max="item.limit"
+        />
+        <label v-else class="field wide">
           <span>{{ own ? t("settings.texts.ownText") : t("settings.texts.ownEmpty") }}</span>
           <input v-if="item.one_line" v-model="draft" :maxlength="item.limit" :placeholder="item.defaults[lang]" />
           <textarea v-else v-model="draft" rows="6" :maxlength="item.limit" :placeholder="item.defaults[lang]" />
@@ -137,12 +151,13 @@ function insert(name: string): void {
           <button v-for="name in item.placeholders" :key="name" type="button" class="chip" @click="insert(name)">{{ ph(name) }}</button>
           <span v-if="item.required.length"> · {{ t("settings.texts.required", [item.required.map(ph).join(", ")]) }}</span>
           · {{ t("settings.texts.limit", [draft.length, item.limit]) }}
+          <template v-if="item.markdown"> · {{ t("settings.texts.previewNote") }}</template>
         </p>
         <ErrorNote :error="saving.error.value || previewing.error.value" />
         <p v-if="saving.done.value && !dirty" class="note ok">{{ t("common.saved") }}</p>
         <div class="actions">
           <button type="button" class="primary" :disabled="saving.busy.value || !dirty || !draft.trim()" @click="save(draft)">{{ t("common.save") }}</button>
-          <button type="button" :disabled="previewing.busy.value" @click="showPreview">{{ t("settings.texts.preview") }}</button>
+          <button v-if="!item.markdown" type="button" :disabled="previewing.busy.value" @click="showPreview">{{ t("settings.texts.preview") }}</button>
           <button v-if="own" type="button" :disabled="saving.busy.value" @click="save('')">{{ t("settings.texts.reset") }}</button>
         </div>
         <div v-if="preview" class="stack preview">

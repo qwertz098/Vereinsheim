@@ -13,11 +13,10 @@ from pydantic import Field, StringConstraints, model_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from .. import db, filecheck, filestore, letterhead, messages, modules, owntexts, pdfs, releases, worker
+from .. import db, filecheck, filestore, messages, modules, pdfs, releases, richtext, worker
 from ..archive import check_not_archived
 from ..commands import CommandError, Context, FileResult, NotFound, command
 from ..dates import local, shown, today
-from ..feeruns import fee_settings
 from ..i18n import LANGUAGES, message
 from ..models import Member, Message, MessageRecipient, StoredFile, utcnow
 from ..schemas import ById, In, Name, Ok, Out
@@ -68,7 +67,8 @@ class ItemOut(Out):
     pos: int
     number: int  # 1, 2, … in the order of the agenda
     title: str
-    description: str
+    description: str  # Markdown, like every longer text; a picture is an attachment: picture:<its id>
+    description_html: str
     kind: str
     majority: str
     abstentions_count: bool | None  # None: the body's rule
@@ -87,7 +87,9 @@ class ItemOut(Out):
     quorum_met: bool | None  # at the vote (None: not voted, or the body has no quorum)
     outcome: str
     resolution: str
+    resolution_html: str
     notes: str
+    notes_html: str
     rounds: list[dict]
     voted_at: str | None
     applied_at: str | None
@@ -101,6 +103,7 @@ class MotionOut(Out):
     name: str
     title: str
     text: str
+    text_html: str
     received_on: str
     late: bool  # came in after the deadline
     status: str
@@ -138,6 +141,7 @@ class MeetingFull(MeetingRow):
     end_time: str | None
     invite_forms: list[str]
     invite_note: str
+    invite_note_html: str
     motion_deadline: str | None
     body_forms: list[str]
     proxies: bool
@@ -158,7 +162,9 @@ class MeetingFull(MeetingRow):
     chair_name: str
     taker_name: str
     minutes_intro: str
+    minutes_intro_html: str
     minutes_end: str
+    minutes_end_html: str
     chair_signed: Signed | None
     taker_signed: Signed | None
     opened_at: str | None
@@ -184,6 +190,10 @@ def items_of(s: Session, meeting_id: int) -> list[AsmItem]:
     return list(s.scalars(select(AsmItem).where(AsmItem.meeting_id == meeting_id).order_by(AsmItem.pos, AsmItem.id)))
 
 
+def _html(text: str) -> str:
+    return richtext.html(text, lambda n: f"/api/v1/assembly/attachments/{n}/file")
+
+
 def item_outs(s: Session, m: AsmMeeting, b: AsmBody) -> list[ItemOut]:
     items = items_of(s, m.id)
     ids = [i.id for i in items]
@@ -204,7 +214,10 @@ def item_outs(s: Session, m: AsmMeeting, b: AsmBody) -> list[ItemOut]:
                     motion_id=i.motion_id, yes=i.yes, no=i.no, abstain=i.abstain, invalid=i.invalid,
                     ballots=i.ballots, present_votes=i.present_votes,
                     quorum_met=None if i.present_votes is None or not needed else i.present_votes >= needed,
-                    outcome=i.outcome, resolution=i.resolution, notes=i.notes, rounds=json.loads(i.rounds or "[]"),
+                    outcome=i.outcome, resolution=i.resolution, notes=i.notes,
+                    description_html=_html(i.description), resolution_html=_html(i.resolution),
+                    notes_html=_html(i.notes),
+                    rounds=json.loads(i.rounds or "[]"),
                     voted_at=i.voted_at, applied_at=i.applied_at,
                     candidates=[CandidateOut(id=c.id, member_id=c.member_id, name=c.name, votes=c.votes,
                                              elected=c.elected, accepted=c.accepted,
@@ -220,7 +233,8 @@ def motion_outs(s: Session, m: AsmMeeting, b: AsmBody) -> list[MotionOut]:
     rows = s.scalars(select(AsmMotion).where(AsmMotion.meeting_id == m.id).order_by(AsmMotion.received_on,
                                                                                     AsmMotion.id))
     return [MotionOut(id=x.id, member_id=x.member_id, name=x.name, title=x.title, text=x.text,
-                      received_on=x.received_on, late=deadline is not None and x.received_on > deadline.isoformat(),
+                      text_html=_html(x.text), received_on=x.received_on,
+                      late=deadline is not None and x.received_on > deadline.isoformat(),
                       status=x.status, item_id=on_items.get(x.id)) for x in rows]
 
 
@@ -284,7 +298,8 @@ def full(s: Session, m: AsmMeeting) -> MeetingFull:
     needed = core.quorum_needed(m, b)
     deadline = rules.motion_deadline(date.fromisoformat(m.day), b.motion_days)
     return MeetingFull(**_row(s, m, b), end_time=m.end_time, invite_forms=core.forms_of(m.invite_forms),
-                       invite_note=m.invite_note, motion_deadline=deadline.isoformat() if deadline else None,
+                       invite_note=m.invite_note, invite_note_html=_html(m.invite_note),
+                       motion_deadline=deadline.isoformat() if deadline else None,
                        body_forms=core.forms_of(b.invite_forms), proxies=b.proxies, proxy_limit=b.proxy_limit,
                        items=item_outs(s, m, b), motions=motion_outs(s, m, b),
                        attachments=_attachment_outs(s, loose), invitations=inv, to_tell=to_tell, told_at=m.told_at,
@@ -292,6 +307,7 @@ def full(s: Session, m: AsmMeeting) -> MeetingFull:
                        entitled_count=m.entitled_count,
                        present_votes=present, quorum_needed=needed, quorum_met=present >= needed,
                        chair_name=m.chair_name, taker_name=m.taker_name, minutes_intro=m.minutes_intro,
+                       minutes_intro_html=_html(m.minutes_intro), minutes_end_html=_html(m.minutes_end),
                        minutes_end=m.minutes_end,
                        chair_signed=_signed(m.chair_signed_by, m.chair_signed_at, m.chair_signature),
                        taker_signed=_signed(m.taker_signed_by, m.taker_signed_at, m.taker_signature),
@@ -621,6 +637,8 @@ def assembly_attachment_delete(ctx: Context, p: ById) -> MeetingFull:
     m = core.meeting_for(s, a.meeting_id)
     core.check_changeable(m)
     f = s.get(StoredFile, a.file_id)
+    if a.id in {n for text in papers.minutes_texts(s, m) for n in richtext.pictures(text)}:
+        core.unsign(m)  # the minutes show this picture
     s.delete(a)
     s.flush()
     if f is not None:
@@ -1027,7 +1045,7 @@ def assembly_letters(ctx: Context, p: LettersIn) -> FileResult:
         rows = [i for i in rows if i.printed_at is None]
         if not rows:
             raise CommandError("asm_letters_printed", 409)
-    look = papers.Look(letterhead.head(s), owntexts.load(s), fee_settings(s).creditor_country)
+    look = papers.look(s, m)
     members, before = members_of(s, [i.member_id for i in rows]), moved_from(s, m)
     out = pdfs.Renderer()
     for inv in rows:
@@ -1064,16 +1082,20 @@ _attached: tuple[tuple, list[File], list[str]] | None = None
 def forget_attached() -> None:
     global _attached
     _attached = None
+    papers.forget_pictures()
 
 
-def attached(s: Session, m: AsmMeeting) -> tuple[list[File], list[str]]:
-    """The attachments that go along, and the names of those too large for an e-mail together with the others."""
+def attached(s: Session, m: AsmMeeting, inside: papers.Pictures) -> tuple[list[File], list[str]]:
+    """The attachments that go along (but the pictures the text shows already), and the names of those too large for an
+    e-mail together with the others."""
     global _attached
-    rows = [(a.name, f) for a in s.scalars(select(AsmAttachment).where(AsmAttachment.meeting_id == m.id).order_by(
-        AsmAttachment.id)) if (f := s.get(StoredFile, a.file_id)) is not None]
+    rows = [(a.name, f) for a in s.scalars(select(AsmAttachment).where(
+        AsmAttachment.meeting_id == m.id, AsmAttachment.id.not_in(list(inside))).order_by(AsmAttachment.id))
+        if (f := s.get(StoredFile, a.file_id)) is not None]
     key = (papers.MAIL_FILES_LIMIT, *((name, f.location) for name, f in rows))
     if _attached is None or _attached[0] != key:
-        files, left_out, total = [], [], 0
+        files, left_out = [], []
+        total = 2 * sum(len(data) for _, data in inside.values())  # in the text and in the letter
         for name, f in rows:
             if total + f.size > papers.MAIL_FILES_LIMIT:
                 left_out.append(name)
@@ -1093,12 +1115,13 @@ def _invited(s: Session, invitation_id: int) -> tuple[AsmInvitation, AsmMeeting,
 
 def mail(s: Session, invitation_id: int, lang: str, name: str) -> tuple[str, str, list[File]]:
     inv, m, member = _invited(s, invitation_id)
-    look = papers.Look(letterhead.head(s), owntexts.load(s), fee_settings(s).creditor_country)
+    look = papers.look(s, m)
     before = moved_from(s, m).get((inv.member_id, inv.contact_id))
     letter = (f"{message('asm_file_invitation', lang)}-{m.day}.pdf", "application/pdf",
               pdfs.render(papers.invitation(s, m, inv, member, lang, look, before)).data)
-    files, left_out = attached(s, m)
-    body = papers.mail_text(s, m, inv, lang, name, moved=before, files=bool(files), left_out=left_out)
+    files, left_out = attached(s, m, look.pictures)
+    body = papers.mail_text(s, m, inv, lang, name, moved=before, files=bool(files), left_out=left_out,
+                            shown_=look.pictures)
     return papers.subject(m, lang, papers.club_name(s)), body, [letter, *files]
 
 

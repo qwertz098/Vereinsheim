@@ -7,9 +7,9 @@
 - Own texts: the club may replace the texts it sends or shows on its own (e-mail subjects and paragraphs, the e-mail
   footer, the PDF footer line, the portal's intros, the invitation texts that go with personal links), per language.
   Each has placeholders by name ({club}, {name}, {amount} …); unknown ones are refused, required ones must be there.
-  Plain text with line breaks, no Markdown; placeholders are put in by a plain replacement (never str.format), and the
-  texts end up in plain-text e-mails, PDFs (drawn as text) and pages that show them as text, so nothing in them is
-  ever read as markup. Stored under "own_texts"; removing an own text brings the default back.
+  Longer ones are Markdown (`Texts.rich`, richtext.py), one-line ones and the footers plain text; placeholders are put
+  in by a plain replacement (never str.format), and in Markdown their values are escaped, so a name is never read as
+  formatting. Stored under "own_texts"; removing an own text brings the default back.
 """
 
 import re
@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from . import config, money
+from . import config, money, richtext
 from . import settings as club_settings
 from .commands import CommandError, Context, command, forget_address_form
 from .dates import shown, today
@@ -97,6 +97,7 @@ CATALOG: dict[str, OwnText] = {t.code: t for t in (
     OwnText("own_invite_coach", "invite", ("first_name", "club", "link"), ("link",)),
 )}
 
+PLAIN = ("mail_footer_member", "mail_footer_contact")  # small print under every e-mail
 SERVER_GROUPS = ("portal", "invite")  # pages and links the desktop app does not have
 SERVER_PREFIXES = ("auto_join_", "auto_consent_")  # and e-mails about them (automails.offered)
 
@@ -124,6 +125,18 @@ class Texts:
         if text:
             return fill(text, values)
         return message(code, lang, *(values.get(n, "") for n in entry.names))
+
+    def rich(self, code: str, lang: str, **values: str) -> richtext.Markdown:
+        """The same as Markdown: the club's own text is, a default and every value are taken as they are."""
+        text = self.own.get(code, {}).get(lang)
+        if text:
+            return richtext.Markdown(fill(text, {k: richtext.escape_marks(v) for k, v in values.items()}))
+        return richtext.escape_marks(self(code, lang, **values))
+
+
+def formatted(entry: OwnText) -> bool:
+    """Whether the text is Markdown."""
+    return not entry.one_line and entry.code not in PLAIN
 
 
 def set_address(s: Session, form: AddressForm) -> None:
@@ -173,7 +186,7 @@ def check(code: str, text: str) -> str:
             raise CommandError("own_text_placeholder_unknown", 400, "{" + name + "}",
                                ", ".join("{" + n + "}" for n in entry.names))
     for name in entry.required:
-        if name not in used:
+        if text and name not in used:  # an empty text brings the default back
             raise CommandError("own_text_placeholder_missing", 400, "{" + name + "}")
     return text
 
@@ -208,6 +221,7 @@ class TextItem(Out):
     placeholders: list[str]
     required: list[str]
     one_line: bool
+    markdown: bool  # with formatting, else plain text
     limit: int
     defaults: dict[str, str]  # language -> the default in the club's address form, placeholders by name
     own: dict[str, str]  # language -> the club's own text (only those it replaced)
@@ -223,7 +237,8 @@ def _out(s: Session) -> TextsOut:
     own = club_settings.load(s, "own_texts", StoredTexts).texts
     return TextsOut(address=form, items=[
         TextItem(code=e.code, group=e.group, placeholders=list(e.names), required=list(e.required),
-                 one_line=e.one_line, limit=e.limit, defaults={lang: default(e.code, lang, form) for lang in LANGUAGES},
+                 one_line=e.one_line, markdown=formatted(e), limit=e.limit,
+                 defaults={lang: default(e.code, lang, form) for lang in LANGUAGES},
                  own={lang: text for lang, text in own.get(e.code, {}).items() if text})
         for e in CATALOG.values() if not (config.settings().local and (
             e.group in SERVER_GROUPS or e.code.startswith(SERVER_PREFIXES)))])
@@ -278,6 +293,7 @@ class PreviewIn(In):
 
 class PreviewOut(Out):
     text: str
+    html: str  # as an e-mail or a page shows it; "" for plain texts
 
 
 @command("own_text_preview", "A text with made-up values (an own text being typed, or the default), checked like "
@@ -288,10 +304,13 @@ def own_text_preview(ctx: Context, p: PreviewIn) -> PreviewOut:
         raise CommandError("unknown_language", 400, p.lang)
     text = check(p.code, p.text) if p.text else ""
     values = samples(ctx.session, p.lang)
+    rich = formatted(CATALOG[p.code]) if p.code in CATALOG else False
     if text:
-        return PreviewOut(text=fill(text, values))
+        filled = fill(text, {k: richtext.escape_marks(v) for k, v in values.items()} if rich else values)
+        return PreviewOut(text=richtext.text(filled) if rich else filled, html=richtext.html(filled) if rich else "")
     form = p.address or club_settings.load(ctx.session, "address", ClubAddress).form
-    return PreviewOut(text=fill(default(p.code, p.lang, form), values))
+    shown_text = fill(default(p.code, p.lang, form), values)
+    return PreviewOut(text=shown_text, html=richtext.html(richtext.escape_marks(shown_text)) if rich else "")
 
 
 class InviteIn(In):
@@ -312,13 +331,15 @@ def own_text_invite(ctx: Context, p: InviteIn) -> PreviewOut:
     lang = p.lang if p.lang in LANGUAGES else ctx.lang
     look = club_settings.load(ctx.session, "look", club_settings.ClubLook)
     until = shown(p.valid_until[:10], lang) if re.match(r"^\d{4}-\d{2}-\d{2}", p.valid_until) else ""
-    return PreviewOut(text=load(ctx.session)(p.code, lang, club=look.name, link=p.link, first_name=p.first_name,
-                                             address=p.address, valid_until=until))
+    # copied into a chat or a mail: without Markdown's marks
+    made = load(ctx.session).rich(p.code, lang, club=look.name, link=p.link, first_name=p.first_name,
+                                  address=p.address, valid_until=until)
+    return PreviewOut(text=richtext.text(made), html=richtext.html(made))
 
 
 class PortalTexts(Out):
     address: AddressForm
-    texts: dict[str, dict[str, str]]  # code -> language -> text with the club's name put in
+    html: dict[str, dict[str, str]]  # code -> language -> the text with the club's name put in
 
 
 @command("club_portal_texts", "The texts of the portal's pages (sign-up, confirmation links) in every language: the "
@@ -328,7 +349,7 @@ def club_portal_texts(ctx: Context, _: Empty) -> PortalTexts:
     s = ctx.session
     texts = load(s)
     look = club_settings.load(s, "look", club_settings.ClubLook)
-    return PortalTexts(address=club_settings.load(s, "address", ClubAddress).form, texts={
-        e.code: {lang: texts(e.code, lang, club=look.name) for lang in LANGUAGES}
+    return PortalTexts(address=club_settings.load(s, "address", ClubAddress).form, html={
+        e.code: {lang: richtext.html(texts.rich(e.code, lang, club=look.name)) for lang in LANGUAGES}
         for e in CATALOG.values() if e.group == "portal"})
 

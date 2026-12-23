@@ -508,10 +508,10 @@ def _mail(s: Session, member_id: int, lang: str, name: str) -> automails.Mail:
     own = owntexts.load(s)
     club = messages.club_name(s)
     child = automails.about(s, f"{MAIL}:{member_id}")
-    body = own("own_invite_consent", lang, first_name=name, club=club,
-               link=f"{settings().public_url}/consent#{made.token}", valid_until=shown(until, lang))
+    body = own.rich("own_invite_consent", lang, first_name=name, club=club,
+                    link=f"{settings().public_url}/consent#{made.token}", valid_until=shown(until, lang))
     subject = own("auto_consent_subject", lang, club=club) + (f" ({child})" if child else "")
-    return subject, "\n\n".join(x for x in (body, automails.about_line(child, lang)) if x), []
+    return subject, richtext.join(x for x in (body, automails.about_line(child, lang)) if x), []
 
 
 def _sent(s: Session, member_id: int, sent: bool) -> None:

@@ -18,7 +18,9 @@ for (const [label, size] of [["phone", PHONE], ["desktop", DESKTOP]] as const) {
     const own = texts.getByRole("textbox", { name: /own text/i });
     await own.fill("Willkommen bei {club}!\nSchön, dass du da bist.");
     await admin.getByRole("button", { name: "Preview" }).click();
-    await expect(admin.getByText("Preview with made-up values")).toBeVisible();
+    await expect(admin.locator(".md-preview")).toContainText("Schön, dass du da bist.");
+    await expect(admin.locator(".md-preview")).not.toContainText("{club}"); // with made-up values
+    await admin.getByRole("button", { name: "Text", exact: true }).click();
     await admin.getByRole("button", { name: "Save" }).click();
     await expect(admin.getByText("Saved.")).toBeVisible();
     await own.fill("Hallo {verein}");

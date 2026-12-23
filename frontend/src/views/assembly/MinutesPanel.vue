@@ -11,7 +11,9 @@ import SignaturePad, { type Signature } from "../../components/SignaturePad.vue"
 import { useAction } from "../../composables";
 import { modules } from "../../modules";
 import { can } from "../../session";
+import MeetingText from "./MeetingText.vue";
 import { minutesChange, textsOf } from "./minutes";
+import ReadText from "./ReadText.vue";
 import type { Meeting } from "./types";
 
 const props = defineProps<{ meeting: Meeting }>();
@@ -98,14 +100,20 @@ const website = () => apply(() => api.post<Meeting>(`/assembly/meetings/${props.
         <label class="field"><span>{{ t("assembly.chair") }}</span><input v-model="form.chair_name" maxlength="200" :disabled="!editable" /></label>
         <label class="field"><span>{{ t("assembly.taker") }}</span><input v-model="form.taker_name" maxlength="200" :disabled="!editable" /></label>
       </div>
-      <label class="field"><span>{{ t("assembly.opening") }}</span><textarea v-model="form.intro" rows="2" :disabled="!editable" /></label>
+      <MeetingText v-if="editable" v-model="form.intro" :label="t('assembly.opening')" :meeting="meeting" :rows="2" @update="emit('update', $event)" />
+      <ReadText v-else :label="t('assembly.opening')" :html="meeting.minutes_intro_html" />
       <div v-for="i in meeting.items" :key="i.id" class="stack item">
         <h3>{{ i.number }}. {{ i.title }}</h3>
         <p v-if="i.outcome" class="muted small">{{ t(`assembly.outcome.${i.outcome}`) }}<template v-if="i.kind !== 'election'"> · {{ t("assembly.result", [i.yes, i.no, i.abstain]) }}</template></p>
-        <label class="field"><span>{{ t("assembly.notes") }}</span><textarea v-model="form.items[i.id]!.notes" rows="3" :disabled="!editable" /></label>
-        <label v-if="i.kind !== 'info' && i.kind !== 'election'" class="field"><span>{{ t("assembly.resolution") }}</span><textarea v-model="form.items[i.id]!.resolution" rows="2" :disabled="!editable" /></label>
+        <MeetingText v-if="editable" v-model="form.items[i.id]!.notes" hint="" :label="t('assembly.notes')" :meeting="meeting" :item-id="i.id" :rows="3" @update="emit('update', $event)" />
+        <ReadText v-else :label="t('assembly.notes')" :html="i.notes_html" />
+        <template v-if="i.kind !== 'info' && i.kind !== 'election'">
+          <MeetingText v-if="editable" v-model="form.items[i.id]!.resolution" hint="" :label="t('assembly.resolution')" :meeting="meeting" :item-id="i.id" :rows="2" @update="emit('update', $event)" />
+          <ReadText v-else :label="t('assembly.resolution')" :html="i.resolution_html" />
+        </template>
       </div>
-      <label class="field"><span>{{ t("assembly.closing") }}</span><textarea v-model="form.end" rows="2" :disabled="!editable" /></label>
+      <MeetingText v-if="editable" v-model="form.end" hint="" :label="t('assembly.closing')" :meeting="meeting" :rows="2" @update="emit('update', $event)" />
+      <ReadText v-else :label="t('assembly.closing')" :html="meeting.minutes_end_html" />
       <p v-if="editable && (meeting.chair_signed || meeting.taker_signed)" class="muted small">{{ t("assembly.changeUnsigns") }}</p>
       <div class="actions">
         <button v-if="editable" type="submit" class="primary" :disabled="busy">{{ t("common.save") }}</button>
