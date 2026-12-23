@@ -33,7 +33,7 @@ SEALED_FOLDER = f"{folder.STATES}/documents"
 # What a file belongs to (StoredFile.owner before the colon). Every kind is in one of the two sets (a test asks).
 # What members and coaches handed in is readable too: the club chose that (decisions 2026-12-22).
 READABLE = {"pc_entry", "asm_meeting", "don_receipt", "member", "cp_declaration", "qual_record"}
-SEALED = {"fee_run", "cp_run", "payment_import", "hp_photo", "hp_event", "tr_exercise"}
+SEALED = {"fee_run", "cp_run", "payment_import", "hp_photo", "hp_event", "message", "tr_exercise"}
 GIVE_UP = 10  # so many files that cannot be written in one go: the rest waits for the next look
 KEEP_SUMS = 5000  # checksums of deleted documents that are remembered
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Compose a message: choose who (members, groups, departments, the whole club), the way (e-mail, WhatsApp or both),
 // the kind (information or obligatory) and the text; show the recipients the server works out (who by which
-// channel, who cannot be reached and why), then send. The draft stays in sessionStorage until it is sent.
+// channel, who cannot be reached and why), then send. The draft stays in sessionStorage until it is sent, without its
+// files (too large). The text is Markdown; pictures and PDFs go with the e-mails.
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
@@ -9,11 +10,14 @@ import { useRouter } from "vue-router";
 import { api } from "../../api";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
+import MarkdownEditor from "../../components/MarkdownEditor.vue";
 import MemberPicker from "../../components/MemberPicker.vue";
 import SearchSelect from "../../components/SearchSelect.vue";
 import WbIcon from "../../components/WbIcon.vue";
 import { useAction } from "../../composables";
+import { messagePreview, pictureMarkdown, picturesIn, withoutPicture } from "../../markdown";
 import { duration } from "../../releases";
+import { photoForUpload, readDataUrl } from "../../site/resize";
 import { departmentOptions, groupOptions } from "../../structure";
 import type { MemberHit, Structure } from "../../types";
 import type { AudienceKind, Kind, MessageDetail, Preview, Route } from "./types";
@@ -41,6 +45,52 @@ const preview = ref<Preview | null>(null);
 const previewFor = ref("");
 const pickGroup = ref<number | null>(null);
 const pickDepartment = ref<number | null>(null);
+
+// Files of the message: a picture is put into the text (picture:<number>), a PDF is attached. The limits are the
+// server's (messages.MAX_FILES, FILES_LIMIT).
+interface NewFile {
+  number: number;
+  name: string;
+  file: string; // a data URL
+  picture: boolean;
+}
+const MAX_FILES = 10;
+const FILES_LIMIT = 6.5 * 1024 * 1024;
+const PICTURE_SIDE = 1600;
+const files = ref<NewFile[]>([]);
+const refused = ref("");
+const editor = ref<InstanceType<typeof MarkdownEditor> | null>(null);
+const pictureSrc = (n: number) => files.value.find((f) => f.number === n)?.file ?? null;
+const bytes = (dataUrl: string) => ((dataUrl.length - dataUrl.indexOf(",") - 1) * 3) / 4;
+
+const addFiles = (input: HTMLInputElement) =>
+  run(async () => {
+    const chosen = [...(input.files ?? [])];
+    input.value = "";
+    refused.value = "";
+    for (const f of chosen) {
+      if (files.value.length >= MAX_FILES) {
+        refused.value = t("messages.files.tooMany", [MAX_FILES]);
+        return;
+      }
+      const picture = f.type.startsWith("image/");
+      const file = picture ? await photoForUpload(f, PICTURE_SIDE) : await readDataUrl(f);
+      if (files.value.reduce((sum, x) => sum + bytes(x.file), bytes(file)) > FILES_LIMIT) {
+        refused.value = t("messages.files.tooLarge", [f.name]);
+        return;
+      }
+      // never a number the text still shows: the picture there may be one of a draft whose files are gone
+      const number = Math.max(0, ...files.value.map((x) => x.number), ...shown.value) + 1;
+      files.value.push({ number, name: f.name, file, picture });
+      if (picture) editor.value?.insert(pictureMarkdown(f.name.replace(/\.[^.]+$/, ""), number));
+    }
+  });
+function removeFile(f: NewFile): void {
+  files.value = files.value.filter((x) => x.number !== f.number);
+  body.value = withoutPicture(body.value, f.number);
+}
+const shown = computed(() => picturesIn(body.value));
+const lost = computed(() => [...shown.value].filter((n) => !files.value.some((f) => f.number === n)));
 
 interface Draft {
   kind: AudienceKind;
@@ -94,6 +144,8 @@ function discard(): void {
   subject.value = "";
   body.value = "";
   replyTo.value = "";
+  files.value = [];
+  refused.value = "";
   preview.value = null;
 }
 
@@ -172,7 +224,10 @@ const question = computed(() => {
 const send = () => {
   if (!canSend.value) return;
   return run(async () => {
-    const made = await api.post<MessageDetail>("/messages", request.value);
+    const made = await api.post<MessageDetail>("/messages", {
+      ...request.value,
+      files: usesEmail.value ? files.value.map(({ number, name, file }) => ({ number, name, file })) : [],
+    });
     sessionStorage.removeItem(DRAFT);
     await router.push({ name: "message", params: { id: made.id } });
   });
@@ -246,10 +301,23 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
         <p class="muted hint">{{ msgKind === "info" ? t("messages.kind.infoHint") : t("messages.kind.dutyHint") }}</p>
       </fieldset>
       <label class="field"><span>{{ t("messages.subject") }}</span><input v-model="subject" maxlength="200" /></label>
-      <label class="field">
-        <span>{{ t("messages.body") }}</span>
-        <textarea v-model="body" rows="8" maxlength="10000" />
-      </label>
+      <MarkdownEditor ref="editor" v-model="body" :label="t('messages.body')" :preview="(x) => messagePreview(x, pictureSrc)" :picture-src="pictureSrc" :rows="8" :max="10000" />
+      <fieldset v-if="usesEmail" class="stack">
+        <legend>{{ t("messages.files.title") }}</legend>
+        <div v-for="f in files" :key="f.number" class="row">
+          <span class="grow">{{ f.name }} <span class="muted">· {{ t(shown.has(f.number) ? "messages.files.inText" : "messages.files.attached") }}</span></span>
+          <button v-if="f.picture && !shown.has(f.number)" type="button" @click="editor?.insert(pictureMarkdown(f.name.replace(/\.[^.]+$/, ''), f.number))">{{ t("messages.files.insert") }}</button>
+          <button type="button" @click="removeFile(f)">{{ t("common.remove") }}</button>
+        </div>
+        <label class="button add">
+          <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif" multiple class="sr-only" :disabled="busy" @change="addFiles($event.target as HTMLInputElement)" />
+          {{ t("messages.files.add") }}
+        </label>
+        <p v-if="refused" class="note error">{{ refused }}</p>
+        <p class="muted hint">{{ t("messages.files.hint") }}</p>
+      </fieldset>
+      <p v-if="files.length && usesWhatsapp" class="note">{{ t(usesEmail ? "messages.files.notWhatsapp" : "messages.files.onlyWhatsapp") }}</p>
+      <p v-if="lost.length && usesEmail" class="note warn">{{ t("messages.files.lost") }}</p>
       <p class="muted">{{ t("messages.bodyHint") }}</p>
       <label v-if="usesEmail" class="field">
         <span>{{ t("messages.replyTo") }}</span>
@@ -329,8 +397,12 @@ const missingText = (codes: string[]) => codes.map((c) => t(`messages.missing.${
   min-height: 32px;
   padding: 0 10px;
 }
-textarea {
-  resize: vertical;
+.add {
+  width: fit-content;
+}
+.row .grow {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .preview {
   margin-top: 16px;

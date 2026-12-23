@@ -44,7 +44,7 @@ def _stamp(iso: str) -> str:
 
 
 def calendar(events: Iterable[HpEvent], *, name: str, host: str, timezone: str, describe: dict[int, str],
-             urls: dict[int, str], attachments: dict[int, str] | None = None) -> str:
+             urls: dict[int, str], attachments: dict[int, list[str]] | None = None) -> str:
     zone = ZoneInfo(timezone)
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vereinsheim//Homepage//EN", "CALSCALE:GREGORIAN",
              "METHOD:PUBLISH", f"X-WR-CALNAME:{escape_text(name)}", f"X-WR-TIMEZONE:{timezone}",
@@ -70,8 +70,7 @@ def calendar(events: Iterable[HpEvent], *, name: str, host: str, timezone: str, 
             lines.append(f"DESCRIPTION:{escape_text(text)}")
         if url := urls.get(e.id):
             lines.append(f"URL:{url}")
-        if attachment := (attachments or {}).get(e.id):
-            lines.append(f"ATTACH:{attachment}")
+        lines += [f"ATTACH:{url}" for url in (attachments or {}).get(e.id, [])]
         lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
     return "".join(fold_line(line) + "\r\n" for line in lines)

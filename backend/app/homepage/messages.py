@@ -37,8 +37,8 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "hp_bad_css": {"en": "The CSS was not accepted: {0}", "de": "Das CSS wurde nicht angenommen: {0}"},
     "hp_photo_elsewhere": {
-        "en": "The photo belongs to another post.",
-        "de": "Das Foto gehört zu einem anderen Beitrag.",
+        "en": "The photo belongs to another post or date.",
+        "de": "Das Foto gehört zu einem anderen Beitrag oder Termin.",
     },
     "hp_bad_attachment": {
         "en": "Attachments can be PDF files or pictures (JPEG, PNG, WebP).",
@@ -72,6 +72,14 @@ MESSAGES: dict[str, dict[str, str]] = {
     "hp_quota_photos": {
         "en": "A post can have at most {0} photos.",
         "de": "Ein Beitrag kann höchstens {0} Fotos haben.",
+    },
+    "hp_quota_event_photos": {
+        "en": "A date can have at most {0} photos.",
+        "de": "Ein Termin kann höchstens {0} Fotos haben.",
+    },
+    "hp_quota_attachments": {
+        "en": "A date can have at most {0} attachments.",
+        "de": "Ein Termin kann höchstens {0} Anhänge haben.",
     },
     "hp_quota_open": {
         "en": "At most {0} drafts or contributions waiting for review at a time; please send or delete some first.",

@@ -9,6 +9,7 @@ export interface PublicText {
   required: boolean;
   title: string;
   body: string;
+  html: string;
   agreed: boolean | null;
 }
 
@@ -30,7 +31,8 @@ function termsLink(text: PublicText): string {
     </p>
     <details v-else>
       <summary>{{ t("consents.read") }}</summary>
-      <div class="body">{{ text.body }}</div>
+      <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/richtext.py) -->
+      <div class="prose body" v-html="text.html" />
     </details>
     <div class="choice" role="radiogroup" :aria-label="text.title">
       <label class="check"><input v-model="answers[text.id]" type="radio" :name="`t${text.id}`" :value="true" :required="!spoken" /> {{ t(spoken ? "coachApp.consent.yes" : "consents.yes") }}</label>
@@ -41,7 +43,6 @@ function termsLink(text: PublicText): string {
 
 <style scoped>
 .body {
-  white-space: pre-wrap;
   margin-top: 8px;
   max-height: 50vh;
   overflow-y: auto;

@@ -24,7 +24,8 @@ PW = "long enough pass"
 # A value for each path parameter that names nothing (so allowed calls end in 404/409/422, not in a change).
 PATH_VALUES = {"id": "999999", "member_id": "999999", "document_id": "999999", "recipient_id": "999999",
                "name": "nothing.vhbak", "topic": "nothing", "item_id": "999999", "plan_id": "999999",
-               "exercise_id": "999999", "token": "x" * 43, "step": "nothing"}
+               "exercise_id": "999999", "attachment_id": "999999", "photo_id": "999999", "file_id": "999999",
+               "token": "x" * 43, "step": "nothing"}
 
 
 def url(cmd, **values: str) -> str:
@@ -294,7 +295,8 @@ def test_decisions_about_roles_hold():
     assert all(c.right == "memberarea" for c in area.values() if c.access == "admin")
     assert {n for n, c in area.items() if c.access == "public"} == {"my_options", "my_mail_link"}
     assert {c.name for c in REGISTRY.values() if c.access == "member"} == {
-        "my_start", "my_profile", "my_dates", "my_date_attachment", "my_access", "my_password", "my_sign_out_others",
+        "my_start", "my_profile", "my_dates", "my_date_attachment", "my_date_photo",
+        "my_access", "my_password", "my_sign_out_others",
         "my_proof", "my_training", "my_absence", "my_training_plan", "my_training_picture", "my_results", "my_badges"}
     # the Sports Badge (decisions 2026-12-22): board and membership role; coaches through their link
     assert {role for role in roles.ROLES if "badges" in may[role]} == {"board", "members"}
@@ -471,6 +473,8 @@ NOT_AUDITED = {
     "homepage_preview": "renders the Markdown being typed, stores nothing",
     "privacy_preview": "renders the Markdown being typed, stores nothing",
     "homepage_coach_preview": "renders the Markdown a coach is typing, stores nothing",
+    "text_preview": "renders the Markdown being typed, stores nothing",
+    "coach_text_preview": "renders the Markdown a coach is typing, stores nothing",
     "coach_message_preview": "lists the recipients, changes nothing",
     "training_feedback_send": "the participants' anonymous answer: an entry would hold its time of day",
     "qualification_lead_check": "asks whether a proof is missing before saving, changes nothing",

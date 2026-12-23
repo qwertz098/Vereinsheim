@@ -7,7 +7,9 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
+import MarkdownEditor from "../../components/MarkdownEditor.vue";
 import { useAction, useLatest, vReveal } from "../../composables";
+import { pagePreview } from "../../markdown";
 import { modules } from "../../modules";
 import { photoForUpload } from "../../site/resize";
 import DeleteButton from "../../components/DeleteButton.vue";
@@ -156,8 +158,7 @@ async function remove(): Promise<void> {
         </label>
       </div>
       <label class="field"><span>{{ t("training.equipment") }}</span><input v-model="form.equipment" maxlength="200" /></label>
-      <label class="field"><span>{{ t("training.description") }}</span><textarea v-model="form.description" rows="6" maxlength="10000" /></label>
-      <small class="muted">{{ t("training.markdownHint") }}</small>
+      <MarkdownEditor v-model="form.description" :label="t('training.description')" :preview="pagePreview" :rows="6" :max="10000" />
       <label class="field"><span>{{ t("training.tags") }}</span><input v-model="form.tags" maxlength="400" :list="'training-tags'" /></label>
       <datalist id="training-tags"><option v-for="x in tags" :key="x" :value="x" /></datalist>
       <label class="field"><span>{{ t("training.links") }}</span><textarea v-model="form.links" rows="2" /></label>

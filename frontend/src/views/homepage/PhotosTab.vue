@@ -34,7 +34,7 @@ const load = () =>
     ]);
     topics.value = c;
     loose.value = a.items;
-    blocked.value = b.items.filter((p) => p.post_id !== null);
+    blocked.value = b.items.filter((p) => p.post_id !== null || p.event_id !== null);
   });
 
 const setTopic = (field: "photos_topic" | "contact_topic", value: string) =>

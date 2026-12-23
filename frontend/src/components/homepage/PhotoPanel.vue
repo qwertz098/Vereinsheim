@@ -1,20 +1,21 @@
 <script setup lang="ts">
-// Photos of a post (or loose ones): upload, the people on each photo, and whether it is shown. The app says at once
+// Photos of a post, of a date (or loose ones): upload, the people on each photo, and whether it is shown. The app says at once
 // who on a photo has not agreed to photos on the website, and whether published content uses it.
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useAction } from "../../composables";
-import { type Editing, photoMarkdown } from "../../site/editing";
+import { type Editing, photoMarkdown, type PhotoOwner } from "../../site/editing";
 import { photoForUpload } from "../../site/resize";
 import type { GroupChoice, Photo, PhotoChange } from "../../site/types";
 import DeleteButton from "../DeleteButton.vue";
 import ErrorNote from "../ErrorNote.vue";
 import TagField, { type TagEntry } from "./TagField.vue";
 
-const props = defineProps<{ editing: Editing; postId: number | null; photos: Photo[]; coverId?: number | null; chooseLabel?: string }>();
+const props = defineProps<{ editing: Editing; postId?: number | null; eventId?: number | null; photos: Photo[]; coverId?: number | null; chooseLabel?: string }>();
 const emit = defineEmits<{ changed: [photos: Photo[]]; insert: [text: string]; cover: [id: number]; choose: [photo: Photo] }>();
 const { t } = useI18n();
+const owner = computed<PhotoOwner>(() => (props.postId ? { post_id: props.postId } : props.eventId ? { event_id: props.eventId } : null));
 const { error, busy, run } = useAction();
 const list = ref<Photo[]>([...props.photos]);
 const thumbs = reactive<Record<number, string>>({});
@@ -53,7 +54,7 @@ const upload = (files: FileList | null) =>
     for (const [i, file] of chosen.entries()) {
       progress.value = t("homepage.photos.uploading", [i + 1, chosen.length]);
       const large = await photoForUpload(file);
-      const photo = await props.editing.uploadPhoto(props.postId, large, {
+      const photo = await props.editing.uploadPhoto(owner.value, large, {
         caption: "",
         no_people: preset.nobody,
         member_ids: preset.tags.map((x) => x.member_id).filter((x): x is number => x !== null),
@@ -61,6 +62,8 @@ const upload = (files: FileList | null) =>
       });
       list.value = [photo, ...list.value];
       thumbs[photo.id] = await props.editing.picture(photo, "thumb");
+      // a date shows its photos only in its text, so they go there at once
+      if (props.eventId) emit("insert", photoMarkdown(photo.caption, photo.id));
     }
     progress.value = "";
     emit("changed", list.value);
@@ -120,6 +123,7 @@ const presetTagged = computed(() => preset.tags.map((x) => x.member_id).filter((
       </button>
       <div class="info stack">
         <p v-if="photo.public" class="small ok">{{ t("homepage.photos.public") }}</p>
+        <p v-else-if="photo.members" class="small ok">{{ t("homepage.photos.members") }}</p>
         <p v-else-if="photo.untagged" class="small warn">{{ t("homepage.photos.untagged") }}</p>
         <p v-else-if="!photo.allowed" class="small warn">
           {{ t("homepage.photos.blocked") }}
@@ -146,7 +150,7 @@ const presetTagged = computed(() => preset.tags.map((x) => x.member_id).filter((
         <div class="actions">
           <button type="button" @click="emit('insert', photoMarkdown(photo.caption, photo.id))">{{ t("homepage.photos.insert") }}</button>
           <button v-if="postId" type="button" :disabled="coverId === photo.id" @click="emit('cover', photo.id)">{{ coverId === photo.id ? t("homepage.photos.isCover") : t("homepage.photos.makeCover") }}</button>
-          <button v-if="postId && list.length > 1 && photo.tags.length" type="button" @click="tagAll(photo)">{{ t("homepage.photos.tagAll") }}</button>
+          <button v-if="owner && list.length > 1 && photo.tags.length" type="button" @click="tagAll(photo)">{{ t("homepage.photos.tagAll") }}</button>
           <button v-if="chooseLabel" type="button" @click="emit('choose', photo)">{{ chooseLabel }}</button>
           <DeleteButton :label="t('common.delete')" :question="t('homepage.photos.confirmDelete')" :busy="busy" @confirm="remove(photo)" />
         </div>

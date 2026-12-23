@@ -6,13 +6,13 @@ from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from .. import modules
 from ..commands import CommandError, Context, FileResult, NotFound, command
 from ..dates import today
-from ..models import Department, SportGroup, StoredFile
+from ..models import Department, SportGroup
 from ..schemas import ById, Empty, In, Ok, Out
 from . import consent, content, paths, people, topics
 from .content import (
@@ -32,7 +32,7 @@ from .content import (
     stamp,
 )
 from .markdown import photo_ids, render
-from .models import HpEvent, HpPage, HpPhoto, HpPost, HpRedirect
+from .models import HpEvent, HpEventPhoto, HpPage, HpPhoto, HpPost, HpRedirect
 
 MODULE = "homepage"
 TAG = "homepage"
@@ -53,7 +53,7 @@ class Overview(Out):
     posts: int
     review_posts: list[PostOut]  # coaches' contributions waiting for the editors
     review_events: list[EventOut]
-    photos_blocked: int  # photos in published posts that cannot be shown (consent or tags missing)
+    photos_blocked: int  # photos of published posts and dates that cannot be shown (consent or tags missing)
     photos_topic_ok: bool  # the consent topic for photos on the website is chosen and asked
     contact_topic_ok: bool
     has_calendar_page: bool
@@ -66,8 +66,10 @@ def homepage_overview(ctx: Context, _: Empty) -> Overview:
     s = _require(ctx)
     posts = list(s.scalars(select(HpPost).where(HpPost.status == "review").order_by(HpPost.updated_at)))
     events = list(s.scalars(select(HpEvent).where(HpEvent.status == "review").order_by(HpEvent.updated_at)))
-    shown = list(s.scalars(select(HpPhoto).join(HpPost, HpPhoto.post_id == HpPost.id)
-                           .where(HpPost.status == "published")))
+    shown = list(s.scalars(select(HpPhoto).where(or_(
+        HpPhoto.post_id.in_(select(HpPost.id).where(HpPost.status == "published")),
+        HpPhoto.id.in_(select(HpEventPhoto.photo_id).join(HpEvent, HpEvent.id == HpEventPhoto.event_id)
+                       .where(HpEvent.status == "published"))))))
     kinds = set(s.scalars(select(HpPage.kind)))
     return Overview(
         pages=s.scalar(select(func.count()).select_from(HpPage)) or 0,
@@ -399,15 +401,39 @@ def homepage_event_list(ctx: Context, p: EventQuery) -> EventList:
     return EventList(items=content.event_outs(s, rows))
 
 
+class EventDetail(EventOut):
+    photos: list[PhotoOut]
+
+
+def event_detail(s: Session, event: HpEvent, member_id: int | None = None, admin: bool = True) -> EventDetail:
+    base = content.event_outs(s, [event], member_id)[0]
+    return EventDetail(**base.model_dump(), photos=content.photo_outs(
+        s, content.event_photos(s, event.id), content.admin_photo_url if admin else None))
+
+
+def _event(s: Session, event_id: int) -> HpEvent:
+    event = s.get(HpEvent, event_id)
+    if event is None:
+        raise NotFound()
+    return event
+
+
+@command("homepage_event_get", "One date with its attachments and photos and, per photo, whether it may be shown (and "
+         "why not).", input=ById, output=EventDetail, method="GET", path="/homepage/events/{id}", tag=TAG)
+def homepage_event_get(ctx: Context, p: ById) -> EventDetail:
+    s = _require(ctx)
+    return event_detail(s, _event(s, p.id))
+
+
 class EventIn(EventFields):
     id: int | None = None  # left out: a new date
     updated_at: str | None = None  # the version edited
     publish: bool = False  # publish at once (else it stays as it is; new ones are drafts)
 
 
-@command("homepage_event_save", "Add or change a date in the calendar.", input=EventIn, output=EventOut,
+@command("homepage_event_save", "Add or change a date in the calendar.", input=EventIn, output=EventDetail,
          method="POST", path="/homepage/events", tag=TAG)
-def homepage_event_save(ctx: Context, p: EventIn) -> EventOut:
+def homepage_event_save(ctx: Context, p: EventIn) -> EventDetail:
     s = _require(ctx)
     event = s.get(HpEvent, p.id) if p.id else HpEvent(author=ctx.actor, slug="", code="")
     if event is None:
@@ -418,28 +444,51 @@ def homepage_event_save(ctx: Context, p: EventIn) -> EventOut:
     if p.publish:
         content.set_status(s, event, "published")
     s.flush()
-    return content.event_outs(s, [event])[0]
+    return event_detail(s, event)
 
 
-@command("homepage_event_delete", "Delete a date with its attachment (posts about it stay).", input=ById, output=Ok,
-         method="DELETE", path="/homepage/events/{id}", tag=TAG)
+@command("homepage_event_delete", "Delete a date with its attachments and photos (posts about it stay).", input=ById,
+         output=Ok, method="DELETE", path="/homepage/events/{id}", tag=TAG)
 def homepage_event_delete(ctx: Context, p: ById) -> Ok:
     s = _require(ctx)
-    event = s.get(HpEvent, p.id)
-    if event is None:
-        raise NotFound()
-    content.delete_event(s, event)
+    content.delete_event(s, _event(s, p.id))
     return Ok()
 
 
-@command("homepage_event_attachment", "The attachment of a date (administration: also unpublished ones).",
-         input=ById, output=None, method="GET", path="/homepage/events/{id}/attachment", tag=TAG)
-def homepage_event_attachment(ctx: Context, p: ById) -> FileResult:
+class AttachmentAdd(content.AttachmentFields):
+    id: int  # the date
+
+
+@command("homepage_event_attachment_add", "Attach a file to a date (PDF as it is, a picture made anew without "
+         "metadata; at most 5 MB, ten per date).", input=AttachmentAdd, output=EventDetail, method="POST",
+         path="/homepage/events/{id}/attachments", tag=TAG)
+def homepage_event_attachment_add(ctx: Context, p: AttachmentAdd) -> EventDetail:
     s = _require(ctx)
-    event = s.get(HpEvent, p.id)
-    f = s.get(StoredFile, event.attachment_file_id) if event and event.attachment_file_id else None
-    if f is None:
-        raise NotFound()
+    event = _event(s, p.id)
+    content.add_attachment(s, event, p)
+    return event_detail(s, event)
+
+
+class AttachmentRef(In):
+    id: int  # the date
+    attachment_id: int
+
+
+@command("homepage_event_attachment_delete", "Remove an attachment of a date (and its file).", input=AttachmentRef,
+         output=EventDetail, method="DELETE", path="/homepage/events/{id}/attachments/{attachment_id}", tag=TAG)
+def homepage_event_attachment_delete(ctx: Context, p: AttachmentRef) -> EventDetail:
+    s = _require(ctx)
+    event = _event(s, p.id)
+    content.delete_attachment(s, event, p.attachment_id)
+    return event_detail(s, event)
+
+
+@command("homepage_event_attachment", "An attachment of a date (administration: also unpublished ones).",
+         input=AttachmentRef, output=None, method="GET", path="/homepage/events/{id}/attachments/{attachment_id}",
+         tag=TAG)
+def homepage_event_attachment(ctx: Context, p: AttachmentRef) -> FileResult:
+    s = _require(ctx)
+    f = content.event_file(s, s.get(HpEvent, p.id), p.attachment_id)
     return FileResult(b"", f.media_type, f.sha256[:16], filename=f.name, load=content.file_loader(f))
 
 
@@ -530,8 +579,8 @@ def homepage_post_delete(ctx: Context, p: ById) -> Ok:
 
 class PhotoQuery(In):
     post_id: int | None = None  # the photos of one post
-    loose: bool = False  # only photos without a post (start pictures, page pictures)
-    blocked: bool = False  # only photos in posts that the people on them do not allow
+    loose: bool = False  # only photos without a post or date (start pictures, page pictures)
+    blocked: bool = False  # only photos in posts and dates that the people on them do not allow
     limit: int = Field(default=100, ge=1, le=500)
     offset: int = Field(default=0, ge=0)
 
@@ -547,12 +596,13 @@ class PhotoList(Out):
 def homepage_photo_list(ctx: Context, p: PhotoQuery) -> PhotoList:
     s = _require(ctx)
     query = select(HpPhoto)
+    of_dates = select(HpEventPhoto.photo_id)
     if p.post_id is not None:
         query = query.where(HpPhoto.post_id == p.post_id)
     elif p.loose:
-        query = query.where(HpPhoto.post_id.is_(None))
+        query = query.where(HpPhoto.post_id.is_(None), HpPhoto.id.not_in(of_dates))
     elif p.blocked:
-        query = query.where(HpPhoto.post_id.is_not(None))
+        query = query.where(or_(HpPhoto.post_id.is_not(None), HpPhoto.id.in_(of_dates)))
     query = query.order_by(HpPhoto.id.desc())
     if p.blocked:  # needs the consent check of every candidate; one batch
         candidates = list(s.scalars(query))
@@ -570,8 +620,10 @@ def homepage_photo_list(ctx: Context, p: PhotoQuery) -> PhotoList:
          input=PhotoUpload, output=PhotoOut, method="POST", path="/homepage/photos", tag=TAG)
 def homepage_photo_upload(ctx: Context, p: PhotoUpload) -> PhotoOut:
     s = _require(ctx)
-    if p.post_id is not None and s.get(HpPost, p.post_id) is None:
+    if (p.post_id is not None and s.get(HpPost, p.post_id) is None) or (p.post_id and p.event_id):
         raise NotFound()
+    if p.event_id is not None:
+        _event(s, p.event_id)
     photo = content.add_photo(s, p, ctx.actor, None)
     return content.photo_outs(s, [photo], content.admin_photo_url)[0]
 
@@ -605,11 +657,12 @@ def homepage_photo_update(ctx: Context, p: PhotoUpdate) -> PhotoOut:
             raise NotFound()
         content.touch_post(s, photo.post_id)
         photo.post_id = p.post_id
+        s.execute(delete(HpEventPhoto).where(HpEventPhoto.photo_id == photo.id))
     if p.member_ids is not None:
         content.set_tags(s, photo, p.member_ids, p.group_ids)
     if p.drop_unknown:
         content.drop_unknown_tags(s, photo)
-    content.touch_post(s, photo.post_id)
+    content.touch_owner(s, photo)
     s.flush()
     return content.photo_outs(s, [photo], content.admin_photo_url)[0]
 

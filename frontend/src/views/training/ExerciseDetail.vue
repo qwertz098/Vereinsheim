@@ -28,7 +28,7 @@ const ages = (e: Exercise) =>
     </p>
     <p v-if="exercise.equipment"><strong>{{ t("training.equipment") }}:</strong> {{ exercise.equipment }}</p>
     <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
-    <div v-if="exercise.description_html" class="text" v-html="exercise.description_html" />
+    <div v-if="exercise.description_html" class="prose" v-html="exercise.description_html" />
     <p v-if="exercise.tags.length" class="muted">{{ exercise.tags.join(", ") }}</p>
     <ul v-if="exercise.links.length" class="links">
       <li v-for="l in exercise.links" :key="l"><a :href="l" target="_blank" rel="noopener noreferrer">{{ l }}</a></li>
@@ -48,7 +48,6 @@ h3 {
   min-width: 0;
 }
 h3,
-.text,
 .links a,
 p {
   overflow-wrap: anywhere;

@@ -182,10 +182,13 @@ def _address_header(name: str, addr: str) -> Address:
 
 def email(sender: str, sender_name: str, to: str, to_name: str, subject: str, body: str,
           reply_to: str = "", headers: dict[str, str] | None = None,
-          attachments: list[tuple[str, str, bytes]] | None = None) -> EmailMessage:
-    """A plain-text e-mail (UTF-8, quoted-printable). Names and subject are made single lines first; an address that
-    cannot be used raises SendError("bad_address"). `attachments`: (file name, media type, bytes); pictures are
-    marked inline, so mail programs show them below the text (the QR code of a payment request)."""
+          attachments: list[tuple[str, str, bytes]] | None = None, html: str = "",
+          pictures: list[tuple[str, str, bytes]] | None = None) -> EmailMessage:
+    """An e-mail (UTF-8, quoted-printable): plain text, with `html` also as HTML whose `pictures` (Content-ID, media
+    type, bytes) travel inside the e-mail, so nothing is loaded from elsewhere. Names and subject are made single lines
+    first; an address that cannot be used raises SendError("bad_address"). `attachments`: (file name, media type,
+    bytes); pictures among them are marked inline, so mail programs show them below the text (the QR code of a payment
+    request)."""
     msg = EmailMessage()
     sender_addr, to_addr = address(sender), address(to)
     msg["From"] = _address_header(sender_name, sender_addr)
@@ -198,6 +201,14 @@ def email(sender: str, sender_name: str, to: str, to_name: str, subject: str, bo
     for name, value in (headers or {}).items():
         msg[name] = clean_line(value)
     msg.set_content(body, cte="quoted-printable")
+    if html:
+        msg.add_alternative(html, subtype="html", cte="quoted-printable")
+        shown = msg.get_body(("html",))
+        assert shown is not None  # noqa: S101 - added just now
+        for cid, media_type, data in pictures or []:
+            maintype, _, subtype = media_type.partition("/")
+            shown.add_related(data, maintype=maintype, subtype=subtype, cid=f"<{cid}>", disposition="inline",
+                              filename=f"{cid.partition('@')[0]}.{subtype.replace('jpeg', 'jpg')}")
     for filename, media_type, data in attachments or []:
         maintype, _, subtype = media_type.partition("/")
         msg.add_attachment(data, maintype=maintype, subtype=subtype, filename=clean_line(filename),

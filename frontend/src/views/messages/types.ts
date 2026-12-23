@@ -77,8 +77,19 @@ export interface Message {
   release: Release | null;
 }
 
+export interface MessageFile {
+  id: number;
+  number: number;
+  name: string;
+  media_type: string;
+  size: number;
+  in_text: boolean; // a picture the text shows; the others are attached
+}
+
 export interface MessageDetail extends Message {
   body: string;
+  body_html: string; // as it looks in an e-mail, "" with own_texts
+  files: MessageFile[];
   editable: boolean; // it waits, and its text can still be changed
   own_texts: boolean; // everyone gets their own text (payment requests, reminders)
   whatsapp_text: string;

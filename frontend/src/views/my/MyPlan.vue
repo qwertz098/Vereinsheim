@@ -30,7 +30,7 @@ onMounted(() => run(async () => (data.value = await api.get<MyPlan>(base))));
             <summary>{{ p.title }} <span class="muted">({{ t("training.minutesShort", [p.minutes]) }})</span></summary>
             <img v-if="p.picture_version" :src="`/api/v1${base}/pictures/${p.exercise_id}?v=${p.picture_version}`" :alt="p.title" loading="lazy" />
             <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
-            <div v-if="p.description_html" v-html="p.description_html" />
+            <div v-if="p.description_html" class="prose" v-html="p.description_html" />
             <p v-if="p.equipment"><strong>{{ t("training.equipment") }}:</strong> {{ p.equipment }}</p>
             <p v-for="l in p.links" :key="l"><a :href="l" target="_blank" rel="noopener noreferrer">{{ l }}</a></p>
           </details>

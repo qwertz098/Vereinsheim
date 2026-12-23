@@ -3,8 +3,8 @@
 // the browser cannot read (HEIC in some browsers) is sent as it is; the server then says what to do.
 const SIDE = 2600;
 
-async function draw(source: ImageBitmap): Promise<string> {
-  const scale = Math.min(1, SIDE / Math.max(source.width, source.height));
+async function draw(source: ImageBitmap, side: number): Promise<string> {
+  const scale = Math.min(1, side / Math.max(source.width, source.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(source.width * scale));
   canvas.height = Math.max(1, Math.round(source.height * scale));
@@ -16,8 +16,8 @@ async function draw(source: ImageBitmap): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.9);
 }
 
-/** The picture to upload, as a data URL. */
-export async function photoForUpload(file: File): Promise<string> {
+/** The picture to upload, as a data URL; `side`: the longer side in pixels at most. */
+export async function photoForUpload(file: File, side = SIDE): Promise<string> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -25,7 +25,7 @@ export async function photoForUpload(file: File): Promise<string> {
     return readDataUrl(file);
   }
   try {
-    return await draw(bitmap);
+    return await draw(bitmap, side);
   } finally {
     bitmap.close();
   }

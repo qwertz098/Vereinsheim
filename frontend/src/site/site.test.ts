@@ -18,11 +18,10 @@ describe("website helpers", () => {
     expect(iso(2027, 3, 4)).toBe("2027-03-04");
   });
 
-  it("sends no end time without a start time, and the attachment only when changed", () => {
+  it("sends no end time without a start time, and no files with the text", () => {
     const d = { ...eventDraft(null, "2027-01-01"), title: "x", end_time: "20:00" };
     expect(eventPayload(d)).toMatchObject({ start_time: null, end_time: null, end_date: null });
-    expect("attachment" in eventPayload(d)).toBe(false);
-    expect(eventPayload({ ...d, attachment: "" })).toMatchObject({ attachment: "" });
+    expect("files" in eventPayload({ ...d, files: [{ name: "a.pdf", file: "data:" }] })).toBe(false);
   });
 
   it("accepts only bundled fonts", () => {

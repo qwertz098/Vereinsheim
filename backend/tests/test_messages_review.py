@@ -228,7 +228,7 @@ def test_shared_address_named_once_with_member_footer(admin):
     assert worker.wait(10)
     to_eva = [m for m in FakeSmtp.sent if m["To"].addresses[0].addr_spec == "eva@example.org"]
     assert len(to_eva) == 1
-    text = to_eva[0].get_content()
+    text = to_eva[0].get_body(("plain",)).get_content()
     # Eva (contact of Lisa, met first) and Max (a member) share it: the member footer, naming the others
     assert "as a member of" in text and "Also for: Lisa Muster, Max Muster" in text
     row = next(x for x in detail(admin, sent["id"])["recipients"] if x["address"] == "eva@example.org")
@@ -262,7 +262,7 @@ def test_info_opt_out_and_unsubscribe_link(admin, monkeypatch):
     setup_mail(admin)
     sent = admin.post("/api/v1/messages", json=compose("members", [c["other"]["id"]], route="email")).json()
     assert worker.wait(10)
-    text = FakeSmtp.sent[-1].get_content()
+    text = FakeSmtp.sent[-1].get_body(("plain",)).get_content()
     token = re.search(r"https://tsv\.example\.org/unsubscribe#([\w-]+)", text).group(1)
     page = admin.post("/api/v1/public/unsubscribe/page", json={"token": token}).json()
     assert page == {"first_name": "Ida"}
@@ -277,7 +277,7 @@ def test_info_opt_out_and_unsubscribe_link(admin, monkeypatch):
     # an obligatory message has no unsubscribe link
     admin.post("/api/v1/messages", json=compose("members", [c["other"]["id"]], route="email", msg_kind="duty"))
     assert worker.wait(10)
-    assert "/unsubscribe#" not in FakeSmtp.sent[-1].get_content()
+    assert "/unsubscribe#" not in FakeSmtp.sent[-1].get_body(("plain",)).get_content()
     # the member form can switch it back
     admin.patch(f"/api/v1/members/{c['other']['id']}", json={"info_opt_out": False})
     assert admin.get(f"/api/v1/members/{c['other']['id']}").json()["info_opt_out"] is False

@@ -423,10 +423,10 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
           {{ t("privacy.length", { n: edited[lang].trim().length.toLocaleString(locale), max: MAX_TEXT.toLocaleString(locale) }) }}
         </p>
         <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
-        <div v-if="previewHtml !== null" class="prose" role="region" :aria-label="t('privacy.preview')" v-html="previewHtml" />
+        <div v-if="previewHtml !== null" class="prose framed" role="region" :aria-label="t('privacy.preview')" v-html="previewHtml" />
       </template>
       <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
-      <div v-else class="prose" v-html="draft.html[lang]" />
+      <div v-else class="prose framed" v-html="draft.html[lang]" />
       <div class="actions wrap">
         <button v-if="!editing" type="button" @click="startEdit()">{{ t("privacy.edit") }}</button>
         <template v-else>
@@ -489,7 +489,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
       <div v-if="shown" class="stack">
         <h3>{{ t("privacy.versionN", { n: shown.item.version }) }}</h3>
         <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
-        <div class="prose" v-html="shown.html[lang]" />
+        <div class="prose framed" v-html="shown.html[lang]" />
       </div>
       <template v-if="versions.items.length > 1">
         <h3>{{ t("privacy.compare") }}</h3>
@@ -559,7 +559,7 @@ const MULTILINE = new Set<keyof Answers>(["controller_address", "representatives
   flex: 1 1 240px;
   width: auto;
 }
-.prose {
+.framed {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 8px 16px;

@@ -514,7 +514,35 @@ CREATE UNIQUE INDEX ux_release_hold_run ON release_hold(run_id) WHERE state IN (
 CREATE UNIQUE INDEX ux_release_hold_message ON release_hold(message_id) WHERE state IN ('waiting', 'counting');
 """
 
-MIGRATIONS: list[str] = [V1, V2, vpn_schema.SQL, V4, V5]
+# attachments of dates (several each) and photos of a date's text (homepage), attachments of messages. The one
+# attachment a date had before moves over; its column hp_event.attachment_file_id stays empty from here on.
+V6 = """
+CREATE TABLE hp_event_file (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id INTEGER NOT NULL REFERENCES hp_event(id) ON DELETE CASCADE,
+    file_id INTEGER NOT NULL UNIQUE REFERENCES stored_file(id) ON DELETE RESTRICT
+);
+CREATE INDEX ix_hp_event_file_event ON hp_event_file(event_id);
+INSERT INTO hp_event_file (event_id, file_id)
+    SELECT id, attachment_file_id FROM hp_event WHERE attachment_file_id IS NOT NULL ORDER BY id;
+UPDATE hp_event SET attachment_file_id = NULL;
+
+CREATE TABLE hp_event_photo (
+    photo_id INTEGER PRIMARY KEY REFERENCES hp_photo(id) ON DELETE CASCADE,
+    event_id INTEGER NOT NULL REFERENCES hp_event(id) ON DELETE CASCADE
+);
+CREATE INDEX ix_hp_event_photo_event ON hp_event_photo(event_id);
+
+CREATE TABLE message_file (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL REFERENCES message(id) ON DELETE CASCADE,
+    file_id INTEGER NOT NULL UNIQUE REFERENCES stored_file(id) ON DELETE RESTRICT,
+    number INTEGER NOT NULL,
+    UNIQUE (message_id, number)
+);
+"""
+
+MIGRATIONS: list[str] = [V1, V2, vpn_schema.SQL, V4, V5, V6]
 
 
 def current_version(engine: Engine) -> int:
