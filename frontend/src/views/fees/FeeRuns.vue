@@ -11,10 +11,12 @@ import { ApiError, api, download, fetchFile, saveFile } from "../../api";
 import ConfirmBox from "../../components/ConfirmBox.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
+import ReleaseBox from "../../components/ReleaseBox.vue";
 import { useAction } from "../../composables";
 import { formatDay, todayIso, nextWeekday } from "../../dates";
 import { money } from "../../money";
 import { isPutOff, loadFeeNotices, putOff } from "../../notices";
+import { duration, heldText, isHeld, type Release, type Way } from "../../releases";
 import { can } from "../../session";
 import type { AmendmentKind } from "../../types";
 
@@ -79,6 +81,14 @@ interface Run {
   downloaded_at: string | null;
   cancelled_at: string | null;
   cancel_reason: string;
+  release: Release | null; // a draft that waits before it is made final, or whose release failed
+}
+interface RunDetail extends Run {
+  items: Item[];
+  release_way: Way; // what making it final leads to
+  release_minutes: number;
+  // cancelled runs of the period whose file was downloaded: if the bank has it, everybody pays twice
+  cancelled_files: { run_id: number; collection_date: string | null; downloaded_at: string }[];
 }
 
 const { t, locale } = useI18n();
@@ -92,7 +102,7 @@ interface Admission {
   to_pay_cents: number;
 }
 const openAdmissions = ref<Admission[]>([]);
-const open = ref<(Run & { items: Item[] }) | null>(null);
+const open = ref<RunDetail | null>(null);
 const period = ref({ period_months: 6, year_start_month: 1, payment_days: 14, sepa: true, family_cap: false });
 interface Overview {
   items: { item_id: number; payer_name: string; amount_cents: number; method: string; emails: string[]; whatsapp: string[]; sent: number; by_hand: number; settled: boolean }[];
@@ -161,7 +171,7 @@ const carried = computed(() => open.value?.changed_debits ?? 0);
 const laterTick = ref(0);
 const autoDrafts = computed(() => {
   void laterTick.value;
-  return runs.value.filter((r) => r.status === "draft" && r.auto && r.period_end < todayIso() && r.id !== open.value?.id && !isPutOff(r.id));
+  return runs.value.filter((r) => r.status === "draft" && r.auto && r.period_end < todayIso() && r.id !== open.value?.id && !isHeld(r.release) && !isPutOff(r.id));
 });
 function later(r: Run): void {
   putOff(r.id);
@@ -175,9 +185,9 @@ const noDebit = computed(() => !!open.value && open.value.status === "draft" && 
 // who is asked with a payment request after finalizing: everyone not collected by direct debit
 const requested = (r: Run) => r.cash + r.transfer + r.problems;
 // cancelling asks for the reason; when debits already count as collected, it asks once more in the page
-const cancelling = ref<{ reason: string; collected: number } | null>(null);
+const cancelling = ref<{ reason: string; collected: number; downloaded: string; notAtBank: boolean } | null>(null);
 const nextStep = (r: Run) =>
-  r.status === "draft" ? t("fees.runs.next.check") : r.status === "final" && r.has_file && !r.downloaded_at ? t("fees.runs.next.download") : "";
+  isHeld(r.release) ? heldText(r.release) : r.status === "draft" ? t("fees.runs.next.check") : r.status === "final" && r.has_file && !r.downloaded_at ? t("fees.runs.next.download") : "";
 // "of which direct debit … · transfer … · cash …": only the ways that occur
 const listParts = (r: Run) =>
   t("fees.runs.listOf", [
@@ -257,8 +267,38 @@ const recalculate = () =>
     await load();
   });
 
+// A run that waits for a release or its grace period (releases.ts) is a draft nobody changes
+const held = computed(() => isHeld(open.value?.release));
+const waits = computed(() => (open.value && open.value.release_way !== "none" ? open.value.release_way : null));
+const waitText = computed(() => (waits.value ? t(`releases.run.before.${waits.value}`, [duration(open.value?.release_minutes ?? 0)]) : ""));
+const waitDays = computed(() => (waits.value === "delay" || waits.value === "both" ? Math.ceil((open.value?.release_minutes ?? 0) / 1440) : 0));
+watch(waitDays, (days) => {
+  const first = nextWeekday(addDays(todayIso(), days + 5));
+  if (collection.value < first) collection.value = first; // the bank gets the file only after the grace period
+});
+const releaseQuestion = (r: Release) =>
+  t(r.way === "both" ? "releases.run.askBoth" : "releases.run.ask", [formatDay(r.collection_date, locale.value), money(open.value?.collectable_cents ?? 0, locale.value)]);
+const approve = () =>
+  run(async () => {
+    const r = open.value;
+    if (r) open.value = await api.post(`/fees/runs/${r.id}/approve`, { release_id: r.release?.id });
+    await load();
+  });
+const withdraw = () =>
+  run(async () => {
+    if (open.value) open.value = await api.post(`/fees/runs/${open.value.id}/withdraw`);
+    await load();
+  });
+const refresh = () =>
+  run(async () => {
+    if (open.value) open.value = await api.get(`/fees/runs/${open.value.id}`);
+    await load();
+  });
+
 const finalizeQuestion = (r: Run) =>
-  noDebit.value
+  waits.value
+    ? `${t("releases.run.collects", [formatDay(collection.value, locale.value), money(r.collectable_cents, locale.value)])} ${waitText.value}`
+    : noDebit.value
     ? t("fees.runs.confirmFinalizeRequests", [money(r.total_cents, locale.value), formatDay(dueOn.value, locale.value)])
     : t("fees.runs.confirmFinalize", [formatDay(collection.value, locale.value), money(r.collectable_cents, locale.value)]);
 async function finalize(): Promise<void> {
@@ -292,10 +332,16 @@ const cancel = () =>
     const reason = cancelling.value?.reason.trim();
     if (!r || !reason) return;
     try {
-      open.value = await api.post(`/fees/runs/${r.id}/cancel`, { reason, confirm: !!cancelling.value?.collected });
+      open.value = await api.post(`/fees/runs/${r.id}/cancel`, {
+        reason, confirm: !!cancelling.value?.collected, not_at_bank: !!cancelling.value?.notAtBank,
+      });
     } catch (err) {
       if (err instanceof ApiError && err.code === "run_cancel_collected" && cancelling.value) {
         cancelling.value.collected = Number(err.args[0] ?? 1);
+        return;
+      }
+      if (err instanceof ApiError && err.code === "run_cancel_downloaded" && cancelling.value) {
+        cancelling.value.downloaded = err.args[0] ?? "";
         return;
       }
       throw err;
@@ -403,7 +449,8 @@ onMounted(async () => {
         <span v-if="open.kind === 'supplement'" class="state">{{ t("fees.runs.kinds.supplement") }}</span>
         <span v-if="open.kind === 'extra'" class="state">{{ t("fees.runs.kinds.extra") }}</span>
         <span v-if="open.auto" class="state">{{ t("fees.runs.auto") }}</span>
-        <span class="state" :class="open.status">{{ t(`fees.runs.status.${open.status}`) }}</span>
+        <span v-if="held && open.release" class="state waiting">{{ heldText(open.release) }}</span>
+        <span v-else class="state" :class="open.status">{{ t(`fees.runs.status.${open.status}`) }}</span>
         <button type="button" @click="open = null">{{ t("common.close") }}</button>
       </div>
       <p v-if="open.status === 'draft'" class="parts">
@@ -420,12 +467,28 @@ onMounted(async () => {
         <span v-if="open.cash">{{ t("fees.runs.partCash", { amount: money(open.cash_cents, locale), n: open.cash }, open.cash) }}</span>
         <strong v-if="open.problems" class="warn">{{ t("fees.runs.problemsOutside", [open.problems]) }}</strong>
       </p>
-      <p v-if="open.auto && open.status === 'draft'" class="muted">{{ t("fees.runs.autoHint") }}</p>
-      <div v-if="capStale" class="note warn family-cap" data-test="family-cap-stale">
+      <ReleaseBox
+        v-if="held && open.release"
+        :release="open.release"
+        what="run"
+        :may="can('fees')"
+        :question="releaseQuestion(open.release)"
+        :busy="busy"
+        @approve="approve"
+        @withdraw="withdraw"
+        @refresh="refresh"
+      />
+      <p v-if="held && open.release?.collection_date">{{ t("releases.run.collects", [formatDay(open.release.collection_date, locale), money(open.collectable_cents, locale)]) }}</p>
+      <p v-if="open.release?.state === 'failed'" class="note error" role="alert" data-test="release-failed">{{ t("releases.run.failed", [open.release.error]) }}</p>
+      <p v-for="x in open.cancelled_files" :key="x.run_id" class="note warn" data-test="cancelled-file">
+        {{ t("fees.runs.cancelledFile", [formatDay(x.downloaded_at.slice(0, 10), locale), formatDay(x.collection_date, locale)]) }}
+      </p>
+      <p v-if="open.auto && open.status === 'draft' && !held" class="muted">{{ t("fees.runs.autoHint") }}</p>
+      <div v-if="capStale && !held" class="note warn family-cap" data-test="family-cap-stale">
         <span>{{ t(period.family_cap ? "fees.runs.familyCapStale" : "fees.runs.familyCapStaleOff") }}</span>
         <span class="actions"><button type="button" :disabled="busy" @click="recalculate">{{ t("fees.runs.recalculate") }}</button></span>
       </div>
-      <div v-else-if="open.status === 'draft' && open.family_over && can('fees')" class="note warn family-cap" data-test="family-cap">
+      <div v-else-if="open.status === 'draft' && open.family_over && can('fees') && !held" class="note warn family-cap" data-test="family-cap">
         <span>{{ t("fees.runs.familyOverNotice", { n: open.family_over }, open.family_over) }}</span>
         <span v-if="!cappingAsked" class="actions">
           <button type="button" :disabled="busy" @click="cappingAsked = true">{{ t("fees.runs.familyCapButton") }}</button>
@@ -484,21 +547,22 @@ onMounted(async () => {
           </tr>
         </tbody>
       </table>
-      <div v-if="open.status === 'draft'" class="actions finish">
+      <div v-if="open.status === 'draft' && !held" class="actions finish">
         <button type="button" :disabled="busy" @click="recalculate">{{ t("fees.runs.recalculate") }}</button>
         <label v-if="!noDebit" class="field">
           <span>{{ t("fees.runs.collectionDate") }}</span>
-          <input v-model="collection" type="date" :min="addDays(todayIso(), 1)" required />
+          <input v-model="collection" type="date" :min="addDays(todayIso(), waitDays + 1)" required />
         </label>
         <label v-if="requested(open) > 0" class="field">
           <span>{{ t("fees.runs.dueOn") }}</span>
           <input v-model="dueOn" type="date" :min="todayIso()" required />
         </label>
-        <DeleteButton :key="open.id" :label="t(noDebit ? 'fees.runs.finalizeRequests' : 'fees.runs.finalize')" :question="finalizeQuestion(open)" tone="primary" :busy="busy" @confirm="finalize" />
+        <DeleteButton :key="open.id" :label="t(waits ? `releases.run.submit.${waits}` : noDebit ? 'fees.runs.finalizeRequests' : 'fees.runs.finalize')" :question="finalizeQuestion(open)" tone="primary" :busy="busy" @confirm="finalize" />
       </div>
-      <p v-if="open.status === 'draft'" class="muted small">{{ t(noDebit ? "fees.runs.finalizeRequestsHint" : "fees.runs.collectionHint") }}</p>
-      <div v-else class="actions">
-        <a v-if="open.has_file" class="button" :class="{ primary: open.status === 'final' }" :href="`/api/v1/fees/runs/${open.id}/file`" @click="downloaded">{{ t("fees.runs.download") }}</a>
+      <p v-if="waits && !held" class="muted small" data-test="waits">{{ waitText }}</p>
+      <p v-if="open.status === 'draft' && !held" class="muted small">{{ t(noDebit ? "fees.runs.finalizeRequestsHint" : "fees.runs.collectionHint") }}</p>
+      <div v-else-if="open.status !== 'draft'" class="actions">
+        <a v-if="open.has_file && open.status === 'final'" class="button primary" :href="`/api/v1/fees/runs/${open.id}/file`" @click="downloaded">{{ t("fees.runs.download") }}</a>
         <span v-if="open.downloaded_at" class="muted">{{ t("fees.runs.downloadedAt", [formatDay(open.downloaded_at.slice(0, 10), locale)]) }}</span>
       </div>
       <p v-if="open.status === 'final' && open.has_file" class="muted">{{ t("fees.runs.uploadHint") }}</p>
@@ -584,8 +648,8 @@ onMounted(async () => {
         <p v-if="sentNote" class="note ok">{{ sentNote.text }} <RouterLink :to="{ name: 'message', params: { id: sentNote.id } }">{{ t("fees.runs.requests.follow") }}</RouterLink></p>
       </section>
       <div class="actions">
-        <DeleteButton :key="open.id" v-if="open.status === 'draft'" :label="t('fees.runs.delete')" :question="t('fees.runs.confirmDelete')" :busy="busy" @confirm="remove" />
-        <button v-if="open.status === 'final' && !cancelling" type="button" class="danger" :disabled="busy" @click="cancelling = { reason: '', collected: 0 }">{{ t("fees.runs.cancel") }}</button>
+        <DeleteButton :key="open.id" v-if="open.status === 'draft' && !held" :label="t('fees.runs.delete')" :question="t('fees.runs.confirmDelete')" :busy="busy" @confirm="remove" />
+        <button v-if="open.status === 'final' && !cancelling" type="button" class="danger" :disabled="busy" @click="cancelling = { reason: '', collected: 0, downloaded: '', notAtBank: false }">{{ t("fees.runs.cancel") }}</button>
       </div>
       <form v-if="open.status === 'final' && cancelling" class="inline-box stack" @submit.prevent="cancel">
         <label class="field">
@@ -593,6 +657,10 @@ onMounted(async () => {
           <input v-model="cancelling.reason" maxlength="500" required />
         </label>
         <p class="muted small">{{ t("fees.runs.cancelHint") }}</p>
+        <div v-if="cancelling.downloaded" class="note warn stack" data-test="cancel-downloaded">
+          <span>{{ t("fees.runs.cancelDownloaded", [formatDay(cancelling.downloaded, locale)]) }}</span>
+          <label class="check"><input v-model="cancelling.notAtBank" type="checkbox" required /> {{ t("fees.runs.cancelNotAtBank") }}</label>
+        </div>
         <p v-if="cancelling.collected" class="note warn">{{ t("fees.runs.cancelCollected", { n: cancelling.collected }, cancelling.collected) }}</p>
         <div class="actions">
           <button type="submit" class="danger" :disabled="busy || !cancelling.reason.trim()">{{ t("fees.runs.cancelConfirm") }}</button>
@@ -628,7 +696,7 @@ onMounted(async () => {
               <span v-if="r.kind === 'extra'" class="muted small"> · {{ t("fees.runs.kinds.extra") }}</span>
               <span v-if="r.auto" class="muted small"> · {{ t("fees.runs.auto") }}</span>
             </td>
-            <td><span class="state" :class="r.status">{{ t(`fees.runs.status.${r.status}`) }}</span></td>
+            <td><span class="state" :class="isHeld(r.release) ? 'waiting' : r.status">{{ t(`fees.runs.status.${r.status}`) }}</span></td>
             <td class="num">
               {{ money(r.total_cents, locale) }}
               <div v-if="r.cash || r.transfer" class="muted small">{{ listParts(r) }}</div>

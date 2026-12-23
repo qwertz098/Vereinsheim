@@ -234,5 +234,10 @@
       "publish": "Als gültig festlegen",
       "confirmPublish": "„{0}“ hat schon eine gültige Fassung {1}. Festlegen macht eine neue Fassung, und alle Mitglieder müssen erneut zustimmen. Festlegen?"
     }
+  },
+  "releases": {
+    "settings": {
+      "messagesText": "Alles, was von Hand gesendet wird, auch Zahlungsaufforderungen und Einladungen. Automatische E-Mails gehen sofort raus."
+    }
   }
 }

@@ -563,7 +563,7 @@ MODULE_OF_TAG = {"fees": "fees", "payments": "fees", "cash": "fees", "portal": "
                  "facilities": "facilities", "qualifications": "qualifications",
                  "memberarea": "memberarea", "badges": "badges"}
 CORE_TAGS = {"members", "families", "structure", "consents", "documents", "settings", "setup", "admins", "auth",
-             "system", "jobs", "backup", "privacy", "shared", "guides", "docs", "vpn"}
+             "system", "jobs", "backup", "privacy", "shared", "guides", "docs", "vpn", "releases"}
 NOT_BUILT_YET: set[str] = set()  # modules without commands so far
 # While its module is off, a public command answers 404 (strangers learn nothing about the module), a link command
 # module_off or "invalid link", an administration command 409 module_off. Exceptions, with the reason:

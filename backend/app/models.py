@@ -523,6 +523,31 @@ class MessageSignature(Base):
     signature_enc: Mapped[str]
 
 
+class ReleaseHold(Base):
+    """A fee run or a message that waits before it goes out (releases.py): one version of it, a change makes a new
+    one."""
+
+    __tablename__ = "release_hold"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("fee_run.id", ondelete="CASCADE"), default=None)
+    message_id: Mapped[int | None] = mapped_column(ForeignKey("message.id", ondelete="CASCADE"), default=None)
+    way: Mapped[str]  # delay | approval | both
+    minutes: Mapped[int]  # the grace period
+    # waiting (for somebody) | counting (until due_at) | released | withdrawn | failed
+    state: Mapped[str]
+    created_at: Mapped[str] = mapped_column(default=utcnow)
+    created_by: Mapped[str]
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("admin_user.id", ondelete="SET NULL"), default=None)
+    lang: Mapped[str] = mapped_column(default="en")
+    params: Mapped[str] = mapped_column(default="{}")  # JSON: what a fee run is made final with (releases.RunPlan)
+    approved_at: Mapped[str | None] = mapped_column(default=None)
+    approved_by: Mapped[str] = mapped_column(default="")
+    due_at: Mapped[str | None] = mapped_column(default=None)
+    ended_at: Mapped[str | None] = mapped_column(default=None)
+    ended_by: Mapped[str] = mapped_column(default="")
+    error: Mapped[str] = mapped_column(default="")  # JSON: an error code with its values
+
+
 class MemberDocument(Base):
     """A signed document of a member (documents.py): application or cancellation, a PDF in the file store."""
 

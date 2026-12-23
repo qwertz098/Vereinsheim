@@ -567,6 +567,70 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Only a draft can be changed or deleted; a final run can be cancelled.",
         "de": "Nur ein Entwurf lässt sich ändern oder löschen; ein abgeschlossener Lauf lässt sich stornieren.",
     },
+    "run_waiting": {
+        "en": "This fee run waits before it goes out. Take it back first to change it.",
+        "de": "Dieser Beitragslauf wartet, bevor er hinausgeht. Zum Ändern bitte zuerst zurückziehen.",
+    },
+    "run_creditor_changed": {
+        "en": "The club's account or creditor data changed while the run waited. Check them and make the run final "
+              "again.",
+        "de": "Konto oder Gläubigerdaten des Vereins haben sich geändert, während der Lauf wartete. Bitte prüfen und "
+              "den Lauf neu abschließen.",
+    },
+    "run_file_cancelled": {
+        "en": "This run is cancelled. Its file must not go to the bank any more: the fees would be collected twice.",
+        "de": "Dieser Lauf ist storniert. Seine Datei darf nicht mehr zur Bank: Die Beiträge würden doppelt "
+              "eingezogen.",
+    },
+    "run_cancel_downloaded": {
+        "en": "The SEPA file was downloaded on {0}. If the bank collects it, the next run collects a second time. "
+              "Cancel only if the bank has not got the file, refused it or deleted the order.",
+        "de": "Die SEPA-Datei wurde am {0} heruntergeladen. Zieht die Bank sie ein, zieht der nächste Lauf ein zweites "
+              "Mal ein. Nur stornieren, wenn die Bank die Datei nicht hat, abgelehnt oder den Auftrag gelöscht hat.",
+    },
+    "release_not_waiting": {
+        "en": "Nothing waits for a release here any more.",
+        "de": "Hier wartet nichts mehr auf eine Freigabe.",
+    },
+    "release_changed": {
+        "en": "This was changed since you opened it. Look at it again, then release it.",
+        "de": "Das wurde geändert, seit die Seite geöffnet wurde. Bitte noch einmal ansehen und dann freigeben.",
+    },
+    "release_by_token": {
+        "en": "A person has to release this in Vereinsheim, not a program with an API token.",
+        "de": "Das muss ein Mensch in Vereinsheim freigeben, kein Programm mit einem API-Token.",
+    },
+    "release_other_person": {
+        "en": "Somebody else has to release this.",
+        "de": "Das muss jemand anderes freigeben.",
+    },
+    "release_over": {
+        "en": "Too late to take it back: it is not waiting any more.",
+        "de": "Zurückziehen geht nicht mehr: Es wartet nicht mehr.",
+    },
+    "release_one_account": {
+        "en": "Only one account may release this. Add a second one with the right role first.",
+        "de": "Nur ein Konto darf das freigeben. Bitte zuerst ein zweites mit der passenden Rolle anlegen.",
+    },
+    "release_late": {
+        "en": "The grace period ended while Vereinsheim was not running. Please release it again if it should still go "
+              "out.",
+        "de": "Die Karenzzeit endete, während Vereinsheim nicht lief. Bitte neu freigeben, wenn es noch hinausgehen "
+              "soll.",
+    },
+    "release_restored": {
+        "en": "This comes from a restored backup and may have gone out already. Check before you release it.",
+        "de": "Das stammt aus einer eingespielten Sicherung und ist vielleicht schon hinausgegangen. Vor der Freigabe "
+              "prüfen.",
+    },
+    "message_waiting": {
+        "en": "This message waits before it goes out. Release it or take it back first.",
+        "de": "Diese Nachricht wartet, bevor sie hinausgeht. Bitte zuerst freigeben oder zurückziehen.",
+    },
+    "message_fixed": {
+        "en": "The text of this message cannot be changed.",
+        "de": "Der Text dieser Nachricht lässt sich nicht ändern.",
+    },
     "run_not_final": {
         "en": "Only a final fee run can be cancelled.",
         "de": "Nur ein abgeschlossener Beitragslauf lässt sich stornieren.",

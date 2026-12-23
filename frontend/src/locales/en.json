@@ -101,7 +101,8 @@
       "docs": "Docs",
       "vpn": "VPN",
       "local": "Password and data",
-      "shared": "Several computers"
+      "shared": "Several computers",
+      "releases": "Release"
     },
     "look": {
       "intro": "Name, colours and logo appear on the sign-up portal, the attendance lists, in e-mails and on the website.",
@@ -1017,7 +1018,10 @@
       "amendedDraft": "{n} direct debit will tell the bank about a changed mandate (SEPA amendment details). | {n} direct debits will tell the bank about a changed mandate (SEPA amendment details).",
       "amended": "{n} direct debit told the bank about a changed mandate (SEPA amendment details). | {n} direct debits told the bank about a changed mandate (SEPA amendment details).",
       "resting": "{0} of them resting",
-      "restFree": "{0} more resting, free of charge"
+      "restFree": "{0} more resting, free of charge",
+      "cancelDownloaded": "The SEPA file was downloaded on {0}. If the bank collects it, the next run collects a second time. First delete the order in online banking if it was uploaded.",
+      "cancelNotAtBank": "The bank does not collect this file: never uploaded, refused or deleted there.",
+      "cancelledFile": "A cancelled run of this period was downloaded on {0} (collection on {1}). Make sure that the bank does not collect it, else the members pay twice."
     },
     "amendment": {
       "mandate_ref": "earlier mandate reference",
@@ -1556,7 +1560,8 @@
       "paid_meanwhile": "paid or settled meanwhile",
       "template_text_long": "the text is too long for the WhatsApp template",
       "archived": "archived member",
-      "text_gone": "text deleted after the retention time"
+      "text_gone": "text deleted after the retention time",
+      "withdrawn": "taken back before it was sent"
     },
     "warnings": {
       "subject_missing": "E-mails need a subject.",
@@ -5862,5 +5867,85 @@
     "memberHint": "The club enters what was achieved. An examiner of the sports federation confirms the badge.",
     "coachEntries": "Coaches enter results for their groups through their link",
     "notReady": "By what is entered here, points or swimming are not enough for a badge in {0} yet."
+  },
+  "releases": {
+    "waits": "waits for release",
+    "goesOn": "goes out on {0}",
+    "minutes": "{n} minute | {n} minutes",
+    "hours": "{n} hour | {n} hours",
+    "days": "{n} day | {n} days",
+    "token": "API token {0}",
+    "askedBy": "Asked for by {0} on {1}.",
+    "approvedBy": "Released by {0} on {1}.",
+    "otherPerson": "Somebody else has to release this.",
+    "thenDelay": "Once released, the grace period of {0} begins.",
+    "approve": "Release",
+    "withdraw": "Take back",
+    "run": {
+      "counting": "This run is made final on {0}.",
+      "waiting": "This run waits for its release.",
+      "nothingYet": "There is no SEPA file yet and nobody has been told. Take the run back to change it.",
+      "collects": "Collection on {0}: {1}.",
+      "before": {
+        "delay": "It is made final after {0}, until then it can be taken back.",
+        "approval": "It is made final once it is released.",
+        "both": "Once it is released, it is made final after {0}, until then it can be taken back."
+      },
+      "submit": {
+        "delay": "Make final after the grace period",
+        "approval": "Submit for release",
+        "both": "Submit for release"
+      },
+      "ask": "Release this run? The SEPA file for collection on {0} ({1}) is written now.",
+      "askBoth": "Release this run? After the grace period the SEPA file for collection on {0} ({1}) is written.",
+      "failed": "The run was not made final: {0}",
+      "badge": "{n} fee run waits for release | {n} fee runs wait for release"
+    },
+    "message": {
+      "counting": "This message goes out on {0}.",
+      "waiting": "This message waits for its release.",
+      "nothingYet": "Nobody has got it yet.",
+      "before": {
+        "delay": "It goes out after {0}, until then it can be changed or taken back.",
+        "approval": "It goes out once it is released.",
+        "both": "Once it is released, it goes out after {0}, until then it can be changed or taken back."
+      },
+      "submit": "Submit",
+      "ask": "Send this message to {n} recipient now? | Send this message to {n} recipients now?",
+      "askBoth": "Release this message to {n} recipient? It goes out after the grace period. | Release this message to {n} recipients? It goes out after the grace period.",
+      "editDelay": "After saving, the grace period begins again.",
+      "editApproval": "After saving, the message needs a new release.",
+      "badge": "{n} message waits for release | {n} messages wait for release",
+      "heldNow": "“{0}” has not gone out yet: {1}.",
+      "open": "Open message"
+    },
+    "way": {
+      "none": "At once",
+      "noneText": "It goes out as soon as it is confirmed.",
+      "delay": "Grace period",
+      "delayText": "It goes out by itself after a time. Until then it can be changed or taken back.",
+      "approval": "Release",
+      "approvalText": "It waits until somebody releases it.",
+      "both": "Release and grace period",
+      "bothText": "Somebody releases it, then the grace period begins."
+    },
+    "settings": {
+      "intro": "Fee runs and messages to many can wait before they go out, so that a mistake can still be stopped.",
+      "noModule": "The modules for fees and messages are switched off.",
+      "runs": "Fee runs with direct debits",
+      "runsText": "The SEPA file and the pre-notifications are only made afterwards. Runs without direct debits do not wait.",
+      "messages": "Messages to many",
+      "messagesText": "Everything sent from the administration by hand, also payment requests and invitations. Automatic e-mails, sign-in links and coaches' messages to their groups go out at once.",
+      "time": "Grace period",
+      "unit": "Unit",
+      "units": {
+        "minutes": "minutes",
+        "hours": "hours",
+        "days": "days"
+      },
+      "from": "From how many addresses",
+      "other": "Somebody else releases",
+      "otherText": "Who made the run or wrote the message cannot release it. This needs a second account with the right."
+    }
   }
 }

@@ -21,11 +21,11 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import amendments, commands, crypto, demoguard, fees, filestore, iban, modules, money, qrpay, sepa
+from . import amendments, commands, crypto, demoguard, fees, filestore, iban, modules, money, qrpay, releases, sepa
 from . import settings as club_settings
 from .archive import check_not_archived
 from .commands import CommandError, Context, FileResult, NotFound, command
-from .dates import parse, today
+from .dates import local, parse, today
 from .i18n import message
 from .models import (
     AdmissionFee,
@@ -39,6 +39,7 @@ from .models import (
     MemberDepartment,
     MemberFee,
     MemberPeriod,
+    ReleaseHold,
     StoredFile,
     utcnow,
 )
@@ -263,6 +264,7 @@ def club_currency_update(ctx: Context, p: CurrencyIn) -> CurrencyOut:
             club_settings.store(s, "fees", f.model_copy(update={"direct_debit": False}))
         s.flush()
         for run in s.scalars(select(FeeRun).where(FeeRun.status == "draft")):
+            _not_waiting(s, run)
             run.currency = new
             _write(s, run, _compute(s, run, fee_settings(s)))
     return CurrencyOut(currency=new, minor_units=money.minor_units(new), sepa=uses_sepa(s), converted_rates=converted)
@@ -876,10 +878,23 @@ class RunOut(Out):
     downloaded_at: str | None
     cancelled_at: str | None
     cancel_reason: str
+    # a draft that waits to be made final (releases.py), or why its last release failed
+    release: releases.ReleaseOut | None
+
+
+class CancelledFile(Out):
+    """A cancelled run of the same period whose SEPA file was downloaded: collected too, everybody pays twice."""
+
+    run_id: int
+    collection_date: date | None
+    downloaded_at: str
 
 
 class RunDetail(RunOut):
     items: list[ItemOut]
+    release_way: releases.Way  # a draft with direct debits: what finalizing leads to
+    release_minutes: int
+    cancelled_files: list[CancelledFile]  # a draft
 
 
 class RunList(Out):
@@ -909,7 +924,8 @@ def _draft_amendments(s: Session, r: FeeRun, items: list[FeeItem]) -> dict[int, 
     return out
 
 
-def _run_out(s: Session, r: FeeRun, amended: dict[int, list[str]] | None = None) -> RunOut:
+def _run_out(ctx: Context, r: FeeRun, amended: dict[int, list[str]] | None = None) -> RunOut:
+    s = ctx.session
     items = list(s.scalars(select(FeeItem).where(FeeItem.run_id == r.id)))
     if amended is None:
         amended = _draft_amendments(s, r, items)
@@ -934,7 +950,8 @@ def _run_out(s: Session, r: FeeRun, amended: dict[int, list[str]] | None = None)
                   has_file=r.file_id is not None,
                   file_cents=r.file_cents, file_count=r.file_count, created_at=r.created_at,
                   finalized_at=r.finalized_at, downloaded_at=r.downloaded_at, cancelled_at=r.cancelled_at,
-                  cancel_reason=r.cancel_reason)
+                  cancel_reason=r.cancel_reason,
+                  release=releases.out(ctx, releases.latest(s, run_id=r.id)) if r.status == "draft" else None)
 
 
 def needs_request(item: FeeItem) -> bool:
@@ -943,11 +960,25 @@ def needs_request(item: FeeItem) -> bool:
     return not item.end_to_end_id and item.payer_member_id is not None and item.problem != "no_payer"
 
 
-def _run_detail(s: Session, r: FeeRun) -> RunDetail:
+def _cancelled_files(s: Session, r: FeeRun) -> list[CancelledFile]:
+    if r.status != "draft":
+        return []
+    rows = s.scalars(select(FeeRun).where(
+        FeeRun.status == "cancelled", FeeRun.kind != "extra", FeeRun.downloaded_at.is_not(None),
+        FeeRun.period_start <= r.period_end, FeeRun.period_end >= r.period_start).order_by(FeeRun.id))
+    return [CancelledFile(run_id=x.id, collection_date=parse(x.collection_date), downloaded_at=x.downloaded_at or "")
+            for x in rows]
+
+
+def _run_detail(ctx: Context, r: FeeRun) -> RunDetail:
+    s = ctx.session
     items = list(s.scalars(select(FeeItem).where(FeeItem.run_id == r.id)
                            .order_by(FeeItem.problem.desc(), FeeItem.payer_name.collate("vh_fold"), FeeItem.id)))
     amended = _draft_amendments(s, r, items)
-    return RunDetail(**_run_out(s, r, amended).model_dump(), items=[
+    cfg = releases.load(s)
+    waits = r.status == "draft" and any(not i.problem for i in items)
+    return RunDetail(**_run_out(ctx, r, amended).model_dump(), release_way=cfg.runs if waits else "none",
+                     release_minutes=cfg.runs_minutes, cancelled_files=_cancelled_files(s, r), items=[
         ItemOut(id=i.id, payer_member_id=i.payer_member_id, family_id=i.family_id, payer_name=i.payer_name,
                 amount_cents=i.amount_cents, problem=i.problem,
                 lines=[Line(**x) for x in json.loads(i.lines)], end_to_end_id=i.end_to_end_id,
@@ -1296,7 +1327,7 @@ def fee_run_create(ctx: Context, p: RunCreate) -> RunDetail:
     s.add(run)
     s.flush()
     _write(s, run, _compute(s, run, f))
-    return _run_detail(s, run)
+    return _run_detail(ctx, run)
 
 
 @command("fee_run_list", "All fee runs, the newest period first.", input=Empty, output=RunList, method="GET",
@@ -1304,7 +1335,7 @@ def fee_run_create(ctx: Context, p: RunCreate) -> RunDetail:
 def fee_run_list(ctx: Context, _: Empty) -> RunList:
     modules.require(ctx, MODULE)
     runs = ctx.session.scalars(select(FeeRun).order_by(FeeRun.period_start.desc(), FeeRun.id.desc()))
-    return RunList(items=[_run_out(ctx.session, r) for r in runs])
+    return RunList(items=[_run_out(ctx, r) for r in runs])
 
 
 def _load(s: Session, run_id: int) -> FeeRun:
@@ -1318,14 +1349,21 @@ def _draft(s: Session, run_id: int) -> FeeRun:
     run = _load(s, run_id)
     if run.status != "draft":
         raise CommandError("run_not_draft", 409)
+    _not_waiting(s, run)
     return run
+
+
+def _not_waiting(s: Session, run: FeeRun) -> None:
+    """What somebody is to release stays as it is; taken back, it is a plain draft again."""
+    if releases.active(s, run_id=run.id) is not None:
+        raise CommandError("run_waiting", 409)
 
 
 @command("fee_run_get", "One fee run with what each payer owes and for whom.", input=ById, output=RunDetail,
          method="GET", path="/fees/runs/{id}", tag="fees")
 def fee_run_get(ctx: Context, p: ById) -> RunDetail:
     modules.require(ctx, MODULE)
-    return _run_detail(ctx.session, _load(ctx.session, p.id))
+    return _run_detail(ctx, _load(ctx.session, p.id))
 
 
 @command("fee_run_recalculate", "Compute a draft again, after corrections to members, rates or bank data.",
@@ -1334,7 +1372,7 @@ def fee_run_recalculate(ctx: Context, p: ById) -> RunDetail:
     modules.require(ctx, MODULE)
     run = _draft(ctx.session, p.id)
     _write(ctx.session, run, _compute(ctx.session, run, fee_settings(ctx.session)))
-    return _run_detail(ctx.session, run)
+    return _run_detail(ctx, run)
 
 
 class FinalizeIn(In):
@@ -1372,13 +1410,71 @@ def _debit(s: Session, run: FeeRun, item: FeeItem, payer: Member, f: FeeSettings
          "date, a TARGET business day at least two business days ahead. Payers with a problem stay in the run, "
          "marked, and are not in the file; they, cash and transfer payers get payment requests (due_on). A run "
          "without direct debits (a club without SEPA, or only cash and transfer payers) is made final without a "
-         "file and without a collection date. Refused if the data changed since the draft was computed.",
+         "file and without a collection date. Refused if the data changed since the draft was computed. If the club "
+         "releases direct debits first (release_settings), the run stays a draft that waits: its release "
+         "(fee_run_approve, or the end of the grace period) makes it final.",
          input=FinalizeIn, output=RunDetail, method="POST", path="/fees/runs/{id}/finalize", tag="fees")
 def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
     modules.require(ctx, MODULE)
     s = ctx.session
     run = _draft(s, p.id)
-    f = fee_settings(s)
+    cfg, f = releases.load(s), fee_settings(s)
+    # the file is made after the grace period: the collection date must still be possible then
+    wait = cfg.runs_minutes if cfg.runs in ("delay", "both") else 0
+    ready = _check(s, run, f, p, local(releases.later(wait)).date())
+    if ready.collectable:  # payment requests go out by a step of their own: nothing to wait for
+        plan = releases.RunPlan(collection_date=p.collection_date.isoformat() if p.collection_date else None,
+                                due_on=p.due_on.isoformat() if p.due_on else None, creditor=_creditor(f))
+        if releases.hold_run(ctx, run.id, plan):
+            return _run_detail(ctx, run)
+        ready = _check(s, run, f, p, today()) if wait else ready
+    return _finalize(ctx, run, p, f, ready)
+
+
+def _creditor(f: FeeSettings) -> list[str]:
+    return [f.creditor_name, f.creditor_iban, f.creditor_bic, f.creditor_id]
+
+
+def finalize_released(ctx: Context, run_id: int, plan: releases.RunPlan) -> None:
+    """A run that waited is released: made final as it was planned, with every check again."""
+    s = ctx.session
+    run, f = _draft(s, run_id), fee_settings(s)
+    if plan.creditor != _creditor(f):
+        raise CommandError("run_creditor_changed", 409)
+    p = FinalizeIn(id=run_id, collection_date=parse(plan.collection_date), due_on=parse(plan.due_on))
+    _finalize(ctx, run, p, f, _check(s, run, f, p, today()), released=True)
+
+
+@command("fee_run_approve", "Release a fee run that waits (release_settings): it is made final now, or once the grace "
+         "period after the release has ended. Not with an API token, and by somebody else than who asked for it if "
+         "the club wants that.", input=releases.ApproveIn, output=RunDetail, method="POST",
+         path="/fees/runs/{id}/approve", tag="fees")
+def fee_run_approve(ctx: Context, p: releases.ApproveIn) -> RunDetail:
+    modules.require(ctx, MODULE)
+    run = _load(ctx.session, p.id)
+    releases.approve(ctx, releases.active(ctx.session, run_id=run.id), p.release_id)
+    return _run_detail(ctx, run)
+
+
+@command("fee_run_withdraw", "Take back a fee run that waits for its release or its grace period: a plain draft again, "
+         "to change, make final with another date, or delete. Nothing has gone out.", input=ById, output=RunDetail,
+         method="POST", path="/fees/runs/{id}/withdraw", tag="fees")
+def fee_run_withdraw(ctx: Context, p: ById) -> RunDetail:
+    modules.require(ctx, MODULE)
+    run = _load(ctx.session, p.id)
+    releases.withdraw(ctx, releases.active(ctx.session, run_id=run.id))
+    return _run_detail(ctx, run)
+
+
+@dataclass(frozen=True)
+class _Ready:
+    collectable: list[FeeItem]  # what goes into the SEPA file
+    others: int  # who gets a payment request
+    due_on: date
+
+
+def _check(s: Session, run: FeeRun, f: FeeSettings, p: FinalizeIn, day: date) -> _Ready:
+    """Whether the draft can be made final on `day` with these dates; refuses with the reason."""
     fresh, free = _compute(s, run, f)
     if _fingerprint(fresh) != _fingerprint(_stored(s, run)) or json.dumps(free) != run.capped_free:
         raise CommandError("run_changed", 409)  # the board finalizes what it has seen, nothing else
@@ -1390,13 +1486,13 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
         FeeItem.run_id == run.id, FeeItem.problem != "", FeeItem.problem != "no_payer"))
     if not collectable and not others:
         raise CommandError("nothing_to_collect", 409)
-    due_on = p.due_on or today() + timedelta(days=f.payment_days)
-    if due_on < today():
-        raise CommandError("due_date_past", 400, today().isoformat())
+    due_on = p.due_on or day + timedelta(days=f.payment_days)
+    if due_on < day:
+        raise CommandError("due_date_past", 400, day.isoformat())
     if collectable:  # a run without direct debits needs neither creditor data nor a collection date
         if not (f.creditor_name and f.creditor_iban and f.creditor_id):
             raise CommandError("creditor_missing", 409)
-        earliest = sepa.earliest_collection(today())
+        earliest = sepa.earliest_collection(day)
         if p.collection_date is None:
             raise CommandError("collection_date_missing", 400, earliest.isoformat(), earliest=earliest.isoformat())
         if p.collection_date < earliest:
@@ -1404,6 +1500,13 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
         if not sepa.target_day(p.collection_date):
             later = sepa.add_target_days(p.collection_date, 1)
             raise CommandError("collection_date_not_business_day", 400, later.isoformat(), next=later.isoformat())
+    return _Ready(collectable, others or 0, due_on)
+
+
+def _finalize(ctx: Context, run: FeeRun, p: FinalizeIn, f: FeeSettings, ready: _Ready, *,
+              released: bool = False) -> RunDetail:
+    s = ctx.session
+    collectable, others, due_on = ready.collectable, ready.others, ready.due_on
     look = club_settings.load(s, "look", club_settings.ClubLook)
     club = look.short_name or look.name
     debits = []
@@ -1435,11 +1538,12 @@ def fee_run_finalize(ctx: Context, p: FinalizeIn) -> RunDetail:
     s.flush()
     from .payments import papers
 
-    papers.prenotify(ctx, run)  # debits whose amount differs from the fees alone: told by e-mail before collection
+    # debits whose amount differs from the fees alone: told by e-mail before collection
+    papers.prenotify(ctx, run, released=released)
     from . import archive
 
     archive.mark_due(s)  # a final run can move the retention of archived members it charged
-    return _run_detail(s, run)
+    return _run_detail(ctx, run)
 
 
 def _charge_admissions(s: Session, run: FeeRun, f: FeeSettings) -> None:
@@ -1475,6 +1579,8 @@ def fee_run_file(ctx: Context, p: ById) -> FileResult:
     row = ctx.session.get(StoredFile, run.file_id) if run.file_id else None
     if row is None:
         raise NotFound()
+    if run.status == "cancelled":  # sent to the bank after all, it would collect a second time
+        raise CommandError("run_file_cancelled", 409)
     try:
         data = filestore.read(row)
     except crypto.InvalidToken as exc:
@@ -1491,16 +1597,24 @@ class CancelIn(In):
     reason: Annotated[str, StringConstraints(min_length=1, max_length=500)]
     # debits the daily job took as collected are reversed too (asked again with "run_cancel_collected" without it)
     confirm: bool = False
+    # the file was downloaded and may be at the bank: whoever cancels has made sure that it is not collected (asked for
+    # with "run_cancel_downloaded" without it)
+    not_at_bank: bool = False
 
 
 @command("fee_run_cancel", "Cancel a final run whose file the bank did not take (or that must not be collected). "
-         "Its items and file stay for the record; afterwards the period can be run again.", input=CancelIn,
+         "Its items and file stay for the record (the file cannot be downloaded any more); afterwards the period can "
+         "be run again. Once the file was downloaded it needs not_at_bank: the bank has not got the file, refused it "
+         "or deleted the order. Else the next run would collect everything a second time.", input=CancelIn,
          output=RunDetail, method="POST", path="/fees/runs/{id}/cancel", tag="fees")
 def fee_run_cancel(ctx: Context, p: CancelIn) -> RunDetail:
     modules.require(ctx, MODULE)
     run = _load(ctx.session, p.id)
     if run.status != "final":
         raise CommandError("run_not_final", 409)
+    if run.downloaded_at is not None and not p.not_at_bank:
+        day = local(run.downloaded_at).date().isoformat()
+        raise CommandError("run_cancel_downloaded", 409, day, downloaded=day)
     from .payments import claims as further
 
     further.on_cancel(ctx.session, run, p.confirm)  # refused once money was booked on it; carried amounts open again
@@ -1513,7 +1627,7 @@ def fee_run_cancel(ctx: Context, p: CancelIn) -> RunDetail:
     for row in ctx.session.scalars(select(AdmissionFee).where(AdmissionFee.run_id == run.id)):
         row.run_id, row.amount_cents, row.charged_cents = None, 0, 0  # due again; a waiver stays
     ctx.session.flush()
-    return _run_detail(ctx.session, run)
+    return _run_detail(ctx, run)
 
 
 @command("fee_run_delete", "Delete a draft. Final runs are cancelled instead, never deleted.", input=ById, output=Ok,
@@ -1595,5 +1709,7 @@ class FeeNotices(Out):
 def fee_notices(ctx: Context, _: Empty) -> FeeNotices:
     modules.require(ctx, MODULE)
     rows = list(ctx.session.execute(select(FeeRun.id, FeeRun.auto).where(
-        FeeRun.status == "draft", FeeRun.period_end < today().isoformat()).order_by(FeeRun.id)))
+        FeeRun.status == "draft", FeeRun.period_end < today().isoformat(),
+        FeeRun.id.not_in(select(ReleaseHold.run_id).where(
+            ReleaseHold.run_id.is_not(None), ReleaseHold.state.in_(releases.ACTIVE)))).order_by(FeeRun.id)))
     return FeeNotices(drafts=len(rows), auto_drafts=sum(1 for _, a in rows if a), draft_ids=[i for i, _ in rows])

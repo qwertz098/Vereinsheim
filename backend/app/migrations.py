@@ -484,7 +484,37 @@ CREATE TABLE message_signature (
 );
 """
 
-MIGRATIONS: list[str] = [V1, V2, vpn_schema.SQL, V4]
+# what waits for a release or a grace period before it goes out (releases.py)
+V5 = """
+CREATE TABLE release_hold (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id INTEGER REFERENCES fee_run(id) ON DELETE CASCADE,
+    message_id INTEGER REFERENCES message(id) ON DELETE CASCADE,
+    way TEXT NOT NULL CHECK (way IN ('delay', 'approval', 'both')),
+    minutes INTEGER NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('waiting', 'counting', 'released', 'withdrawn', 'failed')),
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    user_id INTEGER REFERENCES admin_user(id) ON DELETE SET NULL,
+    lang TEXT NOT NULL DEFAULT 'en',
+    params TEXT NOT NULL DEFAULT '{}',
+    approved_at TEXT,
+    approved_by TEXT NOT NULL DEFAULT '',
+    due_at TEXT,
+    ended_at TEXT,
+    ended_by TEXT NOT NULL DEFAULT '',
+    error TEXT NOT NULL DEFAULT '',
+    CHECK ((run_id IS NULL) <> (message_id IS NULL)),
+    CHECK ((state = 'counting') = (due_at IS NOT NULL))
+);
+CREATE INDEX ix_release_hold_run ON release_hold(run_id);
+CREATE INDEX ix_release_hold_message ON release_hold(message_id);
+CREATE INDEX ix_release_hold_user ON release_hold(user_id);
+CREATE UNIQUE INDEX ux_release_hold_run ON release_hold(run_id) WHERE state IN ('waiting', 'counting');
+CREATE UNIQUE INDEX ux_release_hold_message ON release_hold(message_id) WHERE state IN ('waiting', 'counting');
+"""
+
+MIGRATIONS: list[str] = [V1, V2, vpn_schema.SQL, V4, V5]
 
 
 def current_version(engine: Engine) -> int:

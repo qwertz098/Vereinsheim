@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import __version__, api, auth, backup, brand, db, demoguard, jobs, migrations
+from . import __version__, api, auth, backup, brand, db, demoguard, jobs, migrations, releases
 from .commands import CommandError
 from .config import ConfigError, settings
 
@@ -181,7 +181,8 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         # the daily jobs (automatic draft fee run, nightly backup) and, in the demo, its resets run beside the web app
-        tasks = [asyncio.create_task(jobs.loop())]
+        # and what waits for its grace period to end
+        tasks = [asyncio.create_task(jobs.loop()), asyncio.create_task(releases.loop())]
         shared.follow()
         if cfg.demo:
             tasks.append(asyncio.create_task(demo.loop()))

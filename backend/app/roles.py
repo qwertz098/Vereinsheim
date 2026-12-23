@@ -119,6 +119,9 @@ TAG_RIGHTS: dict[str, tuple[str, str]] = {
     "payments": ("fees", "fees"),
     "cash": ("fees", "fees"),
     "messages": ("messages", "messages"),
+    # what waits before it goes out (each sees their own areas) and its settings; releasing stands with the fee run
+    # ("fees") and the message ("messages")
+    "releases": (ANY, "club"),
     "homepage": ("homepage", "homepage"),
     "attendance": ("attendance", "attendance"),
     "coaches": ("coaches", "coaches"),

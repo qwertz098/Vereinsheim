@@ -101,7 +101,8 @@
       "docs": "Docs",
       "vpn": "VPN",
       "local": "Passwort und Daten",
-      "shared": "Mehrere Rechner"
+      "shared": "Mehrere Rechner",
+      "releases": "Freigabe"
     },
     "look": {
       "intro": "Name, Farben und Logo erscheinen im Aufnahmeportal, in den Anwesenheitslisten, in E-Mails und auf der Homepage.",
@@ -1017,7 +1018,10 @@
       "amendedDraft": "{n} Lastschrift teilt der Bank ein geändertes Mandat mit (SEPA-Änderungsangaben). | {n} Lastschriften teilen der Bank ein geändertes Mandat mit (SEPA-Änderungsangaben).",
       "amended": "{n} Lastschrift hat der Bank ein geändertes Mandat mitgeteilt (SEPA-Änderungsangaben). | {n} Lastschriften haben der Bank ein geändertes Mandat mitgeteilt (SEPA-Änderungsangaben).",
       "resting": "davon {0} ruhend",
-      "restFree": "weitere {0} ruhend, beitragsfrei"
+      "restFree": "weitere {0} ruhend, beitragsfrei",
+      "cancelDownloaded": "Die SEPA-Datei wurde am {0} heruntergeladen. Zieht die Bank sie ein, zieht der nächste Lauf ein zweites Mal ein. Wurde sie hochgeladen, zuerst den Auftrag im Online-Banking löschen.",
+      "cancelNotAtBank": "Die Bank zieht diese Datei nicht ein: nie hochgeladen, abgelehnt oder dort gelöscht.",
+      "cancelledFile": "Ein stornierter Lauf dieses Zeitraums wurde am {0} heruntergeladen (Einzug am {1}). Bitte sicherstellen, dass die Bank ihn nicht einzieht, sonst zahlen die Mitglieder doppelt."
     },
     "amendment": {
       "mandate_ref": "frühere Mandatsreferenz",
@@ -1556,7 +1560,8 @@
       "paid_meanwhile": "inzwischen bezahlt oder erledigt",
       "template_text_long": "der Text ist zu lang für die WhatsApp-Vorlage",
       "archived": "archiviertes Mitglied",
-      "text_gone": "Text nach der Aufbewahrungszeit gelöscht"
+      "text_gone": "Text nach der Aufbewahrungszeit gelöscht",
+      "withdrawn": "vor dem Senden zurückgezogen"
     },
     "warnings": {
       "subject_missing": "E-Mails brauchen einen Betreff.",
@@ -5862,5 +5867,85 @@
     "memberHint": "Der Verein trägt ein, was geschafft ist. Das Abzeichen bestätigt eine Prüferin oder ein Prüfer des Sportbunds.",
     "coachEntries": "Übungsleiter tragen über ihren Link Ergebnisse für ihre Gruppen ein",
     "notReady": "Nach dem, was hier steht, reichen Punkte oder Schwimmen für {0} noch nicht."
+  },
+  "releases": {
+    "waits": "wartet auf Freigabe",
+    "goesOn": "geht raus am {0}",
+    "minutes": "{n} Minute | {n} Minuten",
+    "hours": "{n} Stunde | {n} Stunden",
+    "days": "{n} Tag | {n} Tagen",
+    "token": "API-Token {0}",
+    "askedBy": "Angefordert von {0} am {1}.",
+    "approvedBy": "Freigegeben von {0} am {1}.",
+    "otherPerson": "Das muss jemand anderes freigeben.",
+    "thenDelay": "Nach der Freigabe beginnt die Karenzzeit von {0}.",
+    "approve": "Freigeben",
+    "withdraw": "Zurückziehen",
+    "run": {
+      "counting": "Dieser Lauf wird am {0} abgeschlossen.",
+      "waiting": "Dieser Lauf wartet auf die Freigabe.",
+      "nothingYet": "Es gibt noch keine SEPA-Datei, und niemand wurde benachrichtigt. Zum Ändern den Lauf zurückziehen.",
+      "collects": "Einzug am {0}: {1}.",
+      "before": {
+        "delay": "Er wird nach {0} abgeschlossen und kann bis dahin zurückgezogen werden.",
+        "approval": "Er wird mit der Freigabe abgeschlossen.",
+        "both": "Nach der Freigabe wird er nach {0} abgeschlossen und kann bis dahin zurückgezogen werden."
+      },
+      "submit": {
+        "delay": "Nach der Karenzzeit abschließen",
+        "approval": "Zur Freigabe geben",
+        "both": "Zur Freigabe geben"
+      },
+      "ask": "Diesen Lauf freigeben? Die SEPA-Datei für den Einzug am {0} ({1}) wird jetzt geschrieben.",
+      "askBoth": "Diesen Lauf freigeben? Nach der Karenzzeit wird die SEPA-Datei für den Einzug am {0} ({1}) geschrieben.",
+      "failed": "Der Lauf wurde nicht abgeschlossen: {0}",
+      "badge": "{n} Beitragslauf wartet auf Freigabe | {n} Beitragsläufe warten auf Freigabe"
+    },
+    "message": {
+      "counting": "Diese Nachricht geht am {0} raus.",
+      "waiting": "Diese Nachricht wartet auf die Freigabe.",
+      "nothingYet": "Noch hat sie niemand bekommen.",
+      "before": {
+        "delay": "Sie geht nach {0} raus und kann bis dahin geändert oder zurückgezogen werden.",
+        "approval": "Sie geht mit der Freigabe raus.",
+        "both": "Nach der Freigabe geht sie nach {0} raus und kann bis dahin geändert oder zurückgezogen werden."
+      },
+      "submit": "Einreichen",
+      "ask": "Diese Nachricht jetzt an {n} Empfänger senden? | Diese Nachricht jetzt an {n} Empfänger senden?",
+      "askBoth": "Diese Nachricht an {n} Empfänger freigeben? Sie geht nach der Karenzzeit raus. | Diese Nachricht an {n} Empfänger freigeben? Sie geht nach der Karenzzeit raus.",
+      "editDelay": "Nach dem Speichern beginnt die Karenzzeit neu.",
+      "editApproval": "Nach dem Speichern braucht die Nachricht eine neue Freigabe.",
+      "badge": "{n} Nachricht wartet auf Freigabe | {n} Nachrichten warten auf Freigabe",
+      "heldNow": "„{0}“ ist noch nicht rausgegangen: {1}.",
+      "open": "Nachricht öffnen"
+    },
+    "way": {
+      "none": "Sofort",
+      "noneText": "Es geht raus, sobald es bestätigt ist.",
+      "delay": "Karenzzeit",
+      "delayText": "Es geht nach einer Zeit von selbst raus. Bis dahin lässt es sich ändern oder zurückziehen.",
+      "approval": "Freigabe",
+      "approvalText": "Es wartet, bis jemand es freigibt.",
+      "both": "Freigabe und Karenzzeit",
+      "bothText": "Jemand gibt es frei, dann beginnt die Karenzzeit."
+    },
+    "settings": {
+      "intro": "Beitragsläufe und Nachrichten an viele können warten, bevor sie rausgehen. So lässt sich ein Fehler noch aufhalten.",
+      "noModule": "Die Module für Beiträge und Nachrichten sind ausgeschaltet.",
+      "runs": "Beitragsläufe mit Lastschriften",
+      "runsText": "SEPA-Datei und Vorabankündigungen entstehen erst danach. Läufe ohne Lastschriften warten nicht.",
+      "messages": "Nachrichten an viele",
+      "messagesText": "Alles, was von Hand aus der Verwaltung gesendet wird, auch Zahlungsaufforderungen und Einladungen. Automatische E-Mails, Anmeldelinks und Nachrichten der Übungsleiter an ihre Gruppen gehen sofort raus.",
+      "time": "Karenzzeit",
+      "unit": "Einheit",
+      "units": {
+        "minutes": "Minuten",
+        "hours": "Stunden",
+        "days": "Tage"
+      },
+      "from": "Ab wie vielen Adressen",
+      "other": "Jemand anderes gibt frei",
+      "otherText": "Wer den Lauf gemacht oder die Nachricht geschrieben hat, kann nicht selbst freigeben. Dafür braucht es ein zweites Konto mit dem Recht."
+    }
   }
 }

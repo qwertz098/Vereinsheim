@@ -738,6 +738,18 @@ def _pause_docs(live: Path, new: Path) -> None:
         dst.close()
 
 
+def _ask_again(new: Path) -> None:
+    """Fee runs and messages that waited when the backup was made do not go out by themselves (releases.py)."""
+    from . import releases
+
+    dst = sqlite3.connect(new)
+    try:
+        with dst:
+            releases.after_restore(dst)
+    finally:
+        dst.close()
+
+
 def _carry_over(live: Path, new: Path, since: str, keep_session: str | None) -> bool:
     """Into the restored (and already migrated) database: this server's backup settings, the audit entries written
     after the backup was made, and the acting administrator's sign-in when the account exists in the backup too.
@@ -747,6 +759,7 @@ def _carry_over(live: Path, new: Path, since: str, keep_session: str | None) -> 
     from .vpn import core as vpn
 
     _pause_docs(live, new)
+    _ask_again(new)
     if not live.exists():
         return False
     src = sqlite3.connect(sqlitefile.uri(live, "mode=ro"), uri=True, timeout=30)
