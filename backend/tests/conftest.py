@@ -42,8 +42,12 @@ def env(tmp_path, monkeypatch):
 
 
 def make_client(**kwargs) -> TestClient:
+    from app import worker
     from app.main import create_app
 
+    # A new app is a start of the server: it marks the jobs still running as cut off (worker.recover). The tests make a
+    # second app beside the first, which never stopped, only as another browser: let it finish its jobs before.
+    worker.wait(10)
     # TestClient's client address is "testclient"; give it a LAN address so the administration answers.
     return TestClient(create_app(), client=("192.168.1.20", 50000), **kwargs)
 

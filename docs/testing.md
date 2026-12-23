@@ -1367,6 +1367,8 @@ qualifications; c: the stacks and the modules together). Of c only 2, 3, 4, 12 a
 | A settings tab that is in no group was not shown; groups had no name for a screen reader | `frontend/src/components/SectionTabs.test.ts` |
 | Amber words on the page's grey were below 4.5:1 | `frontend/src/theme.test.ts` |
 | A long name of an honour made the page wider than a phone | `frontend/e2e/app.spec.ts` "anniversaries at phone size" |
+| Jobs of the first app were cut off when a test opened a second browser: a sign-in e-mail was missing now and then (the tests only) | `backend/tests/conftest.py` `make_client`, `test_memberarea::test_review_9_links_per_day_and_people_per_mailbox` |
+| The week/month switch of the halls stood higher than the fields beside it | `frontend/e2e/faults.ts` (one line per toolbar), `frontend/e2e/layout.spec.ts` |
 | Heads of number columns on the left over cells on the right, contents out of their card | `frontend/e2e/faults.ts`, asked on every page by `frontend/e2e/layout.spec.ts` |
 | Amounts in fields with a point in German | `frontend/src/money.test.ts` |
 | An old answer of the server stayed while the browser asked for a missing field | `frontend/src/components/ErrorNote.test.ts` |

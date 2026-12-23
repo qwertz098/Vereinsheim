@@ -79,6 +79,17 @@ export function faults(page: Page): Promise<string[]> {
       for (const { e, box, text } of items) if (card.contains(e) && (box.r > edge.right + 1 || box.l < edge.left - 1)) out.add(`"${text}" sticks out of its card`);
     }
 
+    // fields and buttons beside each other in a toolbar stand on one line
+    for (const bar of document.querySelectorAll(".toolbar")) {
+      const controls = [...bar.querySelectorAll("button:not(.link), .button, select, input:not([type=checkbox], [type=radio], [type=file])")].filter(shown)
+        .map((e) => ({ name: (e.textContent || e.getAttribute("aria-label") || e.localName).trim().slice(0, 20), r: e.getBoundingClientRect() }));
+      controls.forEach((one, i) => {
+        const next = controls[i + 1];
+        if (!next || next.r.left < one.r.right - 1) return; // on the next line
+        const gap = Math.abs(one.r.top + one.r.height / 2 - next.r.top - next.r.height / 2);
+        if (gap > 2 && gap < one.r.height) out.add(`"${one.name}" and "${next.name}" beside each other are ${Math.round(gap)}px apart in height`);
+      });
+    }
     // in a row of buttons the deleting one comes last
     for (const danger of document.querySelectorAll(":is(.row-actions, .head, .actions) > button.danger")) {
       const next = danger.nextElementSibling;

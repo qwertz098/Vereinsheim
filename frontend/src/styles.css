@@ -365,6 +365,9 @@ button.link.danger {
   flex-wrap: wrap;
   align-self: flex-start;
 }
+.toolbar > .segment {
+  align-self: auto; /* on one line with the fields beside it */
+}
 .segment > button {
   margin-left: -1px;
   border-radius: 0;
