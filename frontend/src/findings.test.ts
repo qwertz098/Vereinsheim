@@ -2,7 +2,7 @@
 import { createI18n } from "vue-i18n";
 import { expect, it } from "vitest";
 
-import { nextWeekday } from "./dates";
+import { isBankDay, proposedCollection } from "./dates";
 import de from "./locales/de.json";
 import en from "./locales/en.json";
 import { reachOf } from "./views/assembly/reach";
@@ -29,9 +29,16 @@ it("has a name for every column the member import knows", () => {
 });
 
 it("proposes no weekend for the collection", () => {
-  expect(nextWeekday("2026-11-21")).toBe("2026-11-23"); // Saturday
-  expect(nextWeekday("2026-11-22")).toBe("2026-11-23"); // Sunday
-  expect(nextWeekday("2026-11-24")).toBe("2026-11-24");
+  expect(proposedCollection("2026-11-16")).toBe("2026-11-23"); // Saturday
+  expect(proposedCollection("2026-11-17")).toBe("2026-11-23"); // Sunday
+  expect(proposedCollection("2026-11-19")).toBe("2026-11-24");
+  // days on which the banks' clearing is closed: the server refused the proposal of 27 December
+  expect(proposedCollection("2026-12-27")).toBe("2027-01-04"); // 1 January, a Friday
+  expect(proposedCollection("2026-12-20")).toBe("2026-12-28"); // 25 December, a Friday
+  expect(proposedCollection("2027-03-25")).toBe("2027-03-31"); // over Easter: two bank days ahead
+  const closed = ["2024-03-29", "2024-04-01", "2025-04-18", "2025-04-21", "2027-03-26", "2027-03-29", "2028-04-14", "2028-04-17", "2028-05-01"];
+  expect(closed.filter(isBankDay)).toEqual([]);
+  expect(["2027-03-25", "2027-03-30", "2026-12-24", "2026-12-31"].every(isBankDay)).toBe(true);
 });
 
 it("counts letters when no e-mail can be sent", () => {

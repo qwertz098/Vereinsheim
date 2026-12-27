@@ -126,6 +126,7 @@ Files are in `backend/tests` unless they start with `frontend/`. "Not covered" n
 | Supplementary run per period | `test_feeruns::test_unfinished_period_and_supplementary_run` |
 | Finalising only if nothing changed since the calculation | `test_feeruns::test_finalize_refuses_changed_data` |
 | Collection day only on TARGET business days, two days ahead | `test_sepa_days::test_target_days` |
+| The collection day the web app proposes is one the server takes, also around New Year and Easter (found by the browser tests on 2026-12-27) | `frontend/src/findings.test.ts` |
 | End-to-end id, mandate reference, IBAN hint stored on the item | `test_feeruns::test_finalize_writes_valid_pain008` |
 | Mandates unused for 36 months lapse; mandate date not in the future | `test_feeruns::test_unused_mandate_lapses_after_36_months`, `test_mandate_date_and_rates` |
 | IBANs outside the EEA need address and BIC | `test_feeruns::test_problems_are_marked_per_payer`, `test_sepa_days::test_texts_and_countries` |
