@@ -28,10 +28,10 @@ from ..members import group_current, member_current
 from ..models import Department, Member, MemberGroup, PersonalLink, SportGroup
 from ..schemas import Empty, In, Ok, Out
 from . import content, people
-from .admin import TAG, Html, PostDetail, post_detail
+from .admin import TAG, EventDetail, Html, PostDetail, event_detail, post_detail
 from .content import EventFields, EventOut, PhotoOut, PhotoUpload, PostFields, PostOut
 from .markdown import photo_ids, render
-from .models import HpCoach, HpEvent, HpPage, HpPhoto, HpPost, HpUploadCount
+from .models import HpCoach, HpEvent, HpEventPhoto, HpPage, HpPhoto, HpPost, HpUploadCount
 
 COACH_ROLES = coachlinks.COACH_ROLES
 MAX_OPEN = 30  # drafts and contributions waiting for review per coach
@@ -249,12 +249,14 @@ def _data_size(data_url: str | None) -> int:
     return len(data_url or "") * 3 // 4
 
 
-def _own_photos_only(s: Session, post_id: int | None, body: str, cover: int | None) -> None:
-    """A coach shows only the photos of the post itself (in its text and as cover), never other photos."""
+def _own_photos_only(s: Session, post_id: int | None, body: str, cover: int | None = None,
+                     event_id: int | None = None) -> None:
+    """A coach shows only the photos of the post or date itself (in its text and as cover), never other photos."""
     wanted = photo_ids(body) | ({cover} if cover else set())
     if not wanted:
         return
-    own = set(s.scalars(select(HpPhoto.id).where(HpPhoto.post_id == post_id))) if post_id else set()
+    own = set(s.scalars(select(HpPhoto.id).where(HpPhoto.post_id == post_id))) if post_id else \
+        {p.id for p in content.event_photos(s, event_id)} if event_id else set()
     if wanted - own:
         raise CommandError("hp_photo_elsewhere", 400)
 
@@ -382,46 +384,85 @@ def homepage_coach_take_back(ctx: Context, p: TakeBackIn) -> Ok:
     return Ok()
 
 
+def _own_event(s: Session, scope: Scope, event_id: int, editable: bool = True) -> HpEvent:
+    found = _own(s, scope, HpEvent, event_id, editable)
+    assert isinstance(found, HpEvent)  # noqa: S101 - _own returns the model asked for
+    return found
+
+
+@command("homepage_coach_event_get", "One of the coach's own dates with its attachments and photos.", input=CoachItemIn,
+         output=EventDetail, method="POST", path="/public/homepage/coach/event", access="link", tag=TAG, write=False,
+         audit=True)
+def homepage_coach_event_get(ctx: Context, p: CoachItemIn) -> EventDetail:
+    scope = resolve(ctx, p)
+    return event_detail(ctx.session, _own_event(ctx.session, scope, p.id, editable=False), scope.member.id, admin=False)
+
+
 class CoachEventIn(CoachIn, EventFields):
     id: int | None = None
     submit: bool = False
 
 
 @command("homepage_coach_event_save", "Add or change an own date (a draft); `submit` sends it to the editors.",
-         input=CoachEventIn, output=EventOut, method="POST", path="/public/homepage/coach/event/save",
+         input=CoachEventIn, output=EventDetail, method="POST", path="/public/homepage/coach/event/save",
          access="link", tag=TAG)
-def homepage_coach_event_save(ctx: Context, p: CoachEventIn) -> EventOut:
+def homepage_coach_event_save(ctx: Context, p: CoachEventIn) -> EventDetail:
     s = ctx.session
     scope = resolve(ctx, p)
     if not scope.allows(p.department_id):
         raise CommandError("hp_not_department", 403)
     if p.contact_member_id not in (None, scope.member.id) and p.contact_member_id not in _scope_people(s, scope)[1]:
         raise CommandError("unknown_member", 400, p.contact_member_id)
-    _own_photos_only(s, None, p.body, None)
-    if p.attachment:
-        _charge(s, scope, _data_size(p.attachment))
+    _own_photos_only(s, None, p.body, event_id=p.id)
     if p.id is None:
         if _open_count(s, scope.member.id) >= MAX_OPEN:
             raise CommandError("hp_quota_open", 409, MAX_OPEN)
         event = HpEvent(author=ctx.actor, author_member_id=scope.member.id, slug="", code="")
     else:
-        found = _own(s, scope, HpEvent, p.id)
-        assert isinstance(found, HpEvent)  # noqa: S101 - _own returns the model asked for
-        event = found
+        event = _own_event(s, scope, p.id)
     content.apply_event(s, event, p)
     if p.submit:
         content.set_status(s, event, "review")
     s.flush()
-    return content.event_outs(s, [event], scope.member.id)[0]
+    return event_detail(s, event, scope.member.id, admin=False)
 
 
-@command("homepage_coach_event_delete", "Delete an own draft date with its attachment.", input=CoachItemIn,
+class CoachAttachmentAdd(CoachItemIn, content.AttachmentFields):
+    pass
+
+
+@command("homepage_coach_attachment_add", "Attach a file (PDF or picture, at most 5 MB) to an own draft date.",
+         input=CoachAttachmentAdd, output=EventDetail, method="POST",
+         path="/public/homepage/coach/event/attachment/upload", access="link", tag=TAG)
+def homepage_coach_attachment_add(ctx: Context, p: CoachAttachmentAdd) -> EventDetail:
+    s = ctx.session
+    scope = resolve(ctx, p)
+    event = _own_event(s, scope, p.id)
+    _charge(s, scope, _data_size(p.file))
+    content.add_attachment(s, event, p)
+    return event_detail(s, event, scope.member.id, admin=False)
+
+
+class CoachAttachmentRef(CoachItemIn):
+    attachment_id: int
+
+
+@command("homepage_coach_attachment_delete", "Remove an attachment of an own draft date.", input=CoachAttachmentRef,
+         output=EventDetail, method="POST", path="/public/homepage/coach/event/attachment/delete", access="link",
+         tag=TAG)
+def homepage_coach_attachment_delete(ctx: Context, p: CoachAttachmentRef) -> EventDetail:
+    s = ctx.session
+    scope = resolve(ctx, p)
+    event = _own_event(s, scope, p.id)
+    content.delete_attachment(s, event, p.attachment_id)
+    return event_detail(s, event, scope.member.id, admin=False)
+
+
+@command("homepage_coach_event_delete", "Delete an own draft date with its attachments and photos.", input=CoachItemIn,
          output=Ok, method="POST", path="/public/homepage/coach/event/delete", access="link", tag=TAG)
 def homepage_coach_event_delete(ctx: Context, p: CoachItemIn) -> Ok:
     scope = resolve(ctx, p)
-    found = _own(ctx.session, scope, HpEvent, p.id)
-    assert isinstance(found, HpEvent)  # noqa: S101
-    content.delete_event(ctx.session, found)
+    content.delete_event(ctx.session, _own_event(ctx.session, scope, p.id))
     return Ok()
 
 
@@ -429,15 +470,15 @@ class CoachPhotoIn(CoachIn, PhotoUpload):
     pass
 
 
-@command("homepage_coach_photo_upload", "Add a photo to an own draft post and tag the people on it (people of the "
-         "own departments' groups).", input=CoachPhotoIn, output=PhotoOut, method="POST",
+@command("homepage_coach_photo_upload", "Add a photo to an own draft post or date and tag the people on it (people "
+         "of the own departments' groups).", input=CoachPhotoIn, output=PhotoOut, method="POST",
          path="/public/homepage/coach/photo/upload", access="link", tag=TAG)
 def homepage_coach_photo_upload(ctx: Context, p: CoachPhotoIn) -> PhotoOut:
     s = ctx.session
     scope = resolve(ctx, p)
-    if p.post_id is None:
+    if (p.post_id is None) == (p.event_id is None):  # exactly one of them
         raise NotFound()
-    _own(s, scope, HpPost, p.post_id)
+    _own(s, scope, HpPost if p.post_id is not None else HpEvent, p.post_id or p.event_id or 0)
     groups, members = _scope_people(s, scope)
     if set(p.group_ids) - groups:
         raise CommandError("hp_unknown_group", 400, min(set(p.group_ids) - groups))
@@ -460,14 +501,18 @@ class CoachPhotoUpdate(CoachIn):
 
 def _own_photo(s: Session, scope: Scope, photo_id: int, editable: bool = True) -> HpPhoto:
     photo = s.get(HpPhoto, photo_id)
-    if photo is None or photo.post_id is None:
+    link = s.get(HpEventPhoto, photo_id)
+    if photo is None or (photo.post_id is None and link is None):
         raise NotFound()
-    _own(s, scope, HpPost, photo.post_id, editable=editable)
+    if link is not None:
+        _own(s, scope, HpEvent, link.event_id, editable=editable)
+    else:
+        _own(s, scope, HpPost, photo.post_id or 0, editable=editable)
     return photo
 
 
 @command("homepage_coach_photo_update", "Change caption, \"nobody on it\" or the people on a photo of an own draft "
-         "post.", input=CoachPhotoUpdate, output=PhotoOut, method="POST",
+         "post or date.", input=CoachPhotoUpdate, output=PhotoOut, method="POST",
          path="/public/homepage/coach/photo/update", access="link", tag=TAG)
 def homepage_coach_photo_update(ctx: Context, p: CoachPhotoUpdate) -> PhotoOut:
     s = ctx.session
@@ -483,12 +528,12 @@ def homepage_coach_photo_update(ctx: Context, p: CoachPhotoUpdate) -> PhotoOut:
         content.set_tags(s, photo, p.member_ids, p.group_ids, allowed_groups=groups, allowed_members=members)
     if p.drop_unknown:
         content.drop_unknown_tags(s, photo)
-    content.touch_post(s, photo.post_id)
+    content.touch_owner(s, photo)
     s.flush()
     return content.photo_outs(s, [photo], None)[0]
 
 
-@command("homepage_coach_photo_delete", "Delete a photo of an own draft post.", input=CoachItemIn, output=Ok,
+@command("homepage_coach_photo_delete", "Delete a photo of an own draft post or date.", input=CoachItemIn, output=Ok,
          method="POST", path="/public/homepage/coach/photo/delete", access="link", tag=TAG)
 def homepage_coach_photo_delete(ctx: Context, p: CoachItemIn) -> Ok:
     scope = resolve(ctx, p)
@@ -500,7 +545,7 @@ class CoachPhotoFileIn(CoachItemIn):
     size: Literal["thumb", "large"] = "thumb"
 
 
-@command("homepage_coach_photo_file", "A photo of an own post (the page shows it with the token).",
+@command("homepage_coach_photo_file", "A photo of an own post or date (the page shows it with the token).",
          input=CoachPhotoFileIn, output=None, method="POST", path="/public/homepage/coach/photo/file",
          access="link", tag=TAG, write=False, audit=True)
 def homepage_coach_photo_file(ctx: Context, p: CoachPhotoFileIn) -> FileResult:

@@ -865,12 +865,45 @@ def test_review_34_attachments_of_published_dates_only(club):
     c = enter(club.token(f"m{club.member('Mara', 'Muster', born(40))}"))
     png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
     ids = [ok(club.a.post(f"{API}/homepage/events", json={
-        "title": "Treffen", "start_date": today().isoformat(), "members_only": True, "publish": publish,
-        "attachment": f"data:image/png;base64,{png}", "attachment_name": "plan.png"}))["id"]
+        "title": "Treffen", "start_date": today().isoformat(), "members_only": True, "publish": publish}))["id"]
         for publish in (True, False)]
-    assert c.get(f"{MY}/dates/{ids[0]}/attachment").status_code == 200
-    assert code(c.get(f"{MY}/dates/{ids[1]}/attachment")) == "not_found"
-    assert code(browser().get(f"{MY}/dates/{ids[0]}/attachment")) == "ma_sign_in"
+    paths = []
+    for event_id in ids:
+        saved = ok(club.a.post(f"{API}/homepage/events/{event_id}/attachments", json={
+            "file": f"data:image/png;base64,{png}", "name": "plan.png"}))
+        paths.append(f"{MY}/dates/{event_id}/attachments/{saved['attachments'][0]['id']}")
+    assert ok(c.get(f"{MY}/dates"))["items"][0]["attachments"][0]["name"] == "plan.jpg"
+    assert c.get(paths[0]).status_code == 200
+    assert code(c.get(paths[1])) == "not_found"
+    assert code(browser().get(paths[0])) == "ma_sign_in"
+
+
+def test_photos_of_dates_only_for_members(club):
+    """Shown to who is signed in, only while the text has them and everybody on them agreed; never on the website."""
+    ok(club.a.patch(f"{API}/club/modules", json={"homepage": True}))
+    who = club.member("Mara", "Muster", born(40))
+    c = enter(club.token(f"m{who}"))
+    png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    date_ = ok(club.a.post(f"{API}/homepage/events", json={
+        "title": "Treffen", "start_date": today().isoformat(), "members_only": True}))
+    free, tagged = (ok(club.a.post(f"{API}/homepage/photos", json={
+        "large": f"data:image/png;base64,{png}", "event_id": date_["id"], **x}))["id"]
+        for x in ({"no_people": True}, {"member_ids": [who]}))
+    date_ = ok(club.a.get(f"{API}/homepage/events/{date_['id']}"))
+    body = {k: date_[k] for k in ("id", "updated_at", "title", "start_date", "members_only")}
+    saved = ok(club.a.post(f"{API}/homepage/events", json={
+        **body, "publish": True, "body": f"![Halle](photo:{free}) ![Mara](photo:{tagged})"}))
+    assert [(p["public"], p["members"]) for p in saved["photos"]] == [(False, True), (False, False)]
+    html = ok(c.get(f"{MY}/dates"))["items"][0]["html"]
+    src = f"{MY}/dates/{date_['id']}/photos/"
+    assert f'src="{src}{free}"' in html and f"photos/{tagged}" not in html and "Mara" in html
+    assert c.get(f"{src}{free}").status_code == 200
+    assert code(c.get(f"{src}{tagged}")) == "not_found"
+    assert code(browser().get(f"{src}{free}")) == "ma_sign_in"
+    public = browser().get(f"{API}/public/homepage/photos/{free}")
+    assert public.status_code == 404
+    ok(club.a.post(f"{API}/homepage/events", json={**body, "updated_at": saved["updated_at"], "body": ""}))
+    assert code(c.get(f"{src}{free}")) == "not_found"
 
 
 # --- second review (Fable, 2026-12-22), named after its findings -----------------------------------------------------

@@ -4,6 +4,7 @@ They are suggestions for the board, not legal advice: the board adapts them to t
 texts (consent_text_publish). Each text is written so that it fits an adult and a parent signing for a child.
 """
 
+from . import richtext
 from .commands import Context, command
 from .consents import TextList, TextOut, Wording
 from .schemas import Empty
@@ -127,5 +128,6 @@ TEMPLATES: list[tuple[str, dict[str, tuple[str, str]]]] = [
 def consent_templates(ctx: Context, _: Empty) -> TextList:
     return TextList(items=[
         TextOut(id=0, topic=topic, version=0, required=False, editorial=False, ask_members=True, retired=False,
-                content={lang: Wording(title=title, body=body) for lang, (title, body) in texts.items()}, created_at="")
+                content={lang: Wording(title=title, body=body) for lang, (title, body) in texts.items()},
+                html={lang: richtext.html(body) for lang, (_, body) in texts.items()}, created_at="")
         for topic, texts in TEMPLATES])

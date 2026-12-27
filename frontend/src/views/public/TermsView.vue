@@ -50,7 +50,7 @@ watch([() => route.params.doc, locale], load, { immediate: true });
     <ErrorNote :error="error" />
     <article v-if="page && page.mode === 'text'" class="card stack terms">
       <!-- eslint-disable-next-line vue/no-v-html -- the server's renderer allows no raw HTML (homepage/markdown.py) -->
-      <div class="terms-text" v-html="page.html" />
+      <div class="prose terms-text" v-html="page.html" />
       <p class="muted small">{{ page.stamp }}</p>
       <!-- the desktop app gives the notice out on paper -->
       <div v-if="look.local" class="actions print"><button type="button" @click="print">{{ t("terms.print") }}</button></div>

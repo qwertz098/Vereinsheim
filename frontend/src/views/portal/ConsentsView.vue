@@ -7,9 +7,11 @@ import { api } from "../../api";
 import ConfirmBox from "../../components/ConfirmBox.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
+import MarkdownEditor from "../../components/MarkdownEditor.vue";
 import { useAction, vReveal } from "../../composables";
 import { formatDay } from "../../dates";
 import { LOCALES } from "../../i18n";
+import { messagePreview } from "../../markdown";
 import { can } from "../../session";
 import { look, publicBase } from "../../theme";
 
@@ -22,6 +24,7 @@ interface Text {
   retired: boolean;
   ask_members: boolean;
   content: Record<string, { title: string; body: string }>;
+  html: Record<string, string>; // as they are shown
   created_at: string;
 }
 interface Missing {
@@ -199,7 +202,11 @@ onMounted(() => run(load));
           <summary>
             {{ t("consents.version", [v.version]) }} · {{ formatDay(v.created_at.slice(0, 10), locale) }}<template v-if="v.editorial"> · {{ t("consents.editorial") }}</template><template v-if="v.topic === 'terms'"> · {{ v.ask_members ? t("consents.askedAll") : t("consents.askedNew") }}</template>
           </summary>
-          <div v-for="(w, lang) in v.content" :key="lang" class="body"><strong>{{ w.title }}</strong> ({{ lang }})<br />{{ w.body }}</div>
+          <div v-for="(w, lang) in v.content" :key="lang" class="body">
+            <strong>{{ w.title }}</strong> ({{ lang }})
+            <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/richtext.py) -->
+            <div class="prose" v-html="v.html[lang]" />
+          </div>
         </details>
       </div>
       <form v-if="editing" v-reveal="editing" class="stack" @submit.prevent="asking = true">
@@ -207,7 +214,7 @@ onMounted(() => run(load));
         <label v-if="!editing.fresh" class="check"><input v-model="editing.editorial" type="checkbox" /> {{ t("consents.editorialHint") }}</label>
         <div v-for="(w, lang) in editing.content" :key="lang" class="stack">
           <label class="field"><span>{{ t("consents.title") }} ({{ LOCALES[lang as keyof typeof LOCALES] }})</span><input v-model="w.title" maxlength="200" /></label>
-          <label class="field"><span>{{ t("consents.body") }} ({{ LOCALES[lang as keyof typeof LOCALES] }})</span><textarea v-model="w.body" rows="6" maxlength="20000" /></label>
+          <MarkdownEditor v-model="w.body" :label="`${t('consents.body')} (${LOCALES[lang as keyof typeof LOCALES]})`" :preview="(x) => messagePreview(x, () => null)" :rows="6" :max="20000" />
         </div>
         <ConfirmBox v-if="asking" :text="publishQuestion" :yes="t('consents.publish')" :busy="busy" @yes="publish" @no="asking = false" />
         <div v-else class="actions">
@@ -276,7 +283,6 @@ onMounted(() => run(load));
   font-size: 1rem;
 }
 .body {
-  white-space: pre-wrap;
   margin: 6px 0 0;
 }
 .made {

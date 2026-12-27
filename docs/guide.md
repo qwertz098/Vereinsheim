@@ -218,7 +218,7 @@ The club always starts a cancellation: on the member, *Enter cancellation* (rece
 
 ## Consents
 
-**Texts:** privacy information, club rules, photos and whatever else members agree to or acknowledge, each in English and German. *Required* texts must be agreed to join. A changed wording is published as a **new version**; old versions stay as proof of what people agreed to (*Versions*), and everyone counts as open for the new one. Only a typo or a better wording? Tick *Only a correction*: the answers given stay valid. A text no longer needed is *no longer asked* (its answers stay; *Ask again* brings it back). On a member, every answer ever given is kept with its version.
+**Texts:** privacy information, club rules, photos and whatever else members agree to or acknowledge, each in English and German, with headings, bold, lists, links and tables if you like. *Required* texts must be agreed to join. A changed wording is published as a **new version**; old versions stay as proof of what people agreed to (*Versions*), and everyone counts as open for the new one. Only a typo or a better wording? Tick *Only a correction*: the answers given stay valid. A text no longer needed is *no longer asked* (its answers stay; *Ask again* brings it back). On a member, every answer ever given is kept with its version.
 
 **Open answers:** which of today's members have not answered the current versions, or declined. Choose members and *Ask by e-mail* (with a mail server set up): each gets their personal link (60 days) to answer on their phone, for minors a guardian does. Or *Make confirmation links* and pass them on yourself, for example by WhatsApp. A new link ends the earlier one. Vereinsheim can also ask about new versions by itself ([Automatic e-mails](#automatic-e-mails)). Members without e-mail are asked by their coach at training ([Missing consents in the list](#missing-consents-in-the-list)), or the answer is recorded on the member (*Received on paper*, with who took it).
 
@@ -233,9 +233,9 @@ The club always starts a cancellation: on the member, *Enter cancellation* (rece
 1. *New message* › choose who: **groups** or **departments** (search as you type, several possible), **chosen members**, or the **whole club**. Groups, departments and the club mean today's members; members chosen by name get it whatever their status. Untick *Also to contacts* to leave the parents out.
 2. Choose the **way**: *E-mail only*, *WhatsApp only*, *E-mail and WhatsApp* (both to everyone), or *WhatsApp, else e-mail* (WhatsApp where it reaches the person, e-mail for the others).
 3. Choose the **kind**: *Information* (news, training cancelled …) or *Obligatory* (fees, invitations to the general meeting, anything members must get). Members and contacts who unsubscribed from information do not get information; obligatory messages reach everyone. Use *Obligatory* only for what really is.
-4. Write the subject and the text. One text for everyone, there is no translation; e-mails get a short footer in the recipient's language (the member's language, else yours) saying why they get it, and information e-mails a personal link to unsubscribe. Subject and names are one line each (no line breaks).
+4. Write the subject and the text; *Text*, *Visual* and *Preview* switch between typing, formatting with buttons and what it will look like. Headings, bold, lists, links and tables are possible. *Add pictures or PDFs* puts pictures into the text, where the cursor is, and attaches PDFs (at most 10 files, 6.5 MB together; pictures are made smaller). E-mails show all of it, with a plain version for programs that show no formatting; the pictures are inside the e-mail, nothing is loaded from elsewhere. WhatsApp gets the text only, with bold and italics. One text for everyone, there is no translation; e-mails get a short footer in the recipient's language (the member's language, else yours) saying why they get it, and information e-mails a personal link to unsubscribe. Subject and names are one line each (no line breaks).
 5. *Show recipients*: the list says who gets it by which channel and who cannot be reached, and why (no e-mail address, no WhatsApp consent, no phone number, no mobile number, a number without country code, unsubscribed from information). Someone who is a contact of two children appears once, and an address shared by several people gets one message that names them all ("Also for: …"). Changing the text afterwards keeps the list; changing who, the way or the kind needs *Show recipients* again. *Send* stays off while a point in red is open (no subject for e-mails, text too long for the WhatsApp template, a way not set up).
-6. *Send* (*Submit*, when messages to many wait for a release or a grace period first: *Settings › Release*). E-mails go out in the background; the page shows the progress and about how long the rest takes, and you can leave it meanwhile. Until you send, the draft stays in the browser tab (also after a reload).
+6. *Send* (*Submit*, when messages to many wait for a release or a grace period first: *Settings › Release*). E-mails go out in the background; the page shows the progress and about how long the rest takes, and you can leave it meanwhile. Until you send, the draft stays in the browser tab (also after a reload), but not its pictures and files.
 
 Right before each message goes out, Vereinsheim checks again whether the person still agrees (WhatsApp consent, *Gets club messages*, not unsubscribed) and whether the address is still the same; if not, they are *not sent* with the reason.
 
@@ -344,11 +344,14 @@ Every page has its content and can show a blog below it (*Show a blog below the 
 
 ### Editing text
 
-Texts are written in Markdown or in the visual editor; *Text*, *Visual* and *Preview* switch between them. Headings, lists, quotes, links, tables and the club's own photos (*Insert into text* below a photo) are possible. HTML written into the text is shown as text, never run; pictures from other sites are not loaded.
+Texts are written in Markdown or in the visual editor; *Text*, *Visual* and *Preview* switch between them. Headings, lists, quotes, links, tables and the club's own photos (*Insert into text* below a photo) are possible. The same editor writes messages, consent texts, terms and imprint, and the exercises of the training plan. HTML written into the text is shown as text, never run; pictures from other sites are not loaded.
 
 ### Calendar
 
-*Website › Calendar › New date*: title, date, time (without time it lasts all day), last day for dates over several days, place (becomes a link to OpenStreetMap; no map is embedded), department, description, contact and an attachment (PDF or picture, up to 5 MB, e.g. an invitation).
+*Website › Calendar › New date*: title, date, time (without time it lasts all day), last day for dates over several days, place (becomes a link to OpenStreetMap; no map is embedded), department, description and contact.
+
+- **Photos in the description:** save the date once, then *Add photos* below it. Each new photo goes straight into the description; save the date afterwards. The rules for photos of posts apply: it is shown once everybody on it agreed, or nobody is on it.
+- **Attachments:** up to 10 files (PDF or picture, 5 MB each), e.g. an invitation and an entry form. Everybody who sees the date can download them; adding and removing takes effect at once.
 
 - **Contact:** a member chosen as contact is shown on the website (name, e-mail, phone) only if they agreed to being named as contact; otherwise only the text under *Contact for everybody*, e.g. the club's function address.
 - **Members only:** such dates never appear on the website or in the calendar subscription. Members see them after signing in to the [members' area](#members-area); without that module only the administration does.
@@ -362,7 +365,7 @@ Texts are written in Markdown or in the visual editor; *Text*, *Visual* and *Pre
 - The server makes every photo anew: at most 2600 pixels, a thumbnail, and without the place, time and camera details stored in it. iPhone photos in HEIC: choose them through the phone's photo app (it hands over JPEG), or the app says what to do.
 - **Tag everybody who can be recognised**: the line *N tagged* opens the list (untick to remove), type a name, or add a whole group (today's members of it). People given before uploading are tagged on every photo added then; *Tag these people on all photos of the post* copies them.
 - A photo is shown only when everybody tagged agreed to photos on the website (or *Nobody on it* is ticked) **and** a published page or post uses it. When someone withdraws consent, their photos disappear at once (browsers may keep a copy up to ten minutes).
-- *Website › Photos* lists the pictures for pages (start picture, page pictures) and every photo in a post that is not shown, with the reason.
+- *Website › Photos* lists the pictures for pages (start picture, page pictures) and every photo in a post or date that is not shown, with the reason.
 
 ### Coaches write along
 

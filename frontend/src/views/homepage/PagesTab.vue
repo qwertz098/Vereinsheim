@@ -9,7 +9,7 @@ import DeleteButton from "../../components/DeleteButton.vue";
 import CopyLink from "../../components/CopyLink.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import WbIcon from "../../components/WbIcon.vue";
-import MarkdownEditor from "../../components/homepage/MarkdownEditor.vue";
+import MarkdownEditor from "../../components/MarkdownEditor.vue";
 import PhotoChooser from "../../components/homepage/PhotoChooser.vue";
 import { useAction, vReveal } from "../../composables";
 import { setStatus } from "../../site/admin";

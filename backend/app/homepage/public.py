@@ -18,11 +18,11 @@ from .. import settings as club_settings
 from ..commands import Context, FileResult, NotFound, command
 from ..config import settings
 from ..dates import today
-from ..models import Department, Member, StoredFile
+from ..models import Department, Member
 from ..schemas import Empty, In, Out
 from . import consent, content, design, ics, paths
 from .admin import TAG, tree
-from .markdown import photo_ids, render
+from .markdown import PhotoSrc, photo_ids, render, without_photos
 from .models import HpEvent, HpPage, HpPhoto, HpPost, HpPostPage
 
 CACHE = 60
@@ -154,6 +154,12 @@ class PublicContact(Out):
     phone: str
 
 
+class PublicAttachment(Out):
+    id: int
+    name: str
+    url: str
+
+
 class PublicEvent(Out):
     id: int
     path: str | None  # its address below the calendar page (None without a calendar page)
@@ -170,8 +176,7 @@ class PublicEvent(Out):
     department: DepartmentLink | None
     contact: PublicContact | None  # a member who agreed to be shown as contact
     contact_text: str  # e.g. the club's function address
-    attachment_url: str
-    attachment_name: str
+    attachments: list[PublicAttachment]
     ics_url: str  # this date alone, to add to one's own calendar
 
 
@@ -212,26 +217,36 @@ def contacts(s: Session, rows: list[HpEvent]) -> dict[int, PublicContact]:
             for e in rows if e.contact_member_id and (m := people.get(e.contact_member_id))}
 
 
+def _attachment_url(event_id: int, attachment_id: int) -> str:
+    return f"/api/v1/public/homepage/events/{event_id}/attachments/{attachment_id}"
+
+
+def _member_src(event_id: int, allowed: set[int]) -> PhotoSrc:
+    return lambda photo_id: f"/api/v1/public/my/dates/{event_id}/photos/{photo_id}" if photo_id in allowed else None
+
+
 def event_outs(s: Session, rows: list[HpEvent], idx: paths.Index | None = None) -> list[PublicEvent]:
     if not rows:
         return []
     idx = idx or paths.Index(s)
     names = content.department_names(s)
     shown = Shown.of(s, {i for e in rows for i in photo_ids(e.body)})
+    # dates only for members (the members' area asks for them too) show their photos there, not on the website
+    inside = consent.allowed_ids(s, {i for e in rows if e.members_only for i in photo_ids(e.body)})
     who = contacts(s, rows)
-    files = {f.id: f for f in s.scalars(select(StoredFile).where(
-        StoredFile.id.in_([e.attachment_file_id for e in rows if e.attachment_file_id])))}
+    files = content.event_files(s, [e.id for e in rows])
     out = []
     for e in rows:
-        f = files.get(e.attachment_file_id) if e.attachment_file_id else None
+        html = render(e.body, _member_src(e.id, inside)) if e.members_only else shown.html(e.body)
         out.append(PublicEvent(
             id=e.id, path=idx.event_path(e), short=f"/p/{e.code}", title=e.title, start_date=e.start_date,
             start_time=e.start_time, end_date=e.end_date, end_time=e.end_time, all_day=e.start_time is None,
-            place=e.place, map_url=map_url(e.place), html=shown.html(e.body),
+            place=e.place, map_url=map_url(e.place), html=html,
             department=_department_link(idx, e.department_id, names), contact=who.get(e.id),
             contact_text=e.contact_text,
-            attachment_url=f"/api/v1/public/homepage/events/{e.id}/attachment" if f else "",
-            attachment_name=f.name if f else "", ics_url=f"/api/v1/public/homepage/events/{e.id}/event.ics"))
+            attachments=[PublicAttachment(id=f.id, name=f.name, url=_attachment_url(e.id, f.id))
+                         for f in files.get(e.id, [])],
+            ics_url=f"/api/v1/public/homepage/events/{e.id}/event.ics"))
     return out
 
 
@@ -278,15 +293,16 @@ def _public_event(s: Session, event_id: int) -> HpEvent:
     return event
 
 
-@command("homepage_public_event_attachment", "The attachment of a public date (invitation, entry form).",
-         input=EventId, output=None, method="GET", path="/public/homepage/events/{id}/attachment", access="public",
-         tag=TAG)
-def homepage_public_event_attachment(ctx: Context, p: EventId) -> FileResult:
+class AttachmentId(EventId):
+    attachment_id: int
+
+
+@command("homepage_public_event_attachment", "An attachment of a public date (invitation, entry form).",
+         input=AttachmentId, output=None, method="GET",
+         path="/public/homepage/events/{id}/attachments/{attachment_id}", access="public", tag=TAG)
+def homepage_public_event_attachment(ctx: Context, p: AttachmentId) -> FileResult:
     s = _require(ctx)
-    event = _public_event(s, p.id)
-    f = s.get(StoredFile, event.attachment_file_id) if event.attachment_file_id else None
-    if f is None:
-        raise NotFound()
+    f = content.event_file(s, _public_event(s, p.id), p.attachment_id)
     return FileResult(b"", f.media_type, f.sha256[:16], filename=f.name, headers=dict(PHOTO_CACHE),
                       load=content.file_loader(f))
 
@@ -522,7 +538,7 @@ def _feed(s: Session, rows: list[HpEvent], name: str) -> str:
     who = contacts(s, rows)
     describe = {}
     for e in rows:
-        parts = [e.body.strip()]
+        parts = [without_photos(e.body)]
         if c := who.get(e.id):
             parts.append(" · ".join(x for x in (c.name, c.email, c.phone) if x))
         if e.contact_text:
@@ -531,8 +547,8 @@ def _feed(s: Session, rows: list[HpEvent], name: str) -> str:
             parts.append(map_url(e.place))
         describe[e.id] = "\n\n".join(x for x in parts if x)[:4000]
     urls = {e.id: f"{base}/{path}" for e in rows if (path := idx.event_path(e))} if base else {}
-    files = {e.id: f"{base}/api/v1/public/homepage/events/{e.id}/attachment"
-             for e in rows if e.attachment_file_id} if base else {}
+    files = {eid: [base + _attachment_url(eid, f.id) for f in fs]
+             for eid, fs in content.event_files(s, [e.id for e in rows]).items()} if base else {}
     return ics.calendar(rows, name=name, host=urlsplit(base).hostname or "vereinsheim.local",
                         timezone=settings().timezone, describe=describe, urls=urls, attachments=files)
 

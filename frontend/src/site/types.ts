@@ -29,8 +29,7 @@ export interface PublicEvent {
   department: DepartmentLink | null;
   contact: { name: string; email: string; phone: string } | null;
   contact_text: string;
-  attachment_url: string;
-  attachment_name: string;
+  attachments: { id: number; name: string; url: string }[];
   ics_url: string;
 }
 export interface PostCard {
@@ -122,6 +121,7 @@ export interface Tag {
 export interface Photo {
   id: number;
   post_id: number | null;
+  event_id: number | null;
   width: number;
   height: number;
   caption: string;
@@ -133,6 +133,7 @@ export interface Photo {
   allowed: boolean; // everybody on it agreed (or nobody is on it)
   used: boolean; // published content shows it
   public: boolean; // both
+  members: boolean; // allowed, and shown with a date only for members
   untagged: boolean;
   blockers: { member_id: number | null; name: string; state: string }[];
   tags: Tag[];
@@ -159,13 +160,22 @@ export interface EventItem {
   contact_name: string;
   contact_public: boolean;
   contact_text: string;
-  attachment_name: string;
+  attachments: EventAttachment[];
   status: Status;
   author_name: string;
   mine: boolean;
   review_note: string;
   updated_at: string;
   published_at: string | null;
+}
+export interface EventDetail extends EventItem {
+  photos: Photo[];
+}
+export interface EventAttachment {
+  id: number;
+  name: string;
+  media_type: string;
+  size: number;
 }
 export interface PostItem {
   id: number;

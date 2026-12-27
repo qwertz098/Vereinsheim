@@ -13,7 +13,7 @@ export interface MyDate {
   department_name: string;
   contact: { name: string; email: string; phone: string } | null;
   contact_text: string;
-  attachment_name: string;
+  attachments: { id: number; name: string }[];
   members_only: boolean;
 }
 export interface Start {

@@ -458,6 +458,17 @@ class Job(Base):
     finished_at: Mapped[str | None] = mapped_column(default=None)
 
 
+class MessageFile(Base):
+    """A file that goes out with a message's e-mails. `number` is how the text names a picture (`picture:<number>`);
+    one the text does not show is an attachment. Gone with the message's text (messages.py)."""
+
+    __tablename__ = "message_file"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("message.id", ondelete="CASCADE"))
+    file_id: Mapped[int] = mapped_column(ForeignKey("stored_file.id", ondelete="RESTRICT"), unique=True)
+    number: Mapped[int]
+
+
 class Message(Base):
     """A message the club sent (module "messages"): to whom (as chosen), by which channels, and its text. The body is
     cleared after the retention time (messages.py); the log of recipients stays."""

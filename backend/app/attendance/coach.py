@@ -23,7 +23,7 @@ from pydantic import Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from .. import coachlinks, consents
+from .. import coachlinks, consents, richtext
 from .. import messages as outbox_messages
 from ..coachlinks import CoachIn
 from ..commands import CommandError, Context, FileResult, command
@@ -410,6 +410,17 @@ def coach_message_preview(ctx: Context, p: CoachMessageIn) -> CoachPreview:
         people=out, email_count=preview.email_count, whatsapp_count=sum(1 for r in out if r.whatsapp),
         unreachable=preview.unreachable, whatsapp_mode=preview.whatsapp_mode, warnings=preview.warnings,
         blocking=preview.blocking, left_today=_left(s, coach.member.id), duty=load_settings(s).coach_duty)
+
+
+class CoachTextIn(CoachIn):
+    text: Annotated[str, StringConstraints(max_length=5000)]
+
+
+@command("coach_text_preview", "The text of a message as it will look in an e-mail (Markdown).", input=CoachTextIn,
+         output=richtext.Html, method="POST", path="/public/coach/message/text", access="link", tag=TAG, write=False)
+def coach_text_preview(ctx: Context, p: CoachTextIn) -> richtext.Html:
+    _coach(ctx, p)
+    return richtext.preview(p.text)
 
 
 class ByHand(Out):

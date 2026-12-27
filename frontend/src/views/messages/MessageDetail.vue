@@ -10,8 +10,10 @@ import { api } from "../../api";
 import BackLink from "../../components/BackLink.vue";
 import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
+import MarkdownEditor from "../../components/MarkdownEditor.vue";
 import ReleaseBox from "../../components/ReleaseBox.vue";
 import { useAction, vReveal } from "../../composables";
+import { messagePreview } from "../../markdown";
 import { isHeld } from "../../releases";
 import { can } from "../../session";
 import { audienceText, stateText } from "./texts";
@@ -196,6 +198,11 @@ function edit(): void {
   Object.assign(text, { subject: message.value?.subject ?? "", body: message.value?.body ?? "" });
   editing.value = true;
 }
+const fileUrl = (fileId: number) => `/api/v1/messages/${id.value}/files/${fileId}`;
+function pictureSrc(n: number): string | null {
+  const found = message.value?.files.find((f) => f.number === n);
+  return found ? fileUrl(found.id) : null;
+}
 const saveText = () =>
   run(async () => {
     message.value = await api.patch<MessageDetail>(`/messages/${id.value}`, { ...text });
@@ -259,15 +266,20 @@ const remove = () =>
       <h2>{{ t("messages.detail.text") }}</h2>
       <form v-if="editing" v-reveal="message.id" class="stack" @submit.prevent="saveText">
         <label class="field"><span>{{ t("messages.subject") }}</span><input v-model="text.subject" maxlength="200" /></label>
-        <label class="field"><span>{{ t("messages.body") }}</span><textarea v-model="text.body" rows="8" maxlength="10000" required /></label>
+        <MarkdownEditor v-model="text.body" :label="t('messages.body')" :preview="(x) => messagePreview(x, pictureSrc)" :picture-src="pictureSrc" :rows="8" :max="10000" />
         <p class="muted">{{ t(message.release?.way === "delay" ? "releases.message.editDelay" : "releases.message.editApproval") }}</p>
         <div class="actions">
-          <button type="submit" class="primary" :disabled="busy">{{ t("common.save") }}</button>
+          <button type="submit" class="primary" :disabled="busy || !text.body.trim()">{{ t("common.save") }}</button>
           <button type="button" @click="editing = false">{{ t("common.cancel") }}</button>
         </div>
       </form>
       <p v-else-if="message.body_cleared" class="muted">{{ t("messages.detail.textCleared") }}</p>
+      <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/richtext.py) -->
+      <div v-else-if="message.body_html" class="prose body" v-html="message.body_html" />
       <pre v-else class="body wrap">{{ message.body }}</pre>
+      <ul v-if="message.files.some((f) => !f.in_text)" class="files" :aria-label="t('messages.files.title')">
+        <li v-for="f in message.files.filter((x) => !x.in_text)" :key="f.id"><a :href="fileUrl(f.id)" target="_blank" rel="noopener">{{ f.name }}</a></li>
+      </ul>
       <div class="actions">
         <DeleteButton v-if="jobActive(job)" :label="t('messages.detail.cancel')" :question="t('messages.detail.confirmCancel')" :no="t('messages.detail.goOn')" tone="" :busy="busy" @confirm="cancel" />
         <button v-if="canResume" type="button" class="primary" :disabled="busy" @click="resume()">{{ t("messages.detail.resume") }}</button>
@@ -361,7 +373,6 @@ const remove = () =>
 
 <style scoped>
 .body {
-  white-space: pre-wrap;
   font: inherit;
   margin: 0;
   padding: 10px;
@@ -416,5 +427,12 @@ progress {
 }
 .failed {
   color: var(--danger);
+}
+pre.body {
+  white-space: pre-wrap;
+}
+.files {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 </style>

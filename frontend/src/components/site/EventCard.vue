@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One date of the calendar: when, where (with a link to the map), what, who to ask, attachment, and how to take it
+// One date of the calendar: when, where (with a link to the map), what, who to ask, attachments, and how to take it
 // along: "Add to calendar" (a file for one's own calendar) and "Share" (the permanent short link, as QR code too).
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -59,7 +59,7 @@ const shortUrl = computed(() => `${publicBase()}${props.event.short}`);
         <span v-if="event.contact_text">{{ event.contact_text }}</span>
       </p>
       <div class="links">
-        <a v-if="event.attachment_url" :href="event.attachment_url" class="button" download>{{ t("site.attachment", [event.attachment_name]) }}</a>
+        <a v-for="a in event.attachments" :key="a.id" :href="a.url" class="button" download>{{ t("site.attachment", [a.name]) }}</a>
         <a :href="event.ics_url" class="button" download>{{ t("site.addToCalendar") }}</a>
         <button type="button" :aria-expanded="sharing" @click="sharing = !sharing">{{ t("site.share") }}</button>
       </div>

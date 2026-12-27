@@ -267,3 +267,16 @@ def test_photo_templates_can_be_published(admin):
     tpl = items[1]
     r = admin.post("/api/v1/consents/texts", json={"topic": tpl["topic"], "content": tpl["content"]})
     assert r.status_code == 200 and r.json()["topic"] == "photos_website" and r.json()["version"] == 1
+
+
+def test_consent_texts_are_formatted(admin):
+    """Consent texts are Markdown; what was typed as plain text keeps its lines, and HTML is only text."""
+    body = "**Photos**\nof matches\n\n- website\n- <b>paper</b>"
+    made = admin.post("/api/v1/consents/texts", json={
+        "topic": "photos_md", "required": False, "content": {"en": {"title": "Photos", "body": body}}})
+    assert made.status_code == 200, made.text
+    html = made.json()["html"]["en"]
+    assert "<strong>Photos</strong><br" in html and "<li>website</li>" in html and "<b>" not in html
+    page = make_client().post("/api/v1/public/join/page", json={"token": token_of(admin.post(
+        "/api/v1/portal/links", json={"label": "x"}).json())}).json()
+    assert [x["html"] for x in page["texts"] if x["title"] == "Photos"] == [html]

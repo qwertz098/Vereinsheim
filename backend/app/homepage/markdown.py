@@ -59,6 +59,14 @@ def photo_ids(text: str) -> set[int]:
     return out
 
 
+_PICTURE = re.compile(r"!\[(?:\\.|[^\]\\])*\]\(photo:\d{1,9}\)")
+
+
+def without_photos(text: str) -> str:
+    """The text for places that show no pictures (calendar apps): without the club's photos."""
+    return re.sub(r"\n{3,}", "\n\n", _PICTURE.sub("", text)).strip()
+
+
 def render(text: str, photo_src: PhotoSrc | None = None) -> str:
     """The HTML of a Markdown text."""
     env: dict[str, Any] = {"photo_src": photo_src}

@@ -425,7 +425,7 @@ def whatsapp(s: Session, item_id: int, lang: str, name: str, level: int = 0, mes
     """The WhatsApp text of one payment request or reminder (the subject in bold above it). Raises what `_request`
     raises."""
     r = _request(s, item_id, lang, level, message_id, f, head)
-    return messages.whatsapp_text(_subject(r), "\n".join(_lines(r, name)))
+    return messages.whatsapp_plain(_subject(r), "\n".join(_lines(r, name)))
 
 
 # --- commands --------------------------------------------------------------------------------------------------------

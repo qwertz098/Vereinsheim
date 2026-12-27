@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 TTL = 60
 WATCHED = {"consent", "consent_text", "member", "member_group", "setting", "hp_photo", "hp_photo_tag", "hp_post",
-           "hp_post_page", "hp_page", "hp_event"}
+           "hp_post_page", "hp_page", "hp_event", "hp_event_photo"}
 _lock = threading.Lock()
 _version = 0
 _store: dict[str, tuple[int, float, Any]] = {}

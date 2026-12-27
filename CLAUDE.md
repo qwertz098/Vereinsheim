@@ -149,6 +149,11 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
   after the activity ends (`archive.on_daily`); the lead check hooks into `members.LEAD_HOOKS`; reminders through
   `messages.MAIL_BUILDERS` (and `MAIL_FOOTERS`) once per item (`qual_reminder`); licences beside the coach payments via
   `coachpay.core.PERSON_LABELS`; coaches see their own on the link (`coach.py`).
+- **Formatted texts:** Markdown, never HTML from people. `app/homepage/markdown.py` renders pages (photos `photo:<id>`),
+  `app/richtext.py` messages and consent texts (line breaks kept, pictures `picture:<number>`, also as plain text and for
+  WhatsApp). Web app: `components/MarkdownEditor.vue` with `src/markdown.ts`; shown in class `prose`. Messages go out as HTML
+  plus text with their pictures inside (`messages._letter`, files in `message_file`); payment requests and automatic
+  e-mails stay plain text. Short notes keep a textarea.
 - **Automatic e-mails:** `app/automails.py` (switches under "messages", board only, all off at first; whom to write to:
   `recipient`, a minor's guardian; `queue`, `text`). Texts and builders stand with their subject: `portal.py` (sign-up
   received, accepted), `consents.py` (requests by hand and by the daily round `ask_about_new_texts`), `cancellation.py`.

@@ -181,7 +181,7 @@ def test_send_email_in_background_with_language(admin):
     assert len(FakeSmtp.sent) == 1
     mail = FakeSmtp.sent[0]
     assert mail["To"].addresses[0].addr_spec == "eva@example.org" and mail["Subject"] == "Training"
-    text = mail.get_content()
+    text = mail.get_body(("plain",)).get_content()
     assert "Training fällt aus." in text and "als Kontakt von Lisa Muster, Max Muster" in text
     assert FakeSmtp.logins == [("mail.example.org", SMTP_PASSWORD)]
     # WhatsApp without club number: to send by hand, with a wa.me link carrying the text

@@ -415,6 +415,8 @@ def test_coach_messages_reach_own_groups_by_consent(club, monkeypatch):
     ok(a.patch(f"/api/v1/members/{club.adult}", json={"info_opt_out": True, "whatsapp_on": "2024-01-01"}))
     call = caller(club.link())
     body = {"group_ids": [club.u12], "subject": "No training", "body": "Hall closed today.", "route": "email"}
+    look = ok(call("message/text", text="**Hall** closed <b>today</b>"))["html"]
+    assert "<strong>Hall</strong>" in look and "<b>" not in look
     preview = ok(call("message/preview", **body, kind="info"))
     names = {p["name"]: p for p in preview["people"]}
     assert "Otto Other" not in names and "info_opt_out" in names["Ada Adult"]["missing"]

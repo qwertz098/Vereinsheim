@@ -9,6 +9,7 @@ import { useI18n } from "vue-i18n";
 
 import { api } from "../../api";
 import ErrorNote from "../../components/ErrorNote.vue";
+import MarkdownEditor from "../../components/MarkdownEditor.vue";
 import { useAction } from "../../composables";
 import type { CoachAuth, CoachStart } from "./types";
 
@@ -62,6 +63,8 @@ const check = () =>
     sent.value = null;
     preview.value = await api.post<Preview>("/public/coach/message/preview", payload());
   });
+
+const look = async (text: string) => (await api.post<{ html: string }>("/public/coach/message/text", { ...props.auth, text })).html;
 
 const send = () =>
   run(async () => {
@@ -123,8 +126,8 @@ async function copyText(text: string): Promise<void> {
         </label>
       </div>
       <label class="field"><span>{{ t("coachApp.subject") }}</span><input v-model="form.subject" maxlength="200" @input="preview = null" /></label>
-      <label class="field"><span>{{ t("coachApp.text") }}</span><textarea v-model="form.body" rows="6" maxlength="5000" required @input="preview = null"></textarea></label>
-      <div class="actions"><button class="primary" type="submit" :disabled="busy || !form.group_ids.length">{{ t("coachApp.check") }}</button></div>
+      <MarkdownEditor v-model="form.body" :label="t('coachApp.text')" :preview="look" :rows="6" :max="5000" @update:model-value="preview = null" />
+      <div class="actions"><button class="primary" type="submit" :disabled="busy || !form.group_ids.length || !form.body.trim()">{{ t("coachApp.check") }}</button></div>
       <div v-if="preview" class="stack">
         <p>{{ t("coachApp.reach", [preview.email_count, preview.whatsapp_count, preview.unreachable]) }}</p>
         <ul class="hand">

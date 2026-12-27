@@ -1826,3 +1826,19 @@ Not a review: what the feature promises (`backend/app/releases.py`), and the dou
 | An invitation that waits counts from the day it goes out | `test_releases::test_an_invitation_counts_from_the_day_it_goes_out` |
 | A run cancelled after its file was downloaded could be collected twice without a word | `test_feeruns::test_finalize_writes_valid_pain008`, `releases.spec.ts` "a fee run waits for its release and its grace period" |
 | The pages, on the phone too | `frontend/e2e/releases.spec.ts`, `frontend/src/releases.test.ts` |
+
+## Formatted texts, pictures and files (2026-12-23)
+
+Not a review: what the feature promises (`backend/app/richtext.py`, `messages.py`, `homepage/content.py`).
+
+| Promise | Test |
+|---|---|
+| Text typed without any marks looks as before | `test_richtext::test_plain_typing_stays_as_it_was` |
+| No HTML of the writer, no address but http(s), mail and phone, nothing loaded from elsewhere | `test_richtext::test_html_is_safe_and_loads_nothing` |
+| E-mails have an HTML and a text part, pictures inside, PDFs attached | `test_richtext::test_pictures_travel_inside_and_files_are_attached` |
+| Files are checked, limited, and go with the message | `test_richtext::test_files_are_checked` and the tests after it |
+| Attachments of dates survive the update | `test_migrations.py` (migration 6) |
+| Photos of dates follow the consents and the date; members-only ones need the sign-in | `test_homepage::test_photos_of_a_date`, `test_memberarea::test_photos_of_dates_only_for_members` |
+| Coaches change only their own drafts | `test_homepage::test_coach_adds_photos_and_files_to_own_draft_dates` |
+| Consent texts and the coach's preview are formatted safely | `test_portal::test_consent_texts_are_formatted`, `test_attendance::test_coach_messages_reach_own_groups_by_consent` |
+| The pages, on the phone too | `frontend/e2e/markdown.spec.ts`, `frontend/src/markdown.test.ts` |

@@ -210,12 +210,13 @@ def _messages(f: Facts, a: Answers, lang: str) -> str:
               "Pflichtmitteilungen (Beiträge, Einladungen zur Mitgliederversammlung) beruhen auf Art. 6 "
               "Abs. 1 lit. b DSGVO, allgemeine Vereinsinformationen auf unserem berechtigten Interesse (lit. f); "
               f"ein Widerspruch dagegen ist jederzeit möglich{stop}.{auto} Im Versandprotokoll "
-              f"löschen wir Inhalte und Adressen nach {f.message_keep_days} Tagen.{signed_de}" + wa,
+              f"löschen wir Inhalte, mitgeschickte Dateien und Adressen nach {f.message_keep_days} "
+              f"Tagen.{signed_de}" + wa,
               f"**Messages.** We inform members and their contacts (e.g. parents){by}. Obligatory "
               "messages (fees, invitations to the general meeting) rest on Art. 6(1)(b) GDPR, general club news on "
               f"our legitimate interest (point (f)); you can object to these at any time{stop}.{auto} "
-              f"In the log of sent messages, contents and addresses are deleted after {f.message_keep_days} "
-              f"days.{signed_en}" + wa)
+              f"In the log of sent messages, contents, files sent along and addresses are deleted after "
+              f"{f.message_keep_days} days.{signed_en}" + wa)
 
 
 def _exports(f: Facts, a: Answers, lang: str) -> str:

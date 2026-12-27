@@ -12,6 +12,9 @@ export interface PhotoMeta {
   group_ids: number[];
 }
 
+/** What a photo belongs to: a post, a date, or nothing (pictures of pages). */
+export type PhotoOwner = { post_id: number } | { event_id: number } | null;
+
 export interface Editing {
   /** Members by name for the member picker (names, groups, consent to photos on the website). */
   people(q: string): Promise<{ items: MemberHit[] }>;
@@ -21,7 +24,7 @@ export interface Editing {
   /** Where the editor shows a photo of the Markdown text (`photo:<id>`); null: shown as its text. */
   photoSrc(id: number): string | null;
   picture(photo: Photo, size: "thumb" | "large"): Promise<string>;
-  uploadPhoto(postId: number | null, large: string, meta: PhotoMeta): Promise<Photo>;
+  uploadPhoto(owner: PhotoOwner, large: string, meta: PhotoMeta): Promise<Photo>;
   updatePhoto(id: number, change: PhotoChange): Promise<Photo>;
   deletePhoto(id: number): Promise<void>;
 }
@@ -41,7 +44,7 @@ export const adminEditing: Editing = {
   preview: async (text) => (await api.post<{ html: string }>("/homepage/preview", { text })).html,
   photoSrc: (id) => `/api/v1/homepage/photos/${id}/file?size=large`,
   picture: async (photo, size) => (size === "thumb" ? photo.thumb_url : photo.large_url),
-  uploadPhoto: (postId, large, meta) => api.post<Photo>("/homepage/photos", { large, ...meta, post_id: postId }),
+  uploadPhoto: (owner, large, meta) => api.post<Photo>("/homepage/photos", { large, ...meta, ...owner }),
   updatePhoto: (id, change) => api.patch<Photo>(`/homepage/photos/${id}`, change),
   deletePhoto: async (id) => {
     await api.del(`/homepage/photos/${id}`);
@@ -71,7 +74,7 @@ export function coachEditing(auth: { token: string; pin: string }, groups: () =>
       urls.set(key, url);
       return url;
     },
-    uploadPhoto: (postId, large, meta) => api.post<Photo>("/public/homepage/coach/photo/upload", { ...auth, large, ...meta, post_id: postId }),
+    uploadPhoto: (owner, large, meta) => api.post<Photo>("/public/homepage/coach/photo/upload", { ...auth, large, ...meta, ...owner }),
     updatePhoto: (id, change) => api.post<Photo>("/public/homepage/coach/photo/update", { ...auth, id, ...change }),
     deletePhoto: async (id) => {
       await api.post("/public/homepage/coach/photo/delete", { ...auth, id });

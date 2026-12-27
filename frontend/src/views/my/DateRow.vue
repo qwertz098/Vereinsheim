@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One date of the club in the members' area; `short` leaves out the text, contact and attachment.
+// One date of the club in the members' area; `short` leaves out the text, contact and attachments.
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -13,7 +13,7 @@ const props = defineProps<{ date: MyDate; short?: boolean }>();
 const { t, locale } = useI18n();
 const { error, busy, run } = useAction();
 // fetched, not a plain link: an ended sign-in must not be saved as the file
-const attachment = () => run(() => download(`/public/my/dates/${props.date.id}/attachment`));
+const attachment = (id: number) => run(() => download(`/public/my/dates/${props.date.id}/attachments/${id}`));
 const when = computed(() => {
   const d = props.date;
   const first = dayParts(d.start_date, locale.value).full;
@@ -31,7 +31,7 @@ const when = computed(() => {
     </p>
     <template v-if="!short">
       <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
-      <div v-if="date.html" class="text" v-html="date.html" />
+      <div v-if="date.html" class="prose text" v-html="date.html" />
       <p v-if="date.contact || date.contact_text">
         {{ t("my.contactAsk") }}:
         <template v-if="date.contact">
@@ -41,7 +41,9 @@ const when = computed(() => {
         </template>
         {{ date.contact_text }}
       </p>
-      <div v-if="date.attachment_name" class="actions"><button type="button" :disabled="busy" @click="attachment">{{ t("my.attachment", [date.attachment_name]) }}</button></div>
+      <div v-if="date.attachments.length" class="actions">
+        <button v-for="a in date.attachments" :key="a.id" type="button" class="file" :disabled="busy" @click="attachment(a.id)">{{ t("my.attachment", [a.name]) }}</button>
+      </div>
       <ErrorNote :error="error" />
     </template>
   </article>
@@ -66,8 +68,7 @@ h3 {
 .text :deep(p) {
   margin: 0 0 6px;
 }
-.text :deep(img) {
-  max-width: 100%;
-  height: auto;
+.file {
+  white-space: normal;
 }
 </style>
