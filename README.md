@@ -26,7 +26,7 @@ The features below are built and covered by automated tests, but there is no rel
 - The desktop app has been started on Linux only, not yet on Windows or a Mac, and its shared folder not yet with a real cloud service such as OneDrive.
 - The privacy notice and the donation receipts are templates: have them checked before you use them.
 
-The plan and the decisions (both in German) are in [docs/PLAN.md](docs/PLAN.md) and [docs/decisions.md](docs/decisions.md). The project follows the conventions in [qwertz098/Konventionen](https://github.com/qwertz098/Konventionen).
+The plan and the decisions (both in German) are in [docs/PLAN.md](docs/PLAN.md) and [docs/decisions.md](docs/decisions.md).
 
 ## Ways to run it
 
