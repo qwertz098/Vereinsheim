@@ -13,7 +13,7 @@ import DeleteButton from "../../components/DeleteButton.vue";
 import ErrorNote from "../../components/ErrorNote.vue";
 import ReleaseBox from "../../components/ReleaseBox.vue";
 import { useAction } from "../../composables";
-import { formatDay, todayIso, nextWeekday } from "../../dates";
+import { formatDay, proposedCollection, todayIso } from "../../dates";
 import { money } from "../../money";
 import { isPutOff, loadFeeNotices, putOff } from "../../notices";
 import { duration, heldText, isHeld, type Release, type Way } from "../../releases";
@@ -146,7 +146,7 @@ const lastPeriodDay = computed(() => {
 });
 const newPeriod = ref("");
 const newKind = ref<"main" | "supplement">("main");
-const collection = ref(nextWeekday(addDays(todayIso(), 5)));
+const collection = ref(proposedCollection(todayIso()));
 const dueOn = ref("");
 const label = (r: Run) =>
   r.kind === "extra" ? t("fees.runs.extraLabel", [formatDay(r.period_start, locale.value)]) : `${formatDay(r.period_start, locale.value)} – ${formatDay(r.period_end, locale.value)}`;
@@ -273,7 +273,7 @@ const waits = computed(() => (open.value && open.value.release_way !== "none" ? 
 const waitText = computed(() => (waits.value ? t(`releases.run.before.${waits.value}`, [duration(open.value?.release_minutes ?? 0)]) : ""));
 const waitDays = computed(() => (waits.value === "delay" || waits.value === "both" ? Math.ceil((open.value?.release_minutes ?? 0) / 1440) : 0));
 watch(waitDays, (days) => {
-  const first = nextWeekday(addDays(todayIso(), days + 5));
+  const first = proposedCollection(addDays(todayIso(), days));
   if (collection.value < first) collection.value = first; // the bank gets the file only after the grace period
 });
 const releaseQuestion = (r: Release) =>
