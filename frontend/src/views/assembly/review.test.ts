@@ -29,18 +29,18 @@ afterEach(() => {
 const global = { plugins: [i18n] };
 
 const item = (id: number, extra: Partial<Item> = {}): Item => ({
-  id, pos: id * 10, number: id, title: `Item ${id}`, description: "", kind: "resolution", majority: "simple", abstentions_count: null, counts_abstentions: false,
+  id, pos: id * 10, number: id, title: `Item ${id}`, description: "", description_html: "", kind: "resolution", majority: "simple", abstentions_count: null, counts_abstentions: false,
   secret: false, office_id: null, office_name: "", seats: 1, motion_id: null, yes: null, no: null, abstain: null, invalid: null, ballots: null,
-  present_votes: null, quorum_met: null, outcome: "", resolution: "", notes: "", rounds: [], voted_at: null, applied_at: null, candidates: [],
+  present_votes: null, quorum_met: null, outcome: "", resolution: "", resolution_html: "", notes: "", notes_html: "", rounds: [], voted_at: null, applied_at: null, candidates: [],
   attachments: [], ...extra,
 });
 const meeting = (extra: Partial<Meeting> = {}): Meeting => ({
   id: 7, body_id: 1, body_name: "General assembly", title: "Sitting", kind: "ordinary", day: "2026-12-21", start_time: "19:00", place: "", online_url: "",
-  status: "open", invited_on: null, latest_invite_day: null, late: false, locked: false, end_time: null, invite_forms: [], invite_note: "",
+  status: "open", invited_on: null, latest_invite_day: null, late: false, locked: false, end_time: null, invite_forms: [], invite_note: "", invite_note_html: "",
   motion_deadline: null, body_forms: ["post"], proxies: true, proxy_limit: 1, items: [item(1), item(2)], motions: [], attachments: [],
   invitations: { email: 0, post: 0, guardian: 0, printed: 0 }, to_tell: { email: 0, post: 0 }, told_at: null, calendar_id: null, calendar_status: "",
   post_id: null, entitled_count: 5, present_votes: 3, quorum_needed: 0, quorum_met: true, chair_name: "", taker_name: "", minutes_intro: "",
-  minutes_end: "", chair_signed: null, taker_signed: null, opened_at: "2026-12-21T18:00:00+00:00", recorded: false, closed_at: null, locked_at: null,
+  minutes_intro_html: "", minutes_end: "", minutes_end_html: "", chair_signed: null, taker_signed: null, opened_at: "2026-12-21T18:00:00+00:00", recorded: false, closed_at: null, locked_at: null,
   minutes_sent_at: null, cancel_reason: "", created_by: "anna", ...extra,
 });
 const cand = (id: number, votes: number | null, elected = false) => ({ id, member_id: id, name: `Cand ${id}`, votes, elected, accepted: false, elected_in: null });
@@ -162,7 +162,7 @@ describe("the agenda", () => {
   });
   it("a name typed takes the member of a motion off (16)", async () => {
     const post = vi.spyOn(api, "post").mockResolvedValue(meeting());
-    const motion: Motion = { id: 4, item_id: null, member_id: 9, name: "Cem Cetin", title: "Pitch", text: "", received_on: "2026-12-01", late: false, status: "received" };
+    const motion: Motion = { id: 4, item_id: null, member_id: 9, name: "Cem Cetin", title: "Pitch", text: "", text_html: "", received_on: "2026-12-01", late: false, status: "received" };
     const w = agenda({ motions: [motion] });
     await w.findAll("section")[1]!.findAll("button").find((b) => b.text() === "Edit")!.trigger("click");
     await w.findAll("form input[maxlength]")[0]!.setValue("Judo");

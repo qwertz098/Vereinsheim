@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from . import demoguard, messages, modules, owntexts, worker
+from . import demoguard, messages, modules, owntexts, richtext, worker
 from . import settings as club_settings
 from .archive import on_daily
 from .commands import CommandError, Context, command
@@ -277,9 +277,9 @@ def text(s: Session, mail_ref: str, lang: str, name: str, key: str, *more: str, 
     guardian whom it is about, then what no own text may leave out."""
     own = owntexts.load(s)
     values["club"] = messages.club_name(s)
-    parts = (own("pr_mail_hello", lang, name=name), own(key, lang, **values),
+    parts = (own("pr_mail_hello", lang, name=name), own.rich(key, lang, **values),
              about_line(about(s, mail_ref), lang), *more)
-    return own(f"{key}_subject", lang, **values), "\n\n".join(x for x in parts if x), []
+    return own(f"{key}_subject", lang, **values), richtext.join(x for x in parts if x), []
 
 
 def adopt(s: Session, mail_ref: str, member_id: int) -> None:

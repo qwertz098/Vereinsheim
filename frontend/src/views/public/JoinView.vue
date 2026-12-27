@@ -14,7 +14,7 @@ import SignaturePad, { type Signature } from "../../components/SignaturePad.vue"
 import { useAction } from "../../composables";
 import { todayIso } from "../../dates";
 import { currentLocale } from "../../i18n";
-import { loadPortalTexts, portalText } from "../../portalTexts";
+import { loadPortalTexts, portalHtml } from "../../portalTexts";
 import { EMAIL_PATTERN, PHONE_PATTERN, forgetLink, linkToken, loadDraft, saveDraft } from "../../publicLink";
 
 interface Page {
@@ -169,11 +169,13 @@ async function send(): Promise<void> {
     </div>
     <div v-else-if="state === 'sent'" class="card">
       <h1>{{ t("join.sentTitle") }}</h1>
-      <p class="own-text">{{ portalText("own_join_done") }}</p>
+      <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/richtext.py) -->
+      <div class="prose" v-html="portalHtml('own_join_done')" />
     </div>
     <form v-else-if="page" class="stack" @submit.prevent="send">
       <h1>{{ t("join.title", [page.club]) }}</h1>
-      <p class="muted own-text">{{ portalText("own_join_intro") }}</p>
+      <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/richtext.py) -->
+      <div class="muted prose" v-html="portalHtml('own_join_intro')" />
       <section class="card stack">
         <h2>{{ t("members.person") }}</h2>
         <div class="fields">

@@ -10,7 +10,7 @@ import pypdf
 import pytest
 from sqlalchemy import select
 
-from app import db, i18n, letterhead, outbox, owntexts, payrequests, pdfs, worker
+from app import db, i18n, letterhead, outbox, owntexts, payrequests, pdfs, richtext, worker
 from app.models import FeeItem, FeeRun
 from app.payments import papers
 from app.payments.models import Payment
@@ -162,7 +162,8 @@ def test_own_text_wins_and_reset_brings_the_default_back(admin):
         subject, body, files = payrequests.mail(s, item.id, "de", "Ida")
         en_subject, _, en_files = payrequests.mail(s, item.id, "en", "Ida")
     assert subject.startswith("Beitrag 01.01.2026") and subject.endswith("– Vereinsheim")
-    # the club's own words go in as they are: no markup is read, a value is never read as a placeholder again
+    # the club's own words go in as they are: no HTML is read, a value is never read as a placeholder again
+    body = richtext.text(body)
     assert re.search(r"Für Ida Muster sind 60,00\s€ fällig\. <b>[\d.]*</b> 60,00\s€\?", body), body
     assert en_subject.startswith("Payment request")  # only German was replaced
     assert "Bank: Sparkasse" in pdf_text(en_files[0][2])
@@ -170,6 +171,9 @@ def test_own_text_wins_and_reset_brings_the_default_back(admin):
     with db.session() as s:
         subject, _, _ = payrequests.mail(s, item.id, "de", "Ida")
     assert subject.startswith("Zahlungsaufforderung")
+    # also where the default has a placeholder that must not be missing
+    for text in ("Für {names}: {amount}", ""):
+        ok(admin.patch(f"{API}/club/texts", json={"texts": {"pr_mail_fees": {"de": text}}}))
     assert "pr_mail_subject" not in {t["code"] for t in ok(admin.get(f"{API}/club/texts"))["items"] if t["own"]}
 
 
@@ -182,17 +186,38 @@ def test_values_are_never_read_as_placeholders_or_formats():
 
 def test_portal_texts_and_invitations(admin, client):
     look = client.get(f"{API}/public/club/texts").json()
-    assert look["address"] == "sie" and "Bitte füllen Sie" in look["texts"]["own_join_intro"]["de"]
+    assert look["address"] == "sie" and "Bitte füllen Sie" in look["html"]["own_join_intro"]["de"]
     admin.patch(f"{API}/club/look", json={"name": "TSV Beispiel"})
     admin.patch(f"{API}/club/texts", json={"address": "du", "texts": {"own_consent_done": {"en": "Thanks, {club}!"}}})
     look = client.get(f"{API}/public/club/texts").json()
-    assert "Bitte füll das" in look["texts"]["own_join_intro"]["de"] and "TSV Beispiel" in \
-        look["texts"]["own_join_intro"]["de"]
-    assert look["texts"]["own_consent_done"]["en"] == "Thanks, TSV Beispiel!"
+    assert "Bitte füll das" in look["html"]["own_join_intro"]["de"] and "TSV Beispiel" in \
+        look["html"]["own_join_intro"]["de"]
+    assert look["html"]["own_consent_done"]["en"].strip() == "<p>Thanks, TSV Beispiel!</p>"
     invite = ok(admin.post(f"{API}/club/texts/invite", json={
         "code": "own_invite_cancel", "lang": "de", "link": "https://tsv.example/cancel#abc", "first_name": "Mia",
         "valid_until": "2027-01-31"}))["text"]
     assert invite.startswith("Hallo Mia,") and "https://tsv.example/cancel#abc" in invite and "31.01.2027" in invite
+
+
+def test_own_texts_are_markdown_and_values_are_not(admin, client):
+    admin.patch(f"{API}/club/look", json={"name": "TSV *Beispiel* <b>"})
+    ok(admin.patch(f"{API}/club/texts", json={"texts": {
+        "own_join_intro": {"en": "## Welcome\n\n- [our rules]({club})\n- **{club}**\n\n<script>x</script>"},
+        "own_invite_cancel": {"en": "**Hello {first_name}**\n\n[Cancel here]({link}) or {link}"}}}))
+    shown = client.get(f"{API}/public/club/texts").json()["html"]["own_join_intro"]["en"]
+    assert "<h2>Welcome</h2>" in shown and "<strong>TSV *Beispiel* &lt;b&gt;</strong>" in shown
+    assert "<script" not in shown and "<em>" not in shown
+    out = ok(admin.post(f"{API}/club/texts/invite", json={
+        "code": "own_invite_cancel", "lang": "en", "link": "https://x.example/cancel#a_b_c", "first_name": "Mia *M*"}))
+    # what is copied into a chat has no marks, and the link is whole
+    assert out["text"] == ("Hello Mia *M*\n\nCancel here (https://x.example/cancel#a_b_c) or "
+                           "https://x.example/cancel#a_b_c")
+    assert out["html"].count('href="https://x.example/cancel#a_b_c"') == 2
+    items = {t["code"]: t["markdown"] for t in ok(admin.get(f"{API}/club/texts"))["items"]}
+    assert items["pr_mail_fees"] and items["own_join_intro"]
+    assert not items["pr_mail_subject"] and not items["mail_footer_member"] and not items["doc_footer"]
+    plain = ok(admin.post(f"{API}/club/texts/preview", json={"code": "doc_footer", "lang": "en", "text": "**{club}**"}))
+    assert plain["text"].startswith("**") and plain["html"] == ""
 
 
 # --- letterhead -------------------------------------------------------------------------------------------------------

@@ -5,10 +5,12 @@ by e-mail and letter, late warning, check-in with proxies and their limit, guard
 elections with a tie and a second ballot, applying them to the offices), locked minutes, terms that end on leaving,
 archive and deletion, the secretary's role, the website, the module switch, audit and texts."""
 
+import base64
 import io
 from datetime import UTC, date, timedelta
 
 import pytest
+from PIL import Image
 from pypdf import PdfReader
 from sqlalchemy import select
 
@@ -759,6 +761,12 @@ def test_audit_without_values(club):
 
 # --- after the rebase onto the own touch (letterhead, address form) and the first browser run -------------------------
 
+def picture() -> str:
+    out = io.BytesIO()
+    Image.new("RGB", (300, 200), (200, 30, 30)).save(out, "PNG")
+    return f"data:image/png;base64,{base64.b64encode(out.getvalue()).decode()}"
+
+
 SIGNED = {"typed": "Ann Adult", "typed_confirmed": True}
 
 
@@ -886,3 +894,70 @@ def test_invitation_mail_names_the_documents_that_go_along_or_are_too_large(club
     text, files = body_of(mid)
     assert "dazu die Unterlagen" in text and "beim Verein erhältlich: plan.pdf" in text
     assert len(files) == 2 and "budget.pdf" in files
+
+
+def test_texts_with_formatting_and_pictures_in_mail_letter_and_minutes(club):
+    """Note, agenda, motions and minutes are Markdown; a picture is an attachment of the meeting."""
+    a = club.a
+    club.mail_on()
+    mid = club.meeting()["id"]
+    m = ok(a.post(f"{API}/assembly/attachments", json={"meeting_id": mid, "file": picture(), "name": "hall.png"}))
+    m = ok(a.post(f"{API}/assembly/attachments", json={"meeting_id": mid, "file": picture(), "name": "extra.png"}))
+    shown_, extra = (x["id"] for x in m["attachments"])
+    other = club.meeting()["id"]
+    foreign = ok(a.post(f"{API}/assembly/attachments", json={
+        "meeting_id": other, "file": picture(), "name": "other.png"}))["attachments"][0]["id"]
+    m = ok(a.post(f"{API}/assembly/motions", json={
+        "meeting_id": mid, "name": "Cem", "title": "Pitch *A*", "received_on": iso(today()),
+        "text": "Because:\n\n1. wet\n2. old"}))
+    assert "<ol>" in m["motions"][0]["text_html"]
+    m = club.item(mid, "Budget_2027_x", kind="resolution", motion_id=m["motions"][0]["id"],
+                  description=f"**Costs**\n\n| What | EUR |\n|---|---|\n| Roof | 900 |\n\n![Hall](picture:{shown_})"
+                              f" ![Other](picture:{foreign})")
+    item = items(m)["Budget_2027_x"]
+    assert f'src="/api/v1/assembly/attachments/{shown_}/file"' in item["description_html"]
+    ok(a.post(f"{API}/assembly/meetings", json={**_meeting_in(m), "invite_note": "Bring [the form](https://x.example/f)"}))
+
+    FakeSmtp.sent = []
+    ok(a.post(f"{API}/assembly/meetings/{mid}/invite", json={}))
+    assert worker.wait(10)
+    mail = next(x for x in FakeSmtp.sent if x["To"].addresses[0].addr_spec == "cem@example.org")
+    page = mail.get_body(("html",)).get_content()
+    plain = mail.get_body(("plain",)).get_content()
+    assert "<table" in page and "<ol>" in page and "Budget_2027_x" in page and "Pitch *A*" in page
+    assert 'href="https://x.example/f"' in page and page.count("<img") == 1 and "cid:" in page
+    assert "**" not in plain and "What | EUR" in plain and "the form (https://x.example/f)" in plain
+    names = [p.get_filename() for p in mail.iter_attachments()]
+    assert {"extra.jpg"} == {x for x in names if not x.endswith(".pdf")}  # shown inside already
+    letter = next(p for p in mail.iter_attachments() if p.get_content_type() == "application/pdf").get_content()
+    text = pdf_text(letter)
+    assert "Roof" in text and "**" not in text and "the form (https://x.example/f)" in text
+    assert sum(len(p.images) for p in PdfReader(io.BytesIO(letter)).pages) == 1
+
+    ok(a.post(f"{API}/assembly/meetings/{mid}/open"))
+    m = ok(a.post(f"{API}/assembly/meetings/{mid}/minutes", json={
+        "intro": "## Welcome", "end": "*Thanks*", "items": [
+            {"id": item["id"], "notes": f"- one\n- two\n\n![Extra](picture:{extra})", "resolution": "**Yes**"}]}))
+    assert "<h2>" in m["minutes_intro_html"] and "<em>" in m["minutes_end_html"]
+    assert "<ul>" in items(m)["Budget_2027_x"]["notes_html"]
+    raw = a.get(f"{API}/assembly/meetings/{mid}/minutes.pdf").content
+    text = pdf_text(raw)
+    assert "Welcome" in text and "##" not in text and "one" in text and "picture:" not in text
+    assert sum(len(p.images) for p in PdfReader(io.BytesIO(raw)).pages) == 1
+
+
+def test_removing_a_picture_of_the_minutes_takes_the_signature_back(club):
+    a = club.a
+    mid = club.meeting(day=today())["id"]
+    item = items(club.item(mid, "Report"))["Report"]["id"]
+    ids = []
+    for name in ("a.png", "b.png"):
+        m = ok(a.post(f"{API}/assembly/attachments", json={"meeting_id": mid, "file": picture(), "name": name}))
+        ids = [x["id"] for x in m["attachments"]]
+    ok(a.post(f"{API}/assembly/meetings/{mid}/open"))
+    ok(a.post(f"{API}/assembly/meetings/{mid}/minutes", json={"items": [
+        {"id": item, "notes": f"![A](picture:{ids[0]})"}]}))
+    ok(a.post(f"{API}/assembly/meetings/{mid}/close"))
+    ok(a.post(f"{API}/assembly/meetings/{mid}/sign", json={"role": "chair", "name": "Ann", "signature": SIGNED}))
+    assert ok(a.delete(f"{API}/assembly/attachments/{ids[1]}"))["chair_signed"]
+    assert ok(a.delete(f"{API}/assembly/attachments/{ids[0]}"))["chair_signed"] is None

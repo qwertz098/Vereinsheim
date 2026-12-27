@@ -15,7 +15,7 @@ const props = defineProps<{
   pictureSrc?: (n: number) => string | null; // pictures that belong to this text, picture:<number>
   rows?: number;
   max?: number;
-  hint?: string;
+  hint?: string; // "": none (another editor of the page has it)
 }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 const { t } = useI18n();
@@ -73,9 +73,14 @@ async function createEditor(): Promise<void> {
     content: props.modelValue,
     contentType: "markdown",
     editorProps: { attributes: { "aria-label": props.label, class: "prose visual" } },
-    onUpdate: ({ editor: e }) => emit("update:modelValue", e.getMarkdown()),
+    onUpdate: ({ editor: e }) => emit("update:modelValue", written(e)),
     onTransaction: () => tick.value++,
   });
+}
+
+/** What the visual editor wrote; it escapes the _ of a placeholder like {first_name}, which would then be none. */
+function written(e: Editor): string {
+  return e.getMarkdown().replace(/\{[a-z\d_\\]+\}/g, (name) => name.replaceAll("\\", ""));
 }
 
 function dropEditor(): void {
@@ -111,7 +116,7 @@ watch(
   () => props.modelValue,
   (value) => {
     const e = editor.value;
-    if (e && e.getMarkdown() !== value) e.commands.setContent(value, { contentType: "markdown", emitUpdate: false });
+    if (e && written(e) !== value) e.commands.setContent(value, { contentType: "markdown", emitUpdate: false });
   },
 );
 /** Put a piece of Markdown (a picture) where the cursor is, as a paragraph of its own. */
@@ -128,7 +133,19 @@ function insert(text: string): void {
   emit("update:modelValue", `${start}\n\n${after}`);
   void nextTick(() => area.value?.setSelectionRange(start.length + 2, start.length + 2));
 }
-defineExpose({ insert });
+/** Put text where the cursor is, in the line that is written. */
+function type(text: string): void {
+  if (editor.value) {
+    editor.value.chain().focus().insertContent({ type: "text", text }).run();
+    return;
+  }
+  const { selectionStart, selectionEnd } = area.value ?? { selectionStart: 0, selectionEnd: 0 };
+  const at = selectionEnd > 0 ? selectionEnd : props.modelValue.length;
+  const from = selectionEnd > 0 ? selectionStart : at;
+  emit("update:modelValue", props.modelValue.slice(0, from) + text + props.modelValue.slice(at));
+  void nextTick(() => area.value?.setSelectionRange(from + text.length, from + text.length));
+}
+defineExpose({ insert, type });
 
 watch(host, (el) => {
   if (el && mode.value === "visual") void makeEditor();
@@ -205,7 +222,7 @@ const isActive = (a: Action) => {
     <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/homepage/markdown.py) -->
     <div v-else class="prose md-preview" v-html="html" />
     <ErrorNote :error="error" />
-    <p v-if="mode === 'markdown'" class="muted md-hint">{{ hint ?? t(photoSrc ? "homepage.editor.hint" : "common.markdownHint") }}</p>
+    <p v-if="mode === 'markdown' && hint !== ''" class="muted md-hint">{{ hint ?? t(photoSrc ? "homepage.editor.hint" : "common.markdownHint") }}</p>
   </div>
 </template>
 

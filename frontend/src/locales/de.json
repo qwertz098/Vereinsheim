@@ -176,7 +176,7 @@
         "du": "Du: „Bitte überweise …“"
       },
       "ownTitle": "Eigene Texte",
-      "ownIntro": "Einen Text, den der Verein verschickt oder zeigt, durch eigene Worte ersetzen, je Sprache. Einfacher Text mit Zeilenumbrüchen; Platzhalter in geschweiften Klammern werden ausgefüllt. Ohne eigenen Text gilt die Vorgabe.",
+      "ownIntro": "Einen Text, den der Verein verschickt oder zeigt, durch eigene Worte ersetzen, je Sprache. Längere Texte mit Formatierung (Überschriften, Listen, Tabellen); Platzhalter in geschweiften Klammern werden ausgefüllt. Ohne eigenen Text gilt die Vorgabe.",
       "text": "Text",
       "language": "Sprache",
       "groups": {
@@ -193,6 +193,7 @@
       "limit": "{0} von {1} Zeichen",
       "preview": "Vorschau",
       "previewTitle": "Vorschau mit erfundenen Werten",
+      "previewNote": "Die Vorschau zeigt den Text mit erfundenen Angaben.",
       "reset": "Zurück zur Vorgabe",
       "items": {
         "pr_mail_subject": "Zahlungsaufforderung: Betreff",
@@ -4025,6 +4026,8 @@
     "down": "Nach unten",
     "attach": "Datei anhängen",
     "attachMeeting": "Datei an die Sitzung hängen",
+    "insertPicture": "Bild in den Text einfügen:",
+    "addPicture": "Bild hinzufügen",
     "addItem": "Punkt hinzufügen",
     "itemTitle": "Punkt",
     "itemText": "Text (für die Einladung)",

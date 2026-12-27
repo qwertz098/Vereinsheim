@@ -18,7 +18,8 @@ transliteration in [brackets] with a note, and the caller learns of it (`Rendere
 
 import io
 import logging
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from anyascii import anyascii
@@ -135,7 +136,40 @@ class Signature:
     typed_note: str = ""  # printed with a typed name: what it is
 
 
-Row = tuple[str, str]  # (label, value); an empty label makes the value a paragraph over the full width
+@dataclass(frozen=True)
+class Span:
+    """A piece of a formatted line."""
+
+    text: str
+    bold: bool = False
+    italic: bool = False
+    strike: bool = False
+    href: str = ""
+
+
+@dataclass
+class Block:
+    """A paragraph, heading, list entry, table or picture of a formatted text."""
+
+    spans: list[Span] = field(default_factory=list)
+    heading: int = 0
+    bullet: str = ""  # "•" or "2." before the first line
+    indent: int = 0  # how deep in lists and quotes
+    tight: bool = False  # follows the block before without a gap
+    rows: list[list[list[Span]]] = field(default_factory=list)  # a table, its head first
+    picture: bytes | None = None
+    rule: bool = False
+
+
+@dataclass
+class Rich:
+    """A formatted text (richtext.paper makes it from Markdown)."""
+
+    blocks: list[Block]
+
+
+# (label, value); an empty label makes the value a paragraph over the full width
+Row = tuple[str, str | Rich]
 
 
 @dataclass
@@ -262,6 +296,28 @@ def fit(text: str, font: str, size: float, width: float, smallest: float = 6) ->
     while text and pdfmetrics.stringWidth(text + "…", font, size) > width:
         text = text[:-1]
     return text.rstrip() + "…", size
+
+
+def _width(span: Span, size: float) -> float:
+    return pdfmetrics.stringWidth(span.text, BOLD if span.bold else REGULAR, size)
+
+
+def _shares(natural: list[float], width: float) -> list[float]:
+    """Widths of a table's columns: what each needs; if that is too much, narrow columns keep theirs and the wide
+    ones share the rest."""
+    if sum(natural) <= width:
+        return natural
+    out, wide, rest = list(natural), set(range(len(natural))), width
+    while True:
+        share = rest / len(wide)
+        fits = {k for k in wide if natural[k] <= share}
+        if not fits:
+            break
+        rest -= sum(natural[k] for k in fits)
+        wide -= fits
+    for k in wide:
+        out[k] = rest / len(wide)
+    return out
 
 
 class _Writer:
@@ -686,8 +742,15 @@ class _Writer:
         del self.lines[lines:]
         return height
 
-    def row(self, label: str, value: str) -> None:
+    def row(self, label: str, value: str | Rich) -> None:
         width = self.right - self.left
+        if isinstance(value, Rich):
+            if label:
+                self.need(3 * LINE)  # the label never stands alone at the bottom
+                self.text(self.left, self.clean(label), size=9, gray=0.35)
+                self.y -= LINE
+            self.rich(value)
+            return
         if not label:
             for line in wrap(self.clean(value), REGULAR, 9.5, width):
                 self.need(LINE)
@@ -708,6 +771,159 @@ class _Writer:
             self.text(self.left + LABEL_W + 3 * mm, line, size=10)
             self.y -= LINE
         self.y = min(self.y, low)
+
+    # formatted texts
+
+    def flow(self, spans: list[Span], width: float, size: float) -> list[list[tuple[float, Span]]]:
+        """Lines of (x, piece): broken between words, a word too long for a line between its characters."""
+        words: list[list[Span] | None] = [[]]  # None: a line break; words keep the pieces they are made of
+        for span in spans:
+            for part in re.findall(r"\n| +|[^ \n]+", self.clean(span.text)):
+                piece = replace(span, text=part)
+                if part == "\n":
+                    words += [None, []]
+                elif part[0] == " ":
+                    words += [[piece], []]
+                else:
+                    word = words[-1]
+                    if word is not None:
+                        word.append(piece)
+        lines: list[list[tuple[float, Span]]] = [[]]
+        x = 0.0
+        for word in words:
+            if word is None:
+                lines.append([])
+                x = 0.0
+                continue
+            needed = sum(_width(p, size) for p in word)
+            space = bool(word) and word[0].text[0] == " "
+            if x and x + needed > width:
+                lines.append([])
+                x = 0.0
+            if space and not x:
+                continue
+            for piece in word:
+                rest = piece
+                while x + (w := _width(rest, size)) > width and rest.text:
+                    cut = 0
+                    while cut < len(rest.text) and x + _width(replace(rest, text=rest.text[:cut + 1]), size) <= width:
+                        cut += 1
+                    cut = cut or (0 if x else 1)
+                    if cut:
+                        lines[-1].append((x, replace(rest, text=rest.text[:cut])))
+                    rest = replace(rest, text=rest.text[cut:])
+                    lines.append([])
+                    x = 0.0
+                if rest.text:
+                    line = lines[-1]
+                    if line and replace(line[-1][1], text="") == replace(rest, text=""):  # one piece again
+                        line[-1] = (line[-1][0], replace(rest, text=line[-1][1].text + rest.text))
+                    else:
+                        line.append((x, rest))
+                    x += w
+        return lines
+
+    def spans(self, left: float, line: list[tuple[float, Span]], size: float) -> None:
+        """One line of a formatted text at the height reached."""
+        if self.dry or not line:
+            return
+        c = self.c
+        for dx, span in line:
+            x, w = left + dx, _width(span, size)
+            if span.href:
+                c.setFillColorRGB(0.05, 0.3, 0.6)
+                c.setStrokeColorRGB(0.05, 0.3, 0.6)
+                c.setLineWidth(0.4)
+                c.line(x, self.y - 1.2, x + w, self.y - 1.2)
+                c.linkURL(span.href, (x, self.y - 2, x + w, self.y + size), relative=1)
+            out = c.beginText()
+            out.setTextTransform(1, 0, 0.2 if span.italic else 0, 1, x, self.y)  # the font has no italic of its own
+            out.setFont(BOLD if span.bold else REGULAR, size)
+            out.textOut(span.text)
+            c.drawText(out)
+            if span.strike:
+                c.setLineWidth(0.5)
+                c.line(x, self.y + size * 0.3, x + w, self.y + size * 0.3)
+            c.setFillGray(0)
+            c.setStrokeGray(0)
+        self.lines.append((self.page, "".join(span.text for _, span in line).rstrip()))
+
+    def rich(self, value: Rich) -> None:
+        for n, block in enumerate(value.blocks):
+            if n and not block.tight:  # a heading stands closer to what it is about
+                self.y -= 3 * mm if block.heading else 0.6 * mm if value.blocks[n - 1].heading else 1.8 * mm
+            left = self.left + block.indent * 5 * mm
+            if block.picture is not None:
+                self.picture(block.picture, left)
+            elif block.rows:
+                self.rich_table(block.rows, left)
+            elif block.rule:
+                self.need(LINE)
+                if not self.dry:
+                    self.c.setLineWidth(0.4)
+                    self.c.line(left, self.y, self.right, self.y)
+                self.y -= 4.6 * mm
+            else:
+                size = {1: 12.5, 2: 11.5}.get(block.heading, 10.5) if block.heading else 9.5
+                spans = [replace(s, bold=True) for s in block.spans] if block.heading else block.spans
+                if block.heading:
+                    self.need(3 * LINE)  # never alone at the bottom
+                for k, line in enumerate(self.flow(spans, self.right - left, size)):
+                    self.need(LINE)
+                    if k == 0 and block.bullet:
+                        self.text(left - 4.5 * mm, block.bullet, size=size)
+                    self.spans(left, line, size)
+                    self.y -= size * 0.484 * mm
+        self.y -= 1.5 * mm
+
+    def picture(self, data: bytes, left: float) -> None:
+        """A picture at 150 dots per inch, at most as wide as the text and 11 cm high."""
+        try:
+            image = ImageReader(io.BytesIO(data))
+            w, h = (x * 72 / 150 for x in image.getSize())
+        except Exception as exc:  # noqa: BLE001 - a broken picture must not stop the document
+            log.warning("a picture is not drawn in the PDF: %s", exc)
+            return
+        scale = min(1, (self.right - left) / w, 110 * mm / h)
+        w, h = w * scale, h * scale
+        self.need(h + 4 * mm)
+        top = self.y + 3 * mm  # where the line's text would begin
+        if not self.dry:
+            self.c.drawImage(image, left, top - h, width=w, height=h, mask="auto")
+        self.y = top - h - 5 * mm
+
+    def rich_table(self, rows: list[list[list[Span]]], left: float) -> None:
+        size, step, pad = 9.0, 4.4 * mm, 1.5 * mm
+        rows = [[[replace(s, bold=True) for s in cell] for cell in rows[0]], *rows[1:]]
+        natural = [max(sum(_width(replace(s, text=self.clean(s.text)), size) for s in row[k]) for row in rows)
+                   + 2 * pad + 1 for k in range(len(rows[0]))]
+        widths = _shares(natural, self.right - left)
+
+        def draw(row: list[list[Span]], head: bool = False) -> None:
+            cells = [self.flow(cell, w - 2 * pad, size) for cell, w in zip(row, widths, strict=True)]
+            count = max(len(lines) for lines in cells)
+            if not head and self.y - (count - 1) * step - step - 2 * mm < self.bottom:  # not to be cut in two
+                self.new_page()
+                draw(rows[0], head=True)
+            for k in range(count):  # a row longer than the page runs on
+                self.need(step + 2 * mm)
+                x = left
+                for lines, w in zip(cells, widths, strict=True):
+                    if k < len(lines):
+                        self.spans(x + pad, lines[k], size)
+                    x += w
+                self.y -= step
+            if not self.dry:
+                self.c.setLineWidth(0.3)
+                self.c.setStrokeGray(0.7)
+                self.c.line(left, self.y + step - 1.6 * mm, left + sum(widths), self.y + step - 1.6 * mm)
+                self.c.setStrokeGray(0)
+            self.y -= 1.4 * mm
+
+        self.need(2 * (step + 2 * mm))
+        draw(rows[0], head=True)
+        for row in rows[1:]:
+            draw(row)
 
     def signature(self, sig: Signature) -> None:
         box_h = min(40 * mm, 80 * mm / max(sig.ratio, 0.5))

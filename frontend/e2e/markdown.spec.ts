@@ -103,3 +103,68 @@ for (const [label, size] of [["desktop", DESKTOP], ["phone", PHONE]] as const) {
     await admin.screenshot({ path: test.info().outputPath(`sent-${label}.png`), fullPage: true });
   });
 }
+
+for (const [label, size] of [["desktop", DESKTOP], ["phone", PHONE]] as const) {
+  test(`an agenda with a table and a picture, minutes with a list (${label})`, async ({ admin, api }) => {
+    await api("PATCH", "/club/modules", { assembly: true });
+    const { items: bodies } = await api<{ items: { id: number }[] }>("GET", "/assembly/bodies");
+    const body = bodies[0] ?? (await api<{ id: number }>("POST", "/assembly/bodies", { name: "General assembly", kind: "general" }));
+    const day = new Date().toLocaleDateString("sv");
+    const meeting = await api<{ id: number }>("POST", "/assembly/meetings", { body_id: body.id, title: `Formatted ${label}`, day, start_time: "19:00", place: "Club house" });
+    await admin.setViewportSize(size);
+    await admin.goto(`/admin/assembly?meeting=${meeting.id}&part=prepare`);
+    const photo = await jpeg(admin, "Halle");
+    await admin.getByRole("button", { name: "Add an item" }).click();
+    const form = admin.locator("form.inline-box");
+    await form.getByLabel("Item", { exact: true }).fill("New floor");
+    const text = form.getByLabel("Text (for the invitation)", { exact: true });
+    await text.fill(`**Costs**\n\n${TABLE}`);
+    await form.locator("input[type=file]").setInputFiles({ name: "hall.jpg", mimeType: "image/jpeg", buffer: photo });
+    await expect(text).toHaveValue(/!\[hall\]\(picture:\d+\)/);
+    await expect(form.getByLabel("Item", { exact: true })).toHaveValue("New floor"); // nothing typed is lost
+    await form.getByRole("button", { name: "Preview" }).click();
+    await expect(form.locator(".md-preview table")).toBeVisible();
+    await expect.poll(() => form.locator(".md-preview img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(100);
+    await expectNoOverflow(admin, "the form of an agenda item");
+    await form.screenshot({ path: test.info().outputPath(`agenda-form-${label}.png`) });
+    await form.getByRole("button", { name: "Save", exact: true }).click();
+    const agenda = admin.locator(".agenda");
+    await expect(agenda.locator(".prose table")).toBeVisible();
+    await expect.poll(() => agenda.locator(".prose img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(100);
+    await expectNoOverflow(admin, "the agenda");
+    await admin.screenshot({ path: test.info().outputPath(`agenda-${label}.png`), fullPage: true });
+
+    await api("POST", `/assembly/meetings/${meeting.id}/open`);
+    await admin.goto(`/admin/assembly?meeting=${meeting.id}&part=minutes`);
+    await admin.getByLabel("Notes", { exact: true }).fill("- first\n- *second*");
+    await admin.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(admin.getByText("Saved", { exact: false }).first()).toBeVisible();
+    await expect(admin.getByText(/tables with \|\. “Visual” is easier/)).toHaveCount(1); // whole, and once for all texts
+    await expectNoOverflow(admin, "the minutes");
+    await admin.screenshot({ path: test.info().outputPath(`minutes-${label}.png`), fullPage: true });
+    const [file] = await Promise.all([admin.waitForEvent("download"), admin.getByRole("button", { name: "Draft" }).click()]);
+    await file.saveAs(test.info().outputPath(`minutes-${label}.pdf`));
+  });
+}
+
+test("the club's own text with formatting: placeholders stay whole in the visual editor", async ({ admin, api }) => {
+  await admin.goto("/admin/settings/texts");
+  await admin.getByRole("combobox", { name: "Text", exact: true }).selectOption("own_invite_consent");
+  const text = admin.locator(".md-editor textarea");
+  await text.fill("**Hello {first_name}**, until {valid_until}: {link}\n\n- one");
+  await admin.getByRole("button", { name: "Visual" }).click();
+  const visual = admin.locator(".visual");
+  await expect(visual.locator("strong")).toHaveText("Hello {first_name}");
+  await visual.locator("li").click();
+  await admin.keyboard.press("End");
+  await admin.getByRole("button", { name: "{club}" }).click();
+  await admin.getByRole("button", { name: "Text", exact: true }).click();
+  await expect(text).toHaveValue(/^\*\*Hello \{first_name\}\*\*, until \{valid_until\}: \{link\}\n\n- one\{club\}\s*$/);
+  await admin.getByRole("button", { name: "Preview" }).click();
+  await expect(admin.locator(".md-preview li")).toContainText("one");
+  await expect(admin.locator(".md-preview")).not.toContainText("{");
+  await admin.screenshot({ path: test.info().outputPath("own-text.png"), fullPage: true });
+  await admin.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(admin.getByRole("button", { name: "Default", exact: false })).toBeVisible();
+  await api("PATCH", "/club/texts", { texts: { own_invite_consent: { en: "" } } });
+});

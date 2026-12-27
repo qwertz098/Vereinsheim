@@ -26,6 +26,7 @@ from .. import (
     money,
     owntexts,
     pdfs,
+    richtext,
     roles,
     sepa_transfer,
     sheets,
@@ -906,9 +907,9 @@ def mail(s: Session, item_id: int, lang: str, name: str) -> tuple[str, str, list
     period = f"{shown(run.period_start, lang)} – {shown(run.period_end, lang)}"
     # the amount only in the PDF: an e-mail passes servers that a bank statement does not
     own = owntexts.load(s)
-    body = "\n".join([own("cp_mail_hello", lang, name=name), "",
-                      own("cp_mail_body", lang, period=period, pay_day=shown(run.pay_on or "", lang)), "",
-                      message("cp_mail_attached", lang)])
+    body = richtext.join([own("cp_mail_hello", lang, name=name),
+                          own.rich("cp_mail_body", lang, period=period, pay_day=shown(run.pay_on or "", lang)),
+                          message("cp_mail_attached", lang)])
     file = (f"{message('cp_file_statement', lang)}-{core.period_label(run.period_start, run.period_end)}.pdf",
             "application/pdf", pdfs.render(statement(s, run, item, lang)).data)
     return own("cp_mail_subject", lang, club=look.short_name or look.name, period=period), body, [file]

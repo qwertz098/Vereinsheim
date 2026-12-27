@@ -4,7 +4,8 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { todayIso } from "../../dates";
-import type { Body } from "./types";
+import MeetingText from "./MeetingText.vue";
+import type { Body, Meeting } from "./types";
 
 export interface MeetingInput {
   id?: number;
@@ -20,8 +21,8 @@ export interface MeetingInput {
   reinvite?: boolean;
 }
 
-const props = defineProps<{ bodies: Body[]; value?: MeetingInput; invited?: boolean }>();
-const emit = defineEmits<{ save: [input: MeetingInput]; cancel: [] }>();
+const props = defineProps<{ bodies: Body[]; value?: MeetingInput; invited?: boolean; meeting?: Meeting }>();
+const emit = defineEmits<{ save: [input: MeetingInput]; cancel: []; update: [m: Meeting] }>();
 const { t } = useI18n();
 // a body no longer in use takes no new meeting; one that is there keeps its body
 const choices = computed(() => props.bodies.filter((b) => b.active || b.id === props.value?.body_id));
@@ -58,7 +59,7 @@ const save = () => emit("save", { ...form.value, start_time: form.value.start_ti
       <label class="field"><span>{{ t("assembly.place") }}</span><input v-model="form.place" maxlength="200" /></label>
       <label class="field"><span>{{ t("assembly.online") }}</span><input v-model="form.online_url" type="url" maxlength="500" placeholder="https://" /></label>
     </div>
-    <label class="field"><span>{{ t("assembly.inviteNote") }}</span><textarea v-model="form.invite_note" rows="3" maxlength="5000" /></label>
+    <MeetingText v-model="form.invite_note" :label="t('assembly.inviteNote')" :meeting="meeting" :max="5000" @update="emit('update', $event)" />
     <label v-if="invited" class="check"><input v-model="reinvite" type="checkbox" /> {{ t("assembly.reinvite") }}</label>
     <div class="actions">
       <button class="primary" type="submit">{{ t("common.save") }}</button>

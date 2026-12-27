@@ -146,7 +146,7 @@ const when = computed(() => {
           <div class="actions"><button type="submit" class="danger">{{ t("assembly.cancelMeeting") }}</button></div>
         </form>
       </header>
-      <MeetingForm v-if="editing" :bodies="bodies" :value="input(meeting)" :invited="meeting.status === 'invited'" @save="save" @cancel="editing = false" />
+      <MeetingForm v-if="editing" :bodies="bodies" :value="input(meeting)" :meeting="meeting" :invited="meeting.status === 'invited'" @save="save" @cancel="editing = false" @update="set" />
       <nav class="segment" :aria-label="t('assembly.parts')">
         <button v-for="p in parts" :key="p" type="button" :class="{ on: part === p }" :aria-pressed="part === p" @click="choose(p)">{{ t(`assembly.part.${p}`) }}</button>
       </nav>

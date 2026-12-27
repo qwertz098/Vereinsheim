@@ -9,7 +9,7 @@ import ConsentTexts, { type PublicText } from "../../components/ConsentTexts.vue
 import ErrorNote from "../../components/ErrorNote.vue";
 import PublicFrame from "../../components/PublicFrame.vue";
 import { useAction } from "../../composables";
-import { loadPortalTexts, portalText } from "../../portalTexts";
+import { loadPortalTexts, portalHtml } from "../../portalTexts";
 import { forgetLink, linkToken } from "../../publicLink";
 
 const KIND = "consent";
@@ -73,11 +73,13 @@ async function send(): Promise<void> {
     </div>
     <div v-else-if="state === 'sent'" class="card">
       <h1>{{ t("consents.thanks") }}</h1>
-      <p class="own-text">{{ portalText("own_consent_done") }}</p>
+      <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/richtext.py) -->
+      <div class="prose" v-html="portalHtml('own_consent_done')" />
     </div>
     <form v-else-if="page" class="stack" @submit.prevent="send">
       <h1>{{ t("consents.hello", [page.first_name]) }}</h1>
-      <p class="muted own-text">{{ portalText("own_consent_intro") }}</p>
+      <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/richtext.py) -->
+      <div class="muted prose" v-html="portalHtml('own_consent_intro')" />
       <ConsentTexts :texts="page.texts" :answers="answers" />
       <ErrorNote :error="error" />
       <div class="actions"><button class="primary" type="submit" :disabled="busy">{{ t("consents.send") }}</button></div>

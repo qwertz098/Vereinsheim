@@ -152,8 +152,11 @@ Work in progress and what to do next: `docs/UEBERGABE.md` (German; delete it onc
 - **Formatted texts:** Markdown, never HTML from people. `app/homepage/markdown.py` renders pages (photos `photo:<id>`),
   `app/richtext.py` messages and consent texts (line breaks kept, pictures `picture:<number>`, also as plain text and for
   WhatsApp). Web app: `components/MarkdownEditor.vue` with `src/markdown.ts`; shown in class `prose`. Messages go out as HTML
-  plus text with their pictures inside (`messages._letter`, files in `message_file`); payment requests and automatic
-  e-mails stay plain text. Short notes keep a textarea.
+  plus text with their pictures inside (`messages._letter`, files in `message_file`). A
+  mail builder that returns `richtext.Markdown` gets the same (a plain `str` stays plain): put its parts together with
+  `richtext.join`, which escapes everything that is no `Markdown`; own texts through `own.rich`. PDFs: `richtext.paper` makes
+  a `pdfs.Rich` for a section's row. Assembly texts show the meeting's attachments (`picture:<attachment id>`,
+  `assembly/papers.pictures`; web app `views/assembly/MeetingText.vue`). Short notes keep a textarea.
 - **Automatic e-mails:** `app/automails.py` (switches under "messages", board only, all off at first; whom to write to:
   `recipient`, a minor's guardian; `queue`, `text`). Texts and builders stand with their subject: `portal.py` (sign-up
   received, accepted), `consents.py` (requests by hand and by the daily round `ask_about_new_texts`), `cancellation.py`.

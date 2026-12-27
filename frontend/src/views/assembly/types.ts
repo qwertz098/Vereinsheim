@@ -89,7 +89,8 @@ export interface Item {
   pos: number;
   number: number;
   title: string;
-  description: string;
+  description: string; // Markdown, like the other longer texts; *_html is what it looks like
+  description_html: string;
   kind: (typeof ITEM_KINDS)[number];
   majority: (typeof MAJORITIES)[number];
   abstentions_count: boolean | null;
@@ -108,7 +109,9 @@ export interface Item {
   quorum_met: boolean | null; // of the votes present at the vote; null: not voted, or no quorum asked
   outcome: string;
   resolution: string;
+  resolution_html: string;
   notes: string;
+  notes_html: string;
   rounds: { candidates: { name: string; votes: number }[]; outcome: string; present_votes?: number | null }[];
   voted_at: string | null;
   applied_at: string | null;
@@ -122,6 +125,7 @@ export interface Motion {
   name: string;
   title: string;
   text: string;
+  text_html: string;
   received_on: string;
   late: boolean;
   status: string;
@@ -155,6 +159,7 @@ export interface Meeting extends MeetingRow {
   end_time: string | null;
   invite_forms: Form[];
   invite_note: string;
+  invite_note_html: string;
   motion_deadline: string | null;
   body_forms: Form[];
   proxies: boolean;
@@ -175,7 +180,9 @@ export interface Meeting extends MeetingRow {
   chair_name: string;
   taker_name: string;
   minutes_intro: string;
+  minutes_intro_html: string;
   minutes_end: string;
+  minutes_end_html: string;
   chair_signed: Signed | null;
   taker_signed: Signed | null;
   opened_at: string | null;
@@ -279,4 +286,18 @@ export async function searchPeople(q: string): Promise<{ items: MemberHit[] }> {
       id: p.member_id, member_no: p.member_no, first_name: p.first_name, last_name: p.last_name, city: "", status: "active", family: null,
     })),
   };
+}
+
+/** All attachments of a meeting: its own and those of its agenda. */
+export const attachmentsOf = (m: Meeting): Attachment[] => [...m.attachments, ...m.items.flatMap((i) => i.attachments)];
+export const attachmentUrl = (id: number): string => `/api/v1/assembly/attachments/${id}/file`;
+
+/** A chosen file as the data URL the server takes. */
+export function readFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => resolve(String(reader.result)), { once: true });
+    reader.addEventListener("error", () => reject(reader.error), { once: true });
+    reader.readAsDataURL(file);
+  });
 }

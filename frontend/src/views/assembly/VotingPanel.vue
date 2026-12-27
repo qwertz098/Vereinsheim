@@ -11,6 +11,7 @@ import MemberPicker from "../../components/MemberPicker.vue";
 import { useAction } from "../../composables";
 import { formatDay } from "../../dates";
 import { can } from "../../session";
+import MeetingText from "./MeetingText.vue";
 import type { Candidate, Item, Meeting, Term } from "./types";
 import { searchPeople } from "./types";
 
@@ -148,13 +149,14 @@ async function confirmApply(i: Item): Promise<void> {
             <label class="field"><span>{{ t("assembly.invalid") }}</span><input v-model.number="countsOf(i).invalid" type="number" min="0" inputmode="numeric" /></label>
             <label class="field"><span>{{ t("assembly.present") }}</span><input v-model.number="countsOf(i).present" type="number" min="0" inputmode="numeric" :placeholder="String(meeting.present_votes)" /></label>
           </div>
-          <label class="field"><span>{{ t("assembly.resolution") }}</span><textarea v-model="countsOf(i).resolution" rows="2" /></label>
+          <MeetingText v-model="countsOf(i).resolution" :label="t('assembly.resolution')" :meeting="meeting" :item-id="i.id" :rows="2" @update="emit('update', $event)" />
           <div class="actions">
             <button type="submit" class="primary" :disabled="busy">{{ unsure === i.id ? t("assembly.recordAnyway") : t("assembly.record") }}</button>
             <button v-if="i.voted_at" type="button" :disabled="busy" @click="vote(i, true)">{{ t("assembly.takeBack") }}</button>
           </div>
         </form>
-        <p v-else-if="i.resolution" class="pre">{{ i.resolution }}</p>
+        <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (app/richtext.py) -->
+        <div v-else-if="i.resolution" class="prose" v-html="i.resolution_html" />
       </template>
 
       <template v-else>
@@ -244,10 +246,6 @@ async function confirmApply(i: Item): Promise<void> {
 }
 .cand input[type="number"] {
   width: 90px;
-}
-.pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 h3 {
   margin: 0;

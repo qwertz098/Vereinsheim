@@ -506,12 +506,8 @@ class Preview(Out):
 
 def whatsapp_text(subject: str, body: str) -> str:
     """The WhatsApp text: the subject in bold above the body (asterisks in the subject would end the bold)."""
-    return whatsapp_plain(subject, richtext.text(body, "whatsapp"))
-
-
-def whatsapp_plain(subject: str, body: str) -> str:
-    """The same for a text that is no Markdown (payment requests)."""
-    return f"*{subject.replace('*', '∗')}*\n\n{body}" if subject else body
+    plain = richtext.text(body, "whatsapp")
+    return f"*{subject.replace('*', '∗')}*\n\n{plain}" if subject else plain
 
 
 def _checks(cfg: MessageSettings, channels: Set[str], subject: str, body: str) -> list[str]:
@@ -1451,10 +1447,15 @@ def _letter(message_id: int, body: str) -> _Letter:
     shown = richtext.pictures(body)
     inside = {n: (f"picture{n}@vereinsheim", kind, data) for n, _, kind, data in files
               if n in shown and kind.startswith("image/")}
+    return _written(body, inside, [(name, kind, data) for n, name, kind, data in files if n not in inside])
+
+
+def _written(body: str, inside: dict[int, tuple[str, str, bytes]], attached: list[tuple[str, str, bytes]]) -> _Letter:
+    """A Markdown text as an e-mail: `inside` the pictures it shows, by their number."""
     return _Letter(plain=richtext.text(body),
                    html=richtext.html(body, lambda n: f"cid:{inside[n][0]}" if n in inside else None),
                    pictures=list(inside.values()),
-                   attached=[(name, kind, data) for n, name, kind, data in files if n not in inside])
+                   attached=attached)
 
 
 @worker.handler("message")
@@ -1473,7 +1474,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
         rows = list(s.execute(select(MessageRecipient.id, MessageRecipient.channel).where(
             MessageRecipient.message_id == m.id, MessageRecipient.status == "pending").order_by(MessageRecipient.id)))
         cfg = sending_settings(s)
-    letter: _Letter | None = None  # the text everyone gets, made once
+    everyones: _Letter | None = None  # the text everyone gets, made once
     mailer: outbox.Mailer | None = None
     cloud: outbox.WhatsAppCloud | None = None
     try:
@@ -1495,7 +1496,7 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                         mailer = outbox.Mailer(cfg, crypto.decrypt(cfg.smtp_password_enc))
                     own_subject, own_body = subject, body
                     files: list[tuple[str, str, bytes]] = []
-                    shared = claim.fee_item_id is None and not claim.mail_ref
+                    letter: _Letter | None = None  # a text with formatting: HTML too
                     if claim.fee_item_id is not None:  # a payment request: its own text, PDF and QR code
                         from . import payrequests
 
@@ -1505,8 +1506,9 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
 
                                 own_subject, prenotice_lines = prenotice(rs, rs.get_one(FeeItem, claim.fee_item_id),
                                                                          claim.lang)
-                                own_body = "\n".join([own("pr_mail_hello", claim.lang, name=claim.name), "",
-                                                      *prenotice_lines])
+                                own_body = richtext.join(
+                                    [own("pr_mail_hello", claim.lang, name=claim.name), "",
+                                     *prenotice_lines], "\n")
                             else:
                                 own_subject, own_body, files = payrequests.mail(rs, claim.fee_item_id, claim.lang,
                                                                                 claim.name, claim.level,
@@ -1516,7 +1518,12 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                             rs.info[RECIPIENT] = rid
                             own_subject, own_body, files = found[0][0](rs, found[1], claim.lang, claim.name)
                     else:
-                        letter = letter or _letter(message_id, body)
+                        letter = everyones = everyones or _letter(message_id, body)
+                    if isinstance(own_body, richtext.Markdown):
+                        letter = _written(own_body, {n: (f"picture{n}@vereinsheim", *own_body.pictures[n])
+                                                     for n in richtext.pictures(own_body) & own_body.pictures.keys()},
+                                          files)
+                    if letter is not None:
                         own_body, files = letter.plain, letter.attached
                     reason = MAIL_FOOTERS.get(claim.mail_ref.partition(":")[0])
                     why = text_of(reason, claim.lang, club) if reason else \
@@ -1526,8 +1533,8 @@ def send_job(run: worker.Run) -> Iterator[worker.Step]:
                         text += f"{claim.unsubscribe}\n"
                     msg = outbox.email(cfg.sender_address, cfg.sender_name or club, claim.address, claim.name,
                                        own_subject, text, reply_to, attachments=files,
-                                       html=letter.page(club, why, claim.unsubscribe) if shared and letter else "",
-                                       pictures=letter.pictures if shared and letter else None)
+                                       html=letter.page(club, why, claim.unsubscribe) if letter else "",
+                                       pictures=letter.pictures if letter else None)
                     mailer.send(msg)
                 else:
                     if cloud is None:
